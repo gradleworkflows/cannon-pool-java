@@ -1,0 +1,1563 @@
+{
+ "format": "mapwright-world-2",
+ "chart": {
+  "width": 2400,
+  "height": 1600,
+  "northUp": true,
+  "nmPerPixel": 1.5,
+  "kmPerPixel": 2.778,
+  "widthNm": 3600,
+  "heightNm": 2400,
+  "minZoomNote": "min_zoom: 0 = world view, 1 = region view, 2 = local view; show a feature when the view zoom level is at or above its min_zoom detail"
+ },
+ "seas": [
+  {
+   "id": 0,
+   "name": "Lantern Sound",
+   "danger": 1,
+   "color": "#cb4d4d",
+   "x": 1200,
+   "y": 720,
+   "water": {
+    "x": 1184,
+    "y": 686
+   },
+   "dangerImageValueAtWater": 53,
+   "dangerBlended": 1.04,
+   "notes": "Central hub sea, busy lanes, patrols, best place to start",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Lantern Cay"
+   ],
+   "connectsTo": [
+    "Jackal Straits",
+    "Kestrel Strait",
+    "Gull Reach",
+    "Wren Passage"
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Gull Reach",
+   "danger": 1,
+   "color": "#4dcb72",
+   "x": 800,
+   "y": 700,
+   "water": {
+    "x": 819,
+    "y": 682
+   },
+   "dangerImageValueAtWater": 52,
+   "dangerBlended": 1.02,
+   "notes": "Calm Ostrian coast, fishing fleets",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Ostra"
+   ],
+   "connectsTo": [
+    "Jackal Straits",
+    "Saltmeadow Bay",
+    "Lantern Sound",
+    "Wren Passage",
+    "Bone Gate",
+    "The Drowned Crown"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Saltmeadow Bay",
+   "danger": 1,
+   "color": "#974dcb",
+   "x": 700,
+   "y": 500,
+   "water": {
+    "x": 785,
+    "y": 466
+   },
+   "dangerImageValueAtWater": 54,
+   "dangerBlended": 1.06,
+   "notes": "Sheltered bay with shipyards",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Ostra",
+    "Varnheim",
+    "Islet 2"
+   ],
+   "connectsTo": [
+    "Gale Fields",
+    "Jackal Straits",
+    "Gull Reach"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Kestrel Strait",
+   "danger": 2,
+   "color": "#cbbc4d",
+   "x": 1580,
+   "y": 830,
+   "water": {
+    "x": 1580,
+    "y": 830
+   },
+   "dangerImageValueAtWater": 102,
+   "dangerBlended": 2,
+   "notes": "Narrow trade lane between Ostra and the Qadar Coast, customs ships",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Hollow Isle"
+   ],
+   "connectsTo": [
+    "Jackal Straits",
+    "Copper Sea",
+    "Lantern Sound",
+    "Amber Shallows",
+    "Wren Passage",
+    "Cinder Reach"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Copper Sea",
+   "danger": 2,
+   "color": "#4db6cb",
+   "x": 1860,
+   "y": 760,
+   "water": {
+    "x": 1860,
+    "y": 760
+   },
+   "dangerImageValueAtWater": 102,
+   "dangerBlended": 2,
+   "notes": "Qadari trade waters, rich merchantmen",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Qadar Coast"
+   ],
+   "connectsTo": [
+    "Frostwake",
+    "Jackal Straits",
+    "Kestrel Strait",
+    "Amber Shallows"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Amber Shallows",
+   "danger": 2,
+   "color": "#cb4d91",
+   "x": 1700,
+   "y": 1060,
+   "water": {
+    "x": 1700,
+    "y": 1060
+   },
+   "dangerImageValueAtWater": 104,
+   "dangerBlended": 2.04,
+   "notes": "Shallow, sand bars, slow big ships, good for small raiders",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Qadar Coast",
+    "Heshi Atolls 1",
+    "Heshi Atolls 2",
+    "Heshi Atolls 3",
+    "Heshi Atolls 4"
+   ],
+   "connectsTo": [
+    "Kestrel Strait",
+    "Copper Sea",
+    "Cinder Reach",
+    "Leviathan's Rest"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Wren Passage",
+   "danger": 3,
+   "color": "#6dcb4d",
+   "x": 1150,
+   "y": 1010,
+   "water": {
+    "x": 1150,
+    "y": 1047
+   },
+   "dangerImageValueAtWater": 169,
+   "dangerBlended": 3.31,
+   "notes": "Narrow island channel, pirate ambushes",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Shrike Islands 1",
+    "Hollow Isle",
+    "Shrike Islands 3"
+   ],
+   "connectsTo": [
+    "Lantern Sound",
+    "Gull Reach",
+    "Kestrel Strait",
+    "The Drowned Crown",
+    "Cinder Reach",
+    "The Black Doldrums"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Gale Fields",
+   "danger": 3,
+   "color": "#534dcb",
+   "x": 480,
+   "y": 250,
+   "water": {
+    "x": 480,
+    "y": 250
+   },
+   "dangerImageValueAtWater": 152,
+   "dangerBlended": 2.98,
+   "notes": "Storm season all year, fast winds",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Ostra",
+    "Varnheim"
+   ],
+   "connectsTo": [
+    "Frostwake",
+    "The Rending",
+    "Saltmeadow Bay"
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Jackal Straits",
+   "danger": 3,
+   "color": "#cb774d",
+   "x": 1230,
+   "y": 370,
+   "water": {
+    "x": 1230,
+    "y": 370
+   },
+   "dangerImageValueAtWater": 152,
+   "dangerBlended": 2.98,
+   "notes": "Varn raider waters, hit-and-run ships",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Varnheim"
+   ],
+   "connectsTo": [
+    "Frostwake",
+    "Saltmeadow Bay",
+    "Copper Sea",
+    "Kestrel Strait",
+    "Lantern Sound",
+    "Gull Reach"
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Frostwake",
+   "danger": 3,
+   "color": "#4dcb9c",
+   "x": 1350,
+   "y": 110,
+   "water": {
+    "x": 1350,
+    "y": 110
+   },
+   "dangerImageValueAtWater": 153,
+   "dangerBlended": 3,
+   "notes": "Cold northern sea, ice, fog, fewer but bigger ships",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Varnheim",
+    "Pale Cape",
+    "Islet 1"
+   ],
+   "connectsTo": [
+    "Gale Fields",
+    "Copper Sea",
+    "Jackal Straits"
+   ]
+  },
+  {
+   "id": 10,
+   "name": "The Drowned Crown",
+   "danger": 4,
+   "color": "#c14dcb",
+   "x": 850,
+   "y": 1180,
+   "water": {
+    "x": 850,
+    "y": 1180
+   },
+   "dangerImageValueAtWater": 203,
+   "dangerBlended": 3.98,
+   "notes": "Ring of reefs around sunken ruins, wrecks and treasure, hull damage",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Blackwater Hold",
+    "Shrike Islands 2"
+   ],
+   "connectsTo": [
+    "Gull Reach",
+    "Bone Gate",
+    "Wren Passage",
+    "The Black Doldrums",
+    "The Maw",
+    "The Oldwaters"
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Cinder Reach",
+   "danger": 4,
+   "color": "#b1cb4d",
+   "x": 1560,
+   "y": 1290,
+   "water": {
+    "x": 1550,
+    "y": 1256
+   },
+   "dangerImageValueAtWater": 202,
+   "dangerBlended": 3.96,
+   "notes": "Volcanic islands, fire and ash, burning wrecks, fire risk",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Isle of Ashes",
+    "Heshi Atolls 4"
+   ],
+   "connectsTo": [
+    "Amber Shallows",
+    "Kestrel Strait",
+    "Wren Passage",
+    "The Black Doldrums",
+    "Leviathan's Rest",
+    "The Oldwaters"
+   ]
+  },
+  {
+   "id": 12,
+   "name": "The Black Doldrums",
+   "danger": 4,
+   "color": "#4d8ccb",
+   "x": 1150,
+   "y": 1260,
+   "water": {
+    "x": 1150,
+    "y": 1260
+   },
+   "dangerImageValueAtWater": 203,
+   "dangerBlended": 3.98,
+   "notes": "No wind for weeks, fog, becalmed wreck-fleets, a drift trap",
+   "min_zoom": 0,
+   "touchesLands": [],
+   "connectsTo": [
+    "Wren Passage",
+    "Cinder Reach",
+    "The Drowned Crown",
+    "The Oldwaters"
+   ]
+  },
+  {
+   "id": 13,
+   "name": "The Oldwaters",
+   "danger": 4,
+   "color": "#cb4d67",
+   "x": 1250,
+   "y": 1500,
+   "water": {
+    "x": 1250,
+    "y": 1500
+   },
+   "dangerImageValueAtWater": 204,
+   "dangerBlended": 4,
+   "notes": "Ancient dark water, voodoo ships and strongholds, strange rich loot",
+   "min_zoom": 0,
+   "touchesLands": [],
+   "connectsTo": [
+    "The Black Doldrums",
+    "Cinder Reach",
+    "The Drowned Crown"
+   ]
+  },
+  {
+   "id": 14,
+   "name": "Bone Gate",
+   "danger": 5,
+   "color": "#4dcb58",
+   "x": 330,
+   "y": 1000,
+   "water": {
+    "x": 330,
+    "y": 1000
+   },
+   "dangerImageValueAtWater": 254,
+   "dangerBlended": 4.98,
+   "notes": "Strait guarded by the wreck-forts of a dead navy",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Ostra",
+    "Bone Gate Rocks 1",
+    "Bone Gate Rocks 2"
+   ],
+   "connectsTo": [
+    "The Rending",
+    "Gull Reach",
+    "The Drowned Crown",
+    "The Maw"
+   ]
+  },
+  {
+   "id": 15,
+   "name": "The Rending",
+   "danger": 5,
+   "color": "#7d4dcb",
+   "x": 110,
+   "y": 560,
+   "water": {
+    "x": 110,
+    "y": 560
+   },
+   "dangerImageValueAtWater": 255,
+   "dangerBlended": 5,
+   "notes": "Open deep sea, constant giant storms, very big ships",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Ostra"
+   ],
+   "connectsTo": [
+    "Gale Fields",
+    "Bone Gate"
+   ]
+  },
+  {
+   "id": 16,
+   "name": "The Maw",
+   "danger": 5,
+   "color": "#cba24d",
+   "x": 260,
+   "y": 1330,
+   "water": {
+    "x": 260,
+    "y": 1330
+   },
+   "dangerImageValueAtWater": 255,
+   "dangerBlended": 5,
+   "notes": "Huge whirlpool, drags ships in, richest wrecks",
+   "min_zoom": 0,
+   "touchesLands": [],
+   "connectsTo": [
+    "Bone Gate",
+    "The Drowned Crown"
+   ]
+  },
+  {
+   "id": 17,
+   "name": "Leviathan's Rest",
+   "danger": 5,
+   "color": "#4dcbc6",
+   "x": 2250,
+   "y": 1480,
+   "water": {
+    "x": 2250,
+    "y": 1480
+   },
+   "dangerImageValueAtWater": 255,
+   "dangerBlended": 5,
+   "notes": "Far edge of the chart, monsters and flagships of old fleets",
+   "min_zoom": 0,
+   "touchesLands": [
+    "Qadar Coast",
+    "Last Anchor"
+   ],
+   "connectsTo": [
+    "Amber Shallows",
+    "Cinder Reach"
+   ]
+  }
+ ],
+ "lands": [
+  {
+   "id": "land-qadar-coast",
+   "name": "Qadar Coast",
+   "group": null,
+   "areaPx": 301462,
+   "x": 2199,
+   "y": 818,
+   "min_zoom": 0,
+   "touchesSeas": [
+    "Copper Sea",
+    "Amber Shallows",
+    "Leviathan's Rest"
+   ]
+  },
+  {
+   "id": "land-ostra",
+   "name": "Ostra",
+   "group": null,
+   "areaPx": 231605,
+   "x": 561,
+   "y": 636,
+   "min_zoom": 0,
+   "touchesSeas": [
+    "Gull Reach",
+    "Saltmeadow Bay",
+    "Gale Fields",
+    "Bone Gate",
+    "The Rending"
+   ]
+  },
+  {
+   "id": "land-varnheim",
+   "name": "Varnheim",
+   "group": null,
+   "areaPx": 95343,
+   "x": 922,
+   "y": 159,
+   "min_zoom": 0,
+   "touchesSeas": [
+    "Saltmeadow Bay",
+    "Gale Fields",
+    "Jackal Straits",
+    "Frostwake"
+   ]
+  },
+  {
+   "id": "land-isle-of-ashes",
+   "name": "Isle of Ashes",
+   "group": null,
+   "areaPx": 20683,
+   "x": 1650,
+   "y": 1298,
+   "min_zoom": 0,
+   "touchesSeas": [
+    "Cinder Reach"
+   ]
+  },
+  {
+   "id": "land-pale-cape",
+   "name": "Pale Cape",
+   "group": null,
+   "areaPx": 12055,
+   "x": 1474,
+   "y": 65,
+   "min_zoom": 0,
+   "touchesSeas": [
+    "Frostwake"
+   ]
+  },
+  {
+   "id": "land-shrike-islands-1",
+   "name": "Shrike Islands 1",
+   "group": "Shrike Islands",
+   "areaPx": 3628,
+   "x": 1147,
+   "y": 992,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Wren Passage"
+   ]
+  },
+  {
+   "id": "land-hollow-isle",
+   "name": "Hollow Isle",
+   "group": null,
+   "areaPx": 3389,
+   "x": 1376,
+   "y": 982,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Kestrel Strait",
+    "Wren Passage"
+   ]
+  },
+  {
+   "id": "land-last-anchor",
+   "name": "Last Anchor",
+   "group": null,
+   "areaPx": 2569,
+   "x": 2338,
+   "y": 1333,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Leviathan's Rest"
+   ]
+  },
+  {
+   "id": "land-blackwater-hold",
+   "name": "Blackwater Hold",
+   "group": null,
+   "areaPx": 2559,
+   "x": 701,
+   "y": 1243,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "The Drowned Crown"
+   ]
+  },
+  {
+   "id": "land-bone-gate-rocks-1",
+   "name": "Bone Gate Rocks 1",
+   "group": "Bone Gate Rocks",
+   "areaPx": 2411,
+   "x": 386,
+   "y": 944,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Bone Gate"
+   ]
+  },
+  {
+   "id": "land-heshi-atolls-1",
+   "name": "Heshi Atolls 1",
+   "group": "Heshi Atolls",
+   "areaPx": 2379,
+   "x": 1975,
+   "y": 1179,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Amber Shallows"
+   ]
+  },
+  {
+   "id": "land-shrike-islands-2",
+   "name": "Shrike Islands 2",
+   "group": "Shrike Islands",
+   "areaPx": 2193,
+   "x": 997,
+   "y": 1038,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "The Drowned Crown"
+   ]
+  },
+  {
+   "id": "land-heshi-atolls-2",
+   "name": "Heshi Atolls 2",
+   "group": "Heshi Atolls",
+   "areaPx": 2106,
+   "x": 1845,
+   "y": 1133,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Amber Shallows"
+   ]
+  },
+  {
+   "id": "land-shrike-islands-3",
+   "name": "Shrike Islands 3",
+   "group": "Shrike Islands",
+   "areaPx": 2032,
+   "x": 1259,
+   "y": 1057,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Wren Passage"
+   ]
+  },
+  {
+   "id": "land-bone-gate-rocks-2",
+   "name": "Bone Gate Rocks 2",
+   "group": "Bone Gate Rocks",
+   "areaPx": 1617,
+   "x": 435,
+   "y": 1070,
+   "min_zoom": 1,
+   "touchesSeas": [
+    "Bone Gate"
+   ]
+  },
+  {
+   "id": "land-heshi-atolls-3",
+   "name": "Heshi Atolls 3",
+   "group": "Heshi Atolls",
+   "areaPx": 1366,
+   "x": 1900,
+   "y": 1237,
+   "min_zoom": 2,
+   "touchesSeas": [
+    "Amber Shallows"
+   ]
+  },
+  {
+   "id": "land-lantern-cay",
+   "name": "Lantern Cay",
+   "group": null,
+   "areaPx": 1193,
+   "x": 1198,
+   "y": 725,
+   "min_zoom": 2,
+   "touchesSeas": [
+    "Lantern Sound"
+   ]
+  },
+  {
+   "id": "land-heshi-atolls-4",
+   "name": "Heshi Atolls 4",
+   "group": "Heshi Atolls",
+   "areaPx": 930,
+   "x": 1758,
+   "y": 1177,
+   "min_zoom": 2,
+   "touchesSeas": [
+    "Amber Shallows",
+    "Cinder Reach"
+   ]
+  },
+  {
+   "id": "land-islet-1",
+   "name": "Islet 1",
+   "group": null,
+   "areaPx": 330,
+   "x": 1216,
+   "y": 193,
+   "min_zoom": 2,
+   "touchesSeas": [
+    "Frostwake"
+   ]
+  },
+  {
+   "id": "land-islet-2",
+   "name": "Islet 2",
+   "group": null,
+   "areaPx": 141,
+   "x": 681,
+   "y": 324,
+   "min_zoom": 2,
+   "touchesSeas": [
+    "Saltmeadow Bay"
+   ]
+  }
+ ],
+ "ports": [
+  {
+   "name": "Port Aurelia",
+   "people": "Ostrian",
+   "capital": true,
+   "size": 3,
+   "role": "capital, huge shipyard",
+   "min_zoom": 0,
+   "land": "Ostra",
+   "landId": "land-ostra",
+   "x": 787,
+   "y": 627,
+   "dock": {
+    "x": 793,
+    "y": 629
+   },
+   "sea": "Saltmeadow Bay",
+   "planPlacementMovedPx": 86
+  },
+  {
+   "name": "San Corvane",
+   "people": "Ostrian",
+   "capital": false,
+   "size": 2,
+   "role": "fortress port",
+   "min_zoom": 1,
+   "land": "Ostra",
+   "landId": "land-ostra",
+   "x": 660,
+   "y": 925,
+   "dock": {
+    "x": 664,
+    "y": 929
+   },
+   "sea": "Bone Gate",
+   "planPlacementMovedPx": 56
+  },
+  {
+   "name": "Valdemar Quay",
+   "people": "Ostrian",
+   "capital": false,
+   "size": 2,
+   "role": "merchants",
+   "min_zoom": 1,
+   "land": "Ostra",
+   "landId": "land-ostra",
+   "x": 754,
+   "y": 790,
+   "dock": {
+    "x": 759,
+    "y": 793
+   },
+   "sea": "Gull Reach",
+   "planPlacementMovedPx": 81
+  },
+  {
+   "name": "Marisol",
+   "people": "Ostrian",
+   "capital": false,
+   "size": 1,
+   "role": "fishing and shipwrights",
+   "min_zoom": 2,
+   "land": "Ostra",
+   "landId": "land-ostra",
+   "x": 765,
+   "y": 521,
+   "dock": {
+    "x": 771,
+    "y": 519
+   },
+   "sea": "Saltmeadow Bay",
+   "planPlacementMovedPx": 105
+  },
+  {
+   "name": "Castelrey",
+   "people": "Ostrian",
+   "capital": false,
+   "size": 2,
+   "role": "naval academy",
+   "min_zoom": 1,
+   "land": "Ostra",
+   "landId": "land-ostra",
+   "x": 417,
+   "y": 372,
+   "dock": {
+    "x": 412,
+    "y": 369
+   },
+   "sea": "Gale Fields",
+   "planPlacementMovedPx": 108
+  },
+  {
+   "name": "Hollmgard",
+   "people": "Varn",
+   "capital": true,
+   "size": 3,
+   "role": "clan capital",
+   "min_zoom": 0,
+   "land": "Varnheim",
+   "landId": "land-varnheim",
+   "x": 905,
+   "y": 85,
+   "dock": {
+    "x": 905,
+    "y": 79
+   },
+   "sea": "Gale Fields",
+   "planPlacementMovedPx": 93
+  },
+  {
+   "name": "Skarholt",
+   "people": "Varn",
+   "capital": false,
+   "size": 2,
+   "role": "raider haven",
+   "min_zoom": 1,
+   "land": "Varnheim",
+   "landId": "land-varnheim",
+   "x": 1090,
+   "y": 245,
+   "dock": {
+    "x": 1094,
+    "y": 249
+   },
+   "sea": "Jackal Straits",
+   "planPlacementMovedPx": 14
+  },
+  {
+   "name": "Vindrake",
+   "people": "Varn",
+   "capital": false,
+   "size": 2,
+   "role": "shipbuilding",
+   "min_zoom": 1,
+   "land": "Varnheim",
+   "landId": "land-varnheim",
+   "x": 762,
+   "y": 82,
+   "dock": {
+    "x": 758,
+    "y": 78
+   },
+   "sea": "Gale Fields",
+   "planPlacementMovedPx": 79
+  },
+  {
+   "name": "Brannvik",
+   "people": "Varn",
+   "capital": false,
+   "size": 1,
+   "role": "whaling and ice trade",
+   "min_zoom": 2,
+   "land": "Pale Cape",
+   "landId": "land-pale-cape",
+   "x": 1481,
+   "y": 105,
+   "dock": {
+    "x": 1478,
+    "y": 110
+   },
+   "sea": "Frostwake",
+   "planPlacementMovedPx": 9
+  },
+  {
+   "name": "Ulfsund",
+   "people": "Varn",
+   "capital": false,
+   "size": 1,
+   "role": "border town",
+   "min_zoom": 2,
+   "land": "Varnheim",
+   "landId": "land-varnheim",
+   "x": 1152,
+   "y": 206,
+   "dock": {
+    "x": 1150,
+    "y": 212
+   },
+   "sea": "Jackal Straits",
+   "planPlacementMovedPx": 10
+  },
+  {
+   "name": "Al-Mirsad",
+   "people": "Qadari",
+   "capital": true,
+   "size": 3,
+   "role": "map and chart merchants, cartographers' guild",
+   "min_zoom": 0,
+   "land": "Qadar Coast",
+   "landId": "land-qadar-coast",
+   "x": 1968,
+   "y": 636,
+   "dock": {
+    "x": 1963,
+    "y": 633
+   },
+   "sea": "Copper Sea",
+   "planPlacementMovedPx": 93
+  },
+  {
+   "name": "Dar Safina",
+   "people": "Qadari",
+   "capital": false,
+   "size": 2,
+   "role": "the great market",
+   "min_zoom": 1,
+   "land": "Qadar Coast",
+   "landId": "land-qadar-coast",
+   "x": 1954,
+   "y": 727,
+   "dock": {
+    "x": 1949,
+    "y": 724
+   },
+   "sea": "Copper Sea",
+   "planPlacementMovedPx": 92
+  },
+  {
+   "name": "Qasr Nahr",
+   "people": "Qadari",
+   "capital": false,
+   "size": 1,
+   "role": "river-mouth fort",
+   "min_zoom": 2,
+   "land": "Qadar Coast",
+   "landId": "land-qadar-coast",
+   "x": 2015,
+   "y": 952,
+   "dock": {
+    "x": 2012,
+    "y": 957
+   },
+   "sea": "Copper Sea",
+   "planPlacementMovedPx": 63
+  },
+  {
+   "name": "Zahrat",
+   "people": "Qadari",
+   "capital": false,
+   "size": 1,
+   "role": "spice port",
+   "min_zoom": 2,
+   "land": "Qadar Coast",
+   "landId": "land-qadar-coast",
+   "x": 2077,
+   "y": 520,
+   "dock": {
+    "x": 2075,
+    "y": 514
+   },
+   "sea": "Copper Sea",
+   "planPlacementMovedPx": 43
+  },
+  {
+   "name": "Madinat Rimal",
+   "people": "Qadari",
+   "capital": false,
+   "size": 1,
+   "role": "desert harbour",
+   "min_zoom": 2,
+   "land": "Qadar Coast",
+   "landId": "land-qadar-coast",
+   "x": 2070,
+   "y": 1069,
+   "dock": {
+    "x": 2062,
+    "y": 1069
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 71
+  },
+  {
+   "name": "Tolu'ani",
+   "people": "Heshi",
+   "capital": true,
+   "size": 3,
+   "role": "navigators' school",
+   "min_zoom": 0,
+   "land": "Heshi Atolls 2",
+   "landId": "land-heshi-atolls-2",
+   "x": 1850,
+   "y": 1117,
+   "dock": {
+    "x": 1847,
+    "y": 1112
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 3
+  },
+  {
+   "name": "Motu Raha",
+   "people": "Heshi",
+   "capital": false,
+   "size": 1,
+   "role": "floating market",
+   "min_zoom": 2,
+   "land": "Heshi Atolls 1",
+   "landId": "land-heshi-atolls-1",
+   "x": 1978,
+   "y": 1163,
+   "dock": {
+    "x": 1980,
+    "y": 1157
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 7
+  },
+  {
+   "name": "Kaimana Reef",
+   "people": "Heshi",
+   "capital": false,
+   "size": 1,
+   "role": "pearl divers",
+   "min_zoom": 2,
+   "land": "Heshi Atolls 3",
+   "landId": "land-heshi-atolls-3",
+   "x": 1903,
+   "y": 1224,
+   "dock": {
+    "x": 1901,
+    "y": 1218
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 10
+  },
+  {
+   "name": "Hanalo",
+   "people": "Heshi",
+   "capital": false,
+   "size": 1,
+   "role": "sacred atoll",
+   "min_zoom": 2,
+   "land": "Heshi Atolls 1",
+   "landId": "land-heshi-atolls-1",
+   "x": 1996,
+   "y": 1165,
+   "dock": {
+    "x": 2000,
+    "y": 1161
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 78
+  },
+  {
+   "name": "Tavae",
+   "people": "Heshi",
+   "capital": false,
+   "size": 1,
+   "role": "small trading post",
+   "min_zoom": 2,
+   "land": "Heshi Atolls 4",
+   "landId": "land-heshi-atolls-4",
+   "x": 1766,
+   "y": 1183,
+   "dock": {
+    "x": 1770,
+    "y": 1187
+   },
+   "sea": "Amber Shallows",
+   "planPlacementMovedPx": 9
+  },
+  {
+   "name": "Rook's Rest",
+   "people": "Free port",
+   "capital": true,
+   "size": 3,
+   "role": "pirate capital",
+   "min_zoom": 0,
+   "land": "Shrike Islands 1",
+   "landId": "land-shrike-islands-1",
+   "x": 1161,
+   "y": 967,
+   "dock": {
+    "x": 1161,
+    "y": 961
+   },
+   "sea": "Wren Passage",
+   "planPlacementMovedPx": 27
+  },
+  {
+   "name": "Scuttle Haven",
+   "people": "Free port",
+   "capital": false,
+   "size": 2,
+   "role": "smugglers, black market",
+   "min_zoom": 1,
+   "land": "Shrike Islands 2",
+   "landId": "land-shrike-islands-2",
+   "x": 1000,
+   "y": 1027,
+   "dock": {
+    "x": 997,
+    "y": 1022
+   },
+   "sea": "The Drowned Crown",
+   "planPlacementMovedPx": 3
+  },
+  {
+   "name": "Lantern Cay",
+   "people": "Free port",
+   "capital": false,
+   "size": 2,
+   "role": "neutral, repairs for anyone",
+   "min_zoom": 1,
+   "land": "Lantern Cay",
+   "landId": "land-lantern-cay",
+   "x": 1199,
+   "y": 735,
+   "dock": {
+    "x": 1196,
+    "y": 740
+   },
+   "sea": "Lantern Sound",
+   "planPlacementMovedPx": 5
+  },
+  {
+   "name": "Cutlass Port",
+   "people": "Free port",
+   "capital": false,
+   "size": 2,
+   "role": "mercenary hiring",
+   "min_zoom": 1,
+   "land": "Hollow Isle",
+   "landId": "land-hollow-isle",
+   "x": 1386,
+   "y": 999,
+   "dock": {
+    "x": 1390,
+    "y": 1003
+   },
+   "sea": "Kestrel Strait",
+   "planPlacementMovedPx": 15
+  },
+  {
+   "name": "Blackwater Hold",
+   "people": "Free port",
+   "capital": false,
+   "size": 1,
+   "role": "prison island and slavers' market",
+   "min_zoom": 2,
+   "land": "Blackwater Hold",
+   "landId": "land-blackwater-hold",
+   "x": 707,
+   "y": 1229,
+   "dock": {
+    "x": 711,
+    "y": 1225
+   },
+   "sea": "The Drowned Crown",
+   "planPlacementMovedPx": 17
+  },
+  {
+   "name": "Last Anchor",
+   "people": "Free port",
+   "capital": false,
+   "size": 1,
+   "role": "the final port, expensive and strange",
+   "min_zoom": 2,
+   "land": "Last Anchor",
+   "landId": "land-last-anchor",
+   "x": 2325,
+   "y": 1348,
+   "dock": {
+    "x": 2321,
+    "y": 1352
+   },
+   "sea": "Leviathan's Rest",
+   "planPlacementMovedPx": 16
+  }
+ ],
+ "fixedDangers": [
+  {
+   "name": "The Drowned Crown",
+   "kind": "reef_ring",
+   "sea": "The Drowned Crown",
+   "effect": "reef ring: hull damage, wrecks to loot",
+   "x": 850,
+   "y": 1180,
+   "radiusPx": 150,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "The Maw",
+   "kind": "whirlpool",
+   "sea": "The Maw",
+   "effect": "whirlpool pull, richest wrecks",
+   "x": 260,
+   "y": 1330,
+   "radiusPx": 110,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "Bone Gate",
+   "kind": "wreck_forts",
+   "sea": "Bone Gate",
+   "effect": "dead-navy hulks that never move and hit hard",
+   "x": 330,
+   "y": 1000,
+   "radiusPx": 120,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "The Black Doldrums",
+   "kind": "dead_calm",
+   "sea": "The Black Doldrums",
+   "effect": "no wind, fog, becalmed wrecks (ghost stories as flavour)",
+   "x": 1150,
+   "y": 1260,
+   "radiusPx": 170,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "Cinder Reach",
+   "kind": "fire_ash",
+   "sea": "Cinder Reach",
+   "effect": "ash and fire, fire risk to ships",
+   "x": 1550,
+   "y": 1256,
+   "radiusPx": 150,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "The Rending",
+   "kind": "permanent_storm",
+   "sea": "The Rending",
+   "effect": "permanent giant storm",
+   "x": 110,
+   "y": 560,
+   "radiusPx": 150,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "The Oldwaters",
+   "kind": "voodoo",
+   "sea": "The Oldwaters",
+   "effect": "voodoo ships and strongholds, the biggest enemies",
+   "x": 1250,
+   "y": 1500,
+   "radiusPx": 200,
+   "min_zoom": 1,
+   "moves": false
+  },
+  {
+   "name": "Leviathan's Rest",
+   "kind": "monsters",
+   "sea": "Leviathan's Rest",
+   "effect": "monsters and flagships of old fleets",
+   "x": 2250,
+   "y": 1480,
+   "radiusPx": 160,
+   "min_zoom": 1,
+   "moves": false
+  }
+ ],
+ "driftingDangers": [
+  {
+   "name": "The Pale Shroud",
+   "kind": "fog_bank",
+   "effect": "moving fog bank, enemies appear close",
+   "startSea": "Frostwake",
+   "start": {
+    "x": 1350,
+    "y": 110
+   },
+   "roamSeas": [
+    "Frostwake",
+    "Jackal Straits",
+    "Gale Fields"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "Dread Fleet of the Grey Admiral",
+   "kind": "roaming_fleet",
+   "effect": "roaming flotilla that hunts the player's lane",
+   "startSea": "Lantern Sound",
+   "start": {
+    "x": 1184,
+    "y": 686
+   },
+   "roamSeas": [
+    "Lantern Sound",
+    "Kestrel Strait",
+    "Gull Reach",
+    "Wren Passage"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "Rogue Squall",
+   "kind": "storm_cell",
+   "effect": "small violent wandering storm cell",
+   "startSea": "Wren Passage",
+   "start": {
+    "x": 1150,
+    "y": 1047
+   },
+   "roamSeas": [
+    "Wren Passage",
+    "Lantern Sound",
+    "Amber Shallows",
+    "Gale Fields"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "The Red Tide",
+   "kind": "poisoned_water",
+   "effect": "patch of poisoned water, crew sickness",
+   "startSea": "Amber Shallows",
+   "start": {
+    "x": 1700,
+    "y": 1060
+   },
+   "roamSeas": [
+    "Amber Shallows",
+    "Copper Sea"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "Wreck Drift",
+   "kind": "debris_field",
+   "effect": "floating wreckage, debris to hit and to loot",
+   "startSea": "The Black Doldrums",
+   "start": {
+    "x": 1150,
+    "y": 1260
+   },
+   "roamSeas": [
+    "The Black Doldrums",
+    "The Oldwaters",
+    "Wren Passage"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "Tallow Lights",
+   "kind": "lure_lights",
+   "effect": "wandering lights that lure ships onto reefs",
+   "startSea": "The Drowned Crown",
+   "start": {
+    "x": 850,
+    "y": 1180
+   },
+   "roamSeas": [
+    "The Drowned Crown",
+    "The Black Doldrums"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  },
+  {
+   "name": "Whale Road",
+   "kind": "whale_migration",
+   "effect": "migrating whales: safe food, danger to small boats",
+   "startSea": "Copper Sea",
+   "start": {
+    "x": 1860,
+    "y": 760
+   },
+   "roamSeas": [
+    "Copper Sea",
+    "Kestrel Strait",
+    "Lantern Sound",
+    "Cinder Reach"
+   ],
+   "min_zoom": 2,
+   "moves": true
+  }
+ ],
+ "seaConnections": [
+  [
+   "Gale Fields",
+   "Frostwake"
+  ],
+  [
+   "Copper Sea",
+   "Frostwake"
+  ],
+  [
+   "Gale Fields",
+   "The Rending"
+  ],
+  [
+   "Jackal Straits",
+   "Frostwake"
+  ],
+  [
+   "Saltmeadow Bay",
+   "Gale Fields"
+  ],
+  [
+   "Saltmeadow Bay",
+   "Jackal Straits"
+  ],
+  [
+   "Copper Sea",
+   "Jackal Straits"
+  ],
+  [
+   "Kestrel Strait",
+   "Jackal Straits"
+  ],
+  [
+   "Kestrel Strait",
+   "Copper Sea"
+  ],
+  [
+   "Lantern Sound",
+   "Jackal Straits"
+  ],
+  [
+   "Gull Reach",
+   "Jackal Straits"
+  ],
+  [
+   "Gull Reach",
+   "Saltmeadow Bay"
+  ],
+  [
+   "Lantern Sound",
+   "Kestrel Strait"
+  ],
+  [
+   "Lantern Sound",
+   "Gull Reach"
+  ],
+  [
+   "Bone Gate",
+   "The Rending"
+  ],
+  [
+   "Lantern Sound",
+   "Wren Passage"
+  ],
+  [
+   "Gull Reach",
+   "Wren Passage"
+  ],
+  [
+   "Kestrel Strait",
+   "Amber Shallows"
+  ],
+  [
+   "Copper Sea",
+   "Amber Shallows"
+  ],
+  [
+   "Gull Reach",
+   "Bone Gate"
+  ],
+  [
+   "Kestrel Strait",
+   "Wren Passage"
+  ],
+  [
+   "Gull Reach",
+   "The Drowned Crown"
+  ],
+  [
+   "The Drowned Crown",
+   "Bone Gate"
+  ],
+  [
+   "Wren Passage",
+   "The Drowned Crown"
+  ],
+  [
+   "Amber Shallows",
+   "Cinder Reach"
+  ],
+  [
+   "Kestrel Strait",
+   "Cinder Reach"
+  ],
+  [
+   "Wren Passage",
+   "Cinder Reach"
+  ],
+  [
+   "Wren Passage",
+   "The Black Doldrums"
+  ],
+  [
+   "Cinder Reach",
+   "The Black Doldrums"
+  ],
+  [
+   "Amber Shallows",
+   "Leviathan's Rest"
+  ],
+  [
+   "The Drowned Crown",
+   "The Black Doldrums"
+  ],
+  [
+   "Bone Gate",
+   "The Maw"
+  ],
+  [
+   "The Drowned Crown",
+   "The Maw"
+  ],
+  [
+   "Cinder Reach",
+   "Leviathan's Rest"
+  ],
+  [
+   "The Black Doldrums",
+   "The Oldwaters"
+  ],
+  [
+   "Cinder Reach",
+   "The Oldwaters"
+  ],
+  [
+   "The Drowned Crown",
+   "The Oldwaters"
+  ]
+ ],
+ "note": "danger: seas[].danger is the sea level 1-5; the danger image is a smooth blend between neighbouring seas, so read it as a continuous value (grey/51, do not round to a level); dangerBlended is that value at the water anchor. x,y are chart pixels in the 2400-wide chart. Ports sit on the coast; dock is the water tile the ship enters, sea is the sea the dock opens onto. seas[].water is a label/anchor point in open water (x,y is the nominal region centre, which can be on land). danger image grey = 51 x danger, land 0; regions image uses seas[].color, land black."
+}
