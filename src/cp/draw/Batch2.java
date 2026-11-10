@@ -1,0 +1,100 @@
+package cp.draw;
+
+import com.badlogic.gdx.math.EarClippingTriangulator;
+import com.badlogic.gdx.utils.ShortArray;
+import java.util.*;
+
+/** Collects shapes as triangles (x, y, u, v, packed colour, texMix) in runs of one picture each; a run is one draw call. */
+public final class Batch2 implements Painter {
+  public static final int STRIDE = 6;
+  public static final class Run { public String tex; public int first, count; }
+  public float[] v = new float[6 * 3 * 256];
+  public int n;                                  // vertices
+  public final ArrayList<Run> runs = new ArrayList<>();
+  Run cur;
+  private final EarClippingTriangulator ear = new EarClippingTriangulator();
+  private float[] tmp = new float[64];
+
+  public int version;                            // counts clear()s: a renderer re-uploads when it changed
+  public void clear() { n = 0; runs.clear(); cur = null; version++; }
+  public boolean isEmpty() { return n == 0; }
+
+  Run run(String tex) {
+    if (tex == null) { if (cur == null) { cur = new Run(); cur.tex = "white"; cur.first = n; runs.add(cur); } return cur; }
+    if (cur != null && cur.tex.equals(tex)) return cur;
+    if (cur != null && cur.tex.equals("white") && cur.count == 0) { cur.tex = tex; return cur; }
+    cur = new Run(); cur.tex = tex; cur.first = n; runs.add(cur); return cur;
+  }
+  void ensure(int add) { if ((n + add) * STRIDE > v.length) v = Arrays.copyOf(v, Math.max(v.length * 2, (n + add) * STRIDE)); }
+  static float pack(double r, double g, double b, double a) {
+    int ri = clamp8(r), gi = clamp8(g), bi = clamp8(b), ai = clamp8(a);
+    return Float.intBitsToFloat(((ai << 24) | (bi << 16) | (gi << 8) | ri) & 0xfeffffff);
+  }
+  static int clamp8(double x) { int i = (int) Math.round(x); return i < 0 ? 0 : i > 255 ? 255 : i; }
+  void vert(Run r, double x, double y, double u, double w, float col, float mix) { int o = n * STRIDE; v[o] = (float) x; v[o + 1] = (float) y; v[o + 2] = (float) u; v[o + 3] = (float) w; v[o + 4] = col; v[o + 5] = mix; n++; r.count++; }
+
+  static boolean convex(double[][] P) {
+    int m = P.length, sg = 0;
+    for (int i = 0; i < m; i++) { double[] a = P[i], b = P[(i + 1) % m], c = P[(i + 2) % m]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (z > 1e-9) { if (sg < 0) return false; sg = 1; } else if (z < -1e-9) { if (sg > 0) return false; sg = -1; } }
+    return true;
+  }
+  /** triangle index list (3 per triangle) for polygon P */
+  int[] tris(double[][] P) {
+    int m = P.length; if (m < 3) return new int[0];
+    if (m == 3 || convex(P)) { int[] r = new int[(m - 2) * 3]; for (int i = 0; i < m - 2; i++) { r[i * 3] = 0; r[i * 3 + 1] = i + 1; r[i * 3 + 2] = i + 2; } return r; }
+    if (tmp.length < m * 2) tmp = new float[m * 2];
+    for (int i = 0; i < m; i++) { tmp[i * 2] = (float) P[i][0]; tmp[i * 2 + 1] = (float) P[i][1]; }
+    ShortArray s = ear.computeTriangles(tmp, 0, m * 2);
+    int[] r = new int[s.size]; for (int i = 0; i < r.length; i++) r[i] = s.items[i]; return r;
+  }
+
+  @Override public void fill(double[][] P, double r, double g, double b, double a) {
+    if (P.length < 3 || a <= 0) return;
+    Run ru = run(null); int[] t = tris(P); if (t.length == 0) return; ensure(t.length);
+    float c = pack(r, g, b, a);
+    for (int k : t) vert(ru, P[k][0], P[k][1], 0, 0, c, 0);
+  }
+
+  @Override public void tex(double[][] P, String key, double r, double g, double b, double a, double[] m) {
+    Art.Tex T = Art.tex(key);
+    if (P.length < 3 || a <= 0) return;
+    if (T == null) { fill(P, r * 0.6, g * 0.6, b * 0.6, a); return; }
+    double det = m[0] * m[3] - m[1] * m[2]; if (Math.abs(det) < 1e-12) return;
+    double ia = m[3] / det, ib = -m[1] / det, ic = -m[2] / det, id = m[0] / det;
+    Run ru = run(key); int[] t = tris(P); if (t.length == 0) return; ensure(t.length);
+    float c = pack(r, g, b, a);
+    // one polygon shares an offset so the picture coordinates stay small
+    double ox = P[0][0] - m[4], oy = P[0][1] - m[5], u0 = Math.floor((ia * ox + ic * oy) / T.w), v0 = Math.floor((ib * ox + id * oy) / T.h);
+    if (T.wrap == Art.CLAMP) { u0 = 0; v0 = 0; }
+    for (int k : t) { double x = P[k][0] - m[4], y = P[k][1] - m[5]; vert(ru, P[k][0], P[k][1], (ia * x + ic * y) / T.w - u0, (ib * x + id * y) / T.h - v0, c, 1); }
+  }
+
+  /** the water below a wave line: from (xs[i], ys[i] + dy) down to `bottom`, as quads (no triangulation needed) */
+  public void below(double[] xs, double[] ys, double dy, double bottom, double r, double g, double b, double a) {
+    int n = xs.length; if (n < 2 || a <= 0) return; Run ru = run(null); ensure((n - 1) * 6); float c = pack(r, g, b, a);
+    for (int i = 0; i + 1 < n; i++) {
+      double x0 = xs[i], x1 = xs[i + 1], y0 = ys[i] + dy, y1 = ys[i + 1] + dy;
+      vert(ru, x0, bottom, 0, 0, c, 0); vert(ru, x0, y0, 0, 0, c, 0); vert(ru, x1, y1, 0, 0, c, 0);
+      vert(ru, x0, bottom, 0, 0, c, 0); vert(ru, x1, y1, 0, 0, c, 0); vert(ru, x1, bottom, 0, 0, c, 0);
+    }
+  }
+  /** the water below a wave line as one smooth gradient: at depth[k] below the line the colour is col[k] = {r, g, b, a}; below the last stop it stays that colour down to `bottom` */
+  public void belowGradient(double[] xs, double[] ys, double[] depth, double[][] col, double bottom) {
+    int n = xs.length, K = depth.length; if (n < 2 || K < 1) return; Run ru = run(null); ensure((n - 1) * K * 6);
+    float[] cf = new float[K]; for (int k = 0; k < K; k++) cf[k] = pack(col[k][0], col[k][1], col[k][2], col[k][3]);
+    for (int i = 0; i + 1 < n; i++) for (int k = 0; k < K; k++) {
+      double ya0 = Math.min(bottom, ys[i] + depth[k]), ya1 = Math.min(bottom, ys[i + 1] + depth[k]), yb0 = k + 1 < K ? Math.min(bottom, ys[i] + depth[k + 1]) : bottom, yb1 = k + 1 < K ? Math.min(bottom, ys[i + 1] + depth[k + 1]) : bottom; float ca = cf[k], cb = k + 1 < K ? cf[k + 1] : cf[k];
+      if (ya0 >= bottom && ya1 >= bottom) break;
+      vert(ru, xs[i], ya0, 0, 0, ca, 0); vert(ru, xs[i + 1], ya1, 0, 0, ca, 0); vert(ru, xs[i + 1], yb1, 0, 0, cb, 0);
+      vert(ru, xs[i], ya0, 0, 0, ca, 0); vert(ru, xs[i + 1], yb1, 0, 0, cb, 0); vert(ru, xs[i], yb0, 0, 0, cb, 0);
+    }
+  }
+  /** a strip between two lines (up[i], dn[i]) over xs */
+  public void strip(double[] xs, double[] up, double[] dn, double r, double g, double b, double a) {
+    int n = xs.length; if (n < 2 || a <= 0) return; Run ru = run(null); ensure((n - 1) * 6); float c = pack(r, g, b, a);
+    for (int i = 0; i + 1 < n; i++) {
+      vert(ru, xs[i], up[i], 0, 0, c, 0); vert(ru, xs[i + 1], up[i + 1], 0, 0, c, 0); vert(ru, xs[i + 1], dn[i + 1], 0, 0, c, 0);
+      vert(ru, xs[i], up[i], 0, 0, c, 0); vert(ru, xs[i + 1], dn[i + 1], 0, 0, c, 0); vert(ru, xs[i], dn[i], 0, 0, c, 0);
+    }
+  }
+}

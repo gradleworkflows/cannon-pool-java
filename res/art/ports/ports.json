@@ -1,0 +1,687 @@
+{
+ "pxm": 26,
+ "note": "port scene art cut from the two sheets; textures tile, props have alpha; tags suggest use (wall, roof, floor, street, dock, tree, rock, plant...) and culture",
+ "items": [
+  {
+   "id": "L_wood_planks_dark",
+   "file": "tex_L_wood_planks_dark.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 505,
+   "tags": [
+    "wall",
+    "floor",
+    "all"
+   ]
+  },
+  {
+   "id": "L_stone_wall_rough",
+   "file": "tex_L_stone_wall_rough.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 505,
+   "tags": [
+    "wall",
+    "ostrian",
+    "varn"
+   ]
+  },
+  {
+   "id": "L_roof_tiles_terracotta",
+   "file": "tex_L_roof_tiles_terracotta.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 505,
+   "tags": [
+    "roof",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "L_thatch",
+   "file": "tex_L_thatch.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 505,
+   "tags": [
+    "roof",
+    "heshi",
+    "varn"
+   ]
+  },
+  {
+   "id": "L_plaster_cracked",
+   "file": "tex_L_plaster_cracked.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 299,
+   "h": 505,
+   "tags": [
+    "wall",
+    "ostrian",
+    "qadari"
+   ]
+  },
+  {
+   "id": "L_brick_red",
+   "file": "tex_L_brick_red.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 504,
+   "tags": [
+    "wall",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "L_slate_shingles",
+   "file": "tex_L_slate_shingles.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 298,
+   "h": 504,
+   "tags": [
+    "roof",
+    "varn"
+   ]
+  },
+  {
+   "id": "L_awning_striped_blue",
+   "file": "tex_L_awning_striped_blue.png",
+   "kind": "texture",
+   "tileable": false,
+   "w": 298,
+   "h": 504,
+   "tags": [
+    "awning",
+    "market",
+    "qadari",
+    "free"
+   ]
+  },
+  {
+   "id": "L_door_planks_braced",
+   "file": "tex_L_door_planks_braced.png",
+   "kind": "texture",
+   "tileable": false,
+   "w": 298,
+   "h": 504,
+   "tags": [
+    "door",
+    "free",
+    "varn"
+   ]
+  },
+  {
+   "id": "L_rope_coil",
+   "file": "tex_L_rope_coil.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 299,
+   "h": 504,
+   "tags": [
+    "dock",
+    "rigging",
+    "all"
+   ]
+  },
+  {
+   "id": "S_stone_wall_beige",
+   "file": "tex_S_stone_wall_beige.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 185,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_stone_wall_dark_mossy",
+   "file": "tex_S_stone_wall_dark_mossy.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 184,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_cobble_round_stones",
+   "file": "tex_S_cobble_round_stones.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 185,
+   "h": 194,
+   "tags": [
+    "street",
+    "floor"
+   ]
+  },
+  {
+   "id": "S_brick_red",
+   "file": "tex_S_brick_red.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 181,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "S_plaster_cracked",
+   "file": "tex_S_plaster_cracked.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 186,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian",
+    "qadari"
+   ]
+  },
+  {
+   "id": "S_planks_a",
+   "file": "tex_S_planks_a.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 185,
+   "h": 198,
+   "tags": [
+    "wall",
+    "floor",
+    "dock",
+    "free"
+   ]
+  },
+  {
+   "id": "S_planks_b",
+   "file": "tex_S_planks_b.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 184,
+   "h": 197,
+   "tags": [
+    "wall",
+    "floor",
+    "dock",
+    "free"
+   ]
+  },
+  {
+   "id": "S_roof_tiles_terracotta",
+   "file": "tex_S_roof_tiles_terracotta.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 185,
+   "h": 198,
+   "tags": [
+    "roof",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "S_slate_shingles",
+   "file": "tex_S_slate_shingles.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 182,
+   "h": 198,
+   "tags": [
+    "roof",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_thatch",
+   "file": "tex_S_thatch.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 186,
+   "h": 198,
+   "tags": [
+    "roof",
+    "heshi",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_stone_blocks_grey",
+   "file": "tex_S_stone_blocks_grey.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 191,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_stone_wall_mossy_light",
+   "file": "tex_S_stone_wall_mossy_light.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 183,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian",
+    "varn"
+   ]
+  },
+  {
+   "id": "S_cobble_dark",
+   "file": "tex_S_cobble_dark.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 181,
+   "h": 194,
+   "tags": [
+    "street",
+    "floor"
+   ]
+  },
+  {
+   "id": "S_brick_herringbone",
+   "file": "tex_S_brick_herringbone.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 182,
+   "h": 194,
+   "tags": [
+    "wall",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "S_pebbles",
+   "file": "tex_S_pebbles.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 185,
+   "h": 194,
+   "tags": [
+    "ground",
+    "beach"
+   ]
+  },
+  {
+   "id": "P_door_arched",
+   "file": "prop_door_arched.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 138,
+   "h": 256,
+   "tags": [
+    "door",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "P_window_shutters",
+   "file": "prop_window_shutters.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 194,
+   "h": 145,
+   "tags": [
+    "window",
+    "all"
+   ]
+  },
+  {
+   "id": "P_crate",
+   "file": "prop_crate.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 129,
+   "h": 123,
+   "tags": [
+    "dock",
+    "free"
+   ]
+  },
+  {
+   "id": "P_barrel",
+   "file": "prop_barrel.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 98,
+   "h": 142,
+   "tags": [
+    "dock",
+    "free",
+    "all"
+   ]
+  },
+  {
+   "id": "P_cart_wheel",
+   "file": "prop_cart_wheel.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 127,
+   "h": 132,
+   "tags": [
+    "street",
+    "all"
+   ]
+  },
+  {
+   "id": "P_hanging_sign",
+   "file": "prop_hanging_sign.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 146,
+   "h": 147,
+   "tags": [
+    "shop",
+    "all"
+   ]
+  },
+  {
+   "id": "P_plank",
+   "file": "prop_plank.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 277,
+   "h": 48,
+   "tags": [
+    "dock",
+    "all"
+   ]
+  },
+  {
+   "id": "P_post",
+   "file": "prop_post.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 42,
+   "h": 148,
+   "tags": [
+    "dock",
+    "fence"
+   ]
+  },
+  {
+   "id": "P_fence",
+   "file": "prop_fence.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 216,
+   "h": 119,
+   "tags": [
+    "fence",
+    "all"
+   ]
+  },
+  {
+   "id": "P_stone_arch",
+   "file": "prop_stone_arch.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 214,
+   "h": 176,
+   "tags": [
+    "gate",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "P_tree_broadleaf",
+   "file": "prop_tree_broadleaf.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 229,
+   "h": 282,
+   "tags": [
+    "tree",
+    "ostrian"
+   ]
+  },
+  {
+   "id": "P_tree_palm",
+   "file": "prop_tree_palm.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 191,
+   "h": 318,
+   "tags": [
+    "tree",
+    "heshi",
+    "qadari"
+   ]
+  },
+  {
+   "id": "P_tree_cypress",
+   "file": "prop_tree_cypress.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 69,
+   "h": 313,
+   "tags": [
+    "tree",
+    "ostrian",
+    "qadari"
+   ]
+  },
+  {
+   "id": "P_tree_willow",
+   "file": "prop_tree_willow.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 230,
+   "h": 289,
+   "tags": [
+    "tree",
+    "varn"
+   ]
+  },
+  {
+   "id": "P_tree_pine",
+   "file": "prop_tree_pine.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 162,
+   "h": 269,
+   "tags": [
+    "tree",
+    "varn"
+   ]
+  },
+  {
+   "id": "P_tree_lemon",
+   "file": "prop_tree_lemon.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 152,
+   "h": 246,
+   "tags": [
+    "tree",
+    "ostrian",
+    "qadari"
+   ]
+  },
+  {
+   "id": "P_rock_big_grey",
+   "file": "prop_rock_big_grey.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 125,
+   "h": 120,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_flat_grey",
+   "file": "prop_rock_flat_grey.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 111,
+   "h": 64,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_small_a",
+   "file": "prop_rock_small_a.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 83,
+   "h": 62,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_sand",
+   "file": "prop_rock_sand.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 128,
+   "h": 71,
+   "tags": [
+    "rock",
+    "beach"
+   ]
+  },
+  {
+   "id": "P_rock_sand_med",
+   "file": "prop_rock_sand_med.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 108,
+   "h": 67,
+   "tags": [
+    "rock",
+    "beach"
+   ]
+  },
+  {
+   "id": "P_rock_grey_med",
+   "file": "prop_rock_grey_med.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 102,
+   "h": 60,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_small_b",
+   "file": "prop_rock_small_b.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 77,
+   "h": 50,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_mossy",
+   "file": "prop_rock_mossy.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 96,
+   "h": 56,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_s1",
+   "file": "prop_rock_s1.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 61,
+   "h": 44,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_s2",
+   "file": "prop_rock_s2.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 56,
+   "h": 38,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_rock_s3",
+   "file": "prop_rock_s3.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 44,
+   "h": 30,
+   "tags": [
+    "rock"
+   ]
+  },
+  {
+   "id": "P_grass_a",
+   "file": "prop_grass_a.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 77,
+   "h": 96,
+   "tags": [
+    "plant"
+   ]
+  },
+  {
+   "id": "P_bush_round",
+   "file": "prop_bush_round.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 106,
+   "h": 94,
+   "tags": [
+    "plant"
+   ]
+  },
+  {
+   "id": "P_bush_flowers",
+   "file": "prop_bush_flowers.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 103,
+   "h": 100,
+   "tags": [
+    "plant"
+   ]
+  },
+  {
+   "id": "P_ivy",
+   "file": "prop_ivy.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 85,
+   "h": 162,
+   "tags": [
+    "plant"
+   ]
+  }
+ ]
+}

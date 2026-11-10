@@ -1,0 +1,192 @@
+package cp.app;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.*;
+import com.badlogic.gdx.graphics.glutils.*;
+import com.badlogic.gdx.math.Matrix4;
+import cp.Data;
+import cp.draw.*;
+import java.util.*;
+
+/** Draws a SceneView + the Ui with libGDX (OpenGL ES 2.0 compatible). Every Batch2 is one retained Mesh; a ship's hull mesh is only re-uploaded when it was rebuilt.
+ *  NOT run in this environment (no GL here): it is compile-checked only. */
+public final class GdxRenderer {
+  static final String VERT = "attribute vec2 a_position;\nattribute vec2 a_texCoord0;\nattribute vec4 a_color;\nattribute float a_mix;\n"
+    + "uniform mat4 u_proj;\nvarying vec2 v_uv;\nvarying vec4 v_col;\nvarying float v_mix;\n"
+    + "void main() { v_uv = a_texCoord0; v_col = a_color; v_mix = a_mix; gl_Position = u_proj * vec4(a_position, 0.0, 1.0); }\n";
+  static final String FRAG = "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
+    + "varying vec2 v_uv;\nvarying vec4 v_col;\nvarying float v_mix;\nuniform sampler2D u_tex;\nuniform float u_alpha;\nuniform vec3 u_light;\n"
+    + "void main() { vec4 t = texture2D(u_tex, v_uv); vec4 c = v_col * mix(vec4(1.0), t, v_mix); c.a *= u_alpha; c.rgb *= u_light; gl_FragColor = c; }\n";
+
+  // the water shader of water.js (WATER_FRAG), the PIXI filter sampler replaced by a y-flipped read of the water framebuffer
+  static final String WVERT = "attribute vec2 a_position;\nattribute vec2 a_texCoord0;\nvarying vec2 vTextureCoord;\n"
+    + "void main() { vTextureCoord = a_texCoord0; gl_Position = vec4(a_position, 0.0, 1.0); }\n";
+  static final String WFRAG = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n"
+    + "varying vec2 vTextureCoord;\nuniform sampler2D uSampler;\nuniform vec4 uArea;\nuniform float uTime, uSea, uQ, uBack, uHas, uMul;\nuniform vec3 uLight, uHor, uMid, uSunC, uMoonC;\nuniform vec4 uSun, uMoon;\nuniform sampler2D uTex;\n"
+    + "vec4 S(vec2 p) { return texture2D(uSampler, vec2(p.x, 1.0 - p.y)); }\n"
+    + "float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n"
+    + "float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n"
+    + "  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }\n"
+    + "float ridge(vec2 p) { return 1.0 - abs(2.0 * vn(p) - 1.0); }\n"
+    + "void main() {\n  vec4 c = S(vTextureCoord);\n  if (c.a < 0.004) { gl_FragColor = c; return; }\n"
+    + "  vec2 w = uArea.xy + vTextureCoord * uArea.zw, px = 1.0 / uArea.zw;\n  float t = uTime, depth = max(0.0, w.y - uSea);\n  float ds = 60.0;\n"
+    + "  for (int i = 1; i <= 30; i++) {\n    float yy = vTextureCoord.y - float(i) * 2.0 * px.y;\n    if (yy < 0.0) break;\n    if (S(vec2(vTextureCoord.x, yy)).a < 0.02) { ds = float(i) * 2.0 - 1.0; break; }\n  }\n"
+    + "  vec3 add = vec3(0.0);\n  float near = exp(-depth / 240.0);\n"
+    + "  if (uHas > 0.5) {\n    vec3 t1 = texture2D(uTex, w / 1100.0 + vec2(t * 0.010, t * 0.003)).rgb;\n    vec3 t2 = texture2D(uTex, w / vec2(1700.0, 1450.0) + vec2(0.37 - t * 0.006, 0.61)).rgb;\n"
+    + "    vec3 tc = mix(t1, t2, 0.4);\n    float lum = dot(tc, vec3(0.299, 0.587, 0.114)), st = exp(-depth / 650.0) * (1.0 - 0.45 * uBack);\n"
+    + "    c.rgb *= 1.0 + (lum - 0.30) * 2.4 * st;\n    c.rgb += (tc - vec3(lum)) * 0.35 * st * c.a;\n    add += vec3(0.85, 0.95, 1.0) * smoothstep(0.50, 0.85, lum) * 0.55 * st;\n  }\n"
+    + "  float rp = vn(w * vec2(0.045, 0.09) + vec2(t * 0.35, t * 0.12)) * 0.6 + vn(w * vec2(0.11, 0.2) - vec2(t * 0.5, 0.0)) * 0.4;\n"
+    + "  add += (rp - 0.5) * 0.035 * exp(-depth / 600.0) * vec3(0.6, 0.85, 1.0);\n"
+    + "  if (uQ > 1.5) {\n    vec2 q = w * vec2(0.02, 0.026);\n    float ca = ridge(q + vec2(t * 0.06, t * 0.035)) * ridge(q * 1.7 - vec2(t * 0.045, -t * 0.05) + 7.3);\n    ca = pow(ca, 3.2);\n"
+    + "    add += vec3(0.55, 0.9, 1.0) * ca * 0.32 * near * smoothstep(3.0, 30.0, ds) * (1.0 - 0.6 * uBack);\n"
+    + "    float sh = vn(vec2(w.x * 0.0042 + w.y * 0.0016, t * 0.04)) * vn(vec2(w.x * 0.011 + w.y * 0.0045 + 3.0, -t * 0.03));\n"
+    + "    add += vec3(0.35, 0.65, 0.85) * pow(sh * 1.9, 2.4) * 0.12 * exp(-depth / 420.0) * smoothstep(2.0, 40.0, ds);\n  }\n"
+    + "  c.rgb += add * c.a * (1.0 - 0.35 * uBack);\n  c.rgb *= vec3(uLight.r, uLight.g, uLight.b + max(0.0, uLight.r - uLight.b) * 0.5);   // warm light must not turn the sea olive\n  // the sea mirrors the sky: horizon haze, a softer reflection of the sky colour, and the sun / moon glitter path\n  float hzv = (uSea - uArea.y) / uArea.w, dv = max(vTextureCoord.y - hzv, 0.0), asp = uArea.z / uArea.w;\n  vec3 refl = mix(uHor, uMid, smoothstep(0.0, 700.0, depth));\n  float kr = (0.05 + 0.45 * exp(-depth / 170.0)) * (1.0 - 0.25 * uBack);\n  c.rgb = mix(c.rgb, refl * c.a, kr);\n  if (uQ > 0.5) {\n    float g1 = vn(w * vec2(0.06, 0.55) + vec2(t * 0.55, t * 0.2)) * vn(w * vec2(0.17, 1.3) - vec2(t * 0.7, 0.0));\n    float glint = smoothstep(0.16, 0.42, g1);\n    float dxs = (vTextureCoord.x - uSun.x) * asp, dxm = (vTextureCoord.x - uMoon.x) * asp;\n    float ws = 0.014 + dv * 0.60, wm = 0.010 + dv * 0.45;\n    float ps = exp(-dxs * dxs / (ws * ws)) * uSun.z * exp(-dv * 1.6) * (1.2 - clamp(uSun.y / 0.5, 0.0, 1.0) * 0.7);\n    float pm = exp(-dxm * dxm / (wm * wm)) * uMoon.z * exp(-dv * 1.8) * 0.55;\n    c.rgb += (uSunC * ps * 1.1 + uMoonC * pm) * (0.25 + 0.95 * glint) * c.a * step(0.0005, dv);\n  }\n  gl_FragColor = c * uMul;\n}\n";
+
+  static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
+
+  final String artDir;                       // asset folder of the pictures, e.g. "art"
+  ShaderProgram sh, wsh, ssh; boolean waterOk = true, skyOk = false;
+  // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
+  cp.draw.SkyState lastSky;
+  float[] curLight = { 1f, 1f, 1f };
+  final HashMap<String, Texture> tex = new HashMap<>();
+  final IdentityHashMap<Batch2, Cached> meshes = new IdentityHashMap<>();
+  final VertexAttributes attrs = new VertexAttributes(new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"),
+    new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"), new VertexAttribute(VertexAttributes.Usage.ColorPacked, 4, "a_color"),
+    new VertexAttribute(VertexAttributes.Usage.Generic, 1, "a_mix"));
+  final Matrix4 proj = new Matrix4(), model = new Matrix4(), comb = new Matrix4();
+  FrameBuffer fbo; int fw, fh; Mesh quad;
+  SpriteBatch sb; BitmapFont font; double fontK = 1; final GlyphLayout gl = new GlyphLayout(); int frameNo;
+  public int drawCalls;                      // statistics of the last frame
+
+  public GdxRenderer(String artDir) {
+    this.artDir = artDir;
+    sh = new ShaderProgram(VERT, FRAG); if (!sh.isCompiled()) throw new RuntimeException("shader: " + sh.getLog());
+    wsh = new ShaderProgram(WVERT, WFRAG); if (!wsh.isCompiled()) { Gdx.app.error("cp", "water shader: " + wsh.getLog()); waterOk = false; }
+    try {
+      if (Gdx.files.internal("shaders/sky.frag").exists()) { ssh = new ShaderProgram(WVERT, Gdx.files.internal("shaders/sky.frag").readString("UTF-8")); skyOk = ssh.isCompiled(); if (!skyOk) Gdx.app.error("cp", "sky shader: " + ssh.getLog()); }
+    } catch (RuntimeException e) { Gdx.app.error("cp", "sky shader: " + e.getMessage()); skyOk = false; }
+    sb = new SpriteBatch(); if (Gdx.files.internal("font/ui.fnt").exists()) {      // baked at 48 px, drawn smaller: mip-mapped so it stays smooth instead of pixelated
+      com.badlogic.gdx.graphics.Texture ft = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/ui.png"), true); ft.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
+      font = new BitmapFont(Gdx.files.internal("font/ui.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(ft), false); fontK = 15 * 1.25 / 48; } else font = new BitmapFont();
+    font.setUseIntegerPositions(false);
+    quad = new Mesh(true, 4, 0, new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"), new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
+    quad.setVertices(new float[] { -1, -1, 0, 1, 1, -1, 1, 1, 1, 1, 1, 0, -1, 1, 0, 0 });   // v runs top-down (the water shader wants y = 0 at the top)
+  }
+
+  // ---- textures ----
+  static int pot(int x) { int p = 1; while (p < x) p <<= 1; return p; }
+  Texture texture(String key) {
+    Texture t = tex.get(key); if (t != null) return t;
+    if (key.equals("white")) { Pixmap p = new Pixmap(2, 2, Pixmap.Format.RGBA8888); p.setColor(Color.WHITE); p.fill(); t = new Texture(p); p.dispose(); tex.put(key, t); return t; }
+    Art.Tex info = Art.tex(key); if (info == null) return texture("white");
+    Pixmap p0 = info.png != null ? new Pixmap(info.png, 0, info.png.length) : new Pixmap(Gdx.files.internal(artDir + "/" + info.file)); Pixmap p = p0;
+    boolean wrap = info.wrap != Art.CLAMP;
+    if (wrap && (pot(p0.getWidth()) != p0.getWidth() || pot(p0.getHeight()) != p0.getHeight())) {      // GLES2 only repeats power-of-two pictures
+      p = new Pixmap(pot(p0.getWidth()), pot(p0.getHeight()), Pixmap.Format.RGBA8888); p.setFilter(Pixmap.Filter.BiLinear);
+      p.drawPixmap(p0, 0, 0, p0.getWidth(), p0.getHeight(), 0, 0, p.getWidth(), p.getHeight()); p0.dispose();
+    }
+    boolean mip = wrap && pot(p.getWidth()) == p.getWidth() && pot(p.getHeight()) == p.getHeight() && (key.startsWith("wood:") || key.startsWith("sail:") || key.equals("water"));
+    t = new Texture(p, Pixmap.Format.RGBA8888, mip); p.dispose();
+    t.setFilter(mip ? Texture.TextureFilter.MipMapLinearLinear : Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+    Texture.TextureWrap w = info.wrap == Art.REPEAT ? Texture.TextureWrap.Repeat : info.wrap == Art.MIRROR ? Texture.TextureWrap.MirroredRepeat : Texture.TextureWrap.ClampToEdge;
+    t.setWrap(w, w); tex.put(key, t); return t;
+  }
+
+  // ---- meshes ----
+  void upload(Batch2 b, Cached c) {
+    if (c.mesh == null || c.cap < b.n) { if (c.mesh != null) c.mesh.dispose(); c.cap = Math.max(b.n + b.n / 4, 256); c.mesh = new Mesh(false, c.cap, 0, attrs); c.version = -1; }
+    if (c.version != b.version) { c.mesh.setVertices(b.v, 0, b.n * Batch2.STRIDE); c.version = b.version; }
+  }
+  void draw(Batch2 b, ShaderProgram s, double[] m, double alpha) {
+    if (b == null || b.n == 0) return;
+    Cached c = meshes.get(b); if (c == null) { c = new Cached(); meshes.put(b, c); } c.lastUsed = frameNo; upload(b, c);
+    if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
+    s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    for (Batch2.Run r : b.runs) { if (r.count == 0) continue; texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; }
+  }
+  /** PIXI matrix {a, b, c, d, tx, ty} -> column-major 4x4 */
+  static void setAffine(Matrix4 M, double[] m) {
+    M.idt(); M.val[Matrix4.M00] = (float) m[0]; M.val[Matrix4.M10] = (float) m[1]; M.val[Matrix4.M01] = (float) m[2]; M.val[Matrix4.M11] = (float) m[3]; M.val[Matrix4.M03] = (float) m[4]; M.val[Matrix4.M13] = (float) m[5];
+  }
+  void sweep() {
+    if (frameNo % 120 != 0) return;
+    for (Iterator<Map.Entry<Batch2, Cached>> it = meshes.entrySet().iterator(); it.hasNext();) { Cached c = it.next().getValue(); if (frameNo - c.lastUsed > 240) { if (c.mesh != null) c.mesh.dispose(); it.remove(); } }
+  }
+
+  // ---- water passes ----
+  void ensureFbo(int w, int h) {
+    if (fbo != null && fw == w && fh == h) return;
+    if (fbo != null) fbo.dispose(); fw = w; fh = h; fbo = new FrameBuffer(Pixmap.Format.RGBA8888, w, h, false);
+    fbo.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); fbo.getColorBufferTexture().setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge);
+  }
+  void waterPass(Batch2 b, SceneView sv, double t, boolean back, int vx, int vy, int vw, int vh) {
+    if (b.n == 0) return;
+    if (!waterOk) { Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.bind(); draw(b, sh, null, 1); return; }
+    ensureFbo(vw, vh);
+    fbo.begin(); Gdx.gl.glViewport(0, 0, vw, vh); Gdx.gl.glClearColor(0, 0, 0, 0); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    Gdx.gl.glBlendFuncSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);     // premultiplied result
+    float[] keep = curLight; curLight = new float[] { 1f, 1f, 1f }; sh.bind(); draw(b, sh, null, 1); curLight = keep;     // the water shader applies the light itself
+    fbo.end(vx, vy, vw, vh);
+    Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    wsh.bind(); fbo.getColorBufferTexture().bind(0); wsh.setUniformi("uSampler", 0); texture("water").bind(1); wsh.setUniformi("uTex", 1); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+    wsh.setUniformf("uArea", (float) (sv.camX - sv.viewW / 2), (float) (sv.camY - sv.viewH / 2), (float) sv.viewW, (float) sv.viewH);
+    wsh.setUniformf("uTime", (float) t); wsh.setUniformf("uSea", (float) Data.SEA); wsh.setUniformf("uQ", 2f); wsh.setUniformf("uBack", back ? 1f : 0f); wsh.setUniformf("uMul", back ? 1f : (float) sv.waterMul); wsh.setUniformf("uHas", 1f); wsh.setUniformf("uLight", curLight[0], curLight[1], curLight[2]);
+    cp.draw.SkyState k = lastSky; if (k == null || !sv.sky) k = cp.draw.SkyState.at(12);
+    wsh.setUniformf("uHor", k.hor[0], k.hor[1], k.hor[2]); wsh.setUniformf("uMid", k.mid[0], k.mid[1], k.mid[2]); wsh.setUniformf("uSunC", k.sunC[0], k.sunC[1], k.sunC[2]); wsh.setUniformf("uMoonC", k.moonC[0], k.moonC[1], k.moonC[2]);
+    wsh.setUniformf("uSun", k.sunX, k.sunE, sv.sky ? k.sunV : 0f, 0f); wsh.setUniformf("uMoon", k.moonX, k.moonE, sv.sky ? k.moonV : 0f, 0f);
+    quad.render(wsh, GL20.GL_TRIANGLE_FAN); drawCalls++;
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+  }
+
+  /** draws one frame into the window area (vx, vy, vw, vh) (the 16:9 letterbox); t = game time for the water */
+  public void render(SceneView sv, Ui ui, double t, int vx, int vy, int vw, int vh) {
+    frameNo++; drawCalls = 0;
+    boolean useSky = sv.sky && skyOk; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); lastSky = sky;
+    float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };
+    Gdx.gl.glViewport(vx, vy, vw, vh); Gdx.gl.glClearColor(hc[0], hc[1], hc[2], 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+    curLight = sv.sky ? sky.light : new float[] { 1f, 1f, 1f };
+    Gdx.gl.glEnable(GL20.GL_BLEND); Gdx.gl.glDisable(GL20.GL_DEPTH_TEST); Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    double hw = sv.viewW / 2, hh = sv.viewH / 2;
+    proj.setToOrtho((float) (sv.camX - hw), (float) (sv.camX + hw), (float) (sv.camY + hh), (float) (sv.camY - hh), -1, 1);       // world y runs down
+    if (useSky) {                                   // the sky: one full-screen pass behind everything
+      Gdx.gl.glDisable(GL20.GL_BLEND); ssh.bind();
+      ssh.setUniformf("uArea", (float) (sv.camX - sv.viewW / 2), (float) (sv.camY - sv.viewH / 2), (float) sv.viewW, (float) sv.viewH);
+      ssh.setUniformf("uTime", (float) t); ssh.setUniformf("uSea", (float) Data.SEA); ssh.setUniformf("uQ", sv.skyQ);
+      ssh.setUniformf("uZen", sky.zen[0], sky.zen[1], sky.zen[2]); ssh.setUniformf("uMid", sky.mid[0], sky.mid[1], sky.mid[2]); ssh.setUniformf("uHor", sky.hor[0], sky.hor[1], sky.hor[2]);
+      ssh.setUniformf("uSunC", sky.sunC[0], sky.sunC[1], sky.sunC[2]); ssh.setUniformf("uMoonC", sky.moonC[0], sky.moonC[1], sky.moonC[2]); ssh.setUniformf("uCLit", sky.cLit[0], sky.cLit[1], sky.cLit[2]); ssh.setUniformf("uCSh", sky.cSh[0], sky.cSh[1], sky.cSh[2]);
+      ssh.setUniformf("uSun", sky.sunX, sky.sunE, sky.sunV, 0f); ssh.setUniformf("uMoon", sky.moonX, sky.moonE, sky.moonV, 0f); ssh.setUniformf("uMisc", sky.stars, sky.glow, sky.cover);
+      quad.render(ssh, GL20.GL_TRIANGLE_FAN); drawCalls++; Gdx.gl.glEnable(GL20.GL_BLEND);
+    }
+    if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
+    waterPass(sv.waterBack, sv, t, true, vx, vy, vw, vh);
+    sh.bind();
+    for (SceneView.ShipDraw d : sv.ships) { double a = d.alpha / 255; draw(d.v.stat, sh, d.v.model, a); draw(d.v.dyn, sh, null, a); }
+    draw(sv.top, sh, null, 1);
+    curLight = new float[] { 1f, 1f, 1f }; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); draw(sv.add, sh, null, 1);
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    draw(sv.shots, sh, null, 1); curLight = sv.sky ? sky.light : curLight; draw(sv.puffs, sh, null, 1);
+    waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh);
+    curLight = new float[] { 1f, 1f, 1f };
+    // HUD in the game's 1280 x 720 screen units
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.bind();
+    proj.setToOrtho(0, 1280, 720, 0, -1, 1); draw(ui.rects, sh, null, 1);
+    sb.getProjectionMatrix().setToOrtho2D(0, 0, 1280, 720); sb.begin();
+    for (Ui.Text x : ui.texts) {
+      font.getData().setScale((float) (x.size / 15.0 * fontK)); font.setColor((float) (x.col[0] / 255), (float) (x.col[1] / 255), (float) (x.col[2] / 255), 1);
+      float ly = 0; for (String line : x.s.split("\n")) {
+        gl.setText(font, line); font.draw(sb, line, (float) (x.center ? x.x - gl.width / 2 : x.x), (float) (720 - x.y) - ly); ly += font.getLineHeight();
+      }
+    }
+    sb.end(); sweep();
+  }
+
+  public void dispose() {
+    for (Texture t : tex.values()) t.dispose(); for (Cached c : meshes.values()) if (c.mesh != null) c.mesh.dispose();
+    if (fbo != null) fbo.dispose(); sh.dispose(); wsh.dispose(); sb.dispose(); font.dispose(); quad.dispose();
+  }
+}

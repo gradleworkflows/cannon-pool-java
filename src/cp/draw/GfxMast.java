@@ -1,0 +1,159 @@
+package cp.draw;
+
+import cp.*;
+import java.util.*;
+import static cp.Geo.clamp;
+import static cp.draw.Gfx.*;
+
+/** sails.js: masts, yards, rigging fittings and the sails themselves */
+public final class GfxMast {
+  /** a spar (yard / gaff / boom): the wood picture along it, rope bindings near both ends and an iron cap with a ring on both ends */
+  public static void yard(Painter dr, Mast m, double[] y, double[] YARD, Tf tf) {
+    double th = y[4] * Sails.yardThick(m, y.length > 5 ? (int) y[5] : 0), L = Jx.hypot(y[2] - y[0], y[3] - y[1]);
+    if (L < 4) return;
+    double ux = (y[2] - y[0]) / L, uy = (y[3] - y[1]) / L, nx = -uy * th / 2, ny = ux * th / 2;
+    double[][] quad = { { y[0] + nx, y[1] + ny }, { y[2] + nx, y[3] + ny }, { y[2] - nx, y[3] - ny }, { y[0] - nx, y[1] - ny } };
+    if (!GfxCloth.sparFill(dr, quad, "yard", YARD, tf, y[0], y[1], ux, uy, 255)) { line(dr, y[0], y[1], y[2], y[3], th, rgb(YARD, 1), 255, tf); return; }
+    if (L < 22 || th < 2) return;
+    boolean far = Math.abs(y[2] - m.x) >= Math.abs(y[0] - m.x); double[][] ends = far ? new double[][] { { y[2], y[3], -1 }, { y[0], y[1], 1 } } : new double[][] { { y[0], y[1], 1 }, { y[2], y[3], -1 } };
+    for (double[] e : ends) {
+      double ex = e[0], ey = e[1], dir = e[2], bl = Math.max(2.2, th * 0.9);
+      for (double off : new double[] { 3.4, 3.4 + bl * 1.1 }) { double s = off * th * 0.6 + bl / 2 - 0.5; GfxCloth.band(dr, "rope", ex + ux * dir * s, ey + uy * dir * s, -uy, ux, th * 1.18, bl, tf, 255); }
+      GfxCloth.band(dr, "metal", ex + ux * dir * th * 0.55, ey + uy * dir * th * 0.55, -uy, ux, th * 1.3, th * 1.1, tf, 255); Gfx.ring(dr, ex, ey, Math.max(4.5, th * 1.8), tf, 1);
+    }
+  }
+  /** fittings on the mast pole: m.sty 1 = rope bindings, 2 = iron bands, 3 = both alternating */
+  static void mastFittings(Painter dr, Mast m, Tf tf) {
+    int n = Math.max(2, (int) Math.round(m.h / 52)); double pwid = m.pw != 0 ? m.pw : 7;
+    for (int i = 0; i < n; i++) {
+      double f = 0.1 + 0.8 * (n == 1 ? 0.5 : (double) i / (n - 1)), w = pwid * (1 - 0.53 * f) * 1.14; String key = m.sty == 1 ? "rope" : m.sty == 2 ? "metal" : (i % 2 != 0 ? "metal" : "rope");
+      double h = Math.max(2.4, w * (key.equals("rope") ? 0.62 : 0.5));
+      GfxCloth.band(dr, key, m.x, m.y - m.h * f, 1, 0, w, h, tf, 255);
+    }
+  }
+  /** bands, crosstrees and the crow's nest: drawn BEFORE the sails */
+  static void fittings(Painter dr, Mast m, Tf tf0, double[] YARD) {
+    Tf tf = tf0;
+    if (m.phi != 0) { final double c = Math.cos(m.phi), sn = Math.sin(m.phi), bx = m.x, by = m.y; tf = (x, y) -> { double X = x - bx, Y = y - by, rx = bx + X * c - Y * sn, ry = by + X * sn + Y * c; return tf0 != null ? tf0.at(rx, ry) : new double[] { rx, ry }; }; }
+    if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && m.sty != 0) mastFittings(dr, m, tf);
+    for (Rig.XtPt x : Rig.xtPts(m)) {
+      double pwh = (m.pw != 0 ? m.pw : 7) / 2;
+      if (x.nest) { Art.Can A = Art.can("nest"); if (A != null && Gfx.sprite(dr, "nest", m.x, x.y, 0, 1, false, Math.max(2 * x.w, (m.pw != 0 ? m.pw : 7) * 5) / A.w, tf, 255, null)) continue; }
+      else { Art.Can A = Art.can("top"); if (A != null && Gfx.sprite(dr, "top", m.x, x.y, 0, 1, false, (2 * x.w) / A.w, tf, 255, null)) continue; }
+      if (!x.nest) {
+        line(dr, x.x0, x.y, x.x1, x.y, 3.6, rgb(YARD, 1), 255, tf);
+        for (int sg = -1; sg <= 1; sg += 2) line(dr, m.x + sg * pwh, x.y + Math.min(16, x.w * 0.9), m.x + sg * x.w * 0.9, x.y + 1, 1.8, rgb(YARD, 0.85), 255, tf);
+        for (int sg = -1; sg <= 1; sg += 2) circle(dr, m.x + sg * x.w, x.y, 2.2, rgb(YARD, 1.3), 255, tf, 8);
+      } else {
+        double hh = Math.max(11, x.w * 0.9), bw = x.w * 0.78;
+        poly(dr, new double[][] { { m.x - bw, x.y }, { m.x + bw, x.y }, { m.x + x.w, x.y - hh }, { m.x - x.w, x.y - hh } }, rgb(YARD, 1.05), 255, tf);
+        for (int q = -2; q <= 2; q++) line(dr, m.x + q * bw / 2.4, x.y, m.x + q * x.w / 2.4, x.y - hh, 0.8, rgb(YARD, 0.6), 255, tf);
+        line(dr, m.x - x.w, x.y - hh, m.x + x.w, x.y - hh, 2.2, rgb(YARD, 1.35), 255, tf);
+        line(dr, m.x - bw, x.y - hh * 0.5, m.x + bw * 1.1, x.y - hh * 0.5, 1.2, rgb(YARD, 0.55), 255, tf);
+        line(dr, m.x - bw, x.y, m.x + bw, x.y, 2.4, rgb(YARD, 0.7), 255, tf);
+      }
+    }
+  }
+  static boolean convexPoly(double[][] s) {
+    int sg = 0;
+    for (int i = 0; i < s.length; i++) { double[] a = s[i], b = s[(i + 1) % s.length], c = s[(i + 2) % s.length]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(z) < 1e-6) continue; int g = z > 0 ? 1 : -1; if (sg == 0) sg = g; else if (g != sg) return false; }
+    return true;
+  }
+  static double[][] copy2(double[][] p) { double[][] r = new double[p.length][]; for (int i = 0; i < p.length; i++) r[i] = new double[] { p[i][0], p[i][1] }; return r; }
+
+  /** draw one mast; tf maps ship-local -> output coordinates */
+  public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) {
+    Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k = 1 - 0.35 * clamp(tear, 0, 1);
+    Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
+    double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;
+    if (Sails.isRopeSail(m)) { double[] tp = Sails.mastTip(m, facing); if (!Gfx.rope(dr, m.x, m.y, tp[0], tp[1], 3, null, 255, tf, 0.3)) line(dr, m.x, m.y, tp[0], tp[1], 1.8, c(205, 170, 105), 255, tf); }
+    else if (!GfxCloth.sparFill(dr, sh.pole, "mast", POLEc, tf, m.x, m.y, 1, 0, 255)) poly(dr, sh.pole, rgb(POLEc, 1), 255, tf);
+    if (!Sails.isRopeSail(m)) ribbonLoop(dr, sh.pole, 1.4, rgb(POLEc, 0.55), 255, tf);
+    fittings(dr, m, tf, YARDc);
+    Sails.Shape restSh = null;
+    if (wind != null) { Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; restSh = Sails.mastShape(mc, facing, 0, null, false); }
+    final Sails.Shape rest = restSh; boolean[] flat = { false };
+    final double kk = k; double lean = Sails.leans(m) || Sails.isRopeSail(m) || m.rig.equals("sprittop") ? 0 : m.phi;
+    sailLoop:
+    for (int si = 0; si < sh.sails.size(); si++) {
+      double[][] s = sh.sails.get(si); final int fsi = si;
+      double[] stint = m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;
+      double[] sflat = stint != null ? new double[] { SAIL[0] * stint[0] / 255, SAIL[1] * stint[1] / 255, SAIL[2] * stint[2] / 255 } : SAIL;
+      ArrayList<double[][]> hs = new ArrayList<>();
+      if (holes != null) for (double[] hl : holes) if ((hl.length > 4 ? (int) hl[4] : 0) == si) hs.add(Combat.sailHolePoly(s, hl));
+      List<double[][]> wp;
+      if (!hs.isEmpty()) {
+        ArrayList<double[][]> pcs = new ArrayList<>(); for (Geo.Part c : Geo.convexPartsNC(copy2(s))) pcs.add(c.pts);
+        for (double[][] h : hs) { ArrayList<double[][]> nx = new ArrayList<>(); for (double[][] q : pcs) { if (Geo.satGap(q, h) >= -0.2) nx.add(q); else for (double[][] r : Cut.convexDiff(q, h)) if (Math.abs(Geo.polyArea(r)) > 0.3) nx.add(r); } pcs = nx; }
+        wp = pcs;
+        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si);
+        boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pcs, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
+        if (!ok && !GfxCloth.clothBands(dr, s, pcs, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; for (double[][] q : pcs) poly(dr, q, rgb(sflat, k), 255, tf); }
+      } else {
+        if (convexPoly(s)) { wp = new ArrayList<>(); ((ArrayList<double[][]>) wp).add(s); }
+        else {
+          ArrayList<double[][]> w2 = new ArrayList<>();
+          for (Geo.Part c : Geo.convexPartsNC(copy2(s))) { double cx = 0, cy = 0; for (double[] q : c.pts) { cx += q[0]; cy += q[1]; } cx /= c.pts.length; cy /= c.pts.length; double[][] o = new double[c.pts.length][]; for (int i = 0; i < o.length; i++) { double dx = c.pts[i][0] - cx, dy = c.pts[i][1] - cy, l = Jx.hypot(dx, dy); if (l == 0) l = 1; o[i] = new double[] { c.pts[i][0] + dx / l * 0.5, c.pts[i][1] + dy / l * 0.5 }; } w2.add(o); }
+          wp = w2;
+        }
+        List<double[][]> pieces = wp.isEmpty() ? Collections.singletonList(s) : wp;
+        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si);
+        boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
+        if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; poly(dr, s, rgb(sflat, k), 255, tf); }
+      }
+      double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
+      ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
+    }
+    double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k * 0.412;
+    if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
+    for (double[] b : sh.bundles) {
+      double L = Jx.hypot(b[2] - b[0], b[3] - b[1]); Art.Can A = Art.can("furl"); double[] fl = b[2] < b[0] ? new double[] { b[2], b[3], b[0], b[1] } : new double[] { b[0], b[1], b[2], b[3] };
+      if (A != null && L > 6 && Gfx.sprite(dr, "furl", (fl[0] + fl[2]) / 2, (fl[1] + fl[3]) / 2 - 1, fl[2] - fl[0], fl[3] - fl[1], false, L / A.w, tf, 255, null)) continue;
+      line(dr, b[0], b[1], b[2], b[3], b[4], rgb(SAIL, 0.85), 255, tf);
+    }
+    for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
+    for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
+    if (m.rig.equals("sprittop")) {
+      double py = m.y - m.h * 0.2, w = m.h * 0.2, X0 = m.x - w, X1 = m.x + w;
+      poly(dr, new double[][] { { X0, py }, { X1, py }, { X1 - 2, py + 5 }, { X0 + 2, py + 5 } }, rgb(YARDc, 1), 255, tf);
+      line(dr, X0, py - 7, X1, py - 7, 1, rgb(YARDc, 1), 255, tf);
+      for (int q = 0; q <= 6; q++) { double x = X0 + (2 * w * q) / 6; line(dr, x, py - 7, x, py, 0.8, rgb(YARDc, 1), 255, tf); }
+    }
+    if (holes != null) for (int si = 0; si < sh.sails.size(); si++) {      // torn cloth rims: the sail's own colour, a little lighter, frayed; not where another hole already took the cloth away
+      double[][] s = sh.sails.get(si); ArrayList<double[][]> hp = new ArrayList<>(); ArrayList<double[]> hd = new ArrayList<>();
+      for (double[] hl : holes) if ((hl.length > 4 ? (int) hl[4] : 0) == si) { hp.add(Combat.sailHolePoly(s, hl)); hd.add(hl); }
+      double[] st = m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;
+      double[] base = st != null ? new double[] { SAIL[0] * st[0] / 255, SAIL[1] * st[1] / 255, SAIL[2] * st[2] / 255 } : SAIL;
+      for (int hi = 0; hi < hp.size(); hi++) {
+        double[][] h = hp.get(hi); double[] hl = hd.get(hi); int n = h.length; double r = hl[2] != 0 ? hl[2] : 4, sd = hl[3] != 0 ? hl[3] : 0.5, cx = 0, cy = 0; for (double[] q : h) { cx += q[0]; cy += q[1]; } cx /= n; cy /= n;
+        double[][] out = new double[n][], tip = new double[n][]; double[] wd = new double[n];
+        for (int i = 0; i < n; i++) { double dx = h[i][0] - cx, dy = h[i][1] - cy, l = Math.max(1e-6, Jx.hypot(dx, dy)); out[i] = new double[] { dx / l, dy / l }; wd[i] = r * (0.1 + 0.3 * Math.abs(Math.sin(sd * 91 + i * 4.7))); }
+        for (int i = 0; i < n; i++) {
+          int j = (i + 1) % n; double mx = (h[i][0] + h[j][0]) / 2, my = (h[i][1] + h[j][1]) / 2; boolean inside = false;
+          for (int hj = 0; hj < hp.size() && !inside; hj++) if (hj != hi && Geo.pointInPolyAny(hp.get(hj), mx, my)) inside = true;
+          if (inside) continue;
+          double tone = 0.88 + 0.1 * Math.sin(sd * 33 + i * 2.9);
+          poly(dr, new double[][] { h[i], h[j], { h[j][0] + out[j][0] * wd[j], h[j][1] + out[j][1] * wd[j] }, { h[i][0] + out[i][0] * wd[i], h[i][1] + out[i][1] * wd[i] } }, rgb(base, k * tone), 255, tf);
+          if (Math.sin(sd * 57 + i * 3.1) > 0.15) {       // a loose thread of cloth hanging from the rim
+            double L = r * (0.35 + 0.6 * Math.abs(Math.sin(sd * 13 + i))), tx = h[i][0] + out[i][0] * (wd[i] + L * 0.6), ty = h[i][1] + out[i][1] * (wd[i] + L * 0.6) + L * 0.6;
+            line(dr, h[i][0] + out[i][0] * wd[i] * 0.6, h[i][1] + out[i][1] * wd[i] * 0.6, tx, ty, Math.max(0.5, r * 0.07), rgb(base, k * 0.9), 255, tf);
+          }
+        }
+      }
+    }
+    if (sh.flag != null) poly(dr, sh.flag, rgb(FLAG, 1), 255, tf);
+  }
+  static double[] rgbMul(double[] c, double k) { return new double[] { c[0] * k, c[1] * k, c[2] * k }; }
+
+  /** a ratline ladder: two side lines w apart and the rungs between them, from p to q (output coordinates) */
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) {
+    double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
+    if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w)) return;
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, nx = -dy * w / 2, ny = dx * w / 2, t1 = th != 0 ? th : 1;
+    double step = Math.max(8 * t1, L / 45); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2;
+    if (tiny) poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + nx, q[1] + ny }, { q[0] - nx, q[1] - ny }, { p[0] - nx, p[1] - ny } }, c(190, 160, 112), Math.round(alpha * 0.55), null);
+    for (int sg = -1; sg <= 1; sg += 2) line(dr, p[0] + nx * sg, p[1] + ny * sg, q[0] + nx * sg, q[1] + ny * sg, 1.5 * t1, c(176, 146, 100), alpha, null);
+    if (tiny) return;
+    for (double s = step * 0.6; s < L - 2; s += step) { double x = p[0] + dx * s, y = p[1] + dy * s; line(dr, x + nx, y + ny, x - nx, y - ny, 1.1 * t1, c(198, 168, 120), alpha, null); }
+  }
+}

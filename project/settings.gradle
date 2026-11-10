@@ -1,0 +1,4 @@
+rootProject.name = 'cannonpool'
+include 'core', 'desktop'
+// the Android module needs the Android SDK, JDK 17 and Gradle 8.7+: add it with  gradle -Pandroid android:assembleDebug
+if (settings.hasProperty('android')) include 'android'

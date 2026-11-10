@@ -1,0 +1,112 @@
+package cp.draw;
+
+import cp.*;
+import java.util.*;
+
+/** Characters drawn from frames baked from the cut-out rig (tools/rig): the captain (res/art/captain) and the crew characters (res/art/chars, one rig per character sheet).
+ *  One picture per pose, feet anchored (hands anchored while hanging or climbing), the weapon put in the baked fist at the baked angle. Poses face right; the figure matrix mirrors them.
+ *  The captain keeps his older painted poses for anything the rig has no frames for. */
+public final class CaptainSprite {
+  static final class F { String key; double w, h, ax, ay, hx, hy, wang; boolean grip; }
+  /** the frames of one character */
+  static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); double rigHeight = 338; }
+  static Set cap = new Set(); static Map<String, Set> chars = new LinkedHashMap<>(); static List<String> charIds = new ArrayList<>();
+  static double height = 174; static boolean tried;
+  static synchronized boolean ready() {
+    if (!tried) { tried = true;
+      try { com.badlogic.gdx.utils.JsonValue j = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("captain/captain.json")); height = j.getDouble("height", 174);
+        for (com.badlogic.gdx.utils.JsonValue it = j.get("frames").child; it != null; it = it.next) cap.frames.put(it.name, frame("cap:" + it.name, it));
+        if (j.has("rig")) { cap.rigHeight = j.get("rig").getDouble("height", 338); for (com.badlogic.gdx.utils.JsonValue it = j.get("rig").get("counts").child; it != null; it = it.next) cap.counts.put(it.name, it.asInt()); }
+      } catch (RuntimeException e) { cap.frames.clear(); }
+      try { com.badlogic.gdx.utils.JsonValue j = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("chars/chars.json")); Map<String, Integer> cn = new HashMap<>();
+        for (com.badlogic.gdx.utils.JsonValue it = j.get("counts").child; it != null; it = it.next) cn.put(it.name, it.asInt());
+        for (com.badlogic.gdx.utils.JsonValue ch = j.get("chars").child; ch != null; ch = ch.next) { Set s = new Set(); s.rigHeight = ch.getDouble("height", 169); s.counts = cn;
+          for (com.badlogic.gdx.utils.JsonValue it = ch.get("frames").child; it != null; it = it.next) s.frames.put(it.name, frame("chr:" + ch.name + "/" + it.name, it)); chars.put(ch.name, s); charIds.add(ch.name); }
+      } catch (RuntimeException e) { chars.clear(); charIds.clear(); } }
+    return cap.frames.containsKey("walk0") || cap.frames.containsKey("walk_00");
+  }
+  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; return f; }
+
+  /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
+  static String cyc(Set s, String n, double q) { int k = s.counts.get(n); q -= Math.floor(q); return n + "_" + String.format("%02d", Math.min(k - 1, (int) (q * k))); }
+  static String prog(Set s, String n, double u) { int k = s.counts.get(n); return n + "_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) (u * k)))); }
+  static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
+  /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
+  /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
+  static String rigPick(Set s, Crew c) {
+    String r = rigPick1(s, c); if (r == null || c.main == null || !c.main.family.equals("twohand")) return r;
+    boolean ochs = c.main.id.startsWith("longsword"); String t = (ochs && r.startsWith("guard_") ? "t_guardO_" + r.substring(6) : "t_" + r);
+    return s.frames.containsKey(t) ? t : r;
+  }
+  static String rigPick1(Set s, Crew c) {
+    int a = c.sAct(); double ph = c.sPhase(), clock = System.nanoTime() * 1e-9;
+    switch (a) {
+      case CrewAnim.A_WALK: case CrewAnim.A_RUN: case CrewAnim.A_STAIR: {
+        // one stride cycle = 2*PI of phase; a run cycle covers more ground, so it plays slower per unit of phase (0.70 = game ground per cycle / the baked run stride)
+        boolean run = a == CrewAnim.A_RUN && has(s, "run");
+        if (!has(s, "walk")) return null;
+        return cyc(s, run ? "run" : "walk", ph / (2 * Math.PI) * (run ? 0.70 : 1)); }
+      case CrewAnim.A_IDLE: return has(s, "idle") ? cyc(s, "idle", clock / 2.99) : null;
+      case CrewAnim.A_SIT: return has(s, "sit") ? cyc(s, "sit", clock / 5.0) : (has(s, "idle") ? cyc(s, "idle", clock / 2.99) : null);
+      case CrewAnim.A_GUARD: return has(s, "guard") ? cyc(s, "guard", clock / 3.7) : null;
+      case CrewAnim.A_BLOCK: return has(s, "block") ? "block_00" : null;
+      case CrewAnim.A_HIT: return has(s, "hit") ? "hit_00" : null;
+      case CrewAnim.A_JUMP: { if (!has(s, "air")) return null; double t = (Math.max(-Crew.JUMP_V, Math.min(450, c.sVy())) + Crew.JUMP_V) / (450 + Crew.JUMP_V); int k = s.counts.get("air"); return "air_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) Math.round(t * (k - 1))))); }
+      case CrewAnim.A_CLIMB: return has(s, "climb") ? cyc(s, "climb", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_HANG: return has(s, "hang") ? cyc(s, "hang", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_ATTACK: {
+        String n = c.sAtk(), k = n.contains("finisher") ? "finisher" : n.contains("overhead") ? "overhead" : n.contains("thrust") ? "thrust" : n.contains("backhand") ? "backhand" : n.contains("rising") ? "rising" : n.contains("pommel") ? "pommel" : "slash";
+        if (k.equals("finisher")) k = has(s, "t_finisher") ? "t_finisher" : "thrust";
+        return has(s, k) ? prog(s, k, c.sU()) : null; }
+      default: return null;
+    }
+  }
+  /** the captain's pose: the rig frames, else the older painted poses */
+  static String pickCaptain(Crew c) {
+    String rp = rigPick(cap, c); if (rp != null) return rp;
+    int a = c.sAct(); double ph = c.sPhase(), s = Math.sin(ph);
+    switch (a) {
+      case CrewAnim.A_WALK: case CrewAnim.A_RUN: case CrewAnim.A_STAIR: return s >= 0 ? "walk0" : "walk1";
+      case CrewAnim.A_JUMP: return c.sVy() < 0 ? "jump0" : "jump1";
+      case CrewAnim.A_CLIMB: return s >= 0 ? "jump0" : "jump1";
+      case CrewAnim.A_HANG: return "jump0";
+      case CrewAnim.A_HIT: case CrewAnim.A_GUARD: case CrewAnim.A_BLOCK: return "lf1";
+      case CrewAnim.A_ATTACK: {
+        String n = c.sAtk(); double u = c.sU();
+        if (n.contains("overhead")) return u < 0.4 ? "sd0" : "sd1";
+        if (n.contains("thrust")) return u < 0.25 ? "lf1" : u < 0.6 ? "th0" : "th1";
+        if (n.contains("backhand")) return u < 0.4 ? "su1" : "sd1";
+        if (n.contains("rising")) return u < 0.4 ? "su0" : "su1";
+        if (n.contains("pommel")) return u < 0.35 ? "lf1" : "th0";
+        return u < 0.4 ? "lf0" : "lf1"; }
+      case CrewAnim.A_DEAD: return null;
+      default: return "walk0";
+    }
+  }
+  /** the captain. W = the figure's matrix (feet at the origin, x forward, y down); false when he has no frame for this now (the puppet draws him) */
+  public static boolean draw(Painter dr, double[] W, Crew c, CrewRig.Look lk) {
+    if (!ready()) return false; String n = pickCaptain(c); if (n == null) return false; F f = cap.frames.get(n); if (f == null) return false;
+    return put(dr, W, c, lk, f, n.indexOf('_') > 0 ? cap.rigHeight : height, 1.12);
+  }
+  /** a crew character: figure id -> one of the character rigs (the sailor keeps its own look from the sheet); false = the puppet draws it */
+  public static boolean drawCrew(Painter dr, double[] W, Crew c, CrewRig.Look lk) {
+    if (!ready() || charIds.isEmpty()) return false; Set s = chars.get(charIds.get(Math.floorMod(c.fig, charIds.size()))); String n = rigPick(s, c); if (n == null) return false; F f = s.frames.get(n); if (f == null) return false;
+    return put(dr, W, c, lk, f, s.rigHeight, 1.0);
+  }
+  /** test / tool hook: draw one named frame of a character (id null = the captain) with its feet at W's origin */
+  public static boolean drawFrame(Painter dr, double[] W, CrewRig.Look lk, String id, String frame) {
+    if (!ready()) return false; Set s = id == null ? cap : chars.get(id); if (s == null) return false; F f = s.frames.get(frame); if (f == null) return false;
+    return put(dr, W, null, lk, f, s.rigHeight, id == null ? 1.12 : 1.0);
+  }
+  public static List<String> charIds() { ready(); return charIds; }
+  static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
+    double sc = Nav.CREW_PX * big / h;
+    double fax = f.ax, fay = f.ay; if (f.grip) { fax = f.hx; fay = f.hy + Crew.HAND_UP / sc; }   // hanging / climbing: the hands are on the rope, the feet dangle below
+    double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
+    double[][] P = { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) };
+    dr.tex(P, f.key, lk.tr, lk.tg, lk.tb, lk.alpha, M);
+    if (lk.main != null) { double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(f.wang), 0, lk); }
+    return true;
+  }
+  static double[] ap(double[] m, double u, double v) { return new double[] { m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5] }; }
+}

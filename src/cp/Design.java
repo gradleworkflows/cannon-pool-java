@@ -1,0 +1,145 @@
+package cp;
+
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import java.util.*;
+import static cp.Jx.*;
+
+/** A ship design as saved by the shipyard (hull, guns, decks, beams, rigging, decoration). */
+public final class Design {
+  public static final int NOBAND = Integer.MIN_VALUE;
+  public static final class Mount { public double x, y; public int type, band = NOBAND; /** side guns: the port tilts with the band (default); false keeps it upright */ public boolean tilt = true; }
+  public static final class Deck {
+    public double x0, x1, y, t; public int w; public boolean full; public double[][] pts, tp; public double wear;
+    public Deck copy() { Deck d = new Deck(); d.x0 = x0; d.x1 = x1; d.y = y; d.t = t; d.w = w; d.full = full; d.pts = pts == null ? null : Geo.copy(pts); d.tp = tp == null ? null : Geo.copy(tp); d.wear = wear; return d; }
+  }
+  public static final class Beam { public double[] a, b; public double t; public int w; public double wear; public boolean dead; public Beam copy() { Beam r = new Beam(); r.a = a.clone(); r.b = b.clone(); r.t = t; r.w = w; r.wear = wear; return r; } }
+  /** a wooden wall (a partition): crew cannot walk through it (a beam they can: the hull has depth, they pass between the posts) */
+  public static final class Wall { public double[] a, b; public double t; public int w; public double wear; public static final double DOOR_H = 58;
+    /** doorways: {t0, t1} as fractions of the wall from a to b; the crew walk through them */
+    public final ArrayList<double[]> doors = new ArrayList<>();
+    public Wall copy() { Wall r = new Wall(); r.a = a.clone(); r.b = b.clone(); r.t = t; r.w = w; r.wear = wear; for (double[] e : doors) r.doors.add(e.clone()); return r; }
+    /** the stretches of solid wall as {u0, u1} fractions (the doorways left out) */
+    public ArrayList<double[]> solid() { ArrayList<double[]> r = new ArrayList<>(); ArrayList<double[]> ds = new ArrayList<>(doors); ds.sort((p, q) -> Double.compare(p[0], q[0])); double at = 0; for (double[] e : ds) { if (e[0] > at + 1e-6) r.add(new double[] { at, e[0] }); at = Math.max(at, e[1]); } if (at < 1 - 1e-6) r.add(new double[] { at, 1 }); return r; }
+    public double len() { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    public Beam asBeam() { Beam r = new Beam(); r.a = a.clone(); r.b = b.clone(); r.t = t; r.w = w; return r; } }
+  /** a two-tier bunk bed standing on a floor: (x, y) is the middle of its feet; two crew sleep in it */
+  public static final class Bed { public double x, y; public boolean flip, hammock;      // hammock: one sailor, slung above the floor (smaller than a four-tier bunk)
+    public double w() { return hammock ? Nav.HAM_W : Nav.BED_W; } public double h() { return hammock ? Nav.HAM_H : Nav.BED_H; } public int cap() { return hammock ? 1 : Nav.BUNKS; } }
+  /** a stair: bottom end (x0, y0) on a floor, top end (x1, y1) on the floor above (or the weather deck) */
+  public static final class Stair { public double x0, y0, x1, y1; public int w; public double len() { return Math.hypot(x1 - x0, y1 - y0); } }
+  public static final class Rope { public double[] a, b; public String t; public double w = Double.NaN, tn; }
+  public static final class Win { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; }
+  public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; }
+  public static final int STRIP_MAX = 300;
+  /** the window strips: rows of windows along a line (or bent line) that may be angled; each window sits on the line and, if the strip turns, tilts with it. Windows whose middle is not on the hull are left out. */
+  static void stripWindows(Design d, JsonValue j) {
+    int total = 0;
+    for (JsonValue c : list(j, "wstrips")) {
+      double[][] P = pts(c.get("pts")); if (P == null || P.length < 2) continue;
+      double w = Math.max(2, num(c, "w", 14)), h = Math.max(2, num(c, "h", 18)), gap = Math.max(0, num(c, "gap", 4)); int sty = (int) num(c, "s", 0); boolean fl = bool(c, "fl"), turn = !has(c, "turn") || bool(c, "turn"); int dd = has(c, "d") ? (int) num(c, "d") : Integer.MIN_VALUE;
+      double[] seg = new double[P.length - 1]; double len = 0; for (int i = 0; i + 1 < P.length; i++) { seg[i] = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); len += seg[i]; }
+      if (len < w) continue; int n = Math.min(STRIP_MAX, (int) Math.floor((len + gap) / (w + gap) + 1e-9)); if (n < 1) continue;
+      double span = n * w + (n - 1) * gap, off = (len - span) / 2 + w / 2, pitch = w + gap;
+      for (int k = 0; k < n && total < 2 * STRIP_MAX; k++) {
+        double s = off + k * pitch, run = 0; int i = 0; while (i < seg.length - 1 && run + seg[i] < s) { run += seg[i]; i++; }
+        double t = seg[i] <= 0 ? 0 : Math.max(0, Math.min(1, (s - run) / seg[i])), x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, y = P[i][1] + (P[i + 1][1] - P[i][1]) * t;
+        boolean on = false; for (Block b : d.blocks) if (Geo.pointInPolyAny(b.pts, x, y)) { on = true; break; } if (!on) continue;
+        double ang = Math.toDegrees(Math.atan2(P[i + 1][1] - P[i][1], P[i + 1][0] - P[i][0])); if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
+        Win wn = new Win(); wn.x = x; wn.y = y; wn.w = w; wn.h = h; wn.s = sty; wn.fl = fl; wn.d = dd; wn.a = turn ? ang : 0; d.windows.add(wn); total++;
+      }
+    }
+  }
+  /** a named area of the interior (kitchen, dining room...) for the rooms that later features will use */
+  public static final class Room {
+    public double x0, y0, x1, y1; public String type = "other"; public double[][] pts;
+    public void box() { x0 = y0 = 1e18; x1 = y1 = -1e18; for (double[] p : pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
+    public boolean contains(double x, double y) { if (x < x0 || x > x1 || y < y0 || y > y1) return false; boolean in = false; for (int i = 0, k = pts.length - 1; i < pts.length; k = i++) if ((pts[i][1] > y) != (pts[k][1] > y) && x < (pts[k][0] - pts[i][0]) * (y - pts[i][1]) / (pts[k][1] - pts[i][1]) + pts[i][0]) in = !in; return in; }
+    public Room copy() { Room r = new Room(); r.type = type; r.pts = new double[pts.length][]; for (int i = 0; i < pts.length; i++) r.pts[i] = pts[i].clone(); r.box(); return r; }
+  }
+  /** room zones: {id, name, required ("1"/"0")}. The hold stores (magazines, lockers...) are batteries instead: STORE_TYPES */
+  public static final String[][] ROOM_TYPES = {
+    { "gundeck", "Gun deck", "0" }, { "galley", "Galley (cook room)", "1" }, { "manger", "Manger", "0" }, { "wardroom", "Wardroom", "0" }, { "captain", "Captain's quarters (great cabin)", "1" },
+    { "gallery", "Quarter gallery", "0" }, { "cockpit", "Cockpit (surgeon's theatre)", "0" }, { "surgeon", "Surgeon's cabin / dispensary", "0" }, { "purser", "Purser's / steward's room", "0" }, { "bread", "Bread room", "0" },
+    { "boatswain", "Boatswain's store", "0" }, { "carpenter", "Carpenter's store", "0" }, { "hold", "Hold", "1" }, { "ballast", "Ballast (stone bed)", "1" }, { "bilge", "Bilge / well (pumps)", "1" },
+    { "lightroom", "Magazine light-room (lamp passage)", "0" }, { "cartography", "Cartography room", "0" }, { "quartermaster", "Quartermaster's room", "0" }, { "dining", "Dining room", "0" }, { "quarters", "Crew quarters", "0" }, { "other", "Other room", "0" } };
+  /** what a battery (an ammunition space in the hold) is: {id, name, required} */
+  public static final String[][] STORE_TYPES = { { "magazine", "Grand magazine (copper-lined)", "1" }, { "hanging", "Hanging magazine", "0" }, { "filling", "Filling room", "0" }, { "shot", "Shot locker", "0" }, { "spirit", "Spirit room / provisions", "0" } };
+  public static String roomName(String type) { for (String[] t : ROOM_TYPES) if (t[0].equals(type)) return t[1]; return "Room"; }
+  /** a piece of furniture: type id, position (bottom centre; a hanging piece: top centre), mirrored */
+  public static final class Furn { public String t = ""; public double x, y; public boolean flip; public Furn copy() { Furn f = new Furn(); f.t = t; f.x = x; f.y = y; f.flip = flip; return f; } }
+  /** a door in the hull's side: the only way through the hull edge besides the hatch stairs; (x, y) = the edge at the floor, face = +1 opens to the right, -1 to the left */
+  public static final class HDoor { public double x, y; public int face = 1; public static final double H = 46; }
+  public static final class Batt { public double x0, y0, x1, y1; public String kind = ""; }
+
+  public final ArrayList<Block> blocks = new ArrayList<>();
+  public final ArrayList<Band> bands = new ArrayList<>();
+  public final ArrayList<Mount> mounts = new ArrayList<>();
+  public final ArrayList<Deck> decks = new ArrayList<>();
+  public final ArrayList<Beam> beams = new ArrayList<>();
+  public final ArrayList<Wall> walls = new ArrayList<>();
+  public final ArrayList<Bed> beds = new ArrayList<>();
+  public final ArrayList<Stair> stairs = new ArrayList<>();
+  public final ArrayList<HDoor> hdoors = new ArrayList<>();
+  public final ArrayList<Room> rooms = new ArrayList<>();
+  public final ArrayList<Furn> furn = new ArrayList<>();
+  public int crew = -1;                   // crew limit chosen in the yard (-1 = every bunk is used)
+  public final ArrayList<Mast> masts = new ArrayList<>();
+  public final ArrayList<Rope> ropes = new ArrayList<>();
+  public final ArrayList<Win> windows = new ArrayList<>();
+  public final ArrayList<Paint> paint = new ArrayList<>();
+  public final ArrayList<Batt> batts = new ArrayList<>();
+  public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
+  public double thick = 1;                // planking thickness (0.5 .. 2.5)
+  public boolean idzRun;                  // a live copy of the interior at sea
+  public boolean broken;                  // exported flag: the hull pieces do not touch
+  public JsonValue raw;                   // the untouched JSON
+
+  /** is this point inside the hull's outline */
+  public boolean inHull(double x, double y) { for (Block bl : blocks) if (Geo.pointInPolyAny(bl.pts, x, y)) return true; return false; }
+  /** the hull door a body at this point (mid-height) can pass: it lies in the door's height band on the door's outward side */
+  public boolean doorOpen(double px, double py) { for (HDoor k : hdoors) if (py > k.y - HDoor.H - 4 && py < k.y + 2 && (px - k.x) * k.face > -8 && (px - k.x) * k.face < 500) return true; return false; }
+  public double hullThick() { return thick >= 0.5 && thick <= 2.5 ? thick : 1; }
+
+  public static Design from(JsonValue j) {
+    Design d = new Design(); d.raw = j;
+    for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
+    for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));
+    for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); d.mounts.add(m); }
+    for (JsonValue c : list(j, "decks")) { Deck k = new Deck(); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y = num(c, "y"); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.full = bool(c, "full"); k.pts = pts(c.get("pts")); k.tp = pts(c.get("tp")); k.wear = num(c, "wear", 0); d.decks.add(k); }
+    for (JsonValue c : list(j, "beams")) { Beam k = new Beam(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); d.beams.add(k); }
+    for (JsonValue c : list(j, "walls")) { Wall k = new Wall(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); JsonValue dj = c.get("doors"); if (dj != null) for (JsonValue e : dj) { double[] q = arr(e); if (q != null && q.length >= 2) k.doors.add(new double[] { q[0], q[1] }); } d.walls.add(k); }
+    for (JsonValue c : list(j, "beds")) { Bed k = new Bed(); k.x = num(c, "x"); k.y = num(c, "y"); k.flip = bool(c, "flip"); k.hammock = bool(c, "hammock"); d.beds.add(k); }
+    for (JsonValue c : list(j, "stairs")) { Stair k = new Stair(); k.x0 = num(c, "x0"); k.y0 = num(c, "y0"); k.x1 = num(c, "x1"); k.y1 = num(c, "y1"); k.w = (int) num(c, "w", 0); d.stairs.add(k); }
+    for (JsonValue c : list(j, "hdoors")) { HDoor k = new HDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.face = num(c, "face", 1) < 0 ? -1 : 1; d.hdoors.add(k); }
+    for (JsonValue c : list(j, "furn")) { Furn f = new Furn(); f.t = str(c, "t", ""); f.x = num(c, "x"); f.y = num(c, "y"); f.flip = bool(c, "flip"); if (Furniture.of(f.t) != null) d.furn.add(f); }
+    for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }
+    d.crew = (int) num(j, "crew", -1);
+    for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));
+    for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.tn = num(c, "tn", 0); d.ropes.add(r); }
+    for (JsonValue c : list(j, "windows")) { Win w = new Win(); w.x = num(c, "x"); w.y = num(c, "y"); w.w = num(c, "w"); w.h = num(c, "h"); w.s = num(c, "s", 0); w.fl = bool(c, "fl"); if (has(c, "d")) w.d = (int) num(c, "d"); w.a = num(c, "a", 0); d.windows.add(w); }
+    stripWindows(d, j);
+    for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.pts = pts(c.get("pts")); p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }
+    for (JsonValue c : list(j, "batts")) { Batt b = new Batt(); b.x0 = num(c, "x0"); b.y0 = num(c, "y0"); b.x1 = num(c, "x1"); b.y1 = num(c, "y1"); b.kind = str(c, "kind", ""); d.batts.add(b); }
+    for (JsonValue c : list(j, "railsBuilt")) {
+      Body.RailRt r = new Body.RailRt(); r.h = num(c, "h", 14); if (has(c, "d")) r.d = (int) num(c, "d"); String col = str(c, "col", "#a0703c"); r.rgb = new double[] { Integer.parseInt(col.substring(1, 3), 16), Integer.parseInt(col.substring(3, 5), 16), Integer.parseInt(col.substring(5, 7), 16) };
+      for (JsonValue q : list(c, "pillars")) { Body.PillarRt p = new Body.PillarRt(); p.j = (int) num(q, "j", 0); p.x = num(q, "x"); p.y = num(q, "y"); p.h = num(q, "h"); p.end = bool(q, "end"); if (has(q, "link")) p.link = new double[] { num(q.get("link"), "x"), num(q.get("link"), "y"), num(q.get("link"), "h") }; r.pillars.add(p); }
+      d.rails.add(r);
+    }
+    d.thick = num(j, "thick", 1); d.broken = bool(j, "_broken");
+    return d;
+  }
+  static Iterable<JsonValue> list(JsonValue j, String k) { JsonValue a = j.get(k); ArrayList<JsonValue> r = new ArrayList<>(); if (a != null && !a.isNull()) for (JsonValue c = a.child; c != null; c = c.next) r.add(c); return r; }
+  public static Design parse(String json) { return from(new JsonReader().parse(json)); }
+  /** a saved gallery file ({ships:[{design}]}) or a bare design */
+  public static Design fromFile(String json) {
+    JsonValue r = new JsonReader().parse(json);
+    JsonValue ships = r.get("ships"); if (ships != null && ships.child != null) return from(ships.child.get("design"));
+    return from(r);
+  }
+  /** a copy with the same blocks / mounts / bands but its own deck and beam lists (the live interior of a ship at sea) */
+  public Design runCopy() {
+    Design d = new Design(); d.blocks.addAll(blocks); d.mounts.addAll(mounts); d.bands.addAll(bands); d.thick = thick; d.idzRun = true;
+    for (Deck k : decks) d.decks.add(k.copy()); for (Beam k : beams) d.beams.add(k.copy()); for (Wall k : walls) d.walls.add(k.copy()); d.beds.addAll(beds); d.stairs.addAll(stairs); d.hdoors.addAll(hdoors); for (Room k : rooms) d.rooms.add(k.copy()); for (Furn k : furn) d.furn.add(k.copy()); d.crew = crew; return d;
+  }
+}

@@ -1,0 +1,51 @@
+package cp.app;
+
+import cp.Data;
+import cp.yard.Js;
+import java.util.*;
+
+/** What the player owns, and it does not reset between battles: the ship's HOLD (what goes to sea, limited by the ship's ammunition space) and the WAREHOUSE (everything that does not fit).
+ *  slots[k] = the ammo type shown in hotbar slot k (-1 = empty); a type you do not have is not shown at all. Plain data; the application loads and saves the JSON text. */
+public final class Inventory {
+  public static final int N = 10;
+  public final int[] hold = new int[N], warehouse = new int[N], cannons = new int[Data.CANNONS.length]; public final int[] slots = new int[N];
+  /** stock for a new game (until the shop exists): balls per type */
+  public static final int[] START = { 600, 150, 120, 80, 40, 40, 100, 30, 30, 20 };
+  public Inventory() { restock(); for (int i = 0; i < N; i++) slots[i] = i; }
+  public void restock() { for (int i = 0; i < N; i++) warehouse[i] = Math.max(warehouse[i], START[i]); }
+  public static double units(int[] a) { double u = 0; for (int i = 0; i < N; i++) u += a[i] * Data.AMMO_META[i][0]; return u; }
+  public static int total(int[] a) { int t = 0; for (int v : a) t += v; return t; }
+  public double used() { return units(hold); }
+
+  /** the balls that go to sea with a ship of this space. Too much in the hold: the extra goes to the warehouse (returns how many balls moved). An empty hold is filled from the warehouse the way the ship is usually loaded. */
+  public int[] forBattle(int cap, int[] loadout) {
+    int moved = 0;
+    if (total(hold) == 0) { for (int i = 0; i < N; i++) { int want = Math.min(loadout[i], warehouse[i]); while (want > 0 && used() + want * Data.AMMO_META[i][0] > cap) want--; hold[i] += want; warehouse[i] -= want; } }
+    for (int i = N - 1; i >= 0 && used() > cap; i--) while (hold[i] > 0 && used() > cap) { hold[i]--; warehouse[i]++; moved++; }
+    lastMoved = moved; arrange(); return hold.clone();
+  }
+  public int lastMoved;
+  /** move n balls of a type between hold and warehouse (negative n = back to the warehouse); respects the ship's space */
+  public int move(int type, int n, int cap) {
+    if (n > 0) { int k = Math.min(n, warehouse[type]); while (k > 0 && used() + k * Data.AMMO_META[type][0] > cap) k--; hold[type] += k; warehouse[type] -= k; arrange(); return k; }
+    int k = Math.min(-n, hold[type]); hold[type] -= k; warehouse[type] += k; return -k;
+  }
+  /** every type that is in the hold has a hotbar slot (the first free one) */
+  public void arrange() { arrange(hold); }
+  public void arrange(int[] have) {
+    for (int i = 0; i < N; i++) if (have[i] > 0 && i != Data.KEG && slotOf(i) < 0) { for (int k = 0; k < N; k++) if (slots[k] < 0) { slots[k] = i; break; } }
+  }
+  public int slotOf(int type) { for (int k = 0; k < N; k++) if (slots[k] == type) return k; return -1; }
+  public String toJson() {
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("hold", arr(hold)); m.put("warehouse", arr(warehouse)); m.put("slots", arr(slots)); m.put("cannons", arr(cannons)); return Js.str(m);
+  }
+  static List<Object> arr(int[] a) { ArrayList<Object> l = new ArrayList<>(); for (int v : a) l.add((double) v); return l; }
+  public void fromJson(String json) {
+    try {
+      Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return;
+      read(m.get("hold"), hold, 0, 100000); read(m.get("warehouse"), warehouse, 0, 1000000); read(m.get("slots"), slots, -1, N - 1); read(m.get("cannons"), cannons, 0, 100000);
+      boolean[] seen = new boolean[N]; for (int k = 0; k < N; k++) { if (slots[k] >= 0 && seen[slots[k]]) slots[k] = -1; else if (slots[k] >= 0) seen[slots[k]] = true; }
+    } catch (RuntimeException e) { /* a bad file keeps the starting stock */ }
+  }
+  static void read(Object o, int[] to, int lo, int hi) { List<Object> l = Js.L(o); if (l == null) return; for (int i = 0; i < to.length && i < l.size(); i++) to[i] = (int) Math.max(lo, Math.min(hi, Js.n(l.get(i), to[i]))); }
+}

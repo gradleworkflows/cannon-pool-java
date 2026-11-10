@@ -1,0 +1,331 @@
+package cp;
+
+import java.util.*;
+import static cp.Geo.clamp;
+
+/** sails.js: masts, rigs and sails from maths (shapes, areas, masses). Ropes and the rig simulation live in Rig.java. */
+public final class Sails {
+  private Sails() {}
+  public static final class Rigd { final double down, up; final boolean fixed; Rigd(double d, double u, boolean f) { down = d; up = u; fixed = f; } }
+  public static final HashMap<String, Rigd> RIGS = new HashMap<>();
+  static { RIGS.put("square", new Rigd(1.00, 0.12, false)); RIGS.put("lateen", new Rigd(0.75, 0.55, false)); RIGS.put("gaff", new Rigd(0.80, 0.45, false)); RIGS.put("sprit", new Rigd(0, 0, true));
+    RIGS.put("staysail", new Rigd(0.85, 0.65, true)); RIGS.put("jibsail", new Rigd(0.80, 0.70, true)); RIGS.put("sprittop", new Rigd(1.0, 0.12, true)); RIGS.put("jib", new Rigd(0.90, 0.60, true)); }
+  public static final double BOW_LEAN = 1.2, JIB_SQ = 0.45;
+  public static final double HULL_SUB = 0.1, CORNER_LOSS = 0.25, ROPE_T = 500, ROPE_EA = 14000, ROPE_C = 0.5, LOAD_K = 20, RUST_S = 1.0, PHI_BREAK = 1.15, SAIL_K = 50, SAIL_EXP = 0.6, HEEL_ARM = 0.4, OARS = 40;
+  public static final double MAST_MIN = 50;
+
+  public static boolean isRopeSail(Mast m) { return m.rig.equals("staysail") || m.rig.equals("jibsail"); }
+  public static boolean isSpar(Mast m) { return m.rig.equals("sprit") || m.rig.equals("jib"); }
+  public static boolean leans(Mast m) { return isSpar(m); }
+  public static boolean isFixed(Mast m) { Rigd r = RIGS.get(m.rig); return r != null && r.fixed; }
+  static boolean got(double[] a, int i) { return a != null && i < a.length && !Double.isNaN(a[i]); }
+  public static double sailThick(Mast m, int i) { return got(m.ss, i) ? m.ss[i] : (m.sw != 0 ? m.sw : 1); }
+  public static double yardThick(Mast m, int i) { return got(m.ys, i) ? m.ys[i] : 1; }
+  public static double sailWide(Mast m, int i) { return got(m.sx, i) ? m.sx[i] : 1; }
+  public static double sailH(Mast m, int i) { return got(m.sv, i) ? m.sv[i] : 1; }
+  public static double sailOff(Mast m, int i) { return got(m.so, i) ? m.so[i] : 0; }
+  public static boolean hasCust(Mast m, int i) { return m != null && m.cs != null && i < m.cs.length && m.cs[i] != null && m.cs[i].v != null && !isFixed(m); }
+
+  public static final class Jib { public double[] T, C, H; }
+  public static Jib jibGeom(Mast m, double f) {
+    f = f != 0 ? f : 1; double Lb = 0.42 * m.h * sailWide(m, 0), a = Math.PI / 2 - BOW_LEAN, ph = 0.32;
+    double[] T = { m.x, m.y }, C = { m.x - Math.cos(a) * f * Lb, m.y + Math.sin(a) * Lb }, M = { (T[0] + C[0]) / 2, (T[1] + C[1]) / 2 };
+    double hh = m.h * sailH(m, 0); Jib j = new Jib(); j.T = T; j.C = C; j.H = new double[] { M[0] - Math.sin(ph) * f * hh, M[1] - Math.cos(ph) * hh }; return j;
+  }
+  public static double[] mastTip(Mast m, double f) {
+    if (m.rig.equals("jibsail")) return jibGeom(m, f).H;
+    double ff = f != 0 ? f : 1;
+    if (m.rig.equals("staysail")) return new double[] { m.x - ff * 0.38 * m.h * sailH(m, 0), m.y - m.h * sailH(m, 0) };
+    return leans(m) ? new double[] { m.x + Math.sin(BOW_LEAN) * m.h * ff, m.y - Math.cos(BOW_LEAN) * m.h } : new double[] { m.x, m.y - m.h };
+  }
+  public static double[] mastCom(Mast m, double f) { double[] t = mastTip(m, f); return new double[] { m.x + (t[0] - m.x) * 0.55, m.y + (t[1] - m.y) * 0.55 }; }
+  public static double[] mastDir(Mast m, double f) { double[] t = mastTip(m, f); return new double[] { (t[0] - m.x) / m.h, (t[1] - m.y) / m.h }; }
+  public static boolean isSpecial(Mast m) { return !(m.rig.equals("square") || m.rig.equals("lateen") || m.rig.equals("gaff")); }
+
+  /** vertical placement of one sail on its mast: natural extent [a, b] scaled by its height and slid, never off the mast */
+  public interface UMap { double at(double u); }
+  public static UMap vmap(Mast m, int i, double a, double b, boolean top) {
+    if (hasCust(m, i)) { double Hc = clamp(sailH(m, i), 0.25, 8), oc = sailOff(m, i);
+      if (top) { double t2 = b + oc; return (u) -> t2 - (b - u) * Hc; } double a2 = a + oc; return (u) -> a2 + (u - a) * Hc; }
+    double len0 = b - a, Hf = clamp(sailH(m, i), 0.25, Math.min(3, 0.95 / len0)), len = len0 * Hf, off = sailOff(m, i);
+    if (top) { double t2 = clamp(b + off, 0.04 + len, 1); return (u) -> t2 - (b - u) * Hf; }
+    double a2 = clamp(a + off, 0.04, 1 - len); return (u) -> a2 + (u - a) * Hf;
+  }
+  public static final class Frame { public double cx, ytop, W, H; }
+  public static Frame sailFrame(Mast m, int i, double f) {
+    f = f != 0 ? f : 1; double h = m.h, bx = m.x, by = m.y; Frame fr = new Frame();
+    if (m.rig.equals("square") || m.rig.equals("sprittop")) {
+      int n = m.rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n, topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true);
+      fr.cx = bx; fr.ytop = by - h * U.at(topU); fr.W = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i); fr.H = h * (U.at(topU) - U.at(botU)); return fr; }
+    if (m.rig.equals("lateen")) { double L = h * 0.95 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.98, false); fr.cx = bx - f * 0.11 * L; fr.ytop = by - h * U.at(0.98); fr.W = L; fr.H = h * (U.at(0.98) - U.at(0.2)); return fr; }
+    if (m.rig.equals("gaff")) { double Lg = h * 0.62 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.86, false); fr.cx = bx - f * Lg * 0.5; fr.ytop = by - h * U.at(0.86); fr.W = Lg; fr.H = h * (U.at(0.86) - U.at(0.2)); return fr; }
+    return null;
+  }
+  public static double[] custW(Frame fr, double f, double[] p) { return new double[] { fr.cx + f * p[0] * fr.W / 2, fr.ytop + p[1] * fr.H }; }
+  public static double[] custEnd(Mast.Cust cs, Frame fr, double f, Object e) {
+    if (e instanceof Integer) { int k = (Integer) e; return k < cs.v.length ? custW(fr, f, cs.v[k]) : null; }
+    if (e instanceof double[]) return custW(fr, f, (double[]) e); return null;
+  }
+  public static double[][] custEdge(Mast.Cust cs, Frame fr, double f, int j, int n) {
+    int nv = cs.v.length; double[][] wv = new double[nv][]; for (int q = 0; q < nv; q++) wv[q] = custW(fr, f, cs.v[q]);
+    double[] a = wv[j], b = wv[(j + 1) % nv]; double k = cs.k != null && j < cs.k.length ? cs.k[j] : 0; if (Double.isNaN(k)) k = 0;
+    double ar = 0; for (int q = 0; q < nv; q++) { double[] p1 = wv[q], p2 = wv[(q + 1) % nv]; ar += p1[0] * p2[1] - p2[0] * p1[1]; }
+    double dx = b[0] - a[0], dy = b[1] - a[1], L = Jx.hypot(dx, dy); if (L == 0) L = 1; double sg = ar > 0 ? 1 : -1;
+    double[] c = { (a[0] + b[0]) / 2 + sg * dy / L * 2 * k * L, (a[1] + b[1]) / 2 - sg * dx / L * 2 * k * L };
+    return k != 0 ? bez2(a, c, b, n) : new double[][] { a, b };
+  }
+  public static int nSails(Mast m) { return m.rig.equals("sprittop") ? 1 : m.rig.equals("square") ? (int) clamp(m.tiers, 1, 3) : m.rig.equals("sprit") ? 0 : 1; }
+  public static double[][] bez2(double[] a, double[] c, double[] b, int n) {
+    double[][] out = new double[n + 1][]; for (int i = 0; i <= n; i++) { double t = (double) i / n, u = 1 - t; out[i] = new double[] { u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1] }; } return out;
+  }
+
+  public static final class Wind { public double dir, speed; public Wind(double d, double s) { dir = d; speed = s; } }
+  public static final class Shape {
+    public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
+    public double[][] flag; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
+  }
+  static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
+  static double[][] cat(double[][]... parts) { ArrayList<double[]> r = new ArrayList<>(); boolean first = true; for (double[][] p : parts) { for (int i = first ? 0 : 1; i < p.length; i++) r.add(p[i]); first = false; } return r.toArray(new double[0][]); }
+
+  /** the whole mast as polygons / lines. wind may be null; t = clock (flutter) */
+  public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { return new ShapeMaker(m, facing, t, wind, furled).make(); }
+
+  static final class ShapeMaker {
+    final Mast m; final double f, bx, by, h, dir, sp, pw, t; final boolean furled; double sl = 0, bm = 1; final Shape out = new Shape();
+    ShapeMaker(Mast m, double facing, double t, Wind wind, boolean furled) {
+      this.m = m; this.f = facing != 0 ? facing : 1; this.t = t; this.furled = furled; bx = m.x; by = m.y; h = m.h; dir = wind != null ? wind.dir : 0; sp = wind != null ? clamp(wind.speed, 0, 1.2) : 0; pw = (m.pw != 0 ? m.pw : 7) / 2;
+    }
+    double X(double fwd) { return bx + fwd * f; }
+    void setS(int n) { sl = m.slackS != null && n < m.slackS.length && m.slackS[n] != 0 ? m.slackS[n] : 0; bm = 1 - 0.45 * sl; }
+    double flutter(double ph, double amp) { return amp * (1 + 1.6 * sl) * Math.sin(t * 2.7 + ph); }
+    double[] yard(double a, double b, double c, double d, double th, int i) { return new double[] { a, b, c, d, th, i }; }
+
+    void customSail(int i) {
+      Mast.Cust cs = m.cs[i]; Frame fr = sailFrame(m, i, f); double W = fr.W, Hs = fr.H;
+      if (m.pulls != null && m.pulls.size() > 0) {
+        double[][] w0 = new double[cs.v.length][]; for (int q = 0; q < w0.length; q++) w0[q] = custW(fr, f, cs.v[q]); Mast.Cust cs2 = null;
+        for (double[] pl : m.pulls) {
+          double mag = pl[4]; if (mag == 0 || Double.isNaN(mag)) continue;
+          int bj = -1; double bd = 2.5; for (int j = 0; j < w0.length; j++) { double dd = Jx.hypot(w0[j][0] - pl[0], w0[j][1] - pl[1]); if (dd < bd) { bd = dd; bj = j; } }
+          if (bj < 0) continue;
+          double L = Jx.hypot(pl[2] - pl[0], pl[3] - pl[1]); if (L == 0) L = 1;
+          if (cs2 == null) cs2 = cs.copy();
+          double wd = W / 2; if (wd == 0) wd = 1; double hd = Hs; if (hd == 0) hd = 1;
+          cs2.v[bj][0] += f * (pl[2] - pl[0]) / L * mag / wd; cs2.v[bj][1] += (pl[3] - pl[1]) / L * mag / hd;
+        }
+        if (cs2 != null) cs = cs2;
+      }
+      final Mast.Cust csf = cs; int nv = cs.v.length; double[][] wv = new double[nv][]; for (int q = 0; q < nv; q++) wv[q] = custW(fr, f, cs.v[q]);
+      double wmin = 1e300; for (double[] p : cs.v) wmin = Math.min(wmin, p[1]);
+      double u0 = 1e300, u1 = -1e300; for (double[] p : cs.v) if (p[1] <= wmin + 0.04) { u0 = Math.min(u0, p[0]); u1 = Math.max(u1, p[0]); }
+      if (u1 - u0 < 0.3) { double c = (u0 + u1) / 2; u0 = c - 0.15; u1 = c + 0.15; }
+      double yy = fr.ytop + wmin * Hs;
+      if (cs.sp != null) { for (Object[] ab : cs.sp) { double[] p = custEnd(cs, fr, f, ab[0]), q = custEnd(cs, fr, f, ab[1]); if (p != null && q != null && Jx.hypot(q[0] - p[0], q[1] - p[1]) > 1) out.yards.add(yard(p[0], p[1], q[0], q[1], 2.8, i)); } }
+      else out.yards.add(yard(fr.cx + f * u0 * W / 2, yy, fr.cx + f * u1 * W / 2, yy, 2.6, i));
+      // the two lowest corners (largest w), left-to-right (stable sort like JS)
+      Integer[] idx = new Integer[nv]; for (int q = 0; q < nv; q++) idx[q] = q; final double[][] cv = cs.v;
+      Arrays.sort(idx, (a, b) -> Double.compare(cv[b][1], cv[a][1]));
+      ArrayList<double[]> low = new ArrayList<>(); for (int q = 0; q < Math.min(2, nv); q++) low.add(wv[idx[q]]);
+      low.sort((a, b) -> Double.compare(a[0], b[0]));
+      out.corners.add(low.size() > 1 ? new double[][] { low.get(0), low.get(1) } : new double[][] { low.get(0), low.get(0) });
+      out.verts.add(wv); out.vertsAt.put(i, wv);
+      if (cs.rg != null) for (int j : cs.rg) if (j >= 0 && j < wv.length) out.rings.add(wv[j]);
+      setS(i);
+      if (m.sailGone) return;
+      if (furled) { out.bundles.add(new double[] { fr.cx + f * u0 * W / 2, yy + 2.5, fr.cx + f * u1 * W / 2, yy + 2.5, 5 }); return; }
+      final double bulge = bm * dir * 0.22 * W * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
+      final double fW = W, fHs = Hs;
+      java.util.function.BiFunction<Double, Double, double[]> wind = (x, y) -> {
+        double dm = 1e9; for (double[] q : wv) dm = Math.min(dm, Jx.hypot(q[0] - x, q[1] - y));
+        double tt = Math.min(1, dm / 18), g = tt * tt * (3 - 2 * tt);
+        double dn = (f * fW / 2); if (dn == 0) dn = 1; double u = (x - fr.cx) / dn; double hn = fHs == 0 ? 1 : fHs; double w = clamp((y - fr.ytop) / hn, 0, 1);
+        return new double[] { x + g * bulge * (1 - Math.min(1, u * u)) * Math.sin(Math.PI * w) * 0.6, y + g * flutter(i + u * 4, 1.6) * w };
+      };
+      ArrayList<double[]> raw = new ArrayList<>();
+      for (int j = 0; j < nv; j++) { double[][] e = custEdge(csf, fr, f, j, 8); for (int q = 0; q < e.length - 1; q++) raw.add(e[q]); }
+      double[][] pts = new double[raw.size()][]; for (int q = 0; q < pts.length; q++) pts[q] = wind.apply(raw.get(q)[0], raw.get(q)[1]);
+      out.sails.add(pts);
+      for (double u : new double[] { -0.5, 0, 0.5 }) {
+        double x = fr.cx + f * u * W / 2; ArrayList<Double> ys = new ArrayList<>();
+        for (int q = 0; q < raw.size(); q++) { double[] a = raw.get(q), b = raw.get((q + 1) % raw.size()); if ((a[0] - x) * (b[0] - x) < 0) ys.add(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); }
+        Collections.sort(ys);
+        for (int q = 0; q + 1 < ys.size(); q += 2) {
+          double y0 = ys.get(q) + 2, y1 = ys.get(q + 1) - 2; if (y1 - y0 < 12) continue;
+          double[][] ln = new double[7][]; for (int k = 0; k <= 6; k++) ln[k] = wind.apply(x, y0 + (y1 - y0) * k / 6); out.folds.add(ln);
+        }
+      }
+    }
+
+    double[][] squarePanel(double ax, double Wy, double ytop, double Hs, double bulge, int si, boolean jib) {
+      final double fax = ax;
+      java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { fax + u * (Wy / 2) * (1 - 0.14 * Math.sin(Math.PI * v)) + bulge * (1 - u * u) * Math.sin(Math.PI * v) * 0.6,
+        ytop + v * Hs * (1 + 0.14 * (1 - u * u) * v) + flutter(jib ? u * 4 : si + u * 4, 1.6) * v };
+      int N = 8; ArrayList<double[]> pts = new ArrayList<>();
+      for (int k = 0; k <= N; k++) pts.add(P.apply(-1 + (2.0 * k) / N, 0.0));
+      for (int k = 1; k <= N; k++) pts.add(P.apply(1.0, (double) k / N));
+      for (int k = 1; k <= N; k++) pts.add(P.apply(1 - (2.0 * k) / N, 1.0));
+      for (int k = N - 1; k >= 1; k--) pts.add(P.apply(-1.0, (double) k / N));
+      out.sails.add(pts.toArray(new double[0][]));
+      for (double u : new double[] { -0.5, 0, 0.5 }) { double[][] ln = new double[7][]; for (int k = 0; k <= 6; k++) ln[k] = P.apply(u, k / 6.0); out.folds.add(ln); }
+      return out.sails.get(out.sails.size() - 1);
+    }
+
+    void pullAll(List<double[][]> sails) {
+      if (m.pulls == null || m.pulls.isEmpty()) return;
+      for (double[][] spl : sails) for (double[] pl : m.pulls) {
+        double sx = pl[0], sy = pl[1], hx = pl[2], hy = pl[3], mag = pl[4]; boolean cust = pl.length > 5 && pl[5] != 0;
+        if (mag == 0 || cust) continue;
+        int bi = -1; double bd = 1e9;
+        for (int i = 0; i < spl.length; i++) { double d2 = Jx.hypot(spl[i][0] - sx, spl[i][1] - sy); if (d2 < bd) { bd = d2; bi = i; } }
+        if (bd > 22) continue;
+        double L2 = Jx.hypot(hx - sx, hy - sy); if (L2 == 0) L2 = 1; double mv = mag, ux = (hx - sx) / L2, uy = (hy - sy) / L2;
+        for (int di = -4; di <= 4; di++) { int j = ((bi + di) % spl.length + spl.length) % spl.length; double w = 1 - Math.abs(di) / 5.0; spl[j] = new double[] { spl[j][0] + ux * mv * w, spl[j][1] + uy * mv * w }; }
+      }
+    }
+
+    Shape make() {
+      out.pole = new double[][] { { bx - pw, by }, { bx + pw, by }, { bx + pw * 0.47, by - h }, { bx - pw * 0.47, by - h } };
+      if (isRopeSail(m)) { double[] tp = mastTip(m, f); double dx = tp[0] - bx, dy = tp[1] - by, L0 = Jx.hypot(dx, dy); if (L0 == 0) L0 = 1; double nx = -dy / L0 * 3, ny = dx / L0 * 3;
+        out.pole = new double[][] { { bx + nx, by + ny }, { bx - nx, by - ny }, { tp[0] - nx, tp[1] - ny }, { tp[0] + nx, tp[1] + ny } }; }
+      if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) { double t0 = m.cutH / h, hw = pw + (pw * 0.47 - pw) * t0; out.pole = new double[][] { { bx - pw, by }, { bx + pw, by }, { bx + hw, by - m.cutH }, { bx - hw, by - m.cutH } }; }      // a mast shot through: only the stump is left
+      String rig = m.rig;
+      if (rig.equals("square") || rig.equals("sprittop")) {
+        int n = rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n;
+        for (int i = 0; i < n; i++) {
+          if (hasCust(m, i)) { customSail(i); continue; }
+          double topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true); double ytop = by - h * U.at(topU), Hs = h * (U.at(topU) - U.at(botU)), Wy = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i);
+          out.yards.add(yard(bx - Wy * 0.53, ytop, bx + Wy * 0.53, ytop, 2.6, i));
+          out.corners.add(new double[][] { { bx - Wy / 2 * (1 - 0.14 * 0), ytop + Hs }, { bx + Wy / 2, ytop + Hs } });
+          setS(i);
+          if (m.sailGone) continue;
+          if (furled) { out.bundles.add(new double[] { bx - Wy * 0.5, ytop + 2.5, bx + Wy * 0.5, ytop + 2.5, 5 }); continue; }
+          double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
+          squarePanel(bx, Wy, ytop, Hs, bulge, i, false);
+        }
+      } else if ((rig.equals("lateen") || rig.equals("gaff")) && hasCust(m, 0)) {
+        customSail(0);
+      } else if (rig.equals("lateen")) {
+        double L = h * 0.95 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.98, false);
+        double[] tack = { X(0.40 * L), by - h * U.at(0.2) }, peak = { X(-0.18 * L), by - h * U.at(0.98) }, clew = { X(-0.62 * L), by - h * U.at(0.22) };
+        out.yards.add(yard(tack[0], tack[1], peak[0], peak[1], 3, 0));
+        out.corners.add(new double[][] { tack, clew }); setS(0);
+        if (m.sailGone) { } else if (furled) out.bundles.add(new double[] { tack[0], tack[1], peak[0], peak[1], 6 });
+        else {
+          double bw = bm * dir * 0.16 * L * (0.3 + 0.7 * sp) * (1 + flutter(0.5, 0.1));
+          double[][] luff = bez2(tack, new double[] { mid(tack, peak)[0] + bw * 0.35, mid(tack, peak)[1] }, peak, 8);
+          double[][] leech = bez2(peak, new double[] { mid(peak, clew)[0] + bw, mid(peak, clew)[1] + flutter(1, 2) }, clew, 10);
+          double[][] foot = bez2(clew, new double[] { mid(clew, tack)[0] + bw * 0.4, mid(clew, tack)[1] + 0.1 * L + flutter(2, 2) }, tack, 10);
+          out.sails.add(cat(luff, leech, foot));
+          for (double s : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(s * 8)], b = foot[(int) Math.round((1 - s) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.5, (a[1] + b[1]) / 2 }, b, 6)); }
+        }
+      } else if (rig.equals("gaff")) {
+        double Lg = h * 0.62 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.86, false);
+        double[] M1 = { bx, by - h * U.at(0.2) }, B = { X(-Lg), by - h * U.at(0.2) }, G = { X(-Lg * 0.72), by - h * U.at(0.86) }, M2 = { bx, by - h * U.at(0.7) };
+        out.yards.add(yard(M1[0], M1[1], B[0], B[1], 3.2, 0)); out.yards.add(yard(M2[0], M2[1], G[0], G[1], 2.6, 0));
+        out.corners.add(new double[][] { M1, B }); setS(0);
+        if (m.sailGone) { } else if (furled) out.bundles.add(new double[] { M1[0], M1[1] - 4, B[0], B[1] - 4, 5 });
+        else {
+          double bw = bm * dir * 0.18 * Lg * (0.3 + 0.7 * sp) * (1 + flutter(0.9, 0.1));
+          double[][] foot = bez2(M1, new double[] { mid(M1, B)[0] + bw * 0.3, mid(M1, B)[1] + 0.07 * Lg + flutter(0, 1.5) }, B, 10);
+          double[][] leech = bez2(B, new double[] { mid(B, G)[0] + bw, mid(B, G)[1] + flutter(1.3, 2) }, G, 10);
+          double[][] head = bez2(G, new double[] { mid(G, M2)[0] + bw * 0.3, mid(G, M2)[1] - 3 }, M2, 8);
+          out.sails.add(cat(foot, leech, head));
+          for (double s : new double[] { 0.3, 0.6 }) { double[] a = foot[(int) Math.round(s * 10)], b = head[(int) Math.round((1 - s) * 8)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.6, (a[1] + b[1]) / 2 }, b, 6)); }
+        }
+      }
+      pullAll(out.sails);
+      if (!isFixed(m)) {
+        double d = dir != 0 ? dir : 1; double[][] fl = new double[9][], fl2 = new double[9][];
+        for (int k = 0; k <= 8; k++) { double s = k / 8.0, y = by - h - 4 + 2.6 * s * Math.sin(6 * s - t * 7), x = bx + d * s * 24; fl[k] = new double[] { x, y - 3 * (1 - s) }; fl2[k] = new double[] { x, y + 3 * (1 - s) }; }
+        double[][] fg = new double[18][]; for (int k = 0; k < 9; k++) { fg[k] = fl[k]; fg[9 + k] = fl2[8 - k]; } out.flag = fg;
+      }
+      double rotA = m.phi + (leans(m) ? BOW_LEAN * f : 0);
+      if (rotA != 0) {
+        final double c = Math.cos(rotA), sn = Math.sin(rotA);
+        java.util.function.UnaryOperator<double[]> R = (p) -> new double[] { bx + (p[0] - bx) * c - (p[1] - by) * sn, by + (p[0] - bx) * sn + (p[1] - by) * c };
+        out.pole = rot(out.pole, R); if (out.flag != null) out.flag = rot(out.flag, R);
+        for (int i = 0; i < out.sails.size(); i++) out.sails.set(i, rot(out.sails.get(i), R)); for (int i = 0; i < out.folds.size(); i++) out.folds.set(i, rot(out.folds.get(i), R));
+        for (int i = 0; i < out.yards.size(); i++) { double[] y = out.yards.get(i); double[] p = R.apply(new double[] { y[0], y[1] }), q = R.apply(new double[] { y[2], y[3] }); out.yards.set(i, new double[] { p[0], p[1], q[0], q[1], y[4], y[5] }); }
+        for (int i = 0; i < out.bundles.size(); i++) { double[] y = out.bundles.get(i); double[] p = R.apply(new double[] { y[0], y[1] }), q = R.apply(new double[] { y[2], y[3] }); out.bundles.set(i, new double[] { p[0], p[1], q[0], q[1], y[4] }); }
+        for (int i = 0; i < out.rings.size(); i++) out.rings.set(i, R.apply(out.rings.get(i)));
+        for (int i = 0; i < out.corners.size(); i++) out.corners.set(i, rot(out.corners.get(i), R)); for (int i = 0; i < out.verts.size(); i++) out.verts.set(i, rot(out.verts.get(i), R));
+        for (Map.Entry<Integer, double[][]> e : out.vertsAt.entrySet()) e.setValue(rot(e.getValue(), R));
+      }
+      if (rig.equals("jib")) {
+        double ps = clamp(0.8 + sailOff(m, 0), 0.2, 1), ax = bx + Math.sin(BOW_LEAN) * f * h * ps, ay = by - Math.cos(BOW_LEAN) * h * ps;
+        double Wy = h * 0.6 * sailWide(m, 0) * JIB_SQ, Hs = h * 0.46 * sailH(m, 0), ytop = ay;
+        out.yards.add(yard(ax - Wy * 0.53, ytop, ax + Wy * 0.53, ytop, 2.6, 0));
+        out.corners.add(new double[][] { { ax - Wy / 2, ytop + Hs }, { ax + Wy / 2, ytop + Hs } });
+        setS(0);
+        if (m.sailGone) { } else if (furled) out.bundles.add(new double[] { ax - Wy * 0.5, ytop + 2.5, ax + Wy * 0.5, ytop + 2.5, 5 });
+        else {
+          double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(0.4, 0.08));
+          double[][] pts = squarePanel(ax, Wy, ytop, Hs, bulge, 0, true);
+          pullAll(Arrays.asList(new double[][][] { pts }));
+        }
+      }
+      if (rig.equals("staysail")) {
+        double[] Hd = mastTip(m, f), T = { bx, by };
+        double vx = -0.38 * h * sailH(m, 0), vy = -h * sailH(m, 0), vl = Jx.hypot(vx, vy), sgn = m.flip ? -1 : 1;
+        double dd = vl * 0.8 * sailWide(m, 0); double[] C = { (Hd[0] + T[0]) / 2 + (vy / vl) * f * dd * sgn, (Hd[1] + T[1]) / 2 + (-vx / vl) * dd * sgn };
+        out.corners.add(new double[][] { T, C }); setS(0);
+        if (m.sailGone) { } else if (furled) out.bundles.add(new double[] { T[0], T[1], Hd[0], Hd[1], 6 });
+        else {
+          double bw = bm * dir * 0.12 * h * (0.3 + 0.7 * sp) * (1 + flutter(0.5, 0.1));
+          double[][] luff = bez2(T, mid(T, Hd), Hd, 8);
+          double[][] leech = bez2(Hd, new double[] { mid(Hd, C)[0] + bw, mid(Hd, C)[1] + flutter(1, 2) }, C, 10);
+          double[][] foot = bez2(C, new double[] { mid(C, T)[0] + bw * 0.3, mid(C, T)[1] + 0.06 * h + flutter(2, 2) }, T, 10);
+          double[][] pts = cat(luff, leech, foot); out.sails.add(pts); pullAll(Arrays.asList(new double[][][] { pts }));
+          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = foot[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.4, (a[1] + b[1]) / 2 }, b, 6)); }
+        }
+      }
+      if (rig.equals("jibsail")) {
+        Jib J = jibGeom(m, f); double[] T = J.T, C = J.C, H = J.H;
+        out.corners.add(new double[][] { T, C }); setS(0);
+        if (m.sailGone) { } else if (furled) out.bundles.add(new double[] { T[0], T[1], H[0], H[1], 6 });
+        else {
+          double bw = bm * dir * 0.1 * m.h * (0.3 + 0.7 * sp) * (1 + flutter(0.5, 0.1));
+          double[][] luff = bez2(T, new double[] { mid(T, H)[0] + bw * 0.3, mid(T, H)[1] }, H, 8);
+          double[][] leech = bez2(H, new double[] { mid(H, C)[0] + bw, mid(H, C)[1] + flutter(1, 2) }, C, 10);
+          double[][] foot = bez2(C, new double[] { mid(C, T)[0], mid(C, T)[1] + 0.03 * m.h + flutter(2, 1.5) }, T, 6);
+          double[][] pts = cat(luff, leech, foot); out.sails.add(pts); pullAll(Arrays.asList(new double[][][] { pts }));
+          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = leech[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.3, (a[1] + b[1]) / 2 }, b, 6)); }
+        }
+      }
+      if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) {       // nothing of the cut-off top stays: the yards and the pennant above the cut are gone
+        double rotB = m.phi + (leans(m) ? BOW_LEAN * f : 0), ax = Math.sin(rotB), ay = -Math.cos(rotB);
+        out.yards.removeIf(y -> Math.min((y[0] - bx) * ax + (y[1] - by) * ay, (y[2] - bx) * ax + (y[3] - by) * ay) > m.cutH - 0.5); out.flag = null;
+      }
+      return out;
+    }
+    static double[][] rot(double[][] l, java.util.function.UnaryOperator<double[]> R) { double[][] r = new double[l.length][]; for (int i = 0; i < l.length; i++) r[i] = R.apply(l[i]); return r; }
+  }
+
+  public static final class SailArea { public double a, cov; }
+  static final HashMap<String, SailArea[]> saCache = new HashMap<>();
+  static String key(Mast m) {
+    StringBuilder sb = new StringBuilder(); sb.append(m.rig).append(m.h).append('/').append(m.tiers).append('/').append(m.sx == null ? "" : Arrays.toString(m.sx)).append('/').append(m.sv == null ? "" : Arrays.toString(m.sv)).append('/');
+    if (m.cs != null) for (Mast.Cust c : m.cs) { if (c == null) { sb.append("n;"); continue; } sb.append(Arrays.deepToString(c.v)).append(Arrays.toString(c.k)); if (c.sp != null) for (Object[] ab : c.sp) for (Object e : ab) sb.append(e instanceof double[] ? Arrays.toString((double[]) e) : String.valueOf(e)); sb.append(';'); }
+    return sb.toString();
+  }
+  /** per sail: px^2 of canvas and the "yard weight" (spar length x base thickness), from the maths at zero wind */
+  public static SailArea[] sailAreas(Mast m) {
+    String k = key(m); SailArea[] r = saCache.get(k); if (r != null) return r;
+    Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
+    Shape sh = mastShape(f, 1, 0, null, false); double fwd = m.rig.equals("jib") ? 1 / JIB_SQ : 1;
+    r = new SailArea[sh.sails.size()]; for (int i = 0; i < r.length; i++) { r[i] = new SailArea(); r[i].a = Math.abs(Geo.polyArea(sh.sails.get(i))) * fwd; }
+    for (double[] y : sh.yards) { int i = (int) y[5]; if (i < r.length) r[i].cov += Jx.hypot(y[2] - y[0], y[3] - y[1]) * y[4] * fwd; }
+    saCache.put(k, r); return r;
+  }
+  public static double sailArea(Mast m) { double t = 0; if (m != null) for (SailArea o : sailAreas(m)) t += o.a; return t; }
+  public static double yardFactor(SailArea o, double ys) { return clamp(1 - 2 * o.cov * (ys - 1) / Math.max(1, o.a), 0.2, 1.2); }
+  public static double clothFactor(double ss) { return 1 / (1 + 0.25 * (ss - 1)); }
+  public static double sailPowerArea(Mast m) { if (m == null) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) t += a[i].a * yardFactor(a[i], yardThick(m, i)) * clothFactor(sailThick(m, i)); return t; }
+  public static double sailWeighted(Mast m) { double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) t += a[i].a * sailThick(m, i); return t; }
+  public static double mastMass(Mast m) {
+    double cov = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) cov += a[i].cov * (yardThick(m, i) - 1);
+    return (isRopeSail(m) ? 0 : m.h * (m.pw != 0 ? m.pw : 7) * 0.735 * Data.A2M * 0.3 * Timbers.mastWoodMass(m.wood)) + (m.sailGone ? 0 : sailWeighted(m) * Data.A2M * 0.03 + cov * Data.A2M * 0.3);
+  }
+  public static double mastCost(Mast m) { return Math.floor(30 + m.h * 0.5 + (sailWeighted(m) / 1000) * 8 + (m.pw != 0 ? m.pw : 7) * m.h * 0.01 + 0.5); }
+  public static double mastHp(Mast m) { return (30 + m.h * 0.45) * Math.pow((m.pw != 0 ? m.pw : 7) / 7, 1.5) * Timbers.mastWoodHp(m.wood); }
+}

@@ -1,0 +1,467 @@
+package cp.yard;
+
+import static cp.Data.*;
+import static cp.Geo.*;
+import static cp.yard.Js.*;
+
+import cp.*;
+import cp.draw.Art;
+import java.util.*;
+
+/** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
+public abstract class YardTools extends YardBase {
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "mast", "sprit", "air", "rope" };
+  public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
+  { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
+  public String infoKey = "";
+
+  public void setTool(String k) {
+    settleDrag(); tool = k; rope = null; infoKey = "";
+    if (k.equals("view")) { multiOn = false; resetMulti(); sel = -1; psel = -1; band = -1; bsel = -1; }
+    if (!k.equals("multi") && !multiOn) resetMulti();
+    onToolSet(k);
+  }
+  public void onToolSet(String k) {}
+  public double[] rope;                   // a rope being drawn: its first end (rig part)
+
+  // ---- hooks of the other tool groups (multi-select and rigging) ----
+  public boolean multiPress(double[] lp, double mx) { return false; }
+  public void multiDrag(Drag dr, double[] lp) {}
+  public void multiRelease(Drag dr) {}
+  public void msSeedHook() {}
+  public boolean rigPress(double[] lp, double mx) { return false; }
+  public boolean rigDrag(Drag dr, double[] lp, double mx) { return false; }
+  public boolean ropePress(double[] lp) { return false; }
+  public boolean isRigTool(String t) { return t.equals("mast") || t.equals("sprit") || t.equals("air"); }
+  public void rigReleased(Drag dr) {}
+  public boolean rigDragType(String t) { return false; }
+  public void onTool_enterMulti(double[] lp) {}
+
+  // ---- press
+  public void onPress(double mx, double my) {
+    if (tool.equals("view")) return;
+    sync(); double[] lp = dinv(mx, my); double R = 10 / zoom;
+    if (!isMulti() && in.shift && !in.ctrl && !tool.equals("rope") && !(tool.equals("bands") && (bpt || btp))) { msSeedHook(); flash("Multi-select ON: Shift+click adds / removes, drag moves the group, D duplicates, M leaves"); }
+    if (isMulti()) { multiPress(lp, mx); return; }
+    if (isRigTool(tool)) { rigPress(lp, mx); return; }
+    if (tool.equals("rope")) { ropePress(lp); return; }
+    if (tool.equals("win")) { windowPress(lp, mx); return; }
+    if (tool.equals("bands")) { bandPress(lp); return; }
+    if (tool.equals("mount")) { mountPress(lp, mx); return; }
+    if (tool.equals("paint")) { paintPress(lp); return; }
+    if (tool.equals("rail")) { railPress(lp); return; }
+    if (tool.equals("batt")) { battPress(lp); return; }
+    if (tool.equals("struct")) { structPress(lp); return; }
+    if (tool.equals("addv")) {
+      int bi = -1, bk = -1; double bd = 1e9, bx = 0, by = 0;
+      for (int i = 0; i < count("blocks"); i++) { double[][] P = pts(i); for (int k = 0; k < P.length; k++) { double[] r = distSeg(lp[0], lp[1], P[k], P[(k + 1) % P.length]); if (r[0] < R * 1.2 && r[0] < bd) { bd = r[0]; bi = i; bk = k; bx = r[1]; by = r[2]; } } }
+      if (bi < 0) return;
+      List<Object> pl = L(blk(bi).get("pts")); if (pl.size() >= MAX_VERTS) { flash("Vertex limit reached (" + MAX_VERTS + ")"); return; }
+      pushUndo(snap()); pl.add(bk + 1, Js.pt(snap5(bx), snap5(by)));
+      if (!okBlock(bi, pts(bi))) { pl.remove(bk + 1); undo.remove(undo.size() - 1); flash("Too close to a corner"); return; }
+      sel = bi; refresh(true); return;
+    }
+    if (tool.equals("delv")) {
+      for (int i = 0; i < count("blocks"); i++) { double[][] P = pts(i); for (int k = 0; k < P.length; k++) {
+        double[] p = P[k];
+        if (Math.hypot(lp[0] - p[0], lp[1] - p[1]) < R * 1.2) {
+          if (P.length <= 3) { flash("A block needs at least 3 vertices"); return; }
+          pushUndo(snap()); List<Object> pl = L(blk(i).get("pts")); Object rm = pl.remove(k);
+          if (!okBlock(i, pts(i))) { pl.add(k, rm); undo.remove(undo.size() - 1); flash("That would make the block too small"); return; }
+          sel = i; refresh(true); return;
+        } } }
+      return;
+    }
+    // edit tool: vertex handle (any block, selected one first) -> stretch handle of the selected block -> block body
+    double RV = 13 / zoom; int bi = -1, bk = -1; double bdd = 1e9;
+    for (int i = 0; i < count("blocks"); i++) { double[][] P = pts(i); for (int k = 0; k < P.length; k++) { double dd = Math.hypot(lp[0] - P[k][0], lp[1] - P[k][1]) - (i == sel ? 4 / zoom : 0); if (dd < RV && dd < bdd) { bdd = dd; bi = i; bk = k; } } }
+    if (bi >= 0) { sel = bi; Drag dr = new Drag(); dr.type = "v"; dr.idx = bi; dr.k = bk; dr.orig = snap(); dr.pts0 = Geo.copy(pts(bi)); drag = dr; infoKey = ""; return; }
+    if (sel >= 0 && blk(sel) != null) {
+      double[][] P = pts(sel);
+      for (double[] h : stretchHandles(P)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.type = "s"; dr.idx = sel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(P); dr.orig = snap(); dr.pts0 = Geo.copy(P); drag = dr; return; }
+    }
+    int hit = -1; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), lp[0], lp[1])) hit = i;
+    sel = hit; if (hit >= 0) { Drag dr = new Drag(); dr.type = "m"; dr.idx = hit; dr.g = lp; dr.orig = snap(); dr.pts0 = Geo.copy(pts(hit)); drag = dr; } infoKey = "";
+  }
+
+  // ---- structures
+  public double[][] placeStruct(String name, double[] lp) {
+    double[][] base = STRUCTS.get(name); if (base == null) return null;
+    double[][][] best = { null }; double[] bo = { 0, 0 }; double[] bd = { 1e9 };
+    class T { void at(double ox, double oy) {
+        double[][] p = new double[base.length][]; for (int i = 0; i < p.length; i++) p[i] = new double[] { base[i][0] + ox, base[i][1] + oy }; p = normalizePoly(p);
+        if (!okBlock(-1, p, false, true)) return; boolean touch = false; for (int i = 0; i < count("blocks"); i++) if (partsGap(p, pts(i)) <= 3) { touch = true; break; } if (!touch) return;
+        double sc = Math.hypot(ox - lp[0], oy - lp[1]); if (sc < bd[0]) { bd[0] = sc; best[0] = p; bo[0] = ox; bo[1] = oy; } } }
+    T t = new T(); int cx = (int) Math.round(lp[0]), cy = (int) Math.round(lp[1]);
+    for (int ox = cx - 120; ox <= cx + 120; ox += 8) for (int oy = cy - 120; oy <= cy + 120; oy += 8) t.at(ox, oy);
+    if (best[0] == null) return null;
+    double bx = bo[0], by = bo[1]; for (double ox = bx - 7; ox <= bx + 7; ox++) for (double oy = by - 7; oy <= by + 7; oy++) t.at(ox, oy);
+    return best[0];
+  }
+  public void structPress(double[] lp) {
+    int hit = -1; for (int i = 0; i < count("blocks"); i++) if (b(blk(i), "st") && pointInPolyAny(pts(i), lp[0], lp[1])) hit = i;
+    if (hit >= 0) { sel = hit; infoKey = ""; return; }
+    if (count("blocks") >= MAX_BLOCKS) { flash("Block limit reached (" + MAX_BLOCKS + ")"); return; }
+    if (count("blocks") == 0) { flash("Build a hull first"); return; }
+    double[][] p = placeStruct(spreset, lp); if (p == null) { flash("No room for that structure near the click: click closer to the hull"); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("pts", ptsList(normalizePoly(p))); nb.put("mat", mat); nb.put("st", true); blocks().add(nb); sel = count("blocks") - 1; refresh(true);
+  }
+
+  // ---- balustrades
+  int[] railHit(double[] lp) {                 // {index, end}
+    double R = 12 / zoom; int best = -1, end = -1; List<Object> rs = list("rails");
+    for (int i = 0; i < rs.size(); i++) { Map<String, Object> r = O(rs.get(i)); for (int e = 0; e < 2; e++) { double x = n(r, e == 0 ? "x0" : "x1"); double[] t = topAt(x); if (t != null && Math.hypot(lp[0] - x, lp[1] - (t[0] - n(r, "h"))) < R) { best = i; end = e; } } }
+    if (best >= 0) return new int[] { best, end };
+    for (int i = 0; i < rs.size(); i++) { Map<String, Object> r = O(rs.get(i)); if (lp[0] >= n(r, "x0") - 3 && lp[0] <= n(r, "x1") + 3) { double[] t = topAt(lp[0]); if (t != null && lp[1] <= t[0] + 5 && lp[1] >= t[0] - n(r, "h") - n(r, "eh") - 5) best = i; } }
+    return new int[] { best, -1 };
+  }
+  public void railPress(double[] lp) {
+    int[] h = railHit(lp);
+    if (h[0] >= 0) {
+      if (in.ctrl) { pushUndo(snap()); list("rails").remove(h[0]); rsel = -1; refresh(true); return; }
+      Map<String, Object> r = item("rails", h[0]); rsel = h[0]; infoKey = ""; Drag dr = new Drag(); dr.idx = h[0]; dr.snap = snap();
+      if (h[1] >= 0) { dr.type = "rend"; dr.e = h[1]; } else { dr.type = "rmove"; dr.gx = lp[0]; dr.x0 = n(r, "x0"); dr.x1 = n(r, "x1"); } drag = dr; return;
+    }
+    if (count("rails") >= MAX_RAILS) { flash("Balustrade limit reached (" + MAX_RAILS + ")"); return; }
+    double x = clamp(snap5(lp[0]), -LIM_X, LIM_X); double[] t = topAt(x);
+    if (t == null || Math.abs(lp[1] - t[0]) > 70) { flash("Click on top of the hull or a sterncastle to start a balustrade, then drag"); return; }
+    String sn = snap(); LinkedHashMap<String, Object> nr = new LinkedHashMap<>(rdef); nr.put("x0", x); nr.put("x1", x + 10); list("rails").add(nr); rsel = count("rails") - 1; infoKey = "";
+    Drag dr = new Drag(); dr.type = "rend"; dr.idx = rsel; dr.e = 1; dr.snap = sn; dr.fresh = true; dr.ax = x; drag = dr;
+  }
+
+  // ---- batteries
+  public boolean battLegal(int i) {
+    Map<String, Object> r = item("batts", i); if (r == null) return true; double cx = (n(r, "x0") + n(r, "x1")) / 2, cy = (n(r, "y0") + n(r, "y1")) / 2;
+    if (!inHull(cx, cy)) return false; if (!Dsg.battInside(d, r)) return false; return battsOk();
+  }
+  boolean battsOk() {
+    List<Object> a = list("batts"); if (a.size() > MAX_BATTS) return false;
+    for (Object o : a) { Map<String, Object> r = O(o); double w = n(r, "x1") - n(r, "x0"), h = n(r, "y1") - n(r, "y0"); if (w < BATT_MINSZ || h < BATT_MINSZ || w > BATT_MAXSZ || h > BATT_MAXSZ) return false; }
+    for (int i = 0; i < a.size(); i++) for (int j = i + 1; j < a.size(); j++) { Map<String, Object> p = O(a.get(i)), q = O(a.get(j)); if (n(p, "x0") < n(q, "x1") - 0.5 && n(q, "x0") < n(p, "x1") - 0.5 && n(p, "y0") < n(q, "y1") - 0.5 && n(q, "y0") < n(p, "y1") - 0.5) return false; }
+    return true;
+  }
+  Object[] battHit(double[] lp) {               // {index, edges bitmask or null}  edges: 1=x0 2=x1 4=y0 8=y1
+    double R = 9 / zoom; List<Object> B = list("batts"); ArrayList<Integer> order = new ArrayList<>(); for (int i = 0; i < B.size(); i++) order.add(i);
+    order.sort((a, b2) -> Boolean.compare(b2 == bsel, a == bsel));
+    for (int i : order) {
+      Map<String, Object> r = O(B.get(i)); double x0 = n(r, "x0"), x1 = n(r, "x1"), y0 = n(r, "y0"), y1 = n(r, "y1");
+      boolean nx0 = Math.abs(lp[0] - x0) < R, nx1 = Math.abs(lp[0] - x1) < R, ny0 = Math.abs(lp[1] - y0) < R, ny1 = Math.abs(lp[1] - y1) < R, inX = lp[0] > x0 - R && lp[0] < x1 + R, inY = lp[1] > y0 - R && lp[1] < y1 + R;
+      if (inX && inY && (nx0 || nx1 || ny0 || ny1)) { int e = (nx0 ? 1 : nx1 ? 2 : 0) | (ny0 ? 4 : ny1 ? 8 : 0); return new Object[] { i, e }; }
+    }
+    for (int i : order) { Map<String, Object> r = O(B.get(i)); if (lp[0] > n(r, "x0") && lp[0] < n(r, "x1") && lp[1] > n(r, "y0") && lp[1] < n(r, "y1")) return new Object[] { i, 0 }; }
+    return null;
+  }
+  public void battPress(double[] lp) {
+    Object[] h = battHit(lp); String sn = snap();
+    if (h != null) {
+      int i = (Integer) h[0], e = (Integer) h[1];
+      if (in.ctrl) { pushUndo(sn); list("batts").remove(i); bsel = -1; refresh(true); return; }
+      Map<String, Object> r = item("batts", i); bsel = i; infoKey = ""; Drag dr = new Drag(); dr.idx = i; dr.snap = sn;
+      if (e != 0) { dr.type = "bres"; dr.k = e; dr.sx = (e & 1) != 0 ? n(r, "x0") - lp[0] : (e & 2) != 0 ? n(r, "x1") - lp[0] : 0; dr.x0 = (e & 4) != 0 ? n(r, "y0") - lp[1] : (e & 8) != 0 ? n(r, "y1") - lp[1] : 0; }
+      else { dr.type = "bmov"; dr.gx = lp[0]; dr.x1 = lp[1]; dr.extra = Js.clone(r); } drag = dr; return;
+    }
+    if (count("batts") >= MAX_BATTS) { flash("Battery limit reached (" + MAX_BATTS + ")"); return; }
+    double x = snap5(lp[0]), y = snap5(lp[1]); if (!inHull(x, y)) { flash("Click inside the hull (or a structure) to place a battery"); return; }
+    boolean placed = false; double ox = 20, oy = 12;
+    for (double[] s : new double[][] { { 20, 12 }, { 14, 9 }, { BATT_MINSZ / 2, BATT_MINSZ / 2 } }) {
+      LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("x0", x - s[0]); nb.put("y0", y - s[1]); nb.put("x1", x + s[0]); nb.put("y1", y + s[1]); list("batts").add(nb);
+      if (battLegal(count("batts") - 1)) { placed = true; ox = s[0]; oy = s[1]; break; } list("batts").remove(count("batts") - 1);
+    }
+    if (!placed) { flash("A battery must fit completely inside the hull or a structure (and not overlap another battery)"); return; }
+    bsel = count("batts") - 1; infoKey = ""; Drag dr = new Drag(); dr.type = "bres"; dr.idx = bsel; dr.k = 2 | 8; dr.snap = sn; dr.sx = ox; dr.x0 = oy; drag = dr;
+  }
+  void battDrag(Drag dr, double[] lp) {
+    Map<String, Object> r = item("batts", dr.idx); if (r == null) return;
+    if (dr.type.equals("bmov")) { Map<String, Object> r0 = O(dr.extra); double dx = snap5(lp[0] - dr.gx), dy = snap5(lp[1] - dr.x1); r.put("x0", n(r0, "x0") + dx); r.put("x1", n(r0, "x1") + dx); r.put("y0", n(r0, "y0") + dy); r.put("y1", n(r0, "y1") + dy); return; }
+    int e = dr.k; double X = snap5(lp[0] + dr.sx), Y = snap5(lp[1] + dr.x0);
+    if ((e & 1) != 0) r.put("x0", Math.min(X, n(r, "x1") - BATT_MINSZ)); if ((e & 2) != 0) r.put("x1", Math.max(X, n(r, "x0") + BATT_MINSZ));
+    if ((e & 4) != 0) r.put("y0", Math.min(Y, n(r, "y1") - BATT_MINSZ)); if ((e & 8) != 0) r.put("y1", Math.max(Y, n(r, "y0") + BATT_MINSZ));
+    if (n(r, "x1") - n(r, "x0") > BATT_MAXSZ) { if ((e & 1) != 0) r.put("x0", n(r, "x1") - BATT_MAXSZ); else r.put("x1", n(r, "x0") + BATT_MAXSZ); }
+    if (n(r, "y1") - n(r, "y0") > BATT_MAXSZ) { if ((e & 4) != 0) r.put("y0", n(r, "y1") - BATT_MAXSZ); else r.put("y1", n(r, "y0") + BATT_MAXSZ); }
+  }
+  void battRelease(Drag dr) {
+    if (!battLegal(dr.idx)) { Map<String, Object> o = O(Js.parse(dr.snap)); d.put("batts", o.get("batts") == null ? new ArrayList<Object>() : o.get("batts")); flash("Not there: a battery must be completely inside the hull or a structure and cannot overlap another battery"); refresh(true); return; }
+    if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); }
+  }
+
+  // ---- paint blocks
+  static double paintRank(Map<String, Object> b, int i) { return (n(b, "z", 1) == 0 && b.get("z") != null ? 0 : 1000000) + i; }
+  boolean paintCovered(int i, double x, double y) { List<Object> P = list("paint"); double r = paintRank(O(P.get(i)), i); for (int j = 0; j < P.size(); j++) if (j != i && paintRank(O(P.get(j)), j) > r && pointInPolyAny(Js.pts(O(P.get(j)).get("pts")), x, y)) return true; return false; }
+  double[][] ppts(int i) { Map<String, Object> p = item("paint", i); return p == null ? null : Js.pts(p.get("pts")); }
+  public void paintPress(double[] lp) {
+    List<Object> P = list("paint"); double R = 10 / zoom, RV = 13 / zoom;
+    if (pmode.equals("addv")) {
+      int bi = -1, bk = -1; double bd = 1e9, bx = 0, by = 0;
+      for (int i = 0; i < P.size(); i++) { double[][] Q = ppts(i); for (int k = 0; k < Q.length; k++) { double[] r = distSeg(lp[0], lp[1], Q[k], Q[(k + 1) % Q.length]); if (r[0] < R * 1.2 && r[0] < bd && !paintCovered(i, r[1], r[2])) { bd = r[0]; bi = i; bk = k; bx = r[1]; by = r[2]; } } }
+      if (bi < 0) return; List<Object> pl = L(O(P.get(bi)).get("pts")); if (pl.size() >= MAX_VERTS) { flash("Vertex limit reached (" + MAX_VERTS + ")"); return; }
+      pushUndo(snap()); pl.add(bk + 1, Js.pt(snap5(bx), snap5(by)));
+      if (!okBlock(-1, ppts(bi), true, false)) { pl.remove(bk + 1); undo.remove(undo.size() - 1); flash("Too close to a corner"); return; } psel = bi; refresh(true); return;
+    }
+    if (pmode.equals("delv")) {
+      for (int i = 0; i < P.size(); i++) { double[][] Q = ppts(i); for (int k = 0; k < Q.length; k++) { double[] p = Q[k];
+        if (Math.hypot(lp[0] - p[0], lp[1] - p[1]) < R * 1.2 && !paintCovered(i, p[0], p[1])) {
+          if (Q.length <= 3) { flash("A block needs at least 3 vertices"); return; }
+          pushUndo(snap()); List<Object> pl = L(O(P.get(i)).get("pts")); Object rm = pl.remove(k);
+          if (!okBlock(-1, ppts(i), true, false)) { pl.add(k, rm); undo.remove(undo.size() - 1); flash("That would make the block too small"); return; } psel = i; refresh(true); return;
+        } } }
+      return;
+    }
+    int bi = -1, bk = -1; double bdd = 1e9;
+    for (int i = 0; i < P.size(); i++) { double[][] Q = ppts(i); for (int k = 0; k < Q.length; k++) { double dd = Math.hypot(lp[0] - Q[k][0], lp[1] - Q[k][1]) - (i == psel ? 4 / zoom : 0); if (dd < RV && dd < bdd && !paintCovered(i, Q[k][0], Q[k][1])) { bdd = dd; bi = i; bk = k; } } }
+    if (bi >= 0) { psel = bi; Drag dr = new Drag(); dr.paint = true; dr.type = "v"; dr.idx = bi; dr.k = bk; dr.orig = snap(); dr.pts0 = Geo.copy(ppts(bi)); drag = dr; infoKey = ""; return; }
+    if (psel >= 0 && item("paint", psel) != null) {
+      double[][] Q = ppts(psel);
+      for (double[] h : stretchHandles(Q)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.paint = true; dr.type = "s"; dr.idx = psel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(Q); dr.orig = snap(); dr.pts0 = Geo.copy(Q); drag = dr; return; }
+    }
+    int hit = -1;
+    for (int i = 0; i < P.size(); i++) { Map<String, Object> bl = O(P.get(i)); if (pointInPolyAny(ppts(i), lp[0], lp[1]) && (hit < 0 || (zOf(bl) == 0 ? 0 : 1) >= (zOf(item("paint", hit)) == 0 ? 0 : 1))) hit = i; }
+    if (hit >= 0 && !in.ctrl) { psel = hit; Drag dr = new Drag(); dr.paint = true; dr.type = "m"; dr.idx = hit; dr.g = lp; dr.orig = snap(); dr.pts0 = Geo.copy(ppts(hit)); drag = dr; infoKey = ""; return; }
+    if (P.size() >= MAX_PAINT) { flash("Paint block limit reached (" + MAX_PAINT + ")"); return; }
+    double[][] sh = PAINT_SHAPES.get(ppreset); if (sh == null) sh = PAINT_SHAPES.get("Panel");
+    double[][] pts = new double[sh.length][]; for (int i = 0; i < pts.length; i++) pts[i] = new double[] { Math.round(sh[i][0] + lp[0]), Math.round(sh[i][1] + lp[1]) }; pts = normalizePoly(pts);
+    Map<String, Object> prev = item("paint", psel);
+    if (!okBlock(-1, pts, true, false)) { flash("Cannot put a paint block there"); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("pts", ptsList(pts)); nb.put("mat", prev != null && prev.get("mat") != null ? prev.get("mat") : mat);
+    nb.put("tex", prev != null && prev.get("tex") != null ? prev.get("tex") : (Object) (-1.0)); nb.put("z", prev != null && prev.get("z") != null && n(prev, "z") == 0 ? 0.0 : 1.0);
+    if (prev != null && prev.get("tint") != null) nb.put("tint", Js.clone(prev.get("tint")));
+    P.add(nb); psel = P.size() - 1; refresh(true);
+  }
+  static double zOf(Map<String, Object> p) { return p.get("z") != null && n(p, "z") == 0 ? 0 : 1; }
+
+  // ---- windows
+  /** window strips: rows of windows along a line you drag out; drag the white dots to bend or turn it */
+  public void stripPress(double[] lp, double mx) {
+    List<Object> S = list("wstrips"); double tol = 9 / Math.max(0.2, zoom);
+    Map<String, Object> cur = item("wstrips", wstrip);
+    if (cur != null) { double[][] P = pts(Js.pts(cur.get("pts"))); for (int k = 0; k < P.length; k++) if (Math.hypot(lp[0] - P[k][0], lp[1] - P[k][1]) <= tol) { Drag dr = new Drag(); dr.type = "wsp"; dr.idx = wstrip; dr.k = k; dr.snap = snap(); dr.sx = mx; drag = dr; infoKey = ""; return; } }
+    for (int i = S.size() - 1; i >= 0; i--) { double[][] P = Js.pts(O(S.get(i)).get("pts")); for (int k = 0; k + 1 < P.length; k++) if (segDist(lp[0], lp[1], P[k], P[k + 1]) <= tol) { wstrip = i; Drag dr = new Drag(); dr.type = "wsm"; dr.idx = i; dr.g = lp; dr.pts0 = Geo.copy(P); dr.snap = snap(); dr.sx = mx; drag = dr; infoKey = ""; return; } }
+    if (S.size() >= MAX_WSTRIPS) { flash("Window strip limit reached (" + MAX_WSTRIPS + ")"); return; }
+    if (!inHull(lp[0], lp[1])) { wstrip = -1; infoKey = ""; flash("Click on the hull and drag to lay out a strip of windows"); return; }
+    Map<String, Object> last = cur != null ? cur : null; double w = last != null ? n(last, "w") : 14, hgt = last != null ? n(last, "h") : Math.round(14 * Art.WIN.get(0).h / Art.WIN.get(0).w), gap = last != null ? n(last, "gap") : 4, s = last != null ? n(last, "s") : 0;
+    pushUndo(snap()); LinkedHashMap<String, Object> nw = new LinkedHashMap<>(); double x = Math.round(lp[0]), y = Math.round(lp[1]);
+    nw.put("pts", Js.ptsList(new double[][] { { x, y }, { x + 90, y } })); nw.put("w", w); nw.put("h", hgt); nw.put("gap", gap); nw.put("s", s); nw.put("fl", last != null && b(last, "fl")); nw.put("turn", true);
+    S.add(nw); wstrip = S.size() - 1; Drag dr = new Drag(); dr.type = "wsp"; dr.idx = wstrip; dr.k = 1; dr.snap = snap(); dr.sx = mx; dr.fresh = true; drag = dr; infoKey = ""; refresh(true);
+  }
+  static double segDist(double px, double py, double[] a, double[] b) { double dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 <= 0 ? 0 : Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2)); return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy)); }
+  static double[][] pts(double[][] p) { return p; }
+  public void windowPress(double[] lp, double mx) {
+    if (wmode == 1) { stripPress(lp, mx); return; }
+    boolean in0 = inHull(lp[0], lp[1]); int hit = -1; double bd = 1e9; List<Object> W = list("windows");
+    for (int i = 0; i < W.size(); i++) { Map<String, Object> w = O(W.get(i)); double dd = Math.hypot(lp[0] - n(w, "x"), lp[1] - n(w, "y")); if (dd <= Math.max(n(w, "w"), n(w, "h")) / 2 + 3 && dd < bd) { bd = dd; hit = i; } }
+    if (hit >= 0) { win = hit; Drag dr = new Drag(); dr.type = "win"; dr.idx = hit; dr.snap = snap(); dr.sx = mx; drag = dr; infoKey = ""; return; }
+    if (!in0) { win = -1; infoKey = ""; flash("Click on the hull to add a window"); return; }
+    if (W.size() >= MAX_WINDOWS) { flash("Window limit reached (" + MAX_WINDOWS + ")"); return; }
+    pushUndo(snap()); Map<String, Object> last = item("windows", win); double lw, lh, ls; boolean lf = false;
+    if (last != null) { lw = n(last, "w"); lh = n(last, "h"); ls = n(last, "s"); lf = b(last, "fl"); } else { lw = 18; lh = Math.round(18 * Art.WIN.get(0).h / Art.WIN.get(0).w); ls = 0; }
+    LinkedHashMap<String, Object> nw = new LinkedHashMap<>(); nw.put("x", (double) Math.round(lp[0])); nw.put("y", (double) Math.round(lp[1])); nw.put("w", lw); nw.put("h", lh); nw.put("s", ls); nw.put("fl", lf); W.add(nw); win = W.size() - 1; refresh(true);
+  }
+
+  // ---- cannons
+  public void mountPress(double[] lp, double mx) {
+    List<Object> M = list("mounts"); list("bands");
+    for (int i = 0; i < M.size(); i++) {
+      Map<String, Object> m = O(M.get(i)); Cannon cn = CANNONS[(int) n(m, "type")];
+      boolean hitM = m.get("band") != null ? Math.hypot(lp[0] - n(m, "x"), lp[1] - n(m, "y")) < portSize(cn) / 2 + 4 : Math.hypot(lp[0] - n(m, "x"), lp[1] - (n(m, "y") - 8)) < 16;
+      if (hitM) {
+        selMount = i; infoKey = "";
+        if (in.ctrl) { pushUndo(snap()); M.remove(i); selMount = -1; refresh(true); return; }
+        Drag dr = new Drag(); dr.type = "mount"; dr.idx = i; dr.snap = snap(); dr.sx = mx; drag = dr; return;
+      }
+    }
+    boolean inH = inHull(lp[0], lp[1]); int inBand = -1;
+    for (int i = 0; i < td.bands.size(); i++) { Band bd = td.bands.get(i); if (Jx.tr(bd.dc)) continue; if (inH && (!bd.gs || (lp[0] >= bd.x0 && lp[0] <= bd.x1)) && (!Jx.def(bd.ea) || lp[0] >= bd.ea) && (!Jx.def(bd.eb) || lp[0] <= bd.eb) && Math.abs(lp[1] - Bands.yAt(bd, lp[0])) <= Bands.tAt(bd, lp[0]) / 2) inBand = i; }
+    if (inBand >= 0) {
+      if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
+      if (CANNONS[gun].sideSet && !CANNONS[gun].side) { flash(CANNONS[gun].name + " is too big for a gun port: click the deck"); return; }
+      double x = snap5(lp[0]); LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", Bands.yAt(td.bands.get(inBand), x)); nm.put("type", (double) gun); nm.put("band", (double) inBand);
+      String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
+      pushUndo(snap()); M.add(nm); refresh(true); return;
+    }
+    double[] t = topAt(lp[0]);
+    if (t == null || Math.abs(lp[1] - t[0]) > 60) { flash("Click on top of the hull to place a cannon"); return; }
+    if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
+    LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", snap5(lp[0])); nm.put("y", t[0]); nm.put("type", (double) gun);
+    String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
+    pushUndo(snap()); M.add(nm); refresh(true);
+  }
+  public double rowGap = 0;       // px added between two ports (0 = as close as the rules allow)
+  public double rowStep(Cannon t) { return portSize(t) + 2 + rowGap; }
+
+  /** mountProblem of the design with one more mount */
+  public String mountCheck(Map<String, Object> extra) {
+    LinkedHashMap<String, Object> t = new LinkedHashMap<>(); t.put("blocks", d.get("blocks")); t.put("bands", list("bands")); ArrayList<Object> ms = new ArrayList<>(list("mounts")); if (extra != null) ms.add(extra); t.put("mounts", ms);
+    return Dsg.mountProblem(t);
+  }
+
+  // ---- bands
+  public void bandPress(double[] lp) {
+    List<Object> B = list("bands"); boolean inH = inHull(lp[0], lp[1]); int hit = -1; double hbest = 1e9;
+    for (int i = 0; i < B.size(); i++) { Band bd = td.bands.get(i); double hf = Dsg.bandHalfAt(bd, lp[0]); if (inH && Math.abs(lp[1] - Bands.yAt(bd, lp[0])) <= hf + 2 && hf < hbest) { hbest = hf; hit = i; } }
+    Map<String, Object> sb = item("bands", band);
+    if ((bpt || btp) && sb != null && sb.get("trim") != null) { bpt = btp = false; infoKey = ""; flash("A golden trim is not curved or tapered: rotate it instead"); }
+    if (bpt && sb != null) {
+      List<Object> pl = L(sb.get("pts")); if (pl == null) pl = new ArrayList<>(); int near = -1; Band tb = td.bands.get(band);
+      for (int i = 0; i < pl.size(); i++) { double[] q = Js.pt(pl.get(i)); if (Math.hypot(lp[0] - q[0], lp[1] - Bands.yAt(tb, q[0])) < 11 / zoom) near = i; }
+      if (near >= 0 && in.shift) { pushUndo(snap()); pl.remove(near); if (pl.size() < 2) sb.remove("pts"); reseatMounts(); bpoint = -1; refresh(true); return; }
+      if (near >= 0) { bpoint = near; Drag dr = new Drag(); dr.type = "bpt"; dr.idx = band; dr.k = near; dr.snap = snap(); drag = dr; infoKey = ""; return; }
+      if (Math.abs(lp[1] - Bands.yAt(tb, lp[0])) <= n(sb, "t") / 2 + 4) {
+        if (pl.size() >= 40) { flash("Control point limit reached (40)"); return; }
+        pushUndo(snap()); ensureBandExtents(sb);
+        if (L(sb.get("pts")) == null || L(sb.get("pts")).isEmpty()) { sync(); double[] sp = hullSpan(n(sb, "y")); if (sp == null) sp = new double[] { n(sb, "x0"), n(sb, "x1") }; ArrayList<Object> np = new ArrayList<>(); np.add(Js.pt(Math.round(sp[0]), 0)); np.add(Js.pt(Math.round(sp[1]), 0)); sb.put("pts", np); }
+        pl = L(sb.get("pts")); double x = Math.round(lp[0]), dy = Math.round(Bands.splineAt(Js.pts(pl), x)); int at = -1; for (int i = 0; i < pl.size(); i++) if (Js.pt(pl.get(i))[0] > x) { at = i; break; } if (at < 0) at = pl.size();
+        if ((at > 0 && x - Js.pt(pl.get(at - 1))[0] < 4) || (at < pl.size() && Js.pt(pl.get(at))[0] - x < 4)) { undo.remove(undo.size() - 1); flash("Too close to another point"); return; }
+        pl.add(at, Js.pt(x, dy)); bpoint = at; Drag dr = new Drag(); dr.type = "bpt"; dr.idx = band; dr.k = at; dr.snap = snap(); drag = dr; refresh(true); return;
+      }
+    }
+    if (btp && sb != null) {
+      List<Object> tp = L(sb.get("tp")); if (tp == null) tp = new ArrayList<>(); int near = -1; Band tb = td.bands.get(band);
+      for (int i = 0; i < tp.size(); i++) { double[] q = Js.pt(tp.get(i)); if (Math.hypot(lp[0] - q[0], lp[1] - (Bands.yAt(tb, q[0]) - Bands.tAt(tb, q[0]) / 2)) < 11 / zoom) near = i; }
+      if (near >= 0 && in.shift) { pushUndo(snap()); tp.remove(near); if (tp.size() < 2) sb.remove("tp"); tpoint = -1; refresh(true); return; }
+      if (near >= 0) { tpoint = near; Drag dr = new Drag(); dr.type = "tpt"; dr.idx = band; dr.k = near; dr.snap = snap(); dr.x0 = lp[0]; dr.y0 = lp[1]; dr.px0 = Js.pt(tp.get(near))[0]; dr.th0 = Bands.tAt(tb, dr.px0); drag = dr; infoKey = ""; return; }
+      if (Math.abs(lp[1] - Bands.yAt(tb, lp[0])) <= Dsg.bandHalfAt(tb, lp[0]) + 4) {
+        if (tp.size() >= 40) { flash("Thickness point limit reached (40)"); return; }
+        pushUndo(snap()); ensureBandExtents(sb);
+        if (L(sb.get("tp")) == null || L(sb.get("tp")).isEmpty()) { sync(); double[] sp = hullSpan(n(sb, "y")); if (sp == null) sp = new double[] { n(sb, "x0"), n(sb, "x1") }; ArrayList<Object> np = new ArrayList<>(); np.add(Js.pt(Math.round(sp[0]), 0)); np.add(Js.pt(Math.round(sp[1]), 0)); sb.put("tp", np); }
+        tp = L(sb.get("tp")); double x = Math.round(lp[0]), dt = Math.round(Bands.splineAt(Js.pts(tp), x)); int at = -1; for (int i = 0; i < tp.size(); i++) if (Js.pt(tp.get(i))[0] > x) { at = i; break; } if (at < 0) at = tp.size();
+        if ((at > 0 && x - Js.pt(tp.get(at - 1))[0] < 4) || (at < tp.size() && Js.pt(tp.get(at))[0] - x < 4)) { undo.remove(undo.size() - 1); flash("Too close to another point"); return; }
+        tp.add(at, Js.pt(x, dt)); tpoint = at; Drag dr = new Drag(); dr.type = "tpt"; dr.idx = band; dr.k = at; dr.snap = snap(); dr.x0 = lp[0]; dr.y0 = lp[1]; dr.px0 = x; dr.th0 = Bands.tAt(td.bands.get(band), x); drag = dr; refresh(true); return;
+      }
+    }
+    if (sb != null && !b(sb, "gs") && (sb.get("ea") != null || sb.get("eb") != null) && !bpt && !btp) for (int e = 0; e < 2; e++) {
+      Object xo = sb.get(e == 1 ? "eb" : "ea"); if (xo == null) continue; double x = n(xo, 0);
+      if (Math.hypot(lp[0] - x, lp[1] - Bands.yAt(td.bands.get(band), x)) < 13 / zoom) { Drag dr = new Drag(); dr.type = "bend2"; dr.idx = band; dr.e = e; dr.snap = snap(); drag = dr; infoKey = ""; return; }
+    }
+    if (sb != null && b(sb, "gs") && !bpt && !btp) for (int e = 0; e < 2; e++) {
+      double x = n(sb, e == 1 ? "x1" : "x0"), y = Bands.yAt(td.bands.get(band), x);
+      if (Math.hypot(lp[0] - x, lp[1] - y) < 13 / zoom) { Drag dr = new Drag(); dr.type = "bend"; dr.idx = band; dr.e = e; dr.snap = snap(); drag = dr; infoKey = ""; return; }
+    }
+    if (hit >= 0) { band = hit; bcol = (int) n(item("bands", hit), "c", 0); bpoint = -1; tpoint = -1; Drag dr = new Drag(); dr.type = "band"; dr.idx = hit; dr.snap = snap(); drag = dr; infoKey = ""; return; }
+    if (!inH) { band = -1; infoKey = ""; flash("Click on the hull to add a band"); return; }
+    int nSide = 0, nDeco = 0, nGs = 0; for (Object o : B) { Map<String, Object> k = O(o); if (b(k, "gs")) nGs++; else if (b(k, "dc")) nDeco++; else nSide++; if (b(k, "dc") && b(k, "gs")) nDeco++; }
+    nSide = 0; nDeco = 0; nGs = 0; for (Object o : B) { Map<String, Object> k = O(o); if (b(k, "dc")) nDeco++; if (!b(k, "dc") && !b(k, "gs")) nSide++; if (b(k, "gs")) nGs++; }
+    if (bkind == 3 && nGs >= MAX_GSEG) { flash("Gun segment limit reached (" + MAX_GSEG + ")"); return; }
+    if (bkind == 0 && nSide >= MAX_BANDS) { flash("Side band limit reached (" + MAX_BANDS + "). Switch 'New bands' to a decoration type for more"); return; }
+    if (((bkind > 0 && bkind < 3) || bkind == 4) && nDeco >= MAX_DECO) { flash("Decoration band limit reached (" + MAX_DECO + ")"); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); double yy = Math.round(lp[1]);
+    if (bkind == 3) {
+      double[] sp = hullSpan(lp[1]); if (sp == null) sp = new double[] { lp[0] - 50, lp[0] + 50 }; double cx = Math.round(lp[0]); double x0 = Math.max(Math.round(sp[0]), cx - 50), x1 = Math.min(Math.round(sp[1]), cx + 50);
+      if (x1 - x0 < 30) { x0 = Math.round(sp[0]); x1 = Math.round(sp[1]); } nb.put("y", yy); nb.put("t", 24.0); nb.put("c", (double) bcol); nb.put("gs", 1.0); nb.put("x0", x0); nb.put("x1", x1);
+    } else if (bkind == 4) { nb.put("y", yy); nb.put("t", clamp(Math.round(Art.TRIM.get(btrim).h), 6, 64)); nb.put("c", (double) bcol); nb.put("dc", 1.0); nb.put("trim", (double) btrim); }
+    else if (bkind == 0) { nb.put("y", yy); nb.put("t", 24.0); nb.put("c", (double) bcol); }
+    else if (bkind == 1) { nb.put("y", yy); nb.put("t", 6.0); nb.put("c", (double) bcol); nb.put("dc", 1.0); }
+    else { nb.put("y", yy); nb.put("t", 4.0); nb.put("c", (double) bcol); nb.put("dc", 1.0); nb.put("zz", 1.0); nb.put("zl", 16.0); nb.put("zh", 8.0); }
+    B.add(nb); band = B.size() - 1; refresh(true);
+  }
+
+  // ---- dragging
+  public void onDrag(double mx, double my) {
+    Drag dr = drag; double[] lp = dinv(mx, my); sync();
+    if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
+    if (rigDrag(dr, lp, mx)) return;
+    if (dr.type.equals("bres") || dr.type.equals("bmov")) { battDrag(dr, lp); return; }
+    if (dr.type.equals("mount")) {
+      if (!dr.moved && Math.abs(mx - dr.sx) > 6) dr.moved = true;
+      if (dr.moved) {
+        Map<String, Object> m = item("mounts", dr.idx); if (m == null) { drag = null; return; }
+        if (m.get("band") != null && item("bands", (int) n(m, "band")) != null) {
+          Band bd = td.bands.get((int) n(m, "band")); double[] sp = hullSpan(n(m, "y")); double h = portSize(CANNONS[(int) n(m, "type")]) / 2;
+          if (sp != null) { double nx = clamp(snap5(lp[0]), sp[0] + h, sp[1] - h); m.put("x", nx); m.put("y", Bands.yAt(bd, nx)); }
+        } else { double nx = clamp(snap5(lp[0]), -LIM_X, LIM_X); if (topAt(nx) != null) { m.put("x", nx); reseatMounts(); } }
+      }
+      return;
+    }
+    if (dr.type.equals("wsp") || dr.type.equals("wsm")) {
+      Map<String, Object> st = item("wstrips", dr.idx); if (st == null) return; double[][] P = Js.pts(st.get("pts"));
+      if (dr.type.equals("wsp")) { if (!dr.moved && Math.abs(mx - dr.sx) > 3) dr.moved = true; P[dr.k] = new double[] { Math.round(lp[0]), Math.round(lp[1]) }; }
+      else { double dx = Math.round(lp[0] - dr.g[0]), dy = Math.round(lp[1] - dr.g[1]); for (int k = 0; k < P.length; k++) P[k] = new double[] { dr.pts0[k][0] + dx, dr.pts0[k][1] + dy }; }
+      st.put("pts", Js.ptsList(P)); refresh(false); return;
+    }
+    if (dr.type.equals("win")) {
+      if (!dr.moved && Math.abs(mx - dr.sx) > 4) dr.moved = true; Map<String, Object> w = item("windows", dr.idx);
+      if (dr.moved && w != null) { double nx = Math.round(lp[0]), ny = Math.round(lp[1]); if (inHull(nx, ny)) { w.put("x", nx); w.put("y", ny); } }
+      return;
+    }
+    if (dr.type.equals("bend2")) {
+      Map<String, Object> bd = item("bands", dr.idx); if (bd == null || b(bd, "gs")) return; double lo = 1e9, hi = -1e9;
+      for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
+      if (dr.e == 0) bd.put("ea", (double) Math.round(clamp(lp[0], -LIM_X, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : LIM_X, lo)))); else bd.put("eb", (double) Math.round(clamp(lp[0], Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -LIM_X, hi), LIM_X)));
+      return;
+    }
+    if (dr.type.equals("bend")) {
+      Map<String, Object> bd = item("bands", dr.idx); if (bd == null || !b(bd, "gs")) return; double lo = 1e9, hi = -1e9;
+      for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
+      if (dr.e == 0) bd.put("x0", (double) Math.round(clamp(lp[0], -LIM_X, Math.min(n(bd, "x1") - 20, lo)))); else bd.put("x1", (double) Math.round(clamp(lp[0], Math.max(n(bd, "x0") + 20, hi), LIM_X)));
+      return;
+    }
+    if (dr.type.equals("band")) {
+      Map<String, Object> bd = item("bands", dr.idx); if (bd == null) return; double ny = Math.round(lp[1] - (Bands.yAt(td.bands.get(dr.idx), lp[0]) - n(bd, "y")));
+      if (ny != n(bd, "y")) { dr.moved = true; bd.put("y", ny); sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); } }
+      return;
+    }
+    if (dr.type.equals("tpt")) {
+      Map<String, Object> bd = item("bands", dr.idx); List<Object> tp = bd == null ? null : L(bd.get("tp")); if (tp == null || dr.k >= tp.size()) return; List<Object> q = L(tp.get(dr.k));
+      double lo = dr.k > 0 ? Js.pt(tp.get(dr.k - 1))[0] + 3 : -LIM_X, hi2 = dr.k < tp.size() - 1 ? Js.pt(tp.get(dr.k + 1))[0] - 3 : LIM_X;
+      double qx = Math.round(clamp(dr.px0 + (lp[0] - dr.x0), lo, hi2)); q.set(0, qx);
+      double th = clamp(dr.th0 + 2 * (dr.y0 - lp[1]), 1, 140); q.set(1, (double) Math.round(clamp(th - n(bd, "t") - Bands.tPar(td.bands.get(dr.idx), qx), -200, 200)));
+      return;
+    }
+    if (dr.type.equals("bpt")) {
+      Map<String, Object> bd = item("bands", dr.idx); List<Object> pl = bd == null ? null : L(bd.get("pts")); if (pl == null || dr.k >= pl.size()) return; List<Object> q = L(pl.get(dr.k));
+      double lo = dr.k > 0 ? Js.pt(pl.get(dr.k - 1))[0] + 3 : -LIM_X, hi = dr.k < pl.size() - 1 ? Js.pt(pl.get(dr.k + 1))[0] - 3 : LIM_X;
+      double qx = Math.round(clamp(lp[0], lo, hi)); q.set(0, qx); q.set(1, (double) Math.round(clamp(lp[1] - n(bd, "y") - Bands.parab(td.bands.get(dr.idx), qx), -300, 300)));
+      sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); }
+      return;
+    }
+    if (dr.type.equals("rend") || dr.type.equals("rmove")) {
+      Map<String, Object> r = item("rails", dr.idx); if (r == null) { drag = null; return; }
+      if (dr.type.equals("rmove")) { double dx = snap5(lp[0] - dr.gx), w = dr.x1 - dr.x0, nx = clamp(dr.x0 + dx, -LIM_X, LIM_X - w); r.put("x0", nx); r.put("x1", nx + w); }
+      else { double x = clamp(snap5(lp[0]), -LIM_X, LIM_X);
+        if (dr.fresh) { r.put("x0", Math.min(dr.ax, x)); r.put("x1", Math.max(Math.max(dr.ax, x), n(r, "x0") + 10)); } else if (dr.e == 0) r.put("x0", Math.min(x, n(r, "x1") - 10)); else r.put("x1", Math.max(x, n(r, "x0") + 10)); }
+      infoKey = ""; return;
+    }
+    boolean PA = dr.paint; Map<String, Object> bl = PA ? item("paint", dr.idx) : blk(dr.idx); boolean free = in.shift;
+    if (bl == null) { drag = null; return; }
+    Fit res = null;
+    if (dr.type.equals("v")) {
+      double[] p0 = dr.pts0[dr.k]; double x = lp[0], y = lp[1];
+      if (!free) { double[] sn = snapToVerts(PA ? -1 : dr.idx, x, y, 6 / zoom, p -> Math.hypot(p[0] - p0[0], p[1] - p0[1]) < 1.5); if (sn[2] != 0) { x = sn[0]; y = sn[1]; } else { x = snap5(x); y = snap5(y); } }
+      final double fx = x, fy = y;
+      res = fitToward(dr.idx, u -> { double[][] r = Geo.copy(dr.pts0); r[dr.k] = new double[] { p0[0] + (fx - p0[0]) * u, p0[1] + (fy - p0[1]) * u }; return r; }, PA);
+    } else if (dr.type.equals("s")) {
+      double[] b = dr.bb; double sx = 1, sy = 1, ax = 0, ay = 0; double gx = free ? lp[0] : snap5(lp[0]), gy = free ? lp[1] : snap5(lp[1]);
+      if (dr.hx != 0) { ax = dr.hx > 0 ? b[0] : b[2]; double hx = dr.hx > 0 ? b[2] : b[0]; sx = (gx - ax) / (hx - ax); }
+      if (dr.hy != 0) { ay = dr.hy > 0 ? b[1] : b[3]; double hy = dr.hy > 0 ? b[3] : b[1]; sy = (gy - ay) / (hy - ay); }
+      if (!Double.isFinite(sx) || sx < 0.15) sx = 0.15; if (!Double.isFinite(sy) || sy < 0.15) sy = 0.15;
+      final double fax = ax, fay = ay, fsx = sx, fsy = sy;
+      res = fitToward(dr.idx, u -> { double[][] r = Geo.copy(dr.pts0); for (double[] p : r) { if (dr.hx != 0) p[0] = fax + (p[0] - fax) * (1 + (fsx - 1) * u); if (dr.hy != 0) p[1] = fay + (p[1] - fay) * (1 + (fsy - 1) * u); } return r; }, PA);
+    } else if (dr.type.equals("m")) {
+      double dx = free ? lp[0] - dr.g[0] : snap5(lp[0] - dr.g[0]), dy = free ? lp[1] - dr.g[1] : snap5(lp[1] - dr.g[1]);
+      if (!free) {
+        double best = 6 / zoom;
+        for (double[] p : dr.pts0) { double[] sn = snapToVerts(PA ? -1 : dr.idx, p[0] + dx, p[1] + dy, best, q -> Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5); if (sn[2] != 0) { best = Math.hypot(sn[0] - (p[0] + dx), sn[1] - (p[1] + dy)); dx = sn[0] - p[0]; dy = sn[1] - p[1]; } }
+      }
+      double bestMove = -1;
+      for (double[] t : new double[][] { { dx, dy }, { dx, 0 }, { 0, dy } }) {
+        final double tx = t[0], ty = t[1]; Fit r = fitToward(dr.idx, u -> { double[][] q = Geo.copy(dr.pts0); for (double[] p : q) { p[0] += tx * u; p[1] += ty * u; } return q; }, PA);
+        if (r != null && Math.hypot(tx, ty) * r.u > bestMove) { bestMove = Math.hypot(tx, ty) * r.u; res = r; }
+      }
+    }
+    if (res != null) { bl.put("pts", ptsList(res.pts)); blocked = res.u < 0.999 ? 0.25 : 0; } else blocked = 0.25;
+    sync();
+  }
+
+  @Override public void onRelease() {
+    Drag dr = drag; if (dr == null) return; drag = null; sync();
+    if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
+    if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
+    if (rigDragType(dr.type)) rigReleased(dr);
+    if (dr.type.equals("mastH") || dr.type.equals("mastX") || dr.type.equals("svx") || dr.type.equals("sed") || dr.type.equals("spd") || dr.type.equals("band") || dr.type.equals("bend") || dr.type.equals("bend2") || dr.type.equals("rten") || dr.type.equals("bpt") || dr.type.equals("tpt") || dr.type.equals("rend") || dr.type.equals("rmove")) {
+      if (dr.fresh) { Map<String, Object> r = item("rails", dr.idx); if (r != null && n(r, "x1") - n(r, "x0") < 30) r.put("x1", Math.min(LIM_X, n(r, "x0") + 60)); }
+      if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return;
+    }
+    if (dr.type.equals("mount")) { if (dr.moved) pushUndo(dr.snap); refresh(true); return; }
+    if (dr.type.equals("wsp") || dr.type.equals("wsm")) { Map<String, Object> st = item("wstrips", dr.idx); if (st != null && dr.fresh && !dr.moved) { double[][] P = Js.pts(st.get("pts")); P[1] = new double[] { P[0][0] + 90, P[0][1] }; st.put("pts", Js.ptsList(P)); } if (!snap().equals(dr.snap)) { pushUndo(dr.snap); } refresh(true); return; }
+    if (dr.type.equals("win")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
+    if (!snap().equals(dr.orig)) { pushUndo(dr.orig); refresh(true); }
+  }
+}

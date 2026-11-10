@@ -1,0 +1,38 @@
+package cp;
+
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import cp.draw.Art;
+import java.util.*;
+
+/** A hand weapon. The pictures come from res/art/WEAPON_atlas.png (+ weapons.json), cut from the melee sheet and the zweihander, each drawn at its real length on the ship's scale
+ *  (about 26 px per metre: a 1.5 m zweihander is 39 px long). Its family decides how it is wielded (the animation set): sabre, rapier, dagger, twohand, polearm, axe, blunt. */
+public final class Weapon {
+  public String id, name, family; public int hands; public double lenM, gripA, gripB = -1, dmin, dmax, speed, cx; public boolean tipUp; public double x, y, w, h;   // atlas rectangle
+  public boolean prop, risky;   // risky: a chain, a whip of iron: dangerous to the men around the wielder (and to himself) unless he is experienced
+  public static final String ATLAS = "gui:weapon_atlas"; public static final double ATLAS_PXM = 130;   // atlas pixels per metre
+  static final ArrayList<Weapon> ALL = new ArrayList<>(); static final HashMap<String, Weapon> BY = new HashMap<>();
+  /** the pistol is drawn by the rig itself, not from a picture */
+  public static final Weapon PISTOL = make("pistol", "Pistol", "pistol", 1, 0.3, 30, 40, 1.0);
+  static Weapon make(String id, String name, String fam, int hands, double lenM, double dmin, double dmax, double speed) { Weapon w = new Weapon(); w.id = id; w.name = name; w.family = fam; w.hands = hands; w.lenM = lenM; w.dmin = dmin; w.dmax = dmax; w.speed = speed; return w; }
+
+  public static synchronized void load() {
+    if (!ALL.isEmpty()) return;
+    JsonValue r = new JsonReader().parse(Art.text("weapons.json"));
+    for (JsonValue j = r.get("items").child; j != null; j = j.next) {
+      Weapon w = new Weapon(); w.id = j.getString("id"); w.name = j.getString("name"); w.family = j.getString("family"); w.hands = j.getInt("hands"); w.lenM = j.getDouble("lenM"); w.tipUp = j.getBoolean("tipUp");
+      w.gripA = j.getDouble("gripA"); w.gripB = j.has("gripB") && !j.get("gripB").isNull() ? j.getDouble("gripB") : -1; w.dmin = j.getDouble("dmin"); w.dmax = j.getDouble("dmax"); w.speed = j.getDouble("speed"); w.cx = j.getDouble("cx");
+      w.x = j.getDouble("x"); w.y = j.getDouble("y"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); w.prop = w.family.equals("prop"); w.risky = j.getBoolean("risky", false); ALL.add(w); BY.put(w.id, w);
+    }
+    ALL.add(PISTOL); BY.put("pistol", PISTOL);
+  }
+  public static Weapon get(String id) { load(); return BY.get(id); }
+  public static List<Weapon> all() { load(); return ALL; }
+  /** metres to game px on the ship's scale (a 1.65 m sailor = Nav.CREW_PX) */
+  public static double pxPerM() { return Nav.CREW_PX / 1.65; }
+  public double lenPx() { return lenM * pxPerM(); }
+  public boolean twoHanded() { return hands == 2; }
+  /** how far from the sailor's chest the point reaches, in sailor heights */
+  public double reach() { return family.equals("pistol") ? 4 : (twoHanded() ? 0.32 : 0.34) + 0.9 * lenM / 1.65 * (twoHanded() ? 0.9 : 0.8); }
+  @Override public String toString() { return id; }
+}

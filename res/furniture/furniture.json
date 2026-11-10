@@ -1,0 +1,149 @@
+{
+ "_note": "images are full resolution; draw each at w x h game px (crew = 48 px = 1.7 m); anchor = bottom centre (hanging pieces: top centre)",
+ "items": {
+  "mess_table": {
+   "file": "mess_table.png",
+   "src_w": 380,
+   "src_h": 346,
+   "w": 53.6,
+   "h": 48.8,
+   "anchor": "top"
+  },
+  "galley_dresser": {
+   "file": "galley_dresser.png",
+   "src_w": 382,
+   "src_h": 411,
+   "w": 49.9,
+   "h": 53.6,
+   "anchor": "bottom"
+  },
+  "cask": {
+   "file": "cask.png",
+   "src_w": 344,
+   "src_h": 329,
+   "w": 34.0,
+   "h": 32.5,
+   "anchor": "bottom"
+  },
+  "dropleaf_table": {
+   "file": "dropleaf_table.png",
+   "src_w": 384,
+   "src_h": 273,
+   "w": 29.8,
+   "h": 21.2,
+   "anchor": "bottom"
+  },
+  "meat_safe": {
+   "file": "meat_safe.png",
+   "src_w": 335,
+   "src_h": 406,
+   "w": 34.9,
+   "h": 42.4,
+   "anchor": "bottom"
+  },
+  "plate_rack": {
+   "file": "plate_rack.png",
+   "src_w": 361,
+   "src_h": 370,
+   "w": 35.8,
+   "h": 36.7,
+   "anchor": "bottom"
+  },
+  "sideboard": {
+   "file": "sideboard.png",
+   "src_w": 399,
+   "src_h": 350,
+   "w": 37.0,
+   "h": 32.5,
+   "anchor": "bottom"
+  },
+  "sea_chest": {
+   "file": "sea_chest.png",
+   "src_w": 374,
+   "src_h": 224,
+   "w": 23.6,
+   "h": 14.1,
+   "anchor": "bottom"
+  },
+  "armchair": {
+   "file": "armchair.png",
+   "src_w": 250,
+   "src_h": 375,
+   "w": 19.7,
+   "h": 29.6,
+   "anchor": "bottom"
+  },
+  "bachelor_chest": {
+   "file": "bachelor_chest.png",
+   "src_w": 324,
+   "src_h": 327,
+   "w": 23.8,
+   "h": 24.0,
+   "anchor": "bottom"
+  },
+  "lowboy_table": {
+   "file": "lowboy_table.png",
+   "src_w": 280,
+   "src_h": 313,
+   "w": 19.0,
+   "h": 21.2,
+   "anchor": "bottom"
+  },
+  "secretary": {
+   "file": "secretary.png",
+   "src_w": 251,
+   "src_h": 462,
+   "w": 26.1,
+   "h": 48.0,
+   "anchor": "bottom"
+  },
+  "tilt_table": {
+   "file": "tilt_table.png",
+   "src_w": 290,
+   "src_h": 280,
+   "w": 21.0,
+   "h": 20.3,
+   "anchor": "bottom"
+  },
+  "wing_chair": {
+   "file": "wing_chair.png",
+   "src_w": 265,
+   "src_h": 420,
+   "w": 19.6,
+   "h": 31.0,
+   "anchor": "bottom"
+  },
+  "dressing_table": {
+   "file": "dressing_table.png",
+   "src_w": 366,
+   "src_h": 273,
+   "w": 30.3,
+   "h": 22.6,
+   "anchor": "bottom"
+  },
+  "highboy": {
+   "file": "highboy.png",
+   "src_w": 224,
+   "src_h": 427,
+   "w": 25.2,
+   "h": 48.0,
+   "anchor": "bottom"
+  },
+  "side_chair": {
+   "file": "side_chair.png",
+   "src_w": 227,
+   "src_h": 389,
+   "w": 15.6,
+   "h": 26.8,
+   "anchor": "bottom"
+  },
+  "writing_table": {
+   "file": "writing_table.png",
+   "src_w": 308,
+   "src_h": 274,
+   "w": 23.8,
+   "h": 21.2,
+   "anchor": "bottom"
+  }
+ }
+}

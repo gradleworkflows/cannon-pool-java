@@ -1,0 +1,245 @@
+package cp.draw;
+
+import cp.*;
+import cp.Body.*;
+import cp.Data.*;
+import java.util.*;
+import static cp.Geo.clamp;
+import static cp.draw.Gfx.*;
+
+/** gfx.js: guns, bands, windows, paint and balustrades */
+public final class GfxShip {
+  static final double RAD = Math.PI / 180;
+  public static final class Bnd { public double t; public double[] col; public int pass; public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; } }
+
+  static final double[] DARK = { 24, 20, 18 }, SOCK = { 50, 50, 54 };
+  /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
+  public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
+    Cannon t = Data.CANNONS[type]; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
+    double sx = -upy, sy = upx;
+    if (bnd != null) {
+      double hs = Math.min(Data.portSize(t), bnd.t - 2) / 2;
+      if (bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
+      if (bnd.pass == 1) return;
+      double L = Data.bandBarrel(t, aimDeg), w = t.wid / 2, side = dx >= 0 ? 1 : -1;
+      boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null);
+      if (!artOk) poly(dr, new double[][] { { bx - dx * 3 + nx * w, by - dy * 3 + ny * w }, { bx + dx * L + nx * (w - 1), by + dy * L + ny * (w - 1) }, { bx + dx * L - nx * (w - 1), by + dy * L - ny * (w - 1) }, { bx - dx * 3 - nx * w, by - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
+      if (!artOk) line(dr, bx + dx * (L - 3), by + dy * (L - 3), bx + dx * L, by + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
+      circle(dr, bx - side * 0, by, 1.5, SOCK, GA, tf, 6);
+      return;
+    }
+    double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
+    if (t.forged) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
+    if (t.art != null && Art.can(t.art) != null) {
+      Art.Can A = Art.can(t.art); double s = t.len / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") ? -1 : 1;
+      double[] tn = team == 1 ? c(255, 205, 195) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
+      boolean ok = true; for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) == null) ok = false;
+      if (ok) {
+        double mm = mr ? -1 : 1, el0 = Jx.hypot(A.mx - A.px, A.my - A.py), lx = mm * (A.mx - A.px) / el0, ly = (A.my - A.py) / el0;
+        if (t.art0 != null) Gfx.sprite(dr, t.art0, px, py, lx, ly, mr, s, tf, GA, tn);
+        double wx = Double.isNaN(A.bx) ? px : px + mm * s * (A.px - A.bx), wy = Double.isNaN(A.bx) ? py : py + s * (A.py - A.by);
+        if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
+          if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
+          if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
+          return;
+        }
+      }
+    }
+    if (t.look == null) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
+    if (t.look != null) {
+      double hw = t.wid / 2;
+      double[][] prof = t.look.equals("rodman") ? new double[][] { { -12, 0.55 }, { -8, 0.9 }, { 0, 1 }, { t.len * 0.42, 0.9 }, { t.len * 0.7, 0.66 }, { t.len * 0.93, 0.6 }, { t.len, 0.74 } }
+        : t.look.equals("jaivana") ? new double[][] { { -8, 0.8 }, { 0, 1 }, { t.len * 0.5, 0.86 }, { t.len * 0.9, 0.78 }, { t.len, 0.98 } }
+        : new double[][] { { -4, 0.62 }, { 2, 0.8 }, { t.len * 0.4, 0.92 }, { t.len * 0.8, 1 }, { t.len, 1.04 } };
+      int pn = prof.length; double[][] poly = new double[2 * pn][];
+      for (int i = 0; i < pn; i++) { double u = prof[i][0], f = prof[i][1]; poly[i] = new double[] { px + dx * u + nx * hw * f, py + dy * u + ny * hw * f }; poly[2 * pn - 1 - i] = new double[] { px + dx * u - nx * hw * f, py + dy * u - ny * hw * f }; }
+      double cw = t.look.equals("mallet") ? 1.5 : 1; double tdir = dx >= 0 ? -1 : 1; double trail = t.trail;
+      if (t.look.equals("mallet")) { double L = t.len * 0.7; poly(dr, new double[][] { { bx - sx * L * 0.62, by - sy * L * 0.62 }, { bx + sx * L * 0.62, by + sy * L * 0.62 }, { bx + sx * L * 0.5 + upx * (ph0 - 4), by + sy * L * 0.5 + upy * (ph0 - 4) }, { bx - sx * L * 0.5 + upx * (ph0 - 4), by - sy * L * 0.5 + upy * (ph0 - 4) } }, rgb(c(70, 72, 80), 1), GA, tf); }
+      if (t.look.equals("jaivana")) {
+        poly(dr, new double[][] { { bx + sx * tdir * 4 + upx * 2, by + sy * tdir * 4 + upy * 2 }, { bx + sx * tdir * (trail + 30), by + sy * tdir * (trail + 30) }, { bx + sx * tdir * (trail + 30) + upx * 6, by + sy * tdir * (trail + 30) + upy * 6 }, { bx + sx * tdir * 4 + upx * 14, by + sy * tdir * 4 + upy * 14 } }, rgb(wood, 0.85), GA, tf);
+        double wx = bx + upx * 37, wy = by + upy * 37; circle(dr, wx, wy, 37, rgb(wood, 0.8), GA, tf, 28); circle(dr, wx, wy, 31, rgb(wood, 0.55), GA, tf, 28); circle(dr, wx, wy, 6, rgb(barrel, 1.1), GA, tf, 10);
+        for (int k = 0; k < 8; k++) { double a2 = k * Math.PI / 4; line(dr, wx, wy, wx + Math.cos(a2) * 33, wy + Math.sin(a2) * 33, 2.2, rgb(wood, 1.15), GA, tf); }
+      }
+      if (t.look.equals("rodman")) {
+        poly(dr, new double[][] { { bx + sx * tdir * (trail + 40), by + sy * tdir * (trail + 40) }, { bx - sx * tdir * 40, by - sy * tdir * 40 }, { bx - sx * tdir * 40 + upx * 7, by - sy * tdir * 40 + upy * 7 }, { bx + sx * tdir * (trail + 40) + upx * 7, by + sy * tdir * (trail + 40) + upy * 7 } }, rgb(c(60, 62, 70), 1), GA, tf);
+        poly(dr, new double[][] { { bx + sx * 62, by + sy * 62 }, { bx - sx * 62, by - sy * 62 }, { px - sx * 22, py - sy * 22 }, { px + sx * 22, py + sy * 22 } }, rgb(c(78, 80, 90), 1), GA, tf);
+        for (int k = 1; k < 4; k++) { double f = k / 4.0; line(dr, bx + (px - bx) * f - sx * (62 - 40 * f), by + (py - by) * f - sy * (62 - 40 * f), bx + (px - bx) * f + sx * (62 - 40 * f), by + (py - by) * f + sy * (62 - 40 * f), 1.5, rgb(c(50, 52, 60), 1), GA, tf); }
+      }
+      poly(dr, poly, rgb(barrel, 1), GA, tf);
+      for (int i = 1; i < pn - 1; i++) { double u = prof[i][0], f = prof[i][1]; line(dr, px + dx * u + nx * hw * f, py + dy * u + ny * hw * f, px + dx * u - nx * hw * f, py + dy * u - ny * hw * f, 1.6, rgb(barrel, 0.55), GA, tf); }
+      line(dr, px + dx * (t.len - 4), py + dy * (t.len - 4), px + dx * t.len, py + dy * t.len, t.wid * prof[pn - 1][1] + 1, rgb(barrel, 1.45), GA, tf);
+      double br = hw * prof[pn - 1][1] * (1 - Math.abs(dx)) * 0.85; if (br > 0.8) circle(dr, px + dx * t.len, py + dy * t.len, br, c(18, 16, 16), GA, tf, 10);
+      circle(dr, px, py, 5.5 + t.wid * 0.22 * cw, rgb(wood, 0.8), GA, tf, 10); circle(dr, px, py, 2.5, SOCK, GA, tf, 8);
+      return;
+    }
+    double w = t.wid / 2, back = -7, fwd = t.len;
+    poly(dr, new double[][] { { px + dx * back + nx * w, py + dy * back + ny * w }, { px + dx * fwd + nx * (w - 1), py + dy * fwd + ny * (w - 1) }, { px + dx * fwd - nx * (w - 1), py + dy * fwd - ny * (w - 1) }, { px + dx * back - nx * w, py + dy * back - ny * w } }, rgb(barrel, 1), GA, tf);
+    line(dr, px + dx * (fwd - 3), py + dy * (fwd - 3), px + dx * fwd, py + dy * fwd, t.wid + 2, rgb(barrel, 1.4), GA, tf);
+    circle(dr, px, py, 5.5 + t.wid * 0.3, rgb(wood, 0.8), GA, tf, 10);
+    circle(dr, px, py, 2, SOCK, GA, tf, 8);
+  }
+  static double[][] sq(double bx, double by, double sx, double sy, double upx, double upy, double h) {
+    return new double[][] { { bx + sx * h + upx * h, by + sy * h + upy * h }, { bx - sx * h + upx * h, by - sy * h + upy * h }, { bx - sx * h - upx * h, by - sy * h - upy * h }, { bx + sx * h - upx * h, by + sy * h - upy * h } };
+  }
+
+  // ---------- bands
+  public static double[][] simplifyRun(double[][] P, double tol) {
+    if (P.length < 3) return P;
+    boolean[] keep = new boolean[P.length]; keep[0] = keep[P.length - 1] = true; ArrayDeque<int[]> st = new ArrayDeque<>(); st.push(new int[] { 0, P.length - 1 });
+    while (!st.isEmpty()) {
+      int[] ab = st.pop(); int a = ab[0], b = ab[1]; double md = 0; int mi = -1; double ax = P[a][0], ay = P[a][1], dx = P[b][0] - ax, dy = P[b][1] - ay, l = Jx.hypot(dx, dy); if (l == 0) l = 1e-9;
+      for (int i = a + 1; i < b; i++) { double d = Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / l; if (d > md) { md = d; mi = i; } }
+      if (md > tol && mi > 0) { keep[mi] = true; st.push(new int[] { a, mi }); st.push(new int[] { mi, b }); }
+    }
+    ArrayList<double[]> r = new ArrayList<>(); for (int i = 0; i < P.length; i++) if (keep[i]) r.add(P[i]); return r.toArray(new double[0][]);
+  }
+  static String key(double[] p) { return Math.round(p[0] * 20) + "," + Math.round(p[1] * 20); }
+  /** the dark edge lines of one band piece, joined into runs of consecutive points */
+  public static List<double[][]> bandEdgeRuns(Bands.Poly q, Band bd) {
+    ArrayList<double[][]> segs = new ArrayList<>();
+    if (q.edges != null) for (double[] e : q.edges) segs.add(new double[][] { { e[0], e[1] }, { e[2], e[3] } });
+    else {
+      double y0 = bd.y - bd.t / 2, y1 = bd.y + bd.t / 2;
+      for (int i = 0; i < q.pts.length; i++) {
+        double[] u = q.pts[i], v = q.pts[(i + 1) % q.pts.length];
+        if ((Math.abs(u[1] - y0) < 0.01 && Math.abs(v[1] - y0) < 0.01) || (Math.abs(u[1] - y1) < 0.01 && Math.abs(v[1] - y1) < 0.01) || (Jx.def(bd.ea) && Math.abs(u[0] - bd.ea) < 0.01 && Math.abs(v[0] - bd.ea) < 0.01) || (Jx.def(bd.eb) && Math.abs(u[0] - bd.eb) < 0.01 && Math.abs(v[0] - bd.eb) < 0.01)) segs.add(new double[][] { u, v });
+      }
+    }
+    HashMap<String, ArrayList<int[]>> at = new HashMap<>(); boolean[] used = new boolean[segs.size()]; ArrayList<double[][]> runs = new ArrayList<>();
+    for (int i = 0; i < segs.size(); i++) for (int e = 0; e < 2; e++) at.computeIfAbsent(key(segs.get(i)[e]), k -> new ArrayList<>()).add(new int[] { i, e });
+    for (int i0 = 0; i0 < segs.size(); i0++) {
+      if (used[i0]) continue; used[i0] = true; ArrayList<double[]> run = new ArrayList<>(); run.add(segs.get(i0)[0]); run.add(segs.get(i0)[1]);
+      for (int[] g = next(at, used, run.get(run.size() - 1)); g != null; g = next(at, used, run.get(run.size() - 1))) { used[g[0]] = true; run.add(segs.get(g[0])[1 - g[1]]); }
+      for (int[] g = next(at, used, run.get(0)); g != null; g = next(at, used, run.get(0))) { used[g[0]] = true; run.add(0, segs.get(g[0])[1 - g[1]]); }
+      int st = 0;
+      for (int k = 1; k < run.size() - 1; k++) {
+        double[] a0 = run.get(k - 1), b0 = run.get(k), c0 = run.get(k + 1); double zz = (b0[0] - a0[0]) * (c0[1] - b0[1]) - (b0[1] - a0[1]) * (c0[0] - b0[0]), dd = (b0[0] - a0[0]) * (c0[0] - b0[0]) + (b0[1] - a0[1]) * (c0[1] - b0[1]);
+        if (Math.abs(Math.atan2(zz, dd)) > 0.6) { runs.add(run.subList(st, k + 1).toArray(new double[0][])); st = k; }
+      }
+      runs.add(run.subList(st, run.size()).toArray(new double[0][]));
+    }
+    ArrayList<double[][]> out = new ArrayList<>(); for (double[][] r : runs) out.add(simplifyRun(r, 0.1)); return out;
+  }
+  static int[] next(HashMap<String, ArrayList<int[]>> at, boolean[] used, double[] p) { ArrayList<int[]> L = at.get(key(p)); if (L != null) for (int[] ie : L) if (!used[ie[0]]) return ie; return null; }
+
+  /** a golden trim band: the picture laid along the strip (bd.rt = its angle), P in drawing space, tf maps strip-local points to it */
+  public static boolean trimPoly(Painter dr, double[][] P, Band bd, Tf tf, double alpha) {
+    if (bd.trim < 0 || bd.trim >= Art.TRIM.size() || P.length < 3) return false;
+    Art.Trim A = Art.TRIM.get(bd.trim);
+    double ph = (Jx.tr(bd.rt) ? bd.rt : 0) * RAD, ux = Math.cos(ph), uy = Math.sin(ph), vx = -uy, vy = ux, s = bd.t / A.h;
+    double ox = -vx * bd.t / 2, oy = bd.y - vy * bd.t / 2; double[] O = pt(tf, ox, oy), X = pt(tf, ox + ux, oy + uy), Y = pt(tf, ox + vx, oy + vy), c = bd.tint != null ? bd.tint : WHITE;
+    dr.tex(P, "trim:" + bd.trim, Math.round(c[0]), Math.round(c[1]), Math.round(c[2]), alpha, new double[] { (X[0] - O[0]) * s, (X[1] - O[1]) * s, (Y[0] - O[0]) * s, (Y[1] - O[1]) * s, O[0], O[1] });
+    return true;
+  }
+  /** side bands: coloured strips cut to the shape of the hull blocks. m = texture matrix of the ship */
+  public static void bands(Painter dr, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) {
+    ArrayList<Block> bl = new ArrayList<>(blocks.size());
+    for (Blk k : blocks) { Block b = new Block(); b.pts = k.pts; b.alive = k.alive; bl.add(b); }
+    for (Bands.Poly q : Bands.polys(bl, bands)) {
+      Band bd = bands.get(q.bi); if (bd.gs) continue;
+      double[][] P = map(tf, q.pts);
+      if (bd.isTrim()) { if (!trimPoly(dr, P, bd, tf, a)) poly(dr, P, rgb(bd.tint != null ? bd.tint : c(200, 150, 40), 1), a, null); continue; }
+      int tex = bd.tex != Integer.MIN_VALUE && bd.tex >= 0 && m != null ? bd.tex : -1;
+      double[] col = BAND_COLS[bd.c];
+      if (tex >= 0) { if (!texPoly(dr, P, tex, bd.tint, 1, a, m, null)) poly(dr, P, rgb(woodAvg(tex, bd.tint), 1), a, null); col = woodAvg(tex, bd.tint); }
+      else { if (bd.tint != null) col = bd.tint; poly(dr, P, rgb(col, 1), a, null); }
+      double[] ec = rgb(col, 0.45); double th = Math.min(1.4, Math.max(0.15, bd.t * 0.2)) * (z > 0 ? z : 1);      // a thin band gets a thin edge line (a fixed 1.4 swamped it when zoomed in)
+      for (double[][] run : bandEdgeRuns(q, bd)) {
+        if (run.length == 2) { double[] a0 = pt(tf, run[0][0], run[0][1]), b0 = pt(tf, run[1][0], run[1][1]); line(dr, a0[0], a0[1], b0[0], b0[1], th, ec, a, null); continue; }
+        poly(dr, ribbonPoly(run, th), ec, a, tf);
+      }
+    }
+  }
+
+  // ---------- windows
+  static boolean isArchWin(int s) { return s >= 0 && s % 4 == 1; }
+  public static double[][] windowPoly(double x, double y, double w, double h, int s, double grow, double deg) {
+    double[][] P = windowPoly(x, y, w, h, s, grow); if (deg == 0) return P; double c = Math.cos(Math.toRadians(deg)), sn = Math.sin(Math.toRadians(deg));
+    for (double[] q : P) { double dx = q[0] - x, dy = q[1] - y; q[0] = x + dx * c - dy * sn; q[1] = y + dx * sn + dy * c; } return P;
+  }
+  public static double[][] windowPoly(double x, double y, double w, double h, int s, double grow) {
+    double hw = w / 2 + grow, hh = h / 2 + grow;
+    if (isArchWin(s)) { ArrayList<double[]> P = new ArrayList<>(); P.add(new double[] { x - hw, y + hh }); P.add(new double[] { x + hw, y + hh }); double sy = y - hh + hw; for (int i = 0; i <= 10; i++) { double a = (i / 10.0) * Math.PI; P.add(new double[] { x + Math.cos(a) * hw, sy - Math.sin(a) * hw }); } return P.toArray(new double[0][]); }
+    return new double[][] { { x - hw, y - hh }, { x + hw, y - hh }, { x + hw, y + hh }, { x - hw, y + hh } };
+  }
+  public static void windows(Painter dr, List<WinRt> wins, Tf tf, double z, double a) {
+    int N = Art.WIN.size();
+    for (WinRt w : wins) {
+      if (w.host != null && !w.host.alive) continue;
+      int si = (int) w.s, idx = ((si % N) + N) % N; Art.Win sp = Art.WIN.get(idx);
+      double ox = w.fl ? w.x + w.w / 2 : w.x - w.w / 2, ex = (w.fl ? -1 : 1) * w.w / sp.w, oy = w.y - w.h / 2, ey = w.h / sp.h;
+      double ca = Math.cos(Math.toRadians(w.a)), sa = Math.sin(Math.toRadians(w.a));
+      double[] ro = { w.x + (ox - w.x) * ca - (oy - w.y) * sa, w.y + (ox - w.x) * sa + (oy - w.y) * ca }, ru = { ex * ca, ex * sa }, rv = { -ey * sa, ey * ca };
+      double[] o = pt(tf, ro[0], ro[1]), eu = pt(tf, ro[0] + ru[0], ro[1] + ru[1]), ev = pt(tf, ro[0] + rv[0], ro[1] + rv[1]);
+      double[][] q = map(tf, windowPoly(w.x, w.y, w.w, w.h, -1, 0, w.a));
+      dr.tex(q, "win:" + idx, 255, 255, 255, a, new double[] { eu[0] - o[0], eu[1] - o[1], ev[0] - o[0], ev[1] - o[1], o[0], o[1] });
+    }
+  }
+
+  // ---------- paint and balustrades
+  public static void paint(Painter dr, List<PaintRt> list, int layer, double a, Tf tf, double[] m) {
+    for (PaintRt p : list) if ((p.z == 0 ? 0 : 1) == layer) paintOne(dr, p, a, tf, m);
+  }
+  public static void paintOne(Painter dr, PaintRt p, double a, Tf tf, double[] m) {
+    if (p.host != null && !p.host.alive) return;
+    Look lk = new Look(); lk.tex = p.tex; lk.tint = p.tint; lk.m = m; lk.inner = p.inner; lk.fresh = p.fresh;
+    Gfx.block(dr, p.pts, p.mat != null ? p.mat : "oak", 1, tf, a, lk);
+  }
+  // ---------- draw depth: every part has a number (z); higher is drawn later = in front. Equal numbers: hull, bands, paint, balustrades, windows.
+  public static final int NO_D = Integer.MIN_VALUE, K_BLOCK = 0, K_BAND = 1, K_PAINT = 2, K_RAIL = 3, K_WIN = 4, K_INNER = 5;
+  public static int dBlock(int d) { return d == NO_D ? 0 : d; }
+  public static int dBand(int d) { return d == NO_D ? 0 : d; }
+  public static int dPaint(PaintRt p) { return p.d != NO_D ? p.d : p.z == 0 ? -1 : 1; }
+  public static int dRail(int d) { return d == NO_D ? 3 : d; }
+  public static int dWin(int d) { return d == NO_D ? 4 : d; }
+  public static final class Layers {
+    final ArrayList<Object[]> ops = new ArrayList<>(); int seq;
+    public void add(int d, int kind, Runnable r) { ops.add(new Object[] { d, kind, seq++, r }); }
+    public void run() {
+      ops.sort((x, y) -> { int c = Integer.compare((Integer) x[0], (Integer) y[0]); if (c == 0) c = Integer.compare((Integer) x[1], (Integer) y[1]); return c != 0 ? c : Integer.compare((Integer) x[2], (Integer) y[2]); });
+      for (Object[] o : ops) ((Runnable) o[3]).run(); ops.clear(); seq = 0;
+    }
+  }
+  /** the paint, balustrades, bands and windows of a ship as depth-sorted operations */
+  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) {
+    if (paint != null) for (PaintRt p : paint) L.add(dPaint(p), K_PAINT, () -> paintOne(dr, p, a, tf, m));
+    if (rails != null) for (RailRt r : rails) L.add(dRail(r.d), K_RAIL, () -> rails(dr, java.util.Collections.singletonList(r), tf, z, a));
+    if (wins != null) for (WinRt w : wins) L.add(dWin(w.d), K_WIN, () -> windows(dr, java.util.Collections.singletonList(w), tf, z, a));
+    if (bands != null && !bands.isEmpty()) for (Band b : bands) L.add(dBand(b.d), K_BAND, () -> bands(dr, blocks, java.util.Collections.singletonList(b), tf, z, a, m));
+  }
+  public static final double[][] BALUSTER = svg("-0.3,0 -0.3,-0.14 -0.55,-0.24 -0.55,-0.46 -0.28,-0.58 -0.3,-0.78 -0.45,-0.82 -0.45,-1 0.45,-1 0.45,-0.82 0.3,-0.78 0.28,-0.58 0.55,-0.46 0.55,-0.24 0.3,-0.14 0.3,0");
+  public static final double[][] FINIAL = svg("0,-6.2 2.2,-5.6 3.2,-3.8 2.6,-1.8 3.4,-0.6 3.4,1.2 -3.4,1.2 -3.4,-0.6 -2.6,-1.8 -3.2,-3.8 -2.2,-5.6");
+  static double[][] svg(String s) { String[] t = s.trim().split("\\s+"); double[][] r = new double[t.length][]; for (int i = 0; i < t.length; i++) { String[] q = t[i].split(","); r[i] = new double[] { Double.parseDouble(q[0]), Double.parseDouble(q[1]) }; } return r; }
+  static double[][] scaleAt(double[][] S, double x, double y, double sx, double sy) { double[][] r = new double[S.length][]; for (int i = 0; i < S.length; i++) r[i] = new double[] { x + S[i][0] * sx, y + S[i][1] * sy }; return r; }
+  public static void rails(Painter dr, List<RailRt> rails, Tf tf, double z, double a) {
+    for (RailRt r : rails) {
+      double[] base = r.rgb, col = base, dk = rgb(base, 0.5), lt = rgb(base, 1.2);
+      ArrayList<PillarRt> ps = new ArrayList<>(); for (PillarRt p : r.pillars) if (p.host == null || p.host.alive) ps.add(p);
+      for (int i = 0; i + 1 < ps.size(); i++) {
+        PillarRt p = ps.get(i), q = ps.get(i + 1); if (q.j != p.j + 1) continue;
+        for (double[] ot : new double[][] { { r.h - 1.2, 2.4 }, { 3.5, 1.8 } }) {
+          double[] u = pt(tf, p.x, p.y - ot[0]), v = pt(tf, q.x, q.y - ot[0]);
+          line(dr, u[0], u[1], v[0], v[1], (ot[1] + 1.2) * z, dk, a, null); line(dr, u[0], u[1], v[0], v[1], ot[1] * z, col, a, null);
+        }
+      }
+      for (PillarRt p : ps) {
+        if (p.link != null) for (double[] ot : new double[][] { { p.link[2] - 1.2, 2.4 }, { 3.5, 1.8 } }) {
+          double[] u = pt(tf, p.x, p.link[1] - ot[0]), v = pt(tf, p.link[0], p.link[1] - ot[0]);
+          line(dr, u[0], u[1], v[0], v[1], (ot[1] + 1.2) * z, dk, a, null); line(dr, u[0], u[1], v[0], v[1], ot[1] * z, col, a, null);
+        }
+        if (p.end) {
+          double top = p.y - p.h + 6.2;
+          poly(dr, new double[][] { { p.x - 3.9, p.y }, { p.x - 3.9, top }, { p.x + 3.9, top }, { p.x + 3.9, p.y } }, dk, a, tf);
+          poly(dr, new double[][] { { p.x - 3, p.y - 0.8 }, { p.x - 3, top }, { p.x + 3, top }, { p.x + 3, p.y - 0.8 } }, col, a, tf);
+          poly(dr, new double[][] { { p.x - 3.4, p.y }, { p.x - 3.4, p.y - 3.2 }, { p.x + 3.4, p.y - 3.2 }, { p.x + 3.4, p.y } }, lt, a, tf);
+          poly(dr, scaleAt(FINIAL, p.x, top, 1.2, 1.2), dk, a, tf);
+          poly(dr, scaleAt(FINIAL, p.x, top, 1, 1), lt, a, tf);
+        } else {
+          poly(dr, scaleAt(BALUSTER, p.x, p.y, 5.6, p.h + 1.2), dk, a, tf);
+          poly(dr, scaleAt(BALUSTER, p.x, p.y, 4.4, p.h), col, a, tf);
+        }
+      }
+    }
+  }
+}

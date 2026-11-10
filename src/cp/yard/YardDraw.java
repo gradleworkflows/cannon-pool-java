@@ -1,0 +1,158 @@
+package cp.yard;
+
+import static cp.Data.*;
+import static cp.Geo.*;
+import static cp.yard.Js.*;
+
+import cp.*;
+import cp.app.Ui;
+import cp.draw.*;
+import java.util.*;
+
+/** Draws the blueprint: grid, the ship the way it will look, and every guide and handle of the active tool (js: dock.js drawDock). */
+public abstract class YardDraw extends YardTools {
+  public Ui ui;
+  static final double[] C_WHITE = { 255, 255, 255 }, C_YEL = { 255, 230, 90 }, C_RED = { 255, 90, 70 }, C_CYAN = { 90, 230, 255 }, C_ORA = { 255, 150, 40 }, C_DARK = { 30, 30, 30 }, C_GRN = { 120, 255, 200 }, C_REDL = { 255, 60, 60 }, C_GOLD = { 255, 210, 40 };
+  public boolean viewMode() { return tool.equals("view"); }
+  protected Gfx.Tf tf() { return (x, y) -> new double[] { ox + x * zoom, oy + y * zoom }; }
+
+  void ln(double x1, double y1, double x2, double y2, double th, double[] col, double a, Gfx.Tf t) { Gfx.line(ui.rects, x1, y1, x2, y2, th, col, a, t); }
+  void ring(double sx, double sy, double r, double[] col, double a) { Gfx.circle(ui.rects, sx, sy, r, col, a, null, 10); }
+  void dot(double[] q, double r, double[] col) { ring(q[0], q[1], r + 1.5, C_DARK, 255); ring(q[0], q[1], r, col, 255); }
+  void outline(double[][] P, double th, double[] col, double a, Gfx.Tf t) { for (int i = 0; i < P.length; i++) { double[] q = P[(i + 1) % P.length]; ln(P[i][0], P[i][1], q[0], q[1], th, col, a, t); } }
+  void box(double[] q, double r, double[] col) { Gfx.poly(ui.rects, new double[][] { { q[0] - r, q[1] - r }, { q[0] + r, q[1] - r }, { q[0] + r, q[1] + r }, { q[0] - r, q[1] + r } }, col, 255, null); }
+
+  /** a design as the lists the hull drawing wants */
+  List<Body.Blk> expandedBlocks() {
+    ArrayList<Body.Blk> r = new ArrayList<>();
+    for (Body.ExpPart e : Body.expand(td.blocks)) { Body.Blk b = new Body.Blk(); b.pts = e.pts; b.mat = e.mat; b.wood = e.wood; b.tex = e.tex; b.cl = e.cl; b.tint = e.tint; b.inner = e.inner; b.src = e.src; b.d = e.d; b.alive = true; b.hp = b.maxHp = 1; r.add(b); }
+    return r;
+  }
+  List<Body.PaintRt> paintRt() { ArrayList<Body.PaintRt> r = new ArrayList<>(); for (Design.Paint p : td.paint) { Body.PaintRt q = new Body.PaintRt(); q.pts = p.pts; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
+  List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
+
+  public void drawBlueprint(Ui ui) {
+    this.ui = ui;
+    Gfx.Tf tf = tf(); Batch2 dr = ui.rects; boolean V = viewMode(); sync();
+    if (!V) {
+      double gs = 20; while (gs * zoom < 24) gs *= (gs == 20 ? 2.5 : 2);
+      double[] a = dinv(0, 0), b2 = dinv(1280, 720); double xa = Math.max(-LIM_X, Math.ceil(a[0] / gs) * gs), xb = Math.min(LIM_X, b2[0]), ya = Math.max(-LIM_Y, Math.ceil(a[1] / gs) * gs), yb = Math.min(LIM_Y, b2[1]), major = gs * 5;
+      for (double x = xa; x <= xb; x += gs) ln(x, Math.max(-LIM_Y, a[1]), x, Math.min(LIM_Y, b2[1]), 1, C_WHITE, Math.abs(x % major) < 0.01 ? 40 : 18, tf);
+      for (double y = ya; y <= yb; y += gs) ln(Math.max(-LIM_X, a[0]), y, Math.min(LIM_X, b2[0]), y, 1, C_WHITE, Math.abs(y % major) < 0.01 ? 40 : 18, tf);
+      double[] lim = { 255, 120, 90 }; ln(-LIM_X, -LIM_Y, LIM_X, -LIM_Y, 2, lim, 90, tf); ln(-LIM_X, LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf); ln(-LIM_X, -LIM_Y, -LIM_X, LIM_Y, 2, lim, 90, tf); ln(LIM_X, -LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf);
+    }
+    drawWaterPlane(tf);
+    double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
+    GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
+    for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
+    L.run();
+    Sea.Att att = V ? null : Sea.attachInfo(d);
+    if (!V) {
+      for (int i = 0; i < td.paint.size(); i++) if (!att.paint[i]) outline(td.paint.get(i).pts, 2.2, C_REDL, 255, tf);
+      for (int i = 0; i < td.rails.size(); i++) if (i < att.rails.length && !att.rails[i]) { Map<String, Object> r = item("rails", i); ln(n(r, "x0"), -4, n(r, "x1"), -4, 2, C_REDL, 255, tf); }
+      for (Object o : list("batts")) { Map<String, Object> r = O(o); if (!Dsg.battInside(d, r)) { double x0 = n(r, "x0"), y0 = n(r, "y0"), x1 = n(r, "x1"), y1 = n(r, "y1"); outline(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, 2.2, C_REDL, 255, tf); } }
+      for (int i = 0; i < td.bands.size(); i++) {                  // end lines of the selected band
+        Band bd = td.bands.get(i); if (bd.gs || !bd.hasEnds() || i != band || !tool.equals("bands")) continue;
+        for (double x : new double[] { bd.ea, bd.eb }) { if (!Jx.def(x)) continue; double yc = Bands.yAt(bd, x), h = Dsg.bandHalfAt(bd, x) + 6; ln(x, yc - h, x, yc + h, 2, new double[] { 90, 220, 255 }, 255, tf); dot(dtf(x, yc), 5, new double[] { 90, 220, 255 }); }
+      }
+      for (int i = 0; i < td.bands.size(); i++) {                  // gun segments: invisible at sea, red outline here
+        Band bd = td.bands.get(i); if (!bd.gs || !(bd.x1 > bd.x0)) continue; boolean sl = i == band && tool.equals("bands"); double[] col = sl ? new double[] { 255, 110, 90 } : new double[] { 230, 40, 40 }; double th = sl ? 2.5 : 1.8; double[] px = null;
+        for (double x = bd.x0; x <= bd.x1 + 0.01; x += 4) { double xx = Math.min(x, bd.x1), yc = Bands.yAt(bd, xx), h = Dsg.bandHalfAt(bd, xx); if (px != null) { ln(px[0], px[1], xx, yc - h, th, col, 255, tf); ln(px[0], px[2], xx, yc + h, th, col, 255, tf); } px = new double[] { xx, yc - h, yc + h }; if (xx >= bd.x1) break; }
+        for (double x : new double[] { bd.x0, bd.x1 }) { double yc = Bands.yAt(bd, x), h = Dsg.bandHalfAt(bd, x); ln(x, yc - h, x, yc + h, th, col, 255, tf); }
+        if (sl) for (double x : new double[] { bd.x0, bd.x1 }) dot(dtf(x, Bands.yAt(bd, x)), 5, col);
+      }
+      for (int i = 0; i < count("batts"); i++) {
+        Map<String, Object> r = item("batts", i); double[] a = dtf(n(r, "x0"), n(r, "y0")), b = dtf(n(r, "x1"), n(r, "y1")); boolean sl = i == bsel && tool.equals("batt"); double th = sl ? 3 : 2; double[] col = sl ? new double[] { 255, 240, 90 } : C_GOLD;
+        ln(a[0], a[1], b[0], a[1], th, col, 255, null); ln(b[0], a[1], b[0], b[1], th, col, 255, null); ln(b[0], b[1], a[0], b[1], th, col, 255, null); ln(a[0], b[1], a[0], a[1], th, col, 255, null);
+        if (sl) for (double[] q : new double[][] { { a[0], a[1] }, { b[0], a[1] }, { b[0], b[1] }, { a[0], b[1] }, { (a[0] + b[0]) / 2, a[1] }, { (a[0] + b[0]) / 2, b[1] }, { a[0], (a[1] + b[1]) / 2 }, { b[0], (a[1] + b[1]) / 2 } }) ring(q[0], q[1], 4, col, 255);
+      }
+      if (tool.equals("rail")) for (int i = 0; i < count("rails"); i++) { Map<String, Object> r = item("rails", i); for (double x : new double[] { n(r, "x0"), n(r, "x1") }) { double[] t = topAt(x); if (t == null) continue; double[] q = dtf(x, t[0] - n(r, "h")); ring(q[0], q[1], 8.5, C_DARK, 255); ring(q[0], q[1], 5.5, i == rsel ? C_YEL : C_WHITE, 255); } }
+    }
+    if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
+      double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };
+      for (int k = 0; k + 1 < P.length; k++) ln(P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], sl ? 2.2 : 1.4, col, sl ? 255 : 170, tf);
+      if (sl) for (double[] q : P) dot(dtf(q[0], q[1]), 5, C_WHITE);
+    }
+    if (tool.equals("win") && wmode == 0 && item("windows", win) != null) { Design.Win w = td.windows.get(win); double[][] P = GfxShip.windowPoly(w.x, w.y, w.w, w.h, (int) w.s, 4); double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = tf.at(P[i][0], P[i][1]); outline(Q, 1.6, new double[] { 255, 210, 90 }, 255, null); }
+    if (tool.equals("bands") && band >= 0 && band < td.bands.size()) drawBandGuides();
+    drawRigging(tf);
+    for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
+      Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
+      if (bd != null || pass == 1) GfxShip.cannon(dr, m.x, m.y, dockAim(m.type, bd), m.type, 0, tf, zoom, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null);
+    }
+    if (V) return;
+    if (sel >= 0 && blk(sel) != null) {
+      double[][] P = pts(sel); outline(P, 3, blocked > 0 ? C_RED : C_YEL, 255, tf);
+      if (tool.equals("edit")) { for (double[] h : stretchHandles(P)) box(dtf(h[2], h[3]), 5, C_ORA); for (double[] p : P) dot(dtf(p[0], p[1]), 4.5, C_WHITE); }
+    }
+    if (tool.equals("paint") && item("paint", psel) != null) {
+      double[][] P = ppts(psel); outline(P, 3, blocked > 0 ? C_RED : C_GRN, 255, tf);
+      if (pmode.equals("edit")) { for (double[] h : stretchHandles(P)) box(dtf(h[2], h[3]), 5, C_ORA); for (double[] p : P) dot(dtf(p[0], p[1]), 4.5, C_WHITE); }
+      else for (double[] p : P) ring(dtf(p[0], p[1])[0], dtf(p[0], p[1])[1], 5, C_GRN, 255);
+    }
+    drawRigOverlay(tf);
+    if (tool.equals("delv") || tool.equals("addv")) for (int i = 0; i < count("blocks"); i++) for (double[] p : pts(i)) { double[] q = dtf(p[0], p[1]); ring(q[0], q[1], 4, tool.equals("delv") ? new double[] { 255, 90, 90 } : new double[] { 120, 220, 255 }, 220); }
+    if (tool.equals("mount")) for (Design.Mount m : td.mounts) { double[] q = dtf(m.x, m.y); ring(q[0], q[1], 5, C_YEL, 255); }
+    if (tool.equals("mount") && selMount >= 0 && selMount < td.mounts.size()) { Design.Mount m = td.mounts.get(selMount); double[] q = dtf(m.x, m.band != Design.NOBAND ? m.y : m.y - 8); ring(q[0], q[1], 14 * zoom + 4, C_YEL, 70); }
+    if (tool.equals("mount")) drawPortGuides();
+    if (isMulti()) drawMulti(tf);
+  }
+  /** a ship as it looks (no editor guides) into any Ui, for the gallery */
+  public void shipPicture(Ui u, Design t, Gfx.Tf tf, double z) {
+    Batch2 dr = u.rects; double[] tm = Gfx.texMatrix(tf);
+    List<Body.PaintRt> pr = new ArrayList<>(); for (Design.Paint p : t.paint) { Body.PaintRt q = new Body.PaintRt(); q.pts = p.pts; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; pr.add(q); }
+    GfxShip.Layers L = new GfxShip.Layers();
+    List<Body.Blk> bandBlocks = null; if (!t.bands.isEmpty()) { ArrayList<Body.Blk> bs = new ArrayList<>(); for (Body.ExpPart e : Body.expand(t.blocks)) { Body.Blk b = new Body.Blk(); b.pts = e.pts; b.mat = e.mat; b.wood = e.wood; b.tex = e.tex; b.cl = e.cl; b.tint = e.tint; b.inner = e.inner; b.src = e.src; b.d = e.d; b.alive = true; b.hp = b.maxHp = 1; bs.add(b); } bandBlocks = bs; }
+    List<Body.WinRt> wr = new ArrayList<>(); for (Design.Win w : t.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; wr.add(q); }
+    GfxShip.addDecor(L, dr, pr, t.rails, wr, bandBlocks, t.bands, tf, z, 255, tm);
+    for (Block bl : t.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
+    L.run();
+    if (!t.masts.isEmpty() || !t.ropes.isEmpty()) {
+      Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
+      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
+    }
+    for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; GfxShip.cannon(dr, m.x, m.y, dockAim(m.type, bd), m.type, 0, tf, z, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
+  }
+  public void drawWaterPlane(Gfx.Tf tf) {}
+  public void drawRigging(Gfx.Tf tf) {
+    Rig.RopeInfo ri = td.ropes.isEmpty() && td.masts.isEmpty() ? null : Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1);
+    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
+    for (int i = 0; i < td.ropes.size(); i++) {
+      Design.Rope r = td.ropes.get(i); Rig.IRope o = ri.ropes.get(i); double[] p = tf.at(r.a[0] + o.da[0], r.a[1] + o.da[1]), q = tf.at(r.b[0] + o.db[0], r.b[1] + o.db[1]);
+      double rgx = 1; for (int m : o.mm) rgx = Math.max(rgx, Jx.tr(td.masts.get(m).rg) ? td.masts.get(m).rg : 1); boolean sh = "shroud".equals(r.t); double tr = sh ? 0.72 : 1;
+      if ("rat".equals(r.t)) { GfxMast.ladder(ui.rects, p, q, (Jx.tr(r.w) ? r.w : 12) * zoom, 255, Math.max(1, zoom * 0.8)); ring(p[0], p[1], 2.5, new double[] { 205, 170, 105 }, 255); ring(q[0], q[1], 2.5, new double[] { 205, 170, 105 }, 255); continue; }
+      double[] tint = "stay".equals(o.kind) ? new double[] { 255, 255, 255 } : "sheet".equals(o.kind) ? new double[] { 200, 225, 255 } : new double[] { 140, 140, 140 };
+      if (!Gfx.rope(ui.rects, p[0], p[1], q[0], q[1], (2.2 + 0.8 * rgx) * (sh ? 1.2 : 1), new double[] { tint[0] * tr, tint[1] * tr, tint[2] * tr }, 255, null, (i * 0.37) % 1))
+        ln(p[0], p[1], q[0], q[1], (1.2 + 0.5 * rgx) * (sh ? 1.2 : 1), "stay".equals(o.kind) ? new double[] { 205, 170, 105 } : "sheet".equals(o.kind) ? new double[] { 235, 235, 205 } : new double[] { 150, 150, 150 }, 255, null);
+      ring(p[0], p[1], 2.5, new double[] { 205, 170, 105 }, 255); ring(q[0], q[1], 2.5, new double[] { 205, 170, 105 }, 255);
+    }
+  }
+  /** rig-tool overlays (the rigging part fills this in) */
+  public void drawRigOverlay(Gfx.Tf tf) {}
+  public void drawMulti(Gfx.Tf tf) {}
+
+  static int blockTexOf(Block bl) { if (bl.tex != Integer.MIN_VALUE) return bl.tex; Data.Mat m = MATS.get(bl.mat); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1; }
+  public static double dockAim(int type, Band bd) {
+    if (bd != null) return -20; Cannon c = CANNONS[type]; if (c == null) return -45; String art = c.art == null ? "" : c.art;
+    return Data.clampAim(art.equals("culverin") || art.equals("rodman") ? -12 : art.equals("mallet") ? -45 : Jx.def(c.emin) && c.emin == c.emax ? -c.emin : -55, c);      // never steeper than the gun can elevate
+  }
+  void drawBandGuides() {
+    Gfx.Tf tf = tf(); Band bd = td.bands.get(band); double lo = 1e9, hi = -1e9; for (Block bl : td.blocks) for (double[] p : bl.pts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
+    for (int sg = -1; sg <= 1; sg += 2) for (double x = lo; x < hi; x += 4) { double y0 = Bands.yAt(bd, x) + sg * Dsg.bandHalfAt(bd, x), y1 = Bands.yAt(bd, x + 4) + sg * Dsg.bandHalfAt(bd, x + 4); if (inHull(x + 2, (y0 + y1) / 2)) ln(x, y0, x + 4, y1, 2.5, C_YEL, 255, tf); }
+    Map<String, Object> sb = item("bands", band);
+    if (btp) {
+      for (double x = lo; x < hi; x += 6) if (inHull(x + 3, Bands.yAt(bd, x + 3))) ln(x, Bands.yAt(bd, x), x + 6, Bands.yAt(bd, x + 6), 1.2, C_WHITE, 150, tf);
+      List<Object> tp = L(sb.get("tp")); if (tp != null) for (int i = 0; i < tp.size(); i++) { double[] q = Js.pt(tp.get(i)); double[] c = dtf(q[0], Bands.yAt(bd, q[0]) - Bands.tAt(bd, q[0]) / 2), c2 = dtf(q[0], Bands.yAt(bd, q[0]) + Bands.tAt(bd, q[0]) / 2); ln(c[0], c[1], c2[0], c2[1], 1.5, new double[] { 255, 120, 200 }, 200, null); dot(c, i == tpoint ? 5.5 : 4, i == tpoint ? C_YEL : new double[] { 255, 120, 200 }); }
+    }
+    if (bpt) {
+      for (double x = lo; x < hi; x += 6) if (inHull(x + 3, Bands.yAt(bd, x + 3))) ln(x, Bands.yAt(bd, x), x + 6, Bands.yAt(bd, x + 6), 1.2, C_WHITE, 150, tf);
+      List<Object> pl = L(sb.get("pts")); if (pl != null) for (int i = 0; i < pl.size(); i++) { double[] q = Js.pt(pl.get(i)); double[] c = dtf(q[0], Bands.yAt(bd, q[0])); dot(c, i == bpoint ? 5.5 : 4, i == bpoint ? C_YEL : new double[] { 120, 255, 200 }); }
+    }
+  }
+  void drawPortGuides() {
+    Gfx.Tf tf = tf(); double lo = 1e9, hi = -1e9; for (Block bl : td.blocks) for (double[] p : bl.pts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
+    for (Band bd : td.bands) { if (Jx.tr(bd.dc)) continue;
+      for (double x = lo; x < hi; x += 6) { double ym = Bands.yAt(bd, x + 3); if (!inHull(x + 3, ym)) continue; if (bd.gs && (x + 3 < bd.x0 || x + 3 > bd.x1)) continue; if ((Jx.def(bd.ea) && x + 3 < bd.ea) || (Jx.def(bd.eb) && x + 3 > bd.eb)) continue; ln(x, Bands.yAt(bd, x), x + 6, Bands.yAt(bd, x + 6), 1.2, new double[] { 255, 230, 90 }, 150, tf); }
+    }
+  }
+}

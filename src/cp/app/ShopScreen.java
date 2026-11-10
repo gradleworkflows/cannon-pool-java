@@ -1,0 +1,128 @@
+package cp.app;
+
+import cp.*;
+import cp.yard.YardDraw;
+import java.util.*;
+
+/** The shop screen (immediate mode, 1280 x 720): the parts of the shop on the left (ammunition, handheld arms, heavy armament, crew, and the parts that are still empty),
+ *  the wares of the chosen part in the middle with BUY and SELL, the chosen ware's details on the right. Reads a Market, so each city can have its own.
+ *  Gold is unlimited while testing (Shop.INFINITE). */
+public final class ShopScreen {
+  public Runnable changed = () -> {}; public int tab, sel = -1, qtyIdx = 0; String grp = null; double off; boolean down, pressed; double mx, my; Ui ui; String msg = ""; double msgT; Inventory inv; boolean fresh = true;
+  static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, DIM = { 200, 186, 150 };
+  static final int[] QTY = { 1, 10, 100 };
+  static final double LX = 250, LY = 110, LW = 620, LH = 510, ROW = 62, RX = 890, RW = 350;
+
+  boolean over(double x, double y, double w, double h) { return Ui.in(mx, my, x, y, w, h); }
+  boolean btn(double x, double y, double w, double h, String label, double[] role, boolean on, double size) {
+    boolean hot = over(x, y, w, h); ui.plate(x, y, w, h, role, on, hot, hot && down); double fs = ui.fit(label, size, w, h); ui.text(x + w / 2, y + (h - fs) / 2 - 1, fs, label, Ui.CREAM, true); return hot && pressed;
+  }
+  void say(String m) { msg = m; msgT = 6; }
+  int qty() { return QTY[qtyIdx]; }
+
+  /** the picture of a weapon, laid horizontal (tip to the right) and fitted in the box */
+  void weaponPic(Weapon w, double bx, double by, double bw, double bh) {
+    if (w == null || w.family.equals("pistol")) { if (w != null) ui.text(bx + bw / 2, by + bh / 2 - 8, 13, "PISTOL", DIM, true); return; }
+    double k = Math.min(bw / w.h, bh / w.w), len = w.h * k, th = w.w * k, x0 = bx + (bw - len) / 2, y0 = by + (bh - th) / 2;
+    double[] M = { 0, -k, k, 0, x0 - k * w.y, by + bh / 2 + k * (w.x + w.cx) };      // the blade's axis runs through the middle of the box
+    double[][] c = { { w.x, w.y }, { w.x + w.w, w.y }, { w.x + w.w, w.y + w.h }, { w.x, w.y + w.h } }, P = new double[4][];
+    for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
+    ui.rects.tex(P, Weapon.ATLAS, 255, 255, 255, 255, M);
+  }
+  void pic(Shop.Item it, double bx, double by, double bw, double bh) {
+    ui.box(bx, by, bw, bh, new double[] { 30, 19, 12 }, 245, new double[] { 14, 8, 5 }, 1.5); ui.rect(bx, by + bh * 0.55, bw, bh * 0.45, new double[] { 20, 12, 8 }, 90);       // dark wood under the picture so it can be seen
+    bx += 4; by += 3; bw -= 8; bh -= 6;
+    if (it.tab == Shop.AMMO) ui.ammo(it.type, bx + bw / 2, by + bh / 2, Math.min(bw, bh) * 0.8); else if (it.tab == Shop.ARMS) weaponPic(it.weapon, bx, by, bw, bh);
+    else if (it.tab == Shop.GOODS) {      // a stack of ingots in the colour of the metal
+      Forge.Metal m = Forge.metal(it.id.substring(2)); double u = Math.min(bw / 4.2, bh / 2.6), cx = bx + bw / 2, cy = by + bh / 2; double[] c = m.col;
+      for (int r = 0; r < 3; r++) for (int k = 0; k <= 2 - r; k++) { double x = cx - (3 - r) * u * 0.55 + k * u * 1.1 + r * u * 0.0, y = cy + u * 0.35 - r * u * 0.62; ui.box(x - u * 0.5, y - u * 0.3, u * 1.0, u * 0.58, new double[] { Math.min(255, c[0] * 1.15), Math.min(255, c[1] * 1.15), Math.min(255, c[2] * 1.15) }, 255, new double[] { c[0] * 0.4, c[1] * 0.4, c[2] * 0.4 }, 1.5); ui.rect(x - u * 0.45, y - u * 0.26, u * 0.9, u * 0.12, new double[] { 255, 255, 255 }, 50); } }
+    else if (it.tab == Shop.CONSUMABLES && it.food != null) {      // the food's own picture, fitted in the box
+      Food f = it.food; double k = Math.min(bw / f.w, bh / f.h), w = f.w * k, h = f.h * k, x0 = bx + (bw - w) / 2, y0 = by + (bh - h) / 2;
+      ui.rects.tex(new double[][] { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } }, Food.ATLAS, 255, 255, 255, 255, new double[] { k, 0, 0, k, x0 - k * f.x, y0 - k * f.y }); }
+    else if (it.tab == Shop.CONSUMABLES) {      // a crate of rations: planks, bands and a sack on top
+      double cw = Math.min(bw * 0.5, bh * 0.9), cx = bx + bw / 2 - cw / 2, cy = by + bh / 2 - cw * 0.42;
+      ui.box(cx, cy, cw, cw * 0.8, new double[] { 150, 104, 60 }, 255, new double[] { 60, 38, 20 }, 2);
+      for (int k = 1; k < 4; k++) ui.rect(cx + 2, cy + k * cw * 0.2, cw - 4, 2, new double[] { 90, 60, 34 }, 255);
+      ui.rect(cx + cw * 0.12, cy, 5, cw * 0.8, new double[] { 70, 76, 86 }, 255); ui.rect(cx + cw * 0.84, cy, 5, cw * 0.8, new double[] { 70, 76, 86 }, 255);
+      ui.box(cx + cw * 0.25, cy - cw * 0.22, cw * 0.5, cw * 0.26, new double[] { 196, 170, 120 }, 255, new double[] { 90, 70, 40 }, 1.5); }
+    else if (it.tab == Shop.HEAVY) {            // the gun as the ships draw it, scaled to the box
+      Data.Cannon c = Data.CANNONS[it.type]; double ph = c.ph(), aim = YardDraw.dockAim(it.type, null), ar = Math.toRadians(aim), ca = Math.cos(ar), sa = Math.sin(ar);          // the pose the shipyard shows the gun in (a mortar is never level)
+      double minx = -c.wid * 0.8, maxx = Math.max(0, c.len * ca) + c.wid * 0.5, miny = -ph + Math.min(0, c.len * sa) - c.wid * 0.6, maxy = c.wid * 0.6;
+      double k = Math.min(bw / (maxx - minx), bh / (maxy - miny)), ox = bx + bw / 2 - k * (minx + maxx) / 2, oy = by + bh / 2 - k * (miny + maxy) / 2;
+      cp.draw.GfxShip.cannon(ui.rects, 0, 0, aim, it.type, 0, (x, y) -> new double[] { ox + k * x, oy + k * y }, 1, 0, -1, null); }
+  }
+
+  /** one frame; returns true when the player leaves the shop */
+  public boolean frame(Ui ui, double mx, double my, boolean down, boolean pressed, double wheel, Inventory inv) {
+    wheelNow = wheel; this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; this.inv = inv; boolean close = false; if (msgT > 0) msgT -= 1 / 60.0;
+    if (fresh) { fresh = false; Shop.refreshRecruits(); }
+    ui.image("bg_hold", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 120);
+    ui.panel(40, 8, 1200, 100, 240); ui.text(640, 40, 26, "THE SHOP  -  " + Shop.market.name.toUpperCase(), GOLD, true);
+    ui.text(640, 74, 13, "gold: " + Shop.gold() + (Shop.INFINITE ? "  (testing)" : "") + "   -   you sell back at " + Math.round(Shop.market.sell * 100) + "% of the price", Ui.CREAM, true);
+    // the parts
+    for (int t = 0; t < Shop.TABS.length; t++) if (btn(40, 110 + t * 46, 196, 40, Shop.TABS[t], OAK, t == tab, 14)) { tab = t; sel = -1; off = 0; }
+    ui.text(138, 490, 12, "AMOUNT PER CLICK", DIM, true);
+    for (int q = 0; q < QTY.length; q++) if (btn(40 + q * 68, 510, 60, 34, "x" + QTY[q], OAK, q == qtyIdx, 14)) qtyIdx = q;
+    ui.text(138, 566, 12, "stores:", DIM, true);
+    ui.text(138, 584, 12, "ammunition in the warehouse", DIM, true); ui.text(138, 600, 12, "weapons in the crew's stock", DIM, true);
+    ui.panel(LX, LY, LW, LH, 235);
+    if (tab == Shop.CREW) crewList(wheel); else wares(wheel);
+    ui.panel(RX, LY, RW, LH, 235); detail();
+    if (msgT > 0) ui.text(640, 626, 15, msg, new double[] { 255, 224, 150 }, true);
+    if (btn(540, 656, 200, 44, "BACK", GREEN, false, 20)) close = true;
+    return close;
+  }
+
+  void wares(double wheel) {
+    List<Shop.Item> L = visible(); double top = tab == Shop.CONSUMABLES ? 78 : 0;
+    if (tab == Shop.CONSUMABLES) for (int g = -1; g < Food.GROUPS.length; g++) {      // the kinds of food
+      int col = (g + 1) % 7, rowi = (g + 1) / 7; String name = g < 0 ? "all" : Food.GROUPS[g]; boolean on = g < 0 ? grp == null : name.equals(grp);
+      if (btn(LX + 24 + col * 85, LY + 20 + rowi * 28, 83, 25, name, OAK, on, 11)) { grp = g < 0 ? null : name; sel = -1; off = 0; }
+    }
+    if (L.isEmpty()) { ui.text(LX + LW / 2, LY + 200, 18, Shop.NOTES[tab].isEmpty() ? "Nothing is on sale here." : Shop.NOTES[tab], new double[] { 255, 224, 150 }, true); return; }
+    double vis = LH - 42 - top, total = L.size() * ROW, maxO = Math.max(0, total - vis); if (over(LX, LY, LW, LH)) off += Math.signum(wheelNow) * ROW; off = Math.max(0, Math.min(maxO, off));
+    if (sel >= L.size()) sel = -1;
+    for (int i = 0; i < L.size(); i++) {
+      double y = LY + 22 + top + i * ROW - off; if (y < LY + 18 + top || y + ROW - 4 > LY + LH - 20) continue; Shop.Item it = L.get(i);
+      boolean hot = over(LX + 22, y, LW - 60, ROW - 6); ui.plate(LX + 22, y, LW - 60, ROW - 6, OAK, i == sel, hot, hot && down); if (hot && pressed) sel = i;
+      pic(it, LX + 28, y + 3, 170, ROW - 12);
+      ui.text(LX + 214, y + 6, 14, it.name, Ui.CREAM, false); ui.text(LX + 214, y + 26, 13, it.price() + " gold", GOLD, false); ui.text(LX + 214, y + 41, 10, "sells for " + it.sellPrice() + "   -   you have " + Shop.owned(it, inv), DIM, false);
+      if (btn(LX + 372, y + 8, 100, 40, "BUY x" + qty(), GREEN, false, 14)) { say(Shop.buy(it, qty(), inv)); changed.run(); }
+      boolean has = Shop.owned(it, inv) > 0; if (btn(LX + 478, y + 8, 98, 40, "SELL x" + qty(), has ? RED : new double[] { 70, 60, 50 }, false, 14) && has) { say(Shop.sell(it, qty(), inv)); changed.run(); }
+    }
+    scrollbar(L.size() * ROW, maxO, vis, top);
+  }
+  double wheelNow;
+  List<Shop.Item> visible() { List<Shop.Item> L = Shop.items(tab); if (tab != Shop.CONSUMABLES || grp == null) return L; ArrayList<Shop.Item> r = new ArrayList<>(); for (Shop.Item i : L) if (i.food != null && i.food.group.equals(grp)) r.add(i); return r; }
+  void scrollbar(double total, double maxO, double vis, double top) { if (maxO > 0) { double bh = Math.max(30, vis * vis / total), by = LY + 22 + top + (vis - bh) * (off / maxO); ui.rect(LX + LW - 28, LY + 22 + top, 8, vis, new double[] { 20, 12, 6 }, 170); ui.rect(LX + LW - 28, by, 8, bh, Ui.BRASS_HI, 240); } }
+
+  void crewList(double wheel) {
+    ui.text(LX + 26, LY + 24, 14, "Sailors looking for work. Hired sailors wait in the tavern.", Ui.CREAM, false);
+    if (btn(LX + LW - 176, LY + 20, 144, 32, "NEW CROWD", OAK, false, 13)) { Shop.refreshRecruits(); sel = -1; say("A new crowd gathers on the quay."); }
+    List<Shop.Recruit> L = Shop.recruits; if (sel >= L.size()) sel = -1;
+    if (L.isEmpty()) ui.text(LX + LW / 2, LY + 220, 18, "Nobody is looking for work. Ask for a new crowd.", new double[] { 255, 224, 150 }, true);
+    for (int i = 0; i < L.size(); i++) {
+      double y = LY + 62 + i * 56; if (y + 52 > LY + LH - 20) break; Shop.Recruit c = L.get(i); Roster.Sailor s = c.s;
+      boolean hot = over(LX + 22, y, LW - 60, 52); ui.plate(LX + 22, y, LW - 60, 52, OAK, i == sel, hot, hot && down); if (hot && pressed) sel = i;
+      ui.text(LX + 34, y + 6, 15, s.name, Ui.CREAM, false); ui.text(LX + 34, y + 28, 12, s.rank(), DIM, false);
+      ui.gauge(LX + 204, y + 10, 90, 9, s.skill(), new double[] { 220, 170, 50 }, new double[] { 22, 30, 20 }, Ui.EDGE, 1); ui.text(LX + 204, y + 28, 11, "skill " + Math.round(s.skill() * 100) + "%", DIM, false);
+      ui.text(LX + 344, y + 8, 14, c.price + " gold", GOLD, false);
+      if (btn(LX + 440, y + 6, 126, 40, "HIRE", GREEN, false, 15)) { say(Shop.hire(c)); sel = -1; changed.run(); break; }
+    }
+  }
+
+  void detail() {
+    double x = RX + 20, y = LY + 16;
+    if (tab == Shop.CREW) {
+      if (sel < 0 || sel >= Shop.recruits.size()) { ui.text(RX + RW / 2, LY + 200, 16, "Choose a sailor.", new double[] { 255, 224, 150 }, true); return; }
+      Shop.Recruit c = Shop.recruits.get(sel); Roster.Sailor s = c.s; ui.text(x, y, 20, s.name, GOLD, false); ui.text(x, y + 30, 14, s.rank(), Ui.CREAM, false);
+      ui.text(x, y + 56, 12, "drowning chance if he goes overboard: " + Math.round(Roster.drownChance(s.skill()) * 100) + "%", DIM, false); ui.text(x, y + 76, 12, "price " + c.price + " gold", DIM, false);
+      ui.text(x, y + 104, 12, "Arm him on the CREW & TAVERN screen,", DIM, false); ui.text(x, y + 120, 12, "with weapons bought in HANDHELD ARMS.", DIM, false); return;
+    }
+    List<Shop.Item> L = visible();
+    if (sel < 0 || sel >= L.size()) { ui.text(RX + RW / 2, LY + 200, 16, L.isEmpty() ? "" : "Choose a ware.", new double[] { 255, 224, 150 }, true); return; }
+    Shop.Item it = L.get(sel); ui.text(x, y, 20, it.name, GOLD, false); pic(it, x, y + 34, RW - 40, 90);
+    ui.text(x, y + 140, 12, it.line1, Ui.CREAM, false); ui.text(x, y + 160, 12, it.line2, Ui.CREAM, false); if (it.line3 != null && !it.line3.isEmpty()) ui.text(x, y + 180, 12, it.line3, DIM, false);
+    ui.text(x, y + 220, 14, "price " + it.price() + " gold   -   sells back for " + it.sellPrice(), GOLD, false); ui.text(x, y + 244, 14, "you have " + Shop.owned(it, inv), Ui.CREAM, false);
+  }
+}

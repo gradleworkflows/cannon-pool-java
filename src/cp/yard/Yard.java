@@ -1,0 +1,431 @@
+package cp.yard;
+
+import static cp.Data.*;
+import static cp.Geo.*;
+import static cp.yard.Js.*;
+
+import cp.*;
+import cp.app.Ui;
+import cp.draw.*;
+import java.util.*;
+
+/** The shipyard screen: the blueprint, the left tool panel, the right info panel, the ship gallery, and the mouse / keyboard loop (js: dock.js dockUpdate, dockInfo, gallery.js). */
+public class Yard extends YardMulti {
+  /** what the application provides: files and leaving the yard */
+  public interface Host {
+    void saveGallery(String json);                       // the gallery changed
+    void saveCurrent(String json);                       // the ship being edited changed
+    void sail(Map<String, Object> design);               // SET SAIL
+    void exit();                                         // back to the menu
+    int importShips(Gallery into);                       // read the JS save and the drop folder into the gallery; returns how many are new
+    default int importPaths(Gallery into, String[] paths) { return 0; }   // read ship files from anywhere (chosen or dropped on the window)
+    default void chooseImport() {}                                       // open a file chooser; the picked files show up in takeImports()
+    default String exportText(String fileName, String text) { return null; }  // write a shared file (forge designs); returns where
+    default int importGuns() { return 0; }                               // read forge design files from the guns folder; returns how many designs are new
+    default String[] takeImports() { return null; }                      // files chosen or dropped since the last call
+    default String exportGallery(Gallery g) { return null; }             // write the whole gallery to a file; returns where
+    default int cannonStock(int slot) { return 0; }          // cast guns of a type in the warehouse
+    default void takeCannons(int slot, int n) {}               // take them out (to melt them)
+    Map<String, Object> starter();                       // the ship to begin with when nothing was saved
+  }
+  public Host host;
+  final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this);
+  Nav navC; String navCK;
+  /** the crew quarters of the design being edited (cached until the design changes) */
+  Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
+  public void interiorOn() { ig.enter(); }
+  public void forgeOn() { fg.enter(); }
+  public boolean forgeIsOn() { return fg.on; }
+  public boolean interiorIsOn() { return ig.on; }
+  public void interiorTool(String t) { ig.tool = t; ig.pend = null; }
+  public String interiorSel() { return ig.selK == null ? "" : ig.selK + ig.selI; }
+  public boolean canSailNow() { boolean[] ok = { true }; infoText(ok); return canSail; }
+  public Gallery gal = new Gallery();
+  public boolean galOpen; public String galName = "", galMsg = ""; double galScroll; final Set<String> sure = new HashSet<>();
+  final Yui left = new Yui(null), right = new Yui(null);
+  Ui lastUi; boolean prevDown; double[] panAt; boolean starterAsk;
+  /** sensitivity and shortcut letters from the settings */
+  public static double ZOOMK = 1, PANK = 1; public static char K_FIT = 'H', K_MULTI = 'M', K_UNDO = 'U', K_DUP = 'D';
+  public static final double LX = 8, LW = 232, RW = 252, PY = 8, PH = 704, RX = 1280 - 8 - RW;
+
+  public Yard(Host host) { this.host = host; setDesign(host != null && host.starter() != null ? host.starter() : Dsg.blankDesign()); }
+  @Override public void onRefreshed(boolean saveIt) { if (saveIt && host != null) host.saveCurrent(snap()); }
+
+  // ---- multi-select and rigging are filled in by later stages
+
+  // ---- duplicate (dock.js dup*)
+  @Override public void duplicateSelected() {
+    if (galOpen) return; settleDrag(); String snap = snap(); String msg;
+    if (isMulti()) { msg = msDuplicate(); if (!msg.isEmpty()) { d = O(Js.parse(snap)); sync(); flash(msg); return; } String after = snap(); d = O(Js.parse(snap)); pushUndo(snap); d = O(Js.parse(after)); refresh(true); flash("Duplicated group"); return; }
+    switch (tool) {
+      case "paint": msg = dupPaint(); break; case "bands": msg = dupBand(); break; case "rail": msg = dupRail(); break; case "win": msg = dupWindow(); break; case "mount": msg = dupCannon(); break; case "mast": case "sprit": case "air": msg = dupMast(); break;
+      case "edit": case "struct": case "addv": case "delv": msg = dupBlock(); break;
+      default: msg = "Duplicate works on blocks, bands, windows, cannons, balustrades and paint blocks: pick one of those tools and select something";
+    }
+    if (!msg.isEmpty()) { d = O(Js.parse(snap)); flash(msg); return; }
+    String after = snap(); d = O(Js.parse(snap)); pushUndo(snap); d = O(Js.parse(after)); int un = undo.size(); refresh(true); if (undo.size() >= un) flash("Duplicated");
+  }
+  String dupBlock() {
+    Map<String, Object> bl = blk(sel); if (bl == null) return "Select a block first (Edit / Structures tool)"; if (count("blocks") >= MAX_BLOCKS) return "Block limit reached (" + MAX_BLOCKS + ")";
+    ArrayList<double[]> offs = new ArrayList<>(); for (int ox = -160; ox <= 160; ox += 8) for (int oy = -120; oy <= 120; oy += 8) offs.add(new double[] { ox, oy });
+    offs.sort((p, q) -> Double.compare(Math.hypot(p[0], p[1]), Math.hypot(q[0], q[1])));
+    double[][] src = pts(sel);
+    for (double[] o : offs) {
+      if (o[0] == 0 && o[1] == 0) continue; double[][] p = new double[src.length][]; for (int i = 0; i < p.length; i++) p[i] = new double[] { src[i][0] + o[0], src[i][1] + o[1] }; p = normalizePoly(p);
+      if (!okBlock(-1, p, false, Js.b(bl, "st"))) continue;
+      boolean touch = false, over = false; for (int i = 0; i < count("blocks"); i++) { double g = partsGap(p, pts(i)); if (g <= 3) touch = true; if (g < -3) over = true; }
+      if (!touch || over) continue;
+      Map<String, Object> c = O(Js.clone(bl)); c.put("pts", Js.ptsList(p)); blocks().add(c); sel = count("blocks") - 1; return "";
+    }
+    return "No room next to the ship for another copy of that block";
+  }
+  String dupBand() {
+    Map<String, Object> bd = item("bands", band); if (bd == null) return "Select a band first (Bands tool)";
+    int dc = 0, gs = 0, sd = 0; for (Object o : list("bands")) { Map<String, Object> q = O(o); if (q.get("dc") != null) dc++; else if (Js.b(q, "gs")) gs++; else sd++; }
+    boolean isDc = bd.get("dc") != null, isGs = Js.b(bd, "gs");
+    if (isDc ? dc >= MAX_DECO : isGs ? gs >= MAX_GSEG : sd >= MAX_BANDS) return "Band limit reached (" + (isDc ? MAX_DECO : isGs ? MAX_GSEG : MAX_BANDS) + ")";
+    sync(); double half = Dsg.bandHalfAt(td.bands.get(band), 0), st = isDc ? Math.ceil(half * 2) + 2 : n(bd, "t") + 4;
+    for (double dy : new double[] { st, -st, 2 * st, -2 * st }) {
+      boolean clash = false; for (Object o : list("bands")) if (Math.abs(n(O(o), "y") - (n(bd, "y") + dy)) < (isDc ? 1 : 4)) clash = true;
+      if (hullSpan(n(bd, "y") + dy) == null || clash) continue;
+      Map<String, Object> c = O(Js.clone(bd)); c.put("y", n(bd, "y") + dy); list("bands").add(c); band = count("bands") - 1; return "";
+    }
+    return "No hull room for another band";
+  }
+  String dupRail() {
+    Map<String, Object> r = item("rails", rsel); if (r == null) return "Select a balustrade first (Balustrade tool)"; if (count("rails") >= MAX_RAILS) return "Balustrade limit reached (" + MAX_RAILS + ")";
+    double len = n(r, "x1") - n(r, "x0");
+    for (double dx : new double[] { len + 6, -(len + 6), 10 }) { if (Math.abs(n(r, "x0") + dx) > LIM_X || Math.abs(n(r, "x1") + dx) > LIM_X) continue; Map<String, Object> c = O(Js.clone(r)); c.put("x0", n(r, "x0") + dx); c.put("x1", n(r, "x1") + dx); list("rails").add(c); rsel = count("rails") - 1; return ""; }
+    return "No room for another balustrade";
+  }
+  String dupWindow() {
+    Map<String, Object> w = item("windows", win); if (w == null) return "Select a window first (Windows tool)"; if (count("windows") >= MAX_WINDOWS) return "Window limit reached (" + MAX_WINDOWS + ")";
+    double step = Math.round(n(w, "w") * 1.7);
+    for (int k = 1; k <= 4; k++) for (int dir : new int[] { 1, -1 }) {
+      double x = Math.round(n(w, "x") + dir * step * k); boolean clash = false; for (Object o : list("windows")) if (Math.abs(n(O(o), "x") - x) < step * 0.8 && Math.abs(n(O(o), "y") - n(w, "y")) < n(w, "h")) clash = true;
+      boolean on = false; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), x, n(w, "y"))) on = true;
+      if (clash || !on) continue; Map<String, Object> c = O(Js.clone(w)); c.put("x", x); list("windows").add(c); win = count("windows") - 1; return "";
+    }
+    return "No room beside that window";
+  }
+  String dupCannon() {
+    Map<String, Object> m = item("mounts", selMount); if (m == null) return "Select a cannon first (Cannons tool)"; if (count("mounts") >= MAX_MOUNTS) return "Cannon limit reached (" + MAX_MOUNTS + ")";
+    sync(); Band bd = m.get("band") != null ? td.bands.get((int) n(m, "band")) : null;
+    for (int k = 1; k <= 60; k++) for (int dir : new int[] { 1, -1 }) {
+      double x = n(m, "x") + dir * 5 * k, y; if (bd != null) y = Bands.yAt(bd, x); else { double[] t = topAt(x); if (t == null) continue; y = t[0]; }
+      if (bd != null && !inHull(x, y)) continue;
+      LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", y); nm.put("type", n(m, "type")); if (m.get("band") != null) nm.put("band", m.get("band"));
+      if (!mountCheck(nm).isEmpty()) continue;
+      list("mounts").add(nm); selMount = count("mounts") - 1; return "";
+    }
+    return "No room beside that cannon";
+  }
+  String dupPaint() {
+    Map<String, Object> p = item("paint", psel); if (p == null) return "Select a paint block first (Paint tool)"; if (count("paint") >= MAX_PAINT) return "Paint block limit reached (" + MAX_PAINT + ")";
+    Map<String, Object> c = O(Js.clone(p)); double[][] P = ppts(psel); for (double[] q : P) { q[0] += 8; q[1] += 8; } c.put("pts", Js.ptsList(P)); list("paint").add(c); psel = count("paint") - 1; return "";
+  }
+
+  // ---- host buttons of the left panel
+  @Override public void hostButtons(Yui y) {
+    y.head("FLIP / MULTI");
+    if (y.btn("FLIP left-right (hull / structure / paint / bands)", Yui.BLUE2, false)) flipSelected("h");
+    if (y.btn("FLIP up-down", Yui.BLUE2, false)) flipSelected("v");
+    int sg = y.grid(new String[] { "Size -10%", "Size +10%", "Size x0.5", "Size x1.5" }, 2, -1); if (sg == 0) scaleSelected(0.9); if (sg == 1) scaleSelected(1.1); if (sg == 2) scaleSelected(0.5); if (sg == 3) scaleSelected(2);
+    if (y.btn(multiOn ? "MULTI-SELECT ON (M)" : "MULTI-SELECT off (M)", multiOn ? Yui.GREEN : Yui.BLUE2, false)) toggleMulti();
+    if (y.btn("INTERIOR MODE (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
+    if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
+    int g = y.grid(new String[] { "Undo (" + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
+    if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, 640, 380); if (g == 3) zoomAt(1 / 1.3, 640, 380);
+    if (y.btn("DUPLICATE selected (D)", Yui.GREEN, false)) duplicateSelected();
+    if (y.btn("SHIP GALLERY (save / load)", Yui.GREEN, false)) { settleDrag(); galOpen = true; galMsg = ""; sure.clear(); }
+    if (y.btn(newSure ? "Not in gallery! Click again" : "NEW SHIP (clean hull)", new double[] { 122, 90, 47 }, false)) {
+      boolean saved = false; String cur = snap(); for (Dsg.Ship s : gal.ships) if (Js.str(s.design).equals(cur)) saved = true;
+      if (!saved && !newSure) { newSure = true; newSureAt = System.currentTimeMillis(); }
+      else { newSure = false; loadShip(Dsg.blankDesign(), "New ship: clean hull. The old one is in Undo (U), or in the gallery if you saved it"); }
+    }
+    if (newSure && System.currentTimeMillis() - newSureAt > 4000) newSure = false;
+  }
+  long newSureAt;
+  void loadShip(Map<String, Object> nd, String msg) {
+    settleDrag(); pushUndo(snap()); String keep = undo.get(undo.size() - 1); setDesign(nd); undo.add(0, keep); if (undo.size() > 40) undo.remove(0);
+    ArrayList<String> u = new ArrayList<>(undo); undo.clear(); undo.addAll(u); refresh(true); fitView(); if (msg != null) flash(msg);
+  }
+
+  // ---- the info panel (js: dockInfo; the float analysis arrives with the float-test stage)
+  public String infoText(boolean[] ok) {
+    sync(); StringBuilder sb = new StringBuilder(); Dsg.Problems pr = Dsg.problems(d, td);
+    int[] ac = Dsg.ammoCapacity(d);
+    sb.append("Blocks ").append(count("blocks")).append("/").append(MAX_BLOCKS).append("   Cannons ").append(count("mounts")).append("/").append(MAX_MOUNTS).append('\n');
+    int nm = 0, ns = 0; for (Mast k : td.masts) if (!(k.rig.equals("square") || k.rig.equals("lateen") || k.rig.equals("gaff"))) ns++; else nm++;
+    if (!td.masts.isEmpty()) sb.append("Masts ").append(nm).append("/").append(MAX_MASTS).append("   Special sails ").append(ns).append("/").append(MAX_SPECIAL).append(count("windows") > 0 ? "   Windows " + count("windows") + "/" + MAX_WINDOWS : "").append('\n');
+    else if (count("windows") > 0) sb.append("Windows ").append(count("windows")).append("/").append(MAX_WINDOWS).append('\n');
+    Sea.Att ai = Sea.attachInfo(d); int hang = 0; for (boolean v : ai.paint) if (!v) hang++; for (boolean v : ai.rails) if (!v) hang++; for (boolean v : ai.ropes) if (!v) hang++;
+    int nb = 0; for (Object o : list("batts")) if (!Dsg.battInside(d, O(o))) nb++;
+    if (hang > 0) sb.append("WARNING: ").append(hang).append(" part(s) hang in the air (red) and fall off at sea.\n");
+    if (nb > 0) sb.append("WARNING: ").append(nb).append(" battery(ies) stick out of the hull (red): they hold nothing.\n");
+    sb.append("Ammo space ").append(ac[3]).append("  (batteries ").append(ac[0]).append(", structures ").append(ac[1]).append(", base ").append(ac[2]).append(")\n\n");
+    Analysis.Result an = analysis(); boolean fresh = anKey != null && anKey.equals(anNow);
+    if (an != null) { sb.append("Cost ").append(an.cost).append(" gold\nMass ").append(String.format(Locale.ROOT, "%.2f", an.mass)).append("   Max buoyancy ").append(String.format(Locale.ROOT, "%.2f", an.disp)).append('\n'); }
+    sb.append('\n');
+    String status; ok[0] = true; boolean floatOk = false;
+    if (pr.empty) { status = "Add a block to start"; ok[0] = false; }
+    else if (pr.disconnected) { status = "DISCONNECTED: blocks must touch"; ok[0] = false; }
+    else if (pr.overlap) { status = "OVERLAPPING blocks"; ok[0] = false; }
+    else if (pr.folded) { status = "TWISTED " + pr.foldWhy + "\nUntwist it before sailing."; ok[0] = false; }
+    else if (an == null) { status = "Testing the ship in calm water..."; ok[0] = false; }
+    else if (an.fully) { status = "SINKS: completely underwater!\nIn a run this loses instantly."; ok[0] = false; }
+    else if (an.capsized) { status = "CAPSIZES (too top-heavy)"; ok[0] = false; }
+    else if (!an.floats) { status = "Unstable / still sinking"; ok[0] = false; }
+    else if (an.capsizesUnderSail) { status = "TOO MUCH SAIL: capsizes under full sail\n(less sail area, or add ballast/beam)"; ok[0] = false; }
+    else { status = "SEAWORTHY"; floatOk = true; }
+    sb.append(status).append(fresh || an == null ? "" : "  (updating...)").append('\n');
+    if (an != null && !pr.empty && !pr.disconnected && !pr.overlap) sb.append(String.format(Locale.ROOT, "Freeboard %.0f px  draft %.0f px  list %.1f deg\n", an.freeboard, an.draft, an.tilt));
+    if (an != null && an.floats && !td.masts.isEmpty()) sb.append("Sail area ").append(Math.round(an.sailArea / 100) / 10.0).append("k px2   heel under sail ").append(String.format(Locale.ROOT, "%.0f", an.heel)).append(" deg\n");
+    if (an != null && an.floats && an.heel > 35 && !an.capsizesUnderSail) sb.append("Heels heavily under full sail\n");
+    if (an != null && an.floats && td.masts.isEmpty()) sb.append("No masts: oars only (slow)\n");
+    if (an != null && an.floats && an.freeboard < 14) sb.append("Warning: nearly awash, waves may swamp it\n");
+    if (an != null) for (int i : an.unrigged) {
+      int sn = i < an.snapped.length ? an.snapped[i] : 0, tot = i < an.ropeN.length ? an.ropeN[i] : 0; Double need = an.needRg.get(i);
+      sb.append("Mast ").append(i + 1).append(" TOPPLES in a strong gust!\n ").append(sn > 0 ? sn + " of " + tot + " ropes snap under the load, one after another, so more ropes alone do not help. " + (need != null ? "Select this mast and set Rigging to x" + (need == Math.rint(need) ? String.valueOf((int) (double) need) : String.valueOf(need)) + " or more." : "Even the thickest rigging will not hold it: shorten the mast or the sails, or use more tiers of ropes on both sides.") : "(more/higher stays on both sides, thicker rigging)").append('\n');
+    }
+    if (an != null) for (int i = 0; i < an.rigLoad.length; i++) if (an.rigLoad[i] >= 0.6 && an.rigLoad[i] < 1) sb.append("Mast ").append(i + 1).append(": rigging at ").append(Math.round(an.rigLoad[i] * 100)).append("% of breaking load\n");
+    if (an != null) for (double[] sl : an.slack) sb.append("Mast ").append((int) sl[0] + 1).append(": sails not tied at every lower corner, ").append(Math.round(sl[1] * 100)).append("% power\n");
+    if (count("mounts") == 0) sb.append("No cannons yet: use the Cannons tool\n");
+    Nav qn = quarters(); String qp = pr.empty ? "" : qn.problem(); sb.append("Crew ").append(qn.crewCount()).append(" (").append(td.beds.size()).append(" bunk beds, ").append(td.stairs.size()).append(" stairs)\n");
+    if (!qp.isEmpty()) sb.append("CREW QUARTERS: ").append(qp).append(" (Interior mode)\n");
+    sb.append("\n").append(toolInfo());
+    String mp = Dsg.mountProblem(d); if (!mp.isEmpty()) sb.append("\nGUNS: ").append(mp);
+    canSail = floatOk && fresh && mp.isEmpty() && !pr.empty && !pr.disconnected && !pr.overlap && !pr.folded && count("mounts") > 0 && qp.isEmpty();
+    return sb.toString();
+  }
+  public boolean canSail;
+  // ---- the float test: runs on a worker thread so dragging never stalls; the result belongs to the design text it was made from
+  public static boolean SYNC_ANALYSIS = false;
+  Analysis.Result anRes; String anKey, anNow, anBusy; volatile Analysis.Result anDone; volatile String anDoneKey;
+  static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "float-test"); t.setDaemon(true); return t; });
+  Analysis.Result analysis() {
+    String key = Js.str(d); anNow = key;
+    if (anDone != null) { anRes = anDone; anKey = anDoneKey; anDone = null; anBusy = null; }
+    if (key.equals(anKey) || key.equals(anBusy) || td.blocks.isEmpty() || drag != null) return anRes;
+    final Design copy; try { copy = Design.parse(Js.str(d)); } catch (RuntimeException e) { return anRes; }
+    if (SYNC_ANALYSIS) { anRes = Analysis.analyze(copy, true); anKey = key; return anRes; }
+    anBusy = key; POOL.execute(() -> { Analysis.Result r; try { r = Analysis.analyze(copy, true); } catch (RuntimeException e) { r = null; } anDoneKey = key; anDone = r != null ? r : anRes; if (r == null) anDoneKey = null; });
+    return anRes;
+  }
+  String toolInfo() {
+    StringBuilder sb = new StringBuilder(); Map<String, Object> b = blk(sel);
+    switch (tool) {
+      case "edit": {
+        if (b != null) { int ti = b.get("tex") != null ? (int) n(b, "tex") : MATS.get(s(b, "mat", "oak")).tex; sb.append("Look: ").append(ti >= 0 && !Art.WOOD.isEmpty() ? Art.wood(ti).name + (Art.woodVert(ti) ? ", planks standing" : "") + (texSplit(ti)[0] == WOOD_N ? "" : " wood") : "flat colour").append(b.get("tint") != null ? ", tinted" : "").append('\n'); }
+        sb.append(b != null ? "Block " + (sel + 1) + ": " + MATS.get(s(b, "mat", "oak")).name + ", " + pts(sel).length + " vertices, " + Math.round(Math.abs(polyArea(pts(sel))) / 100) / 10.0 + "k px2\nDrag a white dot = reshape.\nDrag an orange square = stretch.\nDrag the middle = move." : "Click a block to select it."); break; }
+      case "struct": sb.append(b != null && Js.b(b, "st") ? "Structure " + (sel + 1) + ": " + MATS.get(s(b, "mat", "oak")).name + ", " + pts(sel).length + " vertices, weighs like hull.\nUse 'Edit this structure' to reshape it." : "Structures: " + spreset + " selected.\nClick near the hull to hang one there (touching, not overlapping).\nClick a structure to select it."); break;
+      case "batt": { int[] c = Dsg.ammoCapacity(d); Map<String, Object> r = item("batts", bsel);
+        sb.append("Ammo capacity: ").append(c[3]).append(" units  (batteries ").append(c[0]).append(", structures ").append(c[1]).append(", racks ").append(c[2]).append(")\nBatteries ").append(count("batts")).append("/").append(MAX_BATTS);
+        if (r != null) sb.append("\nSelected: ").append((int) (n(r, "x1") - n(r, "x0"))).append(" x ").append((int) (n(r, "y1") - n(r, "y0"))).append(" px = ").append(Math.round((n(r, "x1") - n(r, "x0")) * (n(r, "y1") - n(r, "y0")) / BATT_PX)).append(" units");
+        sb.append("\nSpace per piece (units): "); for (int i = 0; i < 10; i++) sb.append(i == 0 ? "" : ", ").append(Shop.AMMO_NAMES_PUB[i].toLowerCase()).append(' ').append(Data.AMMO_META[i][0]);
+        if (r != null) { double m2 = (n(r, "x1") - n(r, "x0")) * (n(r, "y1") - n(r, "y0")) / (Data.PX_PER_M * Data.PX_PER_M); sb.append("\nThis battery is ").append(String.format(Locale.ROOT, "%.1f", m2)).append(" m2; if filled with one kind alone: round ").append(Data.packCount(0, m2)).append(", heavy ").append(Data.packCount(1, m2)).append(", mortar ").append(Data.packCount(4, m2)).append(", mallet ").append(Data.packCount(9, m2)); } break; }
+      case "rail": { Map<String, Object> r = item("rails", rsel); sb.append("Balustrades ").append(count("rails")).append("/").append(MAX_RAILS).append(" (no weight)\n");
+        if (r != null) sb.append("Selected: ").append((int) (n(r, "x1") - n(r, "x0"))).append(" px long, pillars ").append((int) n(r, "h")).append(" px, every ").append((int) n(r, "sp")).append(" px, ").append(s(r, "col", ""));
+        else sb.append("Click a deck / castle top and drag along it.\nNew ones copy the last style used."); break; }
+      case "paint": { Map<String, Object> p = item("paint", psel); sb.append("Paint blocks ").append(count("paint")).append("/").append(MAX_PAINT).append(" (no weight)\n");
+        if (p != null) sb.append("Selected: ").append(p.get("tex") != null && n(p, "tex") >= 0 && !Art.WOOD.isEmpty() ? Art.wood((int) n(p, "tex")).name + " wood" : MATS.get(s(p, "mat", "oak")).name + " colour").append(p.get("tint") != null ? ", tinted" : "").append(", ").append(pts(psel) == null ? 0 : ppts(psel).length).append(" vertices, ").append(n(p, "z", 1) == 0 ? "behind" : "in front of").append(" the hull.\n");
+        sb.append(pmode.equals("addv") ? "Click an edge to add a vertex." : pmode.equals("delv") ? "Click a vertex to remove it." : "Click empty space = new " + ppreset + " (Shift+click: on top of others). Drag dots / squares / the middle."); break; }
+      case "addv": sb.append("Click a block edge to add a vertex."); break;
+      case "delv": sb.append("Click a vertex to remove it."); break;
+      case "win": { Map<String, Object> w = item("windows", win);
+        sb.append(w != null ? "Window " + (win + 1) + ": " + (Art.WIN.isEmpty() ? "" : Art.WIN.get((int) n(w, "s")).name) + (Js.b(w, "fl") ? " (mirrored)" : "") + ", " + (int) n(w, "w") + " x " + (int) n(w, "h") + " px\nDrag it to move. Buttons change size / style.\n'Make a row' copies it across the hull (a stern gallery).\nIt is lost with the block it sits on." : "Click the hull to put a window (sterncastle, gallery, cabin).\nA new window copies the size and style of the last one.\nWindows are decoration: they add no weight and do not weaken the hull."); break; }
+      case "bands": { Map<String, Object> bd = item("bands", band);
+        if (bd == null) sb.append("Click the hull to add a band; click a band to select it, drag to move it.");
+        else { int k = bandKind(bd); sb.append("Band ").append(band + 1).append(" [").append(KIND_NAMES[k]).append("]: ").append(isTrim(bd) && !Art.TRIM.isEmpty() ? Art.TRIM.get((int) n(bd, "trim")).name : bd.get("tex") != null && n(bd, "tex") >= 0 && !Art.WOOD.isEmpty() ? Art.wood((int) n(bd, "tex")).name + " wood" : "colour " + ((int) n(bd, "c") + 1)).append(bd.get("tint") != null ? " (tinted)" : "").append(", ").append((int) n(bd, "t")).append(" px thick");
+          if (n(bd, "cv", 0) != 0 || bd.get("cf") != null) sb.append(", curve stern ").append((int) n(bd, "cv", 0)).append(" / bow ").append((int) (bd.get("cf") != null ? n(bd, "cf") : n(bd, "cv", 0)));
+          sb.append("\nDrag the band up / down to move it; Ctrl+click removes it."); }
+        break; }
+      case "mount": { Data.Cannon g = CANNONS[gun];
+        sb.append("Click deck: new ").append(g.name).append(".\nMass ").append(g.mass).append("  hp ").append(g.hp).append("  power x").append(g.dmg).append("  shot x").append(g.cal).append("  speed x").append(g.spd).append("  reload x").append(g.reload).append("\nElevation ").append((int) g.eMin()).append("-").append((int) g.eMax()).append(" deg").append(g.decks > 1 ? "  needs " + (int) g.decks + " decks of hull" : "")
+          .append("\nClick on a side band: gun port (not mortar/basilisk, band thick enough)\nClick a cannon: select it; Del or the button removes it."); break; }
+      default: sb.append(rigInfo()); break;
+    }
+    return sb.toString();
+  }
+
+  // ---- one frame
+  /** step the editor with this frame's input */
+  public void update(double dt) {
+    if (flash > 0) flash -= dt; if (blocked > 0) blocked -= dt;
+    if (host != null) { String[] got = host.takeImports(); if (got != null && got.length > 0) { Forge.imported = 0; int added = host.importPaths(gal, got); if (Forge.imported > 0) flash("Imported " + Forge.imported + " gun design(s) into the artillery forge"); thumbs.clear(); galOpen = true; galMsg = added > 0 ? "Imported " + added + " new or newer ship(s) from " + got.length + " file(s)" : "Nothing new in the " + got.length + " file(s) (already in the gallery, or not ship files)"; } }
+    in.textFocus = Yui.focusId != null;
+    if (fg.on) { fg.update(dt); return; }
+    boolean overUi = Ui.in(in.mx, in.my, LX, PY, LW, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
+    if (galOpen) { drag = null; Yui.menu = null; return; }
+    boolean swallow = false;
+    if (Yui.menu != null && in.pressed && !overUi) { Yui.menu = null; swallow = true; }
+    boolean I = ig.on, H = I && ig.hullTool();          // H: the interior editor's hull tool uses the normal hull handlers
+    if (in.rpressed && !overUi && !I) { settleDrag(); openContext(); swallow = true; }
+    if (in.wheel != 0 && !uiHover) zoomAt(Math.pow(1.0015, in.wheel * ZOOMK), in.mx, in.my);
+    boolean panning = in.mid || (in.space && in.down);
+    if (panning && panAt != null) { ox += in.mx - panAt[0]; oy += in.my - panAt[1]; } panAt = panning ? new double[] { in.mx, in.my } : null;
+    double ps = 600 * PANK * dt; if (!in.textFocus) { if (in.left) ox += ps; if (in.right) ox -= ps; if (in.up) oy += ps; if (in.downKey) oy -= ps; }
+    if (I) ig.tick(dt);
+    if (in.key(K_FIT)) fitView();
+    boolean mdown = in.down && !panning;
+    if (mdown && !prevDown && !uiHover && !swallow) { if (I && !H) ig.press(in.mx, in.my); else onPress(in.mx, in.my); }
+    else if (mdown && (I && !H ? ig.dr != null : drag != null)) { if (I && !H) ig.drag(in.mx, in.my); else onDrag(in.mx, in.my); }
+    else if (!mdown && (I && !H ? ig.dr != null : drag != null)) { if (I && !H) ig.release(); else onRelease(); }
+    prevDown = mdown;
+    if (in.key((char) 46) || in.key((char) 8)) { if (I && !H) ig.delete(); else deleteSelected(); }
+    if (!I && in.key(K_MULTI)) toggleMulti();
+    if (in.key(K_UNDO)) undo();
+    if (!I && in.key(K_DUP)) duplicateSelected();
+    if (I && in.key('F')) ig.flipKey();
+    if (I && ig.tool.equals("room") && in.key((char) 13)) ig.closeRoom(td);
+    if (in.key((char) 27)) { if (I && !H) ig.cancel(); else { sel = -1; psel = -1; rope = null; ropeSel = -1; } infoKey = ""; }
+  }
+
+  /** draw everything into ui (blueprint, panels, gallery) */
+  public void draw(Ui ui) {
+    lastUi = ui;
+    if (fg.on) { fg.draw(ui); return; }
+    if (ig.on) {
+      Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r);
+      if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);
+      Yui.drawMenu(ui, in); ig.pick(); return;
+    }
+    ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255);
+    drawBlueprint(ui);
+    if (viewMode()) { ui.text(640, 14, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
+    Yui l = new Yui(ui), r = new Yui(ui); boolean pr = in.pressed; double wh = in.wheel;
+    if (galOpen) { in.pressed = pr; in.wheel = wh; drawGallery(ui); return; }
+    leftYui = l; l.scroll = leftScroll; leftPanel(l, LX, PY, LW, PH); leftScroll = l.scroll;
+    rightPanel(r);
+    if (flash > 0) { ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true); }
+    Yui.drawMenu(ui, in);
+    if ("ctx".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; contextPick(k); }
+  }
+
+  // ---- the right-click menu: what fits the thing under the cursor and the current selection
+  static final String[][] CTX_TOOLS = {
+    { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex", "delv", "- Vertex", "struct", "Structures", "batt", "Batteries" },
+    { "DECORATION & FITTINGS", "paint", "Paint blocks", "rail", "Balustrade", "mount", "Cannons", "bands", "Side bands", "win", "Windows" },
+    { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Independent sails", "rope", "Ropes" } };
+  void openContext() {
+    sync(); double[] lp = dinv(in.mx, in.my); Object[] hit = msHit(lp, null);
+    if (hit != null) {                                           // like Blender: right-click picks what is under the cursor (unless it is already in the selection)
+      boolean already = ms.count() > 0 && msHit(lp, ms) != null;
+      if (!already) { ms = new MS(); ms.g((String) hit[0]).add((Integer) hit[1]); }
+      if (!multiOn && !tool.equals("multi")) multiOn = true;
+      infoKey = "";
+    }
+    Yui.Menu m = new Yui.Menu(); m.id = "ctx"; m.w = 232; int sc = ms.count();
+    m.head(sc > 0 && isMulti() ? "SELECTION (" + sc + " item" + (sc == 1 ? "" : "s") + ")" : "SELECTION");
+    m.item("multi", "Select multiple  (M)", isMulti());
+    if (isMulti()) { m.item("all", "Select all", false); m.item("none", "Clear selection", false, sc > 0); }
+    m.head("EDIT");
+    m.item("dup", "Duplicate  (D)", false);
+    m.item("del", "Delete  (Del)", false);
+    m.item("scaleup", "Size +10% (selection)", false); m.item("scaledn", "Size -10% (selection)", false); m.item("fliph", "Flip left-right", false); m.item("flipv", "Flip up-down", false);
+    m.item("undo", "Undo  (" + K_UNDO + ")", false, !undo.isEmpty()); m.item("fit", "Fit ship  (" + K_FIT + ")", false);
+    for (String[] g : CTX_TOOLS) { m.head(g[0]); for (int i = 1; i < g.length; i += 2) m.item("tool:" + g[i], g[i + 1], tool.equals(g[i])); }
+    m.head("VIEW"); m.item("tool:view", "View mode (hide guides)", tool.equals("view"));
+    Yui.openMenu(m, in.mx + 4, in.my + 4);
+  }
+  void contextPick(String k) {
+    if (k.startsWith("tool:")) { setTool(k.substring(5)); return; }
+    switch (k) {
+      case "multi": toggleMulti(); break;
+      case "all": msSelectAll(); break;
+      case "none": ms = new MS(); infoKey = ""; break;
+      case "dup": duplicateSelected(); break;
+      case "del": deleteSelected(); break;
+      case "scaleup": scaleSelected(1.1); break;
+      case "scaledn": scaleSelected(0.9); break;
+      case "fliph": flipSelected("h"); break;
+      case "flipv": flipSelected("v"); break;
+      case "undo": undo(); break;
+      case "fit": fitView(); break;
+      default: break;
+    }
+  }
+  Yui leftYui; public double leftScroll, rightScroll;
+  void rightPanel(Yui y) {
+    y.scroll = rightScroll; y.begin(in, RX, PY, RW, PH);
+    boolean[] ok = { true }; String t = infoText(ok);
+    y.hint(t, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11.5);
+    y.sep();
+    if (y.btn(canSail ? "SET SAIL" : "SET SAIL (fix problems first)", canSail ? new double[] { 168, 96, 26 } : new double[] { 60, 60, 70 }, false) && canSail && host != null) host.sail(O(Js.clone(d)));
+    if (y.btn("Lobby")) { if (host != null) host.exit(); }
+    if (y.btn("Reset to starter ship")) { Map<String, Object> st = host != null ? host.starter() : null; loadShip(st != null ? st : Dsg.blankDesign(), "Starter ship restored (Undo brings your ship back)"); }
+    y.end(); rightScroll = y.scroll;
+  }
+
+  // ---- the gallery screen
+  final HashMap<Object, Design> thumbs = new HashMap<>();
+  void drawGallery(Ui ui) {
+    ui.rect(0, 0, 1280, 720, new double[] { 12, 7, 3 }, 238);
+    ui.text(24, 16, 24, "SHIP GALLERY", Yui.TITLE, false);
+    yg = new Yui(ui); yg.in = in; yg.hover = true;
+    galName = galField(24 + 220, 14, 200, galName);
+    double bx = 24 + 440; String[][] bs = { { "Save current ship" }, { "Export (file)" }, { "Close" } };
+    if (gbtn(ui, bx, 12, 140, 30, "Save current ship", Yui.GREEN)) saveCurrentToGallery();
+    if (gbtn(ui, bx + 148, 12, 150, 30, "Import (choose files)", Yui.BTN)) { if (host != null) host.chooseImport(); galMsg = "Choose one or more .json ship files (or drop them on the window)"; }
+    if (gbtn(ui, bx + 306, 12, 150, 30, "Import (~/CannonPool)", Yui.BTN)) { int added = host != null ? host.importShips(gal) : 0; thumbs.clear(); galMsg = added > 0 ? "Imported " + added + " new ship(s) from ~/CannonPool_save.json and ~/CannonPool/*.json" : "Nothing new in ~/CannonPool_save.json or ~/CannonPool/*.json"; }
+    if (gbtn(ui, bx + 464, 12, 110, 30, "Export (file)", Yui.BTN)) { String w = host != null ? host.exportGallery(gal) : null; galMsg = w == null ? "Could not export" : "Exported " + gal.ships.size() + " ship(s) to " + w; }
+    if (gbtn(ui, bx + 582, 12, 80, 30, "Close", Yui.BTN)) { galOpen = false; sure.clear(); }
+    ui.text(24, 52, 13, galMsg, Yui.TITLE, false);
+    if (in.wheel != 0) { galScroll = Math.max(0, galScroll - Math.signum(in.wheel) * 80); in.wheel = 0; }
+    double cw = 232, ch = 222, gap = 14, x0 = 24, y0 = 76; int per = Math.max(1, (int) ((1280 - 2 * x0 + gap) / (cw + gap)));
+    int rows = (gal.ships.size() + per - 1) / per; galScroll = Math.min(galScroll, Math.max(0, rows * (ch + gap) - (720 - y0 - 10)));
+    if (gal.ships.isEmpty()) ui.text(24, y0 + 10, 14, "No saved ships yet. Type a name and press 'Save current ship'.", Yui.HEAD, false);
+    for (int i = 0; i < gal.ships.size(); i++) {
+      Dsg.Ship s = gal.ships.get(i); int c = i % per, r = i / per; double x = x0 + c * (cw + gap), y = y0 + r * (ch + gap) - galScroll; if (y + ch < 70 || y > 720) continue;
+      ui.panel(x, y, cw, ch, 255);
+      ui.text(x + 8, y + 6, 14, s.name, Yui.TITLE, false);
+      ui.box(x + 8, y + 28, 216, 120, new double[] { 18, 52, 84 }, 255, Ui.EDGE, 1); thumb(ui, s, x + 8, y + 28, 216, 120);
+      List<Object> bl = L(s.design.get("blocks")), mo = L(s.design.get("mounts")), ma = L(s.design.get("masts")); int msN = ma == null ? 0 : ma.size();
+      ui.text(x + 8, y + 152, 11.5, (bl == null ? 0 : bl.size()) + " blocks, " + (mo == null ? 0 : mo.size()) + " guns, " + msN + " masts, " + (L(s.design.get("ropes")) == null ? 0 : L(s.design.get("ropes")).size()) + " ropes", Yui.HINT, false);
+      double by = y + ch - 32, cbx = x + 8; String ow = "ow" + i, dl = "dl" + i;
+      if (gbtn(ui, cbx, by, 42, 24, "Load", Yui.GREEN)) { galOpen = false; loadShip(O(Js.clone(s.design)), "Loaded '" + s.name + "'"); }
+      cbx += 46;
+      if (gbtn(ui, cbx, by, 64, 24, sure.contains(ow) ? "Sure?" : "Overwrite", Yui.BTN)) { if (!sure.contains(ow)) sure.add(ow); else { s.design = O(Js.clone(d)); s.saved = System.currentTimeMillis(); s.thumb = snapshot(); persist(); galMsg = "'" + s.name + "' replaced by the current ship"; sure.remove(ow); thumbs.clear(); } }
+      cbx += 68;
+      if (gbtn(ui, cbx, by, 50, 24, "Rename", Yui.BTN)) { String nm = cleanName(); if (nm.isEmpty()) galMsg = "Type the new name in the box at the top first"; else if (nameTaken(nm, i)) galMsg = "That name is taken"; else { s.name = nm; galName = ""; persist(); galMsg = "Renamed to '" + nm + "'"; } }
+      cbx += 54;
+      if (gbtn(ui, cbx, by, 48, 24, sure.contains(dl) ? "Sure?" : "Delete", Yui.RED)) { if (!sure.contains(dl)) sure.add(dl); else { gal.remove(s); persist(); galMsg = "Deleted '" + s.name + "'"; sure.clear(); thumbs.clear(); break; } }
+    }
+  }
+  Yui yg;
+  boolean gbtn(Ui ui, double x, double y, double w, double h, String label, double[] bg) {
+    boolean hot = Ui.in(in.mx, in.my, x, y, w, h); double[] c = hot ? new double[] { Math.min(255, bg[0] + 22), Math.min(255, bg[1] + 22), Math.min(255, bg[2] + 22) } : bg;
+    ui.plate(x, y, w, h, bg, false, hot, hot && in.down); ui.text(x + w / 2, y + (h - 12) / 2 + 1, 11, label, Ui.CREAM, true); return hot && in.pressed;
+  }
+  String galField(double x, double y, double w, String text) {
+    boolean foc = "galname".equals(Yui.focusId); lastUi.inset(x, y, w, 30, foc);
+    lastUi.text(x + 6, y + 8, 13, text.isEmpty() && !foc ? "ship name" : text + (foc && (System.currentTimeMillis() / 400) % 2 == 0 ? "|" : ""), text.isEmpty() && !foc ? new double[] { 170, 150, 120 } : Yui.WHITE, false);
+    if (in.pressed) { if (Ui.in(in.mx, in.my, x, y, w, 30)) Yui.focusId = "galname"; else if (foc) Yui.focusId = null; }
+    if ("galname".equals(Yui.focusId)) { in.textFocus = true; for (int i = 0; i < in.typed.length(); i++) { char c = in.typed.charAt(i); if (c >= 32 && c < 127 && text.length() < 24) text += c; } if (in.edge.contains(8) && !text.isEmpty()) text = text.substring(0, text.length() - 1); if (in.edge.contains(10)) Yui.focusId = null; }
+    return text;
+  }
+  String cleanName() { String s = galName.replaceAll("\\s+", " ").trim(); return s.length() > 24 ? s.substring(0, 24) : s; }
+  boolean nameTaken(String nm, int except) { for (int j = 0; j < gal.ships.size(); j++) if (j != except && gal.ships.get(j).name.equalsIgnoreCase(nm)) return true; return false; }
+  /** the ship as the camera last saw it (no grid, no handles), as a gallery picture; null if it cannot be drawn */
+  public String snapshot() {
+    String keep = tool; int ks = sel; Ui u = new Ui(); try { tool = "view"; drawBlueprint(u); } catch (RuntimeException e) { return null; } finally { tool = keep; sel = ks; }
+    return Thumbs.make(u);
+  }
+  void persist() { if (host != null) host.saveGallery(gal.toJson()); }
+  void saveCurrentToGallery() {
+    if (!Dsg.validDesign(d)) { galMsg = "This ship has a problem and cannot be saved"; return; }
+    if (gal.ships.size() >= Gallery.MAX) { galMsg = "Gallery is full (" + Gallery.MAX + " ships): delete one first"; return; }
+    String nm = cleanName(); if (nm.isEmpty()) { int k = gal.ships.size() + 1; while (nameTaken("Ship " + k, -1)) k++; nm = "Ship " + k; }
+    if (nameTaken(nm, -1)) { galMsg = "A ship called '" + nm + "' exists: pick another name or use Overwrite on it"; return; }
+    Dsg.Ship s = new Dsg.Ship(); s.name = nm; s.design = O(Js.clone(d)); s.saved = System.currentTimeMillis(); s.thumb = snapshot(); gal.ships.add(s); galName = ""; persist(); galMsg = "Saved '" + nm + "'  (in ~/CannonPool_gallery.json)";
+  }
+  /** a small picture of a saved ship */
+  void thumb(Ui ui, Dsg.Ship s, double x, double y, double w, double h) {
+    Design t = thumbs.get(s); if (t == null) { try { Map<String, Object> c = O(Js.clone(s.design)); c.put("railsBuilt", Sea.railsBuild(c)); t = Design.parse(Js.str(c)); } catch (RuntimeException e) { return; } thumbs.put(s, t); }
+    double bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (Block bl : t.blocks) for (double[] p : bl.pts) { bx0 = Math.min(bx0, p[0]); bx1 = Math.max(bx1, p[0]); by0 = Math.min(by0, p[1]); by1 = Math.max(by1, p[1]); }
+    for (Mast k : t.masts) { double[] tip = Sails.mastTip(k, 1); by0 = Math.min(by0, tip[1]); bx0 = Math.min(bx0, tip[0]); bx1 = Math.max(bx1, tip[0]); }
+    if (bx0 > bx1) return; double sc = Math.min((w - 10) / Math.max(20, bx1 - bx0), (h - 10) / Math.max(20, by1 - by0)), cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
+    Gfx.Tf tf = (X, Y) -> new double[] { x + w / 2 + (X - cx) * sc, y + h / 2 + (Y - cy) * sc };
+    shipPicture(ui, t, tf, sc);
+  }
+}

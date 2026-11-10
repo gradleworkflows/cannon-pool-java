@@ -1,0 +1,6 @@
+apply plugin: 'java-library'
+if (!file('../../src/cp').exists() || !file('../../res/ships.json').exists()) throw new GradleException('Expected the game next to this folder: ' + file('../../src').canonicalPath + ' and ' + file('../../res').canonicalPath + ' (unzip cannon_pool_java.zip so that jv/src, jv/res and jv/project sit side by side)')
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+dependencies { api "com.badlogicgames.gdx:gdx:$gdxVersion" }
+sourceSets { main { java.srcDirs = ['../../src']; resources.srcDirs = ['../../res'] ; resources.includes = ['timbers.json'] } }

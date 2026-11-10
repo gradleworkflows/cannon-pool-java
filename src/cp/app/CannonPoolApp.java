@@ -1,0 +1,249 @@
+package cp.app;
+
+import com.badlogic.gdx.*;
+import com.badlogic.gdx.utils.*;
+import cp.*;
+import cp.draw.*;
+import cp.yard.*;
+import java.util.*;
+
+/** The libGDX application: a ship menu, then the battle. Assets (relative to the asset root): art/index.json + art/*.png, ships.json; timbers.json is a classpath resource. */
+public class CannonPoolApp extends ApplicationAdapter {
+  static final double[] INK = { 20, 30, 48 }, PAPER = { 236, 228, 206 }, GOLD = { 214, 160, 60 }, SEL = { 60, 110, 170 };
+  GdxRenderer rr; JsonValue enemies; final ArrayList<Gallery.Entry> ships = new ArrayList<>(); Gallery gallery = new Gallery(); String note = ""; int rowOff; Battle battle; final Ui menu = new Ui(); final SceneView blank = new SceneView(); final InputState in = new InputState();
+  Yard yard; final YIn yin = new YIn(); boolean yPrev, rPrev, mPrev; Gallery.Entry sailEntry; String starterJson;
+  final Settings st = new Settings(); Menus menus; final Inventory invt = new Inventory(); static final String INV_FILE = "CannonPool_inventory.json", CREW_FILE = "CannonPool_crew.json"; Gallery.Entry yardShip; String yardThumbKey; volatile int rawKey = -1; static final String SET_FILE = "CannonPool_settings.json";
+  int mine = 0, foe = 1, vx, vy, vw, vh; boolean prevPtr; double pinchD, pinchX, pinchY; double scroll; boolean escLatch;
+  static final int ROW_H = 44, COL_W = 380, TOP = 120, ROWS = 10;
+
+  @Override public void create() {
+    Art.reader = f -> Gdx.files.internal("art/" + f).readBytes();          // first of all: the roster (weapons.json) and everything else read the art folder through this
+    cp.Forge.loader = id -> {      // a metal texture the artist drew (art/METAL_<id>.png) is bent around the barrels instead of the procedural one
+      com.badlogic.gdx.files.FileHandle fh = Gdx.files.internal("art/METAL_" + id + ".png"); if (!fh.exists()) return null;
+      com.badlogic.gdx.graphics.Pixmap pm = new com.badlogic.gdx.graphics.Pixmap(fh); try { int w = pm.getWidth(), h = pm.getHeight(); int[] t = new int[2 + w * h]; t[0] = w; t[1] = h;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int p = pm.getPixel(x, y); t[2 + y * w + x] = 0xff000000 | ((p >>> 24) << 16) | (((p >> 16) & 255) << 8) | ((p >> 8) & 255); } return t; } finally { pm.dispose(); }
+    };
+    try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(INV_FILE); if (f.exists()) invt.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* starting stock */ }
+    try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(CREW_FILE); if (f.exists()) Roster.R.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* the starting crew */ }
+    try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(SET_FILE); if (f.exists()) st.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* defaults */ }
+    Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art");
+    JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); enemies = r.get("enemies");
+    for (JsonValue c = r.get("ships").child; c != null; c = c.next) { Gallery.Entry e = new Gallery.Entry(); e.name = c.getString("name"); e.design = Design.from(c.get("design")); e.mirror = Design.from(c.get("mirror")); JsonValue iv = c.get("inv"); e.inv = new int[iv.size]; for (int i = 0; i < e.inv.length; i++) e.inv[i] = iv.get(i).asInt(); e.cap = c.getInt("invCap"); e.builtin = true; ships.add(e); }
+    starterJson = r.get("ships").child.get("design").toJson(JsonWriter.OutputType.json);
+    menus = new Menus(st, menuHost); menus.held = com.badlogic.gdx.Gdx.input::isKeyPressed; loadGalleries(); applySettings(false); menus.fixTeams(all().size());
+    blank.camX = 640; blank.camY = 360; blank.viewW = 1280; blank.viewH = 720; blank.zoom = 1;
+    Gdx.input.setInputProcessor(new InputAdapter() {
+      @Override public boolean scrolled(float ax, float ay) { scroll += ay * 100; return true; }
+      @Override public boolean keyDown(int k) {
+        rawKey = k;
+        int c = k >= Input.Keys.A && k <= Input.Keys.Z ? 'A' + (k - Input.Keys.A) : k == Input.Keys.FORWARD_DEL ? 46 : k == Input.Keys.BACKSPACE ? 8 : k == Input.Keys.ESCAPE ? 27 : k == Input.Keys.ENTER ? 10 : -1;
+        if (c >= 0) yin.edge.add(c); return false;
+      }
+      @Override public boolean keyTyped(char ch) { yin.typed.append(ch); return false; }
+    });
+    Gdx.input.setCatchKey(Input.Keys.BACK, true);
+  }
+
+  // ---- screen <-> virtual 1280 x 720 ----
+  void layout() {
+    int W = Gdx.graphics.getBackBufferWidth(), H = Gdx.graphics.getBackBufferHeight(); double s = Math.min(W / 1280.0, H / 720.0);
+    vw = (int) Math.round(1280 * s); vh = (int) Math.round(720 * s); vx = (W - vw) / 2; vy = (H - vh) / 2;
+  }
+  double[] virt(int px, int py) {
+    double k = (double) Gdx.graphics.getBackBufferWidth() / Gdx.graphics.getWidth(), X = px * k, Y = py * k, H = Gdx.graphics.getBackBufferHeight();
+    return new double[] { (X - vx) / vw * 1280, (Y - (H - vy - vh)) / vh * 720 };
+  }
+
+  void readInput() {
+    Input g = Gdx.input; in.left = g.isKeyPressed(st.key("sailL")) || g.isKeyPressed(Input.Keys.LEFT); in.right = g.isKeyPressed(st.key("sailR")) || g.isKeyPressed(Input.Keys.RIGHT);
+    in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
+    in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
+    in.furl = g.isKeyPressed(st.key("furl")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
+    in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
+    in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")); in.restart = g.isKeyPressed(st.key("restart"));
+    if (battle != null && battle.walking()) {                                                    // on foot the captain's keys win: the ship's action on the same key is off
+      if (st.footKey(st.key("sailL"))) in.left = false; if (st.footKey(st.key("sailR"))) in.right = false; if (st.footKey(st.key("furl"))) in.furl = false;
+      if (st.footKey(st.key("zoomIn"))) in.zoomIn = false; if (st.footKey(st.key("zoomOut"))) in.zoomOut = false; if (st.footKey(st.key("recentre"))) in.recentre = false; if (st.footKey(st.key("restart"))) in.restart = false;
+      if (st.footKey(st.key("panL"))) in.panL = false; if (st.footKey(st.key("panR"))) in.panR = false; if (st.footKey(st.key("panU"))) in.panU = false; if (st.footKey(st.key("panD"))) in.panD = false; if (st.footKey(st.key("hideGui"))) in.hideGui = false;
+    }
+    in.digit = -1; for (int d = 1; d <= 10; d++) if (g.isKeyJustPressed(st.key("ammo" + d))) in.digit = d - 1;
+    in.wheel = scroll; scroll = 0;
+    boolean touchDev = Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android || Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.iOS;   // on a desktop isTouched() is true for ANY mouse button, so it is only trusted on touch screens
+    boolean t0 = touchDev && g.isTouched(0), t1 = touchDev && g.isTouched(1);
+    if (t0 && t1) {                                              // two fingers: pan with the middle, pinch to zoom
+      double[] a = virt(g.getX(0), g.getY(0)), b = virt(g.getX(1), g.getY(1)); double d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      in.cx = (a[0] + b[0]) / 2; in.cy = (a[1] + b[1]) / 2; in.mouse = false; in.mid = true;
+      if (pinchD > 0 && d > 0) in.wheel += Math.log(d / pinchD) / Math.log(1.0015); pinchD = d;
+    } else {
+      pinchD = 0; in.mid = g.isButtonPressed(Input.Buttons.MIDDLE);
+      double[] p = virt(g.getX(), g.getY()); in.cx = p[0]; in.cy = p[1]; in.mouse = g.isButtonPressed(Input.Buttons.LEFT) || t0;
+    }
+  }
+
+  /** ships saved by the JS game (CannonPool_save.json in the home folder), this app's own gallery file, and any gallery file dropped into <home>/CannonPool/ */
+  static final String SHIPS_DIR = "CannonPool/ships", TOMB_FILE = "CannonPool/ships/_deleted.json";
+  static final String GALLERY_FILE = "CannonPool_gallery.json", JS_SAVE = "CannonPool_save.json", DROP_DIR = "CannonPool";
+  /** the file of a ship: its name made safe, plus a hash of the name so two names never share a file */
+  static String shipFile(String name) { String lo = name.trim().toLowerCase(); String safe = lo.replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", ""); if (safe.length() > 40) safe = safe.substring(0, 40); return (safe.isEmpty() ? "ship" : safe) + "_" + String.format("%08x", lo.hashCode()) + ".json"; }
+  void loadGalleries() {
+    Gallery g = new Gallery(); int bad = 0, files = 0;
+    for (String tf : new String[] { GALLERY_FILE, TOMB_FILE }) try { com.badlogic.gdx.files.FileHandle own = Gdx.files.external(tf); if (own.exists()) g.readTomb(own.readString("UTF-8")); } catch (RuntimeException e) { /* no list of deleted ships */ }
+    try {
+      ArrayList<com.badlogic.gdx.files.FileHandle> fs = new ArrayList<>();
+      fs.add(Gdx.files.external(JS_SAVE)); fs.add(Gdx.files.external(GALLERY_FILE));
+      com.badlogic.gdx.files.FileHandle dir = Gdx.files.external(DROP_DIR); if (dir.exists() && dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list(".json")) fs.add(f);
+      com.badlogic.gdx.files.FileHandle sd = Gdx.files.external(SHIPS_DIR); if (sd.exists() && sd.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : sd.list(".json")) if (!f.name().startsWith("_")) fs.add(f);
+      for (com.badlogic.gdx.files.FileHandle f : fs) { if (!f.exists() || f.isDirectory()) continue; try { bad += g.addText(f.readString("UTF-8"), f.name()); files++; } catch (RuntimeException e) { bad++; } }
+    } catch (RuntimeException e) { note = "could not read ship files: " + e.getMessage(); }
+    ships.removeIf(e -> !e.builtin); refreshYardShip();
+    gallery = g;
+    for (Dsg.Ship s : g.ships) { try { Gallery.Entry e = Gallery.Entry.of(s); ships.add(e); } catch (RuntimeException ex) { bad++; } }
+    note = g.ships.size() + " saved ship(s) from " + files + " file(s)" + (bad > 0 ? ", " + bad + " skipped" : "") + "   -   put gallery .json files in " + Gdx.files.external(DROP_DIR).path() + "/ and press RELOAD";
+    menus.fixTeams(all().size());
+  }
+  /** the ship currently in the shipyard, first in the list so it can be sailed or fought without saving it to the gallery */
+  void refreshYardShip() { refreshYardShipFrom(yardHost.starter()); }
+  void refreshYardShipFrom(Map<String, Object> d) { try { Dsg.Ship sh = new Dsg.Ship(); sh.name = "Shipyard (current ship)"; sh.design = d; sh.saved = 0; yardShip = Gallery.Entry.of(sh); yardShip.name = "Shipyard (current ship)"; yardShip.thumbKey = yardThumbKey; } catch (RuntimeException e) { yardShip = null; if (yard != null) yard.flash("Cannot use this ship: " + e.getMessage()); } }
+  List<Gallery.Entry> all() { ArrayList<Gallery.Entry> l = new ArrayList<>(); if (yardShip != null) l.add(yardShip); l.addAll(ships); return l; }
+
+  Runnable lastStart; boolean portSky;
+  void seed() { Rng.seedM32((int) System.nanoTime()); }
+  void startEndless(int mi) {
+    List<Gallery.Entry> L = all(); Gallery.Entry sa = L.get(Math.min(mi, L.size() - 1)); seed();
+    cp.Game.enemyByWave.clear(); for (JsonValue e = enemies.child; e != null; e = e.next) cp.Game.enemyByWave.add(Design.from(e));
+    commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap); battle.invt = invt; rollSky(); lastStart = () -> startEndless(mi);
+  }
+  void startDuel(int mi, int fo, double dist) {
+    List<Gallery.Entry> L = all(); Gallery.Entry sa = L.get(Math.min(mi, L.size() - 1)), sb = L.get(Math.min(fo, L.size() - 1)); seed();
+    commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap, sb.mirror, dist, sa.name, sb.name); battle.invt = invt; rollSky(); lastStart = () -> startDuel(mi, fo, dist);
+  }
+  void startFleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) {
+    List<Gallery.Entry> L = all(); ArrayList<cp.Game.Slot> A = new ArrayList<>(), B = new ArrayList<>();
+    for (int k = 0; k < a.size(); k++) { Gallery.Entry e = L.get(Math.min(a.get(k), L.size() - 1)); A.add(new cp.Game.Slot(e.design, e.name, k == you)); }
+    for (int i : b) { Gallery.Entry e = L.get(Math.min(i, L.size() - 1)); B.add(new cp.Game.Slot(e.mirror, e.name, false)); }
+    Gallery.Entry y = L.get(Math.min(a.get(you), L.size() - 1)); seed();
+    commitInventory(); battle = new Battle(A, B, mid, gap, loadHold(y), y.cap); battle.invt = invt; rollSky(); lastStart = () -> startFleet(a, b, you, mid, gap);
+  }
+
+  // ---- the shipyard
+  final Yard.Host yardHost = new Yard.Host() {
+    /** every ship has its own file (<home>/CannonPool/ships/<name>_<hash>.json); a ship that is not in memory (it failed to load, say) is never touched, only an explicit delete removes its file */
+    @Override public void saveGallery(String json) {
+      try {
+        Map<String, Object> o = cp.yard.Js.O(cp.yard.Js.parse(json)); List<Object> l = o == null ? null : cp.yard.Js.L(o.get("ships")); if (l == null) return;
+        for (Object x : l) { Map<String, Object> m = cp.yard.Js.O(x); if (m == null || !(m.get("name") instanceof String)) continue; String body = cp.yard.Js.str(m);
+          com.badlogic.gdx.files.FileHandle f = Gdx.files.external(SHIPS_DIR + "/" + shipFile((String) m.get("name")));
+          if (f.exists() && body.equals(f.readString("UTF-8"))) continue;                          // unchanged
+          com.badlogic.gdx.files.FileHandle tmp = Gdx.files.external(SHIPS_DIR + "/_tmp.part"); tmp.writeString(body, false, "UTF-8"); tmp.moveTo(f); }
+        List<Object> dl = cp.yard.Js.L(o.get("deleted")); if (dl != null) { for (Object x : dl) { Map<String, Object> m = cp.yard.Js.O(x); if (m != null && m.get("name") instanceof String) { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(SHIPS_DIR + "/" + shipFile((String) m.get("name"))); if (f.exists()) f.delete(); } }
+          LinkedHashMap<String, Object> t = new LinkedHashMap<>(); t.put("deleted", dl); Gdx.files.external(TOMB_FILE).writeString(cp.yard.Js.str(t), false, "UTF-8"); }
+      } catch (RuntimeException e) { if (yard != null) yard.flash("Could not save the ships: " + e.getMessage()); }
+    }
+    @Override public void saveCurrent(String json) { try { Gdx.files.external(YARD_FILE).writeString(json, false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } }
+    @Override public void sail(Map<String, Object> design) { refreshYardShipFrom(design); if (yardShip == null) return; yardThumbKey = Thumbs.register(yard.snapshot()); yardShip.thumbKey = yardThumbKey; yard = null; menus.useYardShip(); menus.go(Menus.Screen.PLAY); }
+    @Override public void exit() { if (yard != null) { String k = Thumbs.register(yard.snapshot()); if (k != null) yardThumbKey = k; } yard = null; loadGalleries(); menus.go(Menus.Screen.MAIN); }
+    @Override public int importShips(Gallery into) {
+      int before = into.ships.size(); ArrayList<com.badlogic.gdx.files.FileHandle> fs = new ArrayList<>(); fs.add(Gdx.files.external(JS_SAVE));
+      com.badlogic.gdx.files.FileHandle dir = Gdx.files.external(DROP_DIR); if (dir.exists() && dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list(".json")) fs.add(f);
+      for (com.badlogic.gdx.files.FileHandle f : fs) { if (!f.exists() || f.isDirectory()) continue; try { into.addText(f.readString("UTF-8"), f.name()); } catch (RuntimeException e) { /* a bad file is skipped */ } }
+      if (into.ships.size() != before) saveGallery(into.toJson()); return Math.max(0, into.ships.size() - before);
+    }
+    @Override public int importPaths(Gallery into, String[] paths) {
+      int before = into.ships.size(); long stamp = 0; for (Dsg.Ship x : into.ships) stamp += (long) x.saved; int bad = 0;
+      for (String p : paths) { try { com.badlogic.gdx.files.FileHandle f = Gdx.files.absolute(p); if (f.exists() && !f.isDirectory()) { String tx = f.readString("UTF-8"); if (tx.contains("cannonPoolGun")) { if (Forge.importText(tx) > 0) saveInventory(); } else bad += into.addText(tx, f.name()); } } catch (RuntimeException e) { bad++; } }
+      long st2 = 0; for (Dsg.Ship x : into.ships) st2 += (long) x.saved; int n = Math.max(0, into.ships.size() - before) + (into.ships.size() == before && st2 != stamp ? 1 : 0);
+      if (n > 0) saveGallery(into.toJson()); return n; }
+    @Override public String exportText(String fileName, String text) { try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(DROP_DIR + "/guns/" + fileName); f.writeString(text, false, "UTF-8"); return f.file().getAbsolutePath(); } catch (RuntimeException e) { return null; } }
+    @Override public int importGuns() { int n = 0; try { com.badlogic.gdx.files.FileHandle dir = Gdx.files.external(DROP_DIR + "/guns"); if (dir.exists() && dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list(".json")) { try { n += Forge.importText(f.readString("UTF-8")); } catch (RuntimeException e) { /* a bad file is skipped */ } } } catch (RuntimeException e) { /* no folder */ } if (n > 0) saveInventory(); return n; }
+    @Override public void chooseImport() {
+      Thread t = new Thread(() -> { try { java.awt.FileDialog d = new java.awt.FileDialog((java.awt.Frame) null, "Import ships (.json)", java.awt.FileDialog.LOAD); d.setMultipleMode(true); d.setFilenameFilter((dir, nm) -> nm.toLowerCase().endsWith(".json")); d.setDirectory(System.getProperty("user.home")); d.setVisible(true);
+        java.io.File[] fs = d.getFiles(); if (fs != null && fs.length > 0) { String[] ps = new String[fs.length]; for (int i = 0; i < fs.length; i++) ps[i] = fs[i].getAbsolutePath(); dropFiles(ps); } } catch (Throwable e) { /* no file dialog on this machine: drop the files on the window instead */ } }, "import-chooser"); t.setDaemon(true); t.start(); }
+    @Override public String[] takeImports() { synchronized (pendingLock) { String[] r = pending; pending = null; return r; } }
+    @Override public String exportGallery(Gallery g) { try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(DROP_DIR + "/CannonPool_export.json"); f.writeString(g.toJson(), false, "UTF-8"); return f.file().getAbsolutePath(); } catch (RuntimeException e) { return null; } }
+    @Override public int cannonStock(int slot) { return slot >= 0 && slot < invt.cannons.length ? invt.cannons[slot] : 0; }
+    @Override public void takeCannons(int slot, int n) { if (slot >= 0 && slot < invt.cannons.length) invt.cannons[slot] = Math.max(0, invt.cannons[slot] - n); Roster.R.dirty = true; saveInventory(); }
+    @Override public Map<String, Object> starter() {
+      try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(YARD_FILE); if (f.exists()) { Map<String, Object> m = Js.O(Js.parse(f.readString("UTF-8"))); if (m != null && Dsg.validDesign(m)) return m; } } catch (RuntimeException e) { /* fall back to the starter ship */ }
+      return Js.O(Js.parse(starterJson));
+    }
+  };
+  final Object pendingLock = new Object(); String[] pending;
+  /** files dropped on the window (or picked in the chooser); the shipyard imports them as ships */
+  public void dropFiles(String[] ps) { synchronized (pendingLock) { String[] old = pending; if (old == null) pending = ps; else { String[] m = java.util.Arrays.copyOf(old, old.length + ps.length); System.arraycopy(ps, 0, m, old.length, ps.length); pending = m; } } }
+  static final String YARD_FILE = "CannonPool_yard.json";
+  void openYard() { yard = new Yard(yardHost); yard.gal = gallery; yin.edge.clear(); yin.typed.setLength(0); yPrev = false; }
+  void yardFrame(double dt) {
+    Input g = Gdx.input; YIn y = yin;
+    boolean down = in.mouse; y.mx = in.cx; y.my = in.cy; y.pressed = down && !yPrev; y.released = !down && yPrev; y.down = down; yPrev = down; y.mid = in.mid; { boolean rd = g.isButtonPressed(Input.Buttons.RIGHT); y.rpressed = rd && !rPrev; rPrev = rd; }
+    y.shift = g.isKeyPressed(Input.Keys.SHIFT_LEFT) || g.isKeyPressed(Input.Keys.SHIFT_RIGHT); y.ctrl = g.isKeyPressed(Input.Keys.CONTROL_LEFT) || g.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+    y.space = g.isKeyPressed(Input.Keys.SPACE); y.left = g.isKeyPressed(Input.Keys.LEFT); y.right = g.isKeyPressed(Input.Keys.RIGHT); y.up = g.isKeyPressed(Input.Keys.UP); y.downKey = g.isKeyPressed(Input.Keys.DOWN);
+    y.wheel = in.wheel; yard.in = y;
+    yard.update(dt); menu.clear(); yard.draw(menu); y.endFrame();
+  }
+
+  boolean press() { return Gdx.input.justTouched(); }
+
+  final Menus.Host menuHost = new Menus.Host() {
+    @Override public List<String> shipNames() { ArrayList<String> n = new ArrayList<>(); for (Gallery.Entry e : all()) n.add(e.name); return n; }
+    @Override public Inventory inventory() { return invt; }
+    @Override public int crewCap() { List<Gallery.Entry> L = all(); if (L.isEmpty()) return 16; menus.fixTeams(L.size()); Design d = L.get(Math.min(menus.teamA.get(Math.min(menus.you, menus.teamA.size() - 1)), L.size() - 1)).design; int cap = Nav.capacity(d); return d.crew >= 0 ? Math.min(d.crew, cap) : cap; }
+    @Override public int holdCap(int i) { List<Gallery.Entry> L = all(); return L.isEmpty() ? 0 : L.get(Math.min(Math.max(i, 0), L.size() - 1)).cap; }
+    @Override public String thumbKey(int i) { List<Gallery.Entry> L = all(); return i >= 0 && i < L.size() ? L.get(i).thumbKey : null; }
+    @Override public void duel(int m, int f, double dist) { startDuel(m, f, dist); }
+    @Override public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) { startFleet(a, b, you, mid, gap); }
+    @Override public void endless(int m) { startEndless(m); }
+    @Override public void shipyard() { openYard(); }
+    @Override public void reload() { loadGalleries(); }
+    @Override public void quit() { Gdx.app.exit(); }
+    @Override public void settingsChanged() { applySettings(true); }
+    @Override public String note() { return note; }
+  };
+  int appliedRes = -1;
+  final java.util.Random skyRnd = new java.util.Random();
+  void rollSky() { battle.scene.sky = true; battle.scene.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; }
+  void saveInventory() { try { if (Roster.R.dirty) { Gdx.files.external(CREW_FILE).writeString(Roster.R.toJson(), false, "UTF-8"); Roster.R.dirty = false; } } catch (RuntimeException e) { /* best effort */ }
+    try { Gdx.files.external(INV_FILE).writeString(invt.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } }
+  /** what is left in the hold when a battle ends stays in the hold */
+  void commitInventory() { if (battle != null && World.S != null && World.S.inv != null) { cp.Game.settleCrew(); System.arraycopy(World.S.inv, 0, invt.hold, 0, Inventory.N); saveInventory(); } }
+  int[] loadHold(Gallery.Entry e) { int[] h = invt.forBattle(e.cap, e.inv); if (invt.lastMoved > 0) note = invt.lastMoved + " item(s) did not fit in this ship's hold and went to the warehouse"; saveInventory(); return h; }
+  /** push the options into the game: realism flags, sea shading, sensitivities, shipyard shortcut letters, window size; optionally save them */
+  void applySettings(boolean save) {
+    Break.REAL_PEN = st.realPen; Fracture.ON = st.fracture; WaterGfx.SMOOTH = st.smoothSea;
+    Battle.FIRE_MIN = st.fireMin; Cam.ZOOMK = st.seaZoom; Cam.PANK = st.seaPan; Yard.ZOOMK = st.yardZoom; Yard.PANK = st.yardPan;
+    Yard.K_UNDO = st.yardChar("yUndo"); Yard.K_DUP = st.yardChar("yDup"); Yard.K_FIT = st.yardChar("yFit"); Yard.K_MULTI = st.yardChar("yMulti");
+    if (st.res != appliedRes) { appliedRes = st.res; try { if (st.res == 3) Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()); else Gdx.graphics.setWindowedMode(Settings.RES[st.res][0], Settings.RES[st.res][1]); } catch (RuntimeException e) { /* headless */ } }
+    if (save) { try { Gdx.files.external(SET_FILE).writeString(st.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } saveInventory(); }
+  }
+
+  double saveT; int newsSeen;
+  /** the calendar ticks everywhere (menus, shipyard, battle): the rations are eaten, the hungry weaken, and those who cannot bear it any more die */
+  void calendar(double dt) {
+    Roster R = Roster.R; R.tick(Math.min(dt, 0.1) / (Settings.DAY_MINUTES[st.dayLen] * 60.0), battle != null && !World.S.over ? World.S.jobQ : null);
+    if (!R.ready.isEmpty()) { for (java.util.Map.Entry<Integer, Integer> e : R.ready.entrySet()) invt.cannons[e.getKey()] += e.getValue(); R.ready.clear(); R.dirty = true; saveInventory(); }
+    while (newsSeen < R.news.size()) { String n = R.news.get(newsSeen++); if (battle != null) World.S.say(n); }
+    if (newsSeen > R.news.size()) newsSeen = R.news.size();
+    saveT += dt; if (saveT > 5) { saveT = 0; saveInventory(); }
+  }
+  @Override public void render() {
+    layout(); double dt = Gdx.graphics.getDeltaTime(); readInput();
+    calendar(dt);
+    if (yard != null || battle != null) rawKey = -1;
+    if (yard != null) { yardFrame(dt); rr.render(blank, menu, 0, vx, vy, vw, vh); return; }
+    if (battle == null) {
+      menu.clear(); int k = rawKey; rawKey = -1; boolean dn = in.mouse; boolean atPort = menus.screen == Menus.Screen.PORT;
+      if (atPort) { List<Gallery.Entry> L = all(); menus.portScr.ship = L.isEmpty() ? null : L.get(0).design; if (!portSky) { portSky = true; menus.portScr.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; } else if (st.timeFlows) menus.portScr.hour = (menus.portScr.hour + Math.min(dt, 0.05) * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0; } else portSky = false;
+      menus.frame(menu, in.cx, in.cy, dn, dn && !mPrev, Math.signum(in.wheel), k); mPrev = dn;
+      if (atPort && menus.screen == Menus.Screen.PORT && menus.portScr.ship != null) rr.render(menus.portScr.scene, menu, World.S == null ? 0 : World.S.t, vx, vy, vw, vh); else rr.render(blank, menu, 0, vx, vy, vw, vh); return;
+    }
+    boolean esc = Gdx.input.isKeyPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyPressed(Input.Keys.BACK);
+    if (esc && !escLatch) { commitInventory(); battle = null; escLatch = true; menus.go(Menus.Screen.PLAY); return; } escLatch = esc;
+    battle.frame(dt, in);
+    if ("rematch".equals(battle.action)) { if (lastStart != null) lastStart.run(); return; }
+    if ("exit".equals(battle.action)) { commitInventory(); battle = null; menus.go(Menus.Screen.PLAY); return; }
+    battle.scene.skyQ = 2 - st.sky;
+    if (st.timeFlows && !battle.holdOpen && !World.S.over) battle.scene.hour = (battle.scene.hour + Math.min(dt, 0.05) * battle.speed * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0;
+    rr.render(battle.scene, battle.ui, World.S.t, vx, vy, vw, vh);
+  }
+
+  @Override public void dispose() { commitInventory(); if (rr != null) rr.dispose(); }
+}

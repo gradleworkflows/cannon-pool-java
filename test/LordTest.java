@@ -1,0 +1,3 @@
+import cp.*; import cp.yard.*; import java.nio.file.*; import java.util.*;
+public class LordTest { public static void main(String[] a) throws Exception { for (String f : a) { String t = new String(Files.readAllBytes(Paths.get(f))); int[] bad = {0}; List<Dsg.Ship> l = Dsg.shipsFromText(t, "x.json", bad); System.out.println(f.replaceAll(".*/","") + ": ships=" + l.size() + " bad=" + bad[0]);
+  if (l.isEmpty()) { try { Object o = Js.parse(t); Map<String,Object> M = Js.O(o); Map<String,Object> d = Js.O(M.get("design")); System.out.println(" valid=" + Dsg.validDesign(d)); } catch (RuntimeException e) { System.out.println(" parse: " + e.getMessage().split("\n")[0]); } } } } }

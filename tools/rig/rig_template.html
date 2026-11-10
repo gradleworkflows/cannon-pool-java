@@ -1,0 +1,529 @@
+<title>Cutout Walk Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: the figure on a plain stage at the left, joint sliders at the right; stacks on a phone */
+:root {
+  --bg: #12171b; --panel: #1b2228; --line: #2c3740; --fg: #dde3e6; --muted: #8b99a3; --accent: #d9a441;
+  --display: "Alegreya SC", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); }
+body { color: var(--fg); font: 13px/1.5 var(--mono); padding-block: 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font: 700 28px/1.1 var(--display); letter-spacing: .02em; margin: 0; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+.main { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.stage { position: sticky; top: 8px; flex: 2 1 760px; min-width: 0; border: 1px solid var(--line); background: #20282e; line-height: 0; }
+canvas { width: min(100%, calc((100vh - 96px) * 1.4474)); height: auto; display: block; margin: 0 auto; touch-action: none; }
+.vbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; line-height: 1.4; border-bottom: 1px solid var(--line); background: var(--panel); }
+.vbar .hint { margin-left: 6px; }
+.side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.card h2 { font: 700 15px var(--display); letter-spacing: .06em; margin: 0; text-transform: uppercase; color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 500 12px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed=true] { background: var(--accent); color: #1a1405; border-color: var(--accent); }
+.sl { display: grid; grid-template-columns: 118px 1fr 36px; gap: 8px; align-items: center; }
+.sl output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-width: 0; }
+input[type=checkbox] { accent-color: var(--accent); }
+label { display: flex; gap: 8px; align-items: center; }
+textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); font: 11px var(--mono); box-sizing: border-box; }
+.hint { color: var(--muted); font-size: 12px; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Cutout Walk Bench</h1>
+    <p class="sub">Your parts sheet, assembled: head, vest, a bent arm and two trouser-and-boot legs. Each piece turns rigidly on a joint with its round cap tucked under its neighbour. No stretching.</p>
+  </div>
+  <div class="main">
+    <div class="stage"><div class="vbar"><button id="zOut" title="Zoom out">&minus;</button><button id="zIn" title="Zoom in">+</button><button id="zReset">Reset view</button><output id="zO" class="hint">100%</output><span class="hint">Mouse wheel zooms at the pointer. Shift + drag (or right-drag) moves the view.</span></div><canvas id="cv" width="1100" height="760" aria-label="Cut-out figure"></canvas></div>
+    <div class="side">
+      <div class="card">
+        <h2>Motion</h2>
+        <div class="chips"><button id="bEdit" aria-pressed="true">Edit joints</button><button id="bWalk" aria-pressed="false">Walk</button><button id="bRun" aria-pressed="false">Run</button><button id="bIdle" aria-pressed="false">Hold (use sliders)</button><button id="bSwing" aria-pressed="false">Arm sweep</button><select id="chSel" title="Character"></select><select id="actSel" title="Play an action"><option value="">Actions...</option><option>idle</option><option>guard</option><option>block</option><option>hit</option><option>jump</option><option>climb</option><option>hang</option><option>overhead</option><option>slash</option><option>thrust</option><option>backhand</option><option>rising</option><option>pommel</option></select><button id="bReset" aria-pressed="false">Reset everything</button></div>
+        <label>Speed <input type="range" id="spd" min="0.4" max="2.2" step="0.05" value="1"><output id="spdO">1.0</output></label>
+        <label><input type="checkbox" id="far" checked> Far arm and leg darker</label>
+        <label><input type="checkbox" id="dots"> Show joints</label>
+        <label><input type="checkbox" id="mir"> Face left</label>
+        <label><input type="checkbox" id="two"> Two-handed sword</label>
+      </div>
+      <div class="card" id="animCard">
+        <h2>Animator (attacks)</h2>
+        <div class="hint">Pick an animation, click a key, then pose it with the Joints sliders below, the body and sword sliders here, or by dragging the sword on the figure (its tip turns it, its line moves the grip). A new animation starts with a first and a last key; add keys in between if you want more control. Scrub or Play to preview.</div>
+        <div class="chips"><select id="aSel" title="Animation"></select><button id="aNew">New</button><button id="aDup">Duplicate</button><button id="aDel">Delete</button></div>
+        <label>Name <input type="text" id="aName" maxlength="30" style="flex:1;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono);padding:4px 6px"></label>
+        <label><input type="checkbox" id="aTwo"> Two-handed sword (the far hand follows the second grip)</label>
+        <label>Plays as <select id="aRep" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono)"><option value="overhead">overhead</option><option value="slash">slash</option><option value="thrust">thrust</option><option value="backhand">backhand</option><option value="rising">rising</option><option value="pommel">pommel</option><option value="new">a new attack (tell Claude)</option></select></label>
+        <label>Seconds <input type="number" id="aDur" step="0.05" min="0.2" max="2" style="width:64px;background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono)"> Baked frames <input type="number" id="aN" min="6" max="30" style="width:56px;background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono)"> Ease <select id="aEase" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono)"><option value="smooth">smooth</option><option value="linear">linear</option><option value="out">fast, then slow</option></select></label>
+        <label><input type="checkbox" id="shOn"> Shadow: show ghosts of the other frames under the current one</label>
+        <label>Shadow frames <select id="shMode" style="background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono)"><option value="keys">the other keys</option><option value="10">every 10%</option><option value="5">every 5%</option></select></label>
+        <div class="hint">Keys: click one to edit its pose</div>
+        <div class="chips" id="kStrip"></div>
+        <div class="chips"><button id="kAdd">Add key at the time below</button><button id="kDel">Delete selected key</button></div>
+        <div id="aCtl"></div>
+        <div class="chips"><button id="aPlay">Play</button><button id="aExp">Export all</button><button id="aImp">Import pasted</button><button id="aReset">Reset to built-ins</button></div>
+        <textarea id="aJson" spellcheck="false" placeholder="Export puts the animations here: copy this and send it. Paste a previous export and press Import to load it."></textarea>
+      </div>
+      <div class="card"><h2>Joints</h2><div id="sliders"></div></div>
+      <div class="card" id="editCard">
+        <h2>Edit</h2>
+        <div class="hint">Click a piece, then drag it. Drag a teal dot to move only its joint. Arrow keys nudge the selected piece (Shift: the joint).</div>
+        <div class="chips" id="dragMode"><button data-m="both" aria-pressed="true">Drag piece + joint</button><button data-m="piece" aria-pressed="false">Drag piece only</button><button data-m="joint" aria-pressed="false">Drag joint only</button></div>
+        <div class="chips"><button id="ordUp">Draw later (front)</button><button id="ordDn">Draw earlier (back)</button></div>
+        <div id="selInfo" class="hint">Nothing selected.</div>
+      </div>
+      <div class="card">
+        <h2>Export</h2>
+        <textarea id="json" spellcheck="false"></textarea>
+        <div class="chips"><button id="copy">Copy</button><button id="apply">Apply pasted JSON</button></div>
+      </div>
+      <div class="card">
+        <h2>Twist</h2>
+        <div class="hint">A limb bends a little along its length: its far end trails behind while it swings, and can carry a fixed curve.</div>
+        <label>Arm trail <input type="range" id="tArm" min="0" max="1.5" step="0.05" value="0.7"><output id="tArmO">0.7</output></label>
+        <label>Leg trail <input type="range" id="tLeg" min="0" max="1" step="0.05" value="0"><output id="tLegO">0</output></label>
+        <label>Arm curve <input type="range" id="cArm" min="-30" max="30" step="1" value="8"><output id="cArmO">8</output></label>
+        <label>Joint blend (px)  <input type="range" id="tJb" min="0" max="60" step="1" value="12"><output id="tJbO">12</output></label>
+        <label>Arm sweep: patch appears at angle (0 = off) <input type="range" id="tFa" min="0" max="170" step="1" value="4"><output id="tFaO">4</output></label>
+        <label>Arm sweep: patch fade time (s) <input type="range" id="tFt" min="0.05" max="1.5" step="0.05" value="0.55"><output id="tFtO">0.55</output></label>
+        <label>Patch stretch <input type="range" id="tFs" min="0" max="2" step="0.05" value="2"><output id="tFsO">2</output></label>
+        <label>Patch radius (px) <input type="range" id="tFr" min="4" max="40" step="1" value="16"><output id="tFrO">16</output></label>
+        <label>Knee: blend (px) <input type="range" id="tKb" min="0" max="30" step="1" value="30"><output id="tKbO">30</output></label>
+        <label>Knee: oval radius (px) <input type="range" id="tKr" min="3" max="30" step="1" value="15"><output id="tKrO">15</output></label>
+        <label>Knee: oval stretch <input type="range" id="tKs" min="0" max="2.5" step="0.05" value="1.45"><output id="tKsO">1.45</output></label>
+        <label>Slices (smoothness) <input type="range" id="tSl" min="1" max="6" step="1" value="2"><output id="tSlO">2</output></label>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const IMG64 = __IMG__;
+const CHARS = __CHARS__;
+const cv = document.getElementById('cv'), G0 = cv.getContext('2d'), $ = id => document.getElementById(id); let g = G0, GH = false;   // GH: drawing a shadow (no background, no twist, no overlays)
+// every piece: where its top-left sits in the assembled figure, the joint it turns on (assembled coordinates), its parent
+const PC = {
+  head:   { pos: [490, 14],  pv: [525, 80],  par: 'torso' },
+  torso:  { pos: [479, 75],  pv: [522, 197], par: null },
+  armN:   { pos: [468.9, 98.1], pv: [487.9, 114.1], par: 'torso' },
+  armF:   { pos: [529.4, 100.2], pv: [548.4, 116.2], par: 'torso', far: true },
+  thighN: { pos: [483.4, 175.4], pv: [507.4, 181.4], par: null },
+  bootN:  { pos: [476.9, 261.7], pv: [502.9, 267.7], par: 'thighN' },
+  thighF: { pos: [524.5, 174.3], pv: [545.5, 180.6], par: null, far: true },
+  bootF:  { pos: [526.6, 265.4], pv: [548.6, 271.9], par: 'thighF', far: true }
+};
+let ORDER = ['armF', 'thighF', 'bootF', 'thighN', 'bootN', 'torso', 'head', 'armN'];
+const FILE = { head: 'head', torso: 'torso', armN: 'arm', armF: 'arm', thighN: 'thigh_a', bootN: 'boot_a', thighF: 'thigh_b', bootF: 'boot_b' };
+const NAMES = { torso: 'Torso lean', head: 'Head', armN: 'Near arm', armF: 'Far arm', thighN: 'Near thigh', bootN: 'Near knee', thighF: 'Far thigh', bootF: 'Far knee' };
+const ANG = {}; Object.keys(PC).forEach(k => ANG[k] = 0);
+const IMG = {}, DARK = {}; let started = false;
+// loads a character's seven part pictures (name -> data URL); the far limbs get a darker copy
+function loadParts(map, then) {
+  const ks = Object.keys(map); let n = 0; const tmp = {};
+  ks.forEach(k => { const i = new Image(); i.onload = () => { if (++n === ks.length) { ks.forEach(m => { IMG[m] = tmp[m]; const c = document.createElement('canvas'); c.width = tmp[m].width; c.height = tmp[m].height; const x = c.getContext('2d'); x.drawImage(tmp[m], 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(14,20,34,.34)'; x.fillRect(0, 0, c.width, c.height); DARK[m] = c; }); if (then) then(); } }; i.src = map[k]; tmp[k] = i; });
+}
+let HAND = [79, 112];   // the near hand in the arm picture (the fist; the sword is drawn here)
+const DEFCHAR = { imgs: IMG64, layout: JSON.parse(JSON.stringify(PC)), hand: [79, 112] };
+window.loadChar = (id, then) => {
+  const c = id === 'cap' ? DEFCHAR : CHARS[id]; if (!c) return;
+  Object.keys(c.layout).forEach(k => { PC[k].pos = c.layout[k].pos.slice(); PC[k].pv = c.layout[k].pv.slice(); }); HAND = c.hand.slice();
+  loadParts(c.imgs, then);
+};
+loadParts(IMG64, () => { if (!started) { started = true; requestAnimationFrame(loop); } });
+Object.keys(PC).forEach(k => { const d = document.createElement('div'); d.className = 'sl'; d.innerHTML = `<span>${NAMES[k]}</span><input type="range" id="s_${k}" min="-150" max="150" value="0"><output id="o_${k}">0</output>`; $('sliders').appendChild(d); $('s_' + k).oninput = e => { ANG[k] = +e.target.value; $('o_' + k).textContent = e.target.value; setMode('hold'); if (typeof edTouch === 'function') edTouch(); }; });
+function setAng(k, v) { ANG[k] = v; $('s_' + k).value = v; $('o_' + k).textContent = Math.round(v); }
+let mode = 'edit', sel = null, dragM = 'both';
+function setMode(m) { mode = m; if (m !== 'hold' && m !== 'anim' && typeof ED !== 'object') { /* animator not started */ } else if (m !== 'hold' && m !== 'anim') { ED.armed = false; ED.selK = -1; ED.playing = false; if (typeof strip === 'function' && ED.on) { strip(); $('aPlay').textContent = 'Play'; } } if (m !== 'action') $('actSel').value = ''; ['Edit', 'Walk', 'Run', 'Idle', 'Swing'].forEach(n => $('b' + n).setAttribute('aria-pressed', ({ Edit: 'edit', Walk: 'walk', Run: 'run', Idle: 'hold', Swing: 'swing' })[n] === m)); if (m === 'edit') Object.keys(PC).forEach(k => setAng(k, 0)); }
+$('bEdit').onclick = () => setMode('edit'); $('bWalk').onclick = () => setMode('walk'); $('bRun').onclick = () => setMode('run'); $('bIdle').onclick = () => setMode('hold'); $('bSwing').onclick = () => setMode('swing');
+$('spd').oninput = e => $('spdO').textContent = (+e.target.value).toFixed(1);
+function mul(A, B) { return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]]; }
+function world() {
+  const W = {}, rad = Math.PI / 180;
+  const get = k => { if (W[k]) return W[k]; const p = PC[k], th = ANG[k] * rad, c = Math.cos(th), s = Math.sin(th), [px, py] = p.pv;
+    const L = [c, s, -s, c, px - c * px + s * py, py - s * px - c * py]; return W[k] = p.par ? mul(get(p.par), L) : L; };
+  Object.keys(PC).forEach(get); return W;
+}
+let ph = 0, last = 0; const LAG = {}; Object.keys(PC).forEach(k => LAG[k] = 0);
+const PA = { armN: 0, armF: 0, bootN: 0, bootF: 0 };   // joint patch opacity, eased over time
+const TW = { armN: 'a', armF: 'a', thighN: 'l', thighF: 'l' };   // limbs that bend along their length
+['tArm','tLeg','cArm','tSl','tJb','tFa','tFr','tFs','tFt','tKb','tKr','tKs'].forEach(id => $(id).oninput = e => { $(id + 'O').textContent = e.target.value; out(); });
+function pose(dt) {
+  { /* sliders drive the arm sweep; every other movement keeps 80 deg / 0.3 s */ const sw = mode === 'swing', fa = sw ? +$('tFa').value : 80, ft0 = sw ? +$('tFt').value : 0.3; Object.keys(PA).forEach(k => { const kn = k.startsWith('boot'), tgt = mode !== 'edit' && (kn ? Math.abs(ANG[k]) > 3 : fa && Math.abs(ANG[k]) > fa) ? 1 : 0, ft = kn ? 0.18 : ft0; PA[k] += Math.max(-1, Math.min(1, (tgt - PA[k]) * 1)) * 0 + Math.sign(tgt - PA[k]) * Math.min(Math.abs(tgt - PA[k]), dt / ft); }); }
+  Object.keys(TW).forEach(k => { LAG[k] += (ANG[k] - LAG[k]) * Math.min(1, 9 * dt); });
+  const sp = +$('spd').value;
+  if (mode === 'run') {   // proper run: flight phase twice per stride, high knee drive, heel kick on recovery, forward lean, arms pumping opposite the legs
+    ph += dt * sp * 9; const leg = th => { const c = Math.cos(th), thigh = -(10 + 44 * Math.sin(th)), rec = Math.pow(Math.max(0, Math.cos(th + 0.45)), 1.5), knee = 16 + 8 * Math.max(0, -c) + 92 * rec; return [thigh, knee]; };
+    const n = leg(ph), f = leg(ph + Math.PI); setAng('thighN', n[0]); setAng('bootN', n[1]); setAng('thighF', f[0]); setAng('bootF', f[1]);
+    const sa = Math.sin(ph); setAng('armN', 50 * sa - 22); setAng('armF', -50 * sa - 22); setAng('torso', 13 + 2 * Math.cos(2 * ph)); setAng('head', -9); }
+  else if (mode === 'walk') {   // walk: heel strike with a straight leg, loaded stance, toe-off then a knee fold through the swing, relaxed opposite arms, small torso counter-sway
+    ph += dt * sp * 5.0; const leg = th => { const thigh = -(1 + 24 * Math.sin(th)), sw = Math.pow(Math.max(0, Math.cos(th + 0.7)), 1.6), load = 6 * Math.max(0, Math.sin(th - 1.4)) * Math.max(0, Math.sin(th + 3.0)), knee = 2 + 40 * sw + load; return [thigh, knee]; };
+    const n = leg(ph), f = leg(ph + Math.PI); setAng('thighN', n[0]); setAng('bootN', n[1]); setAng('thighF', f[0]); setAng('bootF', f[1]);
+    const sa = Math.sin(ph); setAng('armN', 17 * sa - 3 + 2 * Math.max(0, sa)); setAng('armF', -17 * sa - 3 + 2 * Math.max(0, -sa)); setAng('torso', 2 + 0.9 * Math.cos(2 * ph) - 0.8 * sa); setAng('head', -2.2 + 0.8 * Math.cos(2 * ph)); }
+  else if (mode === 'anim' && ED.on) { animTick(dt); }
+  else if (mode === 'action' && actName) { actClock += dt * sp; setRow(actRow(actName, actClock)); }
+  else if (mode === 'swing') { ph += dt * sp * 2.2; const s = (Math.sin(ph) + 1) / 2; setAng('armN', -170 * s); setAng('armF', -170 * s * .8); setAng('thighN', 0); setAng('thighF', 0); setAng('bootN', 0); setAng('bootF', 0); setAng('torso', 0); setAng('head', 0); }
+  if (TWOH && mode !== 'edit' && mode !== 'swing' && (mode !== 'hold' || ED.on)) { if (mode === 'walk') { const sa = Math.sin(ph); TWN = [80 + 3 * Math.cos(2 * ph), 150 + 4 * sa]; } else if (mode === 'run') { const sa = Math.sin(ph); TWN = [92 + 3 * Math.cos(2 * ph), 165 + 5 * sa]; } else TWN = null; twoHand(); }
+}
+
+// The limb is cut into thin strips along its length. Each strip boundary is rotated about the joint by its own angle
+// (twist trailing, plus a tight zone at the joint that follows the body), and every strip is drawn as a quad whose corners
+// follow the boundaries. When the angle changes quickly the quads stretch to fill the opening, so the texture smudges instead of breaking.
+function tri(im, a, b, c, A, B, C) {
+  const cx = (A[0] + B[0] + C[0]) / 3, cy = (A[1] + B[1] + C[1]) / 3, e = v => { const dx = v[0] - cx, dy = v[1] - cy, l = Math.hypot(dx, dy) || 1; return [v[0] + dx / l * .35, v[1] + dy / l * .35]; };
+  const D0 = e(A), D1 = e(B), D2 = e(C), det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); if (!det) return;
+  const k1 = ((D1[0] - D0[0]) * (c[1] - a[1]) - (D2[0] - D0[0]) * (b[1] - a[1])) / det, k2 = ((D2[0] - D0[0]) * (b[0] - a[0]) - (D1[0] - D0[0]) * (c[0] - a[0])) / det,
+    l1 = ((D1[1] - D0[1]) * (c[1] - a[1]) - (D2[1] - D0[1]) * (b[1] - a[1])) / det, l2 = ((D2[1] - D0[1]) * (b[0] - a[0]) - (D1[1] - D0[1]) * (c[0] - a[0])) / det;
+  g.save(); g.beginPath(); g.moveTo(D0[0], D0[1]); g.lineTo(D1[0], D1[1]); g.lineTo(D2[0], D2[1]); g.closePath(); g.clip();
+  g.transform(k1, l1, k2, l2, D0[0] - k1 * a[0] - k2 * a[1], D0[1] - l1 * a[0] - l2 * a[1]); g.drawImage(im, 0, 0); g.restore();
+}
+function strips(im, p, bend, jb, ang, sh) {
+  const cx = p.pv[0] - p.pos[0], cy = p.pv[1] - p.pos[1], len = Math.max(1, im.height - cy), w = im.width, rot = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy; return [p.pos[0] + cx + c * dx - s * dy, p.pos[1] + cy + s * dx + c * dy]; };
+  const ang_ = y => { const t = Math.max(0, (y - cy) / len), sb = jb ? Math.max(0, Math.min(1, (y - cy + jb * 0.6) / (jb * 1.6))) : 1; return (bend * t - (jb ? ang * (1 - sb) : 0)) * Math.PI / 180; };
+  for (let y = 0; y < im.height; y += sh) { const y2 = Math.min(im.height, y + sh + 1), a1 = ang_(y), a2 = ang_(y2);
+    const L1 = rot(0, y, a1), R1 = rot(w, y, a1), L2 = rot(0, y2, a2), R2 = rot(w, y2, a2);
+    tri(im, [0, y], [w, y], [0, y2], L1, R1, L2); tri(im, [w, y], [w, y2], [0, y2], R1, R2, L2); }
+}
+const oc = document.createElement('canvas');
+$('bReset').onclick = () => location.reload();
+let BAKE = false, BS = 1;
+function draw(t) {
+  if (!GH) { g.clearRect(0, 0, cv.width, cv.height); if (!BAKE) { g.fillStyle = '#20282e'; g.fillRect(0, 0, cv.width, cv.height); } }
+  const z = BAKE ? BS : VIEW.z, groundY = 351, ox = BAKE ? cv.width / 2 - 520 * BS + OFFX[0] * BS : VIEW.ox + (UO() ? OFF[0] * z : 0), oy = BAKE ? cv.height - 20 * BS - groundY * BS + OFFX[1] * BS : VIEW.oy + (UO() ? OFF[1] * z : 0); // ground line
+  if (!BAKE && !GH) { g.strokeStyle = 'rgba(255,255,255,.12)'; const gyl = VIEW.oy + groundY * z; g.beginPath(); g.moveTo(0, gyl); g.lineTo(cv.width, gyl); g.stroke(); }
+  if (!GH && !BAKE) drawShadows();
+  const W = world(); const edit = mode === 'edit'; const mir = $('mir').checked, bob = !edit && mode === 'walk' ? -Math.abs(Math.cos(ph)) * 2.8 : (!edit && mode === 'run' ? -Math.abs(Math.sin(ph)) * 7 : 0);
+  g.save(); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); }
+  g.imageSmoothingQuality = 'high';
+  ORDER.forEach(k => { const p = PC[k], m = W[k], far = p.far && $('far').checked, im = far ? DARK[FILE[k]] : IMG[FILE[k]];
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); }
+    g.translate(ox, oy + bob * z); g.scale(z, z); g.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    const tw = TW[k]; let bend = 0; if (tw && !edit && !GH) { const gain = tw === 'a' ? +$('tArm').value : +$('tLeg').value; bend = Math.max(-40, Math.min(40, (LAG[k] - ANG[k]) * gain)) + (tw === 'a' ? +$('cArm').value : 0); }
+    const isKnee = k.startsWith('boot'), jb = edit || GH ? 0 : (tw ? +$('tJb').value : (isKnee ? +$('tKb').value : 0));
+    if (!bend && !jb) g.drawImage(im, p.pos[0], p.pos[1]);
+    else strips(im, p, bend, jb, ANG[k], +$('tSl').value);
+    const fa = +$('tFa').value; if ((tw === 'a' || isKnee) && !edit && !GH && PA[k] > 0.004 && p.par) {
+      // joint patch: its oval is fixed to the body (never rotates, it only stretches taller as the arm rises),
+      // while the texture inside the oval is the arm's own, rotated to line up with the arm
+      const al = PA[k] * PA[k] * (3 - 2 * PA[k]), fr = isKnee ? +$('tKr').value : +$('tFr').value, st = 1 + (isKnee ? +$('tKs').value : +$('tFs').value) * al, Wp = W[p.par];
+      oc.width = cv.width; oc.height = cv.height; const o = oc.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0);
+      const base = () => { if (mir) { o.translate(cv.width, 0); o.scale(-1, 1); } o.translate(ox, oy + bob * z); o.scale(z, z); };
+      o.save(); base(); o.transform(m[0], m[1], m[2], m[3], m[4], m[5]); o.drawImage(im, p.pos[0], p.pos[1]); o.restore();
+      o.save(); o.globalCompositeOperation = 'destination-in'; base(); o.transform(Wp[0], Wp[1], Wp[2], Wp[3], Wp[4], Wp[5]); o.translate(p.pv[0], p.pv[1]); o.scale(1, st);
+      const gr = o.createRadialGradient(0, 0, fr * 0.5, 0, 0, fr); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = gr; o.fillRect(-fr * 2, -fr * 2, fr * 4, fr * 4); o.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = al; g.drawImage(oc, 0, 0); g.restore(); }
+    g.restore(); });
+  if (mode === 'action' && !BAKE && !GH && !(actName === 'idle' || actName === 'hang' || actName === 'climb' || actName === 'jump' && false)) { const H = handPos(), a = WANG * Math.PI / 180, x = ox + H[0] * z, y = oy + H[1] * z; g.save(); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); } g.strokeStyle = '#cfd6dc'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * 92 * z, y + Math.cos(a) * 92 * z); g.stroke(); g.strokeStyle = '#7a5a30'; g.lineWidth = 5; g.beginPath(); g.moveTo(x - Math.sin(a) * 8 * z, y - Math.cos(a) * 8 * z); g.lineTo(x + Math.sin(a) * 6 * z, y + Math.cos(a) * 6 * z); g.stroke(); g.restore(); }
+  if (!BAKE && !GH && ED.on && (mode === 'hold' || mode === 'anim')) drawSword(ox, oy, z, mir);
+  if (edit && sel && !GH) { const p = PC[sel], im = IMG[FILE[sel]]; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); } g.strokeStyle = '#d9a441'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.strokeRect(ox + p.pos[0] * z, oy + p.pos[1] * z, im.width * z, im.height * z); g.restore(); }
+  if (!GH && (edit || $('dots').checked)) Object.keys(PC).forEach(k => { const m = W[k], [px, py] = PC[k].pv, x = m[0] * px + m[2] * py + m[4], y = m[1] * px + m[3] * py + m[5]; g.beginPath(); g.arc(ox + x * z, oy + (y + bob) * z, 5, 0, 7); g.fillStyle = k === sel ? '#fff' : '#4fd1c5'; g.fill(); g.strokeStyle = '#0c3b37'; g.stroke(); });
+  g.restore();
+}
+// ---- editing: pick a piece, drag it or its joint, export the numbers
+const VIEW = { z: 1.7, ox: 0, oy: 0 }; function viewReset() { VIEW.z = 1.7; VIEW.ox = cv.width / 2 - 520 * VIEW.z; VIEW.oy = cv.height * 0.92 - 351 * VIEW.z; $('zO').textContent = '100%'; } viewReset();
+function fig(e) { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) * cv.width / r.width; const y = (e.clientY - r.top) * cv.height / r.height; if ($('mir').checked) x = cv.width - x; return [(x - VIEW.ox) / VIEW.z, (y - VIEW.oy) / VIEW.z]; }
+const ALPHA = {}; function alphaAt(k, x, y) { const f = FILE[k], im = IMG[f]; if (!ALPHA[f]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x2 = c.getContext('2d'); x2.drawImage(im, 0, 0); ALPHA[f] = x2.getImageData(0, 0, im.width, im.height); } const d = ALPHA[f], ix = Math.floor(x - PC[k].pos[0]), iy = Math.floor(y - PC[k].pos[1]); if (ix < 0 || iy < 0 || ix >= d.width || iy >= d.height) return 0; return d.data[(iy * d.width + ix) * 4 + 3]; }
+let drag = null;
+cv.addEventListener('pointerdown', e => { if (mode !== 'edit') return; const [x, y] = fig(e);
+  let jk = null, bd = 9 / VIEW.z * 1.6; Object.keys(PC).forEach(k => { const d = Math.hypot(PC[k].pv[0] - x, PC[k].pv[1] - y); if (d < bd) { bd = d; jk = k; } });
+  if (jk) { sel = jk; drag = { k: jk, kind: 'joint', x, y }; }
+  else { let hit = null; for (let i = ORDER.length - 1; i >= 0; i--) if (alphaAt(ORDER[i], x, y) > 40) { hit = ORDER[i]; break; } if (hit) { sel = hit; drag = { k: hit, kind: 'piece', x, y }; } else sel = null; }
+  if (drag) cv.setPointerCapture(e.pointerId); info(); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const [x, y] = fig(e), dx = x - drag.x, dy = y - drag.y; drag.x = x; drag.y = y; const p = PC[drag.k];
+  if (drag.kind === 'joint' || dragM === 'joint') { p.pv[0] += dx; p.pv[1] += dy; } else { p.pos[0] += dx; p.pos[1] += dy; if (dragM === 'both') { p.pv[0] += dx; p.pv[1] += dy; } } });
+cv.addEventListener('pointerup', () => { if (drag) { drag = null; out(); } });
+addEventListener('keydown', e => { if (mode !== 'edit' || !sel || /TEXTAREA|INPUT/.test(document.activeElement.tagName)) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const p = PC[sel], st = 0.5; if (e.shiftKey) { p.pv[0] += d[0] * st; p.pv[1] += d[1] * st; } else { p.pos[0] += d[0] * st; p.pos[1] += d[1] * st; if (dragM === 'both') { p.pv[0] += d[0] * st; p.pv[1] += d[1] * st; } } out(); info(); });
+document.querySelectorAll('#dragMode button').forEach(b => b.onclick = () => { dragM = b.dataset.m; document.querySelectorAll('#dragMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+function info() { $('selInfo').textContent = sel ? `${NAMES[sel]}: position ${PC[sel].pos.map(v => v.toFixed(1)).join(', ')}   joint ${PC[sel].pv.map(v => v.toFixed(1)).join(', ')}` : 'Nothing selected.'; }
+$('ordUp').onclick = () => { if (!sel) return; const i = ORDER.indexOf(sel); if (i < ORDER.length - 1) { ORDER.splice(i, 1); ORDER.splice(i + 1, 0, sel); out(); } };
+$('ordDn').onclick = () => { if (!sel) return; const i = ORDER.indexOf(sel); if (i > 0) { ORDER.splice(i, 1); ORDER.splice(i - 1, 0, sel); out(); } };
+function out() { const r = v => Math.round(v * 10) / 10, o = { twist: { jointBlend: +$('tJb').value, kneeBlend: +$('tKb').value, kneeRadius: +$('tKr').value, kneeStretch: +$('tKs').value, patchAngle: +$('tFa').value, patchRadius: +$('tFr').value, patchStretch: +$('tFs').value, patchFadeSeconds: +$('tFt').value, armTrail: +$('tArm').value, legTrail: +$('tLeg').value, armCurve: +$('cArm').value, note: 'limbs bend along their length: bend = (smoothed angle - angle) * trail + curve, 0 at the joint to full at the far end' }, note: 'coordinates in the assembled figure, in pixels of the parts images; pos = top-left of the piece, pivot = the joint it turns on, order = back to front', order: ORDER, pieces: {} }; Object.keys(PC).forEach(k => { const p = PC[k]; o.pieces[k] = { file: FILE[k] + '.png', pos: p.pos.map(r), pivot: p.pv.map(r), parent: p.par, far: !!p.far }; }); $('json').value = JSON.stringify(o, null, 1); }
+$('copy').onclick = () => { const t = $('json'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand && document.execCommand('copy'); } $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1200); };
+$('apply').onclick = () => { try { const o = JSON.parse($('json').value); Object.keys(o.pieces).forEach(k => { if (PC[k]) { PC[k].pos = o.pieces[k].pos.slice(); PC[k].pv = o.pieces[k].pivot.slice(); } }); if (o.order) ORDER = o.order.slice(); out(); info(); } catch (e) { $('apply').textContent = 'Not valid JSON'; setTimeout(() => $('apply').textContent = 'Apply pasted JSON', 1500); } };
+out();
+// Frame baker (used headless): plays one steady-state cycle of a mode and returns transparent PNG frames + where the near hand is.
+window.bakeCycle = (m, N, bs, two) => {
+  SWO = [0, 0]; ED.on = false; TWOH = !!two; TWN = null; BS = bs || 1; BAKE = true; const old = [cv.width, cv.height]; cv.width = Math.round(300 * BS); cv.height = Math.round(400 * BS); $('mir').checked = false; $('dots').checked = false; $('spd').value = 1;
+  setMode(m); const rate = m === 'run' ? 9 : 5.0, cyc = 2 * Math.PI / rate; ph = 0; const sub = 6, dt = cyc / N / sub;
+  Object.keys(PA).forEach(k => PA[k] = 0); Object.keys(LAG).forEach(k => LAG[k] = ANG[k]);
+  for (let i = 0; i < 4 * N * sub; i++) pose(dt);
+  const out = [];
+  for (let f = 0; f < N; f++) { for (let i = 0; i < sub; i++) pose(dt); draw(0);
+    const H = handPos(), bob = m === 'walk' ? -Math.abs(Math.cos(ph)) * 2.8 : -Math.abs(Math.sin(ph)) * 7;
+    out.push({ png: cv.toDataURL('image/png'), hx: (H[0] - 520) * BS + cv.width / 2, hy: (H[1] + bob - 351) * BS + cv.height - 20 * BS, ph: ph % (2 * Math.PI), wang: TWOH ? WANG : undefined }); }
+  BAKE = false; cv.width = old[0]; cv.height = old[1]; return out;
+}
+// live action player (Actions menu): same poses the baker uses
+let actName = '', actClock = 0;
+const ADUR = { overhead: .62, slash: .55, thrust: .5, backhand: .52, rising: .56, pommel: .4 };
+{ const cs = $('chSel'); cs.innerHTML = '<option value="cap">Captain</option>' + Object.keys(CHARS).map(k => `<option value="${k}">${CHARS[k].name || k}</option>`).join(''); cs.onchange = e => window.loadChar(e.target.value); }
+$('two').onchange = e => { TWOH = e.target.checked; if (!TWOH) TWN = null; };
+$('actSel').onchange = e => { actName = e.target.value; actClock = 0; if (actName) { const v = e.target.value; setMode('action'); $('actSel').value = v; } };
+function actRow(n, t) {
+  const TP = 2 * Math.PI;
+  if (TWOH && ATK2[n]) { const d = ADUR[n] * 1.25, u = Math.min(1, (t % (d + 0.8)) / d); return sampleKeys(ATK2[n], u); }
+  if (TWOH && ACT2[n === 'jump' ? 'air' : n]) { const a = ACT2[n === 'jump' ? 'air' : n]; return n === 'jump' ? a[2]((t % 1.6) / 1.6) : a[1] ? a[2](t * TP / (n === 'guard' || n === 'guardO' ? 3.7 : 3.0)) : a[2](); }
+  if (ATK[n]) { const d = ADUR[n], u = Math.min(1, (t % (d + 0.7)) / d); return sampleKeys(ATK[n], u); }
+  if (n === 'idle') return ACT.idle[2](t * TP / 3.0); if (n === 'guard') return ACT.guard[2](t * TP / 3.7);
+  if (n === 'climb') return ACT.climb[2](t * TP / 1.2); if (n === 'hang') return ACT.hang[2](t * TP / 1.6);
+  if (n === 'jump') return ACT.air[2]((t % 1.6) / 1.6);
+  if (n === 'block') return sampleKeys([[0].concat(GS.slice(1)), [.15].concat(ACT.block[2]()), [.8].concat(ACT.block[2]()), [1].concat(GS.slice(1))], (t % 1.5) / 1.5);
+  if (n === 'hit') return sampleKeys([[0].concat(GS.slice(1)), [.12].concat(ACT.hit[2]()), [.55].concat(ACT.hit[2]()), [1].concat(GS.slice(1))], (t % 1.4) / 1.4);
+  return GS.slice(1);
+}
+// ---- action poses, taken from the game's own pose tables (CrewAnim): rows are {t, hx, hy, lean, head, Bphi, Be, Aphi, Ae, tB, kB, tA, kA}; angles in degrees, positive = forward.
+// The rig has one-piece arms (no elbow), so an arm's angle is the shoulder plus a share of the elbow; thighs and knees are scaled like the game's puppet.
+const GS = [0, 0, .02, 7, -3, -25, 25, 78, 14, -24, 20, 30, 24];   // ready pose: the rig's arm cannot fold, so the sword arm is held forward at about chest height
+const ATK = {
+  // wind-up (slow, weight back) -> strike (fast, lunge forward) -> follow-through -> recover
+  overhead: [GS, [.34, 0, .015, -12, 5, 30, 20, 190, 20, -30, 30, 14, 36], [.5, .0, .02, -6, 2, 40, 20, 192, 10, -34, 36, 18, 40], [.6, .07, .03, 24, -9, -40, 15, 62, -10, -40, 34, 50, 22], [.8, .06, .03, 26, -10, -30, 15, 22, -6, -38, 30, 48, 22], 'G'],
+  slash:    [GS, [.32, 0, .015, -10, 4, 20, 20, -30, -60, -30, 30, 12, 34], [.48, 0, .02, -14, 5, 30, 20, -40, -50, -34, 34, 14, 38], [.62, .07, .03, 22, -8, -35, 15, 118, 0, -42, 34, 52, 20], [.82, .08, .03, 26, -10, -30, 15, 165, 20, -40, 30, 50, 22], 'G'],
+  thrust: [GS, [0.3, -0.04, 0.03, -6, 3, 30, 20, 25, 40, -22, 30, 12, 40, 90], [0.4, -0.05, 0.04, -8, 3, 30, 20, 15, 50, -24, 32, 10, 44, 90], [0.56, 0.13, 0.09, 24, -8, -50, 10, 92, 0, -52, 6, 66, 30, 88], [0.8, 0.12, 0.09, 22, -7, -45, 10, 92, 2, -50, 8, 62, 30, 88], 'G'],
+  backhand: [GS, [0.3, -0.02, 0.03, 12, -4, 35, 20, 105, 10, -26, 28, 30, 30, 150], [0.44, -0.02, 0.04, 14, -5, 38, 20, 108, 10, -30, 30, 32, 32, 155], [0.55, 0, 0.05, 2, -2, 50, 15, 92, 0, -36, 30, 40, 34, 95], [0.66, 0.05, 0.07, -12, 5, 70, 10, 78, 0, -42, 28, 48, 32, 45], [0.84, 0.06, 0.07, -14, 6, 75, 10, 62, 0, -40, 28, 46, 32, 25], 'G'],
+  rising: [GS, [0.3, -0.03, 0.05, 8, -3, 25, 20, -15, -10, -30, 34, 20, 58, -25], [0.42, -0.04, 0.07, 10, -4, 30, 20, -20, -10, -34, 36, 20, 64, -30], [0.52, 0.02, 0.05, 14, -6, -20, 15, 90, 0, -40, 30, 40, 36, 100], [0.64, 0.05, 0.03, 18, -8, -35, 15, 165, 5, -40, 20, 46, 18, 170], [0.82, 0.05, 0.03, 18, -8, -35, 15, 175, 5, -38, 18, 44, 18, 178], 'G'],
+  pommel: [GS, [0.3, -0.02, 0.03, -4, 2, 25, 20, 55, 50, -26, 28, 18, 34, 172], [0.42, -0.03, 0.04, -6, 2, 28, 20, 50, 55, -28, 30, 16, 38, 172], [0.54, 0.1, 0.06, 20, -6, -40, 10, 96, 4, -40, 10, 52, 24, 168], [0.74, 0.09, 0.06, 18, -5, -35, 10, 92, 4, -38, 12, 50, 26, 168], 'G']
+};
+const WF = r => (r[2] + Math.max(-70, Math.min(182, r[6] + 0.3 * r[7]))) * 0.9 + 40;   // the old weapon angle: follows the arm
+Object.values(ATK).forEach(a => { a[0] = [0].concat(GS.slice(1)); a[a.length - 1] = [1].concat(GS.slice(1)); a.forEach(r => { if (r.length === 13) r.push(WF(r.slice(1))); }); });
+function sampleKeys(k, t) { let i = 0; while (i + 2 < k.length && t > k[i + 1][0]) i++; const t0 = k[i][0], t1 = k[i + 1][0]; let u = t1 > t0 ? Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) : 1; u = u * u * (3 - 2 * u);
+  return k[i].slice(1).map((a, j) => a + (k[i + 1][j + 1] - a) * u); }
+let OFF = [0, 0], WANG = 0;
+// where the near hand really is: the arm bends along its length (trail + curve), so the rigid point is turned about the shoulder by the bend at that distance
+function handPos(nm) {
+  nm = nm || 'armN'; const W = world(), M = W[nm], p = PC[nm], im = IMG[FILE[nm]], cy = p.pv[1] - p.pos[1], len = Math.max(1, im.height - cy);
+  const bend = Math.max(-40, Math.min(40, (LAG[nm] - ANG[nm]) * +$('tArm').value)) + +$('cArm').value, hx = p.pos[0] + HAND[0], hy = p.pos[1] + HAND[1], t = Math.max(0, (HAND[1] - cy) / len), a = bend * t * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), dx = hx - p.pv[0], dy = hy - p.pv[1];
+  const X = p.pv[0] + c * dx - sn * dy, Y = p.pv[1] + sn * dx + c * dy; return [M[0] * X + M[2] * Y + M[4], M[1] * X + M[3] * Y + M[5]];
+}
+function setRow(r) {   // r = [hx, hy, lean, head, Bphi, Be, Aphi, Ae, tB, kB, tA, kA]
+  const arm = (p, e) => Math.max(-70, Math.min(182, p + 0.3 * e));
+  setAng('torso', r[2]); setAng('head', r[3]); setAng('armF', -arm(r[4], r[5])); setAng('armN', -arm(r[6], r[7]));
+  setAng('thighF', -r[8] * 0.62); setAng('bootF', r[9] * 0.75); setAng('thighN', -r[10] * 0.62); setAng('bootN', r[11] * 0.75);
+  OFF = [r[0] * 120, r[1] * 120]; WANG = r.length > 12 ? r[12] : (r[2] + arm(r[6], r[7])) * 0.9 + 40;
+}
+// ---- two-handed swords: the near hand holds the grip at the blade angle WANG; the far arm is solved so its hand lands on the second grip (a little way up the blade)
+let TWOH = false, TWSEP = 27, TWN = null;   // TWN: forced near-arm angle (walk/run), else the pose row decides
+function twoHand() {
+  if (TWN) { setAng('armN', -TWN[0]); WANG = TWN[1]; }
+  LAG.armN = ANG.armN; const N = handPos('armN'), a = WANG * Math.PI / 180, T = [N[0] + SWO[0] + Math.sin(a) * TWSEP, N[1] + SWO[1] + Math.cos(a) * TWSEP]; let best = 0, bd = 1e9;
+  for (let p = -70; p <= 182; p += 1) { ANG.armF = -p; LAG.armF = -p; const H = handPos('armF'), d = Math.hypot(H[0] - T[0], H[1] - T[1]); if (d < bd) { bd = d; best = p; } }
+  setAng('armF', -best); LAG.armF = ANG.armF; return bd;
+}
+// rows as ATK: [t, hx, hy, lean, head, (far arm: solved), , Aphi, Ae, tB, kB, tA, kA, wang]
+const GT = [0, 0, .02, 6, -2, 0, 0, 92, 10, -26, 20, 32, 26, 200], GO = [0, 0, .02, 7, -3, 0, 0, 100, 8, -26, 20, 32, 26, 92];
+const ATK2 = {
+  slash:   [GT, [.3, -.03, .03, -12, 4, 0, 0, 150, 6, -24, 28, 14, 34, 235], [.46, -.02, .04, -14, 5, 0, 0, 150, 6, -28, 30, 16, 38, 238], [.58, .08, .08, 20, -8, 0, 0, 88, 0, -46, 8, 58, 28, 105], [.72, .1, .09, 26, -10, 0, 0, 40, 0, -50, 8, 64, 26, 52], [.86, .1, .09, 26, -10, 0, 0, 36, 0, -50, 8, 64, 26, 48], 'G'],
+  rising:  [GT, [.3, -.03, .06, 10, -3, 0, 0, -20, -10, -30, 34, 20, 58, -35], [.44, -.04, .07, 12, -4, 0, 0, -25, -10, -34, 36, 20, 62, -38], [.54, .03, .05, 14, -6, 0, 0, 90, 0, -40, 30, 40, 36, 105], [.66, .06, .03, 18, -8, 0, 0, 160, 4, -40, 20, 46, 18, 172], [.84, .06, .03, 18, -8, 0, 0, 170, 4, -38, 18, 44, 18, 178], 'G'],
+  thrust:  [GT, [.3, -.04, .03, -6, 3, 0, 0, 40, 30, -22, 30, 12, 40, 92], [.42, -.05, .04, -8, 3, 0, 0, 30, 36, -24, 32, 10, 44, 92], [.58, .13, .09, 24, -8, 0, 0, 94, 0, -52, 6, 66, 30, 90], [.8, .12, .09, 22, -7, 0, 0, 94, 2, -50, 8, 62, 30, 90], 'G'],
+  backhand: [GT, [0.3, -0.02, 0.03, 12, -4, 0, 0, 105, 10, -26, 28, 30, 30, 150], [0.44, -0.02, 0.04, 14, -5, 0, 0, 108, 10, -30, 30, 32, 32, 155], [0.55, 0, 0.05, 2, -2, 0, 0, 92, 0, -36, 30, 40, 34, 95], [0.66, 0.05, 0.07, -12, 5, 0, 0, 78, 0, -42, 28, 48, 32, 45], [0.84, 0.06, 0.07, -14, 6, 0, 0, 62, 0, -40, 28, 46, 32, 25], 'G'],
+  pommel: [GT, [0.3, -0.02, 0.03, -4, 2, 0, 0, 50, 50, -26, 28, 18, 34, 200], [0.42, -0.03, 0.04, -6, 2, 0, 0, 46, 55, -28, 30, 16, 38, 200], [0.54, 0.1, 0.06, 20, -6, 0, 0, 96, 4, -40, 10, 52, 24, 196], [0.74, 0.09, 0.06, 18, -5, 0, 0, 92, 4, -38, 12, 50, 26, 196], 'G']
+};
+Object.values(ATK2).forEach(a => { a[0] = GT.slice(); a[a.length - 1] = GT.slice(); a[0][0] = 0; a[a.length - 1][0] = 1; });
+const ACT2 = {
+  idle:   [24, true, th => { const br = Math.sin(th); return [0, .004 * br, 1.5 + br, 1.5 * Math.sin(th * .43), 0, 0, 60 + 3 * br, 8, -3, 2, 3, 2, 150 + 2 * br]; }],
+  guard:  [24, true, th => { const br = Math.sin(th); return [0, .006 * br, 6 + 1.2 * br, -2, 0, 0, 92 + 2 * br, 10, -26, 20, 32, 26, 200 + 2 * br]; }],
+  guardO: [24, true, th => { const br = Math.sin(th); return [0, .006 * br, 7 + 1.2 * br, -3, 0, 0, 100 + 2 * br, 8, -26, 20, 32, 26, 92 + 2 * br]; }],
+  block:  [1, false, () => [0, .02, 3, -2, 0, 0, 115, 10, -26, 20, 32, 26, 150]],
+  hit:    [1, false, () => [-.04, .02, -16, -12, 0, 0, 80, 20, -28, 20, 18, 30, 130]],
+  air:    [24, false, t => sampleKeys([[0, 0, .02, 4, 0, 0, 0, 120, 10, 10, 20, 20, 20, 160], [.41, 0, -.02, 8, 4, 0, 0, 125, 10, 28, 70, 50, 78, 165], [.67, 0, 0, 2, 0, 0, 0, 110, 10, 14, 10, 18, 10, 155], [1, 0, 0, 2, 0, 0, 0, 100, 10, 10, 10, 14, 8, 150]], t)]
+};
+const ACT = {
+  idle: [24, true, th => { const br = Math.sin(th); return [0, .004 * br, 1.5 + br, 1.5 * Math.sin(th * .43), -7, 8, 14, 22, -3, 2, 3, 2]; }],
+  guard: [24, true, th => { const br = Math.sin(th); const g = GS.slice(1); g[1] += .006 * br; g[2] += 1.2 * br; return g; }],
+  block: [1, false, () => { const g = GS.slice(1); g[2] = 1; g[6] = 112; g[7] = 30; return g; }],
+  hit: [1, false, () => [-.04, .02, -16, -12, 70, 60, 62, 70, -28, 20, 18, 30]],
+  climb: [20, true, th => { const s = Math.sin(th), c = Math.cos(th), q = Math.max(-1, Math.min(1, 1.5 * s));   // q: +1 near arm reaches high and grips while the far arm pulls down; flat ends so the grab reads
+    return [0, -.012 * (1 - c) / 2, 3 + 2 * q, -3 * q, 118 - 62 * q, 8 + 30 * Math.max(0, q), 118 + 62 * q, 8 + 30 * Math.max(0, -q), 10 - 36 * c, 18 + 68 * Math.max(0, -c), 10 + 36 * c, 18 + 68 * Math.max(0, c)]; }],
+  hang: [20, true, th => { const s = Math.sin(th), sw = Math.sin(th); return [.01 * sw, 0, -2, 4 * sw, 172 + 8 * s, 6 + 16 * Math.max(0, s), 172 - 8 * s, 6 + 16 * Math.max(0, -s), 10 + 16 * sw, 8 + 18 * Math.max(0, sw), 10 - 16 * sw, 8 + 18 * Math.max(0, -sw)]; }],
+  air: [24, false, t => sampleKeys([[0, 0, .02, 4, 0, 150, 20, 150, 20, 10, 20, 20, 20], [.41, 0, -.02, 8, 4, 110, 30, 120, 30, 28, 70, 50, 78], [.67, 0, 0, 2, 0, 60, 20, 70, 20, 14, 10, 18, 10], [1, 0, 0, 2, 0, 40, 20, 50, 20, 10, 10, 14, 8]], t)]
+};
+const ATKN = { overhead: 19, slash: 17, thrust: 15, backhand: 16, rising: 17, pommel: 12 };
+window.bakeAction = (name, bs, two) => {
+  SWO = [0, 0]; ED.on = false; TWOH = !!two; TWN = null; const A = two ? ATK2 : ATK, C = two ? ACT2 : ACT; BS = bs || 1; BAKE = true; const old = [cv.width, cv.height]; cv.width = Math.round(300 * BS); cv.height = Math.round(400 * BS); $('mir').checked = false; $('dots').checked = false; setMode('hold');
+  const atk = A[name], a = C[name], N = atk ? ATKN[name] : a[0], cyc = a && a[1], sub = 6, dtF = 1 / 30 / sub;
+  const rowAt = f => atk ? sampleKeys(atk, N > 1 ? f / (N - 1) : 0) : a[2](cyc ? f / N * 2 * Math.PI : N > 1 ? f / (N - 1) : 0);
+  Object.keys(PA).forEach(k => PA[k] = 0); setRow(rowAt(0)); if (TWOH) twoHand(); Object.keys(LAG).forEach(k => LAG[k] = ANG[k]);
+  for (let i = 0; i < (cyc ? 3 * N * sub : 30 * sub * 0.5); i++) pose(dtF);   // settle the fades and the trailing
+  const out = [];
+  for (let f = 0; f < N; f++) { setRow(rowAt(f)); if (TWOH) twoHand(); for (let i = 0; i < sub; i++) { pose(dtF); if (TWOH) { const w = WANG; twoHand(); WANG = w; } } OFFX = OFF; draw(0);
+    const H = handPos();
+    out.push({ png: cv.toDataURL('image/png'), hx: (H[0] - 520 + OFF[0]) * BS + cv.width / 2, hy: (H[1] - 351 + OFF[1]) * BS + cv.height - 20 * BS, wang: WANG }); }
+  BAKE = false; TWOH = false; TWN = null; cv.width = old[0]; cv.height = old[1]; return out;
+};
+let OFFX = [0, 0];
+function loop(t) { if (BAKE) { requestAnimationFrame(loop); return; } const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; pose(dt); draw(t); requestAnimationFrame(loop); }
+
+// ======== Animator: create / edit / delete attack animations, export them for the game ========
+const ED = { on: false, armed: false, cur: -1, selK: -1, t: 0, playing: false, len: 150 };
+let LIB = [], SWO = [0, 0]; const PK = Object.keys(PC), ST_KEY = 'cp_attack_anims_v1';
+const UO = () => mode === 'action' || mode === 'anim' || (mode === 'hold' && ED.on);
+const clamp01 = v => Math.max(0, Math.min(1, v)), rd = v => Math.round(v * 100) / 100;
+function snapPose() { const a = {}; PK.forEach(k => a[k] = ANG[k]); return { a, off: OFF.slice(), w: WANG, so: SWO.slice() }; }
+function applyPose(p) { PK.forEach(k => setAng(k, p.a[k])); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); }
+function evalAnim(A, t) {
+  const K = A.keys; let i = 0; while (i + 2 < K.length && t > K[i + 1].t) i++; const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+  let u = b.t > a.t ? clamp01((t - a.t) / (b.t - a.t)) : 1; u = A.ease === 'linear' ? u : A.ease === 'out' ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u);
+  const L = (x, y) => x + (y - x) * u, r = { a: {}, off: [L(a.off[0], b.off[0]), L(a.off[1], b.off[1])], w: L(a.w, b.w), so: [L(a.so[0], b.so[0]), L(a.so[1], b.so[1])] };
+  PK.forEach(k => r.a[k] = L(a.a[k], b.a[k])); return r;
+}
+const curA = () => LIB[ED.cur];
+function save() { try { localStorage.setItem(ST_KEY, JSON.stringify(LIB)); } catch (e) { /* storage can be unavailable; the export still works */ } }
+function seedLib() {
+  const out = [], mk = (name, rows, two, rep, dur, n) => { const keys = rows.map(r => { setRow(r.slice(1)); const p = snapPose(); p.so = [0, 0]; p.t = r[0]; return { t: r[0], a: p.a, off: p.off, w: p.w, so: p.so }; });
+    out.push({ name, two, rep, dur, n, ease: 'smooth', keys }); };
+  ['overhead', 'slash', 'thrust', 'backhand', 'rising', 'pommel'].forEach(n => mk('1H ' + n, ATK[n], false, n, ADUR[n], ATKN[n]));
+  ['slash', 'rising', 'thrust', 'backhand', 'pommel'].forEach(n => mk('2H ' + n, ATK2[n], true, n, +(ADUR[n] * 1.25).toFixed(2), ATKN[n]));
+  return out;
+}
+function loadLib() { try { const t = localStorage.getItem(ST_KEY); if (t) { const o = JSON.parse(t); if (Array.isArray(o) && o.length) return o; } } catch (e) { /* ignore */ } return null; }
+function mkSl(id, label, min, max, step, fn) { const d = document.createElement('div'); d.className = 'sl'; d.innerHTML = `<span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"><output id="${id}O"></output>`; $('aCtl').appendChild(d); $(id).oninput = e => { $(id + 'O').textContent = e.target.value; fn(+e.target.value); }; }
+function nearestKey(t) { let b = 0, bd = 9; curA().keys.forEach((k, i) => { const d = Math.abs(k.t - t); if (d < bd) { bd = d; b = i; } }); return b; }
+function edTouch() { if (!ED.on || !ED.armed) return; if (ED.selK < 0) ED.selK = nearestKey(ED.t); ED.playing = false; capKey(); strip(); }
+function capKey() { const A = curA(); if (!A || ED.selK < 0) return; const k = A.keys[ED.selK], p = snapPose(); if (!isFinite(p.w)) p.w = k.w; k.a = p.a; k.off = p.off; k.w = p.w; k.so = p.so; syncCtl(); save(); }
+function setV(id, v) { $(id).value = v; $(id + 'O').textContent = rd(v); }
+function syncCtl() { setV('bx', OFF[0]); setV('by', OFF[1]); setV('sw', WANG); setV('sox', SWO[0]); setV('soy', SWO[1]); }
+mkSl('bx', 'Body forward (px)', -40, 40, 0.5, v => { OFF[0] = v; setMode('hold'); edTouch(); });
+mkSl('by', 'Body down (px)', -30, 30, 0.5, v => { OFF[1] = v; setMode('hold'); edTouch(); });
+mkSl('sw', 'Sword angle', -200, 400, 1, v => { WANG = v; setMode('hold'); edTouch(); });
+mkSl('sox', 'Grip sideways (px)', -60, 60, 0.5, v => { SWO[0] = v; setMode('hold'); edTouch(); });
+mkSl('soy', 'Grip up/down (px)', -60, 60, 0.5, v => { SWO[1] = v; setMode('hold'); edTouch(); });
+mkSl('slen', 'Sword length (view only)', 60, 320, 5, v => { ED.len = v; });
+setV('slen', 150);
+mkSl('aT', 'Time', 0, 1, 0.005, v => { if (!ED.on) return; ED.armed = true; ED.playing = false; ED.selK = -1; ED.t = v; $('aPlay').textContent = 'Play'; setMode('anim'); strip(); });
+function strip() {
+  const A = curA(); $('kStrip').innerHTML = ''; if (!A) return;
+  A.keys.forEach((k, i) => { const b = document.createElement('button'); b.textContent = (i === 0 ? 'start ' : i === A.keys.length - 1 ? 'end ' : '') + Math.round(k.t * 100) + '%'; b.setAttribute('aria-pressed', i === ED.selK); b.onclick = () => selectKey(i); $('kStrip').appendChild(b); });
+  const mid = ED.selK > 0 && ED.selK < A.keys.length - 1; $('kDel').disabled = !mid; if (mid) { const k = A.keys[ED.selK]; if (!$('kT')) { /* created below */ } }
+  if ($('kT')) { $('kT').disabled = !mid; if (mid) setV('kT', A.keys[ED.selK].t); }
+}
+mkSl('kT', 'Selected key time', 0.02, 0.98, 0.01, v => { const A = curA(); if (!A || ED.selK <= 0 || ED.selK >= A.keys.length - 1) return; const K = A.keys, k = K[ED.selK]; k.t = Math.max(K[ED.selK - 1].t + 0.01, Math.min(K[ED.selK + 1].t - 0.01, v)); setV('kT', k.t); save(); strip(); });
+function selectKey(i) { const A = curA(); if (!A) return; ED.armed = true; ED.selK = i; ED.playing = false; $('aPlay').textContent = 'Play'; const k = A.keys[i]; setMode('hold'); TWOH = A.two; applyPose(k); ED.t = k.t; setV('aT', k.t); syncCtl(); strip(); }
+function selectAnim(i) {
+  ED.cur = i; ED.selK = -1; ED.playing = false; $('aPlay').textContent = 'Play'; const A = curA(); if (!A) { ED.on = false; return; } ED.on = true;
+  $('aSel').value = i; $('aName').value = A.name; $('aTwo').checked = A.two; $('aRep').value = A.rep; $('aDur').value = A.dur; $('aN').value = A.n; $('aEase').value = A.ease; $('two').checked = A.two; TWOH = A.two; ED.len = A.two ? 230 : 150; setV('slen', ED.len);
+  selectKey(0);
+}
+function fillSel() { const s = $('aSel'); s.innerHTML = ''; LIB.forEach((A, i) => { const o = document.createElement('option'); o.value = i; o.textContent = A.name + (A.two ? '  (2H)' : ''); s.appendChild(o); }); if (ED.cur >= 0) s.value = ED.cur; }
+function animTick(dt) {
+  const A = curA(); if (!A) return; if (ED.playing) { ED.t += dt * (+$('spd').value) / A.dur; if (ED.t > 1 + 0.5 / A.dur) ED.t = 0; }
+  const t = Math.min(1, ED.t); TWOH = A.two; applyPose(evalAnim(A, t)); setV('aT', t); if (!ED.playing) { /* scrubbing: keep the controls in step */ syncCtl(); }
+}
+$('aPlay').onclick = () => { if (!ED.on) return; ED.playing = !ED.playing; $('aPlay').textContent = ED.playing ? 'Pause' : 'Play'; if (ED.playing) { ED.armed = true; ED.selK = -1; if (ED.t >= 1) ED.t = 0; setMode('anim'); strip(); } };
+$('aSel').onchange = e => selectAnim(+e.target.value);
+$('aName').oninput = e => { const A = curA(); if (A) { A.name = e.target.value || 'unnamed'; save(); const o = $('aSel').options[ED.cur]; if (o) o.textContent = A.name + (A.two ? '  (2H)' : ''); } };
+$('aTwo').onchange = e => { const A = curA(); if (!A) return; A.two = e.target.checked; TWOH = A.two; $('two').checked = A.two; ED.len = A.two ? 230 : 150; setV('slen', ED.len); save(); fillSel(); };
+$('aRep').onchange = e => { const A = curA(); if (A) { A.rep = e.target.value; save(); } };
+$('aDur').onchange = e => { const A = curA(); if (A) { A.dur = Math.max(0.2, Math.min(2, +e.target.value || 0.6)); $('aDur').value = A.dur; save(); } };
+$('aN').onchange = e => { const A = curA(); if (A) { A.n = Math.max(6, Math.min(30, Math.round(+e.target.value || 16))); $('aN').value = A.n; save(); } };
+$('aEase').onchange = e => { const A = curA(); if (A) { A.ease = e.target.value; save(); } };
+function newAnim(from, name) {
+  const base = from ? JSON.parse(JSON.stringify(from)) : null; let A;
+  if (base) { A = base; A.name = name; } else { setRow(GS.slice(1)); const p = snapPose(); p.so = [0, 0]; const cp = () => ({ a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: [0, 0] }); A = { name, two: false, rep: 'new', dur: 0.6, n: 16, ease: 'smooth', keys: [Object.assign({ t: 0 }, cp()), Object.assign({ t: 1 }, cp())] }; }
+  LIB.push(A); save(); fillSel(); selectAnim(LIB.length - 1);
+}
+$('aNew').onclick = () => newAnim(null, 'new attack ' + (LIB.length + 1));
+$('aDup').onclick = () => { const A = curA(); if (A) newAnim(A, A.name + ' copy'); };
+let delArm = 0; $('aDel').onclick = () => { if (!ED.on) return; if (!delArm) { delArm = setTimeout(() => { delArm = 0; $('aDel').textContent = 'Delete'; }, 2500); $('aDel').textContent = 'Really delete?'; return; } clearTimeout(delArm); delArm = 0; $('aDel').textContent = 'Delete'; LIB.splice(ED.cur, 1); save(); fillSel(); if (LIB.length) selectAnim(Math.min(ED.cur, LIB.length - 1)); else { ED.cur = -1; ED.on = false; ED.selK = -1; $('kStrip').innerHTML = ''; setMode('edit'); } };
+$('kAdd').onclick = () => { const A = curA(); if (!A) return; const t = Math.max(0.02, Math.min(0.98, ED.t)); if (A.keys.some(k => Math.abs(k.t - t) < 0.02)) return; const p = evalAnim(A, t); A.keys.push({ t, a: p.a, off: p.off, w: p.w, so: p.so }); A.keys.sort((x, y) => x.t - y.t); save(); selectKey(A.keys.findIndex(k => k.t === t)); };
+$('kDel').onclick = () => { const A = curA(); if (!A || ED.selK <= 0 || ED.selK >= A.keys.length - 1) return; A.keys.splice(ED.selK, 1); ED.selK = Math.min(ED.selK, A.keys.length - 1); save(); selectKey(ED.selK); };
+function exportLib() {
+  return JSON.stringify({ format: 'cannon-pool-attack-animations', version: 1,
+    note: 'angles: degrees, the rig convention (negative swings forward). body: body shift in px (forward, down). swordAngle: 0 = blade down, 90 = forward, 180 = up. swordOffset: grip offset from the fist in rig px. twoHanded: the far arm is solved onto the second grip. playsAs: the game attack it replaces ("new" = a new attack). keys are in time order, t from 0 to 1.',
+    animations: LIB.map(A => ({ name: A.name, playsAs: A.rep, legsFront: A.legsFront ? true : undefined, twoHanded: A.two, duration: A.dur, frames: A.n, ease: A.ease, keys: A.keys.map(k => ({ t: rd(k.t), angles: Object.fromEntries(PK.map(p => [p, rd(k.a[p])])), body: [rd(k.off[0]), rd(k.off[1])], swordAngle: rd(k.w), swordOffset: [rd(k.so[0]), rd(k.so[1])] })) })) }, null, 1);
+}
+function importLib(txt) {
+  const o = JSON.parse(txt); if (!o.animations) throw new Error('no animations');
+  LIB = o.animations.map(A => ({ name: A.name, rep: A.playsAs || 'new', legsFront: !!A.legsFront, two: !!A.twoHanded, dur: A.duration || 0.6, n: A.frames || 16, ease: A.ease || 'smooth', keys: A.keys.map(k => ({ t: k.t, a: Object.assign({}, k.angles), off: k.body.slice(), w: k.swordAngle, so: (k.swordOffset || [0, 0]).slice() })) }));
+  save(); fillSel(); if (LIB.length) selectAnim(0);
+}
+window.importLib = importLib; window.exportLib = exportLib; window.LIBRARY = () => LIB;
+$('aExp').onclick = () => { $('aJson').value = exportLib(); $('aJson').select(); try { navigator.clipboard.writeText($('aJson').value); $('aExp').textContent = 'Exported and copied'; } catch (e) { $('aExp').textContent = 'Exported (copy it from the box)'; } setTimeout(() => $('aExp').textContent = 'Export all', 1800); };
+$('aImp').onclick = () => { try { importLib($('aJson').value); $('aImp').textContent = 'Imported'; } catch (e) { $('aImp').textContent = 'Not valid JSON'; } setTimeout(() => $('aImp').textContent = 'Import pasted', 1500); };
+$('aReset').onclick = () => { LIB = seedLib(); save(); fillSel(); selectAnim(0); };
+// the sword on the figure: a line from the grip; drag the tip to turn it, the line to move the grip
+function gripPt() { const H = handPos(); return [H[0] + SWO[0], H[1] + SWO[1]]; }
+function drawSword(ox, oy, z, mir) {
+  const G = gripPt(), a = WANG * Math.PI / 180, x = ox + G[0] * z, y = oy + G[1] * z, L = ED.len * z, tx = x + Math.sin(a) * L, ty = y + Math.cos(a) * L;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); }
+  g.strokeStyle = '#cfd6dc'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x - Math.sin(a) * 10 * z, y - Math.cos(a) * 10 * z); g.lineTo(tx, ty); g.stroke();
+  g.strokeStyle = '#7a5a30'; g.lineWidth = 6; g.beginPath(); g.moveTo(x - Math.sin(a) * 10 * z, y - Math.cos(a) * 10 * z); g.lineTo(x + Math.sin(a) * 4 * z, y + Math.cos(a) * 4 * z); g.stroke();
+  g.fillStyle = '#d9a441'; g.beginPath(); g.arc(tx, ty, 7, 0, 7); g.fill(); g.strokeStyle = '#1a1405'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#4fd1c5'; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill();
+  const A = curA(); if (A && A.two) { const F = handPos('armF'); g.fillStyle = '#e07a5f'; g.beginPath(); g.arc(ox + F[0] * z, oy + F[1] * z, 4.5, 0, 7); g.fill(); }
+  g.restore();
+}
+let swDrag = null;
+cv.addEventListener('pointerdown', e => {
+  if (!ED.on || !ED.armed || (mode !== 'hold' && mode !== 'anim')) return; const [fx, fy] = fig(e), x = fx - OFF[0], y = fy - OFF[1], G = gripPt(), a = WANG * Math.PI / 180, tx = G[0] + Math.sin(a) * ED.len, ty = G[1] + Math.cos(a) * ED.len, r = 14 / VIEW.z;
+  if (Math.hypot(x - tx, y - ty) < r) swDrag = { kind: 'rot' };
+  else { const dx = tx - G[0], dy = ty - G[1], l2 = dx * dx + dy * dy, tt = Math.max(0, Math.min(1, ((x - G[0]) * dx + (y - G[1]) * dy) / l2)), d = Math.hypot(x - (G[0] + dx * tt), y - (G[1] + dy * tt)); if (d < r * 0.7) swDrag = { kind: 'move', x, y }; }
+  if (swDrag) { ED.playing = false; $('aPlay').textContent = 'Play'; if (ED.selK < 0) { const p = snapPose(); ED.selK = nearestKey(ED.t); } setMode('hold'); cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!swDrag) return; const [fx, fy] = fig(e), x = fx - OFF[0], y = fy - OFF[1], G = gripPt();
+  if (swDrag.kind === 'rot') { let n = Math.atan2(x - G[0], y - G[1]) * 180 / Math.PI; const A = curA(), ref = A && ED.selK > 0 ? A.keys[ED.selK - 1].w : (A && ED.selK === 0 && A.keys.length > 1 ? A.keys[1].w : WANG); while (n - ref > 180) n -= 360; while (n - ref < -180) n += 360; WANG = n; } else { SWO[0] += x - swDrag.x; SWO[1] += y - swDrag.y; swDrag.x = x; swDrag.y = y; }
+  capKey(); strip();
+});
+cv.addEventListener('pointerup', () => { swDrag = null; });
+// ---- view: zoom (wheel / buttons) and pan (shift-drag, right-drag, middle-drag)
+function canvasXY(e) { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) * cv.width / r.width; const y = (e.clientY - r.top) * cv.height / r.height; if ($('mir').checked) x = cv.width - x; return [x, y]; }
+function zoomTo(nz, cx, cy) { nz = Math.max(0.6, Math.min(8, nz)); const px = (cx - VIEW.ox) / VIEW.z, py = (cy - VIEW.oy) / VIEW.z; VIEW.z = nz; VIEW.ox = cx - px * nz; VIEW.oy = cy - py * nz; $('zO').textContent = Math.round(nz / 1.7 * 100) + '%'; }
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = canvasXY(e); zoomTo(VIEW.z * Math.pow(1.0015, -e.deltaY), x, y); }, { passive: false });
+$('zIn').onclick = () => zoomTo(VIEW.z * 1.2, cv.width / 2, cv.height / 2); $('zOut').onclick = () => zoomTo(VIEW.z / 1.2, cv.width / 2, cv.height / 2); $('zReset').onclick = viewReset;
+let panD = null;
+cv.addEventListener('pointerdown', e => { if (!(e.shiftKey || e.button === 1 || e.button === 2)) return; e.preventDefault(); e.stopImmediatePropagation(); const [x, y] = canvasXY(e); panD = { x, y }; cv.setPointerCapture(e.pointerId); }, true);
+cv.addEventListener('pointermove', e => { if (!panD) return; const [x, y] = canvasXY(e); const mirr = $('mir').checked ? -1 : 1; VIEW.ox += (x - panD.x); VIEW.oy += (y - panD.y); panD = { x, y }; });
+cv.addEventListener('pointerup', () => { panD = null; }); cv.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---- shadow mode (onion skin): ghosts of the other keys (or every 5 / 10 %) drawn under the figure, blue = earlier, orange = later, each labelled with its percent.
+// The ghosts are rendered into one cached layer that is only rebuilt when they change, so the live view stays fast.
+const GC = document.createElement('canvas'), GCx = GC.getContext('2d'), SL = document.createElement('canvas'), SLx = SL.getContext('2d'); let slSig = '';
+function drawShadows() {
+  const A = ED.on ? curA() : null; if (!A || !$('shOn').checked || (mode !== 'hold' && mode !== 'anim')) return;
+  const cur = ED.t, md = $('shMode').value, list = [];
+  if (md === 'keys') A.keys.forEach((k, i) => { if (i !== ED.selK && !(ED.selK < 0 && Math.abs(k.t - cur) < 0.004)) list.push({ t: k.t, p: k, key: true }); });
+  else { const st = +md / 100; for (let t = 0; t <= 1.0001; t += st) { const tt = Math.min(1, t); if (Math.abs(tt - cur) < st / 2 - 1e-6) continue; list.push({ t: tt, p: evalAnim(A, tt), key: A.keys.some(k => Math.abs(k.t - tt) < 0.004) }); } }
+  if (!list.length) return;
+  const mir = $('mir').checked, sig = JSON.stringify([list.map(o => [o.t, o.key, o.p.a, o.p.off, o.p.w, o.p.so]), A.two, VIEW.z, VIEW.ox, VIEW.oy, mir, cv.width, cv.height, ED.len, ED.selK < 0 ? 1 : 0, ED.playing ? 1 : (ED.selK < 0 ? Math.round(cur * 100) : 0)]);
+  if (sig !== slSig) { slSig = sig; renderShadows(list, A, mir); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(SL, 0, 0); g.restore();
+}
+function renderShadows(list, A, mir) {
+  if (GC.width !== cv.width || GC.height !== cv.height) { GC.width = SL.width = cv.width; GC.height = SL.height = cv.height; }
+  SLx.setTransform(1, 0, 0, 1, 0, 0); SLx.clearRect(0, 0, SL.width, SL.height);
+  const sv = { a: Object.assign({}, ANG), lag: Object.assign({}, LAG), pa: Object.assign({}, PA), off: OFF.slice(), w: WANG, so: SWO.slice() }, main = g, z = VIEW.z, cur = ED.t;
+  list.forEach((o, n) => {
+    const p = o.p; PK.forEach(k => { ANG[k] = p.a[k]; LAG[k] = p.a[k]; }); Object.keys(PA).forEach(k => PA[k] = 0); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); if (A.two) twoHand();
+    const col = ED.playing ? '170,190,215' : o.t < cur ? '90,160,255' : '255,170,70';
+    g = GCx; GH = true; GCx.setTransform(1, 0, 0, 1, 0, 0); GCx.clearRect(0, 0, GC.width, GC.height); draw(0); GH = false; g = main;
+    GCx.save(); GCx.globalCompositeOperation = 'source-atop'; GCx.fillStyle = 'rgba(' + col + ',.55)'; GCx.fillRect(0, 0, GC.width, GC.height); GCx.restore();
+    SLx.globalAlpha = o.key ? 0.42 : 0.28; SLx.drawImage(GC, 0, 0); SLx.globalAlpha = 1;
+    // a short tick for its sword, and its percent above the head
+    const Gp = gripPt(), a = WANG * Math.PI / 180, bx = VIEW.ox + z * (OFF[0] + Gp[0]), by = VIEW.oy + z * (OFF[1] + Gp[1]), L = ED.len * z * 0.45, ex = bx + Math.sin(a) * L, ey = by + Math.cos(a) * L, fx = v => mir ? cv.width - v : v;
+    SLx.strokeStyle = 'rgba(' + col + ',.75)'; SLx.lineWidth = 2; SLx.beginPath(); SLx.moveTo(fx(bx), by); SLx.lineTo(fx(ex), ey); SLx.stroke();
+    const W = world(), m = W.head, hp = [PC.head.pos[0] + IMG[FILE.head].width / 2, PC.head.pos[1]], hx = VIEW.ox + z * (OFF[0] + m[0] * hp[0] + m[2] * hp[1] + m[4]), hy = VIEW.oy + z * (OFF[1] + m[1] * hp[0] + m[3] * hp[1] + m[5]);
+    SLx.font = '600 13px ' + getComputedStyle(document.body).fontFamily; SLx.textAlign = 'center'; SLx.fillStyle = 'rgba(' + col + ',1)'; SLx.fillText(Math.round(o.t * 100) + '%', fx(hx), hy - 8 - (n % 3) * 14);
+  });
+  PK.forEach(k => { setAng(k, sv.a[k]); }); Object.keys(LAG).forEach(k => LAG[k] = sv.lag[k]); Object.keys(PA).forEach(k => PA[k] = sv.pa[k]); OFF = sv.off; WANG = sv.w; SWO = sv.so;
+}
+// start: the saved library, else the built-in attacks as editable animations
+LIB = loadLib() || seedLib(); fillSel(); setMode('edit'); OFF = [0, 0]; WANG = 0; SWO = [0, 0];
+ED.cur = 0; ED.on = LIB.length > 0; ED.selK = -1; ED.armed = false; $('aSel').value = 0;
+if (LIB.length) { const A = LIB[0]; $('aName').value = A.name; $('aTwo').checked = A.two; $('aRep').value = A.rep; $('aDur').value = A.dur; $('aN').value = A.n; $('aEase').value = A.ease; ED.len = A.two ? 230 : 150; setV('slen', ED.len); strip(); }
+// bake one animation of the library (headless): transparent frames + where the grip is, at the baked sword angle
+window.bakeAnim = (idx, bs) => {
+  const A = LIB[idx]; const ORD0 = ORDER.slice(); if (A.legsFront) ORDER = ['armF', 'torso', 'head', 'thighF', 'bootF', 'thighN', 'bootN', 'armN'];   // a sitting figure: the legs reach out in front of the body
+  try { return bakeAnim0(A, bs, idx); } finally { ORDER = ORD0; }
+};
+function bakeAnim0(A, bs, idx) {
+  SWO = [0, 0]; const wasOn = ED.on; ED.on = false; TWOH = A.two; TWN = null; BS = bs || 1; BAKE = true; const old = [cv.width, cv.height]; cv.width = Math.round(300 * BS); cv.height = Math.round(400 * BS); $('mir').checked = false; $('dots').checked = false; setMode('hold');
+  const N = A.n, sub = 6, dtF = 1 / 30 / sub, ap = f => { applyPose(evalAnim(A, N > 1 ? f / (N - 1) : 0)); if (A.two) twoHand(); };
+  Object.keys(PA).forEach(k => PA[k] = 0); ap(0); Object.keys(LAG).forEach(k => LAG[k] = ANG[k]);
+  for (let i = 0; i < 15 * sub; i++) pose(dtF);
+  const out = [];
+  for (let f = 0; f < N; f++) { ap(f); for (let i = 0; i < sub; i++) pose(dtF); OFFX = OFF; draw(0); const H = handPos();
+    out.push({ png: cv.toDataURL('image/png'), hx: (H[0] + SWO[0] - 520 + OFF[0]) * BS + cv.width / 2, hy: (H[1] + SWO[1] - 351 + OFF[1]) * BS + cv.height - 20 * BS, wang: WANG }); }
+  BAKE = false; ED.on = wasOn; TWOH = false; cv.width = old[0]; cv.height = old[1]; return out;
+};
+</script>

@@ -1,0 +1,339 @@
+package cp;
+
+import java.util.*;
+import static cp.Geo.*;
+import static cp.Data.*;
+import cp.Body.Blk;
+
+/** One battle: setting it up and the per-frame update (run.js, without drawing, camera, HUD and DOM). */
+public final class Game {
+  private Game() {}
+  static World W() { return World.S; }
+  /** what the player does this frame */
+  public static final class Input { public double dirIn; public boolean furlEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; }
+  public static ArrayList<Design> enemyByWave = new ArrayList<>();       // index = wave (1..9), already mirrored and sea-ready
+  public static Design enemyForWave(int wave) { int w = wave <= 8 ? wave : (wave % 2 == 1 ? 9 : 8); return enemyByWave.get(Math.max(1, w) - 1); }
+
+  static double lowest(Body b) { double low = -1e9; for (Blk bl : b.blocks) for (double[] pt : bl.pts) low = Math.max(low, pt[1]); return low; }
+  /** a duel: the player's ship against one enemy (mirrored, sea-ready design) */
+  public static void initDuel(Design mine, int[] inv, int invCap, Design enemyMirrored, double dist) {
+    World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.vsDist = dist; S.camZ = clamp(1000 / (dist + 500), 0.025, 1); S.grace = true; S.spawnT = 0;
+    Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
+    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0; S.vsFoes = null; S.vsAllies = null;
+    spawnEnemy(enemyMirrored);
+    S.vsEnemy = S.bodies.get(S.bodies.size() - 1);
+  }
+  /** one place in a fleet line: the design as it sails (enemies already mirrored), its name, and whether the player sails it */
+  public static final class Slot { public Design design; public String name; public boolean you; public Slot(Design d, String n, boolean y) { design = d; name = n; you = y; } }
+  static double[] hullExt(Design d) { double x0 = 1e9, x1 = -1e9; for (Block bl : d.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); } return new double[] { x0, x1 }; }
+  public static final int VS_MAX = 5;
+  /** a fleet battle (run.js fleetPlan + spawnFleet): your team on the left (front first), the enemy team on the right (front first); mid = water between the two front ships, gap = water between neighbours */
+  public static void initFleet(List<Slot> a, List<Slot> b, double mid, double gap, int[] inv, int invCap) {
+    World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.vsMid = mid; S.vsGap = gap; S.grace = true; S.spawnT = 0;
+    ArrayList<Object[]> plan = new ArrayList<>(); double cur = -mid / 2;
+    for (Slot e : a) { double[] x = hullExt(e.design); plan.add(new Object[] { e, 0, cur - x[1], x[0], x[1] }); cur = cur - x[1] + x[0] - gap; }
+    cur = mid / 2;
+    for (Slot e : b) { double[] x = hullExt(e.design); plan.add(new Object[] { e, 1, cur - x[0], x[0], x[1] }); cur = cur - x[0] + x[1] + gap; }
+    Object[] you = null; for (Object[] o : plan) if (((Slot) o[0]).you) you = o; if (you == null) for (Object[] o : plan) if ((Integer) o[1] == 0 && you == null) you = o;
+    double sh = 400 - (Double) you[2]; for (Object[] o : plan) o[2] = (Double) o[2] + sh;
+    Slot ys = (Slot) you[0];
+    Body p = Body.make(ys.design, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; p.label = ys.name; S.player = p; S.bodies.add(p);
+    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0; S.vsFoes = new ArrayList<>(); S.vsAllies = new ArrayList<>();
+    double lo = 1e9, hi = -1e9;
+    for (Object[] o : plan) {
+      Slot e = (Slot) o[0]; double ox = (Double) o[2]; lo = Math.min(lo, ox + (Double) o[3]); hi = Math.max(hi, ox + (Double) o[4]);
+      if (o == you) continue;
+      Body k = Body.make(e.design, (Integer) o[1]); k.placeBody(ox, SEA - 22 - lowest(k)); k.ai.hold = Combat.aiHold(k); k.label = e.name;
+      for (Body.Gun c : k.cannons) c.cd = 2 + Rng.random() * 3;
+      if ((Integer) o[1] == 0) { k.ally = true; S.vsAllies.add(k); } else S.vsFoes.add(k);
+      S.bodies.add(k);
+    }
+    S.vsSpan = hi - lo; S.vsEnemy = S.vsFoes.isEmpty() ? null : S.vsFoes.get(0); S.camZ = clamp(1000 / (S.vsSpan + 500), 0.025, 1);
+  }
+  /** the endless mode: waves of enemies */
+  public static void initEndless(Design mine, int[] inv, int invCap) {
+    World.reset(); Combat.resetCaches(); World S = W(); S.vs = false;
+    Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
+    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0;
+  }
+  /** a harbour: just your ship floating on the real sea (no enemy, no captain on the wheel: he walks the quay) */
+  public static void initPort(Design mine) {
+    boolean keep = Squad.CAPTAIN; Squad.CAPTAIN = false;
+    try {
+      World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.grace = true; S.camZ = 1;
+      Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p); p.battT = 0;
+    } finally { Squad.CAPTAIN = keep; }
+  }
+  /** one frame of the harbour: waves and the ship's float, the ship held at `anchorX` (the world x of the middle of the hull) */
+  public static void portStep(double dt, double anchorX) {
+    World S = W(); Body p = S.player; if (p == null) return; dt = Math.min(dt, 0.05); S.t += dt; Input in = new Input(); update(dt, in);
+    double c = Math.cos(p.ang), sn = Math.sin(p.ang); double[] m = p.worldOf(hullMid(p), 0); p.x += anchorX - m[0]; p.vx = 0;
+  }
+  /** design-space x of the middle of the hull */
+  public static double hullMid(Body b) { double lo = 1e9, hi = -1e9; for (Blk bl : b.blocks) for (double[] pt : bl.pts) { lo = Math.min(lo, pt[0]); hi = Math.max(hi, pt[0]); } return (lo + hi) / 2; }
+  /** {half length, draft below the sea, height above the sea} of the floating hull, in world px */
+  public static double[] hullSize(Body b) {
+    double lo = 1e9, hi = -1e9, dn = -1e9, up = 1e9;
+    for (Blk bl : b.blocks) for (double[] pt : bl.pts) { double[] w = b.worldOf(pt[0], pt[1]); lo = Math.min(lo, w[0]); hi = Math.max(hi, w[0]); dn = Math.max(dn, w[1]); up = Math.min(up, w[1]); }
+    return new double[] { (hi - lo) / 2, Math.max(0, dn - SEA), Math.max(0, SEA - up) };
+  }
+  public static void spawnEnemy(Design d) {
+    World S = W(); Body p = S.player; Body e = Body.make(d, 1);
+    double low = lowest(e);
+    e.placeBody(S.vs ? p.x + (S.vsDist != 0 ? S.vsDist : 1600) : p.x + 1000 + 300 / Math.max(0.3, S.camZ) + Rng.random() * 250, SEA - 22 - low);
+    e.ai.hold = Combat.aiHold(e);
+    for (Body.Gun c : e.cannons) c.cd = 2 + Rng.random() * 3;
+    S.bodies.add(e);
+  }
+
+  static void wind(double dt) {
+    World S = W(); Sails.Wind W = S.wind; S.windT += dt;
+    if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 45 + Rng.random() * 45; S.say("The wind has turned!"); } }
+    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase + 0.15 * Math.sin(S.t * 0.2), W.speed + dt * 0.3); }
+  }
+  static void physicsStep(double dt) {
+    World S = W();
+    for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+    for (Combat.Lost l : S.lost) { l.vy += PXG * dt; l.x += l.vx * dt; l.y += l.vy * dt; }
+  }
+
+  /** one frame. dt is already limited to 0.05 and S.t already advanced by the caller (main.js) */
+  public static void update(double dt, Input in) {
+    World S = W(); Body p = S.player;
+    physicsStep(dt);
+    if (S.msgT > 0) S.msgT -= dt;
+    double simHalf = 1280 / S.camZ / 2 + 700; S.water.t = S.t;
+    S.water.step(dt, (int) Math.floor((S.camX - simHalf) / COL_W), (int) Math.floor((S.camX + simHalf) / COL_W));
+    wind(dt);
+    Sails.Wind W = S.wind;
+
+    // --- player input ---
+    double thr = 0, dirIn = 0;
+    if (!S.over) {
+      dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
+      if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
+      if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
+      for (Body.Gun c : p.cannons) {
+        if (!c.alive) continue; double[] pv = p.cannonPos(c); double a = Math.atan2(in.aimY - pv[1], in.aimX - pv[0]) / RAD;
+        { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
+          int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = ac.shell != null ? ac.shell : AMMO_ITEMS[ai0]; double[] dg0 = Ballistics.dragFor(ac, am0);
+          double th = Ballistics.apexElev(al, dg0[0], am0.spd * ac.spd * VMUL * dg0[1] * 1000); a = Math.atan2(-Math.sin(th), sgn * Math.cos(th)) / RAD; }
+        if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (p.facing > 0)) a = p.facing > 0 ? -89 : -91;
+        c.aim = clampAim(a, CANNONS[c.type]);
+      }
+      boolean down = in.mouseDown && !(in.uiHover && !S.charging);
+      ArrayList<Body.Gun> armed = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) armed.add(c);
+      if (down && !armed.isEmpty()) {
+        S.charging = true; ArrayList<Body.Gun> rdy = new ArrayList<>(); for (Body.Gun c : armed) if (c.cd <= 0) rdy.add(c);
+        S.chargeT = Combat.chargeTime(!rdy.isEmpty() ? rdy : armed); S.waitReload = rdy.isEmpty();
+        if (rdy.isEmpty()) S.charge = 0;      // the bar does not run while every gun is still reloading: it starts when a gun is ready, so any strength can be picked (it used to be full by the time the gun was ready)
+        else S.charge = Math.min(1, S.charge + dt * S.catchUp / S.chargeT);
+      } else if (down) {
+        S.charging = false; S.charge = 0; S.waitReload = false;
+        boolean any = false; for (Body.Gun c : p.cannons) if (c.alive) any = true;
+        if (S.offT == 0 || S.t - S.offT > 2) { S.offT = S.t; S.say(any ? "All guns are switched OFF (panel on the right)" : "No guns left"); }
+      } else if (S.charging && S.charge < in.fireMin) {
+        S.charging = false; S.charge = 0;                      // released before the power reached the minimum: an accidental click fires nothing and costs nothing
+      } else if (S.charging) {
+        S.charging = false; Ammo am = AMMO_ITEMS[S.ammo];
+        Combat.fireLevel = 0.3 + 0.7 * S.charge;
+        for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.cd <= 0 && !S.gunOff[c.type]) {
+          Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
+          Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * S.charge), c.aim + (Rng.random() - 0.5) * 2);
+        }
+        Combat.fireLevel = 1; S.charge = 0;
+      }
+    }
+
+    // --- batteries ---
+    p.battT += dt; if (p.battT >= Combat.LEAK_EVERY) { p.battT -= Combat.LEAK_EVERY; Combat.leakTick(p); }
+    Combat.updateLost(dt);
+
+    // --- spawn enemies ---
+    S.spawnT -= dt; int alive = 0; for (Body b : S.bodies) if (b.team == 1 && !b.sunk && !b.debris && !b.captured) alive++;
+    if (!S.vs && !S.over && S.spawnT <= 0 && alive < Math.min(4, 1 + S.wave)) { spawnEnemy(enemyForWave(S.wave)); S.spawnT = Math.max(5, 12 - S.wave); }
+    if (S.vs && !S.over && S.vsFoes != null) { boolean all = true; for (Body f : S.vsFoes) if (!(f.sunk || f.dead || f.captured)) all = false; if (all) Combat.endRun("won"); }
+    else if (S.vs && !S.over && S.vsEnemy != null && (S.vsEnemy.sunk || S.vsEnemy.dead || S.vsEnemy.captured)) Combat.endRun("won");
+
+    // --- completely underwater before any enemy is near = not seaworthy ---
+    if (S.grace && !S.over) {
+      boolean enemyShot = false; for (Combat.Ball q : S.balls) if (q.team == 1) enemyShot = true;
+      boolean near = false; for (Body b : S.bodies) if (b.team == 1 && !b.debris && !b.sunk && Math.abs(b.x - p.x) < 1500) near = true;
+      if (S.vs || enemyShot || near) S.grace = false;
+      else if (S.t > 1.0 && Combat.fullyUnder(p)) { S.underT += dt; if (S.underT > 1.2) Combat.endRun("nofloat"); }
+      else S.underT = 0;
+    }
+
+    // --- bodies ---
+    S.aiBudget = 1;
+    for (int bi = 0; bi < S.bodies.size(); bi++) {
+      Body b = S.bodies.get(bi); b.age += dt; double th = b == p ? thr : 0;
+      Body tg = !b.player && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;
+      if (tg != null) {
+        double dx = tg.x - b.x; int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++;
+        double band = ng > 2 ? Math.max(90, 0.04 * b.ai.hold) : 0, want = Math.abs(dx) - b.ai.hold; want = Math.abs(want) < band ? 0 : want - Math.signum(want) * band;
+        th = clamp(want * 1.2, -Combat.THRUST, Combat.THRUST) * Math.signum(dx);
+        if (S.vsFoes != null) th = Combat.aiSpace(b, th);
+        if (Math.abs(dx) < 500 && b.hullFrac() < Raid.MAXHP) th = 0;                                  // a crippled ship stops running: it lets the enemy come alongside (and the boarders)
+        Body.Ai A = b.ai; A.t = A.t - dt; if (A.t <= 0) { A.t = 0.5; Combat.aiThink(b, tg); }
+        A.gap = A.gap - dt;
+        for (Body.Gun c : b.cannons) if (c.alive) c.cd -= dt * S.catchUp;
+        double dist = Math.abs(dx);
+        List<Body.AiGun> list;
+        if (A.guns != null && A.n > 2) list = new ArrayList<>(A.guns); else { list = new ArrayList<>(); for (Body.Gun c : b.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = Combat.aiGunReach(c) * 0.92; list.add(g); } }
+        for (Body.AiGun gi : list) {
+          Body.Gun c = gi.c;
+          if (!c.alive || c.cd > 0 || A.gap > 0 || dist > gi.r) continue;
+          if (Double.isNaN(A.sigma)) A.sigma = 5;
+          Combat.Sol sol = Combat.aiAim(b, c, tg, A.sigma);
+          if (sol == null || sol.wait) continue;
+          c.aim = sol.aim; Combat.fire(b, c, 0, sol.v, sol.aim);
+          c.cd = (4.5 + Rng.random() * 2.5) * CANNONS[c.type].reload;
+          A.sigma = Math.max(0.8, A.sigma * 0.85);
+          if (A.n > 2) A.gap = 0.3 + Rng.random() * 0.3;
+        }
+      }
+      if (b.player) for (Body.Gun c : b.cannons) c.cd -= dt * S.catchUp;
+      if (!b.debris && !b.sunk) Inside.updateInside(b, dt);
+      if (!b.debris && !b.sunk) { if (b.linkCheck) { b.linkCheck = false; Break.integrity(b); } Break.hangStep(b, dt); }
+      if (!b.debris && !b.sunk) Rig.rigStep(b, dt, W, S.furled, (bb, kk) -> Combat.hitMast(bb, kk, 1e9), (bb, rp, pt) -> { S.fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); if (bb.player) S.say("A stay snapped!"); });
+      if (!b.debris && !b.sunk && !b.rigDirty) for (Mast k : new ArrayList<>(b.masts)) {
+        if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }
+      }
+      b.stepBodySub(dt, S::surfaceY, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
+      if (b.debris) { b.life -= dt; if (b.life <= 0) b.dead = true; }
+      else if (!b.sunk && !S.grace && Combat.fullyUnder(b)) { b.under += dt; if (b.under > 2) Combat.sinkBody(b); }
+      else if (!Combat.fullyUnder(b)) b.under = 0;
+      if (b.sunk) { b.sinkT += dt; if (b.sinkT > 6 && b != p) b.dead = true; }
+    }
+    for (Body b : S.bodies) crewTick(b, dt);
+    swimTick(dt);
+    S.bodies.removeIf(b -> b.dead);
+    for (int bi = 0; bi < S.bodies.size(); bi++) Combat.updateFires(S.bodies.get(bi), dt);
+
+    // --- projectiles ---
+    for (Combat.Ball ball : S.balls) {
+      ball.age += dt; double bx = ball.x, by = ball.y, speedNow = Jx.hypot(ball.vx, ball.vy);
+      if (!ball.hit) {
+        double x0 = Double.isNaN(ball.px) ? bx : ball.px, y0 = Double.isNaN(ball.py) ? by : ball.py;
+        int ns = (int) Math.max(1, Math.min(14, Math.ceil(Jx.hypot(bx - x0, by - y0) / Math.max(6, ball.r))));
+        done:
+        for (int q = 1; q <= ns; q++) {
+          ball.sx = x0 + (bx - x0) * q / ns; ball.sy = y0 + (by - y0) * q / ns;
+          for (int bi = 0; bi < S.bodies.size(); bi++) { Body b = S.bodies.get(bi); if (b.team == ball.team || b.debris || b.sunk) continue; if (Combat.ballHitsBody(ball, b)) break done; }
+        }
+        ball.sx = ball.sy = Double.NaN;
+      }
+      if (ball.ammo.fire != null && ball.tw <= 0 && S.flames.size() < 80) {                       // a carcass burns in flight, and goes on burning where it lies (dying down) until the sea has it
+        double fz = ball.hit ? 0.5 * Math.max(0, 1 - ball.hitT / 9) : 0.55; if (fz > 0.08) S.flames.add(new double[] { bx, by, fz, dt });
+      }
+      ball.px = bx; ball.py = by;
+      if (!ball.hit && ball.k > 0 && speedNow > 1) { double f = 1 / (1 + ball.k * speedNow * dt); ball.vx *= f; ball.vy *= f; }
+      double wy = S.surfaceY(bx);
+      boolean under = ball.splashed && by > wy + 8;
+      if (under) {   // in water: far more drag than air (quadratic + viscous), gravity mostly cancelled by buoyancy; gone after WATER_LIFE s
+        ball.tw += dt; double f = 1 / (1 + (Math.max(ball.k, 0.002) * WATER_DRAG * speedNow + WATER_VISC) * dt); ball.vx *= f; ball.vy *= f;
+      }
+      ball.last = Math.max(speedNow, 0);
+      boolean return_skip = false;
+      if (by > wy + 8 && !ball.splashed) {
+        boolean solid = ball.ammo.blast == null, wild = ball.obj.startsWith("BallChain") || ball.obj.startsWith("BallBar");
+        double inc = Math.toDegrees(Math.atan2(Math.abs(ball.vy), Math.max(1e-6, Math.abs(ball.vx)))), crit = clamp(5 + 9 * (speedNow / 1000), 5, 19) * (wild ? 0.6 : 1) * (ball.r > 16 ? 0.8 : 1);
+        if (solid && ball.skips < 4 && ball.vy > 0 && speedNow > 650 && inc < crit) {   // a fast ball at a grazing angle skips off the surface (critical angle grows with speed)
+          ball.skips++; S.seaHits.add(new double[] { bx, wy, ball.vx, ball.vy, ball.r, wild ? 1 : 0, 0 }); S.splash(bx, clamp(speedNow / 60 * 0.3, 1.5, 6), 2);
+          ball.vy = -(Math.abs(ball.vy) * 0.55 + speedNow * 0.03); ball.vx *= 0.9; ball.y = wy + 7; ball.py = ball.y; return_skip = true;
+        }
+        if (!return_skip) {
+        ball.splashed = true; boolean bomb = ball.ammo.blast != null && !ball.hit, chain = ball.obj.startsWith("BallChain") || ball.obj.startsWith("BallBar"); double sz = ball.r / 11;
+        S.splash(bx, clamp((speedNow / 60) * 0.45 * Math.pow(sz, 1.3) * (bomb ? 1.6 : 1), 1.5, 10), clamp(1.5 + sz * 0.8, 2, 6));
+        if (S.seaHits.size() < 64) S.seaHits.add(new double[] { bx, wy, ball.vx, ball.vy, ball.r, bomb ? 2 : chain ? 1 : 0, bomb ? ball.ammo.blast[0] : 0 });
+        if (ball.ammo.blast != null && !ball.hit) { Combat.explode(bx, wy, ball.ammo); ball.dead = true; }
+        }
+      }
+      if (ball.hit) ball.hitT += dt;       // a ball that has struck something is not removed for that: it drops off the hull, falls into the sea and is gone WATER_LIFE seconds after it went under (a knockout-style countdown)
+      if (ball.tw > WATER_LIFE || (!ball.hit && ((!ball.splashed && ball.age > (S.vs ? 22 : 9)) || (ball.splashed && ball.tw == 0 && ball.age > (S.vs ? 22 : 9)))) || ball.hitT > 40 || (S.balls.size() > 700 && ball.hit && ball.hitT > 6) || Math.abs(bx - p.x) > 3000 + 1500 / S.camZ + (S.vs ? 1.6 * (S.vsSpan != 0 ? S.vsSpan : S.vsDist) : 0) + 4000) ball.dead = true;
+    }
+    crewBalls(dt);
+    S.balls.removeIf(b -> b.dead);
+
+    // --- effects ---
+    for (World.Fx e : S.fxList) e.t += dt;
+    S.fxList.removeIf(e -> e.t >= e.life);
+    Break.updateSplinters(dt); Combat.updateRopes(dt); Combat.updateDangles(dt); Combat.updateMines(dt);
+    S.camX = p.x + 120;
+    if (S.over) S.overT += dt;
+  }
+  static final double WATER_DRAG = 60, WATER_VISC = 1.2, WATER_LIFE = 10;
+  static final double RAD = Math.PI / 180, OARS_THRUST = Sails.OARS;
+
+  /** the sailors in the water: float or (the doomed) go under; a victory saves them all */
+  public static void swimTick(double dt) {
+    World S = W(); if (S.over && "won".equals(S.result)) S.saved = true;
+    for (java.util.Iterator<Crew> it = S.swimmers.iterator(); it.hasNext(); ) { Crew c = it.next(); if (!c.swim(S, dt)) it.remove(); }
+    if (S.over && !S.crewDone && S.overT > 8) settleCrew();
+  }
+  /** cannonballs and the crew. A ball that hits the hull kills whoever stands where it lands; one flying over the deck kills those it touches; the skilled see a ball coming and step aside;
+   *  a sailor floating in the water is killed by a ball that hits him with a 40% chance (rolled once per ball). */
+  public static void crewBalls(double dt) {
+    World S = W(); if (S.balls.isEmpty()) return;
+    for (Combat.Ball ball : S.balls) {
+      if (ball.dead) continue; boolean impact = ball.hit && !ball.crewDone; if (ball.hit) ball.crewDone = true; double rk = 6 + ball.r * 0.6, k = Crew.K();
+      for (Body b : S.bodies) {
+        if (b.squad == null || b.debris || b.team == ball.team) continue; if (Math.abs(ball.x - b.x) > 1600) continue;
+        double[] l = b.localOf(ball.x, ball.y);
+        java.util.ArrayList<Crew> here = new java.util.ArrayList<>(b.squad.crew); here.addAll(b.squad.guests); if (b.squad.captain != null) here.add(b.squad.captain);
+        if (impact || !ball.hit) for (Crew c : here) {
+          if (c.team() == ball.team) continue;                                  // no friendly fire on boarders
+          if (c.dead() || c.mode == Crew.M_SLEEP && !impact || c.mode == Crew.M_WATER) continue; if (!impact && !(c.onTop || c.climbing || c.jumping)) continue;
+          double dx = Math.abs(c.x - l[0]), dy = Math.abs(c.y - 0.5 * Nav.CREW_PX - l[1]); double R = impact ? 7 + ball.r * 0.9 : rk;
+          if (dx < R && dy < 0.5 * Nav.CREW_PX + R * 0.6) c.ballKill();
+        }
+        if (!ball.hit && !ball.splashed) b.squad.scanBall(b, ball);
+      }
+      if (!ball.hit || impact) for (Crew c : new java.util.ArrayList<>(S.flyers)) {      // boarders in the air or on the enemy hull
+        if (c.dead() || c.team() == ball.team) continue; double dx = Math.abs(c.wx - ball.x), dy = Math.abs(c.wy - 0.5 * Nav.CREW_PX - ball.y), R = impact ? 7 + ball.r * 0.9 : rk;
+        if (dx < R && dy < 0.5 * Nav.CREW_PX + R * 0.6) c.ballKill();
+      }
+      for (Crew c : S.swimmers) {
+        if (c.dead() || ball.seen.contains(c)) continue; double dx = Math.abs(c.wx - ball.x), dy = Math.abs(c.wy - ball.y + 8);
+        if (dx < 8 + ball.r && dy < 12 + ball.r) { ball.seen.add(c); if (c.sq.rnd.nextDouble() < 0.40) c.ballKill(); }
+      }
+    }
+  }
+  /** the end of the fight (or leaving it): the dead leave the roster, the living (including the rescued) gain experience; the doomed who had not gone under are saved */
+  /** the player sends everyone who can fight over to the enemy ship that is weak and alongside; returns how many went */
+  public static int raid() {
+    World S = W(); Body p = S.player; if (p == null || p.squad == null || S.over) return 0; Body t = Raid.target(S, p); if (t == null) return 0;
+    int n = p.squad.raid(t);
+    if (n > 0) S.say("BOARDERS AWAY!  " + n + " sailors go over" + (p.squad.noBill > 0 ? "   (" + p.squad.noBill + " stay: no boarding bill to climb)" : ""));
+    else if (p.squad.lastRaidClimb == 1 && p.squad.noBill > 0) S.say("The enemy deck is too high: nobody has a boarding bill (equip them in the CREW screen)");
+    return n;
+  }
+  public static void settleCrew() {
+    World S = W(); if (S.crewDone) return; S.crewDone = true; S.saved = true;
+    Body p = S.player; if (p == null || p.squad == null) return;
+    ArrayList<Roster.Sailor> live = new ArrayList<>(), dead = new ArrayList<>();
+    for (Crew c : p.squad.everyone()) { if (c.sailor == null || c.sailor.id < 0) continue; if (c.dead()) dead.add(c.sailor); else live.add(c.sailor); }
+    Roster.R.settle(live, dead, "won".equals(S.result));
+  }
+  /** the crew of a ship: made on first sight, sounding the alarm when an enemy ship is near, then walking, standing and fighting; shots show as puffs */
+  static List<double[]> jobSail(List<double[]> f) { double k = Jobs.sail(W().jobQ); if (k != 1) for (double[] v : f) v[0] *= k; return f; }
+  /** the jobs of the player's ship: who is at hand and able (alive, not in the water) decides the quality of every job; the surgeon heals the wounded */
+  static void jobsTick(Body b, double dt) {
+    World S = W(); S.jobT -= dt;
+    if (S.jobT <= 0) { S.jobT = 0.4; ArrayList<Roster.Sailor> pr = new ArrayList<>(); for (Crew c : b.squad.everyone()) if (!c.dead() && !c.inWater && c.sailor != null && c.sailor.id >= 0) pr.add(c.sailor); S.jobQ = Jobs.quality(pr); }
+    double h = Jobs.heal(S.jobQ); if (h > 0) for (Crew c : b.squad.crew) if (!c.dead() && !c.inWater && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + h * dt);
+  }
+  static void crewTick(Body b, double dt) {
+    World S = W();
+    if (b.squad != null && b.sunk && !b.debris) { b.squad.abandon(S, dt, b); if (b.player) S.crewFrac = b.squad.hpFrac(); return; }
+    if (b.debris || b.sunk || b.dead) return;
+    if (b.squad == null) { if (b.idz == null || b.idz.beds.isEmpty()) return; b.squad = Squad.forBody(b); if (b.squad == null) return; }
+    boolean foe = false; for (Body o : S.bodies) if (o != b && !o.debris && !o.sunk && o.team != b.team && Math.abs(o.x - b.x) < 1800) { foe = true; break; }
+    b.squad.alarm(foe); b.squad.update(dt);
+    if (b.player) { jobsTick(b, dt); S.crewFrac = b.squad.hpFrac(); if (!S.over && S.crewFrac <= 0 && b.squad.everyone().size() > 0) { S.say("Your crew is dead!"); Combat.endRun("crew"); } }   // no crew left: the battle is lost at once
+    if (!b.captured && !b.squad.guests.isEmpty() && b.squad.living() == 0) { for (Crew c : b.squad.guests) if (!c.dead() && !c.inWater) { b.captured = true; S.say(b.team == 1 ? "SHIP CAPTURED!" : "Our ship was taken!"); break; } }
+    if (b.player && b.squad.captain != null && b.squad.captain.dead() && !S.over) { S.say("The captain is dead!"); Combat.endRun("captain"); }
+    for (double[] e : b.squad.events) if (e[0] == 1) { double[] w = b.worldOf(e[1], e[2]); S.fx(w[0], w[1], 0.1, 0.35, "255;225;150"); }
+  }
+}

@@ -1,0 +1,62 @@
+{
+ "format": "cannon-pool-attack-animations",
+ "version": 1,
+ "note": "sit pose",
+ "animations": [
+  {
+   "name": "Sit",
+   "playsAs": "sit",
+   "twoHanded": false,
+   "duration": 2.0,
+   "frames": 2,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 0,
+      "torso": -4,
+      "armN": -12,
+      "armF": -6,
+      "thighN": -88,
+      "bootN": 86,
+      "thighF": -82,
+      "bootF": 80
+     },
+     "body": [
+      0,
+      -17
+     ],
+     "swordAngle": 60,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 2.0,
+     "angles": {
+      "head": 2,
+      "torso": -2,
+      "armN": -12,
+      "armF": -6,
+      "thighN": -88,
+      "bootN": 86,
+      "thighF": -82,
+      "bootF": 80
+     },
+     "body": [
+      0,
+      -17
+     ],
+     "swordAngle": 60,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ],
+   "legsFront": true
+  }
+ ]
+}

@@ -1,0 +1,79 @@
+package cp;
+
+import java.util.*;
+import static cp.Data.*;
+import static cp.Geo.*;
+
+/** The aim lines: where each of the player's guns would send a ball with the aim and power it has right now (the same flight as the real shot: gravity, air drag, the sea; the enemy ship counts as standing still). Nothing here changes the game. */
+public final class Aim {
+  /** one gun's flight: points {x, y, x, y ...} and where it ends */
+  public static final class Path { public double[] pts = new double[0]; public int n; public double ex, ey; public boolean hitShip, ready; public int type; }
+  /** the length of a game step the flight is traced with: the real balls move once per frame, and a slow frame makes them drop more, so the lines follow the frame time the game is really running at */
+  public static double step = 1.0 / 60;
+
+  /** what a foe ship has that stops a ball, in the world as it is now (kept for the frame) */
+  static final class Foe { Body b; double[] gx, gy, gr; int ng; }
+  static Foe foeOf(Body b) {
+    Foe f = new Foe(); f.b = b; int n = b.cannons.size(); f.gx = new double[n]; f.gy = new double[n]; f.gr = new double[n];
+    for (Body.Gun c : b.cannons) if (c.alive) { double[] pv = b.cannonPos(c); f.gx[f.ng] = pv[0]; f.gy[f.ng] = pv[1]; f.gr[f.ng] = Math.max(15, CANNONS[c.type].wid * 0.5 + 6); f.ng++; }
+    return f;
+  }
+  /** the radius of the ball this gun throws (as Combat.fire makes it) */
+  static double ballRadius(Cannon ct, Ammo am, int ai) {
+    String o = ct.objs[ai < ct.objs.length ? ai : 0] != null ? ct.objs[ai < ct.objs.length ? ai : 0] : am.obj; double[] look = Combat.BALL_LOOK.get(o); return look == null ? 8 : look[1] * (ct.cal != 0 ? ct.cal : 1);
+  }
+  /** the flight of one shot of gun `c` at `power` (0..1 of the power bar); null when the gun cannot fire what is loaded */
+  public static Path trace(World S, Body p, Body.Gun c, double power) { return trace(S, p, c, power, step, null); }
+  public static Path trace(World S, Body p, Body.Gun c, double power, double DT, List<Foe> foes) {
+    DT = Math.max(1.0 / 240, Math.min(0.05, DT)); int every = Math.max(1, (int) Math.round(0.05 / DT)), maxN = (int) (30 / DT);
+    Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
+    if (!Data.accepts(ct, am)) return null;
+    double[] dg = Ballistics.dragFor(ct, am), pv = p.cannonPos(c); double ar = c.aim * RAD, ml = c.band != Design.NOBAND ? bandBarrel(ct, c.aim) : ct.len, rb = ballRadius(ct, am, ai);
+    double speed = am.spd * ct.spd * VMUL * dg[1] * (300 + 700 * power), k = dg[0];
+    double x = pv[0] + Math.cos(ar) * (ml + 6), y = pv[1] + Math.sin(ar) * (ml + 6), vx = Math.cos(ar) * speed, vy = Math.sin(ar) * speed;
+    double[] buf = new double[2 * (maxN / every + 4)]; int n = 0; buf[n++] = x; buf[n++] = y; Path r = new Path(); r.type = c.type; r.ready = c.cd <= 0;
+    double lim = 3000 + 1500 / S.camZ + (S.vs ? 1.6 * (S.vsSpan != 0 ? S.vsSpan : S.vsDist) : 0) + 4000;      // where the real ball is dropped
+    double maxAge = S.vs ? 22 : 9; if (foes == null) { foes = new ArrayList<>(); for (Body b : S.bodies) if (b.team != p.team && !b.debris && !b.sunk && !b.dead) foes.add(foeOf(b)); }
+    { double sp0 = Jx.hypot(vx, vy); if (k > 0 && sp0 > 1) { double f0 = 1 / (1 + k * sp0 * DT); vx *= f0; vy *= f0; } }      // the frame a ball is born in already slows it once (the game does the drag after the move)
+    for (int i = 0; i < maxN && i * DT < maxAge; i++) {
+      double x0 = x, y0 = y; vy += PXG * DT; x += vx * DT; y += vy * DT;
+      double sp = Jx.hypot(vx, vy); if (k > 0 && sp > 1) { double f = 1 / (1 + k * sp * DT); vx *= f; vy *= f; }
+      double wy = S.surfaceY(x);
+      boolean hit = false; int ns = (int) Math.max(1, Math.min(14, Math.ceil(Jx.hypot(x - x0, y - y0) / Math.max(6, rb))));       // the game looks along the step like this, so a thin thing cannot be skipped
+      for (int q = 1; q <= ns && !hit; q++) { double qx = x0 + (x - x0) * q / ns, qy = y0 + (y - y0) * q / ns; for (Foe f : foes) if (touches(f, qx, qy, rb)) { hit = true; r.ex = qx; r.ey = qy; break; } }
+      if (hit) { r.hitShip = true; break; }
+      if (y > wy + 8) { r.ex = x; r.ey = wy; break; }
+      if (i % every == every - 1) { buf[n++] = x; buf[n++] = y; }
+      r.ex = x; r.ey = y;
+      if (Math.abs(x - p.x) > lim) break;
+    }
+    buf[n++] = r.ex; buf[n++] = r.ey; r.pts = Arrays.copyOf(buf, n); r.n = n / 2; return r;
+  }
+  /** does a ball of radius r at (x, y) touch the ship: a gun or a hull block? (a mast only stops it by chance, so the line goes on) */
+  static boolean touches(Foe f, double x, double y, double r) {
+    Body b = f.b; double reach = (b.rad != 0 ? b.rad : 200) + 90; if (Math.abs(b.x - x) > reach || Math.abs(b.y - y) > reach + 80) return false;
+    for (int i = 0; i < f.ng; i++) { double dx = x - f.gx[i], dy = y - f.gy[i], rr = r + f.gr[i]; if (dx * dx + dy * dy < rr * rr) return true; }
+    double[] l = b.localOf(x, y);
+    for (Body.Blk bl : b.blocks) {
+      if (!bl.alive) continue; double[] bc = bl.bound(), q = bl.pts[0]; double dx = l[0] - bc[0], dy = l[1] - bc[1], rr = bc[2] + r + 2; if (dx * dx + dy * dy > rr * rr) continue;
+      if (pointInPolyAny(bl.pts, l[0], l[1])) return true;
+      for (int i = 0; i < bl.pts.length; i++) if (distSeg(l[0], l[1], bl.pts[i], bl.pts[(i + 1) % bl.pts.length])[0] < r) return true;
+    }
+    return false;
+  }
+
+  // ---- the player's guns, kept between frames (a ship with hundreds of guns re-traces a third of them each frame)
+  final IdentityHashMap<Body.Gun, Path> cache = new IdentityHashMap<>(); int frame;
+  public List<Path> update(World S, double power) {
+    Body p = S.player; ArrayList<Path> out = new ArrayList<>(); if (p == null) return out; frame++;
+    ArrayList<Body.Gun> gs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) gs.add(c);
+    List<Foe> foes = null;
+    int every = gs.size() > 100 ? 5 : gs.size() > 24 ? 3 : 1; cache.keySet().retainAll(gs);
+    for (int i = 0; i < gs.size(); i++) {
+      Body.Gun c = gs.get(i); Path old = cache.get(c);
+      if (old == null || (i + frame) % every == 0) { if (foes == null) { foes = new ArrayList<>(); for (Body b : S.bodies) if (b.team != p.team && !b.debris && !b.sunk && !b.dead) foes.add(foeOf(b)); } Path t = trace(S, p, c, power, step, foes); if (t == null) { cache.remove(c); continue; } cache.put(c, t); old = t; }
+      old.ready = c.cd <= 0; out.add(old);
+    }
+    return out;
+  }
+}

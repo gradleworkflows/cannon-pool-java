@@ -1,0 +1,597 @@
+package cp;
+
+import cp.draw.CrewAnim;
+import java.util.*;
+
+/** One sailor. Position = feet, in the ship's design coordinates. A small brain: sleep in the bunk; at the alarm walk (stairs included) to the top deck and stand about;
+ *  the few on watch wander the lower decks; with an enemy squad near, pick a target, close in to the range the weapon suits and fight; flee when badly hurt.
+ *  The weapon state (bare hands, sword, sword and pistol, pistol only) picks the attacks and the animation. */
+public final class Crew {
+  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14;
+  public static final double WALK = 34, RUN = 62, STAIR = 24;
+  /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
+  public static double K() { return Nav.CREW_PX / 27.0; }
+  public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
+  public double x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
+  public final CrewAnim.State rig = new CrewAnim.State(); public final double[] J = new double[CrewAnim.N];
+  public boolean onTop, climbing, jumping;
+  /** stamina 0..1 (hard labour tires; rest brings it back); the burning place this sailor is dealing with */
+  public double stam = 1; public Body.Fire fireF; boolean fireSand; int fireNode = -1; double sandT; boolean sandPaid;
+  // overboard: world position in the water, the one roll made at the splash (doomed ones sink after a second), how deep
+  public double wx, wy, wvy, sinkT, depth, dodgeT, supT, abT = -1; public boolean inWater, rolled, doom, gone, rising, doomUp; public Combat.Ball dodgeBall; double dodgeAge; public HashSet<Object> seenBy = null;
+  final int bedNode; final double bedX, bedY; final int tier;
+  // brain
+  public int[] path = new int[0]; public int pi; public int dest = -1; double wait, repath, wakeAt, think, coolT, blockT, hitT, reloadT, skill, courage; boolean loaded = true, runs, watch, hitDone; Crew tgt; public CrewAnim.Atk atk;
+  public Crew(Squad sq, int id, int bedNode, Design.Bed bed, int tier, Roster.Sailor sailor) {
+    this.sq = sq; this.home = sq; this.sailor = sailor; this.id = id; this.bedNode = bedNode; this.bedX = bed.x; this.bedY = bed.y; this.tier = tier; x = bed.x; y = bed.y; face = bed.flip ? -1 : 1;
+    Random r = sq.rnd; fig = sailor != null ? sailor.fig : r.nextInt(40); skill = 0.45 + 0.55 * (sailor != null ? sailor.skill() : r.nextDouble());
+    if (sailor != null) arm(sailor.mainW(), sailor.offW()); courage = 0.25 + 0.75 * r.nextDouble(); wakeAt = r.nextDouble() * 3; if (sailor != null && sailor.id >= 0) { maxHp = 100 * sailor.vigor(); hp = maxHp; }   // the hungry are weaker
+  }
+  /** the captain: the one sailor the player walks. He has no bunk; he stands on the walkable graph at `node` and is moved by playerUpdate. */
+  public Crew(Squad sq, int node) {
+    this.sq = sq; this.home = sq; this.sailor = null; this.id = 900; this.bedNode = node; double[] p = sq.nav.nodes.get(node); this.bedX = p[0]; this.bedY = p[1]; this.tier = 0; x = p[0]; y = p[1]; face = 1;
+    fig = CAPTAIN_FIG; skill = 0.9; courage = 1; mode = M_PLAYER; pn = node; maxHp = 100; hp = 100; Weapon sw = Weapon.get("arming"); if (sw != null) arm(sw, null); idle();
+  }
+  public static int CAPTAIN_FIG = 3;
+  // ------------------------------------------------------------------ the captain (player controlled)
+  public int pn = -1, ea = -1, eb = -1; public double es; public boolean helmLock; double pAtkCool;
+  /** the captain's way of moving: 0 on the walking map, 1 on a ratline, 2 on the outside of the hull (with the boarding bill), 3 jumping or falling */
+  public int pm; public boolean jumpReq; public Body.RopeRt lad; public double ladS;
+  public static final double FALL_SAFE = 70, FALL_DMG = 0.8;
+  public String lastFall = "";
+  /** tests: stand him on a node */
+  public void settleForTest(int node) { settle(node); }
+  /** what the captain's painted poses need (CaptainSprite) */
+  public int sAct() { return act; } public double sU() { return u; } public double sPhase() { return phase; } public double sVy() { return vy; } public int sPm() { return pm; } public boolean sRun() { return runs; }
+  public String sAtk() { return atk == null || atk.name == null ? "" : atk.name; }
+  void settle(int node) { double[] p = sq.nav.nodes.get(node); pn = node; x = p[0]; y = p[1]; ea = eb = -1; pm = 0; climbing = false; jumping = false; lad = null; act = CrewAnim.A_IDLE; }
+  // ---------------------------------------------------------------- jumping, ledges and ratlines (the captain; the crew can use the same later)
+  public static final double JUMP_V = 310, HAND_UP = 46, BODY_H = 43;
+  public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
+  /** leave the floor: a jump (v0 > 0) or a step off an edge (v0 = 0) */
+  void takeoff(double dx, boolean run, double v0) {
+    ea = eb = -1; pm = 3; vy = -v0; vx = dx * (run ? RUN : WALK) * K() * 1.1; peakY = y; jumping = true; climbing = false; atk = null; act = CrewAnim.A_JUMP; actT = 0; u = 0; noGrabT = 0.12; lad = null; if (dx != 0) face = dx > 0 ? 1 : -1; if (v0 == 0) x += dx * 5;   // stepped off an end: clear of the floor line he left
+  }
+  /** the end of this floor line is a hull door in that direction */
+  boolean doorAhead(int n, double dx) { double[] q = sq.nav.nodes.get(n); if (!sq.endNode(n, dx)) return false; for (Design.HDoor k : sq.nav.d.hdoors) if (k.face == (dx > 0 ? 1 : -1) && Math.abs(k.y - q[1]) < 6 && Math.abs(k.x - q[0]) < 34) return true; return false; }
+  /** is the point open air or ship's inside (not inside the planking of the hull): he cannot fly through the hull's sides */
+  boolean openAt(double px, double py) {
+    Design d = sq.nav.d; if (d.doorOpen(px, py)) return true; for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, px, py)) return true;
+    double[] t = Interior.topAt(d, px); if (t != null) return py < t[0] - 2;
+    double bd = 1e18, ty = 0; for (int n : sq.top) { double[] q = sq.nav.nodes.get(n); double dd = Math.abs(q[0] - px); if (dd < bd) { bd = dd; ty = q[1]; } } return py < ty - 2;
+  }
+  /** the air: gravity, steering, the decks (solid from below, landed on from above), the hull's sides, ledges and ratlines to grab with the hands, the sea */
+  void airStep(double dt, double dx, double dy, boolean run) {
+    double want = dx * (run ? RUN : WALK) * K() * 1.1; vx += (want - vx) * Math.min(1, 7 * dt); vy = Math.min(900, vy + Data.PXG * dt); noGrabT -= dt; if (dx != 0) face = dx > 0 ? 1 : -1;
+    double nx = x + vx * dt, ny = y + vy * dt; if (!openAt(nx, y - 22)) { nx = x; vx = 0; }
+    if (vy < 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 && nx <= g.x1) { double sy = g.yAt(nx); if (y - BODY_H >= sy - 1 && ny - BODY_H < sy) { ny = sy + BODY_H + 0.5; vy = 0; break; } }
+    Squad.Seg hit = null; double hy = 1e18;
+    if (vy > 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 - 3 && nx <= g.x1 + 3) { double sy = g.yAt(Math.max(g.x0, Math.min(g.x1, nx))); if (y <= sy + 4 && ny >= sy && sy < hy) { hy = sy; hit = g; } }
+    x = nx; y = ny; peakY = Math.min(peakY, y); actT += dt; u = Math.min(1, actT * 2.2); act = CrewAnim.A_JUMP; onTop = y <= sq.topY(x) + 6;
+    if (hit != null) {
+      double h = hy - peakY; y = hy; x = Math.max(hit.x0, Math.min(hit.x1, x)); ea = hit.a; eb = hit.b; es = hit.x1 == hit.x0 ? 0 : (x - hit.x0) / (hit.x1 - hit.x0); pn = es < 0.5 ? hit.a : hit.b; pm = 0; jumping = false; vx = vy = 0; act = CrewAnim.A_IDLE; lastFall = "";
+      if (h > FALL_SAFE) { double dmg = Math.min(maxHp + 1, (h - FALL_SAFE) * FALL_DMG); hp -= dmg; lastFall = "Fell " + (int) h + " px: -" + (int) dmg + " hp"; World.S.say(lastFall); if (hp <= 0) { hp = 0; die(); return; } hitT = 0.6; act = CrewAnim.A_HIT; }
+      pose(dt); return;
+    }
+    if (noGrabT <= 0 && vy > -260 && ((ratIgn -= dt) < 0 || true) && (tryLedge() || tryRatHands())) { pose(dt); return; }
+    if (y > waterLocalY() + 14) { pm = 0; jumping = false; World.S.say("You fall into the sea!"); fall(World.S, sq.body, 0); return; }
+    pose(dt);
+  }
+  /** the hands (a box above the head, in front): a ledge is the free end of a deck, taken from outside it facing it */
+  boolean tryLedge() {
+    double hx = x + face * 10, hy = y - HAND_UP;
+    for (Squad.Seg g : sq.segs()) for (int e = 0; e < 2; e++) {
+      boolean left = e == 0; if (left ? !g.endA : !g.endB) continue; double px = left ? g.x0 : g.x1, py = left ? g.y0 : g.y1; int side = left ? 1 : -1;
+      if (face != side || (x - px) * side > 3 || Math.abs(px - hx) > 12 || Math.abs(py - hy) > 9) continue;
+      lseg = g; lside = side; lx = px; ly = py; pm = 4; hangUp = 0; jumping = false; vx = vy = 0; x = px - side * 8; y = py + 40; act = CrewAnim.A_CLIMB; return true;
+    }
+    return false;
+  }
+  /** a ratline within the hands' reach (hands only: the feet never grab): returns the rope and the climb point */
+  boolean tryRatHands() { return grabRat(x + face * 8, y - HAND_UP, 11, 9, true); }
+  boolean grabRat(double hx, double hy, double hw, double hh, boolean air) {
+    Body b = sq.body; if (b == null) return false; Body.RopeRt bestR = null; double bs = 1e18, bt = 0;
+    for (Body.RopeRt r : b.ropes) {
+      if (!r.alive || !"rat".equals(r.t) || (r == lastRat && ratIgn > 0) || (r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;
+      double[][] e = Rig.ropeLocalPts(b, r); double[] lo = e[0][1] >= e[1][1] ? e[0] : e[1], hi = lo == e[0] ? e[1] : e[0]; double vx0 = hi[0] - lo[0], vy0 = hi[1] - lo[1], L2 = vx0 * vx0 + vy0 * vy0; if (L2 < 1) continue;
+      double t = Math.max(0, Math.min(1, ((hx - lo[0]) * vx0 + (hy - lo[1]) * vy0) / L2)), qx = lo[0] + vx0 * t, qy = lo[1] + vy0 * t;
+      if (Math.abs(qx - hx) > hw || Math.abs(qy - hy) > hh) continue; double d = Math.hypot(qx - hx, qy - hy); if (d < bs) { bs = d; bestR = r; bt = t; }
+    }
+    if (bestR == null) return false; { double[][] e2 = Rig.ropeLocalPts(b, bestR); double[] lo2 = e2[0][1] >= e2[1][1] ? e2[0] : e2[1], hi2 = lo2 == e2[0] ? e2[1] : e2[0]; double cx = lo2[0] + (hi2[0] - lo2[0]) * bt, cy = lo2[1] + (hi2[1] - lo2[1]) * bt + 20; if (!openAt(cx, cy - 22)) return false; }
+    lad = bestR; ladS = bt; { double[][] e3 = Rig.ropeLocalPts(b, bestR); ladD = bt * Math.hypot(e3[0][0] - e3[1][0], e3[0][1] - e3[1][1]); } pm = 1; ea = eb = -1; climbing = true; jumping = false; vx = vy = 0; atk = null; return true;
+  }
+  /** on foot: W with a ratline in the hands' reach; with S held (crouching, hands reaching down and out) a low or flat one */
+  boolean tryLadder(boolean low) { return low ? grabRat(x + face * 14, y - 12, 26, 14, false) : grabRat(x + face * 8, y - HAND_UP, 12, 10, false); }
+  void ladderStep(double dt, double dx, double dy, boolean run) {
+    Body b = sq.body; Body.RopeRt r = lad;
+    if (r == null || !r.alive || (r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) { letGo(0, 0); return; }
+    double[][] e = Rig.ropeLocalPts(b, r); double[] lo = e[0][1] >= e[1][1] ? e[0] : e[1], hi = lo == e[0] ? e[1] : e[0]; double len = Math.max(8, Math.hypot(hi[0] - lo[0], hi[1] - lo[1]));
+    if (jumpReq) { jumpReq = false; if (dy > 0) letGo(0, 0); else letGo(dx != 0 ? dx * (run ? RUN : WALK) * K() * 1.5 : face * 40, JUMP_V * 0.8); return; }
+    double sx0 = x, sy0 = y, ls0 = ladS;
+    double rx = hi[0] - lo[0], ry = hi[1] - lo[1]; boolean monkey = Math.abs(ry) < 0.6 * Math.abs(rx);   // a near-flat ratline: swing along it hand over hand
+    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_HANG; runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
+    double R = 15 * K(), mv = -dy * 30 * K() * dt;   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
+    if (dy != 0 || ladD < 0) { ladD += mv; } ladD = Math.max(-1, Math.min(len + R, ladD)); ladS = Math.max(0, Math.min(1, ladD0(len, R)));
+    if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = sq.nav.nearest(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }
+    if (ladS > 1) ladS = 1;
+    double off = 40 * Math.min(1, ladS * len / 30); x = lo[0] + (hi[0] - lo[0]) * ladS; y = lo[1] + (hi[1] - lo[1]) * ladS + off;
+    if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; }   // the hull is solid: the rope cannot take him through the planking act = CrewAnim.A_CLIMB; if (dy != 0) phase = ladD / R * 2 * Math.PI; u = 0.5; pose(dt);
+  }
+  double ladD;
+  /** the rope distance shown: whole rungs, the last one taken by a quick pull in the second half of each cycle */
+  double ladD0(double len, double R) { double n = Math.floor(ladD / R), f = ladD / R - n, e = f < 0.5 ? 0 : (f - 0.5) * 2; e = e * e * (3 - 2 * e); return Math.max(0, (n + e) * R) / len; }
+  /** let go: into the air with this speed (a push off the ladder, or just falling) */
+  void letGo(double pvx, double pvy) { lastRat = lad; ratIgn = 0.7; lad = null; climbing = false; pm = 3; jumping = true; vx = pvx; vy = -pvy; peakY = y; noGrabT = 0.3; actT = 0; act = CrewAnim.A_JUMP; }
+  /** hanging by the hands from the end of a deck: up (W / jump) hauls him onto it, down lets go */
+  void hangStep(double dt, double dx, double dy) {
+    act = hangUp <= 0 ? CrewAnim.A_HANG : CrewAnim.A_CLIMB; runs = false; face = lside;
+    if (hangUp <= 0) {
+      if (jumpReq || dy < 0) { jumpReq = false; hangUp = 0.001; } else if (dy > 0) { pm = 3; jumping = true; vx = 0; vy = 0; peakY = y; noGrabT = 0.35; return; } else { x = lx - lside * 8; y = ly + 40; pose(dt); return; }
+    }
+    hangUp += dt / 0.9; double t1 = Math.min(1, hangUp / 0.65), t2 = Math.max(0, Math.min(1, (hangUp - 0.65) / 0.35)); phase += dt * 5;
+    x = lx - lside * 8 + lside * 16 * t2; y = ly + 40 - 40 * t1; u = 0.5;
+    if (hangUp >= 1) { int n = lside > 0 ? lseg.a : lseg.b; settle(n); }
+    pose(dt);
+  }
+  /** over the rail and down the outside of the hull with the boarding bill (S + jump on the weather deck) */
+  boolean tryWall() {
+    if (!onTop || sq.body == null) return false; pm = 2; ea = eb = -1; y += 3; climbing = true; atk = null; act = CrewAnim.A_CLIMB; return true;
+  }
+  double waterLocalY() { Body b = sq.body; double[] w = b.worldOf(x, y); return y + (Data.SEA - w[1]) / Math.max(0.3, Math.cos(b.ang)); }
+  void wallStep(double dt, double dx, double dy) {
+    Body b = sq.body; if (b == null) { pm = 0; return; }
+    if (jumpReq) { jumpReq = false; pm = 0; climbing = false; World.S.say("You let go"); fall(World.S, b, 0); return; }
+    double lo = 1e18, hi = -1e18; for (int n : sq.top) { double nx = sq.nav.nodes.get(n)[0]; lo = Math.min(lo, nx); hi = Math.max(hi, nx); }
+    x = Math.max(lo, Math.min(hi, x + dx * 40 * K() * dt)); double deck = sq.topY(x); y += dy * 26 * K() * dt;
+    if (dx != 0) face = dx > 0 ? 1 : -1;
+    if (y <= deck + 3.5 && dy < 0) { int n = -1; double bd = 1e18; for (int k : sq.top) { double d = Math.abs(sq.nav.nodes.get(k)[0] - x); if (d < bd) { bd = d; n = k; } } if (n >= 0) { settle(n); pose(dt); return; } }
+    if (y < deck + 3) y = deck + 3;
+    if (y >= waterLocalY() - 4 && dy > 0) { pm = 0; climbing = false; World.S.say("You drop into the sea"); fall(World.S, b, 0); return; }
+    act = CrewAnim.A_CLIMB; if (dx != 0 || dy != 0) phase += dt * 5; u = 0.5; pose(dt);
+  }
+  /** the walkable node under the captain (or the nearer end of the edge he is on) */
+  public int captainNode() { return ea >= 0 ? (es < 0.5 ? ea : eb) : pn; }
+  /** one step of the captain: dx = -1 / 0 / 1 along the deck, dy = -1 up / 1 down (stairs and ladders), run, and an attack asked for this frame (-1 none, 0 slash, 1 overhead, 2 thrust) */
+  public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
+    Nav nav = sq.nav; onTop = checkTop(); pAtkCool = Math.max(0, pAtkCool - dt);
+    if (atk != null) {                                                        // a swing in progress: he stands and finishes it
+      attacking(dt); if (atk == null) { pAtkCool = 0.12; act = CrewAnim.A_GUARD; } pose(dt); return;
+    }
+    if (blockT > 0) { act = CrewAnim.A_BLOCK; pose(dt); return; }
+    if (hitT > 0) { act = CrewAnim.A_HIT; pose(dt); return; }
+    if (helmLock) { x = nav.nodes.get(pn)[0]; y = Math.min(nav.nodes.get(pn)[1], sq.helmY); act = CrewAnim.A_IDLE; ea = eb = -1; pm = 0; jumpReq = false; pose(dt); return; }
+    if (pm == 3) { jumpReq = false; airStep(dt, dx, dy, run); return; }
+    if (pm == 1) { ladderStep(dt, dx, dy, run); return; }
+    if (pm == 2) { wallStep(dt, dx, dy); return; }
+    if (pm == 4) { hangStep(dt, dx, dy); return; }
+    crouch = dy > 0 && ea < 0 && !stairNear();
+    if (jumpReq) { jumpReq = false; boolean onStairEdge = ea >= 0 && (sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea));
+      if (dy > 0) { if (tryLadder(true)) { ladderStep(dt, 0, 0, run); return; } if (onTop && ea < 0 && tryWall()) { wallStep(dt, 0, 0); return; } }
+      if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
+    if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
+    if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
+    double v = (run ? RUN : WALK) * K() * slopeF(dx); boolean moved = false, onStair = false;
+    if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
+    if (ea < 0) {                                                             // standing on a node: pick the edge that best follows the wish
+      if (pn < 0) pn = nav.nearest(x, y, 60); if (pn < 0) { pose(dt); return; }
+      int best = -1, from = pn; double bs = 0.3;
+      if (dx != 0 || dy != 0) {
+        double[] cand = null;                                                  // the nodes he may step from: where he stands, and (for W / S) any node within a hatch's reach
+        java.util.ArrayList<Integer> src0 = new java.util.ArrayList<>(); src0.add(pn);
+        if (dy != 0) { double[] a0 = nav.nodes.get(pn); for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (k != pn && Math.abs(q[0] - a0[0]) < 12 && Math.abs(q[1] - a0[1]) < 10) src0.add(k); } }
+        for (int node : src0) { double[] a = nav.nodes.get(node);
+          for (Nav.Edge e0 : nav.adj.get(node)) {
+            double[] q0 = nav.nodes.get(e0.to); boolean zero = Math.hypot(q0[0] - a[0], q0[1] - a[1]) < 0.6;           // a stair's end sits on the floor node: look through that join to the stair's own steps
+            for (Nav.Edge e : zero ? nav.adj.get(e0.to) : java.util.Collections.singletonList(e0)) {
+              int sc0 = zero ? e0.to : node; if (e.to == node || e.to == sc0) continue; double[] sp = nav.nodes.get(sc0), q = nav.nodes.get(e.to); double vx = q[0] - sp[0], vy = q[1] - sp[1], l = Math.hypot(vx, vy); if (l < 1e-6) continue;
+              double sc = dx * vx / l + dy * vy / l * 0.7; if (node != pn) sc -= 0.05; if (sc > bs) { bs = sc; best = e.to; from = sc0; }
+            }
+          }
+        }
+      }
+      if (best >= 0) { ea = from; eb = best; es = 0; pn = from; }
+      else if (dx != 0 && pn >= 0 && doorAhead(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // out through a hull door
+      else if (dx != 0 && pn >= 0 && nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // walking off the end of the weather deck
+    }
+    if (ea >= 0) {
+      double[] a = nav.nodes.get(ea), q = nav.nodes.get(eb); double vx = q[0] - a[0], vy = q[1] - a[1], l = Math.max(1e-6, Math.hypot(vx, vy)), m = dx * vx / l + dy * vy / l * 0.7;
+      double dir = m > 0.2 ? 1 : m < -0.2 ? -1 : 0; onStair = sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea);
+      es += dir * v * dt / l; moved = dir != 0;
+      if (es >= 1) { es = 0; pn = eb; ea = eb = -1; x = q[0]; y = q[1]; }
+      else if (es <= 0) { es = 0; pn = ea; ea = eb = -1; x = a[0]; y = a[1]; }
+      else { x = a[0] + vx * es; y = a[1] + vy * es; }
+    } else { double[] a = nav.nodes.get(pn); x = a[0]; y = a[1]; }
+    if (dx != 0) face = dx > 0 ? 1 : -1;
+    if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
+    pose(dt);
+  }
+  boolean stairNear() { Nav nav = sq.nav; for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (Math.abs(q[0] - x) < 12 && Math.abs(q[1] - y) < 10) for (Nav.Edge e : nav.adj.get(k)) if (sq.stairEdge(k, e.to) || sq.stairEdge(e.to, k)) return true; } return false; }
+  /** a sword attack: 0 slash, 1 overhead cut, 2 thrust, 3 backhand, 4 rising cut, 5 pommel strike (the weapon's own attacks; a weapon that lacks one uses the nearest it has) */
+  void startSwing(int variant) {
+    CrewAnim.Atk[] A = style.atk; ArrayList<CrewAnim.Atk> mel = new ArrayList<>(); for (CrewAnim.Atk a : A) if (a.kind == 0) mel.add(a); if (mel.isEmpty()) return;
+    CrewAnim.Atk pick = null; String want = new String[] { "slash", "overhead", "thrust", "backhand", "rising", "pommel", "finisher" }[Math.max(0, Math.min(6, variant))];
+    for (CrewAnim.Atk a : mel) if (a.name != null && a.name.contains(want)) pick = a; if (pick == null) pick = mel.get(variant % mel.size());
+    atk = pick; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; tgt = null; double best = pick.maxR * 1.15 + 8 * K();
+    for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double dxx = c.x - x; if (dxx * face < -4 * K() || Math.abs(c.y - y) > 22 * K()) continue; double d = Math.abs(dxx); if (d < best) { best = d; tgt = c; } }
+    lethalSwap();
+  }
+  /** what the sailor carries: a weapon in the working hand and one in the other (a two-hander takes both hands) */
+  public void arm(Weapon m, Weapon o) { if (m != null && m.hands == 2) o = null; main = m; off = o; style = CrewAnim.style(m, o); loaded = true; }
+  public void armLegacy(int lo) { CrewAnim.Style s = CrewAnim.legacy(lo); arm(s.main, s.off); }
+  public int team() { return home.team; }
+  public boolean dead() { return mode == M_DEAD; }
+  /** already awake and standing on the top deck at a node (a defending crew in a rehearsal, or after boarding) */
+  public void stationTop(int node) { double[] p = sq.nav.nodes.get(node); x = p[0]; y = p[1]; mode = M_STAND; dest = node; wait = sq.rnd.nextDouble() * 3; path = new int[0]; idle(); }
+  public void setWatch() { watch = true; mode = M_WATCH; wait = sq.rnd.nextDouble() * 3; }
+  /** in the game the interior is not seen: a sailor shows on the weather deck, climbing or in the air */
+  public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || onTop || climbing || jumping); }
+
+  void onAlarm(boolean on) {
+    if (dead() || mode == M_RAID || sq != home) return;
+    if (on) { wakeAt = (sq.rnd.nextDouble() * 2.5 + tier * 0.15) * (mine() ? Jobs.wake(World.S.jobQ) : 1); if (mode == M_SLEEP && !watch) wait = 0; }
+    else if (!watch && mode != M_SLEEP && mode != M_FIGHT) goBed();
+  }
+  void goBed() { mode = M_RETURN; goTo(bedNode); }
+
+  // ------------------------------------------------------------------ the way
+  public int here() { return sq.nav.nearest(x, y, 40); }
+  void goTo(int node) { dest = node; pi = 1; int a = here(); path = a < 0 || node < 0 ? new int[0] : sq.nav.path(a, node); if (path.length < 2) path = new int[0]; }
+  boolean moving() { return path.length > 0 && pi < path.length; }
+  /** walks along the path; false when it is finished */
+  boolean follow(double dt, boolean fast) {
+    if (!moving()) return false;
+    double[] q = sq.nav.nodes.get(path[pi]); double dx = q[0] - x, dy = q[1] - y, d = Math.hypot(dx, dy);
+    boolean st = sq.stairEdge(path[pi - 1], path[pi]); double v = (st ? STAIR : fast ? RUN : WALK) * K() * slopeF(dx);
+    if (Math.abs(dx) > 0.3) face = dx > 0 ? 1 : -1;
+    double s = v * dt; if (d <= s) { x = q[0]; y = q[1]; pi++; } else { x += dx / d * s; y += dy / d * s; }
+    phase += (Math.hypot(dx, dy) < 1e-6 ? 0 : Math.min(d, s)) / (13.0 * K()) * Math.PI;
+    act = st ? CrewAnim.A_STAIR : fast ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = fast; return true;
+  }
+  boolean still() { return !dead() && mode != M_SLEEP && mode != M_RAID && !moving() && (act == CrewAnim.A_IDLE || act == CrewAnim.A_GUARD || act == CrewAnim.A_RELOAD) && atk == null; }
+  /** gravity along the hull's floor: sin of the hull's tilt (+ pulls toward +x). Walking uphill is slow work, downhill is quick, and a steep slope gives the feet no grip */
+  double tilt() { return sq == null || sq.body == null ? 0 : Math.sin(sq.body.ang); }
+  double slopeF(double dir) { double s = tilt() * Math.signum(dir); return s >= 0 ? 1 + 0.5 * s : Math.max(0.12, 1 + 1.4 * s); }
+  /** a crew standing on a steep floor slides down it */
+  void slide(double dt) { double s = tilt(); if (Math.abs(s) > 0.55 && !dead() && mode != M_SLEEP && mode != M_SIT && mode != M_WATER && pm == 0 && !climbing && !jumping) nudge(Math.signum(s) * (Math.abs(s) - 0.5) * 70 * K() * dt); }
+  void nudge(double dx) { double nx = x + dx; int n = sq.nav.nearest(nx, y, 6); if (n >= 0 && Math.abs(sq.nav.nodes.get(n)[1] - y) < 5) { double[] p = sq.nav.nodes.get(n); x = nx; y = p[1]; } }
+  void idle() { act = CrewAnim.A_IDLE; }
+
+  // ------------------------------------------------------------------ the brain
+  public void update(double dt) {
+    actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
+    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) loaded = true; }
+    if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
+    if (hp <= 0) { die(); pose(dt); return; }
+    if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
+    if (raid >= 2) { raidFly(dt); return; }
+    if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
+    if (seatI >= 0 && mode != M_SEAT && mode != M_SIT) leaveSeat();
+    supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { fall(World.S, sq.body, 0); return; } }
+    if (dodgeBall != null && (dodgeBall.dead || dodgeBall.hit || dodgeBall.age > dodgeAge + 2.5)) { if (sailor != null) sailor.xp += Roster.XP_DODGE; dodgeBall = null; }
+    if (dodgeT > 0 && mode != M_SLEEP) { dodgeT -= dt; if (moving()) follow(dt, true); else idle(); pose(dt); return; }
+    if (mode != M_FIRE && fireF != null) fireF = null;
+    if (mode != M_FIRE && mode != M_WATER) stam = Math.min(1, stam + (mode == M_SLEEP ? 0.07 : moving() ? 0 : 0.025 + (mode == M_SIT ? 0.05 * comfort() : 0)) * endurance() * dt);
+    onTop = checkTop();
+    switch (mode) {
+      case M_SLEEP: if (sq.alarm && sq.alarmT >= wakeAt) { mode = M_MUSTER; int n = sq.pickTop(this); goTo(n); runs = true; } break;
+      case M_MUSTER: if (!follow(dt, true)) { mode = M_STAND; wait = 1 + sq.rnd.nextDouble() * 3; idle(); } break;
+      case M_STAND: standing(dt); break;
+      case M_SEAT: seating(dt); break;
+      case M_SIT: sitting(dt); break;
+      case M_WATCH: watching(dt); break;
+      case M_RETURN: if (!follow(dt, false)) { mode = M_SLEEP; idle(); } break;
+      case M_FLEE: if (!follow(dt, true)) { mode = watch ? M_WATCH : M_STAND; wait = 3; idle(); } break;
+      case M_FIGHT: fight(dt); break;
+      case M_RAID: raidWalk(dt); break;
+      case M_FIRE: fireWork(dt); break;
+      case M_KEG: kegWork(dt); break;
+    }
+    if (mode != M_FIGHT && mode != M_SLEEP && mode != M_DEAD && mode != M_RAID) seekFight();
+    pose(dt);
+  }
+  boolean checkTop() {
+    int n = here(); if (n < 0) return false; double[] p = sq.nav.nodes.get(n); return p[2] == Nav.K_TOP && Math.abs(p[1] - y) < 4;
+  }
+  public int seatI = -1; double sitT;
+  void leaveSeat() { if (seatI >= 0 && sq.seatBy != null && seatI < sq.seatBy.length && sq.seatBy[seatI] == this) sq.seatBy[seatI] = null; seatI = -1; }
+  /** a tired or idle sailor takes a free chair nearby: walks to it, sits, and gets his breath back faster */
+  boolean takeSeat() {
+    Squad.Seat[] st = sq.seats(); if (st.length == 0) return false; int best = -1; double bd = 1e9;
+    for (int i = 0; i < st.length; i++) { if (sq.seatBy[i] != null || !sq.seatUsable(i)) continue; double d = Math.abs(st[i].x - x) + Math.abs(st[i].y - y) * 3; if (d < 240 * K() && d < bd) { bd = d; best = i; } }
+    if (best < 0) return false; sq.seatBy[best] = this; seatI = best; goTo(st[best].node); mode = M_SEAT; return true;
+  }
+  void seating(double dt) {
+    if (seatI < 0 || !sq.seatUsable(seatI)) { leaveSeat(); mode = watch ? M_WATCH : M_STAND; wait = 1; idle(); return; }
+    if (follow(dt, false)) return; Squad.Seat s = sq.seats()[seatI]; if (Math.abs(x - s.x) > 1.5) { x += Math.signum(s.x - x) * Math.min(Math.abs(s.x - x), WALK * K() * dt); face = s.x > x ? 1 : -1; act = CrewAnim.A_WALK; return; }
+    x = s.x; y = s.y; face = s.flip ? -1 : 1; mode = M_SIT; sitT = 10 + sq.rnd.nextDouble() * 20;
+  }
+  void sitting(double dt) {
+    idle(); act = CrewAnim.A_SIT; sitT -= dt; if (seatI < 0 || !sq.seatUsable(seatI) || sq.alarm || sitT <= 0 || (stam >= 1 && sitT < 6)) { leaveSeat(); mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 4; idle(); }
+  }
+  double comfort() { if (seatI < 0) return 0; Squad.Seat s = sq.seats()[seatI]; return s.type.comfort * (sq.tableNear(s) ? 1.25 : 1); }
+  void standing(double dt) {
+    idle(); wait -= dt;
+    if (sq != home && !moving()) { Crew e = nearestFoe(1e9); if (e != null) { tgt = e; mode = M_FIGHT; return; } }       // boarders hunt the defenders down
+    if (wait <= 0) {                                                       // shuffle a little along the deck now and then
+      wait = 2 + sq.rnd.nextDouble() * 5; if (!sq.alarm && sq.foe == null && stam < 0.9 + sq.rnd.nextDouble() * 0.2 && sq.rnd.nextDouble() < 0.5 && takeSeat()) return; int n = sq.pickTop(this); if (n >= 0 && Math.abs(sq.nav.nodes.get(n)[0] - x) < 70 * K()) goTo(n);
+    }
+    if (moving()) follow(dt, false); else if (sq.foe != null) { Crew e = nearestFoe(300 * K()); if (e != null) face = e.x >= x ? 1 : -1; }
+  }
+  void watching(double dt) {
+    if (moving()) { follow(dt, false); return; }
+    idle(); wait -= dt;
+    if (wait <= 0) { wait = 2 + sq.rnd.nextDouble() * 6; if (stam < 0.95 && sq.rnd.nextDouble() < 0.5 && takeSeat()) return; int n = sq.pickLow(this); if (n >= 0) goTo(n); }
+  }
+
+  // ------------------------------------------------------------------ powder-keg mines
+  int kegPh, kegDir, kegEdge = -1; double kegT;
+  boolean canKeg() { return !dead() && (mode == M_STAND || mode == M_WATCH) && sq == home && hp > 0.3 * maxHp && stam > 0.25 && sq.foe == null && foes().isEmpty(); }
+  /** go to the grand magazine (node `mag`), take a keg, carry it to the end of the weather deck (node `edge`) and throw it over the side `dir` (+1 right, -1 left) */
+  void startKeg(int mag, int edge, int dir) { kegEdge = edge; kegDir = dir; kegPh = 0; kegT = 0; mode = M_KEG; atk = null; goTo(mag); runs = true; }
+  void endKeg() { mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; kegPh = 0; }
+  public static int kegsThrown;
+  void kegWork(double dt) {
+    Body b = sq.body; if (b == null || b.sunk) { endKeg(); return; }
+    if (moving()) { follow(dt, true); return; }
+    World S = World.S; act = CrewAnim.A_RELOAD; kegT += dt;
+    if (kegPh == 0) {                                                           // at the magazine: lifts a keg onto his shoulder
+      if (kegT < 1.2) return; kegT = 0;
+      if (b.player && S.inv[Data.KEG] < 1) { S.say("No powder kegs left"); endKeg(); return; }
+      if (b.player) S.inv[Data.KEG]--; kegPh = 1; goTo(kegEdge); runs = true; return;
+    }
+    if (kegT < 0.7) return;                                                     // at the rail: swings it over the side
+    double[] w = b.worldOf(x, y - 26 * K()); Combat.throwKeg(b, w[0] + kegDir * 10, w[1], kegDir); kegsThrown++; stam = Math.max(0, stam - 0.04 / endurance()); if (sailor != null) sailor.xp += Roster.XP_HIT * 0.2;
+    if (b.player) S.say("A powder keg goes over the side"); endKeg();
+  }
+
+  // ------------------------------------------------------------------ fire duty
+  /** how well this sailor stands hard labour: his job, his skill and his health */
+  public double endurance() { double sk = sailor != null ? sailor.skill() : 0.3; return (sailor != null ? Jobs.endurance(sailor.job) : 1.0) * (0.7 + 0.6 * sk) * (sailor != null ? sailor.vigor() : 1); }
+  boolean canFightFire() { return !dead() && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.4 && hp > 0.4 * maxHp && sq.foe == null && foes().isEmpty(); }
+  void startFire(Body.Fire f, int node, boolean sand) { fireF = f; fireNode = node; fireSand = sand; sandPaid = false; sandT = 0; mode = M_FIRE; atk = null; goTo(node); runs = true; }
+  void endFire() { fireF = null; mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; }
+  /** how well the weapon in hand cuts planks */
+  double chopF() { String fam = main == null ? "" : main.family; switch (fam) { case "axe": return 1.5; case "twohand": return 1.3; case "blunt": return 1.0; case "sabre": return 1.0; case "polearm": return 0.7; case "rapier": return 0.5; case "dagger": return 0.4; default: return 0.35; } }
+  CrewAnim.Atk chopAtk() { CrewAnim.Atk best = null; for (CrewAnim.Atk a : style.atk) if (a.kind == 0 && (best == null || a.dmax > best.dmax)) best = a; return best; }
+  void fireWork(double dt) {
+    Body b = sq.body; Body.Fire f = fireF;
+    if (f == null || b == null || !b.fires.contains(f) || !Combat.fireAlive(f) || f.t >= f.life) { endFire(); return; }
+    Body.Blk bl = (Body.Blk) f.ref;
+    if (moving()) { follow(dt, true); return; }
+    if (stam < 0.1) { endFire(); wait = 6; return; }                                              // worn out: sits out until recovered (canFightFire needs 0.4)
+    face = bl.gx >= x ? 1 : -1; double sk = sailor != null ? sailor.skill() : 0.3, sf = 0.4 + 0.6 * stam;
+    if (fireSand) {
+      if (!sandPaid) { if (b.player && Roster.R != null) { if (Roster.R.metalOf("sand") < 1) { fireSand = false; return; } Roster.R.addMetal("sand", -1); } sandPaid = true; }
+      act = CrewAnim.A_RELOAD; sandT += dt; u = (sandT % 0.9) / 0.9;
+      if (sandT >= 0.9) { sandT = 0; sandThrows++; stam = Math.max(0, stam - 0.02 / endurance()); f.snuff += 0.2 * (0.6 + 0.8 * sk) * sf; if (f.snuff >= 1) { f.t = f.life; if (b.player) World.S.say("Wet sand put the fire out"); endFire(); } }
+      return;
+    }
+    if (atk != null) {
+      u = Math.min(1, actT / atk.dur); act = CrewAnim.A_ATTACK;
+      if (!hitDone && u >= atk.hit) { hitDone = true; chop(b, bl, sk, sf); }
+      if (u >= 1) { atk = null; coolT = 0.15 + 0.2 * (1 - sf); act = CrewAnim.A_GUARD; }
+      return;
+    }
+    if (coolT > 0) { act = CrewAnim.A_GUARD; return; }
+    CrewAnim.Atk a = chopAtk(); if (a == null) { atk = null; act = CrewAnim.A_GUARD; sandT += dt; if (sandT > 0.9) { sandT = 0; chop(b, bl, sk, sf); } return; }
+    atk = a; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK;
+  }
+  /** one blow at the burning plank: it is chopped away a bit at a time, and when it gives it falls into the sea */
+  public static int chops, sandThrows;
+  void chop(Body b, Body.Blk bl, double sk, double sf) { chops++;
+    stam = Math.max(0, stam - 0.045 / endurance()); if (sailor != null) sailor.xp += Roster.XP_HIT * 0.2;
+    double dmg = bl.maxHp * 0.045 * chopF() * (0.6 + 0.8 * sk) * sf; boolean was = bl.alive; Combat.hitBlock(b, bl, dmg, null);
+    if (was && !bl.alive && b.player) World.S.say("The crew hacked a burning plank away");
+  }
+
+  // ------------------------------------------------------------------ fighting
+  /** whoever this sailor fights: the other squad in a rehearsal; the boarders on his own ship; the defenders on the ship he boarded */
+  List<Crew> foes() { if (sq.foe != null) return sq.foe.crew; return home == sq ? sq.guests : sq.defenders(); }
+  Crew nearestFoe(double range) {
+    List<Crew> fl = foes(); if (fl.isEmpty()) return null; Crew best = null; double bd = range;
+    for (Crew c : fl) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double d = Math.abs(c.x - x) + Math.abs(c.y - y) * 2; if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+  void seekFight() {
+    if (foes().isEmpty()) return; Crew e = nearestFoe(watch ? 90 * K() : 260 * K()); if (e == null) return;
+    if (hp < maxHp * 0.3 && cour() < 0.6) return; tgt = e; mode = M_FIGHT; path = new int[0]; repath = 0; coolT = Math.max(coolT, 0.2 + sq.rnd.nextDouble() * 0.4);
+  }
+  double wantRange() { return style.want * K(); }
+  void fight(double dt) {
+    if (atk != null) { attacking(dt); return; }
+    if (blockT > 0) { act = CrewAnim.A_BLOCK; return; }
+    if (hitT > 0) { act = CrewAnim.A_HIT; return; }
+    if (tgt == null || tgt.dead() || tgt.mode == M_SLEEP) { tgt = nearestFoe((watch ? 120 : 320) * K()); if (tgt == null) { mode = watch ? M_WATCH : M_STAND; wait = 1; idle(); return; } }
+    if (hp < maxHp * 0.25 && cour() < 0.65) { flee(); return; }
+    double dx = tgt.x - x, ad = Math.abs(dx), dy = Math.abs(tgt.y - y), k = K(); double adk = ad / k; if (Math.abs(dx) > 0.5) face = dx > 0 ? 1 : -1;
+    boolean sameDeck = dy < 22 * k;
+    // pick what to do from the weapon state and the range
+    if (style.gunOnly && !loaded && reloadT <= 0 && adk > 30) { reloadT = 2.4; }
+    if (reloadT > 0 && style.gunOnly && adk > 18) { act = CrewAnim.A_RELOAD; return; }
+    if (coolT <= 0 && sameDeck) {
+      CrewAnim.Atk a = chooseAtk(adk); if (a != null) { atk = a; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; lethalSwap(); return; }
+    }
+    // movement: close in, or keep away with a pistol
+    double want = wantRange();
+    if (style.gunOnly && adk < 22 && !loaded) { retreat(dt); return; }
+    if (sameDeck && ad <= want + 2 && (!style.gunOnly || loaded || adk < 40)) { act = CrewAnim.A_GUARD; return; }
+    if (style.gunOnly && loaded && adk < 130 && adk > 22 && sameDeck) { act = CrewAnim.A_GUARD; return; }
+    if ((style.gun && !style.gunOnly) && loaded && adk > 30 && adk < 120 && sameDeck) { act = CrewAnim.A_GUARD; return; }
+    repath -= dt; if (!moving() || repath <= 0) { goTo(sq.nav.nearest(tgt.x, tgt.y, 40)); repath = 0.5; }
+    if (!follow(dt, adk > 60)) act = CrewAnim.A_GUARD;
+  }
+  void retreat(double dt) {
+    int n = sq.nav.nearest(x - face * 45 * K(), y, 30 * K()); if (n >= 0 && !moving()) goTo(n);
+    if (!follow(dt, true)) act = CrewAnim.A_GUARD;
+  }
+  void flee() { mode = M_FLEE; tgt = null; int best = -1; double bd = 0; for (int k = 0; k < 12; k++) { int n = sq.pickLow(this); if (n < 0) break; double d = Math.abs(sq.nav.nodes.get(n)[0] - x); if (d > bd) { bd = d; best = n; } } goTo(best); }
+  CrewAnim.Atk chooseAtk(double ad) {
+    CrewAnim.Atk[] A = style.atk; ArrayList<CrewAnim.Atk> ok = new ArrayList<>();
+    for (CrewAnim.Atk a : A) { if (ad < a.minR || ad > a.maxR) continue; if (a.kind == 1 && !loaded) continue; ok.add(a); }
+    if (ok.isEmpty()) return null;
+    // a gun is used first when it is loaded
+    for (CrewAnim.Atk a : ok) if (a.kind == 1) return a;
+    return ok.get(sq.rnd.nextInt(ok.size()));
+  }
+  double preDmg = 0;
+  /** the finisher: a two-hander precalculates the thrust's damage, and when that would kill the target he plays the finisher thrust instead of the plain one */
+  void lethalSwap() {
+    preDmg = 0; if (atk == null || tgt == null || tgt.dead() || main == null || !main.family.equals("twohand") || atk.name == null || !atk.name.contains("thrust")) return;
+    CrewAnim.Atk f = null; for (CrewAnim.Atk a : style.atk) if (a.name != null && a.name.contains("finisher")) f = a; if (f == null) return;
+    double d = atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble();
+    if (tgt.hp <= d) { atk = f; preDmg = Math.max(d, tgt.hp + 0.01); } else preDmg = d;
+  }
+  void attacking(double dt) {
+    u = Math.min(1, actT / atk.dur); act = CrewAnim.A_ATTACK;
+    if (atk.flashAt >= 0 && !hitDone && u >= atk.flashAt) flash = 1;
+    if (!hitDone && u >= atk.hit) { hitDone = true; resolve(); }
+    if (u >= 1) { atk = null; coolT = (0.15 + sq.rnd.nextDouble() * 0.5) * (1.5 - skill); act = CrewAnim.A_GUARD; }
+  }
+  void resolve() {
+    if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = Math.abs(tgt.y - y) / k;
+    double dmg = preDmg > 0 ? preDmg : atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble(); preDmg = 0;
+    if (atk.kind == 1) {                                                   // a shot: a puff at the muzzle, the chance falls with distance
+      loaded = false; sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
+      if (sq.rnd.nextDouble() < atk.acc * skill * Math.max(0.2, 1 - ad / 260) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y)) && dy < 24) tgt.hurt(dmg, this);
+      return;
+    }
+    if (main != null && main.risky && backfire(dmg)) return;               // a chain swung by a green hand comes back on his mates or on himself
+    if (ad > atk.maxR + 4 || dy > 22) return;
+    if (sq.rnd.nextDouble() < 0.18 + 0.2 * tgt.skill && tgt.atk == null) { tgt.blockT = 0.35; dmg *= 0.25; }          // parried
+    else if (sq.rnd.nextDouble() > 0.55 + 0.4 * skill) return;                                                           // missed
+    if (sailor != null) sailor.xp += Roster.XP_HIT;
+    tgt.hurt(dmg, this);
+  }
+  public static final double CHAIN_SAFE = 0.6;                              // skill from which a sailor can be trusted with a chain
+  /** an inexperienced sailor swinging a chain may lash the nearest mate (or himself): returns true when it went wrong */
+  boolean backfire(double dmg) {
+    double sk = sailor != null ? sailor.skill() : 0.3; if (sk >= CHAIN_SAFE || sq.rnd.nextDouble() > 0.4 * (CHAIN_SAFE - sk) / CHAIN_SAFE) return false;
+    double k = K(); Crew v = null, best = null; double bd = 1e9;
+    for (Crew o : sq.crew) { if (o == this || o.dead() || o.mode == M_SLEEP) continue; double d = Math.abs(o.x - x) / k, dy = Math.abs(o.y - y) / k; if (d < 48 && dy < 22 && d < bd) { bd = d; best = o; } }
+    v = best != null && sq.rnd.nextDouble() < 0.7 ? best : this;
+    sq.events.add(new double[] { 0, v.x, v.y - 14 * k, v.face }); v.hurt(dmg * 0.8, this); return true;
+  }
+  void hurt(double dmg, Crew by) {
+    if (dead()) return; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
+    if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
+    if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
+  }
+  /** a sailor of the player's ship (the jobs of the ship work on him) */
+  boolean mine() { return home != null && home.body != null && home.body == World.S.player; }
+  /** courage with the quartermaster and the cook behind him */
+  double cour() { return courage + (mine() ? Jobs.courage(World.S.jobQ) : 0); }
+  void grieve() { if (home != null && home.body != null && home.body.player && home.body == World.S.player) World.S.mourn(sailor != null && sailor.name != null && !sailor.name.isEmpty() ? sailor.name : "A sailor"); }
+  void die() { if (mode != M_DEAD) grieve(); mode = M_DEAD; atk = null; deadT = 0; hp = 0; act = CrewAnim.A_DEAD; sq.events.add(new double[] { 2, x, y - 10 * K(), face }); }
+
+  // ------------------------------------------------------------------ the raid
+  public int raid;                                    // 0 not raiding, 1 walking to the rail, 2 in the air, 3 climbing the enemy hull
+  public Body rTarget; int launchNode = -1, goalNode = -1; boolean rClimb; double rH, rLx, rLy, rT, rDur, launchWait;
+  /** told to board: walk to the rail, wait one's turn, then jump */
+  void sendRaid(Body tb, int launch, int goal, boolean climb, double climbH, double delay) {
+    rTarget = tb; launchNode = launch; goalNode = goal; rClimb = climb; rH = climbH; launchWait = delay; raid = 1; mode = M_RAID; tgt = null; atk = null; blockT = 0; hitT = 0; goTo(launch); runs = true;
+  }
+  public String tgtDbg() { return tgt == null ? "none" : tgt.x + "," + tgt.y + " path " + path.length; }
+  public String launchNodeDbg() { double[] q = sq.nav.nodes.get(launchNode); return launchNode + "@" + (int) q[0] + "," + (int) q[1] + " wait " + launchWait; }
+  void raidWalk(double dt) {
+    Body tb = rTarget;
+    if (tb == null || tb.sunk || tb.dead || tb.captured || tb.squad == null || sq.body == null) { raid = 0; rTarget = null; mode = watch ? M_WATCH : M_STAND; wait = 1; idle(); return; }
+    if (follow(dt, true)) return;
+    double[] lp = sq.nav.nodes.get(launchNode); if (Math.abs(lp[0] - x) > 10 * K() || Math.abs(lp[1] - y) > 6 * K()) { goTo(launchNode); if (moving()) return; if (Math.abs(lp[0] - x) > 40 * K()) { raid = 0; rTarget = null; mode = M_STAND; wait = 1; idle(); return; } }
+    idle(); face = tb.x >= sq.body.x ? 1 : -1; launchWait -= dt;
+    if (launchWait <= 0 && Raid.alongside(sq.body, tb)) launch();
+  }
+  void launch() {
+    Body me = sq.body, tb = rTarget; double[] gp = tb.squad.nav.nodes.get(goalNode);
+    rLx = gp[0] + (sq.rnd.nextDouble() - 0.5) * 22 * K(); rLy = rClimb ? gp[1] + rH : gp[1];
+    double[] w = me.worldOf(x, y); wx = w[0]; wy = w[1]; double[] tw = tb.worldOf(rLx, rLy);
+    rDur = Math.max(0.55, Math.min(1.4, Math.hypot(tw[0] - wx, tw[1] - wy) / 170)); rT = 0; raid = 2; jumping = true; climbing = false; onTop = false; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0;
+    sq.crew.remove(this); home.raiders.add(this); World.S.flyers.add(this);
+  }
+  /** in the air (a ballistic arc that re-aims at the moving enemy every frame, so the landing is true) or climbing the enemy hull */
+  void raidFly(double dt) {
+    Body tb = rTarget; actT += dt;
+    if (tb == null || tb.sunk || tb.dead) { splashDown(); return; }
+    if (raid == 2) {
+      double G = Data.PXG, tau = Math.max(0.03, rDur - rT), tw[] = tb.worldOf(rLx, rLy);
+      double vx = (tw[0] - wx) / tau, vy = ((tw[1] - wy) - 0.5 * G * tau * tau) / tau; rT += dt; wx += vx * dt; wy += vy * dt + 0.5 * G * dt * dt;
+      if (Math.abs(vx) > 1) face = vx > 0 ? 1 : -1; u = Math.min(1, rT / rDur); act = CrewAnim.A_JUMP; phase += dt * 6;
+      if (rT >= rDur) { if (!rClimb) { board(goalNode); return; } raid = 3; jumping = false; climbing = true; act = CrewAnim.A_CLIMB; }
+    } else {
+      double[] gp = tb.squad.nav.nodes.get(goalNode); rLy -= 28 * K() * dt; double[] w = tb.worldOf(rLx, rLy); wx = w[0]; wy = w[1]; act = CrewAnim.A_CLIMB; phase += dt * 5; u = 0.5;
+      if (rLy <= gp[1] + 2) { board(goalNode); return; }
+    }
+    pose(dt);
+  }
+  /** feet on the enemy deck: from now on the sailor belongs to that ship's frame and fights its defenders */
+  void board(int node) {
+    Squad es = rTarget.squad; double[] p = es.nav.nodes.get(node); raid = 0; jumping = false; climbing = false; World.S.flyers.remove(this);
+    sq = es; es.guests.add(this); x = p[0]; y = p[1]; mode = M_STAND; dest = node; path = new int[0]; wait = 0.2; idle(); onTop = true; tgt = null; actT = 0; nudge((sq.rnd.nextDouble() - 0.5) * 24 * K()); pose(0.01);
+  }
+  /** the ship we were jumping to is gone, or a cannonball got us: into the sea from where we are */
+  void splashDown() {
+    raid = 0; jumping = false; climbing = false; World w = World.S; w.flyers.remove(this); inWater = true; mode = M_WATER; wvy = 0; rolled = false; doom = false; sinkT = 0; depth = 0; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0;
+    home.raiders.remove(this); home.out.add(this); w.swimmers.add(this);
+  }
+
+  // ------------------------------------------------------------------ cannonballs, falling, the water
+  /** is there ship under the feet? (the hull blocks that are still alive) */
+  boolean supported() {
+    Body b = sq.body; if (b == null || b.blocks.isEmpty()) return true;
+    for (Body.Blk bl : b.blocks) if (bl.alive && (Geo.pointInPoly(bl.pts, x, y + 8, 3) || Geo.pointInPoly(bl.pts, x, y - 10, 3))) return true;
+    Design z = b.idz != null ? b.idz : sq.nav.d;   // a deck or a stair of the interior still under his feet holds him even where the hull is holed
+    for (Design.Deck e : z.decks) if (Interior.deckAt(e, x) && Math.abs(Interior.dkTop(e, x) - y) < 6) return true;
+    for (Design.Stair st : z.stairs) { double lo = Math.min(st.x0, st.x1), hi = Math.max(st.x0, st.x1); if (x >= lo - 3 && x <= hi + 3 && hi > lo && Math.abs(st.y0 + (st.y1 - st.y0) * (x - st.x0) / (st.x1 - st.x0 == 0 ? 1 : st.x1 - st.x0) - y) < 8) return true; }
+    if (ea >= 0 || pn >= 0) { double[] q = sq.nav.nodes.get(ea >= 0 ? ea : pn); if (q[2] == Nav.K_STAIR || q[2] == Nav.K_DECK) return true; }
+    return false;
+  }
+  /** a cannonball hit this sailor: dead (a floating one only on the 40% roll made by the game) */
+  /** tests only: balls pass through the captain */
+  public static boolean GOD; public boolean forceKill;
+  public void ballKill() {
+    if (dead() || (GOD && mode == M_PLAYER && !forceKill)) return; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); hp = 0; die(); if (inWater) { sinkT = 1; doom = true; }
+    if (raid >= 2) { splashDown(); mode = M_DEAD; hp = 0; rolled = true; deadT = 0; act = CrewAnim.A_DEAD; }
+  }
+  /** this sailor learns of a ball and steps away from where it will land (the skilled ones see it coming) */
+  public void dodge(double dir, Combat.Ball b) {
+    if (mode == M_PLAYER || dead() || mode == M_SLEEP || mode == M_WATER || dodgeT > 0) return;
+    int n = sq.nav.nearest(x + dir * 62 * K(), y, 30 * K()); if (n < 0) return;
+    atk = null; goTo(n); if (!moving()) return; dodgeT = 0.9; dodgeBall = b; dodgeAge = b.age; if (mode == M_STAND || mode == M_WATCH) wait = 1;
+  }
+  /** over the side: the ship's world position of the sailor, falling to the water; the one drowning roll is made when the splash happens (skill lowers it) */
+  public void fall(World S, Body from, double spread) {
+    if (inWater || dead()) return; double[] w = from.worldOf(x, y); wx = w[0] + spread; wy = w[1]; wvy = 0; inWater = true; mode = M_WATER; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0; rolled = false; doom = false; sinkT = 0; depth = 0;
+    rising = wy > S.surfaceY(wx) + 4; doomUp = rising && sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); if (rising) act = CrewAnim.A_CLIMB;   // came out under the water: they swim up, or do not make it
+    sq.out(this); S.swimmers.add(this);
+  }
+  /** one step in the water. Returns false when this sailor is gone (sunk) */
+  public boolean swim(World S, double dt) {
+    double surf = S.surfaceY(wx); actT += dt; phase += dt * 6;
+    if (dead()) { deadT += dt; depth += 26 * dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); wy = surf; pose(dt); return depth < 40; }
+    if (rising) {                                                                                                                       // under the surface in a flooded hull
+      act = CrewAnim.A_CLIMB; actT += 0; u = 0.5;
+      if (doomUp) { depth += 30 * dt; if (depth > 40) { hp = 0; if (mode != M_DEAD) grieve(); mode = M_DEAD; gone = true; return false; } }
+      else { wy -= 55 * dt; if (wy <= surf) { wy = surf; rising = false; rolled = true; doom = false; sinkT = 0; S.splash(wx, 3, 2); } }
+      pose(dt); return true;
+    }
+    if (!rolled) {
+      wvy += Data.PXG * dt; wy += wvy * dt; act = CrewAnim.A_JUMP; u = Math.min(0.9, actT * 1.4);
+      if (wy >= surf) { wy = surf; rolled = true; doom = sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); S.splash(wx, 3, 2); sinkT = 0; act = CrewAnim.A_CLIMB; }
+      pose(dt); return true;
+    }
+    if (S.saved) { doom = false; depth = Math.max(0, depth - 60 * dt); }                                                             // the battle ended before they went under
+    act = CrewAnim.A_CLIMB; wx += Math.sin(S.t * 0.7 + id) * 3 * dt;
+    if (doom) { sinkT += dt; if (sinkT > 1) { depth += 38 * dt; wy = surf; if (depth > 40) { hp = 0; if (mode != M_DEAD) grieve(); mode = M_DEAD; gone = true; return false; } } else wy = surf; }
+    else wy = surf + Math.sin(S.t * 1.6 + id * 1.3) * 1.2;
+    pose(dt); return true;
+  }
+
+  // ------------------------------------------------------------------ the picture
+  /** works out the target pose and eases the puppet toward it */
+  void pose(double dt) {
+    int a = act; double run = runs ? 1 : 0.5;
+    if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
+    CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
+    double rate = a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
+    CrewAnim.step(rig, J, dt, rate);
+  }
+}

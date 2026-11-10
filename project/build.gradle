@@ -1,0 +1,14 @@
+// UNTESTED skeleton. The core module was compiled with plain javac against gdx 1.14.2; nothing here has been run.
+if (project.hasProperty('android')) {
+  buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
+  }
+}
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  ext.gdxVersion = '1.14.2'
+}

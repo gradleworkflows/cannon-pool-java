@@ -1,0 +1,531 @@
+package cp.yard;
+
+import static cp.Data.*;
+import static cp.Geo.*;
+import static cp.yard.Js.*;
+
+import cp.*;
+import cp.draw.Art;
+import cp.draw.Gfx;
+import cp.app.Ui;
+import java.util.*;
+
+/** The left-hand tool and option panel of the shipyard (js: dock.js dockUi). Immediate mode: it is rebuilt every frame from the state. */
+public abstract class YardPanel extends YardDraw {
+  public static final int WOOD_N = 11, GOLD0 = 33, WOOD_VERT = 100, MAX_POST_EH = 80, MAX_DECO = 100, MAX_BANDS = 6, MAX_GSEG = 20;
+  public static final double TRIM_MIN_T = 6, TRIM_MAX_T = 64, TRIM_MAX_ROT = 75, DECO_MIN_T = 3, ZZ_L = 16, ZZ_H = 8;
+  public static final String[] KIND_NAMES = { "SIDE BAND (gun ports)", "DECORATION plain (thin)", "DECORATION ZIGZAG", "GUN SEGMENT (invisible, red outline)", "GOLDEN TRIM (straight, turns as a whole)" };
+  public static final String[] LAYOUTS = { "random cuts", "evenly cut", "continuing (no end joints)", "PLANKLESS (one smooth gold sheet)" };
+  public static final double[][] HEXES = hexRows("#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020");
+  static double[][] hexRows(String... h) { double[][] r = new double[h.length][]; for (int i = 0; i < h.length; i++) r[i] = hexRgb(h[i]); return r; }
+  public static double[] hexRgb(String h) { int v = Integer.parseInt(h.substring(1), 16); return new double[] { (v >> 16) & 255, (v >> 8) & 255, v & 255 }; }
+  public static String normHex(String s) {
+    s = s == null ? "" : s.trim().toLowerCase(); if (!s.startsWith("#")) s = "#" + s; if (s.matches("#[0-9a-f]{3}")) s = "#" + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2) + s.charAt(3) + s.charAt(3);
+    return s.matches("#[0-9a-f]{6}") ? s : null;
+  }
+  public static String hex2(double[] c) { return String.format("#%02x%02x%02x", (int) Math.round(c[0]), (int) Math.round(c[1]), (int) Math.round(c[2])); }
+
+  // ---- wood texture numbers (woods.js)
+  public static int[] texSplit(int i) { boolean v = i >= WOOD_VERT; int p = v ? i - WOOD_VERT : i; return p >= GOLD0 ? new int[] { WOOD_N, p - GOLD0, v ? 1 : 0 } : new int[] { p % WOOD_N, p / WOOD_N, v ? 1 : 0 }; }
+  public static int texJoin(int base, int lay, boolean vert) { return (base >= WOOD_N ? GOLD0 + lay : base + lay * WOOD_N) + (vert ? WOOD_VERT : 0); }
+  public static double[] timberTint(int i, int tex) {
+    Timbers.Timber t = Timbers.timberOf(i); if (t == null) return null;
+    int wi = tex < 0 ? MATS.get("oak").tex : tex; double[] base = MATS.get("oak").col;
+    try { if (!Art.WOOD.isEmpty()) base = Art.wood(wi).avg; } catch (RuntimeException e) { /* no art loaded */ }
+    double[] r = new double[3]; for (int k = 0; k < 3; k++) r[k] = Math.round(clamp(t.col[k] / Math.max(40, base[k]) * 255, 0, 255)); return r;
+  }
+  static String timberInfo(Timbers.Timber t) {
+    return t == null ? "" : t.name + " (" + t.bot + ")\n" + Math.round(t.kg) + " kg/m3, Janka " + Math.round(t.janka) + " N, splinters " + t.sm + "\nstrength x" + String.format("%.2f", t.hp / MATS.get("oak").hp) + ", weight x" + String.format("%.2f", t.dens / MATS.get("oak").dens) + "\n" + t.note;
+  }
+
+  public Yui yui;
+  public boolean newSure; public String rdefHex = null;
+  public interface Op { void run(Map<String, Object> t, Map<String, Object> d); }
+
+  // ---- the texture target of the Look panel: selected paint block / band / block
+  Map<String, Object> lookTarget(boolean[] isBand) {
+    if (tool.equals("paint")) { Map<String, Object> p = item("paint", psel); if (p != null) { isBand[0] = true; return p; } return null; }
+    if (tool.equals("bands") && item("bands", band) != null) { isBand[0] = true; return item("bands", band); }
+    Map<String, Object> b = blk(sel); if (b != null) { isBand[0] = false; return b; }
+    return null;
+  }
+  int texOf(Map<String, Object> o, boolean band) {
+    if (band) return o.get("tex") == null ? -1 : (int) n(o, "tex");
+    if (o.get("tex") != null) return (int) n(o, "tex"); Data.Mat m = MATS.get(s(o, "mat", "oak")); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1;
+  }
+  void cycleTex(int dir) {
+    boolean[] ib = { false }; Map<String, Object> t = lookTarget(ib); if (t == null) { flash("Select a block (Edit / Structures tool), a band or a paint block first"); return; }
+    int cur = texOf(t, ib[0]), n = WOOD_N + 1, base = cur >= 0 ? texSplit(cur)[0] : -1, lay = cur >= 0 ? texSplit(cur)[1] : 0; boolean vert = cur >= 0 && texSplit(cur)[2] == 1;
+    pushUndo(snap()); int nx = base + dir; if (nx >= n) nx = -1; if (nx < -1) nx = n - 1;
+    t.put("tex", (double) (nx >= 0 ? texJoin(nx, lay, vert) : -1)); refresh(true);
+  }
+  void cycleLayout() {
+    boolean[] ib = { false }; Map<String, Object> t = lookTarget(ib); if (t == null) { flash("Select a block (Edit / Structures tool), a band or a paint block first"); return; }
+    int cur = texOf(t, ib[0]); if (cur < 0) { flash("Pick a wood texture first (Wood texture: next)"); return; }
+    pushUndo(snap()); int[] sp = texSplit(cur); int lay = (sp[1] + 1) % (sp[0] == WOOD_N ? 4 : 3); t.put("tex", (double) texJoin(sp[0], lay, sp[2] == 1)); flash("Plank layout: " + LAYOUTS[lay]); refresh(true);
+  }
+  void cycleDir() {
+    boolean[] ib = { false }; Map<String, Object> t = lookTarget(ib); if (t == null) { flash("Select a block (Edit / Structures tool), a band or a paint block first"); return; }
+    int cur = texOf(t, ib[0]); if (cur < 0) { flash("Pick a wood texture first (Wood texture: next)"); return; }
+    int[] sp = texSplit(cur); pushUndo(snap()); t.put("tex", (double) texJoin(sp[0], sp[1], sp[2] != 1)); flash(sp[2] == 1 ? "Planks run sideways (horizontal)" : "Planks stand up (vertical)"); refresh(true);
+  }
+
+  // ---- generic "do this to the selected X" wrappers
+  void withBand(Op fn) { Map<String, Object> bd = item("bands", band); if (bd == null) { flash("Select a band first (Side bands tool)"); return; } pushUndo(snap()); fn.run(bd, d); refresh(true); }
+  void withWin(Op fn) { Map<String, Object> w = item("windows", win); if (w == null) { flash("Select a window first (Windows tool)"); return; } pushUndo(snap()); fn.run(w, d); refresh(true); }
+  void withRail(Op fn) {
+    Map<String, Object> r = item("rails", rsel); if (r != null) pushUndo(snap()); Map<String, Object> t = r != null ? r : rdef; fn.run(t, d);
+    if (r != null) { for (String k : new String[] { "h", "sp", "eh", "eh2", "mode", "col" }) { if (r.get(k) == null) rdef.remove(k); else rdef.put(k, r.get(k)); } refresh(true); }
+  }
+  void withBatt(java.util.function.Consumer<Map<String, Object>> fn) {
+    Map<String, Object> r = item("batts", bsel); if (r == null) { flash("Select a battery first (click it)"); return; }
+    String before = snap(); fn.accept(r);
+    if (!battLegal(bsel)) { d = O(Js.parse(before)); flash("No room: it would leave the ship or overlap another battery"); return; }
+    d = O(Js.parse(before)); undoPush(before); fn.accept(item("batts", bsel)); refresh(true);
+  }
+  void undoPush(String s) { pushUndo(s); }
+
+  // ---- bands
+  public static boolean isTrim(Map<String, Object> bd) { return bd.get("trim") != null; }
+  static int bandKind(Map<String, Object> bd) { return Js.b(bd, "gs") ? 3 : Js.b(bd, "zz") ? 2 : isTrim(bd) ? 4 : bd.get("dc") != null ? 1 : 0; }
+  boolean setBandKind(Map<String, Object> bd, int k) {
+    List<Object> bands = list("bands"); int self = bands.indexOf(bd);
+    if (k == bandKind(bd)) return true;
+    if ((k == 1 || k == 2 || k == 4)) for (Object o : list("mounts")) if (O(o).get("band") != null && (int) n(O(o), "band") == self) { flash("Remove the guns from this band first (decoration bands hold none)"); return false; }
+    int dec = 0, side = 0, gs = 0; for (Object o : bands) { Map<String, Object> q = O(o); if (q.get("dc") != null) dec++; if (q.get("dc") == null && !Js.b(q, "gs")) side++; if (Js.b(q, "gs")) gs++; }
+    if ((k == 1 || k == 2 || k == 4) && bd.get("dc") == null && dec >= MAX_DECO) { flash("Decoration band limit reached (" + MAX_DECO + ")"); return false; }
+    if (k == 0 && side >= MAX_BANDS) { flash("Side band limit reached (" + MAX_BANDS + ")"); return false; }
+    if (k == 3 && gs >= MAX_GSEG) { flash("Gun segment limit reached (" + MAX_GSEG + ")"); return false; }
+    if (k != 4) { bd.remove("trim"); bd.remove("rt"); }
+    if (k == 0 || k == 3) { bd.remove("dc"); bd.remove("zz"); bd.remove("zl"); bd.remove("zh"); bd.put("t", Math.max(8, n(bd, "t", 8))); }
+    if (k == 4) { bd.remove("gs"); bd.remove("zz"); bd.remove("zl"); bd.remove("zh"); for (String q : new String[] { "cv", "cf", "pts", "tv", "tf", "tp", "tex", "x0", "x1" }) bd.remove(q); bd.put("dc", 1.0); bd.put("trim", (double) btrim); bd.put("t", clamp(n(bd, "t", 8), TRIM_MIN_T, TRIM_MAX_T)); }
+    else if (k == 0) bd.remove("gs");
+    else if (k == 3) { bd.put("gs", 1.0); bd.remove("ea"); bd.remove("eb"); ensureBandExtents(bd); if (!(n(bd, "x1", 0) > n(bd, "x0", 0))) { bd.remove("gs"); flash("The band must cross the hull to become a gun segment"); return false; } }
+    else { bd.remove("gs"); bd.put("dc", 1.0); if (k == 2) { bd.put("zz", 1.0); if (bd.get("zl") == null) bd.put("zl", ZZ_L); if (bd.get("zh") == null) bd.put("zh", ZZ_H); } else bd.remove("zz"); }
+    return true;
+  }
+  static double bandYAt(Map<String, Object> bd, double x) { Band b = Design.parse("{\"blocks\":[],\"mounts\":[],\"bands\":[" + Js.str(bd) + "]}").bands.get(0); return Bands.yAt(b, x); }
+  double[] bandSpan(Map<String, Object> bd) {
+    double[] s = n(bd, "x1", Double.NaN) > n(bd, "x0", Double.NaN) ? new double[] { n(bd, "x0"), n(bd, "x1") } : hullSpan(n(bd, "y", 0)); if (s == null) return null;
+    if (bd.get("ea") == null && bd.get("eb") == null) return s;
+    return new double[] { bd.get("ea") != null ? Math.max(s[0], n(bd, "ea")) : s[0], bd.get("eb") != null ? Math.min(s[1], n(bd, "eb")) : s[1] };
+  }
+  void turnTrim(Map<String, Object> bd, double dv) {
+    double[] sp = bandSpan(bd); if (sp == null) sp = hullSpan(n(bd, "y", 0)); double px = sp != null ? (sp[0] + sp[1]) / 2 : 0, py = bandYAt(bd, px);
+    double r = clamp(Math.round((n(bd, "rt", 0) + dv) * 10) / 10.0, -TRIM_MAX_ROT, TRIM_MAX_ROT); if (r != 0) bd.put("rt", r); else bd.remove("rt");
+    bd.put("y", Math.round((py - (r != 0 ? Math.tan(r * RAD) * px : 0)) * 10) / 10.0);
+  }
+  boolean isTrimSel(Map<String, Object> bd) { if (!isTrim(bd)) { flash("Set 'This band' to GOLDEN TRIM first (the kind button above)"); return false; } return true; }
+
+  // ---- windows
+  void windowRow() {
+    Map<String, Object> w = item("windows", win); if (w == null) { flash("Click a window first (Windows tool)"); return; }
+    double[] sp = hullSpan(n(w, "y")); if (sp == null) { flash("No hull at that height"); return; }
+    pushUndo(snap()); double step = Math.round(n(w, "w") * 1.7); ArrayList<Object> adds = new ArrayList<>(); List<Object> ws = list("windows");
+    for (int dir : new int[] { 1, -1 }) for (double x = n(w, "x") + dir * step; x > sp[0] + n(w, "w") / 2 + 3 && x < sp[1] - n(w, "w") / 2 - 3; x += dir * step) {
+      if (ws.size() + adds.size() >= MAX_WINDOWS) break;
+      boolean clash = false; final double xx = x; for (Object o : ws) if (Math.abs(n(O(o), "x") - xx) < step * 0.8 && Math.abs(n(O(o), "y") - n(w, "y")) < n(w, "h")) clash = true; if (clash) continue;
+      boolean on = false; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), x, n(w, "y"))) on = true;
+      if (on) { LinkedHashMap<String, Object> a = new LinkedHashMap<>(); a.put("x", (double) Math.round(x)); a.put("y", n(w, "y")); a.put("w", n(w, "w")); a.put("h", n(w, "h")); a.put("s", n(w, "s")); a.put("fl", Js.b(w, "fl")); adds.add(a); }
+    }
+    ws.addAll(adds); refresh(true); if (adds.isEmpty()) flash("No room for more windows in that row");
+  }
+
+  // ---- the panel
+  static final double[] ORANGE = { 184, 121, 31 };
+  boolean tb(String label, String t) { return yui.btn(label, Yui.BTN, tool.equals(t)); }
+  public void leftPanel(Yui y, double x, double yy, double w, double h) {
+    this.yui = y; y.begin(in, x, yy, w, h);
+    y.title("SHIPYARD");
+    hostButtons(y);
+    y.sep();
+    toolList(y);
+    y.sep(); toolPanel(y);
+    y.end();
+  }
+  /** the top buttons (Undo / Fit / Duplicate / Flip / Multi / Gallery / New / Float test): the host adds its own */
+  public abstract void hostButtons(Yui y);
+
+  void toolList(Yui y) {
+    String[][] groups = {
+      { "VIEW", "view", "VIEW MODE (hide shipyard-only guides)" },
+      { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures (click near hull)", "batt", "Batteries (ammo stores)" },
+      { "SELECTION", "multi", "Select multiple (drag a box)" },
+      { "DECORATION", "paint", "Paint blocks (no weight)", "rail", "Balustrade (drag on a deck)" },
+      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)" },
+      { "RIGGING", "mast", "Masts (click deck)", "sprit", "Bowsprit rigs (click deck / bowsprit)", "air", "Independent sails (click anywhere)", "rope", "Ropes (click, click)" } };
+    for (String[] g : groups) {
+      boolean any = false; for (int i = 1; i < g.length; i += 2) if (toolAvailable(g[i])) any = true; if (!any) continue;
+      y.head(g[0]);
+      for (int i = 1; i < g.length; i += 2) {
+        String t = g[i];
+        if (!toolAvailable(t)) continue;
+        if (y.btn(g[i + 1], t.equals("view") ? new double[] { 90, 74, 138 } : Yui.BTN, tool.equals(t))) setTool(t);
+      }
+    }
+  }
+  public boolean toolAvailable(String t) { return true; }
+
+  void matButtons(Yui y, boolean forSel) {
+    Map<String, Object> b = blk(sel); String cur = b != null ? s(b, "mat", mat) : mat;
+    for (String k : MAT_LIST) if (y.btn(MATS.get(k).name + (MATS.get(k).dens > 1 ? " (sinks!)" : ""), Yui.BTN, k.equals(cur))) setMaterial(k);
+  }
+  void timberPick(Yui y, String title, String id) {
+    y.head(title);
+    ArrayList<String> items = new ArrayList<>(); items.add("(plain material)");
+    for (Timbers.Timber t : Timbers.STRUCT_MATS) if (t.i < Timbers.TIMBER_COUNT) items.add(t.name + "  [" + t.use + "]");
+    Map<String, Object> b = blk(sel); int cur = b == null || b.get("wood") == null ? 0 : (int) n(b, "wood") + 1;
+    int pick = y.dropdown(id, items.toArray(new String[0]), cur);
+    if (pick > -2) blockWood(pick - 1);
+    if (cur > 0) y.hint(timberInfo(Timbers.timberOf(cur - 1)), Yui.HINT, 11);
+  }
+  void blockWood(int i) {
+    Map<String, Object> bl = blk(sel); if (bl == null) { flash("Select a block first"); return; }
+    pushUndo(snap()); if (i < 0) bl.remove("wood"); else { bl.put("mat", "oak"); bl.put("wood", (double) i); double[] tt = timberTint(i, bl.get("tex") == null ? -1 : (int) n(bl, "tex")); if (tt != null) bl.put("tint", Js.tint(tt)); }
+    refresh(true);
+  }
+
+  public double thickEdit = Double.NaN; String thSnap, tintSnap;
+  void thickness(Yui y) {
+    y.head("HULL THICKNESS (whole ship)");
+    double cur = n(d, "thick", 1); if (!(cur >= 0.5 && cur <= 2.5)) cur = 1;
+    double v = y.slider("thick", null, Math.round(cur * 10), 5, 25, 1, "%.0f") / 10;
+    if (y.sliderStarted) thSnap = snap();
+    if (y.sliderChanged) { d.put("thick", v); }
+    if (y.sliderEnded && thSnap != null) { String sn = snap(); d.put("thick", v); pushUndo(thSnap.equals(sn) ? thSnap : thSnap); thSnap = null; noGate = true; refresh(true); }
+    y.label("thickness " + String.format("%.1f", v) + "x", Yui.TITLE);
+    y.hint("Thicker planking: stronger hull (smaller holes, shots go through less), but heavier and dearer, so the ship rides lower. Thin hulls are light but a big ball can break them in half.");
+  }
+
+  // ---- draw depth (z): a number on every part; higher = drawn later = in front
+  String depthTxt = "", depthFor = "";
+  void depthRow(Yui y, Map<String, Object> t, int def, String what) {
+    y.head("DRAW DEPTH z (higher = in front)");
+    if (t == null) { y.hint("Select a " + what + " first."); return; }
+    int cur = t.get("d") != null ? (int) n(t, "d") : def; String key = what + System.identityHashCode(t);
+    if (!Yui.focusIs("depth_z") || !key.equals(depthFor)) { depthTxt = String.valueOf(cur); depthFor = key; }
+    depthTxt = y.field("depth_z", depthTxt, 5);
+    if (y.fieldEnded) { try { setDepth(t, Integer.parseInt(depthTxt.trim())); } catch (NumberFormatException e) { flash("Type a whole number, like 5 or -2"); } }
+    int g = y.grid(new String[] { "- 1", "+ 1", "Default (" + def + ")" }, 3, -1);
+    if (g == 0) setDepth(t, cur - 1); if (g == 1) setDepth(t, cur + 1);
+    if (g == 2) { pushUndo(snap()); t.remove("d"); if (what.equals("paint block")) t.remove("z"); refresh(true); depthFor = ""; }
+    y.hint("Defaults: hull and structures 0, bands 0, paint -1 (behind) or 1 (front), balustrades 3, windows 4. Same number: hull, bands, paint, balustrades, windows in that order. Cannons and masts stay on top.");
+  }
+  public void depthRowTest(Map<String, Object> t, int v) { setDepth(t, v); }
+  void setDepth(Map<String, Object> t, int v) { v = Math.max(-99, Math.min(99, v)); pushUndo(snap()); t.put("d", (double) v); refresh(true); depthFor = ""; }
+  void lookPanel(Yui y) {
+    boolean[] ib = { false }; Map<String, Object> t = lookTarget(ib);
+    y.title("Look (selected block / band / paint)");
+    depthRow(y, t, tool.equals("paint") ? (t != null && n(t, "z", 1) == 0 ? -1 : 1) : 0, tool.equals("paint") ? "paint block" : tool.equals("bands") ? "band" : "block");
+    if (y.btn("Wood texture: next")) cycleTex(1); if (y.btn("Wood texture: previous")) cycleTex(-1);
+    if (y.btn("Plank layout: random / evenly cut / continuing")) cycleLayout(); if (y.btn("Plank direction: horizontal / vertical")) cycleDir();
+    double[] tint = t != null && t.get("tint") != null ? Js.pt3(t.get("tint")) : null;
+    y.swatch(tint, tint != null ? "tint " + hex2(tint) : "tint: none (natural)");
+    double[] cur = tint != null ? tint.clone() : new double[] { 255, 255, 255 }; String[] nm = { "R", "G", "B" };
+    for (int c = 0; c < 3; c++) {
+      double nv = y.slider("tint" + c, nm[c], cur[c], 0, 255, 1, "%.0f");
+      if (t != null && y.sliderStarted) tintSnap = snap();
+      if (t != null && y.sliderChanged) { cur[c] = nv; t.put("tint", Js.tint(cur)); }
+      if (t != null && y.sliderEnded && tintSnap != null) { Object keep = t.get("tint"); String after = snap(); pushUndo(tintSnap); tintSnap = null; refresh(true); }
+    }
+    if (y.btn("Reset tint")) { if (t == null) { flash("Select a block or a band first"); } else { pushUndo(snap()); t.remove("tint"); refresh(true); } }
+  }
+
+  /** the panel of the active tool */
+  void toolPanel(Yui y) {
+    boolean multiBar = multiOn && !tool.equals("multi") && !tool.equals("view");
+    if (multiBar) { y.title("Multi-select is ON"); y.hint("Mouse selects / moves groups in this tool too. Press M or the button to go back to normal editing."); multiButtons(y); return; }
+    switch (tool) {
+      case "view": y.title("View mode"); y.hint("Shows the ship the way it looks at sea: the grid, waterline, gun-segment outlines, battery outlines, selections and handles are all hidden. Nothing is edited in this mode (pan and zoom still work). Pick any other tool to go back to editing."); break;
+      case "edit": case "addv": case "delv": hullPanel(y); y.sep(); lookPanel(y); break;
+      case "struct": structPanel(y); y.sep(); lookPanel(y); break;
+      case "paint": paintPanel(y); y.sep(); lookPanel(y); break;
+      case "batt": battPanel(y); break;
+      case "rail": railPanel(y); break;
+      case "mount": gunPanel(y); break;
+      case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
+      case "win": winPanel(y); break;
+      case "multi": y.title("Select multiple"); y.hint("Drag a box on empty water/air to select everything whose anchor is inside it (blocks, cannons, windows, balustrades, paint, masts, ropes).\nShift+click / Shift+box adds. Drag any selected item to move the whole group, spacing kept. D duplicates the group, Del removes it.\nA move stops where it would overlap or leave something floating."); multiButtons(y); break;
+      default: rigPanel(y);
+    }
+  }
+  public void multiButtons(Yui y) {}
+  public void rigPanel(Yui y) { y.title("Rigging"); y.hint("This tool is not available yet in this build."); }
+
+  void hullPanel(Yui y) {
+    y.title("Hull blocks");
+    y.hint("Edit: drag white dots to reshape, orange squares to stretch, the middle to move.\n+ / - Vertex: click an edge / a corner.");
+    y.head("ADD BLOCK");
+    String[] ks = PRESETS.keySet().toArray(new String[0]); int g = y.grid(ks, 2, -1); if (g >= 0) addPreset(ks[g]);
+    y.head("MATERIAL (of the selected block)"); matButtons(y, true);
+    thickness(y);
+    timberPick(y, "TIMBER (selected block)", "tmb_hull");
+    if (y.btn("Delete block (Del)", Yui.RED, false)) deleteSelected();
+  }
+  void structPanel(Yui y) {
+    y.title("Structures");
+    y.hint("Pick a shape, then click near the hull: it is placed against it (touching, never inside), as close to the click as it fits. It has weight like any hull block. Click a structure to select it; the Edit tool reshapes it.");
+    String[] ks = STRUCTS.keySet().toArray(new String[0]); int on = Arrays.asList(ks).indexOf(spreset); int g = y.grid(ks, 2, on); if (g >= 0) { spreset = ks[g]; setTool("struct"); }
+    y.head("MATERIAL (new structure / selected)"); matButtons(y, true);
+    timberPick(y, "TIMBER (selected structure)", "tmb_struct");
+    if (y.btn("Edit this structure (Edit tool)")) { if (sel < 0) flash("Click a structure first"); else setTool("edit"); }
+    if (y.btn("Delete structure (Del)", Yui.RED, false)) deleteSelected();
+  }
+  void withPaint(Op fn) { Map<String, Object> p = item("paint", psel); if (p == null) { flash("Click a paint block first"); return; } pushUndo(snap()); fn.run(p, d); refresh(true); }
+  void paintPanel(Yui y) {
+    y.title("Paint blocks");
+    y.hint("Weightless decoration, drawn over the hull AND over structures. Paint blocks can be stacked on each other (Raise / Lower sets the order). Click empty space to add one (it copies the look of the selected one); Shift+click adds a new one right on top of existing ones. Drag white dots / orange squares / the middle like a hull block, but it may overlap anything. It follows the ship and disappears with the block it sits on.");
+    String[] pm = { "Edit", "+ Vertex", "- Vertex" }; String[] pk = { "edit", "addv", "delv" }; int g = y.grid(pm, 3, Arrays.asList(pk).indexOf(pmode)); if (g >= 0) pmode = pk[g];
+    y.head("NEW SHAPE"); String[] sk = PAINT_SHAPES.keySet().toArray(new String[0]); g = y.grid(sk, 2, Arrays.asList(sk).indexOf(ppreset)); if (g >= 0) ppreset = sk[g];
+    y.head("SELECTED PAINT BLOCK");
+    Map<String, Object> p = item("paint", psel);
+    if (y.btn(p != null && n(p, "z", 1) == 0 ? "Layer: BEHIND the hull (click to flip)" : "Layer: in front of the hull (click to flip)")) withPaint((q, dd) -> { q.put("z", n(q, "z", 1) == 0 ? 1.0 : 0.0); q.remove("d"); });
+    if (y.btn("Duplicate (slightly offset)")) duplicateSelected();
+    if (y.btn("Stack: raise one step")) withPaint((q, dd) -> { List<Object> l = list("paint"); int i = psel; if (i < l.size() - 1) { l.remove(i); l.add(i + 1, q); psel = i + 1; } });
+    if (y.btn("Stack: lower one step")) withPaint((q, dd) -> { List<Object> l = list("paint"); int i = psel; if (i > 0) { l.remove(i); l.add(i - 1, q); psel = i - 1; } });
+    y.head("PLAIN COLOUR (when no wood texture)");
+    String pmat = p != null ? s(p, "mat", "oak") : mat;
+    for (String k : MAT_LIST) if (y.btn(MATS.get(k).name, Yui.BTN, k.equals(pmat))) { mat = k; if (p != null) { pushUndo(snap()); p.put("mat", k); refresh(true); } }
+    if (y.btn("Delete paint block (Del)", Yui.RED, false)) deleteSelected();
+  }
+  void battPanel(Yui y) {
+    y.title("Batteries (ammo stores)");
+    y.hint("Click inside the hull (or a structure) to put a battery. Drag its sides or corners to extend it, drag the inside to move it, Ctrl+click or Delete removes it.\nThe yellow outline is only visible here in the shipyard. The bigger the batteries (and the structures: sterncastle, galleries...), the more ammunition the ship carries.");
+    String[] l = { "Battery wider (+10)", "Battery narrower (-10)", "Battery taller (+10)", "Battery shorter (-10)" }; int g = y.grid(l, 2, -1);
+    if (g == 0) withBatt(r -> { r.put("x1", n(r, "x1") + 10); if (n(r, "x1") - n(r, "x0") > BATT_MAXSZ) r.put("x1", n(r, "x0") + BATT_MAXSZ); });
+    if (g == 1) withBatt(r -> r.put("x1", Math.max(n(r, "x0") + BATT_MINSZ, n(r, "x1") - 10)));
+    if (g == 2) withBatt(r -> { r.put("y0", n(r, "y0") - 10); if (n(r, "y1") - n(r, "y0") > BATT_MAXSZ) r.put("y0", n(r, "y1") - BATT_MAXSZ); });
+    if (g == 3) withBatt(r -> r.put("y0", Math.min(n(r, "y1") - BATT_MINSZ, n(r, "y0") + 10)));
+    if (y.btn("Remove battery", Yui.RED, false)) { if (bsel < 0 || item("batts", bsel) == null) flash("Select a battery first (click it)"); else { pushUndo(snap()); list("batts").remove(bsel); bsel = -1; refresh(true); } }
+  }
+  void railPanel(Yui y) {
+    y.title("Balustrades");
+    y.hint("Click a deck or sterncastle top and drag along it: pillars stand on the surface. Drag a rail's end ring to resize, drag its body to move, Ctrl+click removes, Shift+click adds to a multi-selection. No weight.");
+    Map<String, Object> r = item("rails", rsel); Map<String, Object> t = r != null ? r : rdef; int mode = (int) n(t, "mode", 0);
+    y.head("STYLE (selected rail, or the next one)");
+    String[] mn = { "Mode: BOTH END POSTS TALLER", "Mode: ALL PILLARS THE SAME", "Mode: ONLY THE STERN POST TALLER", "Mode: ONLY THE BOW POST TALLER" };
+    if (y.btn(mn[mode])) withRail((q, dd) -> { int m = (int) n(q, "mode", 0); q.put("mode", (double) (m == 0 ? 2 : m == 2 ? 3 : m == 3 ? 1 : 0)); });
+    String[] l = { "Pillars shorter", "Pillars taller", "Tighter spacing", "Wider spacing", "Stern post shorter", "Stern post taller" }; int g = y.grid(l, 2, -1);
+    if (g == 0) withRail((q, dd) -> q.put("h", clamp(n(q, "h", 14) - 2, 6, 60))); if (g == 1) withRail((q, dd) -> q.put("h", clamp(n(q, "h", 14) + 2, 6, 60)));
+    if (g == 2) withRail((q, dd) -> q.put("sp", clamp(n(q, "sp", 9) - 1, 4, 40))); if (g == 3) withRail((q, dd) -> q.put("sp", clamp(n(q, "sp", 9) + 1, 4, 40)));
+    if (g == 4) withRail((q, dd) -> q.put("eh", clamp(n(q, "eh", 10) - 2, 0, MAX_POST_EH))); if (g == 5) withRail((q, dd) -> q.put("eh", clamp(n(q, "eh", 10) + 2, 0, MAX_POST_EH)));
+    if (y.btn(Js.b(t, "lk0") ? "Stern post: LINKED to higher balustrade (click to unlink)" : "Stern post: link to higher balustrade")) toggleLink(true);
+    if (y.btn(Js.b(t, "lk1") ? "Bow post: LINKED to higher balustrade (click to unlink)" : "Bow post: link to higher balustrade")) toggleLink(false);
+    g = y.grid(new String[] { "Bow post shorter", "Bow post taller" }, 2, -1);
+    if (g == 0) withRail((q, dd) -> q.put("eh2", clamp((q.get("eh2") != null ? n(q, "eh2") : n(q, "eh", 10)) - 2, 0, MAX_POST_EH)));
+    if (g == 1) withRail((q, dd) -> q.put("eh2", clamp((q.get("eh2") != null ? n(q, "eh2") : n(q, "eh", 10)) + 2, 0, MAX_POST_EH)));
+    y.head("COLOUR (hex)"); String col = s(t, "col", "#a0703c"); y.swatch(hexRgb(col), null);
+    if (rdefHex == null || !Yui.focusIs("rail_hex")) rdefHex = col;
+    rdefHex = y.field("rail_hex", rdefHex, 7); if (y.fieldEnded) applyHex(rdefHex);
+    if (y.btn("Apply colour")) applyHex(rdefHex);
+    int sw = y.swatches(HEXES, 4, -1); if (sw >= 0) applyHex(new String[] { "#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020" }[sw]);
+    depthRow(y, t, 3, "balustrade");
+    if (y.btn("Delete balustrade (Del)", Yui.RED, false)) deleteSelected();
+  }
+  void applyHex(String hx) { String c = normHex(hx); if (c == null) { flash("Use a hex colour like #a0703c"); return; } rdefHex = c; withRail((q, dd) -> q.put("col", c)); }
+  void toggleLink(boolean stern) {
+    Map<String, Object> r = item("rails", rsel); if (r == null) { flash("Select a balustrade first (Balustrade tool)"); return; }
+    pushUndo(snap()); String k = stern ? "lk0" : "lk1"; boolean on = !Js.b(r, k); if (on) r.put(k, true); else r.remove(k); refresh(true);
+    List<Object> rb = Sea.railsBuild(d); boolean linked = false; if (rsel < rb.size()) for (Object p : L(O(rb.get(rsel)).get("pillars"))) if (O(p).get("link") != null) linked = true;
+    if (on && !linked) flash("No higher balustrade ends within 40 px of that post: place the lower one's end just before the step, the upper one's end at the step");
+    else flash(on ? "Post linked to the higher balustrade (it grows to meet it)" : "Link removed");
+  }
+  // ---- a row of cannons along a side band
+  boolean bandOk(Band bd, double x) { return (!bd.gs || (x >= bd.x0 && x <= bd.x1)) && (!Jx.def(bd.ea) || x >= bd.ea) && (!Jx.def(bd.eb) || x <= bd.eb); }
+  /** repeat the selected cannon type along the selected band: every `rowStep` px, skipping any place that is outside the hull or breaks the rules (overlaps) */
+  public void fillBand(boolean replace) {
+    Map<String, Object> sb = item("bands", band); if (sb == null || band < 0 || band >= td.bands.size()) { flash("Pick a side band first (the < > buttons, or the Side bands tool)"); return; }
+    Band bd = td.bands.get(band); if (Jx.tr(bd.dc)) { flash("That is a decoration band: pick a side band or a gun segment"); return; }
+    Cannon t = CANNONS[gun]; if (t == null) return; if (t.sideSet && !t.side) { flash(t.name + " is too big for a gun port: it goes on the deck"); return; }
+    double[] sp = bandSpan(sb); if (sp == null) { flash("That band is not inside the hull"); return; }
+    String snap = snap(); List<Object> M = list("mounts"); int removed = 0;
+    if (replace) for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); if (m.get("band") != null && (int) n(m, "band") == band) { M.remove(i); removed++; } }
+    double half = portSize(t) / 2, step = rowStep(t); int placed = 0, out = 0, rule = 0;
+    for (double x = sp[0] + half; x <= sp[1] - half + 1e-6; x += step) {
+      double xx = Math.round(x * 2) / 2.0, yy = Bands.yAt(bd, xx);
+      if (!inHull(xx, yy) || !inHull(xx - half, Bands.yAt(bd, xx - half)) || !inHull(xx + half, Bands.yAt(bd, xx + half)) || !bandOk(bd, xx)) { out++; continue; }
+      if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); break; }
+      LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", xx); nm.put("y", yy); nm.put("type", (double) gun); nm.put("band", (double) band);
+      if (!mountCheck(nm).isEmpty()) { rule++; continue; }
+      M.add(nm); placed++;
+    }
+    if (placed == 0 && removed == 0) { d = O(Js.parse(snap)); flash("No cannon fits on this band (" + out + " places outside the hull, " + rule + " blocked by other cannons)"); return; }
+    pushUndo(snap); refresh(true); flash(placed + " x " + t.name + " placed along the band" + (out > 0 ? ", " + out + " outside the hull skipped" : "") + (rule > 0 ? ", " + rule + " blocked by others" : "") + (removed > 0 ? " (" + removed + " old ones replaced)" : ""));
+  }
+  public void clearBand() {
+    if (band < 0) { flash("Pick a side band first"); return; } String snap = snap(); List<Object> M = list("mounts"); int c = 0;
+    for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); if (m.get("band") != null && (int) n(m, "band") == band) { M.remove(i); c++; } }
+    if (c == 0) { flash("No cannons on this band"); return; } pushUndo(snap); selMount = -1; refresh(true); flash(c + " cannon(s) removed from the band");
+  }
+  /** the panel: which band, how far apart, and the buttons that fill it */
+  void rowPanel(Yui y) {
+    y.head("REPEAT ALONG A SIDE BAND");
+    y.hint("Pick a side band (or gun segment), choose the distance, and fill it with the cannon type chosen above. Places outside the hull and places that would overlap are skipped.");
+    ArrayList<Integer> bl = new ArrayList<>(); for (int i = 0; i < td.bands.size(); i++) if (!Jx.tr(td.bands.get(i).dc)) bl.add(i);
+    int pos = bl.indexOf(band); y.label(bl.isEmpty() ? "No side bands yet (add one with the Side bands tool)" : pos < 0 ? "Band: none picked (" + bl.size() + " side bands)" : "Band " + (pos + 1) + " of " + bl.size() + (td.bands.get(band).gs ? " (gun segment)" : ""), Yui.TITLE);
+    int g = y.grid(new String[] { "< Previous band", "Next band >" }, 2, -1);
+    if (!bl.isEmpty() && g >= 0) { int np = pos < 0 ? (g == 1 ? 0 : bl.size() - 1) : (pos + (g == 1 ? 1 : bl.size() - 1)) % bl.size(); band = bl.get(np); infoKey = ""; }
+    Cannon t = CANNONS[gun]; double min = t == null ? 0 : portSize(t) + 2;
+    y.label(String.format(Locale.ROOT, "Distance between cannons: %.0f px (centre to centre; tightest %.0f)", min + rowGap, min), Yui.TITLE);
+    double nv = y.slider("rowgap", null, rowGap, 0, 80, 1, "+%.0f"); if (y.sliderChanged) rowGap = nv;
+    g = y.grid(new String[] { "-1", "+1", "-5", "+5", "Tightest" }, 5, -1); if (g == 0) rowGap = Math.max(0, rowGap - 1); if (g == 1) rowGap = Math.min(200, rowGap + 1); if (g == 2) rowGap = Math.max(0, rowGap - 5); if (g == 3) rowGap = Math.min(200, rowGap + 5); if (g == 4) rowGap = 0;
+    if (y.btn("FILL THE BAND with " + (t == null ? "?" : t.name), Yui.GREEN, false)) fillBand(false);
+    if (y.btn("Replace this band's cannons with a new row", Yui.BLUE2, false)) fillBand(true);
+    if (y.btn("Remove all cannons of this band", Yui.RED, false)) clearBand();
+  }
+
+  void gunPanel(Yui y) {
+    y.title("Cannons");
+    y.hint("Click the deck or a band to place the selected type. Click a cannon to select / drag it. Ctrl+click removes. Shift+click adds more things to the selection.");
+    y.head("NEW CANNON TYPE");
+    for (int i = 0; i < CANNONS.length; i++) if (CANNONS[i] != null && y.btn(CANNONS[i].name + " (" + (int) CANNONS[i].cost + ")", Yui.BTN, i == gun)) { gun = i; setTool("mount"); }
+    rowPanel(y); y.sep();
+    y.head("SELECTED CANNON");
+    if (y.btn("Selected cannon: next type")) {
+      Map<String, Object> m = item("mounts", selMount); if (m == null) flash("Click a cannon first (Cannons tool)");
+      else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side)) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
+    }
+    if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
+  }
+  /** a labelled number: type it (Enter / click away) or use the - / + buttons */
+  void numRow(Yui y, String id, String label, Map<String, Object> t, String key, double def, double step, double lo, double hi) {
+    y.head(label); double cur = t.get(key) != null ? n(t, key) : def; String fid = "num_" + id;
+    if (!Yui.focusIs(fid)) numTxt.put(fid, fmtNum(cur));
+    String txt = y.field(fid, numTxt.getOrDefault(fid, fmtNum(cur)), 7); numTxt.put(fid, txt);
+    if (y.fieldEnded) { try { setNum(t, key, Double.parseDouble(txt.trim().replace(',', '.')), lo, hi); } catch (NumberFormatException e) { flash("Type a number"); } }
+    int g = y.grid(new String[] { "- " + fmtNum(step), "+ " + fmtNum(step) }, 2, -1); if (g == 0) setNum(t, key, cur - step, lo, hi); if (g == 1) setNum(t, key, cur + step, lo, hi);
+  }
+  static String fmtNum(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v); }
+  void setNum(Map<String, Object> t, String key, double v, double lo, double hi) { pushUndo(snap()); t.put(key, Math.max(lo, Math.min(hi, Math.round(v * 10) / 10.0))); refresh(true); }
+  void stripPanel(Yui y) {
+    y.hint("Drag on the hull to lay out a row of windows. Drag the white dots to turn or bend it (use Add bend point for a curve); drag the line to move it. Windows whose middle is off the hull are skipped.");
+    Map<String, Object> t = item("wstrips", wstrip); y.head("SELECTED STRIP");
+    if (t == null) { y.hint("Click a strip's line to select it, or drag on the hull to make a new one."); return; }
+    int count = 0; if (td != null) { double[][] P = Js.pts(t.get("pts")); double len = 0; for (int k = 0; k + 1 < P.length; k++) len += Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); y.hint(String.format(Locale.ROOT, "%.0f px long, %d points", len, P.length)); }
+    numRow(y, "sw", "EACH WINDOW: WIDTH", t, "w", 14, 1, 2, 80);
+    numRow(y, "sh", "EACH WINDOW: HEIGHT", t, "h", 18, 1, 2, 120);
+    numRow(y, "sg", "SPACE BETWEEN WINDOWS", t, "gap", 4, 1, 0, 200);
+    int ns = Math.max(1, Art.WIN.size()); int g = y.grid(new String[] { "Style: previous", "Style: next" }, 2, -1);
+    if (g >= 0) withStrip((q) -> q.put("s", (double) (((int) n(q, "s", 0) + (g == 0 ? -1 : 1) + ns) % ns)));
+    if (y.btn(Js.b(t, "fl") ? "Mirrored (click to flip)" : "Flip windows (mirror)")) withStrip((q) -> q.put("fl", !Js.b(q, "fl")));
+    boolean turn = t.get("turn") == null || Js.b(t, "turn");
+    if (y.btn(turn ? "Windows turn with the line: ON" : "Windows turn with the line: OFF (upright)", Yui.BTN, turn)) withStrip((q) -> q.put("turn", !(q.get("turn") == null || Js.b(q, "turn"))));
+    if (y.btn("Add bend point")) withStrip((q) -> { double[][] P = Js.pts(q.get("pts")); if (P.length >= 8) { flash("A strip can have up to 8 points"); return; } double[][] N = new double[P.length + 1][]; System.arraycopy(P, 0, N, 0, P.length); double[] a = P[P.length - 2], b = P[P.length - 1]; N[P.length - 1] = new double[] { Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2 - 10) }; N[P.length] = b; q.put("pts", Js.ptsList(N)); });
+    if (y.btn("Remove last bend point")) withStrip((q) -> { double[][] P = Js.pts(q.get("pts")); if (P.length <= 2) { flash("A strip needs at least 2 points"); return; } double[][] N = new double[P.length - 1][]; System.arraycopy(P, 0, N, 0, P.length - 2); N[P.length - 2] = P[P.length - 1]; q.put("pts", Js.ptsList(N)); });
+    depthRow(y, t, 4, "window strip");
+    if (y.btn("Duplicate strip (a bit lower)")) { if (count("wstrips") >= MAX_WSTRIPS) flash("Window strip limit reached (" + MAX_WSTRIPS + ")"); else { pushUndo(snap()); Map<String, Object> c = O(Js.clone(t)); double[][] P = Js.pts(c.get("pts")); for (double[] q : P) q[1] += Math.max(8, n(t, "h") + 4); c.put("pts", Js.ptsList(P)); list("wstrips").add(c); wstrip = count("wstrips") - 1; refresh(true); } }
+    if (y.btn("Delete strip (Del)", Yui.RED, false)) deleteStrip();
+  }
+  interface StripOp { void run(Map<String, Object> q); }
+  void withStrip(StripOp fn) { Map<String, Object> t = item("wstrips", wstrip); if (t == null) { flash("Select a strip first"); return; } pushUndo(snap()); fn.run(t); refresh(true); }
+  void winPanel(Yui y) {
+    y.title("Windows");
+    int wm = y.grid(new String[] { "Single windows", "Window strips" }, 2, wmode); if (wm >= 0 && wm != wmode) { wmode = wm; win = -1; wstrip = -1; }
+    if (wmode == 1) { stripPanel(y); return; } y.hint("Click the hull to put a window (new ones copy the last one). Drag to move.");
+    int ns = Math.max(1, Art.WIN.size());
+    String[] l = { "Window style: previous", "Window style: next (" + ns + " pictures)", "Window narrower", "Window wider", "Window shorter", "Window taller" }; int g = y.grid(l, 2, -1);
+    if (g == 0 || g == 1) { final int gw = g; withWin((w, dd) -> { int s = ((int) n(w, "s", 0) + g0(gw) + ns) % ns; w.put("s", (double) s); if (!Art.WIN.isEmpty()) { Art.Win a = Art.WIN.get(s); w.put("h", clamp(Math.round(n(w, "w") * a.h / a.w), 6, 90)); } }); }
+    if (g == 2) withWin((w, dd) -> w.put("w", Math.max(6, n(w, "w") - 2))); if (g == 3) withWin((w, dd) -> w.put("w", Math.min(60, n(w, "w") + 2)));
+    if (g == 4) withWin((w, dd) -> w.put("h", Math.max(6, n(w, "h") - 2))); if (g == 5) withWin((w, dd) -> w.put("h", Math.min(90, n(w, "h") + 2)));
+    if (y.btn("Turn window left 5 deg")) withWin((w, dd) -> w.put("a", Math.max(-180, n(w, "a", 0) - 5)));
+    if (y.btn("Turn window right 5 deg")) withWin((w, dd) -> w.put("a", Math.min(180, n(w, "a", 0) + 5)));
+    if (y.btn("Flip window (mirror)")) withWin((w, dd) -> w.put("fl", !Js.b(w, "fl")));
+    if (y.btn("Make a row of this window across the hull")) windowRow();
+    depthRow(y, item("windows", win), 4, "window");
+    if (y.btn("Remove window", Yui.RED, false)) deleteWindow();
+  }
+  static int g0(int g) { return g == 0 ? -1 : 1; }
+
+  void bandPanel(Yui y) {
+    y.title("Side + decoration bands");
+    y.hint("GUN SEGMENT = a short invisible band for special guns (e.g. near the sterncastle): red outline in the shipyard only; guns on it are always visible. Bend / taper it like any band.\nClick the hull to add a coloured strip. Side bands have gun ports; decoration bands (up to " + MAX_DECO + ") are thinner and hold no guns. Click a band to select / drag it.");
+    Map<String, Object> bd = item("bands", band);
+    y.head("KIND");
+    if (y.btn("New bands: " + KIND_NAMES[bkind])) bkind = (bkind + 1) % 5;
+    if (y.btn("This band: " + (bd != null ? KIND_NAMES[bandKind(bd)] : "..."))) {
+      if (bd == null) flash("Select a band first");
+      else { String snap = snap(); int cur = bandKind(bd); boolean done = false;
+        for (int s = 1; s < 5 && !done; s++) { if (setBandKind(bd, (cur + s) % 5)) done = true; else { d = O(Js.parse(snap)); bd = item("bands", band); } }
+        if (done) { String after = snap(); d = O(Js.parse(snap)); pushUndo(snap); d = O(Js.parse(after)); refresh(true); } }
+    }
+    int g = y.grid(new String[] { "Teeth longer", "Teeth shorter", "Teeth taller", "Teeth lower" }, 2, -1);
+    if (g >= 0) { final int gz = g; withBand((b, dd) -> { if (!Js.b(b, "zz")) { flash("Only zigzag bands have tooth settings: set 'This band' to ZIGZAG"); return; }
+      if (gz == 0) b.put("zl", Math.min(120, n(b, "zl", ZZ_L) + 2)); if (gz == 1) b.put("zl", Math.max(4, n(b, "zl", ZZ_L) - 2)); if (gz == 2) b.put("zh", Math.min(60, n(b, "zh", ZZ_H) + 1)); if (gz == 3) b.put("zh", Math.max(1, n(b, "zh", ZZ_H) - 1)); }); }
+    g = y.grid(new String[] { "Band thicker", "Band thinner", "< Band colour", "Band colour >" }, 2, -1);
+    int nc = Gfx.BAND_COLS.length;
+    if (g == 0) withBand((b, dd) -> { boolean tr = isTrim(b), dc = b.get("dc") != null; b.put("t", Math.min(tr ? TRIM_MAX_T : dc ? 40 : 64, n(b, "t") + (tr ? 2 : dc ? 1 : 4))); });
+    if (g == 1) withBand((b, dd) -> { boolean tr = isTrim(b), dc = b.get("dc") != null; b.put("t", Math.max(tr ? TRIM_MIN_T : dc ? DECO_MIN_T : 8, n(b, "t") - (tr ? 2 : dc ? 1 : 4))); });
+    if (g == 2 || g == 3) { bcol = (bcol + (g == 2 ? nc - 1 : 1)) % nc; if (bd != null) { pushUndo(snap()); bd.put("c", (double) bcol); refresh(true); } }
+    double[] cc = Gfx.BAND_COLS[Math.min(nc - 1, bd != null ? (int) n(bd, "c") : bcol)]; y.swatch(cc, "colour " + ((bd != null ? (int) n(bd, "c") : bcol) + 1) + " / " + nc);
+
+    y.head("GUN SEGMENT LENGTH (drag the round ends, or use these)");
+    g = y.grid(new String[] { "Stern end: longer (+10)", "Stern end: shorter (-10)", "Bow end: longer (+10)", "Bow end: shorter (-10)" }, 2, -1);
+    if (g >= 0) { final int gg = g; withBand((b, dd) -> {
+      if (!Js.b(b, "gs")) { flash("Only gun segments have ends to stretch: set 'This band' to GUN SEGMENT"); return; }
+      double lo = 1e9, hi = -1e9; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
+      if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -LIM_X, Math.min(n(b, "x1") - 20, lo)))); }
+      else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), LIM_X))); } }); }
+
+    y.head("GOLDEN TRIM (kind: GOLDEN TRIM)");
+    y.hint("A straight decoration band wearing one of the golden trim pictures. It is not curved: it TURNS as a whole (rotate), about the middle of the part that shows. Thickness = the height of the picture. Colour tint darkens / tints the gold.");
+    int nt = Math.max(1, Art.TRIM.size());
+    String tn = "Trim picture: next" + (bd != null && isTrim(bd) && !Art.TRIM.isEmpty() ? " (now: " + Art.TRIM.get((int) n(bd, "trim")).name + ")" : "");
+    g = y.grid(new String[] { tn, "Trim picture: previous", "Rotate -5 deg (bow up)", "Rotate +5 deg (bow down)", "Rotate -1 deg", "Rotate +1 deg" }, 2, -1);
+    if (g >= 0) { final int gg = g; withBand((b, dd) -> { if (!isTrimSel(b)) return;
+      if (gg < 2) { int v = ((int) n(b, "trim") + (gg == 0 ? 1 : -1) + nt) % nt; b.put("trim", (double) v); btrim = v; }
+      else turnTrim(b, new double[] { -5, 5, -1, 1 }[gg - 2]); }); }
+    if (y.btn("Straight (0 deg)")) withBand((b, dd) -> { if (isTrimSel(b)) turnTrim(b, -n(b, "rt", 0)); });
+
+    y.head("END LINES (the band stops there instead of running along the whole hull; drag the round handles, or use these)");
+    String ea = bd != null && bd.get("ea") != null ? "ON (x " + (int) n(bd, "ea") + ", click: remove)" : "OFF (click: add)", eb = bd != null && bd.get("eb") != null ? "ON (x " + (int) n(bd, "eb") + ", click: remove)" : "OFF (click: add)";
+    g = y.grid(new String[] { "Stern end line: " + ea, "Bow end line: " + eb, "Stern line: toward the stern (-10)", "Stern line: toward the bow (+10)", "Bow line: toward the stern (-10)", "Bow line: toward the bow (+10)" }, 2, -1);
+    if (g == 0 || g == 1) { final int e = g; withBand((b, dd) -> endLine(b, e)); }
+    if (g >= 2) { final int e = (g - 2) / 2, dv = ((g - 2) % 2 == 0) ? -10 : 10; withBand((b, dd) -> endMove(b, e, dv)); }
+
+    y.head("CURVE (whole band)");
+    g = y.grid(new String[] { "Ends UP (smile)", "Ends DOWN (frown)", "Bow end UP", "Bow end DOWN" }, 2, -1);
+    if (g >= 0) { final int gg = g; withBand((b, dd) -> curveBy(b, gg < 2 ? (gg == 0 ? -4 : 4) : (gg == 2 ? -4 : 4), gg >= 2)); }
+    if (y.btn("Flatten (no curve, no points)")) withBand((b, dd) -> { b.remove("cv"); b.remove("cf"); b.remove("pts"); if (b.get("tv") == null && b.get("tf") == null) { b.remove("x0"); b.remove("x1"); } bpoint = -1; });
+    y.head("SINGLE-POINT EDIT");
+    if (y.btn("Single-point edit: " + (bpt ? "ON" : "OFF"), Yui.BTN, bpt)) { bpt = !bpt; bpoint = -1; if (bpt) btp = false; }
+    y.hint("ON: click the band to add a point, drag a point to bend the line there (thickness stays the same), Shift+click a point removes it.");
+    y.head("THICKNESS ALONG THE BAND");
+    g = y.grid(new String[] { "Ends THICKER", "Ends THINNER", "Bow end THICKER", "Bow end THINNER" }, 2, -1);
+    if (g >= 0) { final int gg = g; withBand((b, dd) -> thickBy(b, gg % 2 == 0 ? 2 : -2, gg >= 2)); }
+    if (y.btn("Thickness points: " + (btp ? "ON" : "OFF"), Yui.BTN, btp)) { btp = !btp; tpoint = -1; if (btp) bpt = false; }
+    y.hint("ON: click the band to add a thickness point, drag its handle (on the top edge) up / down to make the band thicker / thinner there, Shift+click removes. Ends THICKER/THINNER taper the whole band (stern end / bow end).");
+    if (y.btn("Uniform thickness (reset taper + points)")) withBand((b, dd) -> { b.remove("tv"); b.remove("tf"); b.remove("tp"); tpoint = -1; });
+    if (y.btn("Delete band (and its guns)", Yui.RED, false)) withBand((b, dd) -> { dropBand(band); band = -1; });
+  }
+  void endLine(Map<String, Object> bd, int e) {
+    if (Js.b(bd, "gs")) { flash("A gun segment has its own ends (see above)"); return; }
+    String k = e == 1 ? "eb" : "ea"; if (bd.get(k) != null) { bd.remove(k); return; }
+    double[] sp = hullSpan(bandYAt(bd, 0)); if (sp == null) sp = hullSpan(n(bd, "y", 0)); if (sp == null) { flash("The band must cross the hull"); return; }
+    double w = sp[1] - sp[0]; double x = e == 1 ? sp[1] - w * 0.2 : sp[0] + w * 0.2; double lo = 1e9, hi = -1e9; boolean any = false;
+    for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { any = true; lo = Math.min(lo, n(m, "x")); hi = Math.max(hi, n(m, "x")); } }
+    if (any) x = e == 1 ? Math.max(x, hi + 6) : Math.min(x, lo - 6);
+    Object oth = e == 1 ? bd.get("ea") : bd.get("eb"); if (oth != null) { double o = n(oth, 0); if (e == 1 ? x < o + 20 : x > o - 20) x = e == 1 ? o + 20 : o - 20; }
+    bd.put(k, (double) Math.round(x));
+  }
+  void endMove(Map<String, Object> bd, int e, double dv) {
+    String k = e == 1 ? "eb" : "ea"; if (Js.b(bd, "gs")) { flash("A gun segment has its own ends (see above)"); return; } if (bd.get(k) == null) { flash("Switch the " + (e == 1 ? "bow" : "stern") + " end line ON first"); return; }
+    double lo = 1e9, hi = -1e9; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
+    if (e == 0) bd.put("ea", (double) Math.round(clamp(n(bd, "ea") + dv, -LIM_X, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : LIM_X, lo))));
+    else bd.put("eb", (double) Math.round(clamp(n(bd, "eb") + dv, Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -LIM_X, hi), LIM_X)));
+  }
+  void curveBy(Map<String, Object> bd, double dv, boolean bowOnly) {
+    if (isTrim(bd)) { flash("A golden trim is not curved: turn it with the ROTATE buttons instead"); return; }
+    ensureBandExtents(bd); if (!(n(bd, "x1", 0) > n(bd, "x0", 0))) { flash("The band must cross the hull to be curved"); return; }
+    if (bowOnly) bd.put("cf", clamp(Math.round((bd.get("cf") != null ? n(bd, "cf") : n(bd, "cv", 0)) + dv), -120, 120));
+    else { bd.put("cv", clamp(Math.round(n(bd, "cv", 0) + dv), -120, 120)); if (bd.get("cf") != null) bd.put("cf", clamp(Math.round(n(bd, "cf") + dv), -120, 120)); }
+    if (bd.get("cf") != null && n(bd, "cf") == n(bd, "cv", 0)) bd.remove("cf");
+    if (bd.get("cv") != null && n(bd, "cv") == 0 && bd.get("cf") == null) bd.remove("cv");
+  }
+  void thickBy(Map<String, Object> bd, double dv, boolean bowOnly) {
+    if (isTrim(bd)) { flash("A golden trim keeps one thickness: use Band thicker / thinner"); return; }
+    ensureBandExtents(bd); if (!(n(bd, "x1", 0) > n(bd, "x0", 0))) { flash("The band must cross the hull to be tapered"); return; }
+    if (bowOnly) bd.put("tf", clamp(Math.round((bd.get("tf") != null ? n(bd, "tf") : n(bd, "tv", 0)) + dv), -100, 140));
+    else { bd.put("tv", clamp(Math.round(n(bd, "tv", 0) + dv), -100, 140)); if (bd.get("tf") != null) bd.put("tf", clamp(Math.round(n(bd, "tf") + dv), -100, 140)); }
+  }
+  public void duplicateSelected() {}
+}

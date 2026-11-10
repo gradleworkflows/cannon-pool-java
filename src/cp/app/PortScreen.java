@@ -1,0 +1,202 @@
+package cp.app;
+
+import com.badlogic.gdx.Input;
+import cp.*;
+import cp.draw.*;
+import cp.port.*;
+import java.util.function.IntPredicate;
+
+/** A port you walk around: a side-on slice of the island (sea, pier with your ship, beach, hills, the town, a cliff with a lighthouse) drawn in 1280 x 720 units, with the captain walking
+ *  left and right. The island comes from PortGen (a PortDef file), the buildings are walls / roofs / doors from the port art sheets. Standing at a door shows a prompt; E (or a click on it)
+ *  returns an action word for Menus: "shop", "crew", "hold", "yard", "sail". No OpenGL in here. */
+public final class PortScreen {
+  static final double SEA = 590, W = 1280, CREAM_A = 255;
+  static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
+  public PortDef def; public PortGen gen; public double capX, capH, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
+  /** the harbour's own sea: your ship (the shipyard's current design) floats in the real battle world and is drawn by the battle's renderer; the captain is drawn here with the same figure and animation as aboard */
+  public Design ship; public final SceneView scene = new SceneView(); World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
+  final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
+  boolean moving; double lastNs; public Double dtOverride; Ui ui; double mx, my;
+  public PortScreen() { }
+  public void open(PortDef d) { def = d; gen = new PortGen(d); world = null; capX = Math.max(d.dockX + 60, gen.leftShore + 280); capH = gen.walk(capX); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
+  public void open(String id) { open(PortDef.load(id)); }
+  double clampCam(double c) { return Math.max(camMin, Math.min(def.width - W, c)); }
+  double maxX() { return gen.rightShore - 150; }
+  double sx(double wx) { return wx - camX; }
+  static double sy(double h) { return SEA - h; }
+
+  // ---- logic: walking, the camera, what is in reach
+  public void step(double dt, IntPredicate held) {
+    if (def == null) return; dt = Math.min(dt, 0.05); t += dt;
+    boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
+    double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
+    capX = Math.max(def.dockX + 24, Math.min(maxX(), capX + v * (run ? 330 : 190) * dt));
+    double g = gen.walk(capX); capH += (g - capH) * Math.min(1, dt * 14); if (Math.abs(g - capH) < 0.05) capH = g;
+    camX += (clampCam(capX - W / 2 + face * 90) - camX) * Math.min(1, dt * 4);
+    if (style == null) { Weapon sw = Weapon.get("arming"); style = CrewAnim.style(sw, null); }
+    CrewAnim.target(moving ? (run ? CrewAnim.A_RUN : CrewAnim.A_WALK) : CrewAnim.A_IDLE, style, null, 0, phase, 1, t, J); CrewAnim.step(rig, J, dt, moving ? 18 : 12);
+    near = null; nearAction = null; double best = 52;
+    for (PortDef.Bld b : def.buildings) if (b.action != null) { double dx = b.x - b.w / 2 + b.w * b.door, d = Math.abs(capX - dx); if (d < best) { best = d; nearAction = b.action; nearText = verb(b); near = b.label == null ? b.type : b.label; nearX = dx; } }
+    double dd = Math.abs(capX - (def.dockX + 40)); if (dd < best) { best = dd; nearAction = "sail"; nearText = "Set sail"; near = "Your ship"; nearX = def.dockX + 40; }
+  }
+  static String verb(PortDef.Bld b) { switch (b.action) { case "shop": return "Enter the " + b.label; case "crew": return "Enter the " + b.label; case "hold": return "Open the " + b.label; case "yard": return "Enter the " + b.label; default: return b.label; } }
+
+  /** one frame; returns an action word when the captain used a door, else null */
+  public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key, IntPredicate held) {
+    this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
+    double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; step(dt, held); harbour(dt);
+    draw();
+    String act = null;
+    if (nearAction != null) { double px = 640 - 120, py = 636; boolean hot = Ui.in(mx, my, px, py, 240, 40); drawPrompt(px, py, hot && down, hot); if ((key == Input.Keys.E || key == Input.Keys.ENTER || (hot && pressed)) ) act = nearAction; }
+    return act;
+  }
+  void drawPrompt(double x, double y, boolean down, boolean hot) {
+    ui.plate(x, y, 240, 40, GREY, false, hot, down); String s = "E   " + nearText + (near != null && !nearText.contains(near) ? "" : ""); double fs = ui.fit(s, 17, 240, 40); ui.text(x + 120, y + (40 - fs) / 2 - 1, fs, s, CREAM, true);
+  }
+
+  // ---- drawing
+  void quadTex(String key, double x0, double y0, double x1, double y1, double k, double ax, double ay, double r, double g, double b, double a) {
+    if (Art.tex(key) == null) { ui.rects.fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r * 0.6, g * 0.6, b * 0.6, a); return; }
+    ui.rects.tex(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, r, g, b, a, new double[] { k, 0, 0, k, ax, ay });
+  }
+  void fill(double[][] P, double r, double g, double b, double a) { ui.rects.fill(P, r, g, b, a); }
+  void rect(double x0, double y0, double x1, double y1, double r, double g, double b, double a) { fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r, g, b, a); }
+  /** a picture standing on a point: bottom centre at (x, y), `h` tall, tinted */
+  void pic(String id, double x, double y, double h, boolean flip, double tint, double a) {
+    String key = "port:" + id; Art.Tex T = Art.tex(key); if (T == null) return; double w = h * T.w / T.h, x0 = x - w / 2, y0 = y - h, kx = w / T.w, ky = h / T.h;
+    double[] m = flip ? new double[] { -kx, 0, 0, ky, x0 + w, y0 } : new double[] { kx, 0, 0, ky, x0, y0 };
+    ui.rects.tex(new double[][] { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } }, key, 255 * tint, 255 * tint, 255 * tint, a, m);
+  }
+  void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
+
+  void draw() {
+    scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
+    terrain(); pier();
+    for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
+    for (PortDef.Bld b : def.buildings) if (vis(b.x - 400) || vis(b.x + 400)) building(b);
+    for (PortGen.Prop p : gen.props) if (p.front && !p.onDock && vis(p.x) && false) prop(p);
+    captain();
+    for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
+    hud();
+  }
+  boolean vis(double wx) { return wx > camX - 260 && wx < camX + W + 260; }
+
+  /** the far hills go into the scene (behind the sea and the ship's masts), in the scene's own coordinates */
+  void mountains(double par, double top, double amp, int sd, double[] c) {
+    double[][] P = new double[43][]; int k = 0; P[k++] = sc(-20, SEA + 4);
+    for (int i = 0; i <= 40; i++) { double sx = -20 + i * (W + 40) / 40, wx = sx + camX * par; double hh = top * 0.55 + amp * (0.5 + 0.5 * PortGen.fbm(def.seed + sd, wx * 0.0034)); P[k++] = sc(sx, SEA - hh); }
+    P[k++] = sc(W + 20, SEA + 4); scene.back.fill(P, c[0], c[1], c[2], 255);
+    scene.back.fill(new double[][] { sc(-20, SEA - 40), sc(W + 20, SEA - 40), sc(W + 20, SEA + 4), sc(-20, SEA + 4) }, c[0] + 40, c[1] + 40, c[2] + 40, 60);   // a haze band at the foot so the sea line stays soft
+  }
+  /** a screen point (port px) in scene (world) coordinates */
+  double[] sc(double x, double y) { return new double[] { (x + camX) / Z, Data.SEA + (y - SEA) / Z }; }
+  /** the harbour world: build it when the ship changed, float it, and aim the scene's camera so the sea line is at SEA on this screen */
+  void harbour(double dt) {
+    if (ship == null) { scene.ships.clear(); return; }
+    if (world == null || World.S != world || built != ship) {
+      Game.initPort(ship); world = World.S; built = ship; for (int i = 0; i < 100; i++) Game.portStep(0.05, 400);
+      double[] hs = Game.hullSize(world.player); shipHalf = hs[0] * Z; shipDraft = hs[1] * Z; shipUp = hs[2] * Z; mooring();
+    }
+    world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z);
+    scene.sky = true; scene.hour = hour; scene.skyQ = 2;
+    scene.update(world, dt, (camX + W / 2) / Z, Data.SEA - (SEA - 360) / Z, W / Z, 720 / Z, Z);
+  }
+  /** where the ship lies: left of the pier end, far enough out that the keel clears the sea bed and no hull is inside the island */
+  void mooring() {
+    gen.dredge(def.dockX, shipDraft + 14);                                    // the keel never meets the sea bed
+    moorX = def.dockX - 30 - shipHalf; camMin = Math.min(0, moorX - shipHalf - 80);
+  }
+  /** the ground: every column from the surface down, sand / rock / earth chosen by height and slope, with a grass or sand cap and darker layers below */
+  void terrain() {
+    double S = PortGen.STEP; int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(gen.h.length - 2, (int) ((camX + W + 16) / S));
+    for (int i = i0; i <= i1; i++) {
+      double xa = i * S - camX, xb = xa + S, ha = gen.h[i], hb = gen.h[i + 1], hm = (ha + hb) / 2, slope = Math.abs(hb - ha) / S, ya = sy(ha), yb = sy(hb);
+      // earth under everything, darker with depth
+      double[][] Q = { { xa, ya }, { xb, yb }, { xb, 722 }, { xa, 722 } }; double dep = hm < 0 ? Math.max(0.45, 1 + hm / 260) : 1;
+      if (Art.tex("port:S_pebbles") != null) ui.rects.tex(Q, "port:S_pebbles", 128 * dep, 96 * dep, 66 * dep, 255, new double[] { 0.8, 0, 0, 0.8, -camX, 0 }); else fill(Q, 100 * dep, 74 * dep, 50 * dep, 255);
+      fill(Q, 52, 34, 20, 70);
+      fill(new double[][] { { xa, ya + 60 }, { xb, yb + 60 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 50); fill(new double[][] { { xa, ya + 150 }, { xb, yb + 150 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 70);
+      // the surface layer
+      String key = "port:S_pebbles"; double[] c; double th, k = 0.7;
+      if (hm < -4) { double f = Math.max(0.4, 1 + hm / 200); c = new double[] { 196 * f, 176 * f, 132 * f }; th = 44; }
+      else if (slope > 1.0 && hm > 6) { key = "port:S_stone_blocks_grey"; k = 0.8; c = new double[] { 205, 200, 190 }; th = 70; }
+      else if (hm < 30) { c = new double[] { 238, 218, 172 }; th = 34; }
+      else { c = null; th = 0; }
+      if (c != null) { double[][] C = { { xa, ya }, { xb, yb }, { xb, yb + th }, { xa, ya + th } }; if (Art.tex(key) != null) ui.rects.tex(C, key, c[0], c[1], c[2], 255, new double[] { k, 0, 0, k, -camX, 0 }); else fill(C, c[0], c[1], c[2], 255); fill(new double[][] { { xa, ya + th * 0.55 }, { xb, yb + th * 0.55 }, { xb, yb + th }, { xa, ya + th } }, 60, 40, 20, 40); }
+      if (hm >= 6 && slope <= 1.0) { double gth = hm < 30 ? 4 : 14; double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } }, gc[0], gc[1], gc[2], 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, gc[0] + 40, gc[1] + 36, gc[2] + 24, 255); }
+      if (hm < -4 && hm > -26) fill(new double[][] { { xa, SEA }, { xb, SEA }, { xb, yb }, { xa, ya } }, 30, 110, 150, 90 * (1 + hm / 26) + 20);
+    }
+    // foam where the water meets the beach
+    for (double sh : new double[] { gen.leftShore, gen.rightShore }) { double fx = sh - camX; if (fx < -60 || fx > W + 60) continue; for (int j = 0; j < 5; j++) { double o = Math.sin(t * 1.3 + j * 1.9) * 7; rect(fx - 22 + j * 9 + o, SEA - 3, fx - 8 + j * 9 + o, SEA + 1, 255, 255, 255, 150 - j * 12); } }
+  }
+  void pier() {
+    double x0 = def.dockX, x1 = def.dockX + def.dockLen, top = sy(PortGen.PIER_H);
+    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); rect(sx - 6, top, sx + 6, bot, 70, 48, 30, 255); rect(sx - 6, top, sx - 2, bot, 108, 78, 48, 255); rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
+    quadTex("port:S_planks_a", sx(x0), top, sx(x1), top + 12, 0.5, -camX, 0, 205, 190, 175, 255);
+    rect(sx(x0), top + 10, sx(x1), top + 14, 0, 0, 0, 90); rect(sx(x0), top, sx(x1), top + 2, 255, 235, 200, 60);
+    for (double x = x0 + 6; x < x1; x += 74) rect(sx(x) - 2, top - 26, sx(x) + 2, top, 74, 52, 34, 255);       // rail posts and a rope along them
+    fill(new double[][] { { sx(x0 + 6), top - 22 }, { sx(x1 - 4), top - 22 }, { sx(x1 - 4), top - 19 }, { sx(x0 + 6), top - 19 } }, 150, 124, 84, 255);
+  }
+  void prop(PortGen.Prop p) {
+    double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) return; double th;
+    String k = p.key; if (k.contains("tree")) th = T.h * (k.contains("cypress") ? 0.62 : 0.58) * (0.9 + 0.2 * ((p.x * 7.13) % 1)); else if (k.contains("rock")) th = T.h * 0.85; else if (k.contains("bush")) th = T.h * 0.7; else if (k.contains("grass")) th = T.h * 0.55; else th = T.h * 0.62;
+    pic(p.key, sx(p.x), sy(g) + 3, th, p.flip, p.tint, 255);
+  }
+  /** the captain: the very figure and animation he has aboard (CrewRig + CrewAnim), scaled with the harbour (Z) so he and the ship are in proportion */
+  void captain() {
+    double x = sx(capX), y = sy(capH); rect(x - 16, y - 2, x + 16, y + 2, 0, 0, 0, 60);
+    CrewRig.load(); if (!rig.init) return; CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255;
+    CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y + 0.88 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
+  }
+
+  // ---- a building: stone footing, wall, windows, door, roof (with a chimney and smoke), awning, sign and name board
+  void building(PortDef.Bld b) {
+    double g = gen.height(b.x), x0 = sx(b.x - b.w / 2), x1 = sx(b.x + b.w / 2), cx = (x0 + x1) / 2, base = sy(g), top = base - b.h;
+    if (b.type.equals("lighthouse")) { lighthouse(b, g); return; }
+    double roofH = b.roofH > 0 ? b.roofH : Math.min(b.w * 0.26, 80), rk = b.roof.contains("L_") ? 0.4 : 0.5;
+    if (b.chimney) { double chx = cx + b.w * 0.2; quadTex("port:S_stone_blocks_grey", chx - 12, top - roofH - 8, chx + 12, top - roofH * 0.2, 0.4, chx, top, 190, 180, 170, 255); rect(chx - 15, top - roofH - 12, chx + 15, top - roofH - 5, 70, 60, 54, 255);
+      for (int s = 0; s < 3; s++) { double u = (t * 0.35 + s / 3.0) % 1; disc(chx + Math.sin(u * 6 + s) * 6 + u * 22, top - roofH - 14 - u * 60, 6 + u * 12, 220, 220, 220, 90 * (1 - u)); } }
+    quadTex("port:" + b.wall, x0, top, x1, base, 0.62, x0, top, 236, 232, 226, 255);
+    rect(x0, top, x0 + 7, base, 0, 0, 0, 44); rect(x1 - 7, top, x1, base, 0, 0, 0, 30); rect(x0, base - 30, x1, base, 0, 0, 0, 26);
+    quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
+    for (int c = 0; c < 2; c++) rect(c == 0 ? x0 - 3 : x1 - 6, top, c == 0 ? x0 + 6 : x1 + 3, base, 96, 84, 74, 255);                                                         // corner quoins
+    double dh = Math.min(120, b.h * 0.64), dx = x0 + b.w * b.door;
+    // windows: on each side of the door, and a second row on tall houses
+    double winH = 46; boolean tall = b.h >= 190;
+    for (int row = 0; row < (tall ? 2 : 1); row++) { double wy = base - (row == 0 ? Math.min(dh * 0.62, b.h * 0.42) : b.h * 0.8) + 4;
+      for (double off : new double[] { -b.w * 0.3, b.w * 0.3, -b.w * 0.16, b.w * 0.16 }) { double wx = dx + off; if (Math.abs(off) < 0.2 * b.w && !(row == 1)) continue; if (row == 1 && Math.abs(off) > 0.2 * b.w) continue;
+        if (wx < x0 + 40 || wx > x1 - 40 || (row == 0 && Math.abs(wx - dx) < 62)) continue; pic("P_window_shutters", wx, wy, winH, false, 1, 255); } }
+    // door
+    if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
+    else pic("P_door_arched", dx, base + 1, dh, false, 1, 255);
+    if (b.awning) { double ay = base - dh - 10; fill(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, 0, 0, 0, 0); if (Art.tex("port:L_awning_striped_blue") != null) ui.rects.tex(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, "port:L_awning_striped_blue", 255, 255, 255, 255, new double[] { 0.4, 0, 0, 0.4, dx - 82, ay }); rect(dx - 82, ay + 32, dx + 82, ay + 36, 0, 0, 0, 70); }
+    // roof
+    double[][] R = { { x0 - 18, top + 6 }, { cx, top - roofH }, { x1 + 18, top + 6 } };
+    if (Art.tex("port:" + b.roof) != null) ui.rects.tex(R, "port:" + b.roof, 236, 228, 222, 255, new double[] { rk, 0, 0, rk, x0, top }); else fill(R, 150, 70, 50, 255);
+    fill(new double[][] { { cx, top - roofH }, { x1 + 18, top + 6 }, { x1 - 30, top + 6 } }, 0, 0, 0, 30);
+    ui.line(x0 - 18, top + 6, cx, top - roofH, 3, new double[] { 52, 34, 24 }, 255); ui.line(cx, top - roofH, x1 + 18, top + 6, 3, new double[] { 52, 34, 24 }, 255); rect(x0 - 18, top + 3, x1 + 18, top + 10, 64, 44, 30, 255); rect(x0 - 18, top + 10, x1 + 18, top + 13, 0, 0, 0, 60);
+    if (b.type.equals("shipyard")) stocks(b, x1, base);
+    if (b.sign) pic("P_hanging_sign", x1 - 16, base - b.h * 0.42 + 60, 58, false, 1, 255);
+    if (b.label != null) { double fs = 15, bw = Ui.textWidth(b.label, fs) + 24, by = base - dh - 34 - (b.awning ? 26 : 0); rect(dx - bw / 2 - 2, by - 2, dx + bw / 2 + 2, by + 22, 30, 20, 14, 255); rect(dx - bw / 2, by, dx + bw / 2, by + 20, 108, 76, 46, 255); rect(dx - bw / 2, by, dx + bw / 2, by + 3, 255, 255, 255, 40); ui.text(dx, by + 3, fs, b.label, GOLD, true); }
+  }
+  /** a hull on the stocks beside the shipyard */
+  void stocks(PortDef.Bld b, double x1, double base) {
+    double sx = x1 + 30, len = 170; if (sx > W + 300) return; rect(sx, base - 8, sx + len, base - 3, 90, 62, 40, 255);
+    for (int r = 0; r <= 6; r++) { double u = r / 6.0, rx = sx + 12 + u * (len - 24), hgt = 20 + 40 * Math.sin(u * Math.PI) ; ui.line(rx, base - 8, rx - (u - 0.5) * 12, base - 8 - hgt, 4, new double[] { 142, 104, 64 }, 255); }
+    ui.line(sx, base - 8, sx + len, base - 8, 5, new double[] { 110, 78, 48 }, 255); for (double px : new double[] { sx + 8, sx + len - 8 }) ui.line(px, base - 3, px + 0, base + 8, 5, new double[] { 70, 50, 34 }, 255);
+  }
+  void lighthouse(PortDef.Bld b, double g) {
+    double cx = sx(b.x), base = sy(g), hgt = b.h, w0 = b.w / 2, w1 = b.w / 2 * 0.62; if (cx < -200 || cx > W + 200) return;
+    double[][] P = { { cx - w0, base + 10 }, { cx + w0, base + 10 }, { cx + w1, base - hgt }, { cx - w1, base - hgt } };
+    ui.rects.tex(P, "port:" + b.wall, 235, 230, 224, 255, new double[] { 0.55, 0, 0, 0.55, cx - w0, base - hgt }); if (Art.tex("port:" + b.wall) == null) fill(P, 220, 214, 200, 255);
+    for (int s = 0; s < 3; s++) { double u0 = 0.18 + s * 0.28, u1 = u0 + 0.12, a0 = w0 + (w1 - w0) * u0, a1 = w0 + (w1 - w0) * u1; fill(new double[][] { { cx - a0, base - hgt * u0 }, { cx + a0, base - hgt * u0 }, { cx + a1, base - hgt * u1 }, { cx - a1, base - hgt * u1 } }, 168, 52, 44, 235); }
+    rect(cx - w1 - 8, base - hgt - 6, cx + w1 + 8, base - hgt + 2, 70, 56, 46, 255);
+    rect(cx - w1 + 2, base - hgt - 40, cx + w1 - 2, base - hgt - 6, 255, 226, 140, 255); double pulse = 0.5 + 0.5 * Math.sin(t * 2); disc(cx, base - hgt - 23, 46, 255, 226, 140, 40 + 50 * pulse);
+    fill(new double[][] { { cx - w1 - 6, base - hgt - 40 }, { cx, base - hgt - 70 }, { cx + w1 + 6, base - hgt - 40 } }, 62, 46, 40, 255); rect(cx - 3, base - hgt - 40, cx + 3, base - hgt - 6, 70, 56, 46, 255);
+  }
+
+  void hud() {
+    ui.panel(40, 12, 380, 70, 255); ui.text(230, 22, 24, def.name, GOLD, true); String sub = Ui.clip(def.tagline, 12, 320); ui.text(230, 54, 12, sub, DIM, true);
+    ui.text(640, 698, 13, "A / D  walk     Shift  run     E  enter a door     Esc  leave the port", new double[] { 236, 228, 200 }, true);
+  }
+}

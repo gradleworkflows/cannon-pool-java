@@ -1,0 +1,6 @@
+out/
+*.zip
+*.class
+.gradle/
+build/
+libs/

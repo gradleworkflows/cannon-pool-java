@@ -1,0 +1,6 @@
+import cp.*; import cp.app.*; import cp.draw.*; import cp.yard.*; import com.badlogic.gdx.utils.*; import java.nio.file.*; import java.util.*;
+public class CatchUp { public static void main(String[] a) throws Exception { Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame();
+  JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); JsonValue sa = r.get("ships").get(0); JsonValue iv = sa.get("inv"); int[] inv = new int[iv.size]; for (int i = 0; i < inv.length; i++) inv[i] = iv.get(i).asInt();
+  Battle bt = new Battle(Dsg0.of(sa.get("design")), inv, sa.getInt("invCap"), Dsg0.of(sa.get("mirror")), 1500, "A", "B"); InputState in = new InputState(); for (int f = 0; f < 60; f++) bt.frame(1 / 60.0, in);
+  World S = World.S; Body.Gun g = S.player.cannons.get(0); g.cd = 30; for (int f = 0; f < 20; f++) bt.frame(0.2, in); double slow = 30 - g.cd; g.cd = 30; for (int f = 0; f < 240; f++) bt.frame(1 / 60.0, in); double fast = 30 - g.cd;
+  System.out.printf("20 frames of 0.2 s (4 s real): cd fell %.2f s;  240 frames of 1/60 (4 s real): cd fell %.2f s%n", slow, fast); System.out.println(Math.abs(slow - 4) < 0.3 && Math.abs(fast - 4) < 0.3 ? "ALL OK" : "FAIL"); } }

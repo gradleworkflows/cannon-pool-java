@@ -1,0 +1,203 @@
+package cp;
+
+import java.util.*;
+import static cp.Interior.*;
+
+/** Where the crew can walk: the floors of a ship (the hull bottom, every deck, the weather deck on top) joined by stairs. Built from a Design, plain data;
+ *  the shipyard uses it to check the quarters, the crew at sea use the same graph to find their way (A*). Units are game pixels, y grows downward. */
+public final class Nav {
+  public static double CREW_PX = 43; public static final double CREW_H = 48, BED_W = 66, BED_H = 71, HAM_W = 56, HAM_H = 50, HAM_ROPE = 120, STEP = 6, MAX_SLOPE = 1.35, JOIN_DX = 14, JOIN_DY = 14, FLOOR_IN = 6, RIM = 6;
+  public static final int BUNKS = 4, MAX_BEDS = 120, MAX_STAIRS = 24, K_FLOOR = 0, K_DECK = 1, K_TOP = 2, K_STAIR = 3;
+
+  public static final class Edge { public final int to; public final double cost; public final int stair; Edge(int to, double cost, int stair) { this.to = to; this.cost = cost; this.stair = stair; } }
+
+  public final Design d;
+  public final ArrayList<double[]> nodes = new ArrayList<>();          // {x, y, kind, level}
+  public final ArrayList<ArrayList<Edge>> adj = new ArrayList<>();
+  public final int[] bedNode, stairLo, stairHi;                          // per bed: its floor node (-1 = no floor under it); per stair: the node each end rests on (-1 = in the air)
+  public final boolean[] bedOk, stairOk, reach;                          // bed can walk to the weather deck; stair rests on floors at both ends; node reachable from the weather deck
+  public boolean anyTopStair;
+
+  // ------------------------------------------------------------------ the floors
+  /** y of the underside of whatever is above the point (the nearest deck bottom above, else the hull top) */
+  public static double ceilingAbove(Design d, double x, double y, double hullTop) {
+    double best = hullTop;
+    for (Design.Deck e : d.decks) if (deckAt(e, x)) { double bot = dkTop(e, x) + dkT(e, x); if (bot <= y - 1 && bot > best) best = bot; }
+    return best;
+  }
+  /** headroom over a floor point */
+  public static double headroom(Design d, double x, double y) {
+    double[] col = hullColumn(d, x); if (col == null) return 0; return y - ceilingAbove(d, x, y, col[0]);
+  }
+  /** y of the hull floor at x (the planks' inner face), NaN when there is no hull */
+  public static double floorY(Design d, double x) { double[] col = hullColumn(d, x); return col == null ? Double.NaN : col[1] - FLOOR_IN; }
+  /** y of the weather deck (the highest surface of the hull) at x, NaN when none */
+  public static double weatherY(Design d, double x) { double[] t = topAt(d, x); return t == null ? Double.NaN : t[0]; }
+  /** the walkable floor (hull bottom or a deck, never the weather deck) nearest to y at x within tol, else NaN */
+  public static double surfaceNear(Design d, double x, double y, double tol) {
+    double best = Double.NaN, bd = tol + 1e-9; double fy = floorY(d, x);
+    if (!Double.isNaN(fy) && Math.abs(fy - y) < bd) { bd = Math.abs(fy - y); best = fy; }
+    for (Design.Deck e : d.decks) if (deckAt(e, x)) { double ty = dkTop(e, x); if (Math.abs(ty - y) < bd) { bd = Math.abs(ty - y); best = ty; } }
+    return best;
+  }
+  /** a bunk bed stands here: floor under both ends and the middle (same height), room above it */
+  /** a hammock's two rope ends: the points on the deck / roof above its ends that its ropes are tied to (y of the ceiling), {left, right} */
+  public static double[] hamCeil(Design d, double x, double y) { double h = HAM_W / 2 - 3; return new double[] { y - headroom(d, x - h, y), y - headroom(d, x + h, y) }; }
+  public static boolean bedFits(Design d, double x, double y) { return bedFits(d, x, y, false); }
+  public static boolean bedFits(Design d, double x, double y, boolean ham) {
+    final double BED_W = ham ? HAM_W : Nav.BED_W, BED_H = ham ? HAM_H : Nav.BED_H;
+    double[] ys = new double[3]; double h = BED_W / 2;
+    for (int i = 0; i < 3; i++) { double xx = x + (i - 1) * h; ys[i] = surfaceNear(d, xx, y, 5); if (Double.isNaN(ys[i])) return false; }
+    if (Math.abs(ys[0] - ys[1]) > 4 || Math.abs(ys[2] - ys[1]) > 4) return false;
+    for (int i = 0; i < 3; i++) if (headroom(d, x + (i - 1) * h, y) < BED_H) return false;
+    if (ham) for (int i = 0; i < 3; i += 2) if (headroom(d, x + (i - 1) * h, y) > BED_H + HAM_ROPE) return false;      // the ropes must reach a deck or the roof above each end
+    for (int ix = 0; ix <= 4; ix++) for (int iy = 0; iy <= 3; iy++) {                  // the whole bed lies inside the hull: nothing pokes through the planking
+      double px = x - h + 1 + (BED_W - 2) * ix / 4.0, py = y - 1 - (BED_H - 2) * iy / 3.0; boolean in = false;
+      for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, px, py)) { in = true; break; }
+      if (!in) return false;
+    }
+    for (Design.Deck e : d.decks) if (Math.abs(dkTop(e, x) - y) > 6 && deckAt(e, x)) { double bot = dkTop(e, x) + dkT(e, x); if (bot > y - BED_H && bot < y) return false; }
+    for (int ix = 0; ix <= 6; ix++) for (int iy = 0; iy <= 4; iy++) {                  // and clear of the wooden rim along the hull edge
+      double px = x - h + BED_W * ix / 6.0, py = y - 1 - (BED_H - 2) * iy / 4.0;
+      if (rimDist(d, px, py) < (iy == 0 ? RIM - 2.5 : RIM - 0.5)) return false;
+    }
+    return true;
+  }
+  static Design rimD; static List<Body.ExpPart> rimParts;
+  /** distance from a point to the outer outline of the hull (internal joins between hull pieces do not count) */
+  public static double rimDist(Design d, double px, double py) {
+    if (rimD != d || rimParts == null) { rimD = d; rimParts = Body.expand(d.blocks); }
+    double best = 1e9;
+    for (Body.ExpPart bl : rimParts) for (int i = 0; i < bl.pts.length; i++) {
+      if (bl.inner != null && i < bl.inner.length && bl.inner[i]) continue;
+      double[] a = bl.pts[i], b = bl.pts[(i + 1) % bl.pts.length]; double dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+      double t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / l2));
+      best = Math.min(best, Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t));
+    }
+    return best;
+  }
+  /** index of the first bunk bed that a deck or a beam cuts through, else -1 (a deck may be the bed's own floor or lie above its 60 px) */
+  public static int bedCut(Design d) {
+    for (int i = 0; i < d.beds.size(); i++) {
+      Design.Bed b = d.beds.get(i); double x0 = b.x - b.w() / 2, x1 = b.x + b.w() / 2, y0 = b.y - b.h() + 1, y1 = b.y - 2;
+      for (Design.Deck e : d.decks) for (double x = x0; x <= x1 + 0.01; x += 4) if (deckAt(e, x)) { double top = dkTop(e, x), bot = top + dkT(e, x); if (top < y1 && bot > y0) return i; }
+      for (Design.Wall W : d.walls) {
+        double len = W.len(); int k = (int) Math.max(1, Math.ceil(len / 3)); double r = W.t / 2;
+        for (int j = 0; j <= k; j++) { double px = W.a[0] + (W.b[0] - W.a[0]) * j / k, py = W.a[1] + (W.b[1] - W.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return i; }
+      }
+      for (Design.Beam B : d.beams) {
+        double len = Interior.beamLen(B); int k = (int) Math.max(1, Math.ceil(len / 3)); double r = B.t / 2;
+        for (int j = 0; j <= k; j++) { double px = B.a[0] + (B.b[0] - B.a[0]) * j / k, py = B.a[1] + (B.b[1] - B.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return i; }
+      }
+    }
+    return -1;
+  }
+
+  // ------------------------------------------------------------------ the graph
+  /** distance between two segments */
+  static double segDist(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+    double r1 = bx - ax, r2 = by - ay, s1 = dx - cx, s2 = dy - cy, den = r1 * s2 - r2 * s1;
+    if (Math.abs(den) > 1e-9) { double t = ((cx - ax) * s2 - (cy - ay) * s1) / den, u = ((cx - ax) * r2 - (cy - ay) * r1) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0; }
+    return Math.min(Math.min(Geo.distSeg(ax, ay, new double[] { cx, cy }, new double[] { dx, dy })[0], Geo.distSeg(bx, by, new double[] { cx, cy }, new double[] { dx, dy })[0]),
+      Math.min(Geo.distSeg(cx, cy, new double[] { ax, ay }, new double[] { bx, by })[0], Geo.distSeg(dx, dy, new double[] { ax, ay }, new double[] { bx, by })[0]));
+  }
+  /** does a wooden wall stand between two points of the floor? (a sailor is as tall as CREW_H: a wall anywhere in that height stops him; beams never do) */
+  public static boolean walled(Design d, double x0, double y0, double x1, double y1) {
+    if (d.walls.isEmpty()) return false;
+    for (Design.Wall W : d.walls) for (double[] s : W.solid()) { double ax = W.a[0] + (W.b[0] - W.a[0]) * s[0], ay = W.a[1] + (W.b[1] - W.a[1]) * s[0], bx = W.a[0] + (W.b[0] - W.a[0]) * s[1], by = W.a[1] + (W.b[1] - W.a[1]) * s[1];
+      for (double h = 4; h < CREW_H; h += 20) if (segDist(x0, y0 - h, x1, y1 - h, ax, ay, bx, by) < W.t / 2 + 0.5) return true; }
+    return false;
+  }
+  int add(double x, double y, int kind, int lvl) { nodes.add(new double[] { x, y, kind, lvl }); adj.add(new ArrayList<>()); return nodes.size() - 1; }
+  void link(int a, int b, int stair) { double[] p = nodes.get(a), q = nodes.get(b); if (walled(d, p[0], p[1], q[0], q[1])) return; double c = Math.hypot(p[0] - q[0], p[1] - q[1]) * (stair >= 0 ? 1.25 : 1); adj.get(a).add(new Edge(b, c, stair)); adj.get(b).add(new Edge(a, c, stair)); }
+  int nearestWithin(double x, double y, double dx, double dy) {
+    int best = -1; double bd = 1e18;
+    for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); if (p[2] == K_STAIR) continue; double ax = Math.abs(p[0] - x), ay = Math.abs(p[1] - y); if (ax > dx || ay > dy) continue; double dd = ax * ax + ay * ay; if (dd < bd) { bd = dd; best = i; } }
+    return best;
+  }
+  /** the closest node of any kind within maxD (-1 if none) */
+  public int nearest(double x, double y, double maxD) {
+    int best = -1; double bd = maxD * maxD;
+    for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); double dd = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (dd < bd) { bd = dd; best = i; } }
+    return best;
+  }
+
+  public Nav(Design d) {
+    this.d = d; double mn = 1e9, mx = -1e9;
+    for (Block bl : d.blocks) for (double[] p : bl.pts) { mn = Math.min(mn, p[0]); mx = Math.max(mx, p[0]); }
+    if (mn > mx) { mn = 0; mx = -1; }
+    // level 0: the hull floor, 1..n: the decks, n + 1: the weather deck
+    int prev = -1; double px = 0;
+    for (double x = mn; x <= mx; x += STEP) {
+      double[] col = hullColumn(d, x); int n = -1;
+      if (col != null) { double y = col[1] - FLOOR_IN; if (y - ceilingAbove(d, x, y, col[0]) >= CREW_H) n = add(x, y, K_FLOOR, 0); }
+      if (n >= 0 && prev >= 0 && x - px < STEP * 1.5 && Math.abs(nodes.get(n)[1] - nodes.get(prev)[1]) <= MAX_SLOPE * STEP) link(prev, n, -1);
+      prev = n; px = x;
+    }
+    for (int i = 0; i < d.decks.size(); i++) {
+      Design.Deck D = d.decks.get(i); prev = -1; px = 0;
+      for (double x = D.x0; x <= D.x1 + 0.01; x += STEP) {
+        double xx = Math.min(x, D.x1); double[] col = hullColumn(d, xx); int n = -1;
+        if (col != null) { double y = dkTop(D, xx); if (y - ceilingAbove(d, xx, y, col[0]) >= CREW_H && y > col[0]) n = add(xx, y, K_DECK, i + 1); }
+        if (n >= 0 && prev >= 0 && xx - px < STEP * 1.5 && Math.abs(nodes.get(n)[1] - nodes.get(prev)[1]) <= MAX_SLOPE * STEP) link(prev, n, -1);
+        prev = n; px = xx;
+      }
+    }
+    prev = -1; px = 0; int topLvl = d.decks.size() + 1;
+    for (double x = mn; x <= mx; x += STEP) {
+      double wy = weatherY(d, x); int n = Double.isNaN(wy) ? -1 : add(x, wy, K_TOP, topLvl);
+      if (n >= 0 && prev >= 0 && x - px < STEP * 1.5 && Math.abs(nodes.get(n)[1] - nodes.get(prev)[1]) <= MAX_SLOPE * STEP) link(prev, n, -1);
+      prev = n; px = x;
+    }
+    // stairs: a chain of nodes from the foot to the head, each end joined to the floor it rests on
+    stairLo = new int[d.stairs.size()]; stairHi = new int[d.stairs.size()]; stairOk = new boolean[d.stairs.size()];
+    for (int i = 0; i < d.stairs.size(); i++) {
+      Design.Stair s = d.stairs.get(i); double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); int k = (int) Math.max(1, Math.ceil(len / STEP)); int last = -1, first = -1;
+      for (int j = 0; j <= k; j++) { double t = (double) j / k; int n = add(s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t, K_STAIR, -1 - i); if (last >= 0) link(last, n, i); else first = n; last = n; }
+      stairLo[i] = nearestWithin(s.x0, s.y0, JOIN_DX, JOIN_DY); stairHi[i] = nearestWithin(s.x1, s.y1, JOIN_DX, JOIN_DY);
+      if (stairLo[i] >= 0) link(first, stairLo[i], -1); if (stairHi[i] >= 0) link(last, stairHi[i], -1);
+      stairOk[i] = stairLo[i] >= 0 && stairHi[i] >= 0 && nodes.get(stairLo[i])[3] != nodes.get(stairHi[i])[3];
+      if (stairOk[i] && (nodes.get(stairHi[i])[2] == K_TOP || nodes.get(stairLo[i])[2] == K_TOP)) anyTopStair = true;
+    }
+    // what can walk to the weather deck
+    reach = new boolean[nodes.size()]; ArrayDeque<Integer> q = new ArrayDeque<>();
+    for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP) { reach[i] = true; q.add(i); }
+    while (!q.isEmpty()) { int a = q.poll(); for (Edge e : adj.get(a)) if (!reach[e.to]) { reach[e.to] = true; q.add(e.to); } }
+    bedNode = new int[d.beds.size()]; bedOk = new boolean[d.beds.size()];
+    int cutBed = bedCut(d); for (int i = 0; i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); bedNode[i] = nearestWithin(b.x, b.y, STEP + 2, 5); bedOk[i] = bedNode[i] >= 0 && reach[bedNode[i]] && bedFits(d, b.x, b.y, b.hammock) && cutBed != i; }
+  }
+
+  public int bunks() { return capacity(d); }
+  /** how many sailors the beds hold: four to a bunk bed, one to a hammock */
+  public static int capacity(Design d) { int n = 0; for (Design.Bed b : d.beds) n += b.cap(); return n; }
+  /** crew number i sleeps in bed slot[0], tier slot[1] (null when there is none) */
+  public static int[] slot(Design d, int i) { for (int k = 0; k < d.beds.size(); k++) { int c = d.beds.get(k).cap(); if (i < c) return new int[] { k, i }; i -= c; } return null; }
+  /** the crew this ship carries: every bunk, or the limit chosen in the yard */
+  public int crewCount() { int cap = bunks(); return d.crew >= 0 ? Math.min(d.crew, cap) : cap; }
+  /** '' when the quarters are right, else what to fix (the yard will not let the ship sail) */
+  public String problem() {
+    if (d.stairs.isEmpty()) return "Crew need a staircase (Interior mode, Stairs tool): at least one up to the top deck.";
+    for (int i = 0; i < stairOk.length; i++) if (!stairOk[i]) return "Staircase " + (i + 1) + " must stand on a floor at the bottom and reach a higher floor (or the top deck) at the top.";
+    if (!anyTopStair && !reachesTop()) return "No staircase reaches the top deck.";
+    int bad = 0; for (boolean b : bedOk) if (!b) bad++;
+    if (bad > 0) return bad + " bunk bed" + (bad == 1 ? "" : "s") + " cannot reach the top deck by stairs (a wall may be in the way), or does not fit inside the hull (red): add stairs, open the wall or move it.";
+    return "";
+  }
+  boolean reachesTop() { for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_STAIR && reach[i]) return true; return false; }
+
+  // ------------------------------------------------------------------ the way
+  /** cheapest path between two nodes (node indexes, both ends included), empty when there is none */
+  public int[] path(int from, int to) {
+    if (from < 0 || to < 0) return new int[0]; if (from == to) return new int[] { from };
+    int n = nodes.size(); double[] g = new double[n]; int[] par = new int[n]; Arrays.fill(g, 1e18); Arrays.fill(par, -1); g[from] = 0;
+    double[] tp = nodes.get(to);
+    PriorityQueue<double[]> pq = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0])); pq.add(new double[] { Math.hypot(nodes.get(from)[0] - tp[0], nodes.get(from)[1] - tp[1]), from });
+    boolean[] done = new boolean[n];
+    while (!pq.isEmpty()) {
+      int a = (int) pq.poll()[1]; if (done[a]) continue; done[a] = true; if (a == to) break;
+      for (Edge e : adj.get(a)) { double ng = g[a] + e.cost; if (ng < g[e.to]) { g[e.to] = ng; par[e.to] = a; double[] p = nodes.get(e.to); pq.add(new double[] { ng + Math.hypot(p[0] - tp[0], p[1] - tp[1]), e.to }); } }
+    }
+    if (par[to] < 0) return new int[0];
+    ArrayList<Integer> r = new ArrayList<>(); for (int a = to; a >= 0; a = par[a]) r.add(a); int[] out = new int[r.size()]; for (int i = 0; i < out.length; i++) out[i] = r.get(out.length - 1 - i); return out;
+  }
+}

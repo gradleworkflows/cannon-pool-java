@@ -1,0 +1,167 @@
+package cp.draw;
+
+import cp.*;
+import cp.Data.*;
+import java.util.*;
+import static cp.Geo.clamp;
+
+/** gfx.js: the shapes of the game (blocks, bands, guns, ropes, windows ...) put onto a Painter. Colours are {r,g,b}. tf (may be null) maps the shape's points to the painter's space. */
+public final class Gfx {
+  public interface Tf { double[] at(double x, double y); }
+  static final double RAD = Math.PI / 180;
+  public static double GA = 255;                           // opacity of the gun drawing
+  public static final double[] WHITE = { 255, 255, 255 };
+  public static final double[][] BAND_COLS = { { 34, 34, 38 }, { 214, 170, 62 }, { 232, 228, 214 }, { 172, 44, 40 }, { 48, 84, 150 }, { 52, 120, 70 }, { 214, 120, 40 }, { 128, 132, 140 }, { 236, 196, 70 }, { 100, 56, 130 } };
+  public static final double[] POLE = { 104, 72, 42 }, YARD = { 84, 58, 34 }, SAIL = { 238, 230, 208 }, FOLD = { 176, 168, 142 }, FLAG = { 196, 44, 44 }, HOLE = { 58, 46, 36 };
+
+  public static double[] c(double r, double g, double b) { return new double[] { r, g, b }; }
+  public static double[] rgb(double[] c, double k) { return new double[] { Math.round(clamp(c[0] * k, 0, 255)), Math.round(clamp(c[1] * k, 0, 255)), Math.round(clamp(c[2] * k, 0, 255)) }; }
+  static double[] pt(Tf tf, double x, double y) { return tf != null ? tf.at(x, y) : new double[] { x, y }; }
+  static double[][] map(Tf tf, double[][] P) { if (tf == null) return P; double[][] r = new double[P.length][]; for (int i = 0; i < P.length; i++) r[i] = tf.at(P[i][0], P[i][1]); return r; }
+  static double h(double x, double y) { return Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; }
+
+  public static void poly(Painter dr, double[][] P, double[] col, double alpha, Tf tf) { dr.fill(map(tf, P), col[0], col[1], col[2], alpha); }
+  public static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
+    if (tf != null) { double[] a = tf.at(x1, y1), b = tf.at(x2, y2); double[] o0 = tf.at(0, 0), u0 = tf.at(1, 0); double k = Jx.hypot(u0[0] - o0[0], u0[1] - o0[1]); x1 = a[0]; y1 = a[1]; x2 = b[0]; y2 = b[1]; th *= k; }
+    double dx = x2 - x1, dy = y2 - y1, l = Jx.hypot(dx, dy); if (l == 0) l = 1; double nx = (-dy / l) * th / 2, ny = (dx / l) * th / 2;
+    poly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, col, alpha, null);
+  }
+  public static double[][] ribbonPoly(double[][] P, double th) {
+    int n = P.length; double[][] r = new double[2 * n][];
+    for (int i = 0; i < n; i++) {
+      double[] p0 = P[Math.max(0, i - 1)], p1 = P[Math.min(n - 1, i + 1)]; double dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Jx.hypot(dx, dy); if (l == 0) l = 1; double nx = -dy / l * th / 2, ny = dx / l * th / 2;
+      r[i] = new double[] { P[i][0] + nx, P[i][1] + ny }; r[2 * n - 1 - i] = new double[] { P[i][0] - nx, P[i][1] - ny };
+    }
+    return r;
+  }
+  public static void ribbon(Painter dr, double[][] P, double th, double[] col, double alpha, Tf tf) { if (P.length < 2) return; poly(dr, ribbonPoly(P, th), col, alpha, tf); }
+  public static void ribbonLoop(Painter dr, double[][] P, double th, double[] col, double alpha, Tf tf) {
+    int n = P.length; if (n < 3) return;
+    ArrayList<Integer> cor = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      double[] a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), d = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+      if (Math.abs(Math.atan2(z, d)) > 0.7) cor.add(i);
+    }
+    if (cor.size() < 2) { cor.clear(); cor.add(0); cor.add(n >> 1); }
+    for (int k = 0; k < cor.size(); k++) {
+      int a = cor.get(k), b = cor.get((k + 1) % cor.size()); ArrayList<double[]> ln = new ArrayList<>();
+      for (int i = a; ; i = (i + 1) % n) { ln.add(P[i]); if (i == b && ln.size() > 1) break; if (ln.size() > n + 1) break; }
+      if (ln.size() >= 2) ribbon(dr, ln.toArray(new double[0][]), th, col, alpha, tf);
+    }
+  }
+  public static void circle(Painter dr, double x, double y, double r, double[] col, double alpha, Tf tf, int n) {
+    int k = n > 0 ? n : 14; double[][] pts = new double[k][];
+    for (int i = 0; i < k; i++) pts[i] = new double[] { x + Math.cos(((double) i / k) * 2 * Math.PI) * r, y + Math.sin(((double) i / k) * 2 * Math.PI) * r };
+    poly(dr, pts, col, alpha, tf);
+  }
+
+  // ---------- wood
+  public static double[] texMatrix(Tf tf) { double[] o = tf.at(0, 0), u = tf.at(1, 0), v = tf.at(0, 1); return new double[] { u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1] }; }
+  public static final double[] IDM = { 1, 0, 0, 1, 0, 0 };
+  static double[] tintOf(double[] t) { return t != null ? t : WHITE; }
+  public static double[] woodAvg(int i, double[] tint) { double[] w = Art.WOOD.size() > (i >= 100 ? i - 100 : i) ? Art.wood(i).avg : new double[] { 140, 100, 60 }, t = tintOf(tint); return new double[] { w[0] * t[0] / 255, w[1] * t[1] / 255, w[2] * t[2] / 255 }; }
+  static String woodKey(int i) { return "wood:" + (i >= 100 ? i - 100 : i); }
+  /** false if the picture is not there */
+  public static boolean texPoly(Painter dr, double[][] P, int tex, double[] tint, double k, double alpha, double[] m, Tf tf) {
+    if (Art.tex(woodKey(tex)) == null) return false;
+    if (Art.woodVert(tex) && m != null) m = new double[] { m[2], m[3], m[0], m[1], m[4], m[5] };
+    double[] c = tintOf(tint);
+    dr.tex(map(tf, P), woodKey(tex), Math.round(clamp(c[0] * k, 0, 255)), Math.round(clamp(c[1] * k, 0, 255)), Math.round(clamp(c[2] * k, 0, 255)), alpha, m);
+    return true;
+  }
+  /** how a block looks: tex (-1 = flat), cl (sail picture or -1), tint, m (texture matrix), inner/fresh edge flags */
+  public static final class Look { public int tex = -1, cl = -1; public double[] tint, m; public boolean[] inner, fresh; }
+
+  public static void freshBands(Painter dr, double[][] P, Look look, double[] base, double k, double a, Tf tf) {
+    boolean[] fr = look != null ? look.fresh : null, inner = look != null ? look.inner : null; if (fr == null) return;
+    double cx = 0, cy = 0; for (double[] p : P) { cx += p[0]; cy += p[1]; } cx /= P.length; cy /= P.length;
+    double[] raw = { Math.min(255, base[0] * 0.3 + 178), Math.min(255, base[1] * 0.3 + 152), Math.min(255, base[2] * 0.3 + 108) };
+    for (int i = 0; i < P.length; i++) {
+      if (!fr[i] || (inner != null && inner[i])) continue;
+      double[] A = P[i], B = P[(i + 1) % P.length]; double dx = B[0] - A[0], dy = B[1] - A[1], L = Jx.hypot(dx, dy); if (L < 2) continue;
+      double nx = -dy / L, ny = dx / L; if (nx * (cx - (A[0] + B[0]) / 2) + ny * (cy - (A[1] + B[1]) / 2) < 0) { nx = -nx; ny = -ny; }
+      int n = (int) clamp(Math.ceil(L / 6), 2, 12); double[][] out = new double[n + 1][], inn = new double[n + 1][], wide = new double[n + 1][];
+      for (int j = 0; j <= n; j++) {
+        double t = (double) j / n, x = A[0] + dx * t, y = A[1] + dy * t, hh = h(x, y);
+        double w = (j == 0 || j == n) ? 1.2 : 3 + 6 * hh, w2 = w * 1.7 + 3;
+        out[j] = new double[] { x, y }; inn[j] = new double[] { x + nx * w, y + ny * w }; wide[j] = new double[] { x + nx * w2, y + ny * w2 };
+      }
+      poly(dr, cat(out, rev(wide)), rgb(raw, k * 0.85), Math.round(a * 0.5), tf);
+      poly(dr, cat(out, rev(inn)), rgb(raw, Math.max(0.9, k * 1.1)), a, tf);
+    }
+  }
+  static double[][] rev(double[][] a) { double[][] r = new double[a.length][]; for (int i = 0; i < a.length; i++) r[i] = a[a.length - 1 - i]; return r; }
+  static double[][] cat(double[][] a, double[][] b) { double[][] r = Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, r, a.length, b.length); return r; }
+
+  public static void block(Painter dr, double[][] P, String mat, double hpf, Tf tf, double alpha, Look look) {
+    boolean[] inner = look != null ? look.inner : null;
+    double k = 0.45 + 0.55 * clamp(hpf, 0, 1), a = alpha, th = 1.8;
+    if (look != null && look.cl >= 0 && look.m != null && GfxCloth.sailPoly(dr, P, look.cl, look.tint, k, a, look.m, tf)) {
+      for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; line(dr, P[i][0], P[i][1], q[0], q[1], 0.9, rgb(FOLD, k * 0.85), a, tf); }
+      return;
+    }
+    int tex = look != null && look.tex >= 0 && look.m != null ? look.tex : -1;
+    if (tex >= 0 && texPoly(dr, P, tex, look.tint, k, a, look.m, tf)) {
+      double[] base = woodAvg(tex, look.tint);
+      freshBands(dr, P, look, base, k, a, tf);
+      for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; boolean fr = look.fresh != null && look.fresh[i]; line(dr, P[i][0], P[i][1], q[0], q[1], fr ? th * 1.25 : th, fr ? rgb(base, 1.55) : rgb(base, k * 0.45), a, tf); }
+      return;
+    }
+    double[] base = tex >= 0 ? woodAvg(tex, look.tint) : look != null && look.tint != null ? look.tint : Data.MATS.get(mat).col;
+    poly(dr, P, rgb(base, k), a, tf);
+    double gx = 0, gy = 0; for (double[] p : P) { gx += p[0]; gy += p[1]; } gx /= P.length; gy /= P.length;
+    boolean anyInner = false; if (inner != null) for (boolean v : inner) anyInner |= v;
+    if (!anyInner) { double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = new double[] { gx + (P[i][0] - gx) * 0.8, gy + (P[i][1] - gy) * 0.8 }; poly(dr, Q, rgb(base, k * 1.18), Math.round(a * 0.55), tf); }
+    freshBands(dr, P, look, base, k, a, tf);
+    for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; boolean fr = look != null && look.fresh != null && look.fresh[i]; line(dr, P[i][0], P[i][1], q[0], q[1], fr ? th * 1.25 : th, fr ? rgb(base, 1.55) : rgb(base, k * 0.5), a, tf); }
+  }
+
+  // ---------- pictures
+  /** a gun picture: the picture point (px,py) goes to (x,y); the barrel points along (dx,dy); mirror flips it left-right; s = world px per picture px */
+  public static boolean sprite(Painter dr, String key, double x, double y, double dx, double dy, boolean mirror, double s, Tf tf, double alpha, double[] tint) {
+    Art.Can A = Art.can(key); if (A == null) return false;
+    double m = mirror ? -1 : 1, el = Jx.hypot(A.mx - A.px, A.my - A.py), ex = m * (A.mx - A.px) / el, ey = (A.my - A.py) / el;
+    double th = Math.atan2(dy, dx) - Math.atan2(ey, ex), c = Math.cos(th), sn = Math.sin(th);
+    double ix = m * c, iy = m * sn, jx = -sn, jy = c;
+    double[] P0 = pt(tf, x, y), Pi = pt(tf, x + ix * s, y + iy * s), Pj = pt(tf, x + jx * s, y + jy * s);
+    double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], bx = Pj[0] - P0[0], by = Pj[1] - P0[1];
+    double tx = P0[0] - ax * A.px - bx * A.py, ty = P0[1] - ay * A.px - by * A.py;
+    double[] col = tint != null ? new double[] { Math.round(tint[0]), Math.round(tint[1]), Math.round(tint[2]) } : WHITE;
+    double[][] Q = { { tx, ty }, { tx + ax * A.w, ty + ay * A.w }, { tx + ax * A.w + bx * A.h, ty + ay * A.w + by * A.h }, { tx + bx * A.h, ty + by * A.h } };
+    dr.tex(Q, "can:" + key, col[0], col[1], col[2], alpha, new double[] { ax, ay, bx, by, tx, ty });
+    return true;
+  }
+  /** a side gun's picture: trunnion (pu) on the port centre (bx,by), muzzle at length L along (dx,dy), thickness at the trunnion = wid */
+  public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint) {
+    Art.Can A = Art.can(key); if (A == null || !(A.pu > 0)) return false;
+    double side = dx >= 0 ? 1 : -1, nx = -dy * side, ny = dx * side, sa = Math.max(0.01, L) / (A.w - A.pu), sp = wid / A.th;
+    double[] P0 = pt(tf, bx, by), Pi = pt(tf, bx + dx * sa, by + dy * sa), Pj = pt(tf, bx + nx * sp, by + ny * sp);
+    double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], cx = Pj[0] - P0[0], cy = Pj[1] - P0[1];
+    double tx = P0[0] - ax * A.pu - cx * A.cy, ty = P0[1] - ay * A.pu - cy * A.cy;
+    double dp = Math.min(0.5 * wid / sa, A.pu), u0 = Math.max(0, A.pu - dp - 1 / sa);
+    double[] col = tint != null ? new double[] { Math.round(tint[0]), Math.round(tint[1]), Math.round(tint[2]) } : WHITE;
+    double hb = 0.62 * A.th, ue = u0 + dp;
+    ArrayList<double[]> poly = new ArrayList<>(); poly.add(new double[] { A.w, 0 }); poly.add(new double[] { A.w, A.h }); poly.add(new double[] { ue, A.h }); poly.add(new double[] { ue, A.cy + hb });
+    for (int k = 0; k <= 12; k++) { double a = Math.PI / 2 - Math.PI * k / 12; poly.add(new double[] { ue - dp * Math.cos(a), A.cy + hb * Math.sin(a) }); }
+    poly.add(new double[] { ue, 0 });
+    double[][] Q = new double[poly.size()][]; for (int k = 0; k < Q.length; k++) { double u = poly.get(k)[0], v = poly.get(k)[1]; Q[k] = new double[] { tx + ax * u + cx * v, ty + ay * u + cy * v }; }
+    dr.tex(Q, "can:" + key, col[0], col[1], col[2], alpha, new double[] { ax, ay, cx, cy, tx, ty });
+    return true;
+  }
+  public static void ring(Painter dr, double x, double y, double size, Tf tf, double k) {
+    Art.Can A = Art.can("ring");
+    if (A != null && sprite(dr, "ring", x, y, 0, 1, false, size / A.w, tf, 255, new double[] { 255 * k, 255 * k, 255 * k })) return;
+    circle(dr, x, y + size * 0.5, size * 0.42, rgb(c(70, 58, 50), k), 255, tf, 10);
+  }
+  /** a rope drawn with the rope picture; th thick, tint = colour multiplier, ph = texture phase 0..1 */
+  public static boolean rope(Painter dr, double x1, double y1, double x2, double y2, double th, double[] tint, double alpha, Tf tf, double ph) {
+    if (Art.tex("rope") == null) return false;
+    if (tf != null) { double[] a = tf.at(x1, y1), b = tf.at(x2, y2), o = tf.at(0, 0), u = tf.at(1, 0); th *= Jx.hypot(u[0] - o[0], u[1] - o[1]); x1 = a[0]; y1 = a[1]; x2 = b[0]; y2 = b[1]; }
+    double dx = x2 - x1, dy = y2 - y1, l = Jx.hypot(dx, dy); if (l < 0.01) return true;
+    double ux = dx / l, uy = dy / l, nx = -uy, ny = ux, sc = th / Art.ropeH, off = ph * Art.ropeW * sc;
+    double[] c = tint != null ? tint : WHITE;
+    dr.tex(new double[][] { { x1 + nx * th / 2, y1 + ny * th / 2 }, { x2 + nx * th / 2, y2 + ny * th / 2 }, { x2 - nx * th / 2, y2 - ny * th / 2 }, { x1 - nx * th / 2, y1 - ny * th / 2 } },
+      "rope", Math.round(clamp(c[0], 0, 255)), Math.round(clamp(c[1], 0, 255)), Math.round(clamp(c[2], 0, 255)), alpha, new double[] { ux * sc, uy * sc, nx * sc, ny * sc, x1 - nx * th / 2 - ux * off, y1 - ny * th / 2 - uy * off });
+    return true;
+  }
+}

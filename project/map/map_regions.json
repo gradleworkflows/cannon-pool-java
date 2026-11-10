@@ -1,0 +1,189 @@
+{
+ "size": [
+  2400,
+  1600
+ ],
+ "regions": [
+  {
+   "id": 1,
+   "name": "Lantern Sound",
+   "danger": 1,
+   "color": [
+    139,
+    229,
+    158
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Gull Reach",
+   "danger": 1,
+   "color": [
+    82,
+    59,
+    160
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Saltmeadow Bay",
+   "danger": 1,
+   "color": [
+    127,
+    56,
+    166
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Kestrel Strait",
+   "danger": 2,
+   "color": [
+    60,
+    203,
+    213
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Copper Sea",
+   "danger": 2,
+   "color": [
+    45,
+    190,
+    119
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Amber Shallows",
+   "danger": 2,
+   "color": [
+    118,
+    154,
+    64
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Wren Passage",
+   "danger": 3,
+   "color": [
+    122,
+    63,
+    79
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Gale Fields",
+   "danger": 3,
+   "color": [
+    124,
+    206,
+    148
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Jackal Straits",
+   "danger": 3,
+   "color": [
+    46,
+    181,
+    183
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Frostwake",
+   "danger": 3,
+   "color": [
+    194,
+    178,
+    222
+   ]
+  },
+  {
+   "id": 11,
+   "name": "The Drowned Crown",
+   "danger": 4,
+   "color": [
+    199,
+    227,
+    164
+   ]
+  },
+  {
+   "id": 12,
+   "name": "Cinder Reach",
+   "danger": 4,
+   "color": [
+    123,
+    59,
+    155
+   ]
+  },
+  {
+   "id": 13,
+   "name": "The Black Doldrums",
+   "danger": 4,
+   "color": [
+    118,
+    179,
+    91
+   ]
+  },
+  {
+   "id": 14,
+   "name": "The Oldwaters",
+   "danger": 4,
+   "color": [
+    85,
+    205,
+    108
+   ]
+  },
+  {
+   "id": 15,
+   "name": "Bone Gate",
+   "danger": 5,
+   "color": [
+    147,
+    70,
+    119
+   ]
+  },
+  {
+   "id": 16,
+   "name": "The Rending",
+   "danger": 5,
+   "color": [
+    66,
+    145,
+    56
+   ]
+  },
+  {
+   "id": 17,
+   "name": "The Maw",
+   "danger": 5,
+   "color": [
+    83,
+    136,
+    41
+   ]
+  },
+  {
+   "id": 18,
+   "name": "Leviathan's Rest",
+   "danger": 5,
+   "color": [
+    104,
+    178,
+    128
+   ]
+  }
+ ],
+ "danger_gray_per_level": 51
+}

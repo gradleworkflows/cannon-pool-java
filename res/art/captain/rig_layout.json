@@ -1,0 +1,131 @@
+{
+ "twist": {
+  "jointBlend": 12,
+  "patchAngle": 4,
+  "patchRadius": 16,
+  "patchStretch": 2,
+  "patchFadeSeconds": 0.55,
+  "armTrail": 0.7,
+  "legTrail": 0,
+  "armCurve": 8,
+  "kneeBlend": 30,
+  "kneeRadius": 15,
+  "kneeStretch": 1.45
+ },
+ "order": [
+  "armF",
+  "thighF",
+  "bootF",
+  "thighN",
+  "bootN",
+  "torso",
+  "head",
+  "armN"
+ ],
+ "pieces": {
+  "head": {
+   "file": "head.png",
+   "pos": [
+    490,
+    14
+   ],
+   "pivot": [
+    525,
+    80
+   ],
+   "parent": "torso",
+   "far": false
+  },
+  "torso": {
+   "file": "torso.png",
+   "pos": [
+    479,
+    75
+   ],
+   "pivot": [
+    522,
+    197
+   ],
+   "parent": null,
+   "far": false
+  },
+  "armN": {
+   "file": "arm.png",
+   "pos": [
+    468.9,
+    98.1
+   ],
+   "pivot": [
+    487.9,
+    114.1
+   ],
+   "parent": "torso",
+   "far": false
+  },
+  "armF": {
+   "file": "arm.png",
+   "pos": [
+    529.4,
+    100.2
+   ],
+   "pivot": [
+    548.4,
+    116.2
+   ],
+   "parent": "torso",
+   "far": true
+  },
+  "thighN": {
+   "file": "thigh_a.png",
+   "pos": [
+    483.4,
+    175.4
+   ],
+   "pivot": [
+    507.4,
+    181.4
+   ],
+   "parent": null,
+   "far": false
+  },
+  "bootN": {
+   "file": "boot_a.png",
+   "pos": [
+    476.9,
+    261.7
+   ],
+   "pivot": [
+    502.9,
+    267.7
+   ],
+   "parent": "thighN",
+   "far": false
+  },
+  "thighF": {
+   "file": "thigh_b.png",
+   "pos": [
+    524.5,
+    174.3
+   ],
+   "pivot": [
+    545.5,
+    180.6
+   ],
+   "parent": null,
+   "far": true
+  },
+  "bootF": {
+   "file": "boot_b.png",
+   "pos": [
+    526.6,
+    265.4
+   ],
+   "pivot": [
+    548.6,
+    271.9
+   ],
+   "parent": "thighF",
+   "far": true
+  }
+ }
+}

@@ -1,0 +1,127 @@
+package cp.draw;
+
+import cp.*;
+import cp.Body.*;
+import java.util.*;
+import static cp.Geo.clamp;
+import static cp.draw.Gfx.*;
+
+/** One ship's drawing as two meshes: the hull side (planking, bands, paint, windows, balustrades, what shows through holes) in ship-local coordinates, rebuilt only when the hull changes,
+ *  and the moving side (masts, sails, ropes, guns) in world coordinates, rebuilt every frame. */
+public final class ShipView {
+  public final Batch2 stat = new Batch2(), dyn = new Batch2();
+  long sig = Long.MIN_VALUE; public int rebuilds;
+  /** ship-local -> world: x = a*lx + c*ly + tx ... as {a,b,c,d,tx,ty} */
+  public double[] model = new double[6];
+
+  static long mix(long h, long v) { return (h ^ v) * 0x100000001b3L; }
+  static long hbits(double d) { return Double.doubleToLongBits(d); }
+  /** a hash of everything the hull side shows */
+  long signature(Body b) {
+    long h = 1469598103934665603L;
+    for (Blk bl : b.blocks) { h = mix(h, bl.alive ? 1 : 0); if (bl.alive) { h = mix(h, (long) Math.floor(16 * clamp(bl.hp / bl.maxHp, 0, 1))); h = mix(h, bl.pts.length); h = mix(h, hbits(bl.pts[0][0])); h = mix(h, hbits(bl.pts[0][1])); h = mix(h, System.identityHashCode(bl)); } }
+    h = mix(h, b.voidVer); h = mix(h, b.silVer); h = mix(h, b.voids.size()); h = mix(h, b.paint.size()); h = mix(h, b.bands.size());
+    for (PaintRt p : b.paint) h = mix(h, p.host == null || p.host.alive ? 1 : 0);
+    for (WinRt w : b.windows) h = mix(h, w.host == null || w.host.alive ? 1 : 0);
+    for (RailRt r : b.rails) for (PillarRt p : r.pillars) h = mix(h, p.host == null || p.host.alive ? 1 : 0);
+    return h;
+  }
+  public void setModel(Body b) { double c = Math.cos(b.ang), s = Math.sin(b.ang); model[0] = c; model[1] = s; model[2] = -s; model[3] = c; model[4] = b.x - (b.cx * c - b.cy * s); model[5] = b.y - (b.cx * s + b.cy * c); }
+
+  /** rebuild the hull mesh if it changed */
+  public boolean updateStatic(Body b) {
+    long s = signature(b); if (s == sig) return false; sig = s; rebuilds++; stat.clear();
+    double a = 255; double[] m = IDM;
+    GfxShip.Layers L = new GfxShip.Layers();
+    if (!b.voids.isEmpty()) L.add(-1, GfxShip.K_INNER, () -> GfxInside.innards(stat, b, null, a));
+    for (Blk bl : b.blocks) if (bl.alive) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> {
+      if (bl.pic instanceof Combat.Pic) { Combat.Pic p = (Combat.Pic) bl.pic; if (Gfx.sprite(stat, p.key, p.x, p.y, p.dx, p.dy, false, p.s, null, a, null)) return; }
+      Look lk = new Look(); lk.tex = Body.blockTex(bl); lk.cl = bl.cl == Integer.MIN_VALUE ? -1 : bl.cl; lk.tint = bl.tint; lk.m = m; lk.inner = bl.inner; lk.fresh = bl.fresh;
+      Gfx.block(stat, bl.pts, bl.mat, Math.floor(16 * clamp(bl.hp / bl.maxHp, 0, 1)) / 16, null, a, lk);
+    });
+    GfxShip.addDecor(L, stat, b.paint, b.rails, b.windows, b.blocks, b.bands, null, 1, a, m);
+    L.run();
+    return true;
+  }
+  /** rebuild the moving parts (world coordinates) */
+  public void updateDynamic(Body b, World S) {
+    dyn.clear(); Tf tfm = (x, y) -> b.worldOf(x, y); double a = 255;
+    if (b.squad != null && b.squad.showInside && b.idz != null) cutaway(b, tfm);
+    if (b.idz != null && !b.idz.hdoors.isEmpty()) GfxInside.hullDoors(dyn, b.idz.hdoors, tfm, 255);
+    for (Mast k : b.masts) if (k.alive) GfxMast.mast(dyn, k, b.facing, tfm, S.t, S.wind, S.furled && b.player, k.tear, k.holes);
+    for (int ri = 0; ri < b.ropes.size(); ri++) {
+      RopeRt r = b.ropes.get(ri); if (!r.alive) continue;
+      if ((r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;
+      double[][] e = Rig.ropeLocalPts(b, r); double[] p = tfm.at(e[0][0], e[0][1]), q = tfm.at(e[1][0], e[1][1]);
+      double[] mid = null; if (r.snap > 0 && !"rat".equals(r.t)) { double pr = 1 - r.snap / Math.max(1e-6, r.snapT), len = Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), amt = Math.min(34, len * 0.3) * pr; mid = tfm.at(r.hx + r.px * amt, r.hy + r.py * amt); }
+      if (!GfxCloth.inView(Math.min(p[0], q[0]) - 20, Math.min(p[1], q[1]) - 20, Math.max(p[0], q[0]) + 20, Math.max(p[1], q[1]) + 20)) continue;
+      if ("rat".equals(r.t)) { GfxMast.ladder(dyn, p, q, Jx.tr(r.w) ? r.w : 12, a, 1); continue; }
+      double g = Rig.ropeGauge(b, r), f = clamp(r.T / (Sails.ROPE_T * g * g), 0, 1); boolean sh = "shroud".equals(r.t); double tar = sh ? 0.72 : 1;
+      double thin = mid != null ? 1 - 0.45 * (1 - r.snap / Math.max(1e-6, r.snapT)) : 1; double[][][] segs = mid == null ? new double[][][] { { p, q } } : new double[][][] { { p, mid }, { mid, q } };
+      for (double[][] sg : segs) { double[] sp = sg[0], sq = sg[1];
+      if (!Gfx.rope(dyn, sp[0], sp[1], sq[0], sq[1], (2.0 + 0.8 * g) * (sh ? 1.2 : 1) * thin, c(255 * tar, Math.round((255 - 150 * f) * tar), Math.round((255 - 170 * f) * tar)), a, null, (ri * 0.37) % 1))
+        line(dyn, sp[0], sp[1], sq[0], sq[1], (1.2 + 0.5 * g) * (sh ? 1.2 : 1) * thin, c(Math.round((168 + 80 * f) * tar), Math.round((140 - 90 * f) * tar), Math.round((96 - 56 * f) * tar)), a, null);
+      }
+    }
+    double cs = Math.cos(b.ang), sn = Math.sin(b.ang); ArrayList<Object[]> sideG = new ArrayList<>();
+    for (Gun cn : b.cannons) {
+      if (!cn.alive) continue;
+      double[] base = b.worldOf(cn.mx, cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
+      Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
+      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }
+      double[] up = deckUp(b, cn, cs, sn); GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], null);
+    }
+    if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
+    if (b.squad != null) CrewDraw.drawSquad(dyn, b.squad, a);
+    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); }
+  }
+
+  /** the ship seen from inside while the captain is below: the hull goes dark and see-through to its decks, beams, walls, furniture, bunks and stairs */
+  void cutaway(Body b, Tf tf) {
+    List<ExpPart> parts = Inside.silParts(b);
+    double[] w0 = tf.at(0, 0), w1 = tf.at(1, 0), w2 = tf.at(0, 1); double[] hm = { w1[0] - w0[0], w1[1] - w0[1], w2[0] - w0[0], w2[1] - w0[1], w0[0], w0[1] };   // the grain follows the hull as it tilts
+    for (ExpPart pt : parts) {   // the same planks as the outside, lighter (wallpaper will go over this)
+      double[] base = pt.tex >= 0 ? woodAvg(pt.tex, pt.tint) : pt.tint != null ? pt.tint : Data.MATS.get(pt.mat).col;
+      if (pt.tex >= 0 && texPoly(dyn, pt.pts, pt.tex, pt.tint, 1.0, 255, hm, tf)) { poly(dyn, pt.pts, c(255, 236, 205), 92, tf); continue; }
+      poly(dyn, pt.pts, c((int) Math.min(255, base[0] * 0.62 + 70), (int) Math.min(255, base[1] * 0.62 + 62), (int) Math.min(255, base[2] * 0.62 + 52)), 255, tf);
+    }
+    Design d = b.idz; GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose);
+    GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk);
+  }
+  /** the top end of every stair that comes out on the weather deck: a slightly raised plank frame marks the opening (it is set in the shipyard with the stair) */
+  void hatches(Body b, Tf tf) {
+    Nav nav = b.squad.nav; if (!nav.anyTopStair) return;
+    for (int i = 0; i < nav.stairHi.length; i++) {
+      if (!nav.stairOk[i]) continue; int n = nav.stairHi[i] >= 0 && nav.nodes.get(nav.stairHi[i])[2] == Nav.K_TOP ? nav.stairHi[i] : nav.stairLo[i] >= 0 && nav.nodes.get(nav.stairLo[i])[2] == Nav.K_TOP ? nav.stairLo[i] : -1; if (n < 0) continue;
+      double x = nav.nodes.get(n)[0], y = nav.nodes.get(n)[1]; if (!b.squad.solidAt(x, y)) continue;
+      poly(dyn, new double[][] { { x - 24, y - 4.5 }, { x + 24, y - 4.5 }, { x + 26, y + 1 }, { x - 26, y + 1 } }, c(112, 78, 48), 255, tf);
+      poly(dyn, new double[][] { { x - 24, y - 4.5 }, { x + 24, y - 4.5 }, { x + 24, y - 3.2 }, { x - 24, y - 3.2 } }, c(176, 134, 84), 255, tf);
+      for (int k = -2; k <= 2; k++) line(dyn, x + k * 9, y - 4, x + k * 9, y + 0.5, 0.8, c(60, 40, 24), 200, tf);
+      poly(dyn, new double[][] { { x - 14, y - 4.5 }, { x + 14, y - 4.5 }, { x + 14, y - 3.7 }, { x - 14, y - 3.7 } }, c(26, 16, 10), 255, tf);
+    }
+  }
+  /** a side gun's port follows the tilt of its band at that x (the hull's frame, then rotated into the world) */
+  double[] bandUp(Band bd, double mx, double cs, double sn) {
+    double tx = 20, ty = Bands.yAt(bd, mx + 10) - Bands.yAt(bd, mx - 10), l = Math.hypot(tx, ty); tx /= l; ty /= l; double ux = ty, uy = -tx;
+    return new double[] { ux * cs - uy * sn, ux * sn + uy * cs };
+  }
+  /** the world 'up' of a gun's carriage: a gun standing on the weather deck tilts with the deck's slope, any other gun just follows the hull */
+  double[] deckUp(Body b, Gun cn, double cs, double sn) {
+    Squad q = b.squad; if (q == null || q.top.isEmpty() || cn.band != Design.NOBAND) return new double[] { sn, -cs };
+    double y0 = q.topY(cn.mx); if (Math.abs(cn.my - y0) > 30) return new double[] { sn, -cs };
+    double tx = 40, ty = q.topY(cn.mx + 20) - q.topY(cn.mx - 20), l = Math.hypot(tx, ty); tx /= l; ty /= l;   // deck tangent in the hull's frame
+    double ux = ty, uy = -tx;                                                                                 // its up
+    return new double[] { ux * cs - uy * sn, ux * sn + uy * cs };
+  }
+  /** the ship's wheel at the stern: a small level helm platform (the deck may slope) on legs, a post and a small spoked wheel at the captain's waist that turns with the steering */
+  void wheel(Body b, Tf tf) {
+    Squad sq = b.squad; if (sq.wheelNode < 0) return; double x = sq.nav.nodes.get(sq.wheelNode)[0], y = sq.helmY, R = 8.5, cy = y - 25; if (!sq.solidAt(x, y) || !sq.solidAt(x - 20, sq.helmDeckL) && !sq.solidAt(x + 20, sq.helmDeckR)) return;   // it breaks away with the deck
+    for (int e = -1; e <= 1; e += 2) { double dk = e < 0 ? sq.helmDeckL : sq.helmDeckR; if (dk > y + 3.5) poly(dyn, new double[][] { { x + e * 22 - 2, y + 3.5 }, { x + e * 22 + 2, y + 3.5 }, { x + e * 22 + 2, dk + 1 }, { x + e * 22 - 2, dk + 1 } }, c(86, 60, 38), 255, tf); }
+    poly(dyn, new double[][] { { x - 24, y }, { x + 24, y }, { x + 24, y + 3.5 }, { x - 24, y + 3.5 } }, c(112, 78, 48), 255, tf); poly(dyn, new double[][] { { x - 24, y }, { x + 24, y }, { x + 24, y + 1.2 }, { x - 24, y + 1.2 } }, c(176, 134, 84), 255, tf);
+    line(dyn, x, y, x, cy + 3, 3, c(78, 54, 34), 255, tf);
+    double[][] ring = new double[24][]; for (int i = 0; i < 24; i++) ring[i] = new double[] { x + Math.cos(i * Math.PI / 12) * (R + 1.6), cy + Math.sin(i * Math.PI / 12) * (R + 1.6) }; poly(dyn, ring, c(112, 76, 44), 255, tf);
+    double[][] hole = new double[24][]; for (int i = 0; i < 24; i++) hole[i] = new double[] { x + Math.cos(i * Math.PI / 12) * (R - 1.2), cy + Math.sin(i * Math.PI / 12) * (R - 1.2) }; poly(dyn, hole, c(40, 28, 18), 190, tf);
+    for (int k = 0; k < 8; k++) { double an = sq.wheelAng + k * Math.PI / 4, ca = Math.cos(an), sa = Math.sin(an); line(dyn, x, cy, x + ca * (R + 0.5), cy + sa * (R + 0.5), 1.4, c(188, 148, 92), 255, tf); line(dyn, x + ca * (R + 0.5), cy + sa * (R + 0.5), x + ca * (R + 4), cy + sa * (R + 4), 1.8, c(150, 112, 68), 255, tf); }
+    double[][] hub = new double[12][]; for (int i = 0; i < 12; i++) hub[i] = new double[] { x + Math.cos(i * Math.PI / 6) * 2.4, cy + Math.sin(i * Math.PI / 6) * 2.4 }; poly(dyn, hub, c(214, 170, 66), 255, tf);
+  }
+}

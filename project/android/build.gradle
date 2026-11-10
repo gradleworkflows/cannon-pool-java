@@ -1,0 +1,17 @@
+apply plugin: 'com.android.application'
+android {
+  namespace 'cp.android'; compileSdk 34
+  defaultConfig { applicationId 'cp.cannonpool'; minSdk 21; targetSdk 34; versionCode 1; versionName '1.0' }
+  sourceSets { main { manifest.srcFile 'AndroidManifest.xml'; java.srcDirs = ['src']; assets.srcDirs = ['../../res'] } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+  packagingOptions { jniLibs { useLegacyPackaging = true } }
+}
+configurations { natives }
+dependencies {
+  implementation project(':core'); implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+  natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"; natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+  natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"; natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+}
+// copy the natives next to the app (the classic libGDX setup)
+task copyNatives { doLast { ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].each { abi -> def d = file("libs/$abi"); d.mkdirs(); configurations.natives.files.each { f -> if (f.name.contains("natives-$abi")) copy { from zipTree(f); into d; include '*.so' } } } } }
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('JniLibFolders') }.configureEach { dependsOn copyNatives }

@@ -1,0 +1,4 @@
+import cp.*; import cp.app.*; import cp.draw.*; import cp.yard.*; import java.util.*;
+public class RelProbe { public static void main(String[] a) throws Exception { Art.load("res/art"); Weapon.load(); Roster.R.newGame();
+  for (int t : new int[] { 1, 7, 9, 11 }) { Data.Cannon c = Data.CANNONS[t]; System.out.printf("%s reload factor %.1f x ammo %.1f s = %.0f s%n", c.name, c.reload, Data.AMMO_ITEMS[0].reload, c.reload * Data.AMMO_ITEMS[0].reload); }
+  for (double k : new double[] { 2.75, 5, 9 }) for (String pw : new String[] { "black", "guncotton" }) { Forge.Gun g = Forge.template(0); g.powder = pw; for (double[] p : g.prof) { p[0] *= k; p[1] *= k; } g.bore *= k; g.breech *= k; g.trun *= k; g.ball = -1; g.cx0 = -1; g.cx1 = -1; g.bp.clear(); g.fix(); Forge.Stats s = Forge.stats(g); System.out.printf("forged k=%.2f %s bore %.0f reload factor %.1f -> %.0f s%n", k, pw, g.bore, s.reload, s.reload * Data.AMMO_ITEMS[0].reload); } } }

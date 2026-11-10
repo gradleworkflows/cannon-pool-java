@@ -1,0 +1,47 @@
+package cp;
+
+import java.util.*;
+
+/** The state of a battle (what the JS calls S) and the hooks the rest of the logic uses to show something. */
+public final class World {
+  public static World S = new World();
+  public final Water water = new Water();
+  public double t;                                          // game clock
+  public ArrayList<Body> bodies = new ArrayList<>();
+  public Sails.Wind wind = new Sails.Wind(1, 0.75); public double windBase = 0.8, windT, windNext = 50; public boolean windFade;
+  public boolean furled;
+  public Body player;
+  public ArrayList<Fx> fxList = new ArrayList<>();
+  public ArrayList<Splinter> spl = new ArrayList<>();
+  /** a rope that came loose: a chain of points that hangs from what it is still tied to (a ship, or a fallen mast), or falls if it is tied to nothing */
+  public static final class Anchor { public Body body; public Body.End end; public double lx, ly; public Body.Blk host; }
+  public static final class Dangle { public double[] x, y, px, py; public int n; public double strain, len, seg, th, age, life = 1e9, free; public Anchor a0, a1; public boolean sunk; }
+  public ArrayList<Dangle> dang = new ArrayList<>();
+  /** a powder keg thrown overboard as a mine: it floats and goes off when a ship of another team touches it */
+  public static final class Mine { public double x, y, vx, vy, rot, w, t; public int team; public boolean floating; public Body by; }
+  public ArrayList<Mine> mines = new ArrayList<>();
+  public ArrayList<String> log = new ArrayList<>();         // messages shown to the player (say)
+  public String msg = ""; public double msgT;
+  public double crewFrac = 1; public double[] jobQ = Jobs.neutral(); public double jobT; public boolean over; public String result; public double overT;
+  public int score, wave = 1; public double gold, earned, spawnT = 6; public boolean grace = true; public double underT;
+  public boolean vs; public double vsDist = 1600, vsMid = 1200, vsGap = 150, vsSpan; public ArrayList<Body> vsFoes, vsAllies; public Body vsEnemy;
+  public int[] inv = new int[Data.AMMO_ITEMS.length]; public int ammo; public boolean[] gunOff = new boolean[Data.CANNONS.length]; public double noAmmoT, aiBudget; public boolean hbDirty;
+  public ArrayList<Crew> swimmers = new ArrayList<>(), flyers = new ArrayList<>(); public boolean saved, crewDone;      // sailors in the water; saved = the battle ended before the doomed ones went under
+  public ArrayList<Combat.Ball> balls = new ArrayList<>(); public ArrayList<double[]> muzzles = new ArrayList<>(), seaHits = new ArrayList<>();        public ArrayList<double[]> flames = new ArrayList<>();        // burning places to show this frame: {x, y, size, dt}        // muzzle blasts to show: {x, y, aimRad, cannonType, length}
+  public ArrayList<Combat.Lost> lost = new ArrayList<>();
+  public double catchUp = 1;      // when the game runs below 20 fps the physics step is cut short, but reloads and the power bar keep real time (up to 4 fps)
+  public boolean charging, waitReload; public double charge, chargeT; public double camX = 520, camZ = 1; public int invCap; public double offT, battSpan;
+  /** a visual effect request ("Boom" object in GDevelop) */
+  public static final class Fx { public double x, y, scale, life, t; public String color; }
+  public static final class Splinter { public double[][] poly; public double x, y, vx, vy, rot, w, sz, len, t, life, delay; public double[] col, edge; public double drag; }
+
+  public static void reset() { S = new World(); }
+  public double surfaceY(double x) { return water.surfaceY(x); }
+  public void splash(double x, double v, double r) { water.splash(x, v, r); }
+  public void fx(double x, double y, double scale, double life, String color) { Fx f = new Fx(); f.x = x; f.y = y; f.scale = scale; f.life = life; f.color = color; fxList.add(f); }
+  /** the player's dead are named one after the other (a big fight does not bury the other messages: the rest are counted) */
+  public final java.util.ArrayDeque<String> mourn = new java.util.ArrayDeque<>(); public int mournMore;
+  public void mourn(String name) { if (mourn.size() < 3) mourn.add(name + " died, may he rest"); else mournMore++; }
+  public void pumpMourn() { if (msgT > 0) return; if (!mourn.isEmpty()) say(mourn.poll()); else if (mournMore > 0) { say(mournMore + " more sailors died, may they rest"); mournMore = 0; } }
+  public void say(String m) { msg = m; msgT = 2.5; log.add(m); }
+}

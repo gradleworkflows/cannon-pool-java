@@ -1,0 +1,8 @@
+apply plugin: 'application'
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+if (org.gradle.util.GradleVersion.current() >= org.gradle.util.GradleVersion.version('6.4')) { application { mainClass = 'cp.desktop.DesktopLauncher' } } else { mainClassName = 'cp.desktop.DesktopLauncher' }
+dependencies { implementation project(':core'); implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"; implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop" }
+run { workingDir = file('../../res') }       // the asset root is res/
+
+sourceSets { main { java.srcDirs = ['src'] } }

@@ -1,0 +1,349 @@
+package cp.app;
+
+import cp.*;
+import cp.draw.*;
+import java.util.*;
+import static cp.Data.*;
+import static cp.Geo.clamp;
+
+/** One battle with its controls: turns the player's input into Game.Input, runs the game, keeps the camera, and draws everything (meshes + HUD) for a renderer. */
+public final class Battle {
+  public static final double[] BLACK = { 0, 0, 0 }, WHITE = { 255, 255, 255 };
+  static final String[] AB = { "ROUND", "HEAVY", "CHAIN", "KEG", "MORTAR", "CARCASS", "BAR", "RODMAN", "JAIVANA", "MALLET" };
+  static final double[][] AC = { { 170, 176, 184 }, { 107, 113, 124 }, { 207, 208, 230 }, { 201, 138, 58 }, { 224, 102, 74 }, { 255, 165, 48 }, { 201, 207, 224 }, { 176, 132, 90 }, { 160, 138, 112 }, { 212, 98, 58 } };
+
+  public final SceneView scene = new SceneView(); public final Ui ui = new Ui(); public Cam cam;
+  public String mineName = "", enemyName = "", action;               // action: "rematch" / "exit" asked by a button
+  public boolean aimOn = true; final Aim aim = new Aim();      // the aim lines button
+  public boolean hbOpen = true; boolean prevMouse, prevFurl, exitArmed; double exitT; boolean overlay; double gpT; public List<Integer> gunTypes = new ArrayList<>();
+  public boolean vs; public double tGame, tScene;      // milliseconds the last frame spent in the game and in building the meshes
+
+  /** a duel against one mirrored enemy ship */
+  public Battle(Design mine, int[] inv, int invCap, Design enemyMirrored, double dist, String mineName, String enemyName) {
+    Game.initDuel(mine, inv, invCap, enemyMirrored, dist); vs = true; this.mineName = mineName; this.enemyName = enemyName; start();
+    cam = new Cam(clamp(1000 / (dist + 500), Cam.ZMIN, 1));
+  }
+  /** a fleet battle: two lines of ships */
+  public Battle(List<Game.Slot> mine, List<Game.Slot> foes, double mid, double gap, int[] inv, int invCap) {
+    Game.initFleet(mine, foes, mid, gap, inv, invCap); vs = true; fleet = true; start();
+    for (Game.Slot e : mine) if (e.you) mineName = e.name; if (mineName.isEmpty()) mineName = mine.get(0).name;
+    enemyName = foes.size() == 1 ? foes.get(0).name : "the enemy fleet"; World.S.msg = "FLEET BATTLE:  " + mine.size() + " against " + foes.size(); World.S.msgT = 4;
+    cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1));
+  }
+  public boolean fleet;
+  /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
+  public static double FIRE_MIN = 0.10;
+  public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
+  public boolean avail(int slot) { int t = invt.slots[slot]; return t >= 0 && t != Data.KEG && World.S.inv[t] > 0; }
+  /** the endless mode: waves of enemies (Game.enemyByWave must be filled) */
+  public Battle(Design mine, int[] inv, int invCap) { Game.initEndless(mine, inv, invCap); vs = false; start(); cam = new Cam(1); }
+  void start() {
+    World S = World.S; S.gunOff = new boolean[CANNONS.length]; gunTypes.clear();
+    for (Body.Gun c : S.player.cannons) if (!gunTypes.contains(c.type)) gunTypes.add(c.type);
+  }
+  public World S() { return World.S; }
+
+  // ---- layout of the buttons (virtual 1280 x 720)
+  static final double EX_X = 1280 - 6 - 90, EX_Y = 6, EX_W = 90, EX_H = 26, AB_W = 100, AB_H = 22, AB_X = 640 - 50, AB_Y = 720 - 26;
+  public static final double SL_W = 80, SL_H = 64, SL_G = 4, BAR_W = 10 * SL_W + 9 * SL_G + 10, BAR_X = 640 - BAR_W / 2, BAR_Y = 720 - 30 - SL_H - 10;
+  static final double GP_W = 250, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 30;
+  double gpH() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
+  static final double TR_X = 52, TR_Y = 6, TR_W = 96, TR_H = 22, SP_X = TR_X + TR_W + 6, SP_W = 70;
+  /** time speed-up: 1x, 2x, 3x (the whole simulation: ships, crew, fire, shots, the clock of the day) */
+  public int speed = 1;
+  static final double GUI_X = 6, GUI_Y = 6, GUI_W = 40, GUI_H = 22, FL_Y = 34, FL_W = 210; public boolean guiOff;
+  double fleetH() { World S = World.S; int n = (S.vsAllies == null ? 0 : S.vsAllies.size()) + (S.vsFoes == null ? 0 : S.vsFoes.size()); return 10 + n * 20 + 4; }
+  static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_X = 1280 - 8 - 200; double rpH = 100;
+  static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110;
+  /** the ORDERS panel: commands to the crew (powder-keg mines over the bow or stern, call all hands) */
+  public boolean ordersOpen; static final double OP_W = 230, OP_H = 150, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
+  static final String[] OP_BTN = { "KEG OVER THE BOW", "KEG OVER THE STERN", "CALL ALL HANDS" };
+  void ordersTap(double x, double y) {
+    World S = World.S; Body p = S.player; if (p == null || p.squad == null) return; int k = (int) ((y - OP_Y - 34) / 34); if (k < 0 || k > 2) return; String why = null;
+    if (k == 2) { p.squad.alarm(!p.squad.alarm); S.say(p.squad.alarm ? "All hands on deck!" : "Stand down"); return; }
+    why = p.squad.orderKeg(k == 0 ? p.facing : -p.facing); S.say(why == null ? "Keg ordered: " + (k == 0 ? "bow" : "stern") : why);
+  }
+  void drawOrders(World S, Body p) {
+    ui.plate(OR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, ordersOpen, false, false); ui.text(OR_X + AB_W / 2, AB_Y + 3, 13, "ORDERS", Ui.CREAM, true);
+    if (!ordersOpen) return;
+    ui.plate(OP_X, OP_Y, OP_W, OP_H, new double[] { 30, 40, 55 }, false, false, false);
+    ui.text(OP_X + OP_W / 2, OP_Y + 6, 13, "ORDERS TO THE CREW", Ui.BRASS_HI, true);
+    int q = p != null && p.squad != null ? p.squad.kegQ.size() : 0;
+    ui.text(OP_X + OP_W / 2, OP_Y + 22, 10, "powder kegs in the hold: " + S.inv[Data.KEG] + (q > 0 ? "   (ordered " + q + ")" : ""), Ui.CREAM, true);
+    for (int k = 0; k < 3; k++) { double by = OP_Y + 34 + k * 34; boolean on = k == 2 && p != null && p.squad != null && p.squad.alarm; ui.plate(OP_X + 10, by, OP_W - 20, 28, k == 2 ? new double[] { 138, 58, 47 } : new double[] { 43, 95, 143 }, on, false, false); ui.text(OP_X + OP_W / 2, by + 7, 12, k == 2 && on ? "STAND DOWN" : OP_BTN[k], Ui.CREAM, true); }
+  }
+  public final CrewScreen crewScr = new CrewScreen(); public boolean crewOpen; boolean pressNow, openedNow;
+  List<Integer> holdTypes() { ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < 10; i++) if (World.S.inv[i] > 0) l.add(i); return l; }
+  // ---- the ship's hold: a full-screen inventory (paused). Ammunition now; food, spices, goods and crew get their own tabs later.
+  static final double HS_X = 230, HS_Y = 120, HS_W = 1010, HS_H = 500, HC_W = 480, HC_H = 64, HC_G = 12, CL_X = 540, CL_Y = 640, CL_W = 200, CL_H = 44;
+  static final String[] HOLD_TABS = { "AMMUNITION", "GOODS", "CONSUMABLES", "HANDHELD ARMS", "HEAVY ARMAMENT", "EXPERIMENTAL", "EXOTIC" };
+  static final String[] HOLD_NOTES = { "", "Trade goods and cargo will be kept here.", "Food, spices and every other consumable will be kept here.", "Swords, pistols and muskets to gear up the crew will be kept here (once crew exist).", "Spare cannons and any heavy armament you can place at the shipyard will be kept here.", "Prototype and test equipment will be kept here.", "Rare and unusual finds will be kept here." };
+  public int holdTab;
+  double[] holdCard(int k) { return new double[] { HS_X + 20 + (k % 2) * (HC_W + HC_G + 6), HS_Y + 56 + (k / 2) * (HC_H + HC_G) }; }
+  void holdTap(double x, double y) {
+    World S = World.S;
+    if (Ui.in(x, y, CL_X, CL_Y, CL_W, CL_H)) { holdOpen = false; return; }
+    for (int k = 0; k < HOLD_TABS.length; k++) if (Ui.in(x, y, 40, HS_Y + k * 52, 170, 44)) { holdTab = k; return; }
+    if (holdTab != 0) return;
+    List<Integer> L = holdTypes();
+    for (int k = 0; k < L.size(); k++) { double[] c = holdCard(k); if (Ui.in(x, y, c[0], c[1], HC_W, HC_H)) { S.ammo = L.get(k); S.hbDirty = true; return; } }
+  }
+  void drawHold(World S) { ui.grey = true; try { drawHold0(S); } finally { ui.grey = false; } }
+  void drawHold0(World S) {
+    ui.image("bg_hold", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 120);
+    ui.panel(40, 20, 1200, 84, 240); ui.text(640, 28, 28, "SHIP'S HOLD", GOLD, true);
+    double used = 0; for (int i = 0; i < 10; i++) used += S.inv[i] * AMMO_META[i][0];
+    ui.text(640, 66, 13, String.format(Locale.ROOT, "space used %.0f of %d units      -      the battle is paused while you look", used, S.invCap), Ui.CREAM, true);
+    ui.gauge(340, 86, 600, 10, S.invCap > 0 ? Math.min(1, used / S.invCap) : 0, used > S.invCap * 0.9 ? new double[] { 190, 70, 50 } : new double[] { 200, 150, 60 }, new double[] { 20, 12, 6 }, Ui.BRASS, 1);
+    for (int k = 0; k < HOLD_TABS.length; k++) {
+      double ty = HS_Y + k * 52; boolean on = k == holdTab;
+      ui.plate(40, ty, 170, 44, new double[] { 43, 95, 143 }, on, false, false); ui.text(125, ty + 15, 11.5, HOLD_TABS[k], on ? Ui.CREAM : new double[] { 215, 200, 165 }, true);
+    }
+    ui.panel(HS_X, HS_Y, HS_W, HS_H, 235); ui.text(HS_X + HS_W / 2, HS_Y + 14, 16, HOLD_TABS[holdTab] + (holdTab == 0 ? "   -   click a type to load it into the guns" : ""), GOLD, true);
+    if (holdTab != 0) { ui.text(HS_X + HS_W / 2, HS_Y + 200, 18, "Nothing here yet.", new double[] { 255, 224, 150 }, true); ui.text(HS_X + HS_W / 2, HS_Y + 232, 14, HOLD_NOTES[holdTab], Ui.CREAM, true); ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true); return; }
+    List<Integer> L = holdTypes();
+    if (L.isEmpty()) ui.text(HS_X + HS_W / 2, HS_Y + 200, 20, "The hold is empty.", new double[] { 255, 170, 150 }, true);
+    for (int k = 0; k < L.size(); k++) {
+      int t = L.get(k); double[] c = holdCard(k); int sl = invt.slotOf(t);
+      ui.plate(c[0], c[1], HC_W, HC_H, new double[] { 43, 95, 143 }, t == S.ammo, false, false); ui.ammo(t, c[0] + 32, c[1] + HC_H / 2, 46);
+      ui.text(c[0] + 56, c[1] + 10, 17, AMMO_ITEMS[t].name, Ui.CREAM, false); ui.text(c[0] + 56, c[1] + 36, 12, String.format(Locale.ROOT, "%.1f units%s", S.inv[t] * AMMO_META[t][0], sl >= 0 ? "      key " + ((sl + 1) % 10) : ""), new double[] { 220, 205, 160 }, false);
+      ui.text(c[0] + HC_W - 120, c[1] + 18, 24, "x" + S.inv[t], new double[] { 255, 224, 150 }, false);
+    }
+    ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true);
+  }
+  int slotAt(double x, double y) { if (!hbOpen || !Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10)) return -1; int i = (int) ((x - BAR_X - 5) / (SL_W + SL_G)); return i >= 0 && i < 10 ? i : -1; }
+  /** the BOARD button shows whenever an enemy is afloat and within boarding range and somebody can go */
+  boolean raidOn() { World S = World.S; return !S.over && Raid.target(S, S.player) != null; }
+  boolean overUi(double x, double y) {
+    if (!guiOff && raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) return true;
+    if (!guiOff && (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H) || ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H))) return true;
+    if (!guiOff && capSquad(World.S) != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) return true;
+    if (holdOpen || crewOpen) return true; if (!guiOff && (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H))) return true; if (dragSlot >= 0) return true;
+    if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) return true; if (guiOff) return false;
+    if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H) || Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) return true;
+    if (fleet && Ui.in(x, y, 8, FL_Y, FL_W, fleetH())) return true;
+    if (Ui.in(x, y, LP_X, 690 - LP_H, LP_W, LP_H) || Ui.in(x, y, RP_X, 690 - rpH, LP_W, rpH)) return true;
+    if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H) || Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) return true;
+    return hbOpen && Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10);
+  }
+
+  /** one frame: input -> game -> camera -> meshes -> HUD */
+  public void frame(double dt, InputState in) {
+    Aim.step = Aim.step * 0.9 + 0.1 * Math.min(dt, 0.05);       // the aim lines follow the frame time of the machine
+    World S = World.S; S.catchUp = dt > 0.05 ? Math.min(dt, 0.25) / 0.05 : 1; dt = Math.min(dt, 0.05); S.t += dt; if (S.msgT > 0) S.msgT -= dt; S.pumpMourn();
+    invt.arrange(S.inv); if (S.inv[S.ammo] <= 0) for (int k = 0; k < 10; k++) if (avail(k)) { S.ammo = invt.slots[k]; S.hbDirty = true; break; }
+    boolean press = in.mouse && !prevMouse, rel = !in.mouse && prevMouse; prevMouse = in.mouse;
+    if (dragSlot >= 0) { dragAt[0] = in.cx; dragAt[1] = in.cy; if (rel) { int j = slotAt(in.cx, in.cy); if (j >= 0 && j != dragSlot) { int t = invt.slots[dragSlot]; invt.slots[dragSlot] = invt.slots[j]; invt.slots[j] = t; } else if (j == dragSlot && avail(j)) { S.ammo = invt.slots[j]; S.hbDirty = true; } dragSlot = -1; } }
+    if (S.over) { holdOpen = false; crewOpen = false; } pressNow = press && !openedNow; openedNow = false;
+    if (in.hideGui) guiOff = !guiOff;
+    boolean hover = overUi(in.cx, in.cy);
+    if (press && hover) tap(in.cx, in.cy);
+    if (exitArmed && S.t - exitT > 2.5) exitArmed = false;
+    boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl;
+    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
+    captainControls(S, in, gi, press, hover);
+    gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy);
+    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
+    S.camX = cam.cx; S.camZ = cam.z;
+    q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;
+    if (S.over) { S.overT += dt; if (S.overT > (("nofloat").equals(S.result) ? 0.3 : 1.2)) overlay = true; if (in.restart) action = "rematch"; }
+    drawUi(in);
+  }
+  // ---- the captain: at the helm the keys and mouse are the ship's (sail, furl, fire); away from it he walks (A D, W S on stairs, Shift runs) and the left button is his sword
+  boolean prevHelmKey;
+  /** the captain is alive and away from the wheel: the keys are his */
+  public boolean walking() { World S = World.S; Squad q = S == null ? null : capSquad(S); return q != null && !q.helm; }
+  /** attack key i -> the sword attack it throws (see Crew.startSwing): Q overhead, E slash, R thrust, T backhand, F rising, C pommel */
+  static final int[] ATK_VARIANT = { 1, 0, 2, 3, 4, 5 };
+  Squad capSquad(World S) { Body p = S.player; return p != null && p.squad != null && p.squad.captain != null && !p.squad.captain.dead() ? p.squad : null; }
+  /** the wheel on the screen, or null */
+  double[] wheelScreen(World S, Squad sq) { if (sq == null || sq.wheelNode < 0) return null; double[] n = sq.nav.nodes.get(sq.wheelNode), w = S.player.worldOf(n[0], n[1] - 40); return new double[] { 640 + (w[0] - cam.cx) * cam.z, 360 + (w[1] - cam.cy) * cam.z }; }
+  public boolean nearWheel(Squad sq) { Crew c = sq.captain; double[] n = sq.nav.nodes.get(sq.wheelNode); return Math.abs(c.x - n[0]) < 46 && Math.abs(c.y - n[1]) < 20; }
+  void toggleHelm(World S, Squad sq) {
+    if (S.over) return;
+    if (sq.helm) { sq.helm = false; S.charging = false; S.charge = 0; S.say("You leave the helm: walk, W S on stairs; left button = slash; Q E R T F C = sword attacks (remap in Controls)"); return; }
+    if (!nearWheel(sq)) { S.say("Walk to the wheel to take the helm"); return; }
+    sq.helm = true; sq.captain.helmLock = true; S.say("At the helm: the ship's controls are yours");
+  }
+  void captainControls(World S, InputState in, Game.Input gi, boolean press, boolean hover) {
+    Squad sq = capSquad(S); if (sq == null) return;
+    boolean edge = in.helm && !prevHelmKey; prevHelmKey = in.helm; if (edge && !holdOpen && !crewOpen) toggleHelm(S, sq);
+    if (press && !hover && !sq.helm && !holdOpen && !crewOpen) { double[] w = wheelScreen(S, sq); if (w != null && Math.hypot(in.cx - w[0], in.cy - w[1]) < 26 * Math.max(0.7, cam.z) + 12) { toggleHelm(S, sq); press = false; } }
+    sq.wheelTurn = gi.dirIn;
+    if (sq.helm) return;
+    gi.dirIn = 0; gi.furlEdge = false; gi.mouseDown = false; sq.wheelTurn = 0;
+    sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run;
+    if (in.jump && !holdOpen && !crewOpen) sq.capJump = true;
+    if (!holdOpen && !crewOpen) { for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = ATK_VARIANT[i]; if (sq.capAtk < 0 && press && !hover) sq.capAtk = in.up ? 1 : in.down ? 2 : 0; }
+  }
+  /** a weapon changed on the crew screen: the sailors of the ship take it at once */
+  void rearm() { Body p = World.S.player; if (p == null || p.squad == null) return; for (Crew c : p.squad.everyone()) if (c.sailor != null && !c.dead()) c.arm(c.sailor.mainW(), c.sailor.offW()); }
+  void tap(double x, double y) {
+    World S = World.S;
+    if (holdOpen) { holdTap(x, y); return; }
+    if (crewOpen) return;
+    if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) { guiOff = !guiOff; return; }
+    if (guiOff) return;
+    if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H)) { aimOn = !aimOn; return; }
+    if (Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) { speed = speed % 3 + 1; S.say("Speed " + speed + "x"); return; }
+    if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H)) { if (!exitArmed) { exitArmed = true; exitT = S.t; } else action = "exit"; return; }
+    if (Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H)) { hbOpen = !hbOpen; return; }
+    if (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H)) { ordersOpen = !ordersOpen; return; }
+    { Squad cs = capSquad(S); if (cs != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) { toggleHelm(S, cs); return; } }
+    if (ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H)) { ordersTap(x, y); return; }
+    if (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H)) { holdOpen = !holdOpen; return; }
+    if (raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) { Game.raid(); return; }
+    if (Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H)) { crewOpen = true; openedNow = true; crewScr.atSea = true; crewScr.tab = 0; crewScr.sel = -1; Body pl = S.player; crewScr.cap = pl != null && pl.squad != null ? pl.squad.everyone().size() : 0; crewScr.changed = this::rearm; return; }
+    if (hbOpen && Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10)) { int i = slotAt(x, y); if (i >= 0 && avail(i)) dragSlot = i; else if (i >= 0) dragSlot = -1; return; }
+    if (Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) {
+      double ry = y - GP_Y - 8 - GH;
+      if (ry >= 0 && ry < AR) { boolean anyOn = false; for (int t : gunTypes) if (!S.gunOff[t]) anyOn = true; for (int t : gunTypes) S.gunOff[t] = anyOn; return; }
+      int k = (int) ((ry - AR - 4) / GROW); if (ry >= AR + 4 && k >= 0 && k < gunTypes.size()) S.gunOff[gunTypes.get(k)] ^= true;
+    }
+  }
+  static String bar(double v, int n) { int k = (int) Math.round(clamp(v, 0, 1) * n); StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(i < k ? '#' : '.'); return b.toString(); }
+  public String hudText() {
+    World S = World.S; Body p = S.player; StringBuilder h = new StringBuilder(); int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
+    h.append("FOOD  ").append((int) Roster.R.feedTotal()).append(" sailor-days (").append(CrewScreen.days(Roster.R.foodDays())).append(")   juice ").append((int) Roster.R.citrus).append("\n"); h.append("CREW  ").append(bar(S.crewFrac, 20)).append("  ").append(Math.round(S.crewFrac * 100)).append("%\n"); h.append("HULL  ").append(bar(Combat.hullFrac(p), 20)).append("  ").append(Math.round(Combat.hullFrac(p) * 100)).append("%   guns: ").append(guns); if (on != guns) h.append(" (").append(on).append(" on)"); h.append("\n");
+    if (p.leaks != null && !p.leaks.isEmpty()) h.append("WATER ").append(bar(p.water / Math.max(0.01, p.wres), 20)).append("  ").append(Math.round(100 * p.water / Math.max(0.01, p.wres))).append("%   leaks: ").append(p.leaks.size()).append(p.wetLeaks != 0 ? " (" + p.wetLeaks + " under water!)" : "").append("\n");
+    h.append("POWER ").append(bar(S.charge, 20)).append(S.charging && S.chargeT != 0 ? String.format(Locale.ROOT, " %.1fs", S.chargeT) : "").append("   firing now: ").append(ready).append(" ready of ").append(on).append(" on\n");
+    h.append("AMMO  [").append(S.ammo + 1).append(":").append(AMMO_ITEMS[S.ammo].name).append("] x").append(S.inv[S.ammo]).append("   (keys 1-9 and 0, or the ammo bar below)\n");
+    if (S.vsEnemy != null || vs) { Body e = S.vsEnemy; int eg = 0; if (e != null) for (Body.Gun c : e.cannons) if (c.alive) eg++; h.append("ENEMY ").append(bar(e != null ? Combat.hullFrac(e) : 0, 20)).append("  ").append(Math.round(100 * (e != null ? Combat.hullFrac(e) : 0))).append("%   guns: ").append(eg).append("\n"); }
+    else h.append("SCORE ").append(S.score).append("   WAVE ").append(S.wave).append("   GOLD ").append(S.gold).append("\n");
+    int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
+    h.append("WIND  ").append(S.wind.dir > 0 ? ">>>" : "<<<").append(" ").append(String.format(Locale.ROOT, "%.1f", S.wind.speed)).append(S.windFade ? " (shifting)" : "").append("   sails: ").append(S.furled ? "FURLED" : "set").append("  masts: ").append(masts).append("\n");
+    h.append("A/D sail (square sails need a following wind)  F furl  wheel/Q/E zoom  IJKL or middle-drag pan  C recentre  hold mouse = charge, release = fire");
+    if (S.grace && !S.over) h.append("\nSea trial: your ship must stay afloat until the enemy arrives...");
+    if (S.msgT > 0) h.append("\n").append(S.msg);
+    return h.toString();
+  }
+  static final double[] PANEL = { 10, 24, 40 }, EDGE = { 127, 180, 230 }, SLOT = { 40, 60, 80 }, GOLD = { 255, 210, 122 }, SLOTB = { 68, 98, 127 };
+  // ---- the heads-up display: power bar over the ammo inventory, hull / sinking / no-ammo on its left, the rest on its right
+  static final double[] GOLDB = { 214, 168, 66 };
+  void drawHud(World S, Body p) {
+    // power: a wide red bar with a golden border (like the XP bar), just above the ammo inventory
+    double px = hbOpen ? BAR_X : LP_X, pw = hbOpen ? BAR_W : LP_W, py = hbOpen ? BAR_Y - 20 : 720 - 24;          // ammo bar hidden: the power bar sits in the bottom-left corner under the hull panel
+    ui.gauge(px, py, pw, 12, S.charge, new double[] { 214, 48, 40 }, new double[] { 52, 14, 12 }, GOLDB, 2);
+    ui.rect(px + pw * FIRE_MIN - 1, py - 2, 3, 16, new double[] { 255, 232, 156 }, 255);
+    ui.text(px + pw / 2, py - 1, 12, "POWER" + (S.charging && S.waitReload ? "  reloading..." : "") + (S.charging && S.chargeT != 0 && !S.waitReload ? String.format(Locale.ROOT, "  %.1fs", S.chargeT) : ""), Ui.CREAM, true);
+    int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
+    // left of the inventory: hull health, sinking, no-ammo warning
+    double lx = LP_X, ly = 690 - LP_H; ui.panel(lx, ly, LP_W, LP_H, 245);
+    double hf = Combat.hullFrac(p); double[] hc = hf > 0.5 ? new double[] { 70, 170, 84 } : hf > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 };
+    ui.text(lx + 14, ly + 10, 13, "HULL", GOLD, false); ui.text(lx + LP_W - 14 - 36, ly + 10, 13, Math.round(hf * 100) + "%", Ui.CREAM, false);
+    ui.gauge(lx + 14, ly + 28, LP_W - 28, 12, hf, hc, new double[] { 22, 30, 20 }, Ui.EDGE, 1);
+    double cf = S.crewFrac; double[] cc = cf > 0.5 ? new double[] { 70, 170, 84 } : cf > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 };
+    ui.text(lx + 14, ly + 46, 13, "CREW", GOLD, false); ui.text(lx + LP_W - 14 - 36, ly + 46, 13, Math.round(cf * 100) + "%", Ui.CREAM, false);
+    ui.gauge(lx + 14, ly + 64, LP_W - 28, 12, cf, cc, new double[] { 22, 30, 20 }, Ui.EDGE, 1);
+    double sf = p.leaks != null && !p.leaks.isEmpty() ? clamp(p.water / Math.max(0.01, p.wres), 0, 1) : 0;
+    ui.text(lx + 14, ly + 82, 13, "SINKING", new double[] { 120, 176, 255 }, false);
+    ui.gauge(lx + 14, ly + 100, LP_W - 28 - 40, 12, sf, new double[] { 56, 132, 236 }, new double[] { 8, 20, 58 }, Ui.EDGE, 1);
+    ui.text(lx + LP_W - 14 - 36, ly + 98, 13, Math.round(sf * 100) + "%", new double[] { 110, 170, 255 }, false);
+    if (S.inv[S.ammo] <= 0) {
+      boolean flash = ((int) (S.t * 3)) % 2 == 0;
+      ui.plate(lx + 10, ly + 124, LP_W - 20, 28, new double[] { 138, 58, 47 }, flash, false, false);
+      ui.text(lx + LP_W / 2, ly + 129, 14, "NO AMMO: " + AMMO_ITEMS[S.ammo].name, Ui.CREAM, true);
+    }
+    // right of the inventory: everything else
+    ArrayList<String> L = new ArrayList<>(); L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
+    L.add("AMMO  " + AMMO_ITEMS[S.ammo].name + "  x" + S.inv[S.ammo]);
+    if (S.vsEnemy != null || vs) { Body e = S.vsEnemy; int eg = 0; if (e != null) for (Body.Gun c : e.cannons) if (c.alive) eg++; L.add("ENEMY  hull " + Math.round(100 * (e != null ? Combat.hullFrac(e) : 0)) + "%   guns " + eg); }
+    else L.add("SCORE " + S.score + "   WAVE " + S.wave + "   GOLD " + S.gold);
+    int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
+    L.add("WIND  " + (S.wind.dir > 0 ? ">>>" : "<<<") + " " + String.format(Locale.ROOT, "%.1f", S.wind.speed) + (S.windFade ? " (shifting)" : ""));
+    if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot + (inw > 0 ? "   in water " + inw : "") + (away > 0 ? "   boarding " + away : "")); }
+    L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
+    if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
+    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", LP_W - 20, 11);
+    double lh = 19; rpH = 12 + L.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, LP_W, rpH, 245);
+    double ty = ry + 10; for (String l : L) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
+    ty += 6; for (String l : hint) { ui.text(rx + 12, ty, 11, l, new double[] { 206, 196, 160 }, false); ty += 15; }
+    // events: a banner at the top centre
+    ArrayList<String> ev = new ArrayList<>(); if (S.grace && !S.over) ev.add("Sea trial: your ship must stay afloat until the enemy arrives..."); if (S.msgT > 0 && S.msg != null) ev.add(S.msg);
+    if (!ev.isEmpty()) { int mxl = 0; for (String l : ev) mxl = Math.max(mxl, l.length()); double bw = Math.min(1000, mxl * 8.2 + 40), bh = 12 + ev.size() * 20; ui.panel(640 - bw / 2, 8, bw, bh, 240); double by = 14; for (String l : ev) { ui.text(640, by, 15, l, Ui.CREAM, true); by += 20; } }
+  }
+  static List<String> Yui_wrap(String s, double w, double size) { return cp.yard.Yui.wrap(s, w, size); }
+  void drawUi(InputState in) {
+    World S = World.S; ui.clear(); Body p = S.player; double y0 = 8;
+    if (holdOpen) { drawHold(S); return; }
+    if (crewOpen) { ui.grey = true; try { if (crewScr.frame(ui, in.cx, in.cy, in.mouse, pressNow, Math.signum(in.wheel))) crewOpen = false; } finally { ui.grey = false; } return; }
+    if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
+    ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);
+    if (aimOn) drawAim(S);
+    drawHud(S, p); if (fleet) drawFleet(S);
+    ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
+    ui.plate(TR_X, TR_Y, TR_W, TR_H, new double[] { 43, 95, 143 }, aimOn, false, false); ui.text(TR_X + TR_W / 2, TR_Y + 4, 12, aimOn ? "AIM LINES ON" : "AIM LINES", Ui.CREAM, true);
+    ui.plate(EX_X, EX_Y, EX_W, EX_H, new double[] { 138, 58, 47 }, exitArmed, false, false); ui.text(EX_X + EX_W / 2, EX_Y + 5, 13, exitArmed ? "EXIT? again" : "EXIT", Ui.CREAM, true);
+    ui.plate(AB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, hbOpen, false, false); ui.text(AB_X + AB_W / 2, AB_Y + 3, 13, hbOpen ? "AMMO v" : "AMMO ^", Ui.CREAM, true);
+    ui.plate(HB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, holdOpen, false, false); ui.text(HB_X + AB_W / 2, AB_Y + 3, 13, "HOLD", Ui.CREAM, true);
+    ui.plate(CR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, crewOpen, false, false); ui.text(CR_X + AB_W / 2, AB_Y + 3, 13, "CREW", Ui.CREAM, true);
+    drawOrders(S, p);
+    { Squad cs = capSquad(S); if (cs != null) { ui.plate(HM_X, AB_Y, AB_W, AB_H, cs.helm ? new double[] { 47, 122, 76 } : new double[] { 190, 120, 30 }, false, false, false); ui.text(HM_X + AB_W / 2, AB_Y + 3, 13, cs.helm ? "AT THE HELM" : "CAPTAIN", Ui.CREAM, true); } }
+    if (raidOn()) { boolean pulse = Math.sin(S.t * 6) > 0; ui.plate(RD_X, AB_Y, AB_W, AB_H, pulse ? new double[] { 190, 52, 40 } : new double[] { 138, 58, 47 }, false, false, false); ui.text(RD_X + AB_W / 2, AB_Y + 3, 13, "BOARD", Ui.CREAM, true); }
+    if (hbOpen) {
+      ui.panel(BAR_X, BAR_Y, BAR_W, SL_H + 10, 245);
+      for (int k = 0; k < 10; k++) {
+        double x = BAR_X + 5 + k * (SL_W + SL_G); int t = invt.slots[k];
+        if (!avail(k)) { ui.inset(x, BAR_Y + 5, SL_W, SL_H, dragSlot >= 0 && slotAt(dragAt[0], dragAt[1]) == k); continue; }     // a type you do not have does not exist: just an empty slot
+        ui.plate(x, BAR_Y + 5, SL_W, SL_H, new double[] { 43, 95, 143 }, t == S.ammo, false, false); if (k == dragSlot) ui.rect(x, BAR_Y + 5, SL_W, SL_H, new double[] { 0, 0, 0 }, 120);
+        ui.circle(x + SL_W / 2, BAR_Y + 5 + 12, 8.5, new double[] { 20, 12, 6 }, 255); ui.ammo(t, x + SL_W / 2, BAR_Y + 5 + 14, 26); ui.text(x + SL_W / 2, BAR_Y + 5 + 24, 12, AB[t], Ui.CREAM, true); ui.text(x + SL_W / 2, BAR_Y + 5 + 41, 16, String.valueOf(S.inv[t]), new double[] { 255, 224, 150 }, true);
+      }
+      for (int k = 0; k < 10; k++) ui.text(BAR_X + 5 + k * (SL_W + SL_G) + 8, BAR_Y + 7, 10, String.valueOf((k + 1) % 10), new double[] { 255, 224, 150 }, false);
+    }
+    double gh = gpH(); ui.panel(GP_X, GP_Y, GP_W, gh, 245); ui.text(GP_X + GP_W / 2, GP_Y + 8, 14, "GUNS  (click = on / off)", GOLD, true);
+    ui.plate(GP_X + 6, GP_Y + 8 + GH, GP_W - 12, AR - 2, new double[] { 43, 95, 143 }, false, false, false); ui.text(GP_X + GP_W / 2, GP_Y + 8 + GH + 6, 13, "ALL ON / OFF", Ui.CREAM, true);
+    for (int k = 0; k < gunTypes.size(); k++) {
+      int t = gunTypes.get(k); int all = 0, alive = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.type == t) { all++; if (c.alive) { alive++; if (c.cd <= 0) ready++; } }
+      boolean off = S.gunOff[t]; double ry = GP_Y + 8 + GH + AR + 4 + k * GROW;
+      ui.plate(GP_X + 6, ry, GP_W - 12, GROW - 4, off ? new double[] { 138, 58, 47 } : alive > 0 ? new double[] { 47, 122, 76 } : new double[] { 43, 95, 143 }, false, false, false); if (alive == 0) ui.rect(GP_X + 6, ry, GP_W - 12, GROW - 4, new double[] { 0, 0, 0 }, 110);
+      ui.text(GP_X + 14, ry + 4, 14.5, (off ? "OFF   " : "ON    ") + CANNONS[t].name + "  " + alive + "/" + all + (off || alive == 0 ? "" : "  ready " + ready), WHITE, false);
+    }
+    if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, AB[t], Ui.CREAM, true); }
+    drawOverlay(S);
+  }
+  /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
+  void drawAim(World S) {
+    if (S.player == null || S.over) return;
+    boolean anyReload = false; if (!S.charging) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
+    double power = S.charging ? Math.max(FIRE_MIN, S.charge) : 1; List<Aim.Path> L = aim.update(S, power);
+    if (!S.charging) L.removeIf(q -> q.ready);      // not charging: only the guns that are still reloading show their line
+    if (L.isEmpty()) return;
+    int stride = Math.max(1, (int) Math.ceil(L.size() / 40.0));       // a ship with hundreds of guns: fewer points per line so the drawing stays light
+    double k = clamp(Math.pow(1 / cam.z, 0.3), 0.8, 1.6);       // the lines are thin up close and grow as the view zooms out, so they stay visible
+    for (Aim.Path q : L) {
+      double a = q.ready || !S.charging ? 215 : 85; double[] col = q.hitShip ? new double[] { 255, 120, 90 } : new double[] { 255, 226, 140 };
+      double px = 0, py = 0, run = 0; boolean has = false;
+      for (int i = 0; i < q.n; i += stride) {
+        if (i + stride >= q.n) i = q.n - 1;       // the last point always counts: the line must reach the circle
+        double sx = 640 + (q.pts[2 * i] - cam.cx) * cam.z, sy = 360 + (q.pts[2 * i + 1] - cam.cy) * cam.z;
+        if (has) { double l = Math.hypot(sx - px, sy - py); boolean last = i >= q.n - 1; if ((last || ((int) (run / (7 * k)) & 1) == 0) && Math.abs(sx) < 3000 && Math.abs(sy) < 3000) ui.line(px, py, sx, sy, 1.0 * k, col, a); run += l; }
+        px = sx; py = sy; has = true;
+      }
+      double ex = 640 + (q.ex - cam.cx) * cam.z, ey = 360 + (q.ey - cam.cy) * cam.z;
+      if (Math.abs(ex) < 3000 && Math.abs(ey) < 3000) { if (L.size() > 60) ui.circle(ex, ey, 2.2 * k, col, a); else { ui.ring(ex, ey, 4 * k, 1.1 * k, col, a); ui.circle(ex, ey, 1.0 * k, col, a); } }
+    }
+  }
+  void drawFleet(World S) {
+    double h = fleetH(); ui.panel(8, FL_Y, FL_W, h, 240); double y = FL_Y + 8;
+    for (int k = 0; k < 2; k++) {
+      List<Body> L = k == 0 ? S.vsAllies : S.vsFoes; if (L == null) continue;
+      for (Body b : L) {
+        boolean dead = b.sunk || b.dead; double f = dead ? 0 : Combat.hullFrac(b); String nm = String.valueOf(b.label == null ? "" : b.label); if (nm.length() > 11) nm = nm.substring(0, 11);
+        ui.rect(14, y + 4, 8, 8, k == 0 ? new double[] { 70, 170, 84 } : new double[] { 210, 60, 48 }, 255); ui.text(28, y, 12, nm, dead ? new double[] { 150, 140, 120 } : Ui.CREAM, false);
+        if (dead) ui.text(FL_W - 14, y, 12, "SUNK", new double[] { 150, 140, 120 }, false); else ui.gauge(120, y + 2, 78, 10, f, f > 0.5 ? new double[] { 70, 170, 84 } : f > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 }, new double[] { 22, 30, 20 }, Ui.EDGE, 1);
+        y += 20;
+      }
+    }
+  }
+  void drawOverlay(World S) {
+    if (overlay) {
+      boolean fail = "nofloat".equals(S.result), won = "won".equals(S.result), crewGone = "crew".equals(S.result);
+      ui.panel(425, 216, 430, 190, 250);
+      ui.text(640, 230, 22, fail ? "NOT SEAWORTHY" : won ? "VICTORY!" : "captain".equals(S.result) ? "THE CAPTAIN IS DEAD" : crewGone ? "YOUR CREW IS DEAD" : "YOUR SHIP SANK", fail ? new double[] { 255, 154, 138 } : GOLD, true);
+      String msg = vs ? (won ? "'" + enemyName + "' went down." : fail ? "Your ship was underwater before the enemy came near." : "captain".equals(S.result) ? "The captain of '" + mineName + "' fell." : crewGone ? "Every sailor of '" + mineName + "' is dead." : "'" + mineName + "' went down.") + "\n" + mineName + "  vs  " + enemyName : (fail ? "Your ship was completely underwater before any enemy came near.\nThe run is void (no score, no gold)." : crewGone ? "Your whole crew is dead.\nShips sunk: " + S.score + "   Gold earned: " + S.earned : "Ships sunk: " + S.score + "   Gold earned: " + S.earned);
+      ui.text(640, 268, 15, msg + "\n\nPress R (or tap the box) to play again.", WHITE, true);
+    }
+  }
+  public boolean tapOverlay(double x, double y) { if (overlay && Ui.in(x, y, 425, 216, 430, 190)) { action = "rematch"; return true; } return false; }
+}
