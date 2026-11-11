@@ -84,6 +84,11 @@ public final class Batch2 implements Painter {
     }
   }
   /** the water below a wave line as one smooth gradient: at depth[k] below the line the colour is col[k] = {r, g, b, a}; below the last stop it stays that colour down to `bottom` */
+  /** a rectangle whose four corners have their own alpha (top-left, top-right, bottom-left, bottom-right), blended smoothly: soft fog */
+  public void quadAlpha(double x, double y, double w, double h, double r, double g, double b, double a00, double a10, double a01, double a11) {
+    if (a00 <= 0 && a10 <= 0 && a01 <= 0 && a11 <= 0) return; Run ru = run(null); ensure(6); float c00 = pack(r, g, b, a00), c10 = pack(r, g, b, a10), c01 = pack(r, g, b, a01), c11 = pack(r, g, b, a11);
+    vert(ru, x, y, 0, 0, c00, 0); vert(ru, x + w, y, 0, 0, c10, 0); vert(ru, x + w, y + h, 0, 0, c11, 0); vert(ru, x, y, 0, 0, c00, 0); vert(ru, x + w, y + h, 0, 0, c11, 0); vert(ru, x, y + h, 0, 0, c01, 0);
+  }
   public void belowGradient(double[] xs, double[] ys, double[] depth, double[][] col, double bottom) {
     int n = xs.length, K = depth.length; if (n < 2 || K < 1) return; Run ru = run(null); ensure((n - 1) * K * 6);
     float[] cf = new float[K]; for (int k = 0; k < K; k++) cf[k] = pack(col[k][0], col[k][1], col[k][2], col[k][3]);

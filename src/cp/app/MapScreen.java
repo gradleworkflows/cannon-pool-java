@@ -80,10 +80,14 @@ public final class MapScreen {
   }
   void fog(Ui ui) {
     buildFog(); int SW = GW * SUB, SH = GH * SUB; double cwp = MW / SW, chp = MH / SH;
-    for (int j = 0; j < SH; j++) { int run = -1;
-      for (int i = 0; i <= SW; i++) { int a = i < SW ? fogA[j][i] : -1; boolean full = a >= 254;
-        if (full && run < 0) run = i; if (!full && run >= 0) { ui.rect(MX + run * cwp, MY + j * chp, (i - run) * cwp + 0.5, chp + 0.5, FOG, 255); run = -1; }
-        if (a > 2 && !full) ui.rect(MX + i * cwp, MY + j * chp, cwp + 0.5, chp + 0.5, FOG, a); } }
+    for (int j = -1; j < SH; j++) { int run = -1;
+      for (int i = -1; i <= SW - 1 + 1; i++) { boolean in = i < SW;
+        int j0 = Math.max(0, j), j1 = Math.min(SH - 1, j + 1), i0 = Math.max(0, i), i1 = Math.min(SW - 1, i + 1);
+        double a00 = in ? fogA[j0][i0] : 255, a10 = in ? fogA[j0][i1] : 255, a01 = in ? fogA[j1][i0] : 255, a11 = in ? fogA[j1][i1] : 255;
+        boolean full = in && a00 > 253 && a10 > 253 && a01 > 253 && a11 > 253; double qx = MX + (i + 0.5) * cwp, qy = MY + (j + 0.5) * chp;
+        if (i < 0) { qx = MX; }
+        if (full && run < 0) run = i; if (!full && run >= 0) { double x0 = run < 0 ? MX : Math.max(MX, MX + (run + 0.5) * cwp); double yy = Math.max(MY, qy); ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); run = -1; }
+        if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(MX, qx), y = Math.max(MY, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
   /** draws the chart; returns null, "close" or "sail:<port name>" (a sail is asked for only when there is a way through safe water) */
