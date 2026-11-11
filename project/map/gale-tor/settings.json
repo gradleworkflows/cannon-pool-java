@@ -1,0 +1,213 @@
+{
+  "seed": "Gale Tor",
+  "islands": [
+    {
+      "name": "Varnheim",
+      "x": 0.381,
+      "y": 0.09750024375060938,
+      "rx": 0.114,
+      "ry": 0.05,
+      "h": 1.1,
+      "volcano": false
+    },
+    {
+      "name": "Pale Cape",
+      "x": 0.616,
+      "y": 0.04275010687526719,
+      "rx": 0.0375,
+      "ry": 0.023,
+      "h": 0.8,
+      "volcano": false
+    },
+    {
+      "name": "Ostra",
+      "x": 0.229,
+      "y": 0.38625096562741407,
+      "rx": 0.088,
+      "ry": 0.124,
+      "h": 1,
+      "volcano": false
+    },
+    {
+      "name": "Qadar Coast",
+      "x": 1.015,
+      "y": 0.49125122812807037,
+      "rx": 0.185,
+      "ry": 0.165,
+      "h": 0.95,
+      "volcano": false
+    },
+    {
+      "name": "Lantern Cay",
+      "x": 0.5,
+      "y": 0.45525113812784535,
+      "rx": 0.019,
+      "ry": 0.011,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "Bone Gate Rocks",
+      "x": 0.161,
+      "y": 0.5925014812537032,
+      "rx": 0.011,
+      "ry": 0.018,
+      "h": 0.5,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.1825,
+      "y": 0.6675016687541719,
+      "rx": 0.0135,
+      "ry": 0.0135,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "Shrike Islands",
+      "x": 0.479,
+      "y": 0.6225015562538907,
+      "rx": 0.026,
+      "ry": 0.015,
+      "h": 0.5,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.416,
+      "y": 0.6487516218790548,
+      "rx": 0.0215,
+      "ry": 0.013,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.525,
+      "y": 0.6615016537541344,
+      "rx": 0.021,
+      "ry": 0.01,
+      "h": 0.35,
+      "volcano": false
+    },
+    {
+      "name": "Hollow Isle",
+      "x": 0.575,
+      "y": 0.6150015375038438,
+      "rx": 0.021,
+      "ry": 0.016,
+      "h": 0.5,
+      "volcano": false
+    },
+    {
+      "name": "Blackwater Hold",
+      "x": 0.2915,
+      "y": 0.780001950004875,
+      "rx": 0.019,
+      "ry": 0.013,
+      "h": 0.5,
+      "volcano": false
+    },
+    {
+      "name": "Isle of Ashes",
+      "x": 0.69,
+      "y": 0.8115020287550719,
+      "rx": 0.04,
+      "ry": 0.029,
+      "h": 0.9,
+      "volcano": true
+    },
+    {
+      "name": "Heshi Atolls",
+      "x": 0.77,
+      "y": 0.7087517718794297,
+      "rx": 0.02,
+      "ry": 0.013,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.7335,
+      "y": 0.7387518468796173,
+      "rx": 0.015,
+      "ry": 0.01,
+      "h": 0.35,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.824,
+      "y": 0.7387518468796173,
+      "rx": 0.021,
+      "ry": 0.013,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.7915,
+      "y": 0.7725019312548281,
+      "rx": 0.0175,
+      "ry": 0.01,
+      "h": 0.35,
+      "volcano": false
+    },
+    {
+      "name": "",
+      "x": 0.854,
+      "y": 0.6975017437543595,
+      "rx": 0.018,
+      "ry": 0.012,
+      "h": 0.4,
+      "volcano": false
+    },
+    {
+      "name": "Last Anchor",
+      "x": 0.974,
+      "y": 0.8340020850052126,
+      "rx": 0.018,
+      "ry": 0.013,
+      "h": 0.4,
+      "volcano": false
+    }
+  ],
+  "scatterCount": 12,
+  "size": 512,
+  "aspect": 1.5,
+  "shape": "islands",
+  "islandScale": 100,
+  "land": 50,
+  "feature": 4.5,
+  "relief": 80,
+  "ridges": 55,
+  "rough": 6,
+  "warp": 45,
+  "erosion": 100,
+  "rivers": 100,
+  "lakes": true,
+  "showRivers": true,
+  "nmPerPixel": 1.5,
+  "widthKm": 14,
+  "maxElev": 900,
+  "showCities": true,
+  "cityNames": false,
+  "showSeas": false,
+  "showDanger": false,
+  "showIce": true,
+  "showStorms": true,
+  "showSmoke": true,
+  "seaNames": false,
+  "style": "parchment",
+  "decor": true,
+  "showContours": true,
+  "interval": 50,
+  "contours": 55,
+  "shade": 72,
+  "exag": 2.5,
+  "sunAz": 315,
+  "sunAlt": 38,
+  "labels": true,
+  "names": true
+}

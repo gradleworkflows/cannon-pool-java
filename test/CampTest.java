@@ -12,10 +12,10 @@ public class CampTest {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame();
     // ---- the chart
-    MapScreen m = new MapScreen(); must(m.ports.size() == 15, "15 ports on the safe waters: " + m.ports.size());
-    m.camp = new Campaign(); m.built.add("aurelia"); MapScreen.Port au = m.at("Port Aurelia"), sc = m.at("San Corvane"), far = m.at("Al-Mirsad"); must(au != null && sc != null && far != null, "ports found");
+    MapScreen m = new MapScreen(); must(m.ports.size() == 26, "26 ports in the world: " + m.ports.size());
+    m.camp = new Campaign(); m.built.add("aurelia"); m.camp.hasMap = true; MapScreen.Port au = m.at("Port Aurelia"), sc = m.at("Valdemar Quay"), far = m.at("Al-Mirsad"); m.camp.x = (au.gx + 0.5) * 20; m.camp.y = (au.gy + 0.5) * 20; int sh = 0; for (MapScreen.Port q : m.ports) if (m.shown(q)) sh++; System.out.println("ports on the basic chart: " + sh); must(au != null && sc != null && far != null, "ports found");
     m.select(sc); must(m.route != null, "a way to San Corvane through safe water, " + String.format("%.1f", MapScreen.days(m.routeLen)) + " days");
-    boolean allSafe = true; for (int[] c : m.route) allSafe &= m.safe[c[1]][c[0]]; must(allSafe, "every route cell is safe water");
+    boolean allSafe = true; for (int[] c : m.route) allSafe &= m.safe(c[0], c[1]); must(allSafe, "every route cell is safe water");
     m.select(far); System.out.println("Al-Mirsad route " + (m.route == null ? "none" : String.format("%.1f days", MapScreen.days(m.routeLen))));
     m.select(sc); Ui ui = new Ui(); String act = m.frame(ui, 100, 100, false, false, -1); png(ui, a[0] + "_map.png", false, null);
     m.select(au); ui = new Ui(); m.frame(ui, 0, 0, false, false, -1); must(m.route != null, "route to the home port exists");

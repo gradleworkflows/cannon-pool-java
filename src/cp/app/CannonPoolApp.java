@@ -124,6 +124,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     camp.hour = battle.scene.hour; saveCampaign(); mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
   }
   void arriveAt(MapScreen.Port p) {
+    mapScr.discoverRoute(mapScr.route, p);
     camp.days += MapScreen.days(mapScr.routeLen); camp.hour = (battle.scene.hour + MapScreen.days(mapScr.routeLen) * 24) % 24; camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
     commitInventory(); battle = null; mapOpen = false; cp.Game.PEACE = false; menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT);
   }
@@ -220,7 +221,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     @Override public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) { startFleet(a, b, you, mid, gap); }
     @Override public void endless(int m) { startEndless(m); }
     @Override public boolean hasCampaign() { return camp != null; }
-    @Override public void campaign(boolean fresh) { if (fresh || camp == null) camp = new Campaign(); saveCampaign(); if (camp.atSea()) startSea(); else { if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port p = mapScr.at(camp.where); if (p == null || p.id.isEmpty()) { camp.where = "sea"; startSea(); return; } menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT); } }
+    @Override public void campaign(boolean fresh) { if (fresh || camp == null) { camp = new Campaign(); if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port h = mapScr.at("Port Aurelia"); if (h != null) { camp.x = (h.gx + 0.5) * mapScr.cell; camp.y = (h.gy + 0.5) * mapScr.cell; camp.discover(camp.x, camp.y, 140); } } saveCampaign(); if (camp.atSea()) startSea(); else { if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port p = mapScr.at(camp.where); if (p == null || p.id.isEmpty()) { camp.where = "sea"; startSea(); return; } menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT); } }
     @Override public void campaignSail() { if (camp == null) { menus.go(Menus.Screen.MAIN); return; } if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port p = mapScr.at(camp.where); if (p != null) { camp.x = (p.gx + 0.5) * mapScr.cell; camp.y = (p.gy + 0.5) * mapScr.cell; } camp.where = "sea"; camp.hour = menus.portScr.hour; saveCampaign(); startSea(); }
     @Override public void shipyard() { openYard(); }
     @Override public void reload() { loadGalleries(); }

@@ -10,16 +10,20 @@ public final class Campaign {
   public boolean hasMap;                    // the cartographer's basic chart of the safe waters
   public double hour = 21.5;                // night: the campaign opens at sea in the dark
   public double days;                       // days sailed so far
+  public final List<double[]> seen = new ArrayList<>();   // places discovered by going there: {x, y, radius} in chart units
   public boolean fresh = true;              // nothing was done yet (the opening scene)
 
+  /** a place has been visited: the chart shows it from now on */
+  public void discover(double x, double y, double r) { seen.add(new double[] { x, y, r }); }
   public boolean atSea() { return "sea".equals(where); }
   public String toJson() {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("where", where); m.put("x", x); m.put("y", y); m.put("hasMap", hasMap); m.put("hour", hour); m.put("days", days); m.put("fresh", fresh); return Js.str(m);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("where", where); m.put("x", x); m.put("y", y); m.put("hasMap", hasMap); m.put("hour", hour); m.put("days", days); m.put("fresh", fresh); m.put("seen", new ArrayList<Object>(seen)); return Js.str(m);
   }
   public static Campaign fromJson(String json) {
     Campaign c = new Campaign();
     try { Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return c;
       c.where = Js.s(m, "where", "sea"); c.x = Js.n(m, "x", c.x); c.y = Js.n(m, "y", c.y); c.hasMap = m.get("hasMap") != null && Js.b(m, "hasMap"); c.hour = Js.n(m, "hour", c.hour); c.days = Js.n(m, "days", 0); c.fresh = m.get("fresh") == null || Js.b(m, "fresh");
+      List<Object> sl = Js.L(m.get("seen")); if (sl != null) for (Object o : sl) { List<Object> t = Js.L(o); if (t != null && t.size() >= 3) c.seen.add(new double[] { Js.n(t.get(0), 0), Js.n(t.get(1), 0), Js.n(t.get(2), 0) }); }
     } catch (RuntimeException e) { /* a bad file starts over */ }
     return c;
   }
