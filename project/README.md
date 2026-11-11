@@ -624,3 +624,4 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - **Preview**: loop on/off, 0.1x/0.25x/0.5x slow motion, "Baked frames" plays exactly the poses that get baked.
 - **Editing aids**: undo/redo (Ctrl+Z / Ctrl+Y), copy/paste key, swap near/far, last = first (closes the loop), set a key to the guard or idle stance (so the cross-fade into and out of the attack is seamless), Save/Load `.json` file.
 - Keys: Space play, K key, Del delete, Left/Right frame, Shift+Left/Right key, L loop, B baked, T path, O ghosts.
+- **Timeline in seconds + END pin**: the ruler is in seconds with room to the right of the end; drag the orange END pin to lengthen or shorten the animation (keys before it keep their time in seconds, baked frames scale with the length, Shift = 0.01 s steps; it cannot go before the last inner key). Seconds up to 3, frames up to 60.

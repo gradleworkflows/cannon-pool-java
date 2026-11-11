@@ -69,7 +69,7 @@
     '<span class="hint">Easing to next key</span><select id="pEase"><option value="">(animation default)</option><option value="flow">flow</option><option value="smooth">smooth</option><option value="linear">linear</option><option value="out">fast then slow</option><option value="in">slow then fast</option><option value="hold">hold (step)</option></select>' +
     '<select id="pStance"><option value="">Set this key to...</option><option value="guard">guard stance</option><option value="idle">idle stance</option></select></div>' +
     '<div class="row r2" id="pChs"></div>' +
-    '<div id="proS">Drag limbs on the figure (Alt+drag = body) &middot; drag dots on the curves &middot; drag diamonds to retime &middot; double-click the timeline to add a key &middot; Space plays &middot; Help lists everything</div><div id="proH">Timeline: click or drag to scrub, drag a diamond to retime a key, double-click to add a key. Curves: Shift-click a channel name to see only that one; drag a dot up or down (Shift = steps of 5). On the figure: drag any limb to turn it (Ctrl = 5 degree steps), Alt+drag moves the body. Editing between keys makes a key automatically. Keys: Space play, K key, Del delete, Left/Right step a frame, Shift+Left/Right jump a key, Ctrl+Z/Y undo/redo, Ctrl+C/V copy/paste key.</div>';
+    '<div id="proS">Drag limbs on the figure (Alt+drag = body) &middot; drag dots on the curves &middot; drag the orange END pin to change the length &middot; drag diamonds to retime &middot; double-click the timeline to add a key &middot; Space plays &middot; Help lists everything</div><div id="proH">Timeline (in seconds): drag the orange END pin to make the animation longer or shorter (the keys before it keep their time; Shift = finer steps), click or drag to scrub, drag a diamond to retime a key, double-click to add a key. Curves: Shift-click a channel name to see only that one; drag a dot up or down (Shift = steps of 5). On the figure: drag any limb to turn it (Ctrl = 5 degree steps), Alt+drag moves the body. Editing between keys makes a key automatically. Keys: Space play, K key, Del delete, Left/Right step a frame, Shift+Left/Right jump a key, Ctrl+Z/Y undo/redo, Ctrl+C/V copy/paste key.</div>';
   document.querySelector('.wrap').appendChild(dock);
   const C = $('proC'), cx = C.getContext('2d'); let CW = 300, CH = 200, dpr = 1;
   const chs = $('pChs'); CHS.forEach(ch => { const b = document.createElement('button'); b.className = 'ch'; b.style.setProperty('--c', ch.col); b.textContent = ch.name; b.setAttribute('aria-pressed', !!PRO.vis[ch.id]); b.onclick = e => { if (e.shiftKey) CHS.forEach(c2 => PRO.vis[c2.id] = c2.id === ch.id ? 1 : 0); else PRO.vis[ch.id] = PRO.vis[ch.id] ? 0 : 1; chs.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', !!PRO.vis[CHS[j].id])); PRO.yr = null; SMP = null; }; chs.appendChild(b); });
@@ -102,7 +102,9 @@
 
   // ---------- the timeline canvas: ruler, key diamonds, curves
   const X0 = 12, KY = 30, GT = 50; let SMP = null, SMS = '';
-  const tx = t => X0 + t * (CW - 2 * X0), xt = x => c01((x - X0) / (CW - 2 * X0));
+  // the timeline is in seconds: a fixed scale with room to the right of the end pin, so the pin can be dragged out (the scale only changes when you let go)
+  const spanOf = A => PRO.spanFix || Math.max(1, Math.ceil(A.dur * 1.4 / 0.5) * 0.5);
+  const tx = t => { const A = curA(); return X0 + t * A.dur / spanOf(A) * (CW - 2 * X0); }, xt = x => { const A = curA(); return c01((x - X0) / (CW - 2 * X0) * spanOf(A) / A.dur); };
   const visCh = () => CHS.filter(ch => PRO.vis[ch.id] && !(ch.id === 'armF' && curA() && curA().two));
   function samples(A) { const sig = ED.cur + '|' + PRO.ver; if (SMP && SMS === sig) return SMP; SMS = sig; SMP = []; for (let i = 0; i <= 120; i++) SMP.push(evalNew(A, i / 120)); return SMP; }
   function yRange(A) {
@@ -118,8 +120,10 @@
     const N = Math.max(2, A.n);
     cx.fillStyle = '#1d252b'; cx.fillRect(0, 22, CW, 16);   // key row
     for (let f = 0; f < N; f++) { const x = tx(f / (N - 1)); cx.fillStyle = '#34424c'; cx.fillRect(Math.round(x), 12, 1, 6); }
-    cx.fillStyle = '#8b99a3'; cx.textAlign = 'center'; for (let p = 0; p <= 100; p += 10) { cx.fillText(p + '%', tx(p / 100), 5); } cx.textAlign = 'left';
-    const yr = yRange(A); const span = yr[1] - yr[0], stp = [5, 10, 20, 30, 45, 90, 180].find(s => span / s <= 6) || 180;
+    const span = spanOf(A), pw = CW - 2 * X0, stepS = [0.05, 0.1, 0.25, 0.5, 1].find(q => q / span * pw >= 48) || 1;
+    cx.fillStyle = 'rgba(0,0,0,.38)'; cx.fillRect(tx(1), 22, CW, CH); cx.fillStyle = '#8b99a3'; cx.textAlign = 'center';
+    for (let q = 0; q <= span + 1e-6; q += stepS) { const x = X0 + q / span * pw; cx.fillRect(Math.round(x), 8, 1, 10); cx.fillText(+q.toFixed(2) + 's', x, 4); } cx.textAlign = 'left';
+    const yr = yRange(A); const ysp = yr[1] - yr[0], stp = [5, 10, 20, 30, 45, 90, 180].find(s => ysp / s <= 6) || 180;
     cx.lineWidth = 1; for (let v = Math.ceil(yr[0] / stp) * stp; v <= yr[1]; v += stp) { const y = Math.round(gy(v, yr)) + .5; cx.strokeStyle = v === 0 ? '#3d4d58' : '#222c33'; cx.beginPath(); cx.moveTo(X0, y); cx.lineTo(CW - X0, y); cx.stroke(); cx.fillStyle = '#5d6c76'; cx.fillText(v, 2, y - 5); }
     const S = samples(A), vc = visCh(), hot = PRO.hot;
     vc.forEach(ch => { cx.strokeStyle = ch.col; cx.lineWidth = hot && hot.ch === ch.id ? 2.6 : 1.4; cx.globalAlpha = hot && hot.ch !== ch.id ? .55 : 1; cx.beginPath(); S.forEach((p, i) => { const x = tx(i / 120), y = gy(ch.get(p), yr); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke(); cx.globalAlpha = 1; });
@@ -127,10 +131,13 @@
     A.keys.forEach((k, i) => { const x = tx(k.t), y = KY, s = i === ED.selK ? 7.5 : 6, end = i === 0 || i === A.keys.length - 1; cx.fillStyle = i === ED.selK ? '#fff' : end ? '#7a8b96' : '#d9a441'; cx.strokeStyle = '#0c1114'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, y - s); cx.lineTo(x + s, y); cx.lineTo(x, y + s); cx.lineTo(x - s, y); cx.closePath(); cx.fill(); cx.stroke();
       if (k.e && i < A.keys.length - 1) { cx.fillStyle = '#4fd1c5'; cx.fillRect(x - 3, y + s + 1, 6, 2); } });
     const t = curT(A), x = Math.round(tx(t)) + .5; cx.strokeStyle = '#4fd1c5'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, 20); cx.lineTo(x, CH); cx.stroke(); cx.fillStyle = '#4fd1c5'; cx.beginPath(); cx.moveTo(x - 5, 18); cx.lineTo(x + 5, 18); cx.lineTo(x, 25); cx.fill();
+    const xe = Math.round(tx(1)) + .5; cx.strokeStyle = '#d9a441'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(xe, 22); cx.lineTo(xe, CH); cx.stroke();
+    cx.fillStyle = '#d9a441'; cx.beginPath(); cx.moveTo(xe - 9, 20); cx.lineTo(xe + 9, 20); cx.lineTo(xe + 9, 40); cx.lineTo(xe, 47); cx.lineTo(xe - 9, 40); cx.closePath(); cx.fill(); cx.fillStyle = '#1a1405'; cx.textAlign = 'center'; cx.fillText('END', xe, 31); cx.textAlign = 'left';
+    cx.fillStyle = '#d9a441'; cx.fillText(A.dur.toFixed(2) + ' s, ' + A.n + ' frames', Math.min(xe + 14, CW - 120), 56);
   }
   function hit(x, y) {
     const A = curA(); if (!A) return null; let best = null, bd = 99;
-    if (y < GT - 2) { A.keys.forEach((k, i) => { const d = Math.hypot(tx(k.t) - x, KY - y); if (d < 11 && d < bd) { bd = d; best = { type: 'key', i }; } }); return best; }
+    if (y < GT - 2) { A.keys.forEach((k, i) => { const d = Math.hypot(tx(k.t) - x, (i === A.keys.length - 1 ? 34 : KY) - y) * (i === A.keys.length - 1 ? 0.6 : 1); if (d < 11 && d < bd) { bd = d; best = { type: 'key', i }; } }); return best; }
     const yr = yRange(A); visCh().forEach(ch => A.keys.forEach((k, i) => { const d = Math.hypot(tx(k.t) - x, gy(ch.get(k), yr) - y); if (d < 9 && d < bd) { bd = d; best = { type: 'dot', i, ch: ch.id }; } })); return best;
   }
   function scrub(x, snapKeys) {
@@ -142,7 +149,7 @@
   let TD = null;
   C.addEventListener('pointerdown', e => {
     const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y); C.setPointerCapture(e.pointerId); e.preventDefault(); histFlush();
-    if (h && h.type === 'key') { ED.playing = false; $('aPlay').textContent = 'Play'; selectKey(h.i); TD = { kind: h.i > 0 && h.i < A.keys.length - 1 ? 'ktime' : 'none', i: h.i }; }
+    if (h && h.type === 'key') { ED.playing = false; $('aPlay').textContent = 'Play'; selectKey(h.i); TD = { kind: h.i === A.keys.length - 1 ? 'end' : h.i > 0 ? 'ktime' : 'none', i: h.i, dur0: A.dur, n0: A.n, t0: A.keys.map(k => k.t) }; if (TD.kind === 'end') PRO.spanFix = spanOf(A); }
     else if (h && h.type === 'dot') { ED.playing = false; $('aPlay').textContent = 'Play'; selectKey(h.i); PRO.yr = yRange(A).slice(); PRO.hot = { ch: h.ch }; TD = { kind: 'val', i: h.i, ch: CHS.find(c => c.id === h.ch) }; }
     else { TD = { kind: 'scrub' }; scrub(x, true); }
   });
@@ -150,10 +157,14 @@
     const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (!TD) { const h = hit(x, y); C.style.cursor = h ? (h.type === 'key' ? 'ew-resize' : 'ns-resize') : 'col-resize'; return; }
     if (TD.kind === 'scrub') scrub(x, true);
+    else if (TD.kind === 'end') {   // the end pin: the animation gets longer or shorter, the keys before it keep their time in seconds
+      const L = A.keys.length - 1, inner = L > 1 ? TD.t0[L - 1] * TD.dur0 : 0; let d = (x - X0) / (CW - 2 * X0) * PRO.spanFix; d = Math.max(0.2, inner + 0.05, Math.min(3, PRO.spanFix, d)); d = e.shiftKey ? Math.round(d * 100) / 100 : Math.round(d * 30) / 30; d = Math.max(0.2, inner + 0.05, d);
+      A.dur = d; A.n = Math.max(6, Math.min(60, Math.round(TD.n0 * d / TD.dur0))); A.keys.forEach((k, i) => { if (i > 0 && i < L) k.t = Math.round(TD.t0[i] * TD.dur0 / d * 10000) / 10000; }); $('aDur').value = A.dur; $('aN').value = A.n; save(); strip();
+    }
     else if (TD.kind === 'ktime') { const K = A.keys, k = K[TD.i], t = Math.max(K[TD.i - 1].t + 0.01, Math.min(K[TD.i + 1].t - 0.01, xt(x))); k.t = Math.round(t * 1000) / 1000; ED.t = k.t; save(); strip(); }
     else if (TD.kind === 'val') { const K = A.keys[TD.i]; let v = vy(y, PRO.yr); v = e.shiftKey ? Math.round(v / 5) * 5 : r1(v); TD.ch.set(K, v); applyPose(K); if (A.two) { twoHand(); capKey(); } syncCtl(); save(); }
   });
-  const endTD = () => { TD = null; PRO.yr = null; PRO.hot = null; }; C.addEventListener('pointerup', endTD); C.addEventListener('pointercancel', endTD);
+  const endTD = () => { TD = null; PRO.spanFix = null; PRO.yr = null; PRO.hot = null; }; C.addEventListener('pointerup', endTD); C.addEventListener('pointercancel', endTD);
   C.addEventListener('dblclick', e => { const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left; if (hit(x, e.clientY - r.top)) return; ED.t = xt(x); $('kAdd').click(); });
 
   // ---------- the figure: drag any limb to turn it, Alt+drag moves the body; editing between keys makes a key
@@ -222,12 +233,17 @@
   let lastSel = -2, lastAnim = -2;
   function ui() {
     const A = curA(); $('pPlay').textContent = ED.playing ? 'Pause' : 'Play';
-    if (A) { const N = Math.max(2, A.n), t = curT(A), f = Math.round(t * (N - 1)); $('pRo').textContent = 'frame ' + (f + 1) + '/' + N + '  ' + (t * A.dur).toFixed(2) + ' of ' + A.dur.toFixed(2) + ' s  ' + Math.round(t * 100) + '%'; }
+    if (A) { const N = Math.max(2, A.n), t = curT(A), f = Math.round(t * (N - 1)); $('pRo').textContent = 'frame ' + (f + 1) + '/' + N + '  ' + (t * A.dur).toFixed(2) + ' of ' + A.dur.toFixed(2) + ' s'; }
     else $('pRo').textContent = '';
     if (ED.selK !== lastSel || ED.cur !== lastAnim) { lastSel = ED.selK; lastAnim = ED.cur; const ok = A && ED.selK >= 0 && ED.selK < A.keys.length - 1; $('pEase').disabled = !ok; $('pEase').value = ok ? (A.keys[ED.selK].e || '') : ''; }
     $('pUndo').disabled = H.i <= 0 && !H.timer; $('pRedo').disabled = H.i >= H.st.length - 1; $('pPaste').disabled = !PRO.clip; $('pOnion').setAttribute('aria-pressed', $('shOn').checked);
     document.documentElement.style.setProperty('--dockh', dock.offsetHeight + 'px'); drawTL(); requestAnimationFrame(ui);
   }
+  $('aDur').max = 3; $('aN').max = 60;
+  $('aDur').onchange = e => { const A = curA(); if (A) { A.dur = Math.max(0.2, Math.min(3, +e.target.value || 0.6)); $('aDur').value = A.dur; save(); } };
+  $('aN').onchange = e => { const A = curA(); if (A) { A.n = Math.max(6, Math.min(60, Math.round(+e.target.value || 16))); $('aN').value = A.n; save(); } };
+  const _st = strip; strip = function () { _st(); const A = curA(); if (!A) return; [].forEach.call($('kStrip').children, (b, i) => { const k = A.keys[i]; if (k) b.textContent = (i === 0 ? 'start ' : i === A.keys.length - 1 ? 'end ' : '') + (k.t * A.dur).toFixed(2) + 's'; }); };
+  strip();
   histPush(); requestAnimationFrame(ui);
   window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
 })();
