@@ -90,12 +90,13 @@ public final class MapScreen {
         if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(MX, qx), y = Math.max(MY, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
-  public boolean icon, faceLeft;                       // the ship's own render (ShipIcon) is available; which way it points
+  double turn = 1; long turnNs; public boolean icon, faceLeft;                       // the ship's own render (ShipIcon) is available; which way it points
   /** the ship on the chart: its own picture, standing on the water at the spot, else a dot */
   void marker(Ui ui, double X, double Y) {
     cp.draw.Art.Tex T = icon ? cp.draw.Art.tex(ShipIcon.KEY) : null;
     if (T == null) { ui.circle(X, Y, 7, new double[] { 0, 0, 0 }, 255); ui.ring(X, Y, 11, 2, GOLD, 255); return; }
-    double w = 74, h = w * T.h / T.w; ui.ellipseShadow(X, Y, w * 0.5); ui.imageFlip(ShipIcon.KEY, X - w / 2, Y - h + 4, w, h, faceLeft);
+    long now = System.nanoTime(); double dt = turnNs == 0 ? 0 : Math.min(0.1, (now - turnNs) / 1e9); turnNs = now; double goal = faceLeft ? -1 : 1; turn += Math.max(-3 * dt, Math.min(3 * dt, goal - turn));
+    double w = 84, h = w * T.h / T.w, sq = Math.max(0.12, Math.abs(turn)); ui.ellipseShadow(X, Y, w * 0.5 * sq); ui.imageFlip(ShipIcon.KEY, X - w * sq / 2, Y - h + 4, w * sq, h, turn < 0);
   }
   /** draws the chart; returns null, "close" or "sail:<port name>" (a sail is asked for only when there is a way through safe water) */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
