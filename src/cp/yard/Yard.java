@@ -153,14 +153,16 @@ public class Yard extends YardMulti {
 
   // ---- the info panel (js: dockInfo; the float analysis arrives with the float-test stage)
   public String infoText(boolean[] ok) {
-    sync(); StringBuilder sb = new StringBuilder(); Dsg.Problems pr = Dsg.problems(d, td);
-    int[] ac = Dsg.ammoCapacity(d);
+    // everything below that depends only on the design is worked out once per change, not once per frame
+    if (derive() || icPr == null) { icPr = Dsg.problems(d, td); icAc = Dsg.ammoCapacity(d);
+      icHang = 0; for (boolean v : cAtt.paint) if (!v) icHang++; for (boolean v : cAtt.rails) if (!v) icHang++; for (boolean v : cAtt.ropes) if (!v) icHang++;
+      icNb = 0; for (boolean v : cBattIn) if (!v) icNb++; icMp = Dsg.mountProblem(d); }
+    StringBuilder sb = new StringBuilder(); Dsg.Problems pr = icPr; int[] ac = icAc;
     sb.append("Blocks ").append(count("blocks")).append("/").append(MAX_BLOCKS).append("   Cannons ").append(count("mounts")).append("/").append(MAX_MOUNTS).append('\n');
     int nm = 0, ns = 0; for (Mast k : td.masts) if (!(k.rig.equals("square") || k.rig.equals("lateen") || k.rig.equals("gaff"))) ns++; else nm++;
     if (!td.masts.isEmpty()) sb.append("Masts ").append(nm).append("/").append(MAX_MASTS).append("   Special sails ").append(ns).append("/").append(MAX_SPECIAL).append(count("windows") > 0 ? "   Windows " + count("windows") + "/" + MAX_WINDOWS : "").append('\n');
     else if (count("windows") > 0) sb.append("Windows ").append(count("windows")).append("/").append(MAX_WINDOWS).append('\n');
-    Sea.Att ai = Sea.attachInfo(d); int hang = 0; for (boolean v : ai.paint) if (!v) hang++; for (boolean v : ai.rails) if (!v) hang++; for (boolean v : ai.ropes) if (!v) hang++;
-    int nb = 0; for (Object o : list("batts")) if (!Dsg.battInside(d, O(o))) nb++;
+    int hang = icHang, nb = icNb;
     if (hang > 0) sb.append("WARNING: ").append(hang).append(" part(s) hang in the air (red) and fall off at sea.\n");
     if (nb > 0) sb.append("WARNING: ").append(nb).append(" battery(ies) stick out of the hull (red): they hold nothing.\n");
     sb.append("Ammo space ").append(ac[3]).append("  (batteries ").append(ac[0]).append(", structures ").append(ac[1]).append(", base ").append(ac[2]).append(")\n\n");
@@ -194,10 +196,11 @@ public class Yard extends YardMulti {
     Nav qn = quarters(); String qp = pr.empty ? "" : qn.problem(); sb.append("Crew ").append(qn.crewCount()).append(" (").append(td.beds.size()).append(" bunk beds, ").append(td.stairs.size()).append(" stairs)\n");
     if (!qp.isEmpty()) sb.append("CREW QUARTERS: ").append(qp).append(" (Interior mode)\n");
     sb.append("\n").append(toolInfo());
-    String mp = Dsg.mountProblem(d); if (!mp.isEmpty()) sb.append("\nGUNS: ").append(mp);
+    String mp = icMp; if (!mp.isEmpty()) sb.append("\nGUNS: ").append(mp);
     canSail = floatOk && fresh && mp.isEmpty() && !pr.empty && !pr.disconnected && !pr.overlap && !pr.folded && count("mounts") > 0 && qp.isEmpty();
     return sb.toString();
   }
+  String icKey; Dsg.Problems icPr; int[] icAc; int icHang, icNb; String icMp;
   public boolean canSail;
   // ---- the float test: runs on a worker thread so dragging never stalls; the result belongs to the design text it was made from
   public static boolean SYNC_ANALYSIS = false;

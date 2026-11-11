@@ -67,6 +67,13 @@ public abstract class YardBase {
     if (gone > 0) { selMount = -1; flash(gone + " cannon(s) of a gun that no longer exists were removed from the ship"); }
   }
   public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(d)); } finally { d.remove("railsBuilt"); } }
+  /** things worked out from the design alone, once per change instead of once per frame (sync, what hangs in the air, which batteries stick out) */
+  protected String cKey; protected Sea.Att cAtt; protected boolean[] cBattIn = new boolean[0];
+  protected final boolean derive() {
+    String k = Js.str(d); if (cKey != null && cKey.equals(k)) return false;
+    sync(); cAtt = Sea.attachInfo(d); java.util.List<Object> bl = list("batts"); cBattIn = new boolean[bl.size()]; for (int i = 0; i < cBattIn.length; i++) cBattIn[i] = Dsg.battInside(d, O(bl.get(i)));
+    cKey = Js.str(d); return true;
+  }
   public final void restore(String s) { d = O(Js.parse(s)); }
 
   public final void pushUndo(String snap) { undoN++; undo.add(snap); if (undo.size() > 40) undo.remove(0); }

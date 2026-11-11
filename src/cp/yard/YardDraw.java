@@ -33,7 +33,7 @@ public abstract class YardDraw extends YardTools {
 
   public void drawBlueprint(Ui ui) {
     this.ui = ui;
-    Gfx.Tf tf = tf(); Batch2 dr = ui.rects; boolean V = viewMode(); sync();
+    Gfx.Tf tf = tf(); Batch2 dr = ui.rects; boolean V = viewMode(); derive();
     if (!V) {
       double gs = 20; while (gs * zoom < 24) gs *= (gs == 20 ? 2.5 : 2);
       double[] a = dinv(0, 0), b2 = dinv(1280, 720); double xa = Math.max(-LIM_X, Math.ceil(a[0] / gs) * gs), xb = Math.min(LIM_X, b2[0]), ya = Math.max(-LIM_Y, Math.ceil(a[1] / gs) * gs), yb = Math.min(LIM_Y, b2[1]), major = gs * 5;
@@ -46,11 +46,11 @@ public abstract class YardDraw extends YardTools {
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
     L.run();
-    Sea.Att att = V ? null : Sea.attachInfo(d);
+    Sea.Att att = V ? null : cAtt;
     if (!V) {
       for (int i = 0; i < td.paint.size(); i++) if (!att.paint[i]) outline(td.paint.get(i).pts, 2.2, C_REDL, 255, tf);
       for (int i = 0; i < td.rails.size(); i++) if (i < att.rails.length && !att.rails[i]) { Map<String, Object> r = item("rails", i); ln(n(r, "x0"), -4, n(r, "x1"), -4, 2, C_REDL, 255, tf); }
-      for (Object o : list("batts")) { Map<String, Object> r = O(o); if (!Dsg.battInside(d, r)) { double x0 = n(r, "x0"), y0 = n(r, "y0"), x1 = n(r, "x1"), y1 = n(r, "y1"); outline(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, 2.2, C_REDL, 255, tf); } }
+      int bi = 0; for (Object o : list("batts")) { Map<String, Object> r = O(o); if (!(bi < cBattIn.length ? cBattIn[bi++] : Dsg.battInside(d, r))) { double x0 = n(r, "x0"), y0 = n(r, "y0"), x1 = n(r, "x1"), y1 = n(r, "y1"); outline(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, 2.2, C_REDL, 255, tf); } }
       for (int i = 0; i < td.bands.size(); i++) {                  // end lines of the selected band
         Band bd = td.bands.get(i); if (bd.gs || !bd.hasEnds() || i != band || !tool.equals("bands")) continue;
         for (double x : new double[] { bd.ea, bd.eb }) { if (!Jx.def(x)) continue; double yc = Bands.yAt(bd, x), h = Dsg.bandHalfAt(bd, x) + 6; ln(x, yc - h, x, yc + h, 2, new double[] { 90, 220, 255 }, 255, tf); dot(dtf(x, yc), 5, new double[] { 90, 220, 255 }); }

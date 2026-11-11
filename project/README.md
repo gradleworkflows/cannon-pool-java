@@ -610,3 +610,6 @@ Test: `test/SitTest.java`.
 
 ### Ship analysis (float test) feedback
 `Analysis.analyze(d, rig, ctl)` reports progress (phase and 0..1) and can be cancelled. `Yard.analysis()` runs it on one worker; a new edit cancels the running test and replaces any waiting one (they no longer pile up), and during a drag a fresh test starts at most every 0.35 s. The info panel's first line always says what is going on: `Float test | [#####.......] 42%  gust on the rig  0.3 s` while running, `Float test: up to date (took 0.2 s)` when done; an old result is marked `OLD RESULT (re-testing NN%)` and sailing stays disabled until the test is fresh. `test/AnTime.java` times it (about 0.04..0.4 s on the shipped designs).
+
+### Shipyard frame time (was 20-30 ms, now about 7 ms headless)
+Per-frame costs found with `test/YardPerf.java` (frame time plus a sampling profile): the info panel re-derived everything from the design every frame (about 9 ms: `Yard.infoText`, `YardDraw.drawBlueprint`), and `Batch2.tris` re-triangulated every concave polygon every frame. Now `YardBase.derive()` computes sync, hanging parts and batteries once per design change, and `Batch2` keeps a 600-entry cache of triangulations.

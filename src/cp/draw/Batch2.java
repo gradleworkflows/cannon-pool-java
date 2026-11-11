@@ -43,10 +43,15 @@ public final class Batch2 implements Painter {
     int m = P.length; if (m < 3) return new int[0];
     if (m == 3 || convex(P)) { int[] r = new int[(m - 2) * 3]; for (int i = 0; i < m - 2; i++) { r[i * 3] = 0; r[i * 3 + 1] = i + 1; r[i * 3 + 2] = i + 2; } return r; }
     if (tmp.length < m * 2) tmp = new float[m * 2];
-    for (int i = 0; i < m; i++) { tmp[i * 2] = (float) P[i][0]; tmp[i * 2 + 1] = (float) P[i][1]; }
+    long h = m; for (int i = 0; i < m; i++) { tmp[i * 2] = (float) P[i][0]; tmp[i * 2 + 1] = (float) P[i][1]; h = h * 1000003L + Float.floatToIntBits(tmp[i * 2]) * 31L + Float.floatToIntBits(tmp[i * 2 + 1]); }
+    Cached c; synchronized (triCache) { c = triCache.get(h); } if (c != null && c.pts.length == m * 2) { boolean same = true; for (int i = 0; i < m * 2; i++) if (c.pts[i] != tmp[i]) { same = false; break; } if (same) return c.tri; }
     ShortArray s = ear.computeTriangles(tmp, 0, m * 2);
-    int[] r = new int[s.size]; for (int i = 0; i < r.length; i++) r[i] = s.items[i]; return r;
+    int[] r = new int[s.size]; for (int i = 0; i < r.length; i++) r[i] = s.items[i];
+    synchronized (triCache) { triCache.put(h, new Cached(java.util.Arrays.copyOf(tmp, m * 2), r)); } return r;
   }
+  /** a concave polygon is cut into triangles once, not every frame (the shapes of a ship do not change between frames) */
+  static final class Cached { final float[] pts; final int[] tri; Cached(float[] p, int[] t) { pts = p; tri = t; } }
+  static final java.util.Map<Long, Cached> triCache = new java.util.LinkedHashMap<Long, Cached>(256, 0.75f, true) { protected boolean removeEldestEntry(java.util.Map.Entry<Long, Cached> e) { return size() > 600; } };
 
   @Override public void fill(double[][] P, double r, double g, double b, double a) {
     if (P.length < 3 || a <= 0) return;
