@@ -3,12 +3,15 @@
 // Appended to the bench page (inject_pro.py); it only wraps the animator functions above, it never changes the file format
 // (a per-key "ease" is the one optional extra, and the baker simply ignores keys it does not know).
 (function () {
-  const PRO = { loop: true, speed: 1, baked: false, trail: true, sel: null, clip: null, ver: 0, yr: null, vis: { head: 1, torso: 1, armN: 1, armF: 1, thighN: 1, thighF: 1, bootN: 1, bootF: 1, bx: 0, by: 0, sw: 0 }, hot: null };
-  const COLS = { head: '#f2c14e', torso: '#ff7b7b', armN: '#4fd1c5', armF: '#2b8f87', thighN: '#8ab4ff', bootN: '#b78cff', thighF: '#4f6fb5', bootF: '#7e5bb5', bx: '#9be37a', by: '#d6e37a', sw: '#ffffff' };
+  const PRO = { follow: true, loop: true, speed: 1, baked: false, trail: true, sel: null, clip: null, ver: 0, yr: null, vis: { head: 1, torso: 1, armN: 1, armF: 1, thighN: 1, thighF: 1, bootN: 1, bootF: 1, handN: 1, handF: 1, bx: 0, by: 0, sw: 0 }, hot: null };
+  const COLS = { head: '#f2c14e', torso: '#ff7b7b', armN: '#4fd1c5', armF: '#2b8f87', thighN: '#8ab4ff', bootN: '#b78cff', thighF: '#4f6fb5', bootF: '#7e5bb5', handN: '#f4a98a', handF: '#b97a60', bx: '#9be37a', by: '#d6e37a', sw: '#ffffff' };
   const CHS = PK.map(k => ({ id: k, name: NAMES[k], col: COLS[k], get: K => K.a[k], set: (K, v) => { K.a[k] = v; } })).concat([
     { id: 'bx', name: 'Body fwd', col: COLS.bx, get: K => K.off[0], set: (K, v) => { K.off[0] = v; } },
     { id: 'by', name: 'Body down', col: COLS.by, get: K => K.off[1], set: (K, v) => { K.off[1] = v; } },
     { id: 'sw', name: 'Sword', col: COLS.sw, get: K => K.w, set: (K, v) => { K.w = v; } }]);
+  // older libraries have no wrist angles: straight
+  const fixLib = () => LIB.forEach(A => A.keys.forEach(k => PK.forEach(p => { if (!isFinite(k.a[p])) k.a[p] = 0; })));
+  fixLib();
   const c01 = v => Math.max(0, Math.min(1, v)), r1 = v => Math.round(v * 10) / 10;
 
   // ---------- in-betweens. 'flow' runs a smooth curve THROUGH the keys (no stop at every key); a key at a peak stays a peak.
@@ -45,7 +48,7 @@
   const newBtn = $('aNew').onclick; $('aNew').onclick = () => { newBtn(); const A = curA(); if (A) { A.ease = 'flow'; $('aEase').value = 'flow'; save(); } };
   // per-key easing travels in the export as keys[].ease
   const _exp = exportLib; exportLib = function () { const o = JSON.parse(_exp()); LIB.forEach((A, i) => A.keys.forEach((k, j) => { if (k.e) o.animations[i].keys[j].ease = k.e; if (k.f) o.animations[i].keys[j].framesToNext = k.f; })); return JSON.stringify(o, null, 1); };
-  const _imp = importLib; importLib = function (txt) { _imp(txt); const o = JSON.parse(txt); o.animations.forEach((A, i) => A.keys.forEach((k, j) => { if (LIB[i] && k.ease) LIB[i].keys[j].e = k.ease; if (LIB[i] && k.framesToNext) LIB[i].keys[j].f = k.framesToNext; })); window.importLib = importLib; histFlushSoon(); };
+  const _imp = importLib; importLib = function (txt) { _imp(txt); const o = JSON.parse(txt); o.animations.forEach((A, i) => A.keys.forEach((k, j) => { if (LIB[i] && k.ease) LIB[i].keys[j].e = k.ease; if (LIB[i] && k.framesToNext) LIB[i].keys[j].f = k.framesToNext; })); window.importLib = importLib; fixLib(); selectAnim(Math.min(ED.cur, LIB.length - 1)); histFlushSoon(); };
   window.importLib = importLib; window.exportLib = exportLib;
 
   // the baker: frames at the times above, each frame reports its time (the game picks the frame nearest to the attack's progress)
@@ -72,7 +75,7 @@
   document.head.appendChild(css);
   const dock = document.createElement('div'); dock.id = 'pro';
   dock.innerHTML = '<div class="row"><button id="pPlay">Play</button><button id="pLoop" aria-pressed="true" title="Loop the preview (L)">Loop</button><button id="pBaked" aria-pressed="false" title="Play only the frames that get baked (B)">Baked frames</button>' +
-    '<button id="pTrail" aria-pressed="true" title="Draw the path of the sword tip and hand (T)">Path</button><button id="pOnion" aria-pressed="false" title="Ghosts of the keys (O)">Ghosts</button>' +
+    '<button id="pTrail" aria-pressed="true" title="Draw the path of the sword tip and hand (T)">Path</button><button id="pOnion" aria-pressed="false" title="Ghosts of the keys (O)">Ghosts</button><button id="pFol" aria-pressed="true" title="Dragging the near wrist on the figure turns the sword with it">Sword follows wrist</button>' +
     '<span class="hint">Speed</span><button data-sp="0.1">0.1x</button><button data-sp="0.25">0.25x</button><button data-sp="0.5">0.5x</button><button data-sp="1" aria-pressed="true">1x</button><span class="ro" id="pRo"></span><span class="sp"></span>' +
     '<button id="pUndo" title="Ctrl+Z">Undo</button><button id="pRedo" title="Ctrl+Y">Redo</button><button id="pSave">Save file</button><button id="pLoad">Load file</button><button id="pHelp">Help</button><button id="pMin">Hide</button><input type="file" id="pFile" accept=".json,application/json" style="display:none"></div>' +
     '<canvas id="proC"></canvas>' +
@@ -85,7 +88,7 @@
   const C = $('proC'), cx = C.getContext('2d'); let CW = 300, CH = 200, dpr = 1;
   const chs = $('pChs'); CHS.forEach(ch => { const b = document.createElement('button'); b.className = 'ch'; b.style.setProperty('--c', ch.col); b.textContent = ch.name; b.setAttribute('aria-pressed', !!PRO.vis[ch.id]); b.onclick = e => { if (e.shiftKey) CHS.forEach(c2 => PRO.vis[c2.id] = c2.id === ch.id ? 1 : 0); else PRO.vis[ch.id] = PRO.vis[ch.id] ? 0 : 1; chs.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', !!PRO.vis[CHS[j].id])); PRO.yr = null; SMP = null; }; chs.appendChild(b); });
   const tgl = (id, key, after) => { const b = $(id); b.onclick = () => { PRO[key] = !PRO[key]; b.setAttribute('aria-pressed', PRO[key]); if (after) after(); }; };
-  tgl('pLoop', 'loop'); tgl('pBaked', 'baked'); tgl('pTrail', 'trail'); $('pOnion').onclick = () => { $('shOn').click(); };
+  tgl('pLoop', 'loop'); tgl('pFol', 'follow'); tgl('pBaked', 'baked'); tgl('pTrail', 'trail'); $('pOnion').onclick = () => { $('shOn').click(); };
   dock.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { PRO.speed = +b.dataset.sp; dock.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('pHelp').onclick = () => dock.classList.toggle('help'); $('pPlay').onclick = () => $('aPlay').click(); $('pUndo').onclick = undo; $('pRedo').onclick = redo; $('pMin').onclick = () => { dock.classList.toggle('min'); $('pMin').textContent = dock.classList.contains('min') ? 'Show' : 'Hide'; };
   $('pAdd').onclick = () => { const A = curA(); if (A) $('kAdd').click(); }; $('pDel').onclick = () => $('kDel').click();
@@ -200,7 +203,7 @@
   cv.addEventListener('pointermove', e => {
     if (!LD) { if (live() && !e.shiftKey) { const [x, y] = figA(e); cv.style.cursor = e.altKey ? 'move' : pickPiece(x, y) ? 'grab' : ''; } return; }
     const A = curA(); if (LD.body) { const [rx, ry] = fig(e); OFF[0] = LD.ox + (rx - LD.rx); OFF[1] = LD.oy + (ry - LD.ry); }
-    else { const [x, y] = figA(e), a = Math.atan2(y - LD.py, x - LD.px); let d = a - LD.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; LD.a = a; LD.v += d * 180 / Math.PI; setAng(LD.k, e.ctrlKey ? Math.round(LD.v / 5) * 5 : LD.v); }
+    else { const [x, y] = figA(e), a = Math.atan2(y - LD.py, x - LD.px); let d = a - LD.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; LD.a = a; LD.v += d * 180 / Math.PI; const before = ANG[LD.k]; setAng(LD.k, e.ctrlKey ? Math.round(LD.v / 5) * 5 : LD.v); if (LD.k === 'handN' && PRO.follow) WANG += ANG[LD.k] - before; }
     setMode('hold'); if (A.two) twoHand(); capKey(); strip();
   });
   const endLD = () => { LD = null; }; cv.addEventListener('pointerup', endLD); cv.addEventListener('pointercancel', endLD);
