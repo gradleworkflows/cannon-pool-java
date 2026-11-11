@@ -71,7 +71,7 @@ public final class MapScreen {
     else ui.text(59, 300, 12, "Pick a port", CREAM, true);
     if (hov != null && pressed && !Ui.in(mx, my, 0, 240, 112, 240)) select(hov); else if (pressed && hov == null && Ui.in(mx, my, MX, MY, MW, MH)) select(null);
     if (!banner.isEmpty()) { ui.rect(MX + 120, MY + 8, MW - 240, 30, INK, 200); ui.text(MX + MW / 2, MY + 14, 16, banner, GOLD, true); }
-    ui.text(MX + MW / 2, 700, 14, "The cartographer's chart: only the safe waters are drawn   -   beyond them the sea is fog", new double[] { 236, 226, 186 }, true);
+    ui.text(MX + MW / 2, 700, 14, "The cartographer's chart: the safe waters are marked   -   the dim seas beyond are known only by rumour", new double[] { 236, 226, 186 }, true);
     if (key == com.badlogic.gdx.Input.Keys.ESCAPE) act = "close";
     return act;
   }
