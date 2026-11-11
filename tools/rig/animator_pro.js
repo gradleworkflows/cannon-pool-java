@@ -233,7 +233,10 @@
 
   // ---------- keyboard
   addEventListener('keydown', e => {
-    const tg = e.target, tag = tg && tg.tagName; if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox')) return; if (!ED.on || !(mode === 'hold' || mode === 'anim')) return;
+    const tg = e.target, tag = tg && tg.tagName, k0 = e.key.toLowerCase(), isUndo = (e.ctrlKey || e.metaKey) && (k0 === 'z' || k0 === 'y');
+    const typing = tag === 'TEXTAREA' || (tag === 'INPUT' && tg.type === 'text');   // text boxes keep their own undo; number boxes and dropdowns hand Ctrl+Z to the animator
+    if (typing || ((tag === 'SELECT' || (tag === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox')) && !isUndo)) return;
+    if (!ED.on || mode === 'edit' || (!isUndo && !(mode === 'hold' || mode === 'anim'))) return; if (isUndo && tg && tg.blur && tag !== 'BODY') tg.blur();
     const A = curA(); if (!A) return; const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;
     if (mod && k === 'z') (e.shiftKey ? redo : undo)(); else if (mod && k === 'y') redo(); else if (mod && k === 'c') $('pCopy').click(); else if (mod && k === 'v') $('pPaste').click();
     else if (mod) used = false; else if (k === ' ') $('aPlay').click(); else if (k === 'k') $('pAdd').click(); else if (k === 'delete' || k === 'backspace') $('kDel').click();
