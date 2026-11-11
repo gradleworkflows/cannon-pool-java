@@ -540,6 +540,13 @@ function bakeAnim0(A, bs, idx) {
   const c01 = v => Math.max(0, Math.min(1, v)), r1 = v => Math.round(v * 10) / 10;
 
   // ---------- in-betweens. 'flow' runs a smooth curve THROUGH the keys (no stop at every key); a key at a peak stays a peak.
+  // ---------- baked frames: evenly spaced by default; a segment can ask for its own number of frames (quick snaps need more)
+  const nearIdx = (ts, t) => { let b = 0; ts.forEach((q, i) => { if (Math.abs(q - t) < Math.abs(ts[b] - t)) b = i; }); return b; };
+  function segFrames(A, i) { return A.keys[i].f || Math.max(1, Math.round((A.keys[i + 1].t - A.keys[i].t) * (Math.max(2, A.n) - 1))); }
+  function frameTimes(A) {
+    const K = A.keys, N = Math.max(2, A.n), ts = []; if (!K.some(k => k.f)) { for (let i = 0; i < N; i++) ts.push(i / (N - 1)); return ts; }
+    for (let i = 0; i < K.length - 1; i++) { const m = segFrames(A, i); for (let q = 0; q < m; q++) ts.push(K[i].t + (K[i + 1].t - K[i].t) * q / m); } ts.push(1); return ts;
+  }
   const easeU = (m, u) => m === 'linear' ? u : m === 'out' ? 1 - Math.pow(1 - u, 3) : m === 'in' ? u * u * u : m === 'hold' ? 0 : u * u * (3 - 2 * u);
   function tang(K, i, get) {
     if (i <= 0 || i >= K.length - 1) return 0; const h0 = K[i].t - K[i - 1].t, h1 = K[i + 1].t - K[i].t; if (h0 <= 0 || h1 <= 0) return 0;
@@ -558,15 +565,19 @@ function bakeAnim0(A, bs, idx) {
     const r = { a: {}, off: [L(a.off[0], b.off[0]), L(a.off[1], b.off[1])], w: L(a.w, b.w), so: [L(sa[0], sb[0]), L(sa[1], sb[1])] }; PK.forEach(k => r.a[k] = L(a.a[k], b.a[k])); return r;
   }
   evalAnim = function (A, t) {
-    if (!BAKE && ED.playing && PRO.baked && A === curA()) { const N = Math.max(2, A.n); t = Math.round(t * (N - 1)) / (N - 1); }   // play only the poses that get baked
+    if (BAKE && PRO.bt) t = PRO.bt[Math.max(0, Math.min(PRO.bt.length - 1, Math.round(t * (PRO.bt.length - 1))))];   // the baker asks for frame f of n: give it that frame's time
+    else if (!BAKE && ED.playing && PRO.baked && A === curA()) { const ts = frameTimes(A); t = ts[nearIdx(ts, t)]; }   // play only the poses that get baked
     return evalNew(A, t);
   };
   if (![].some.call($('aEase').options, o => o.value === 'flow')) $('aEase').insertBefore(new Option('flow (smooth through the keys)', 'flow'), $('aEase').firstChild);
   const newBtn = $('aNew').onclick; $('aNew').onclick = () => { newBtn(); const A = curA(); if (A) { A.ease = 'flow'; $('aEase').value = 'flow'; save(); } };
   // per-key easing travels in the export as keys[].ease
-  const _exp = exportLib; exportLib = function () { const o = JSON.parse(_exp()); LIB.forEach((A, i) => A.keys.forEach((k, j) => { if (k.e) o.animations[i].keys[j].ease = k.e; })); return JSON.stringify(o, null, 1); };
-  const _imp = importLib; importLib = function (txt) { _imp(txt); const o = JSON.parse(txt); o.animations.forEach((A, i) => A.keys.forEach((k, j) => { if (k.ease && LIB[i]) LIB[i].keys[j].e = k.ease; })); window.importLib = importLib; histFlushSoon(); };
+  const _exp = exportLib; exportLib = function () { const o = JSON.parse(_exp()); LIB.forEach((A, i) => A.keys.forEach((k, j) => { if (k.e) o.animations[i].keys[j].ease = k.e; if (k.f) o.animations[i].keys[j].framesToNext = k.f; })); return JSON.stringify(o, null, 1); };
+  const _imp = importLib; importLib = function (txt) { _imp(txt); const o = JSON.parse(txt); o.animations.forEach((A, i) => A.keys.forEach((k, j) => { if (LIB[i] && k.ease) LIB[i].keys[j].e = k.ease; if (LIB[i] && k.framesToNext) LIB[i].keys[j].f = k.framesToNext; })); window.importLib = importLib; histFlushSoon(); };
   window.importLib = importLib; window.exportLib = exportLib;
+
+  // the baker: frames at the times above, each frame reports its time (the game picks the frame nearest to the attack's progress)
+  const _ba = window.bakeAnim; window.bakeAnim = (idx, bs) => { const A = LIB[idx], ts = frameTimes(A), n0 = A.n; PRO.bt = ts; A.n = ts.length; try { const r = _ba(idx, bs); r.forEach((f, i) => f.t = Math.round(ts[i] * 10000) / 10000); return r; } finally { A.n = n0; PRO.bt = null; } };
 
   // ---------- undo / redo (every edit is one step; a drag counts once)
   const H = { st: [], i: -1, timer: 0, busy: false };
@@ -595,7 +606,7 @@ function bakeAnim0(A, bs, idx) {
     '<canvas id="proC"></canvas>' +
     '<div class="row r2"><button id="pAdd" title="K">+ Key here</button><button id="pDel" title="Delete">Delete key</button><button id="pCopy" title="Ctrl+C">Copy key</button><button id="pPaste" title="Ctrl+V">Paste key</button><button id="pSwap">Swap near/far</button><button id="pClose" title="Make the last key equal the first, so it loops">Last = first</button><button id="pOpen">First = last</button>' +
     '<span class="hint">Easing to next key</span><select id="pEase"><option value="">(animation default)</option><option value="flow">flow</option><option value="smooth">smooth</option><option value="linear">linear</option><option value="out">fast then slow</option><option value="in">slow then fast</option><option value="hold">hold (step)</option></select>' +
-    '<select id="pStance"><option value="">Set this key to...</option><option value="guard">guard stance</option><option value="idle">idle stance</option></select></div>' +
+    '<span class="hint">Frames to next key</span><input type="number" id="pFr" min="1" max="60" style="width:56px" title="How many baked frames between this key and the next. More frames = smoother fast snaps."><button id="pFrA" title="Back to automatic">auto</button><select id="pStance"><option value="">Set this key to...</option><option value="guard">guard stance</option><option value="idle">idle stance</option></select></div>' +
     '<div class="row r2" id="pChs"></div>' +
     '<div id="proS">Drag limbs on the figure (Alt+drag = body) &middot; drag dots on the curves &middot; drag the orange END pin to change the length &middot; drag diamonds to retime &middot; double-click the timeline to add a key &middot; Space plays &middot; Help lists everything</div><div id="proH">Timeline (in seconds): drag the orange END pin to make the animation longer or shorter (the keys before it keep their time; Shift = finer steps), click or drag to scrub, drag a diamond to retime a key, double-click to add a key. Curves: Shift-click a channel name to see only that one; drag a dot up or down (Shift = steps of 5). On the figure: drag any limb to turn it (Ctrl = 5 degree steps), Alt+drag moves the body. Editing between keys makes a key automatically. Keys: Space play, K key, Del delete, Left/Right step a frame, Shift+Left/Right jump a key, Ctrl+Z/Y undo/redo, Ctrl+C/V copy/paste key.</div>';
   document.querySelector('.wrap').appendChild(dock);
@@ -623,6 +634,8 @@ function bakeAnim0(A, bs, idx) {
   $('pClose').onclick = () => { const A = curA(); if (!A) return; const L = A.keys.length - 1, t = A.keys[L].t; Object.assign(A.keys[L], clonePose(A.keys[0])); A.keys[L].t = t; save(); selectKey(L); };
   $('pOpen').onclick = () => { const A = curA(); if (!A) return; const L = A.keys.length - 1, t = A.keys[0].t; Object.assign(A.keys[0], clonePose(A.keys[L])); A.keys[0].t = t; save(); selectKey(0); };
   $('pEase').onchange = e => { const A = curA(), i = ED.selK; if (!A || i < 0 || i >= A.keys.length - 1) return; if (e.target.value) A.keys[i].e = e.target.value; else delete A.keys[i].e; save(); };
+  $('pFr').onchange = e => { const A = curA(), i = ED.selK; if (!A || i < 0 || i >= A.keys.length - 1) return; const v = Math.max(1, Math.min(60, Math.round(+e.target.value || 0))); if (v === Math.max(1, Math.round((A.keys[i + 1].t - A.keys[i].t) * (Math.max(2, A.n) - 1)))) delete A.keys[i].f; else A.keys[i].f = v; save(); };
+  $('pFrA').onclick = () => { const A = curA(), i = ED.selK; if (A && i >= 0 && i < A.keys.length - 1) { delete A.keys[i].f; save(); } };
   $('pStance').onchange = e => {
     const A = curA(), nm = e.target.value; e.target.value = ''; if (!A || !nm) return; const a = (A.two ? ACT2 : ACT)[nm]; if (!a) return; const i = ensureKey(); if (i < 0) return; selectKey(i);
     setRow(a[2](0)); SWO = [0, 0]; if (A.two) twoHand(); capKey(); strip(); selectKey(i);
@@ -645,9 +658,9 @@ function bakeAnim0(A, bs, idx) {
     dpr = window.devicePixelRatio || 1; CW = C.clientWidth; CH = C.clientHeight; if (C.width !== Math.round(CW * dpr) || C.height !== Math.round(CH * dpr)) { C.width = Math.round(CW * dpr); C.height = Math.round(CH * dpr); }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#161c21'; cx.fillRect(0, 0, CW, CH); cx.font = '10px IBM Plex Mono, monospace'; cx.textBaseline = 'middle';
     const A = curA(); if (!A) { cx.fillStyle = '#8b99a3'; cx.fillText('Pick or create an animation to see its timeline.', 14, CH / 2); return; }
-    const N = Math.max(2, A.n);
+    const FT = frameTimes(A);
     cx.fillStyle = '#1d252b'; cx.fillRect(0, 22, CW, 16);   // key row
-    for (let f = 0; f < N; f++) { const x = tx(f / (N - 1)); cx.fillStyle = '#34424c'; cx.fillRect(Math.round(x), 12, 1, 6); }
+    FT.forEach(q => { cx.fillStyle = '#4a5c68'; cx.fillRect(Math.round(tx(q)), 12, 1, 6); });
     const span = spanOf(A), pw = CW - 2 * X0, stepS = [0.05, 0.1, 0.25, 0.5, 1].find(q => q / span * pw >= 48) || 1;
     cx.fillStyle = 'rgba(0,0,0,.38)'; cx.fillRect(tx(1), 22, CW, CH); cx.fillStyle = '#8b99a3'; cx.textAlign = 'center';
     for (let q = 0; q <= span + 1e-6; q += stepS) { const x = X0 + q / span * pw; cx.fillRect(Math.round(x), 8, 1, 10); cx.fillText(+q.toFixed(2) + 's', x, 4); } cx.textAlign = 'left';
@@ -661,7 +674,7 @@ function bakeAnim0(A, bs, idx) {
     const t = curT(A), x = Math.round(tx(t)) + .5; cx.strokeStyle = '#4fd1c5'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, 20); cx.lineTo(x, CH); cx.stroke(); cx.fillStyle = '#4fd1c5'; cx.beginPath(); cx.moveTo(x - 5, 18); cx.lineTo(x + 5, 18); cx.lineTo(x, 25); cx.fill();
     const xe = Math.round(tx(1)) + .5; cx.strokeStyle = '#d9a441'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(xe, 22); cx.lineTo(xe, CH); cx.stroke();
     cx.fillStyle = '#d9a441'; cx.beginPath(); cx.moveTo(xe - 9, 20); cx.lineTo(xe + 9, 20); cx.lineTo(xe + 9, 40); cx.lineTo(xe, 47); cx.lineTo(xe - 9, 40); cx.closePath(); cx.fill(); cx.fillStyle = '#1a1405'; cx.textAlign = 'center'; cx.fillText('END', xe, 31); cx.textAlign = 'left';
-    cx.fillStyle = '#d9a441'; cx.fillText(A.dur.toFixed(2) + ' s, ' + A.n + ' frames', Math.min(xe + 14, CW - 120), 56);
+    cx.fillStyle = '#d9a441'; cx.fillText(A.dur.toFixed(2) + ' s, ' + FT.length + ' frames', Math.min(xe + 14, CW - 120), 56);
   }
   function hit(x, y) {
     const A = curA(); if (!A) return null; let best = null, bd = 99;
@@ -671,7 +684,7 @@ function bakeAnim0(A, bs, idx) {
   function scrub(x, snapKeys) {
     const A = curA(); if (!A) return; let t = xt(x);
     if (snapKeys) { const i = A.keys.findIndex(k => Math.abs(tx(k.t) - x) < 5); if (i >= 0) { selectKey(i); return; } }
-    if (PRO.baked) { const N = Math.max(2, A.n); t = Math.round(t * (N - 1)) / (N - 1); }
+    if (PRO.baked) { const ts = frameTimes(A); t = ts[nearIdx(ts, t)]; }
     ED.armed = true; ED.playing = false; ED.selK = -1; ED.t = t; $('aPlay').textContent = 'Play'; setMode('anim'); strip();
   }
   let TD = null;
@@ -751,7 +764,7 @@ function bakeAnim0(A, bs, idx) {
     else if (mod) used = false; else if (k === ' ') $('aPlay').click(); else if (k === 'k') $('pAdd').click(); else if (k === 'delete' || k === 'backspace') $('kDel').click();
     else if (k === 'l') $('pLoop').click(); else if (k === 'b') $('pBaked').click(); else if (k === 't') $('pTrail').click(); else if (k === 'o') $('pOnion').click(); else if (k === 'escape') PRO.sel = null;
     else if (k === 'home') scrubT(0); else if (k === 'end') scrubT(1);
-    else if (k === 'arrowleft' || k === 'arrowright') { const dir = k === 'arrowleft' ? -1 : 1, t = curT(A); if (e.shiftKey) { const ks = A.keys, i = dir > 0 ? ks.findIndex(q => q.t > t + 1e-4) : ks.map(q => q.t).reduce((b, q, j) => q < t - 1e-4 ? j : b, -1); if (i >= 0 && i < ks.length) selectKey(i); } else { const N = Math.max(2, A.n); scrubT(c01(Math.round(t * (N - 1) + dir) / (N - 1))); } }
+    else if (k === 'arrowleft' || k === 'arrowright') { const dir = k === 'arrowleft' ? -1 : 1, t = curT(A); if (e.shiftKey) { const ks = A.keys, i = dir > 0 ? ks.findIndex(q => q.t > t + 1e-4) : ks.map(q => q.t).reduce((b, q, j) => q < t - 1e-4 ? j : b, -1); if (i >= 0 && i < ks.length) selectKey(i); } else { const ts = frameTimes(A), i = nearIdx(ts, t); scrubT(ts[Math.max(0, Math.min(ts.length - 1, i + dir))]); } }
     else used = false; if (used) e.preventDefault();
   });
   function scrubT(t) { const A = curA(); ED.armed = true; ED.playing = false; ED.selK = -1; ED.t = t; $('aPlay').textContent = 'Play'; setMode('anim'); strip(); const i = A.keys.findIndex(k => Math.abs(k.t - t) < 1e-3); if (i >= 0) selectKey(i); }
@@ -761,9 +774,10 @@ function bakeAnim0(A, bs, idx) {
   let lastSel = -2, lastAnim = -2;
   function ui() {
     const A = curA(); $('pPlay').textContent = ED.playing ? 'Pause' : 'Play';
-    if (A) { const N = Math.max(2, A.n), t = curT(A), f = Math.round(t * (N - 1)); $('pRo').textContent = 'frame ' + (f + 1) + '/' + N + '  ' + (t * A.dur).toFixed(2) + ' of ' + A.dur.toFixed(2) + ' s'; }
+    if (A) { const ts = frameTimes(A), t = curT(A), f = nearIdx(ts, t); $('pRo').textContent = 'frame ' + (f + 1) + '/' + ts.length + '  ' + (t * A.dur).toFixed(2) + ' of ' + A.dur.toFixed(2) + ' s'; }
     else $('pRo').textContent = '';
     if (ED.selK !== lastSel || ED.cur !== lastAnim) { lastSel = ED.selK; lastAnim = ED.cur; const ok = A && ED.selK >= 0 && ED.selK < A.keys.length - 1; $('pEase').disabled = !ok; $('pEase').value = ok ? (A.keys[ED.selK].e || '') : ''; }
+    { const ok = A && ED.selK >= 0 && ED.selK < A.keys.length - 1; $('pFr').disabled = $('pFrA').disabled = !ok; if (document.activeElement !== $('pFr')) $('pFr').value = ok ? segFrames(A, ED.selK) : ''; $('pFrA').style.opacity = ok && A.keys[ED.selK].f ? 1 : .45; }
     $('pUndo').disabled = H.i <= 0 && !H.timer; $('pRedo').disabled = H.i >= H.st.length - 1; $('pPaste').disabled = !PRO.clip; $('pOnion').setAttribute('aria-pressed', $('shOn').checked);
     document.documentElement.style.setProperty('--dockh', dock.offsetHeight + 'px'); drawTL(); requestAnimationFrame(ui);
   }

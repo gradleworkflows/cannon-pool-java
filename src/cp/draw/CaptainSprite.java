@@ -7,9 +7,9 @@ import java.util.*;
  *  One picture per pose, feet anchored (hands anchored while hanging or climbing), the weapon put in the baked fist at the baked angle. Poses face right; the figure matrix mirrors them.
  *  The captain keeps his older painted poses for anything the rig has no frames for. */
 public final class CaptainSprite {
-  static final class F { String key; double w, h, ax, ay, hx, hy, wang; boolean grip; }
+  static final class F { String key; double w, h, ax, ay, hx, hy, wang, t = -1; boolean grip; }   // t: the time (0..1) of an attack frame when the frames are not evenly spaced
   /** the frames of one character */
-  static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); double rigHeight = 338; }
+  static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); Map<String, double[]> tm = new HashMap<>(); double rigHeight = 338; }
   static Set cap = new Set(); static Map<String, Set> chars = new LinkedHashMap<>(); static List<String> charIds = new ArrayList<>();
   static double height = 174; static boolean tried;
   static synchronized boolean ready() {
@@ -25,11 +25,22 @@ public final class CaptainSprite {
       } catch (RuntimeException e) { chars.clear(); charIds.clear(); } }
     return cap.frames.containsKey("walk0") || cap.frames.containsKey("walk_00");
   }
-  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; return f; }
+  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; f.t = it.getDouble("t", -1); return f; }
 
   /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
   static String cyc(Set s, String n, double q) { int k = s.counts.get(n); q -= Math.floor(q); return n + "_" + String.format("%02d", Math.min(k - 1, (int) (q * k))); }
-  static String prog(Set s, String n, double u) { int k = s.counts.get(n); return n + "_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) (u * k)))); }
+  /** the frame times of an attack baked with uneven spacing (more frames where it moves fast), or null when they are evenly spaced */
+  static double[] times(Set s, String n) {
+    double[] a = s.tm.get(n); if (a != null) return a.length == 0 ? null : a; Integer k = s.counts.get(n); boolean ok = k != null && k > 1; a = new double[ok ? k : 0];
+    for (int i = 0; ok && i < k; i++) { F f = s.frames.get(n + "_" + String.format("%02d", i)); if (f == null || f.t < 0) ok = false; else a[i] = f.t; }
+    if (!ok) a = new double[0]; s.tm.put(n, a); return ok ? a : null;
+  }
+  static String prog(Set s, String n, double u) {
+    int k = s.counts.get(n); double[] t = times(s, n);
+    if (t == null) return n + "_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) (u * k))));
+    int b = 0; for (int i = 1; i < k; i++) if (Math.abs(t[i] - u) < Math.abs(t[b] - u)) b = i;   // the frame nearest in time
+    return n + "_" + String.format("%02d", b);
+  }
   static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
   /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
   /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
