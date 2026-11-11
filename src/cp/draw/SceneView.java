@@ -11,7 +11,7 @@ public final class SceneView {
   public static final class ShipDraw { public ShipView v; public double alpha; }
   /** things behind the sea and the ships, in front of the sky (the harbour's far hills) */
   public final Batch2 back = new Batch2();
-  public final Batch2 waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
+  public final Batch2 shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)
   public boolean sky;                          // draw the sky behind the sea (battles only)
   public double hour = 12; public int skyQ = 2;   // the time of day (0..24) and the sky quality 2 fancy .. 0 simple
@@ -24,6 +24,7 @@ public final class SceneView {
     camX = cx; camY = cy; viewW = w; viewH = h; zoom = z; GfxCloth.setView(cx, cy, w, h, z);
     WaterGfx.draw(waterBack, waterFront, S.water, cx, w, z, S.t);
     waterMul = 1; for (Body b : S.bodies) if (b.squad != null && b.squad.showInside && b.player) waterMul = 0.3;
+    shadow.clear(); if (sky) Shadows.ships(shadow, S.bodies, hour, Data.SEA, cx, w);
     ships.clear(); views.keySet().retainAll(new HashSet<>(S.bodies));
     for (Body b : S.bodies) {
       if (Math.abs(b.x - cx) > w / 2 + (b.rad != 0 ? b.rad : 300) + 200 || Math.abs(b.y - cy) > h / 2 + (b.rad != 0 ? b.rad : 300) + 200) continue;

@@ -164,7 +164,7 @@ public final class GdxRenderer {
     }
     if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
     waterPass(sv.waterBack, sv, t, true, vx, vy, vw, vh);
-    sh.bind();
+    sh.bind(); draw(sv.shadow, sh, null, 1);
     for (SceneView.ShipDraw d : sv.ships) { double a = d.alpha / 255; draw(d.v.stat, sh, d.v.model, a); draw(d.v.dyn, sh, null, a); }
     draw(sv.top, sh, null, 1);
     curLight = new float[] { 1f, 1f, 1f }; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); draw(sv.add, sh, null, 1);
