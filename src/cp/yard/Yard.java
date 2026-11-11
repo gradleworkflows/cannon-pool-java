@@ -164,7 +164,7 @@ public class Yard extends YardMulti {
     if (hang > 0) sb.append("WARNING: ").append(hang).append(" part(s) hang in the air (red) and fall off at sea.\n");
     if (nb > 0) sb.append("WARNING: ").append(nb).append(" battery(ies) stick out of the hull (red): they hold nothing.\n");
     sb.append("Ammo space ").append(ac[3]).append("  (batteries ").append(ac[0]).append(", structures ").append(ac[1]).append(", base ").append(ac[2]).append(")\n\n");
-    Analysis.Result an = analysis(); boolean fresh = anKey != null && anKey.equals(anNow);
+    Analysis.Result an = analysis(); boolean fresh = anKey != null && anKey.equals(anNow); String al = anLine(); if (!al.isEmpty()) sb.append(al).append('\n');
     if (an != null) { sb.append("Cost ").append(an.cost).append(" gold\nMass ").append(String.format(Locale.ROOT, "%.2f", an.mass)).append("   Max buoyancy ").append(String.format(Locale.ROOT, "%.2f", an.disp)).append('\n'); }
     sb.append('\n');
     String status; ok[0] = true; boolean floatOk = false;
@@ -178,7 +178,7 @@ public class Yard extends YardMulti {
     else if (!an.floats) { status = "Unstable / still sinking"; ok[0] = false; }
     else if (an.capsizesUnderSail) { status = "TOO MUCH SAIL: capsizes under full sail\n(less sail area, or add ballast/beam)"; ok[0] = false; }
     else { status = "SEAWORTHY"; floatOk = true; }
-    sb.append(status).append(fresh || an == null ? "" : "  (updating...)").append('\n');
+    sb.append(fresh || an == null ? "" : "OLD RESULT (re-testing "+Math.round(anProg * 100)+"%): ").append(status).append('\n');
     if (an != null && !pr.empty && !pr.disconnected && !pr.overlap) sb.append(String.format(Locale.ROOT, "Freeboard %.0f px  draft %.0f px  list %.1f deg\n", an.freeboard, an.draft, an.tilt));
     if (an != null && an.floats && !td.masts.isEmpty()) sb.append("Sail area ").append(Math.round(an.sailArea / 100) / 10.0).append("k px2   heel under sail ").append(String.format(Locale.ROOT, "%.0f", an.heel)).append(" deg\n");
     if (an != null && an.floats && an.heel > 35 && !an.capsizesUnderSail) sb.append("Heels heavily under full sail\n");
@@ -202,15 +202,30 @@ public class Yard extends YardMulti {
   // ---- the float test: runs on a worker thread so dragging never stalls; the result belongs to the design text it was made from
   public static boolean SYNC_ANALYSIS = false;
   Analysis.Result anRes; String anKey, anNow, anBusy; volatile Analysis.Result anDone; volatile String anDoneKey;
+  volatile int anTicket; volatile double anProg; volatile String anPhase = ""; long anStart; String anLast = "";
   static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "float-test"); t.setDaemon(true); return t; });
+  /** The float test runs on a worker. A newer edit cancels the running test (it checks every few steps) and replaces anything still waiting, so the tests never pile up behind each other. */
   Analysis.Result analysis() {
     String key = Js.str(d); anNow = key;
-    if (anDone != null) { anRes = anDone; anKey = anDoneKey; anDone = null; anBusy = null; }
-    if (key.equals(anKey) || key.equals(anBusy) || td.blocks.isEmpty() || drag != null) return anRes;
+    if (anDone != null) { anRes = anDone; anKey = anDoneKey; anDone = null; anBusy = null; anLast = anRes == null ? "" : "last test took " + String.format(Locale.ROOT, "%.1f", anRes.totalMs / 1000.0) + " s"; }
+    if (key.equals(anKey) || key.equals(anBusy) || td.blocks.isEmpty() || (drag != null && System.nanoTime() - anStart < 350e6)) return anRes;   // while dragging, a fresh test starts at most every 0.35 s (the running one is cancelled)
     final Design copy; try { copy = Design.parse(Js.str(d)); } catch (RuntimeException e) { return anRes; }
     if (SYNC_ANALYSIS) { anRes = Analysis.analyze(copy, true); anKey = key; return anRes; }
-    anBusy = key; POOL.execute(() -> { Analysis.Result r; try { r = Analysis.analyze(copy, true); } catch (RuntimeException e) { r = null; } anDoneKey = key; anDone = r != null ? r : anRes; if (r == null) anDoneKey = null; });
+    final int tk = ++anTicket; anBusy = key; anProg = 0; anPhase = "waiting"; anStart = System.nanoTime();
+    POOL.execute(() -> {
+      if (tk != anTicket) return;                                                   // a newer edit already replaced this one
+      Analysis.Result r; try { r = Analysis.analyze(copy, true, new Analysis.Ctl() { public boolean cancelled() { return tk != anTicket; } public void progress(double f, String ph) { if (tk == anTicket) { anProg = f; anPhase = ph; } } }); } catch (RuntimeException e) { r = null; }
+      if (tk != anTicket) return;                                                   // cancelled: nothing to publish
+      anDoneKey = r != null ? key : null; anDone = r != null ? r : anRes; });
     return anRes;
+  }
+  /** one line that always says what the float test is doing: running (with a bar and the elapsed time), waiting for the drag to end, or done */
+  String anLine() {
+    boolean busy = anBusy != null && !anBusy.equals(anKey);
+    if (busy) { int n = (int) Math.round(anProg * 12); StringBuilder b = new StringBuilder("["); for (int i = 0; i < 12; i++) b.append(i < n ? '#' : '.'); double el = (System.nanoTime() - anStart) / 1e9; String sp = "|/-\\".substring((int) (el * 6) % 4, (int) (el * 6) % 4 + 1);
+      return "Float test " + sp + " " + b + "] " + Math.round(anProg * 100) + "%  " + anPhase + "  " + String.format(Locale.ROOT, "%.1f", el) + " s"; }
+    if (anKey != null && anKey.equals(anNow) && anRes != null) return "Float test: up to date (" + anLast.replace("last test took ", "took ") + ")";
+    return "";
   }
   String toolInfo() {
     StringBuilder sb = new StringBuilder(); Map<String, Object> b = blk(sel);

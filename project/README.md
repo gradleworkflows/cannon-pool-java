@@ -608,5 +608,5 @@ New sprites (`res/furniture`, sliced from the user's sheet; sizes in `furniture.
 - **Storage** (`Type.storage`, `Furniture.stowage(design)`): stowage units each chest or cupboard holds. Only counted so far: nothing in the hold/Roster uses it yet.
 Test: `test/SitTest.java`.
 
-### Repository layout (small download)
-`main` holds only what the game needs (about 60 MB: code, art, tools). Baked frames are 256-colour PNGs (`tools/shrink.py`, run after every bake; reproducible from `tools/rig`). Heavy dev-only files (libGDX source, built jars, JS test baselines, map exports) live on the `dev-data` branch: `tools/dev_setup.sh` restores them in a fresh sandbox.
+### Ship analysis (float test) feedback
+`Analysis.analyze(d, rig, ctl)` reports progress (phase and 0..1) and can be cancelled. `Yard.analysis()` runs it on one worker; a new edit cancels the running test and replaces any waiting one (they no longer pile up), and during a drag a fresh test starts at most every 0.35 s. The info panel's first line always says what is going on: `Float test | [#####.......] 42%  gust on the rig  0.3 s` while running, `Float test: up to date (took 0.2 s)` when done; an old result is marked `OLD RESULT (re-testing NN%)` and sailing stays disabled until the test is fresh. `test/AnTime.java` times it (about 0.04..0.4 s on the shipped designs).
