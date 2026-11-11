@@ -51,6 +51,8 @@ public final class Game {
     S.vsSpan = hi - lo; S.vsEnemy = S.vsFoes.isEmpty() ? null : S.vsFoes.get(0); S.camZ = clamp(1000 / (S.vsSpan + 500), 0.025, 1);
   }
   /** the endless mode: waves of enemies */
+  /** the campaign at sea: no enemy ever spawns */
+  public static boolean PEACE;
   public static void initEndless(Design mine, int[] inv, int invCap) {
     World.reset(); Combat.resetCaches(); World S = W(); S.vs = false;
     Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
@@ -151,7 +153,7 @@ public final class Game {
 
     // --- spawn enemies ---
     S.spawnT -= dt; int alive = 0; for (Body b : S.bodies) if (b.team == 1 && !b.sunk && !b.debris && !b.captured) alive++;
-    if (!S.vs && !S.over && S.spawnT <= 0 && alive < Math.min(4, 1 + S.wave)) { spawnEnemy(enemyForWave(S.wave)); S.spawnT = Math.max(5, 12 - S.wave); }
+    if (!PEACE && !S.vs && !S.over && S.spawnT <= 0 && alive < Math.min(4, 1 + S.wave)) { spawnEnemy(enemyForWave(S.wave)); S.spawnT = Math.max(5, 12 - S.wave); }
     if (S.vs && !S.over && S.vsFoes != null) { boolean all = true; for (Body f : S.vsFoes) if (!(f.sunk || f.dead || f.captured)) all = false; if (all) Combat.endRun("won"); }
     else if (S.vs && !S.over && S.vsEnemy != null && (S.vsEnemy.sunk || S.vsEnemy.dead || S.vsEnemy.captured)) Combat.endRun("won");
 

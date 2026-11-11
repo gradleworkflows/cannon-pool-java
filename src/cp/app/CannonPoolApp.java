@@ -30,7 +30,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); enemies = r.get("enemies");
     for (JsonValue c = r.get("ships").child; c != null; c = c.next) { Gallery.Entry e = new Gallery.Entry(); e.name = c.getString("name"); e.design = Design.from(c.get("design")); e.mirror = Design.from(c.get("mirror")); JsonValue iv = c.get("inv"); e.inv = new int[iv.size]; for (int i = 0; i < e.inv.length; i++) e.inv[i] = iv.get(i).asInt(); e.cap = c.getInt("invCap"); e.builtin = true; ships.add(e); }
     starterJson = r.get("ships").child.get("design").toJson(JsonWriter.OutputType.json);
-    menus = new Menus(st, menuHost); menus.held = com.badlogic.gdx.Gdx.input::isKeyPressed; loadGalleries(); applySettings(false); menus.fixTeams(all().size());
+    menus = new Menus(st, menuHost); menus.held = com.badlogic.gdx.Gdx.input::isKeyPressed; loadGalleries(); loadCampaign(); applySettings(false); menus.fixTeams(all().size());
     blank.camX = 640; blank.camY = 360; blank.viewW = 1280; blank.viewH = 720; blank.zoom = 1;
     Gdx.input.setInputProcessor(new InputAdapter() {
       @Override public boolean scrolled(float ax, float ay) { scroll += ay * 100; return true; }
@@ -57,7 +57,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   void readInput() {
     Input g = Gdx.input; in.left = g.isKeyPressed(st.key("sailL")) || g.isKeyPressed(Input.Keys.LEFT); in.right = g.isKeyPressed(st.key("sailR")) || g.isKeyPressed(Input.Keys.RIGHT);
     in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
-    in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
+    in.use = g.isKeyJustPressed(st.key("use")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
     in.furl = g.isKeyPressed(st.key("furl")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
     in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
     in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")); in.restart = g.isKeyPressed(st.key("restart"));
@@ -106,23 +106,50 @@ public class CannonPoolApp extends ApplicationAdapter {
   void refreshYardShipFrom(Map<String, Object> d) { try { Dsg.Ship sh = new Dsg.Ship(); sh.name = "Shipyard (current ship)"; sh.design = d; sh.saved = 0; yardShip = Gallery.Entry.of(sh); yardShip.name = "Shipyard (current ship)"; yardShip.thumbKey = yardThumbKey; } catch (RuntimeException e) { yardShip = null; if (yard != null) yard.flash("Cannot use this ship: " + e.getMessage()); } }
   List<Gallery.Entry> all() { ArrayList<Gallery.Entry> l = new ArrayList<>(); if (yardShip != null) l.add(yardShip); l.addAll(ships); return l; }
 
+  // ---- the campaign: at sea at night with no enemy; the cartography room's chart table opens the map; ports are reached from the map
+  Campaign camp; MapScreen mapScr; boolean mapOpen; static final String CAMP_FILE = "CannonPool_campaign.json";
+  void loadCampaign() { try { if (Gdx.files.external(CAMP_FILE).exists()) camp = Campaign.fromJson(Gdx.files.external(CAMP_FILE).readString("UTF-8")); } catch (RuntimeException e) { camp = null; } }
+  void saveCampaign() { try { if (camp != null) Gdx.files.external(CAMP_FILE).writeString(camp.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } }
+  /** the campaign's ship: a saved ship called "Schooner" (the small one-decker), else the first ship there is */
+  Gallery.Entry campaignShip() { List<Gallery.Entry> L = all(); for (Gallery.Entry e : L) if (e.name.toLowerCase(java.util.Locale.ROOT).contains("schooner")) return e; return L.isEmpty() ? null : L.get(0); }
+  void startSea() {
+    Gallery.Entry e = campaignShip(); if (e == null) return; seed(); cp.Game.enemyByWave.clear(); for (JsonValue j = enemies.child; j != null; j = j.next) cp.Game.enemyByWave.add(Design.from(j));
+    cp.Game.PEACE = true; commitInventory(); battle = new Battle(e.design, loadHold(e), e.cap); battle.invt = invt; battle.campaign = true; battle.arrowOn = !camp.hasMap;
+    battle.scene.sky = true; battle.scene.hour = camp.hour; lastStart = this::startSea; mapOpen = false;
+    if (!e.name.toLowerCase(java.util.Locale.ROOT).contains("schooner")) note = "No ship called Schooner in the gallery: sailing " + e.name + " (build the schooner in the shipyard and save it as Schooner)";
+  }
+  void openMap() {
+    if (mapScr == null) mapScr = new MapScreen();
+    if (!camp.hasMap) { camp.hasMap = true; camp.fresh = false; battle.arrowOn = false; mapScr.banner = "The cartographer unrolls the chart of the safe waters and hands it to you"; } else mapScr.banner = "";
+    camp.hour = battle.scene.hour; saveCampaign(); mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
+  }
+  void arriveAt(MapScreen.Port p) {
+    camp.days += MapScreen.days(mapScr.routeLen); camp.hour = (battle.scene.hour + MapScreen.days(mapScr.routeLen) * 24) % 24; camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
+    commitInventory(); battle = null; mapOpen = false; cp.Game.PEACE = false; menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT);
+  }
+  void leaveToMenu() { commitInventory(); if (battle != null && battle.campaign && camp != null) { camp.hour = battle.scene.hour; saveCampaign(); } cp.Game.PEACE = false; boolean c = battle != null && battle.campaign; battle = null; mapOpen = false; menus.go(c ? Menus.Screen.MAIN : Menus.Screen.PLAY); }
+  void mapFrame(boolean esc) {
+    menu.clear(); boolean dn = in.mouse; String a = mapScr.frame(menu, in.cx, in.cy, dn, dn && !mPrev, esc && !escLatch ? Input.Keys.ESCAPE : -1); mPrev = dn; escLatch = esc;
+    if ("close".equals(a)) mapOpen = false; else if (a != null && a.startsWith("sail:")) { MapScreen.Port p = mapScr.at(a.substring(5)); if (p != null) arriveAt(p); }
+    rr.render(blank, menu, 0, vx, vy, vw, vh);
+  }
   Runnable lastStart; boolean portSky;
   void seed() { Rng.seedM32((int) System.nanoTime()); }
   void startEndless(int mi) {
     List<Gallery.Entry> L = all(); Gallery.Entry sa = L.get(Math.min(mi, L.size() - 1)); seed();
-    cp.Game.enemyByWave.clear(); for (JsonValue e = enemies.child; e != null; e = e.next) cp.Game.enemyByWave.add(Design.from(e));
+    cp.Game.PEACE = false; cp.Game.enemyByWave.clear(); for (JsonValue e = enemies.child; e != null; e = e.next) cp.Game.enemyByWave.add(Design.from(e));
     commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap); battle.invt = invt; rollSky(); lastStart = () -> startEndless(mi);
   }
   void startDuel(int mi, int fo, double dist) {
     List<Gallery.Entry> L = all(); Gallery.Entry sa = L.get(Math.min(mi, L.size() - 1)), sb = L.get(Math.min(fo, L.size() - 1)); seed();
-    commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap, sb.mirror, dist, sa.name, sb.name); battle.invt = invt; rollSky(); lastStart = () -> startDuel(mi, fo, dist);
+    cp.Game.PEACE = false; commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap, sb.mirror, dist, sa.name, sb.name); battle.invt = invt; rollSky(); lastStart = () -> startDuel(mi, fo, dist);
   }
   void startFleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) {
     List<Gallery.Entry> L = all(); ArrayList<cp.Game.Slot> A = new ArrayList<>(), B = new ArrayList<>();
     for (int k = 0; k < a.size(); k++) { Gallery.Entry e = L.get(Math.min(a.get(k), L.size() - 1)); A.add(new cp.Game.Slot(e.design, e.name, k == you)); }
     for (int i : b) { Gallery.Entry e = L.get(Math.min(i, L.size() - 1)); B.add(new cp.Game.Slot(e.mirror, e.name, false)); }
     Gallery.Entry y = L.get(Math.min(a.get(you), L.size() - 1)); seed();
-    commitInventory(); battle = new Battle(A, B, mid, gap, loadHold(y), y.cap); battle.invt = invt; rollSky(); lastStart = () -> startFleet(a, b, you, mid, gap);
+    cp.Game.PEACE = false; commitInventory(); battle = new Battle(A, B, mid, gap, loadHold(y), y.cap); battle.invt = invt; rollSky(); lastStart = () -> startFleet(a, b, you, mid, gap);
   }
 
   // ---- the shipyard
@@ -192,6 +219,9 @@ public class CannonPoolApp extends ApplicationAdapter {
     @Override public void duel(int m, int f, double dist) { startDuel(m, f, dist); }
     @Override public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) { startFleet(a, b, you, mid, gap); }
     @Override public void endless(int m) { startEndless(m); }
+    @Override public boolean hasCampaign() { return camp != null; }
+    @Override public void campaign(boolean fresh) { if (fresh || camp == null) camp = new Campaign(); saveCampaign(); if (camp.atSea()) startSea(); else { if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port p = mapScr.at(camp.where); if (p == null || p.id.isEmpty()) { camp.where = "sea"; startSea(); return; } menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT); } }
+    @Override public void campaignSail() { if (camp == null) { menus.go(Menus.Screen.MAIN); return; } if (mapScr == null) mapScr = new MapScreen(); MapScreen.Port p = mapScr.at(camp.where); if (p != null) { camp.x = (p.gx + 0.5) * mapScr.cell; camp.y = (p.gy + 0.5) * mapScr.cell; } camp.where = "sea"; camp.hour = menus.portScr.hour; saveCampaign(); startSea(); }
     @Override public void shipyard() { openYard(); }
     @Override public void reload() { loadGalleries(); }
     @Override public void quit() { Gdx.app.exit(); }
@@ -231,15 +261,18 @@ public class CannonPoolApp extends ApplicationAdapter {
     if (yard != null) { yardFrame(dt); rr.render(blank, menu, 0, vx, vy, vw, vh); return; }
     if (battle == null) {
       menu.clear(); int k = rawKey; rawKey = -1; boolean dn = in.mouse; boolean atPort = menus.screen == Menus.Screen.PORT;
-      if (atPort) { List<Gallery.Entry> L = all(); menus.portScr.ship = L.isEmpty() ? null : L.get(0).design; if (!portSky) { portSky = true; menus.portScr.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; } else if (st.timeFlows) menus.portScr.hour = (menus.portScr.hour + Math.min(dt, 0.05) * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0; } else portSky = false;
+      if (atPort) { List<Gallery.Entry> L = all(); Gallery.Entry ce = camp != null ? campaignShip() : null; menus.portScr.ship = ce != null ? ce.design : L.isEmpty() ? null : L.get(0).design; if (!portSky) { portSky = true; menus.portScr.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; } else if (st.timeFlows) menus.portScr.hour = (menus.portScr.hour + Math.min(dt, 0.05) * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0; } else portSky = false;
       menus.frame(menu, in.cx, in.cy, dn, dn && !mPrev, Math.signum(in.wheel), k); mPrev = dn;
       if (atPort && menus.screen == Menus.Screen.PORT && menus.portScr.ship != null) rr.render(menus.portScr.scene, menu, World.S == null ? 0 : World.S.t, vx, vy, vw, vh); else rr.render(blank, menu, 0, vx, vy, vw, vh); return;
     }
     boolean esc = Gdx.input.isKeyPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyPressed(Input.Keys.BACK);
-    if (esc && !escLatch) { commitInventory(); battle = null; escLatch = true; menus.go(Menus.Screen.PLAY); return; } escLatch = esc;
+    if (mapOpen) { mapFrame(esc); return; }
+    if (esc && !escLatch) { escLatch = true; leaveToMenu(); return; } escLatch = esc;
+    battle.useKey = st.key("use");
     battle.frame(dt, in);
     if ("rematch".equals(battle.action)) { if (lastStart != null) lastStart.run(); return; }
-    if ("exit".equals(battle.action)) { commitInventory(); battle = null; menus.go(Menus.Screen.PLAY); return; }
+    if ("map".equals(battle.action)) { battle.action = null; openMap(); return; }
+    if ("exit".equals(battle.action)) { leaveToMenu(); return; }
     battle.scene.skyQ = 2 - st.sky;
     if (st.timeFlows && !battle.holdOpen && !World.S.over) battle.scene.hour = (battle.scene.hour + Math.min(dt, 0.05) * battle.speed * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0;
     rr.render(battle.scene, battle.ui, World.S.t, vx, vy, vw, vh);

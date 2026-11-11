@@ -4,7 +4,7 @@ public class MenuAudit {
   static Inventory invt = new Inventory(); static List<String> names = new ArrayList<>(Arrays.asList("Shipyard (current ship)", "Brig", "Sloop", "Frigate"));
   static Menus.Host host = new Menus.Host() {
     public Inventory inventory() { return invt; } public int holdCap(int i) { return 400; } public List<String> shipNames() { return names; } public String thumbKey(int i) { return null; }
-    public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) {} public void duel(int m, int f, double d) {} public void endless(int m) {} public void shipyard() {} public void reload() {} public void quit() {} public void settingsChanged() {} public String note() { return "3 saved ship(s)"; } public int crewCap() { return 16; } };
+    public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) {} public void duel(int m, int f, double d) {} public void endless(int m) {} public void campaign(boolean f) {} public boolean hasCampaign() { return false; } public void campaignSail() {} public void shipyard() {} public void reload() {} public void quit() {} public void settingsChanged() {} public String note() { return "3 saved ship(s)"; } public int crewCap() { return 16; } };
   static void shot(Menus m, String out) throws Exception {
     Ui ui = new Ui(); m.frame(ui, 0, 0, false, false, 0, -1); m.frame(ui = new Ui(), 0, 0, false, false, 0, -1);
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();

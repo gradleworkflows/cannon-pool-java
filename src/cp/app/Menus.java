@@ -13,9 +13,10 @@ public final class Menus {
     void shipyard(); void reload(); void quit();
     void settingsChanged();                   // apply and save
     String note();
+    void campaign(boolean fresh); boolean hasCampaign(); void campaignSail();   // the campaign: start (or continue) it; sail out of the port it lies in
     int crewCap();                            // the bunks of the ship you sail (how many sailors can go aboard)
   }
-  public enum Screen { MAIN, PLAY, CONTROLS, SETTINGS, HOLD, CREW, SHOP, PORT }
+  public enum Screen { MAIN, MODE, PLAY, CONTROLS, SETTINGS, HOLD, CREW, SHOP, PORT }
   public Screen screen = Screen.MAIN; public final ArrayList<Integer> teamA = new ArrayList<>(), teamB = new ArrayList<>(); public int you; public double mid = 1200, gap = 150; public final Settings st; final Host host;
   int ctlTab; double scroll; public double listOff; String waiting, activeSlider; public String banner = "";
   static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, SUB = { 236, 226, 186 }, DIM = { 190, 176, 140 };
@@ -32,7 +33,7 @@ public final class Menus {
     this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; this.wheel = wheel; this.key = key;
     background();
     if (key == Input.Keys.ESCAPE && waiting == null) { if (screen != Screen.MAIN) { if (screen == Screen.SETTINGS || screen == Screen.CONTROLS) host.settingsChanged(); go(screen == Screen.PORT ? Screen.MAIN : home()); return; } }
-    switch (screen) { case MAIN: main(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; default: settings(); }
+    switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; default: settings(); }
   }
 
   /** the mockup main menu (full picture + plank cutouts) is parked: it did not match the other screens. Set true to bring it back. */
@@ -41,7 +42,7 @@ public final class Menus {
     ui.rect(0, 0, 1280, 720, new double[] { 12, 30, 52 }, 255);
     if (MOCKUP_MENU && screen == Screen.MAIN && cp.draw.Art.tex("gui:menu_full") != null) { ui.image("menu_full", 0, 0, 1280, 720, 255); return; }
     if (MOCKUP_MENU && screen == Screen.MAIN && cp.draw.Art.tex("gui:menu_bg") != null) { double px = -(mx - 640) / 640 * 14, py = -(my - 360) / 360 * 8; ui.image("menu_bg", -20 + px, -11 + py, 1320, 742, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 25); return; }
-    ui.image(screen == Screen.MAIN || screen == Screen.PLAY ? "bg_lobby" : "bg_settings", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 55);
+    ui.image(screen == Screen.MAIN || screen == Screen.MODE || screen == Screen.PLAY ? "bg_lobby" : "bg_settings", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 55);
   }
   boolean over(double x, double y, double w, double h) { return Ui.in(mx, my, x, y, w, h); }
   /** a plank button; true when clicked */
@@ -78,14 +79,25 @@ public final class Menus {
     ui.imageTint(nm, x, y + dy, w, h, new double[] { c, c, c }, 255);
     return in && pressed;
   }
+  /** Play: the campaign (a story that starts at sea, at night) or the sandbox (the ship choice and the fights) */
+  void mode() {
+    title("Play", "the campaign begins at sea, at night, with no enemy   -   the sandbox is the old fight screen");
+    double x = 340, w = 600, h = 84; boolean has = host.hasCampaign();
+    if (btn(x, 170, w, h, has ? "Continue campaign" : "Campaign", GREEN, false, 28)) host.campaign(false);
+    ui.text(640, 170 + h + 6, 14, has ? "pick up where you left the ship" : "you wake on a small schooner, at night, alone at sea; the cartographer has the chart", SUB, true);
+    if (has && btn(x, 296, w, 48, "New campaign", RED, false, 20)) host.campaign(true);
+    if (btn(x, 380, w, h, "Sandbox", OAK, false, 28)) go(Screen.PLAY);
+    ui.text(640, 380 + h + 6, 14, "choose your ships and fight: duels, fleets and endless waves", SUB, true);
+    if (btn(x, 540, w, 44, "Back", OAK, false, 20)) go(Screen.MAIN);
+  }
   void port() {
     if (portScr.def == null) { java.util.List<String> ids = cp.port.PortDef.list(); if (ids.isEmpty()) { go(Screen.MAIN); return; } portScr.open(ids.get(0)); }
     String a = portScr.frame(ui, mx, my, down, pressed, key, held); if (a == null) return;
-    switch (a) { case "shop": shopScr.fresh = true; go(Screen.SHOP); break; case "crew": go(Screen.CREW); break; case "hold": go(Screen.HOLD); break; case "yard": host.shipyard(); break; default: go(Screen.PLAY); }
+    switch (a) { case "shop": shopScr.fresh = true; go(Screen.SHOP); break; case "crew": go(Screen.CREW); break; case "hold": go(Screen.HOLD); break; case "yard": host.shipyard(); break; default: host.campaignSail(); }
   }
   void main() {
     if (MOCKUP_MENU && cp.draw.Art.tex("gui:menu_full") != null) {
-      if (hot(0)) go(Screen.PLAY); if (hot(1)) host.shipyard(); if (hot(2)) { shopScr.fresh = true; go(Screen.SHOP); }
+      if (hot(0)) go(Screen.MODE); if (hot(1)) host.shipyard(); if (hot(2)) { shopScr.fresh = true; go(Screen.SHOP); }
       if (hot(3)) go(Screen.HOLD); if (hot(4)) go(Screen.CREW); if (hot(5)) go(Screen.CONTROLS); if (hot(6)) go(Screen.SETTINGS); if (hot(7)) host.quit();
       ui.text(640, 700, 12, host.note(), DIM, true); return;
     }
@@ -93,7 +105,7 @@ public final class Menus {
     if (art) {
       ui.image("menu_title", 270, 4, 740, 210, 255);
       double x = 475, w = 330, h = 50, y = 236, st = 52;
-      if (pbtn(x, y, w, h, "Play", GREEN, 22)) go(Screen.PLAY);
+      if (pbtn(x, y, w, h, "Play", GREEN, 22)) go(Screen.MODE);
       if (pbtn(x, y + st, w, h, "Shipyard", OAK, 22)) host.shipyard();
       if (pbtn(x, y + 2 * st, w, h, "Shop", OAK, 22)) { shopScr.fresh = true; go(Screen.SHOP); }
       if (pbtn(x, y + 3 * st, w, h, "Hold & warehouse", OAK, 22)) go(Screen.HOLD);
@@ -105,15 +117,14 @@ public final class Menus {
     }
     ui.panel(300, 30, 680, 150, 255); ui.text(640, 56, 56, "CANNON POOL", GOLD, true); ui.text(640, 128, 16, "cannon combat in the age of sail", SUB, true);
     double x = 460, w = 360, y = 190, st = 48, bh = 42;
-    if (btn(x, y, w, bh, "Play", GREEN, false, 22)) go(Screen.PLAY);
-    if (btn(x, y + st, w, bh, "Visit a port", GREEN, false, 22)) go(Screen.PORT);
-    if (btn(x, y + 2 * st, w, bh, "Shipyard", OAK, false, 22)) host.shipyard();
-    if (btn(x, y + 3 * st, w, bh, "Shop", OAK, false, 22)) { shopScr.fresh = true; go(Screen.SHOP); }
-    if (btn(x, y + 4 * st, w, bh, "Hold & warehouse", OAK, false, 22)) go(Screen.HOLD);
-    if (btn(x, y + 5 * st, w, bh, "Crew & tavern", OAK, false, 22)) go(Screen.CREW);
-    if (btn(x, y + 6 * st, w, bh, "Controls", OAK, false, 22)) go(Screen.CONTROLS);
-    if (btn(x, y + 7 * st, w, bh, "Settings", OAK, false, 22)) go(Screen.SETTINGS);
-    if (btn(x, y + 8 * st + 8, w, bh, "Quit game", RED, false, 22)) host.quit();
+    if (btn(x, y, w, bh, "Play", GREEN, false, 22)) go(Screen.MODE);
+    if (btn(x, y + st, w, bh, "Shipyard", OAK, false, 22)) host.shipyard();
+    if (btn(x, y + 2 * st, w, bh, "Shop", OAK, false, 22)) { shopScr.fresh = true; go(Screen.SHOP); }
+    if (btn(x, y + 3 * st, w, bh, "Hold & warehouse", OAK, false, 22)) go(Screen.HOLD);
+    if (btn(x, y + 4 * st, w, bh, "Crew & tavern", OAK, false, 22)) go(Screen.CREW);
+    if (btn(x, y + 5 * st, w, bh, "Controls", OAK, false, 22)) go(Screen.CONTROLS);
+    if (btn(x, y + 6 * st, w, bh, "Settings", OAK, false, 22)) go(Screen.SETTINGS);
+    if (btn(x, y + 7 * st + 8, w, bh, "Quit game", RED, false, 22)) host.quit();
     ui.text(640, 690, 12, host.note(), DIM, true);
   }
 

@@ -5,7 +5,7 @@ public class ShopTest {
   static Menus.Host host = new Menus.Host() {
     public Inventory inventory() { return invt; } public int holdCap(int i) { return 400; } public List<String> shipNames() { return Arrays.asList("A"); } public String thumbKey(int i) { return null; }
     public void duel(int a, int b, double d) {} public void fleet(List<Integer> a, List<Integer> b, int y, double m, double g) {} public void endless(int m) {}
-    public void shipyard() {} public void reload() {} public void quit() {} public void settingsChanged() { act += "chg "; } public String note() { return ""; } public int crewCap() { return 16; } };
+    public void campaign(boolean f) {} public boolean hasCampaign() { return false; } public void campaignSail() { act = "sail"; } public void shipyard() {} public void reload() {} public void quit() {} public void settingsChanged() { act += "chg "; } public String note() { return ""; } public int crewCap() { return 16; } };
   static void shot(Menus m, String out, double mx, double my, boolean down, boolean pressed, double wheel) throws Exception {
     Ui ui = new Ui(); m.frame(ui, mx, my, down, pressed, wheel, -1);
     if (out == null) return; SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
@@ -16,7 +16,7 @@ public class ShopTest {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Settings st = new Settings(); Menus m = new Menus(st, host); Roster.R = new Roster(); String p = a[0];
     shot(m, p + "_main.png", 0, 0, false, false, 0);
-    click(m, 640, 190 + 2 * 52 + 20); ok(m.screen == Menus.Screen.SHOP, "the main menu has a Shop button");
+    click(m, 640, 190 + 2 * 48 + 20); System.out.println("screen " + m.screen + " tab " + m.shopScr.tab + " ymode " + m.screen); ok(m.screen == Menus.Screen.SHOP, "the main menu has a Shop button");
     shot(m, p + "_ammo.png", 0, 0, false, false, 0);
     int w0 = invt.warehouse[0]; click(m, 250 + 350 + 50, 110 + 8 + 20); ok(invt.warehouse[0] == w0 + 1, "BUY x1 round shot: " + w0 + " -> " + invt.warehouse[0]);
     click(m, 40 + 68 + 30, 510 + 15); click(m, 250 + 350 + 50, 110 + 8 + 20); ok(invt.warehouse[0] == w0 + 11, "BUY x10: " + invt.warehouse[0]);

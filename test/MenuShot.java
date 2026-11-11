@@ -7,7 +7,7 @@ public class MenuShot {
   static Menus.Host host = new Menus.Host() {
     public Inventory inventory() { return invt; } public int holdCap(int i) { return 400; }
     public List<String> shipNames() { return names; } public String thumbKey(int i) { return i < 6 ? thumb : null; } public void fleet(java.util.List<Integer> a, java.util.List<Integer> b, int you, double mid, double gap) { act = "fleet " + a + " " + b + " you" + you + " mid" + (int) mid + " gap" + (int) gap; } public void duel(int m, int f, double d) { act = "duel " + m + " " + f + " " + (int) d; } public void endless(int m) { act = "endless " + m; }
-    public void shipyard() { act = "yard"; } public void reload() { act = "reload"; } public void quit() { act = "quit"; } public void settingsChanged() { act += "+chg"; } public String note() { return "3 saved ship(s) from 1 file(s)"; } public int crewCap() { return 16; } };
+    public void campaign(boolean f) {} public boolean hasCampaign() { return false; } public void campaignSail() { act = "sail"; } public void shipyard() { act = "yard"; } public void reload() { act = "reload"; } public void quit() { act = "quit"; } public void settingsChanged() { act += "+chg"; } public String note() { return "3 saved ship(s) from 1 file(s)"; } public int crewCap() { return 16; } };
   static void shot(Menus m, String out, double mx, double my, boolean down, boolean pressed, double wheel, int key) throws Exception {
     Ui ui = new Ui(); m.frame(ui, mx, my, down, pressed, wheel, key);
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
@@ -20,10 +20,10 @@ public class MenuShot {
     Art.load("res/art"); String p = a[0]; Settings st = new Settings(); Menus m = new Menus(st, host);
     shot(m, p + "_main.png", 0, 0, false, false, 0, -1);
     shot(m, p + "_pressed.png", 640, 355, true, false, 0, -1); shot(m, null, 640, 355, true, false, 0, -1); shot(m, p + "_pressed.png", 640, 355, true, false, 0, -1); shot(m, null, 640, 413, false, false, 0, -1); shot(m, null, 640, 413, false, false, 0, -1); shot(m, null, 640, 413, false, false, 0, -1); shot(m, p + "_hover.png", 640, 413, false, false, 0, -1);
-    { shot(m, null, 640, 259, true, true, 0, -1); must(m.screen == Menus.Screen.PORT, "Visit a port -> PORT"); m.portScr.dtOverride = 0.0; shot(m, null, 0, 0, false, false, 0, -1);
+    { m.go(Menus.Screen.PORT); shot(m, null, 0, 0, false, false, 0, -1); must(m.screen == Menus.Screen.PORT, "the port opens (from the chart in the game)"); m.portScr.dtOverride = 0.0; shot(m, null, 0, 0, false, false, 0, -1);
       m.portScr.capX = 1470; shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 0, 0, false, false, 0, Input.Keys.E); must(m.screen == Menus.Screen.SHOP, "door E -> SHOP, got " + m.screen);
       shot(m, null, 0, 0, false, false, 0, Input.Keys.ESCAPE); must(m.screen == Menus.Screen.PORT, "Esc in the shop returns to the port"); shot(m, null, 0, 0, false, false, 0, Input.Keys.ESCAPE); must(m.screen == Menus.Screen.MAIN, "Esc in the port returns to the menu"); }
-    shot(m, null, 640, 212, true, true, 0, -1); must(m.screen == Menus.Screen.PLAY, "Play button -> PLAY");
+    shot(m, null, 640, 212, true, true, 0, -1); must(m.screen == Menus.Screen.MODE, "Play button -> MODE"); shot(m, p + "_mode.png", 0, 0, false, false, 0, -1); shot(m, null, 640, 422, true, true, 0, -1); must(m.screen == Menus.Screen.PLAY, "Sandbox -> PLAY");
     // a real snapshot from the shipyard
     { Yard.Host h = new Yard.Host() { public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {} public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { try { return Js.O(Js.parse(starterJson())); } catch (Exception e) { throw new RuntimeException(e); } } };
       Yard y = new Yard(h); YIn yi = new YIn(); y.in = yi; y.setDesign(Js.O(Js.parse(starterJson()))); y.refresh(false); y.fitView(); y.update(0.016); y.draw(new Ui()); String b64 = y.snapshot(); must(b64 != null && b64.length() > 1000, "snapshot made (" + (b64 == null ? 0 : b64.length()) + " chars)");
@@ -43,7 +43,7 @@ public class MenuShot {
     for (int i = 0; i < 20; i++) names.add("Extra ship " + i); shot(m, null, 200, 300, false, false, 0, -1); shot(m, null, 200, 300, false, false, 120, -1); shot(m, null, 200, 300, false, false, 120, -1); shot(m, p + "_play_scrolled.png", 200, 300, false, false, 0, -1);
     must(m.listOff > 0, "ship list scrolls: " + m.listOff); while (names.size() > 4) names.remove(names.size() - 1);
     shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 900, 640, true, true, 0, -1); must(m.screen == Menus.Screen.MAIN, "Back");
-    shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 640, 499, true, true, 0, -1); must(m.screen == Menus.Screen.CONTROLS, "Controls button");
+    shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 640, 451, true, true, 0, -1); must(m.screen == Menus.Screen.CONTROLS, "Controls button");
     shot(m, null, 0, 0, false, false, 0, -1); shot(m, p + "_controls.png", 0, 0, false, false, 0, -1);
     shot(m, null, 640, 134, true, true, 0, -1); shot(m, p + "_controls_foot.png", 0, 0, false, false, 0, -1); shot(m, null, 436, 134, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
     // rebind "Sail left" (first row): click then press K
@@ -60,7 +60,7 @@ public class MenuShot {
       must(iv.warehouse[5] + iv.hold[5] == tot && Math.abs(iv.hold[5] - tot / 2) <= 2, "hold slider put half in the hold: " + iv.hold[5] + " of " + tot);
       shot(m, p + "_hold.png", 0, 0, false, false, 0, -1);
       shot(m, null, 470, 387, true, true, 0, -1); shot(m, null, 470, 387, true, false, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); must(iv.hold[5] == 0, "slider to the left empties the hold: " + iv.hold[5]); m.go(Menus.Screen.MAIN); }
-    shot(m, null, 640, 547, true, true, 0, -1); must(m.screen == Menus.Screen.SETTINGS, "Settings button");
+    shot(m, null, 640, 499, true, true, 0, -1); must(m.screen == Menus.Screen.SETTINGS, "Settings button");
     shot(m, null, 0, 0, false, false, 0, -1); shot(m, p + "_settings.png", 0, 0, false, false, 0, -1);
     int r0 = st.res; shot(m, null, 640, 160, true, true, 0, -1); must(st.res == r0 + 1, "resolution cycles");
     shot(m, null, 0, 0, false, false, 0, -1); boolean sm = st.smoothSea; shot(m, null, 640, 206, true, true, 0, -1); must(st.smoothSea != sm, "smooth toggles");

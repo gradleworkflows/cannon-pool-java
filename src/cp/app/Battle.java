@@ -121,6 +121,7 @@ public final class Battle {
     if (holdOpen || crewOpen) return true; if (!guiOff && (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H))) return true; if (dragSlot >= 0) return true;
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) return true; if (guiOff) return false;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H) || Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) return true;
+    if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) return true;
     if (fleet && Ui.in(x, y, 8, FL_Y, FL_W, fleetH())) return true;
     if (Ui.in(x, y, LP_X, 690 - LP_H, LP_W, LP_H) || Ui.in(x, y, RP_X, 690 - rpH, LP_W, rpH)) return true;
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H) || Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) return true;
@@ -152,6 +153,23 @@ public final class Battle {
   }
   // ---- the captain: at the helm the keys and mouse are the ship's (sail, furl, fire); away from it he walks (A D, W S on stairs, Shift runs) and the left button is his sword
   boolean prevHelmKey;
+  // ---- the campaign at sea: the cartography room holds the chart table; an arrow leads the new captain there
+  public boolean campaign, arrowOn; boolean saidArrow; static final double CH_X = SP_X + SP_W + 6, CH_W = 84;
+  public Design.Room cartoRoom() { Body p = World.S == null ? null : World.S.player; if (p == null || p.idz == null) return null; for (Design.Room r : p.idz.rooms) if ("cartography".equals(r.type)) return r; return null; }
+  boolean inCarto(Squad sq) { Design.Room r = cartoRoom(); return r != null && sq != null && !sq.helm && (r.contains(sq.captain.x, sq.captain.y) || r.contains(sq.captain.x, sq.captain.y - 24)); }
+  void campaignHud(World S) {
+    if (!campaign) return; Squad sq = capSquad(S); Design.Room r = cartoRoom();
+    if (r == null) { ui.plate(CH_X, TR_Y, CH_W, TR_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CH_X + CH_W / 2, TR_Y + 4, 12, "CHART", Ui.CREAM, true); return; }
+    if (!saidArrow && arrowOn) { saidArrow = true; S.say("Night at sea, no sail in sight. Go and see the cartographer: follow the arrow (leave the helm first)"); }
+    if (inCarto(sq)) { ui.plate(520, 636, 240, 40, new double[] { 90, 90, 90 }, false, false, false); ui.text(640, 646, 17, Settings.keyName(useKey) + "   Study the chart", Ui.CREAM, true); return; }
+    if (!arrowOn) return;
+    double[] w = S.player.worldOf((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2); double sx = 640 + (w[0] - cam.cx) * cam.z, sy = 360 + (w[1] - cam.cy) * cam.z, bob = Math.sin(S.t * 5) * 6;
+    double[] col = { 255, 214, 90 };
+    if (sx > 60 && sx < 1220 && sy > 90 && sy < 640) { double ty = sy - 40 + bob; ui.rects.fill(new double[][] { { sx - 16, ty - 28 }, { sx + 16, ty - 28 }, { sx, ty } }, col[0], col[1], col[2], 255); ui.rect(sx - 6, ty - 56, 12, 30, col, 255); ui.text(sx, ty - 78, 15, "CARTOGRAPHY ROOM", col, true); }
+    else { double a = Math.atan2(sy - 360, sx - 640), ex = 640 + Math.cos(a) * 540, ey = 360 + Math.sin(a) * 280, c = Math.cos(a), s = Math.sin(a);
+      ui.rects.fill(new double[][] { { ex + c * 26, ey + s * 26 }, { ex - c * 14 - s * 18, ey - s * 14 + c * 18 }, { ex - c * 14 + s * 18, ey - s * 14 - c * 18 } }, col[0], col[1], col[2], 255); ui.text(ex - c * 60, ey - s * 40 - 8, 14, "CARTOGRAPHY ROOM", col, true); }
+  }
+  public int useKey = com.badlogic.gdx.Input.Keys.G;
   /** the captain is alive and away from the wheel: the keys are his */
   public boolean walking() { World S = World.S; Squad q = S == null ? null : capSquad(S); return q != null && !q.helm; }
   /** attack key i -> the sword attack it throws (see Crew.startSwing): Q overhead, E slash, R thrust, T backhand, F rising, C pommel */
@@ -171,6 +189,7 @@ public final class Battle {
     boolean edge = in.helm && !prevHelmKey; prevHelmKey = in.helm; if (edge && !holdOpen && !crewOpen) toggleHelm(S, sq);
     if (press && !hover && !sq.helm && !holdOpen && !crewOpen) { double[] w = wheelScreen(S, sq); if (w != null && Math.hypot(in.cx - w[0], in.cy - w[1]) < 26 * Math.max(0.7, cam.z) + 12) { toggleHelm(S, sq); press = false; } }
     sq.wheelTurn = gi.dirIn;
+    if (campaign && in.use && !holdOpen && !crewOpen && !S.over) { if (inCarto(sq)) action = "map"; else if (cartoRoom() != null) S.say("The chart table is in the cartography room: leave the helm and walk there"); }
     if (sq.helm) return;
     gi.dirIn = 0; gi.furlEdge = false; gi.mouseDown = false; sq.wheelTurn = 0;
     sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run;
@@ -186,6 +205,7 @@ public final class Battle {
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) { guiOff = !guiOff; return; }
     if (guiOff) return;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H)) { aimOn = !aimOn; return; }
+    if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) { action = "map"; return; }
     if (Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) { speed = speed % 3 + 1; S.say("Speed " + speed + "x"); return; }
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H)) { if (!exitArmed) { exitArmed = true; exitT = S.t; } else action = "exit"; return; }
     if (Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H)) { hbOpen = !hbOpen; return; }
@@ -214,7 +234,7 @@ public final class Battle {
     int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
     h.append("WIND  ").append(S.wind.dir > 0 ? ">>>" : "<<<").append(" ").append(String.format(Locale.ROOT, "%.1f", S.wind.speed)).append(S.windFade ? " (shifting)" : "").append("   sails: ").append(S.furled ? "FURLED" : "set").append("  masts: ").append(masts).append("\n");
     h.append("A/D sail (square sails need a following wind)  F furl  wheel/Q/E zoom  IJKL or middle-drag pan  C recentre  hold mouse = charge, release = fire");
-    if (S.grace && !S.over) h.append("\nSea trial: your ship must stay afloat until the enemy arrives...");
+    if (S.grace && !S.over && !campaign) h.append("\nSea trial: your ship must stay afloat until the enemy arrives...");
     if (S.msgT > 0) h.append("\n").append(S.msg);
     return h.toString();
   }
@@ -260,7 +280,7 @@ public final class Battle {
     double ty = ry + 10; for (String l : L) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
     ty += 6; for (String l : hint) { ui.text(rx + 12, ty, 11, l, new double[] { 206, 196, 160 }, false); ty += 15; }
     // events: a banner at the top centre
-    ArrayList<String> ev = new ArrayList<>(); if (S.grace && !S.over) ev.add("Sea trial: your ship must stay afloat until the enemy arrives..."); if (S.msgT > 0 && S.msg != null) ev.add(S.msg);
+    ArrayList<String> ev = new ArrayList<>(); if (S.grace && !S.over && !campaign) ev.add("Sea trial: your ship must stay afloat until the enemy arrives..."); if (S.msgT > 0 && S.msg != null) ev.add(S.msg);
     if (!ev.isEmpty()) { int mxl = 0; for (String l : ev) mxl = Math.max(mxl, l.length()); double bw = Math.min(1000, mxl * 8.2 + 40), bh = 12 + ev.size() * 20; ui.panel(640 - bw / 2, 8, bw, bh, 240); double by = 14; for (String l : ev) { ui.text(640, by, 15, l, Ui.CREAM, true); by += 20; } }
   }
   static List<String> Yui_wrap(String s, double w, double size) { return cp.yard.Yui.wrap(s, w, size); }
@@ -271,6 +291,7 @@ public final class Battle {
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
     ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);
     if (aimOn) drawAim(S);
+    campaignHud(S);
     drawHud(S, p); if (fleet) drawFleet(S);
     ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
     ui.plate(TR_X, TR_Y, TR_W, TR_H, new double[] { 43, 95, 143 }, aimOn, false, false); ui.text(TR_X + TR_W / 2, TR_Y + 4, 12, aimOn ? "AIM LINES ON" : "AIM LINES", Ui.CREAM, true);
