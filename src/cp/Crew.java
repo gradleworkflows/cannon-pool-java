@@ -292,6 +292,7 @@ public final class Crew {
   boolean checkTop() {
     int n = here(); if (n < 0) return false; double[] p = sq.nav.nodes.get(n); return p[2] == Nav.K_TOP && Math.abs(p[1] - y) < 4;
   }
+  public Object blend;   // the picture blend between clips (CaptainSprite.Blend)
   public int seatI = -1; double sitT;
   void leaveSeat() { if (seatI >= 0 && sq.seatBy != null && seatI < sq.seatBy.length && sq.seatBy[seatI] == this) sq.seatBy[seatI] = null; seatI = -1; }
   /** a tired or idle sailor takes a free chair nearby: walks to it, sits, and gets his breath back faster */

@@ -99,14 +99,42 @@ public final class CaptainSprite {
     return put(dr, W, null, lk, f, s.rigHeight, id == null ? 1.12 : 1.0);
   }
   public static List<String> charIds() { ready(); return charIds; }
+  /** Changing from one clip to another (walk to attack, attack to idle) would jump between two unrelated poses. The old picture stays and the new one fades in over it (and the sword slides from the old grip to the new), so a change takes about a tenth of a second instead of one frame. One Blend per figure. */
+  public static final class Blend { String fam; F cur, prev; double left, dur; long last; double[] prevHand; double prevWang; double[] curHand; double curWang; }
+  public static double FADE = 0.11;
+  static String fam(String key) { int u = key.lastIndexOf('_'); return u > 0 && u + 1 < key.length() && Character.isDigit(key.charAt(u + 1)) ? key.substring(0, u) : key; }
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
+    Blend b = null; if (c != null) { if (c.blend == null) c.blend = new Blend(); b = (Blend) c.blend; }
+    double dt = 0; if (b != null) { long now = System.nanoTime(); dt = b.last == 0 ? 0 : Math.min(0.05, (now - b.last) / 1e9); b.last = now; }
+    return putB(dr, W, b, dt, lk, f, h, big);
+  }
+  static boolean putB(Painter dr, double[] W, Blend b, double dt, CrewRig.Look lk, F f, double h, double big) {
     double sc = Nav.CREW_PX * big / h;
     double fax = f.ax, fay = f.ay; if (f.grip) { fax = f.hx; fay = f.hy + Crew.HAND_UP / sc; }   // hanging / climbing: the hands are on the rope, the feet dangle below
+    double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; double wang = f.wang;
+    double u = 1;
+    if (b != null) {
+      String fm = fam(f.key);
+      if (b.fam != null && !fm.equals(b.fam) && b.cur != null) { b.prev = b.cur; b.prevHand = b.curHand; b.prevWang = b.curWang; b.dur = FADE; b.left = FADE; }
+      b.fam = fm; b.cur = f; b.curHand = hand; b.curWang = wang;
+      if (b.left > 0 && b.prev != null) { b.left -= dt; if (b.left > 0) { u = 1 - b.left / b.dur; u = u * u * (3 - 2 * u); } else b.prev = null; }
+    }
+    if (u < 1 && b != null && b.prev != null) {
+      F p = b.prev; double psc = sc * 1.0, pfax = p.ax, pfay = p.ay; if (p.grip) { pfax = p.hx; pfay = p.hy + Crew.HAND_UP / psc; }
+      double[] PM = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-pfax * psc, -pfay * psc), CrewRig.S(psc, psc)));
+      dr.tex(new double[][] { ap(PM, 0, 0), ap(PM, p.w, 0), ap(PM, p.w, p.h), ap(PM, 0, p.h) }, p.key, lk.tr, lk.tg, lk.tb, lk.alpha, PM);
+      hand = new double[] { b.prevHand[0] + (hand[0] - b.prevHand[0]) * u, b.prevHand[1] + (hand[1] - b.prevHand[1]) * u }; wang = b.prevWang + (wang - b.prevWang) * u;
+    }
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
     double[][] P = { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) };
-    dr.tex(P, f.key, lk.tr, lk.tg, lk.tb, lk.alpha, M);
-    if (lk.main != null) { double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(f.wang), 0, lk); }
+    dr.tex(P, f.key, lk.tr, lk.tg, lk.tb, lk.alpha * u, M);
+    if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;
+  }
+  /** test hook: draw a frame through the blend with a given time step */
+  public static boolean drawFrameBlend(Painter dr, double[] W, CrewRig.Look lk, String id, String frame, Object blendHolder[], double dt) {
+    if (!ready()) return false; Set s = id == null ? cap : chars.get(id); if (s == null) return false; F f = s.frames.get(frame); if (f == null) return false;
+    if (blendHolder[0] == null) blendHolder[0] = new Blend(); return putB(dr, W, (Blend) blendHolder[0], dt, lk, f, s.rigHeight, id == null ? 1.12 : 1.0);
   }
   static double[] ap(double[] m, double u, double v) { return new double[] { m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5] }; }
 }
