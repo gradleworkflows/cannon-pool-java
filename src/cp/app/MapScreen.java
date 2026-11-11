@@ -65,16 +65,25 @@ public final class MapScreen {
   boolean btn(Ui ui, double x, double y, double w, double h, String s, double[] role, boolean on, double mx, double my, boolean down) {
     boolean hot = on && Ui.in(mx, my, x, y, w, h); ui.plate(x, y, w, h, on ? role : GREY, false, hot, hot && down); double fs = ui.fit(s, 17, w, h); ui.text(x + w / 2, y + (h - fs) / 2 - 1, fs, s, on ? CREAM : new double[] { 170, 170, 170 }, true); return hot;
   }
-  /** the fog: every cell the player does not know is covered, the border cells fade */
+  /** the fog: a soft field (the known cells blurred wide, then drawn in small steps) so the edge fades like mist instead of blocks */
+  static final int SUB = 3; int[][] fogA; int fogKey = -1;
+  void buildFog() {
+    int key = (camp != null && camp.hasMap ? 1 : 0) + 2 * (camp == null ? 0 : camp.seen.size()); if (key == fogKey && fogA != null) return; fogKey = key;
+    double[][] v = new double[GH][GW]; for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) v[y][x] = known((x + 0.5) * cell, (y + 0.5) * cell) ? 1 : 0;
+    for (int pass = 0; pass < 3; pass++) { double[][] t = new double[GH][GW]; int r = 2;
+      for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) { double sum = 0; int n = 0; for (int dx = -r; dx <= r; dx++) { int u = Math.max(0, Math.min(GW - 1, x + dx)); sum += v[y][u]; n++; } t[y][x] = sum / n; }
+      for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) { double sum = 0; int n = 0; for (int dy = -r; dy <= r; dy++) { int w = Math.max(0, Math.min(GH - 1, y + dy)); sum += t[w][x]; n++; } v[y][x] = sum / n; } }
+    int SW = GW * SUB, SH = GH * SUB; fogA = new int[SH][SW];
+    for (int j = 0; j < SH; j++) for (int i = 0; i < SW; i++) { double fx = (i + 0.5) / SUB - 0.5, fy = (j + 0.5) / SUB - 0.5; int x0 = (int) Math.floor(fx), y0 = (int) Math.floor(fy); double tx = fx - x0, ty = fy - y0;
+      double a = 0, b = 0; double[] c = new double[4]; for (int k = 0; k < 4; k++) { int u = Math.max(0, Math.min(GW - 1, x0 + (k & 1))), w = Math.max(0, Math.min(GH - 1, y0 + (k >> 1))); c[k] = v[w][u]; }
+      double q = (c[0] * (1 - tx) + c[1] * tx) * (1 - ty) + (c[2] * (1 - tx) + c[3] * tx) * ty; double t = Math.max(0, Math.min(1, (q - 0.2) / 0.55)); t = t * t * (3 - 2 * t); fogA[j][i] = (int) Math.round(255 * (1 - t)); }
+  }
   void fog(Ui ui) {
-    boolean[][] k = new boolean[GH][GW]; for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) k[y][x] = known((x + 0.5) * cell, (y + 0.5) * cell);
-    double cwp = MW / GW, chp = MH / GH;
-    for (int y = 0; y < GH; y++) { int run = -1;
-      for (int x = 0; x <= GW; x++) { double a = -1;
-        if (x < GW) { int n = 0, t = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= GW || v >= GH) continue; t++; if (k[v][u]) n++; } a = 255.0 * (1 - (double) n / t); a = a < 8 ? 0 : a; }
-        boolean full = x < GW && a >= 254.9;
-        if (full && run < 0) run = x; if (!full && run >= 0) { ui.rect(MX + run * cwp, MY + y * chp, (x - run) * cwp + 0.6, chp + 0.6, FOG, 255); run = -1; }
-        if (x < GW && a > 0 && !full) ui.rect(MX + x * cwp, MY + y * chp, cwp + 0.6, chp + 0.6, FOG, a); } }
+    buildFog(); int SW = GW * SUB, SH = GH * SUB; double cwp = MW / SW, chp = MH / SH;
+    for (int j = 0; j < SH; j++) { int run = -1;
+      for (int i = 0; i <= SW; i++) { int a = i < SW ? fogA[j][i] : -1; boolean full = a >= 254;
+        if (full && run < 0) run = i; if (!full && run >= 0) { ui.rect(MX + run * cwp, MY + j * chp, (i - run) * cwp + 0.5, chp + 0.5, FOG, 255); run = -1; }
+        if (a > 2 && !full) ui.rect(MX + i * cwp, MY + j * chp, cwp + 0.5, chp + 0.5, FOG, a); } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
   /** draws the chart; returns null, "close" or "sail:<port name>" (a sail is asked for only when there is a way through safe water) */
