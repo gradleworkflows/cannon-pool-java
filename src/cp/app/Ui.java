@@ -23,6 +23,12 @@ public final class Ui {
   public void image(String name, double x, double y, double w, double h, double a) {
     String key = name.indexOf(':') >= 0 ? name : "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
     rects.tex(quad(x, y, w, h), key, 255, 255, 255, a, new double[] { w / T.w, 0, 0, h / T.h, x, y }); }
+  /** a soft dark patch under something standing on the chart */
+  public void ellipseShadow(double x, double y, double r) { for (int i = 3; i >= 1; i--) { double rr = r * i / 3; double[][] p = new double[14][]; for (int k = 0; k < 14; k++) p[k] = new double[] { x + Math.cos(k * Math.PI / 7) * rr, y + 2 + Math.sin(k * Math.PI / 7) * rr * 0.25 }; rects.fill(p, 20, 14, 6, 40); } }
+  /** a GUI picture mirrored left-right when flip is true */
+  public void imageFlip(String key, double x, double y, double w, double h, boolean flip) {
+    cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
+    rects.tex(quad(x, y, w, h), key, 255, 255, 255, 255, flip ? new double[] { -w / T.w, 0, 0, h / T.h, x + w, y } : new double[] { w / T.w, 0, 0, h / T.h, x, y }); }
   /** like image, but multiplied by a colour (tint 0..255 per channel) */
   public void imageTint(String name, double x, double y, double w, double h, double[] tint, double a) {
     String key = "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;

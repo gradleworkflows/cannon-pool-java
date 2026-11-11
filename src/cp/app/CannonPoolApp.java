@@ -121,7 +121,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   void openMap() {
     if (mapScr == null) mapScr = new MapScreen();
     if (!camp.hasMap) { camp.hasMap = true; camp.fresh = false; battle.arrowOn = false; mapScr.banner = "The cartographer unrolls the chart of the safe waters and hands it to you"; } else mapScr.banner = "";
-    camp.hour = battle.scene.hour; saveCampaign(); mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
+    camp.hour = battle.scene.hour; saveCampaign(); mapScr.icon = ShipIcon.make(battle.scene, World.S.player) || mapScr.icon; mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
   }
   void arriveAt(MapScreen.Port p) {
     mapScr.discoverRoute(mapScr.route, p);

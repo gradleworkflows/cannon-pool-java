@@ -33,6 +33,7 @@ public class CampTest {
     in.walkL = true; in.run = true; for (int i = 0; i < 900 && !(rm.contains(c.x, c.y) || rm.contains(c.x, c.y - 24)); i++) run(bt, in, 1); in.walkL = false; run(bt, in, 10);
     must(rm.contains(c.x, c.y) || rm.contains(c.x, c.y - 24), "captain walked into the cartography room (x " + (int) c.x + ")"); png(bt.ui, a[0] + "_inroom.png", true, bt);
     in.use = true; run(bt, in, 1); in.use = false; must("map".equals(bt.action), "G in the cartography room opens the chart");
+    { boolean okI = ShipIcon.make(bt.scene, World.S.player); must(okI && ShipIcon.w > 20, "the ship icon rendered (" + ShipIcon.w + "x" + ShipIcon.h + ")"); m.icon = true; m.camp.where = "sea"; m.select(sc); Ui u2 = new Ui(); m.frame(u2, 0, 0, false, false, -1); png(u2, a[0] + "_mapship.png", false, null); }
     // a ship without a room gets the CHART button
     Battle nb = new Battle(Design.parse(dj), inv.clone(), sa.getInt("invCap")); nb.campaign = true; run(nb, in, 3); must(nb.cartoRoom() == null, "no room"); nb.frame(1 / 60.0, in);
     in.mouse = false; in.cx = 272; in.cy = 17; in.mouse = true; run(nb, in, 1); in.mouse = false; run(nb, in, 1); must("map".equals(nb.action), "the CHART button opens the chart when the ship has no cartography room");

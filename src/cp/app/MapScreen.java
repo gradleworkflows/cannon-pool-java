@@ -90,18 +90,26 @@ public final class MapScreen {
         if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(MX, qx), y = Math.max(MY, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
+  public boolean icon, faceLeft;                       // the ship's own render (ShipIcon) is available; which way it points
+  /** the ship on the chart: its own picture, standing on the water at the spot, else a dot */
+  void marker(Ui ui, double X, double Y) {
+    cp.draw.Art.Tex T = icon ? cp.draw.Art.tex(ShipIcon.KEY) : null;
+    if (T == null) { ui.circle(X, Y, 7, new double[] { 0, 0, 0 }, 255); ui.ring(X, Y, 11, 2, GOLD, 255); return; }
+    double w = 74, h = w * T.h / T.w; ui.ellipseShadow(X, Y, w * 0.5); ui.imageFlip(ShipIcon.KEY, X - w / 2, Y - h + 4, w, h, faceLeft);
+  }
   /** draws the chart; returns null, "close" or "sail:<port name>" (a sail is asked for only when there is a way through safe water) */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
     ui.rect(0, 0, 1280, 720, new double[] { 14, 10, 6 }, 255);
     ui.rect(MX - 6, MY - 6, MW + 12, MH + 12, new double[] { 110, 74, 30 }, 255); ui.image("map_chart", MX, MY, MW, MH, 255); fog(ui);
     for (Land l : lands) if (known(l.x, l.y) && !l.name.startsWith("Islet") && !Character.isDigit(l.name.charAt(l.name.length() - 1)) && at(l.name) == null && big(l.name)) ui.text(sx(l.x), sy(l.y), 17, l.name.toUpperCase(Locale.ROOT), new double[] { 52, 36, 18 }, true);
     for (Sea s : seas) if (known(s.x, s.y)) ui.text(sx(s.x), sy(s.y), 14, s.name, new double[] { 36, 64, 92 }, true);
+    if (route != null && route.size() > 1 && camp != null) faceLeft = route.get(route.size() - 1)[0] < route.get(0)[0];
     if (sel != null && route != null && route.size() > 1) for (int i = 1; i < route.size(); i++) ui.line(sx((route.get(i - 1)[0] + 0.5) * cell), sy((route.get(i - 1)[1] + 0.5) * cell), sx((route.get(i)[0] + 0.5) * cell), sy((route.get(i)[1] + 0.5) * cell), 3, RED, 230);
     Port hov = portAt(mx, my);
     for (Port p : ports) { if (!shown(p)) continue; boolean here = camp != null && p.name.equals(camp.where), s = p == sel; double X = sx(p.x), Y = sy(p.y);
       ui.circle(X, Y, s || p == hov ? 8 : 6, INK, 255); ui.circle(X, Y, s || p == hov ? 5.5 : 3.8, built.contains(p.id) ? GOLD : CREAM, 255); if (here) ui.ring(X, Y, 11, 2, GREEN, 255);
       ui.text(X, Y + 9, 13, p.name, new double[] { 30, 16, 6 }, true); }
-    if (camp != null && camp.atSea()) { double X = sx(camp.x), Y = sy(camp.y); ui.circle(X, Y, 7, new double[] { 0, 0, 0 }, 255); ui.ring(X, Y, 11, 2, GOLD, 255); ui.text(X, Y - 30, 12, "YOUR SHIP", new double[] { 0, 0, 0 }, true); }
+    if (camp != null) { Port dk = camp.atSea() ? null : at(camp.where); if (camp.atSea() || dk != null) { double X = camp.atSea() ? sx(camp.x) : sx(dk.x), Y = camp.atSea() ? sy(camp.y) : sy(dk.y); marker(ui, X, Y); } }
     // side panel
     ui.panel(6, 240, 108, 240, 245);
     String act = null;
