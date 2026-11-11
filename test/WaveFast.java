@@ -1,0 +1,2 @@
+import cp.*; import java.util.*;
+public class WaveFast { public static void main(String[] a) { Water w = new Water(); Random r = new Random(5); double worst = 0; for (int f = 0; f < 200; f++) { w.t = f * 0.0167; for (int i = 0; i < 3000; i++) { double x = (r.nextDouble() - 0.5) * 30000; worst = Math.max(worst, Math.abs(w.baseWaveFast(x) - w.baseWave(x))); } } System.out.printf("max error %.5f px%n", worst); } }

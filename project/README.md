@@ -639,3 +639,8 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 
 ## Shadows (first step)
 `cp.draw.Shadows`: the sun or moon (from `SkyState`, by the time of day) sweeps each ship's hull silhouette along the light direction and cuts it at the sea line, so every ship throws a slanted shadow into the water, longer and flatter when the sun is low, flipped from morning to evening, fainter by moon. One convex polygon per ship per frame (~3-10 microseconds for a duel, measured by `ShadowTest`); the hull's convex hull is cached and rebuilt only when the outline changes. `Shadows.ON` switches it off. Not built yet: shadows on decks/other ships, ports, islands and land, point lights (lanterns, fire).
+
+## Performance notes
+- Profile with JFR: `./build.sh ProfGame` builds the duel, then `java -XX:StartFlightRecording=filename=p.jfr,settings=<1 ms ExecutionSample> -cp out/cp:res:out/gdx.jar:out/jbox2d.jar ProfGame` and `jfr print --events jdk.ExecutionSample`. (Test builds use StrictMath, so sin/cos look slower there than in the game.)
+- Aim lines were 31% of a duel frame: every probe walked every block of the foe and recomputed each block's bound (a checksum of its points). Now the foe's block circles are read once a frame (`Aim.Foe`), and the sea height for aim lines comes from a per-frame 4 px lattice (`Water.surfaceYFast`, error 0.005 px; physics still uses `surfaceY`). Aim is now ~7%; duel frame 3.9 -> 3.3 ms.
+- Next, in order: buoyancy (`Body.stepBody` calls `surfaceY` per strip; it must stay exact for the JS-reference tests), mast/cloth mesh building every frame (`GfxMast.mast`, `Batch2.tris`), hull-break hitches (150+ ms frames when a block is destroyed: `Break.tornSegs`, `Inside.cutInterior`, `ShipView.updateStatic`).

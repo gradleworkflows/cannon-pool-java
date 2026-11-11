@@ -9,6 +9,12 @@ public final class Water {
   final HashMap<Integer, double[]> wd = new HashMap<>();   // column index -> [displacement px (down +), velocity px/frame]
 
   public double baseWave(double x) { double y = SEA; for (double[] w : WAVES) y += w[0] * Math.sin(((x + w[2] * t) * 2 * Math.PI) / w[1]); return y; }
+  // a per-frame cache of the wave sum on a 4 px lattice (the aim lines ask for thousands of heights a frame; the waves are smooth, so a linear blend is exact to a few hundredths of a pixel)
+  final double[] fv = new double[8192]; final long[] fk = new long[8192]; double fT = Double.NaN;
+  double node(long k) { int s = (int) (k & 8191); if (fk[s] != k) { fk[s] = k; fv[s] = baseWave(k * 4.0); } return fv[s]; }
+  public double baseWaveFast(double x) { if (fT != t) { Arrays.fill(fk, Long.MIN_VALUE); fT = t; } double u = x / 4; long k = (long) Math.floor(u); double f = u - k; return node(k) * (1 - f) + node(k + 1) * f; }
+  /** surfaceY for drawing aids (aim lines): not for the physics */
+  public double surfaceYFast(double x) { double kf = x / COL_W - 0.5; int i = (int) Math.floor(kf); double f = kf - i; return baseWaveFast(x) + dispAt(i) * (1 - f) + dispAt(i + 1) * f; }
   double[] colAt(int k) { double[] c = wd.get(k); if (c == null) { c = new double[2]; wd.put(k, c); } return c; }
   double dispAt(int k) { double[] c = wd.get(k); return c != null ? c[0] : 0; }
   public double surfaceY(double x) { double kf = x / COL_W - 0.5; int i = (int) Math.floor(kf); double f = kf - i; return baseWave(x) + dispAt(i) * (1 - f) + dispAt(i + 1) * f; }

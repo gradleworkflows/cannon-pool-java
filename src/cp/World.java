@@ -37,6 +37,7 @@ public final class World {
 
   public static void reset() { S = new World(); }
   public double surfaceY(double x) { return water.surfaceY(x); }
+  public double surfaceYFast(double x) { return water.surfaceYFast(x); }
   public void splash(double x, double v, double r) { water.splash(x, v, r); }
   public void fx(double x, double y, double scale, double life, String color) { Fx f = new Fx(); f.x = x; f.y = y; f.scale = scale; f.life = life; f.color = color; fxList.add(f); }
   /** the player's dead are named one after the other (a big fight does not bury the other messages: the rest are counted) */

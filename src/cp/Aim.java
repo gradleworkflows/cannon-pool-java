@@ -12,10 +12,12 @@ public final class Aim {
   public static double step = 1.0 / 60;
 
   /** what a foe ship has that stops a ball, in the world as it is now (kept for the frame) */
-  static final class Foe { Body b; double[] gx, gy, gr; int ng; }
+  static final class Foe { Body b; double[] gx, gy, gr; int ng; Body.Blk[] blk; double[] bx, by, br; int nb; }
   static Foe foeOf(Body b) {
     Foe f = new Foe(); f.b = b; int n = b.cannons.size(); f.gx = new double[n]; f.gy = new double[n]; f.gr = new double[n];
     for (Body.Gun c : b.cannons) if (c.alive) { double[] pv = b.cannonPos(c); f.gx[f.ng] = pv[0]; f.gy[f.ng] = pv[1]; f.gr[f.ng] = Math.max(15, CANNONS[c.type].wid * 0.5 + 6); f.ng++; }
+    int m = 0; for (Body.Blk bl : b.blocks) if (bl.alive) m++; f.blk = new Body.Blk[m]; f.bx = new double[m]; f.by = new double[m]; f.br = new double[m];      // the circles round the live blocks, read once a frame instead of per probe
+    for (Body.Blk bl : b.blocks) if (bl.alive) { double[] bc = bl.bound(); f.blk[f.nb] = bl; f.bx[f.nb] = bc[0]; f.by[f.nb] = bc[1]; f.br[f.nb] = bc[2]; f.nb++; }
     return f;
   }
   /** the radius of the ball this gun throws (as Combat.fire makes it) */
@@ -38,7 +40,7 @@ public final class Aim {
     for (int i = 0; i < maxN && i * DT < maxAge; i++) {
       double x0 = x, y0 = y; vy += PXG * DT; x += vx * DT; y += vy * DT;
       double sp = Jx.hypot(vx, vy); if (k > 0 && sp > 1) { double f = 1 / (1 + k * sp * DT); vx *= f; vy *= f; }
-      double wy = S.surfaceY(x);
+      double wy = S.surfaceYFast(x);
       boolean hit = false; int ns = (int) Math.max(1, Math.min(14, Math.ceil(Jx.hypot(x - x0, y - y0) / Math.max(6, rb))));       // the game looks along the step like this, so a thin thing cannot be skipped
       for (int q = 1; q <= ns && !hit; q++) { double qx = x0 + (x - x0) * q / ns, qy = y0 + (y - y0) * q / ns; for (Foe f : foes) if (touches(f, qx, qy, rb)) { hit = true; r.ex = qx; r.ey = qy; break; } }
       if (hit) { r.hitShip = true; break; }
@@ -54,8 +56,8 @@ public final class Aim {
     Body b = f.b; double reach = (b.rad != 0 ? b.rad : 200) + 90; if (Math.abs(b.x - x) > reach || Math.abs(b.y - y) > reach + 80) return false;
     for (int i = 0; i < f.ng; i++) { double dx = x - f.gx[i], dy = y - f.gy[i], rr = r + f.gr[i]; if (dx * dx + dy * dy < rr * rr) return true; }
     double[] l = b.localOf(x, y);
-    for (Body.Blk bl : b.blocks) {
-      if (!bl.alive) continue; double[] bc = bl.bound(), q = bl.pts[0]; double dx = l[0] - bc[0], dy = l[1] - bc[1], rr = bc[2] + r + 2; if (dx * dx + dy * dy > rr * rr) continue;
+    for (int j = 0; j < f.nb; j++) {
+      double dx = l[0] - f.bx[j], dy = l[1] - f.by[j], rr = f.br[j] + r + 2; if (dx * dx + dy * dy > rr * rr) continue; Body.Blk bl = f.blk[j];
       if (pointInPolyAny(bl.pts, l[0], l[1])) return true;
       for (int i = 0; i < bl.pts.length; i++) if (distSeg(l[0], l[1], bl.pts[i], bl.pts[(i + 1) % bl.pts.length])[0] < r) return true;
     }
