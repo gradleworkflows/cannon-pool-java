@@ -613,3 +613,14 @@ Test: `test/SitTest.java`.
 
 ### Shipyard frame time (was 20-30 ms, now about 7 ms headless)
 Per-frame costs found with `test/YardPerf.java` (frame time plus a sampling profile): the info panel re-derived everything from the design every frame (about 9 ms: `Yard.infoText`, `YardDraw.drawBlueprint`), and `Batch2.tris` re-triangulated every concave polygon every frame. Now `YardBase.derive()` computes sync, hanging parts and batteries once per design change, and `Batch2` keeps a 600-entry cache of triangulations.
+
+## Animator Pro (tools/rig/rig_bench.html)
+
+The animator page has a timeline dock at the bottom (source: `tools/rig/animator_pro.js`; `python3 tools/rig/inject_pro.py` re-appends it to both HTML pages).
+
+- **Timeline + curves**: click/drag to scrub (snaps onto keys), drag a diamond to retime a key, double-click to add one, drag a dot on a curve to change that joint at that key. Shift-click a channel name to see only that curve.
+- **On the figure**: drag any limb to turn it (Ctrl = 5 degree steps), Alt+drag moves the body. Editing between keys makes a key automatically. A path shows the hand and sword tip with a diamond per key.
+- **Flow easing**: new animation default. A smooth curve runs *through* the keys (no stop at every key); a key at a peak stays a peak. Per-key easing (flow/smooth/linear/fast-then-slow/slow-then-fast/hold) is exported as `keys[].ease`. Existing animations keep `smooth` and bake identically (checked frame-for-frame).
+- **Preview**: loop on/off, 0.1x/0.25x/0.5x slow motion, "Baked frames" plays exactly the poses that get baked.
+- **Editing aids**: undo/redo (Ctrl+Z / Ctrl+Y), copy/paste key, swap near/far, last = first (closes the loop), set a key to the guard or idle stance (so the cross-fade into and out of the attack is seamless), Save/Load `.json` file.
+- Keys: Space play, K key, Del delete, Left/Right frame, Shift+Left/Right key, L loop, B baked, T path, O ghosts.

@@ -526,4 +526,237 @@ function bakeAnim0(A, bs, idx) {
     out.push({ png: cv.toDataURL('image/png'), hx: (H[0] + SWO[0] - 520 + OFF[0]) * BS + cv.width / 2, hy: (H[1] + SWO[1] - 351 + OFF[1]) * BS + cv.height - 20 * BS, wang: WANG }); }
   BAKE = false; ED.on = wasOn; TWOH = false; cv.width = old[0]; cv.height = old[1]; return out;
 };
+// ======== ANIMATOR PRO: a timeline dock with a curve editor, limb dragging on the figure, auto-key, undo/redo,
+// flowing in-betweens, sword-path trails, slow motion and a "play exactly what gets baked" preview.
+// Appended to the bench page (inject_pro.py); it only wraps the animator functions above, it never changes the file format
+// (a per-key "ease" is the one optional extra, and the baker simply ignores keys it does not know).
+(function () {
+  const PRO = { loop: true, speed: 1, baked: false, trail: true, sel: null, clip: null, ver: 0, yr: null, vis: { head: 1, torso: 1, armN: 1, armF: 1, thighN: 1, thighF: 1, bootN: 1, bootF: 1, bx: 0, by: 0, sw: 0 }, hot: null };
+  const COLS = { head: '#f2c14e', torso: '#ff7b7b', armN: '#4fd1c5', armF: '#2b8f87', thighN: '#8ab4ff', bootN: '#b78cff', thighF: '#4f6fb5', bootF: '#7e5bb5', bx: '#9be37a', by: '#d6e37a', sw: '#ffffff' };
+  const CHS = PK.map(k => ({ id: k, name: NAMES[k], col: COLS[k], get: K => K.a[k], set: (K, v) => { K.a[k] = v; } })).concat([
+    { id: 'bx', name: 'Body fwd', col: COLS.bx, get: K => K.off[0], set: (K, v) => { K.off[0] = v; } },
+    { id: 'by', name: 'Body down', col: COLS.by, get: K => K.off[1], set: (K, v) => { K.off[1] = v; } },
+    { id: 'sw', name: 'Sword', col: COLS.sw, get: K => K.w, set: (K, v) => { K.w = v; } }]);
+  const c01 = v => Math.max(0, Math.min(1, v)), r1 = v => Math.round(v * 10) / 10;
+
+  // ---------- in-betweens. 'flow' runs a smooth curve THROUGH the keys (no stop at every key); a key at a peak stays a peak.
+  const easeU = (m, u) => m === 'linear' ? u : m === 'out' ? 1 - Math.pow(1 - u, 3) : m === 'in' ? u * u * u : m === 'hold' ? 0 : u * u * (3 - 2 * u);
+  function tang(K, i, get) {
+    if (i <= 0 || i >= K.length - 1) return 0; const h0 = K[i].t - K[i - 1].t, h1 = K[i + 1].t - K[i].t; if (h0 <= 0 || h1 <= 0) return 0;
+    const d0 = (get(K[i]) - get(K[i - 1])) / h0, d1 = (get(K[i + 1]) - get(K[i])) / h1; if (d0 * d1 <= 0) return 0;
+    const w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; return (w1 + w2) / (w1 / d0 + w2 / d1);
+  }
+  function herm(K, i, t, get) {
+    const a = K[i], b = K[i + 1], h = b.t - a.t, s = h > 0 ? c01((t - a.t) / h) : 1, s2 = s * s, s3 = s2 * s, ya = get(a), yb = get(b), ma = tang(K, i, get) * h, mb = tang(K, i + 1, get) * h;
+    return (2 * s3 - 3 * s2 + 1) * ya + (s3 - 2 * s2 + s) * ma + (-2 * s3 + 3 * s2) * yb + (s3 - s2) * mb;
+  }
+  const so0 = Q => (Q.so || [0, 0])[0], so1 = Q => (Q.so || [0, 0])[1];
+  function evalNew(A, t) {
+    const K = A.keys; let i = 0; while (i + 2 < K.length && t > K[i + 1].t) i++; const a = K[i], b = K[Math.min(i + 1, K.length - 1)], m = a.e || A.ease || 'smooth';
+    if (m === 'flow' && b !== a) { const r = { a: {}, off: [0, 0], w: 0, so: [0, 0] }; PK.forEach(k => r.a[k] = herm(K, i, t, Q => Q.a[k])); r.off = [herm(K, i, t, Q => Q.off[0]), herm(K, i, t, Q => Q.off[1])]; r.w = herm(K, i, t, Q => Q.w); r.so = [herm(K, i, t, so0), herm(K, i, t, so1)]; return r; }
+    const u = easeU(m, b.t > a.t ? c01((t - a.t) / (b.t - a.t)) : 1), L = (x, y) => x + (y - x) * u, sa = a.so || [0, 0], sb = b.so || [0, 0];
+    const r = { a: {}, off: [L(a.off[0], b.off[0]), L(a.off[1], b.off[1])], w: L(a.w, b.w), so: [L(sa[0], sb[0]), L(sa[1], sb[1])] }; PK.forEach(k => r.a[k] = L(a.a[k], b.a[k])); return r;
+  }
+  evalAnim = function (A, t) {
+    if (!BAKE && ED.playing && PRO.baked && A === curA()) { const N = Math.max(2, A.n); t = Math.round(t * (N - 1)) / (N - 1); }   // play only the poses that get baked
+    return evalNew(A, t);
+  };
+  if (![].some.call($('aEase').options, o => o.value === 'flow')) $('aEase').insertBefore(new Option('flow (smooth through the keys)', 'flow'), $('aEase').firstChild);
+  const newBtn = $('aNew').onclick; $('aNew').onclick = () => { newBtn(); const A = curA(); if (A) { A.ease = 'flow'; $('aEase').value = 'flow'; save(); } };
+  // per-key easing travels in the export as keys[].ease
+  const _exp = exportLib; exportLib = function () { const o = JSON.parse(_exp()); LIB.forEach((A, i) => A.keys.forEach((k, j) => { if (k.e) o.animations[i].keys[j].ease = k.e; })); return JSON.stringify(o, null, 1); };
+  const _imp = importLib; importLib = function (txt) { _imp(txt); const o = JSON.parse(txt); o.animations.forEach((A, i) => A.keys.forEach((k, j) => { if (k.ease && LIB[i]) LIB[i].keys[j].e = k.ease; })); window.importLib = importLib; histFlushSoon(); };
+  window.importLib = importLib; window.exportLib = exportLib;
+
+  // ---------- undo / redo (every edit is one step; a drag counts once)
+  const H = { st: [], i: -1, timer: 0, busy: false };
+  function histPush() { H.timer = 0; const s = JSON.stringify(LIB); if (H.i >= 0 && H.st[H.i].lib === s) return; H.st.length = H.i + 1; H.st.push({ lib: s, cur: ED.cur, selK: ED.selK, t: ED.t }); if (H.st.length > 150) H.st.shift(); H.i = H.st.length - 1; }
+  function histFlush() { if (H.timer) { clearTimeout(H.timer); histPush(); } }
+  function histFlushSoon() { clearTimeout(H.timer); H.timer = setTimeout(histPush, 350); }
+  const _save = save; save = function () { _save(); PRO.ver++; if (!H.busy) histFlushSoon(); };
+  function restore(s) {   // undo changes the animations, never which one you are looking at
+    H.busy = true; const cur = ED.cur, sk = ED.selK; LIB = JSON.parse(s.lib); fillSel(); const c = Math.max(0, Math.min(cur, LIB.length - 1)); if (LIB.length) { selectAnim(c); if (sk >= 0 && sk < LIB[c].keys.length) selectKey(sk); }
+    _save(); PRO.ver++; H.busy = false;
+  }
+  const undo = () => { histFlush(); if (H.i > 0) { H.i--; restore(H.st[H.i]); } }, redo = () => { histFlush(); if (H.i < H.st.length - 1) { H.i++; restore(H.st[H.i]); } };
+
+  // ---------- the dock
+  const css = document.createElement('style');
+  css.textContent = '#pro{position:sticky;bottom:0;z-index:20;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:8px 10px;box-shadow:0 -6px 18px rgba(0,0,0,.35)}' +
+    '#pro .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#pro select{background:var(--bg);color:var(--fg);border:1px solid var(--line);font:12px var(--mono);padding:4px}' +
+    '#pro .ro{color:var(--fg);font-variant-numeric:tabular-nums;min-width:26ch}#pro .sp{flex:1}#proC{width:100%;height:170px;display:block;background:#161c21;border:1px solid var(--line);touch-action:none}' +
+    '#proH{color:var(--muted);font-size:11px;line-height:1.4}#pro .ch{border-left:4px solid var(--c)}#pro.min #proC,#pro.min .r2,#pro.min #proH,#pro.min #proS{display:none}canvas#cv{width:min(100%,calc((100vh - var(--dockh,330px) - 64px)*1.4474))}h1{font-size:18px!important}.sub{display:none}body{padding-block:8px!important}#pro.help #proH{display:block}#proH{display:none}#proS{color:var(--muted);font-size:11px}';
+  document.head.appendChild(css);
+  const dock = document.createElement('div'); dock.id = 'pro';
+  dock.innerHTML = '<div class="row"><button id="pPlay">Play</button><button id="pLoop" aria-pressed="true" title="Loop the preview (L)">Loop</button><button id="pBaked" aria-pressed="false" title="Play only the frames that get baked (B)">Baked frames</button>' +
+    '<button id="pTrail" aria-pressed="true" title="Draw the path of the sword tip and hand (T)">Path</button><button id="pOnion" aria-pressed="false" title="Ghosts of the keys (O)">Ghosts</button>' +
+    '<span class="hint">Speed</span><button data-sp="0.1">0.1x</button><button data-sp="0.25">0.25x</button><button data-sp="0.5">0.5x</button><button data-sp="1" aria-pressed="true">1x</button><span class="ro" id="pRo"></span><span class="sp"></span>' +
+    '<button id="pUndo" title="Ctrl+Z">Undo</button><button id="pRedo" title="Ctrl+Y">Redo</button><button id="pSave">Save file</button><button id="pLoad">Load file</button><button id="pHelp">Help</button><button id="pMin">Hide</button><input type="file" id="pFile" accept=".json,application/json" style="display:none"></div>' +
+    '<canvas id="proC"></canvas>' +
+    '<div class="row r2"><button id="pAdd" title="K">+ Key here</button><button id="pDel" title="Delete">Delete key</button><button id="pCopy" title="Ctrl+C">Copy key</button><button id="pPaste" title="Ctrl+V">Paste key</button><button id="pSwap">Swap near/far</button><button id="pClose" title="Make the last key equal the first, so it loops">Last = first</button><button id="pOpen">First = last</button>' +
+    '<span class="hint">Easing to next key</span><select id="pEase"><option value="">(animation default)</option><option value="flow">flow</option><option value="smooth">smooth</option><option value="linear">linear</option><option value="out">fast then slow</option><option value="in">slow then fast</option><option value="hold">hold (step)</option></select>' +
+    '<select id="pStance"><option value="">Set this key to...</option><option value="guard">guard stance</option><option value="idle">idle stance</option></select></div>' +
+    '<div class="row r2" id="pChs"></div>' +
+    '<div id="proS">Drag limbs on the figure (Alt+drag = body) &middot; drag dots on the curves &middot; drag diamonds to retime &middot; double-click the timeline to add a key &middot; Space plays &middot; Help lists everything</div><div id="proH">Timeline: click or drag to scrub, drag a diamond to retime a key, double-click to add a key. Curves: Shift-click a channel name to see only that one; drag a dot up or down (Shift = steps of 5). On the figure: drag any limb to turn it (Ctrl = 5 degree steps), Alt+drag moves the body. Editing between keys makes a key automatically. Keys: Space play, K key, Del delete, Left/Right step a frame, Shift+Left/Right jump a key, Ctrl+Z/Y undo/redo, Ctrl+C/V copy/paste key.</div>';
+  document.querySelector('.wrap').appendChild(dock);
+  const C = $('proC'), cx = C.getContext('2d'); let CW = 300, CH = 200, dpr = 1;
+  const chs = $('pChs'); CHS.forEach(ch => { const b = document.createElement('button'); b.className = 'ch'; b.style.setProperty('--c', ch.col); b.textContent = ch.name; b.setAttribute('aria-pressed', !!PRO.vis[ch.id]); b.onclick = e => { if (e.shiftKey) CHS.forEach(c2 => PRO.vis[c2.id] = c2.id === ch.id ? 1 : 0); else PRO.vis[ch.id] = PRO.vis[ch.id] ? 0 : 1; chs.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', !!PRO.vis[CHS[j].id])); PRO.yr = null; SMP = null; }; chs.appendChild(b); });
+  const tgl = (id, key, after) => { const b = $(id); b.onclick = () => { PRO[key] = !PRO[key]; b.setAttribute('aria-pressed', PRO[key]); if (after) after(); }; };
+  tgl('pLoop', 'loop'); tgl('pBaked', 'baked'); tgl('pTrail', 'trail'); $('pOnion').onclick = () => { $('shOn').click(); };
+  dock.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { PRO.speed = +b.dataset.sp; dock.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('pHelp').onclick = () => dock.classList.toggle('help'); $('pPlay').onclick = () => $('aPlay').click(); $('pUndo').onclick = undo; $('pRedo').onclick = redo; $('pMin').onclick = () => { dock.classList.toggle('min'); $('pMin').textContent = dock.classList.contains('min') ? 'Show' : 'Hide'; };
+  $('pAdd').onclick = () => { const A = curA(); if (A) $('kAdd').click(); }; $('pDel').onclick = () => $('kDel').click();
+  $('pSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportLib()], { type: 'application/json' })); a.download = 'anims.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+  $('pLoad').onclick = () => $('pFile').click(); $('pFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { importLib(r.result); $('pLoad').textContent = 'Loaded'; } catch (x) { $('pLoad').textContent = 'Not valid'; } setTimeout(() => $('pLoad').textContent = 'Load file', 1500); }; r.readAsText(f); e.target.value = ''; };
+  // timeline loop control (wraps the animator tick: no loop = stop at the end; speed = slow motion)
+  const _at = animTick; animTick = function (dt) { const A = curA(); if (A && ED.playing) { const sp = +$('spd').value * PRO.speed; if (!PRO.loop && ED.t + dt * sp / A.dur >= 1) { ED.playing = false; ED.t = 1; $('aPlay').textContent = 'Play'; } else dt *= PRO.speed; } _at(dt); };
+
+  // ---------- key operations
+  const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice() });
+  function ensureKey() {   // the key being edited: the selected one, one at the playhead, or a new one made here
+    const A = curA(); if (!A) return -1; if (ED.selK >= 0) return ED.selK; const t = c01(ED.t), n = nearestKey(t); if (Math.abs(A.keys[n].t - t) < 0.02 || t < 0.02 || t > 0.98) return n;
+    const p = evalAnim(A, t); A.keys.push({ t, a: p.a, off: p.off, w: p.w, so: p.so }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
+  }
+  $('pCopy').onclick = () => { const A = curA(), i = ED.selK; if (A && i >= 0) { PRO.clip = clonePose(A.keys[i]); $('pCopy').textContent = 'Copied'; setTimeout(() => $('pCopy').textContent = 'Copy key', 900); } };
+  $('pPaste').onclick = () => { const A = curA(); if (!A || !PRO.clip) return; const i = ensureKey(); if (i < 0) return; Object.assign(A.keys[i], clonePose(PRO.clip)); save(); selectKey(i); };
+  $('pSwap').onclick = () => { const A = curA(), i = ED.selK; if (!A || i < 0) return; const a = A.keys[i].a; [['armN', 'armF'], ['thighN', 'thighF'], ['bootN', 'bootF']].forEach(([p, q]) => { const t = a[p]; a[p] = a[q]; a[q] = t; }); save(); selectKey(i); };
+  $('pClose').onclick = () => { const A = curA(); if (!A) return; const L = A.keys.length - 1, t = A.keys[L].t; Object.assign(A.keys[L], clonePose(A.keys[0])); A.keys[L].t = t; save(); selectKey(L); };
+  $('pOpen').onclick = () => { const A = curA(); if (!A) return; const L = A.keys.length - 1, t = A.keys[0].t; Object.assign(A.keys[0], clonePose(A.keys[L])); A.keys[0].t = t; save(); selectKey(0); };
+  $('pEase').onchange = e => { const A = curA(), i = ED.selK; if (!A || i < 0 || i >= A.keys.length - 1) return; if (e.target.value) A.keys[i].e = e.target.value; else delete A.keys[i].e; save(); };
+  $('pStance').onchange = e => {
+    const A = curA(), nm = e.target.value; e.target.value = ''; if (!A || !nm) return; const a = (A.two ? ACT2 : ACT)[nm]; if (!a) return; const i = ensureKey(); if (i < 0) return; selectKey(i);
+    setRow(a[2](0)); SWO = [0, 0]; if (A.two) twoHand(); capKey(); strip(); selectKey(i);
+  };
+
+  // ---------- the timeline canvas: ruler, key diamonds, curves
+  const X0 = 12, KY = 30, GT = 50; let SMP = null, SMS = '';
+  const tx = t => X0 + t * (CW - 2 * X0), xt = x => c01((x - X0) / (CW - 2 * X0));
+  const visCh = () => CHS.filter(ch => PRO.vis[ch.id] && !(ch.id === 'armF' && curA() && curA().two));
+  function samples(A) { const sig = ED.cur + '|' + PRO.ver; if (SMP && SMS === sig) return SMP; SMS = sig; SMP = []; for (let i = 0; i <= 120; i++) SMP.push(evalNew(A, i / 120)); return SMP; }
+  function yRange(A) {
+    if (PRO.yr) return PRO.yr; let lo = 1e9, hi = -1e9; const S = samples(A); visCh().forEach(ch => { S.forEach(p => { const v = ch.get(p); lo = Math.min(lo, v); hi = Math.max(hi, v); }); A.keys.forEach(k => { const v = ch.get(k); lo = Math.min(lo, v); hi = Math.max(hi, v); }); });
+    if (lo > hi) { lo = -30; hi = 30; } if (hi - lo < 40) { const m = (hi + lo) / 2; lo = m - 20; hi = m + 20; } const pd = (hi - lo) * 0.1; return [lo - pd, hi + pd];
+  }
+  const gy = (v, yr) => { const t = GT + 4, b = CH - 8; return b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t); }, vy = (y, yr) => { const t = GT + 4, b = CH - 8; return yr[0] + (b - y) / (b - t) * (yr[1] - yr[0]); };
+  function curT(A) { return ED.selK >= 0 && A.keys[ED.selK] ? A.keys[ED.selK].t : c01(ED.t); }
+  function drawTL() {
+    dpr = window.devicePixelRatio || 1; CW = C.clientWidth; CH = C.clientHeight; if (C.width !== Math.round(CW * dpr) || C.height !== Math.round(CH * dpr)) { C.width = Math.round(CW * dpr); C.height = Math.round(CH * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#161c21'; cx.fillRect(0, 0, CW, CH); cx.font = '10px IBM Plex Mono, monospace'; cx.textBaseline = 'middle';
+    const A = curA(); if (!A) { cx.fillStyle = '#8b99a3'; cx.fillText('Pick or create an animation to see its timeline.', 14, CH / 2); return; }
+    const N = Math.max(2, A.n);
+    cx.fillStyle = '#1d252b'; cx.fillRect(0, 22, CW, 16);   // key row
+    for (let f = 0; f < N; f++) { const x = tx(f / (N - 1)); cx.fillStyle = '#34424c'; cx.fillRect(Math.round(x), 12, 1, 6); }
+    cx.fillStyle = '#8b99a3'; cx.textAlign = 'center'; for (let p = 0; p <= 100; p += 10) { cx.fillText(p + '%', tx(p / 100), 5); } cx.textAlign = 'left';
+    const yr = yRange(A); const span = yr[1] - yr[0], stp = [5, 10, 20, 30, 45, 90, 180].find(s => span / s <= 6) || 180;
+    cx.lineWidth = 1; for (let v = Math.ceil(yr[0] / stp) * stp; v <= yr[1]; v += stp) { const y = Math.round(gy(v, yr)) + .5; cx.strokeStyle = v === 0 ? '#3d4d58' : '#222c33'; cx.beginPath(); cx.moveTo(X0, y); cx.lineTo(CW - X0, y); cx.stroke(); cx.fillStyle = '#5d6c76'; cx.fillText(v, 2, y - 5); }
+    const S = samples(A), vc = visCh(), hot = PRO.hot;
+    vc.forEach(ch => { cx.strokeStyle = ch.col; cx.lineWidth = hot && hot.ch === ch.id ? 2.6 : 1.4; cx.globalAlpha = hot && hot.ch !== ch.id ? .55 : 1; cx.beginPath(); S.forEach((p, i) => { const x = tx(i / 120), y = gy(ch.get(p), yr); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke(); cx.globalAlpha = 1; });
+    vc.forEach(ch => A.keys.forEach((k, i) => { const x = tx(k.t), y = gy(ch.get(k), yr); cx.fillStyle = ch.col; cx.strokeStyle = i === ED.selK ? '#fff' : '#0c1114'; cx.lineWidth = i === ED.selK ? 2 : 1; cx.beginPath(); cx.arc(x, y, i === ED.selK ? 4.5 : 3.4, 0, 7); cx.fill(); cx.stroke(); }));
+    A.keys.forEach((k, i) => { const x = tx(k.t), y = KY, s = i === ED.selK ? 7.5 : 6, end = i === 0 || i === A.keys.length - 1; cx.fillStyle = i === ED.selK ? '#fff' : end ? '#7a8b96' : '#d9a441'; cx.strokeStyle = '#0c1114'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, y - s); cx.lineTo(x + s, y); cx.lineTo(x, y + s); cx.lineTo(x - s, y); cx.closePath(); cx.fill(); cx.stroke();
+      if (k.e && i < A.keys.length - 1) { cx.fillStyle = '#4fd1c5'; cx.fillRect(x - 3, y + s + 1, 6, 2); } });
+    const t = curT(A), x = Math.round(tx(t)) + .5; cx.strokeStyle = '#4fd1c5'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, 20); cx.lineTo(x, CH); cx.stroke(); cx.fillStyle = '#4fd1c5'; cx.beginPath(); cx.moveTo(x - 5, 18); cx.lineTo(x + 5, 18); cx.lineTo(x, 25); cx.fill();
+  }
+  function hit(x, y) {
+    const A = curA(); if (!A) return null; let best = null, bd = 99;
+    if (y < GT - 2) { A.keys.forEach((k, i) => { const d = Math.hypot(tx(k.t) - x, KY - y); if (d < 11 && d < bd) { bd = d; best = { type: 'key', i }; } }); return best; }
+    const yr = yRange(A); visCh().forEach(ch => A.keys.forEach((k, i) => { const d = Math.hypot(tx(k.t) - x, gy(ch.get(k), yr) - y); if (d < 9 && d < bd) { bd = d; best = { type: 'dot', i, ch: ch.id }; } })); return best;
+  }
+  function scrub(x, snapKeys) {
+    const A = curA(); if (!A) return; let t = xt(x);
+    if (snapKeys) { const i = A.keys.findIndex(k => Math.abs(tx(k.t) - x) < 5); if (i >= 0) { selectKey(i); return; } }
+    if (PRO.baked) { const N = Math.max(2, A.n); t = Math.round(t * (N - 1)) / (N - 1); }
+    ED.armed = true; ED.playing = false; ED.selK = -1; ED.t = t; $('aPlay').textContent = 'Play'; setMode('anim'); strip();
+  }
+  let TD = null;
+  C.addEventListener('pointerdown', e => {
+    const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y); C.setPointerCapture(e.pointerId); e.preventDefault(); histFlush();
+    if (h && h.type === 'key') { ED.playing = false; $('aPlay').textContent = 'Play'; selectKey(h.i); TD = { kind: h.i > 0 && h.i < A.keys.length - 1 ? 'ktime' : 'none', i: h.i }; }
+    else if (h && h.type === 'dot') { ED.playing = false; $('aPlay').textContent = 'Play'; selectKey(h.i); PRO.yr = yRange(A).slice(); PRO.hot = { ch: h.ch }; TD = { kind: 'val', i: h.i, ch: CHS.find(c => c.id === h.ch) }; }
+    else { TD = { kind: 'scrub' }; scrub(x, true); }
+  });
+  C.addEventListener('pointermove', e => {
+    const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (!TD) { const h = hit(x, y); C.style.cursor = h ? (h.type === 'key' ? 'ew-resize' : 'ns-resize') : 'col-resize'; return; }
+    if (TD.kind === 'scrub') scrub(x, true);
+    else if (TD.kind === 'ktime') { const K = A.keys, k = K[TD.i], t = Math.max(K[TD.i - 1].t + 0.01, Math.min(K[TD.i + 1].t - 0.01, xt(x))); k.t = Math.round(t * 1000) / 1000; ED.t = k.t; save(); strip(); }
+    else if (TD.kind === 'val') { const K = A.keys[TD.i]; let v = vy(y, PRO.yr); v = e.shiftKey ? Math.round(v / 5) * 5 : r1(v); TD.ch.set(K, v); applyPose(K); if (A.two) { twoHand(); capKey(); } syncCtl(); save(); }
+  });
+  const endTD = () => { TD = null; PRO.yr = null; PRO.hot = null; }; C.addEventListener('pointerup', endTD); C.addEventListener('pointercancel', endTD);
+  C.addEventListener('dblclick', e => { const A = curA(); if (!A) return; const r = C.getBoundingClientRect(), x = e.clientX - r.left; if (hit(x, e.clientY - r.top)) return; ED.t = xt(x); $('kAdd').click(); });
+
+  // ---------- the figure: drag any limb to turn it, Alt+drag moves the body; editing between keys makes a key
+  const figA = e => { const [x, y] = fig(e); return [x - OFF[0], y - OFF[1]]; };
+  const pivotWorld = (W, k) => { const m = W[k], pv = PC[k].pv; return [m[0] * pv[0] + m[2] * pv[1] + m[4], m[1] * pv[0] + m[3] * pv[1] + m[5]]; };
+  function pickPiece(x, y) {
+    const W = world(); let best = null, bd = 11 / VIEW.z; PK.forEach(k => { const p = pivotWorld(W, k), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = k; } }); if (best) return best;
+    for (let i = ORDER.length - 1; i >= 0; i--) { const k = ORDER[i], m = W[k], det = m[0] * m[3] - m[1] * m[2]; if (!det) continue; const dx = x - m[4], dy = y - m[5]; const lx = (m[3] * dx - m[2] * dy) / det, ly = (-m[1] * dx + m[0] * dy) / det, r = 6 / VIEW.z; if (alphaAt(k, lx, ly) > 40 || [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]].some(o => alphaAt(k, lx + o[0], ly + o[1]) > 40)) return k; }   // a little slack: thin limbs are hard to hit
+    return null;
+  }
+  const live = () => ED.on && ED.armed && (mode === 'hold' || mode === 'anim');
+  let LD = null;
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.shiftKey || (typeof swDrag !== 'undefined' && swDrag) || !live()) return; const A = curA(), [x, y] = figA(e), k = e.altKey ? 'body' : pickPiece(x, y);
+    if (!k) { PRO.sel = null; return; } PRO.sel = k; if (A.two && k === 'armF') return;   // the far arm of a two-hander is solved onto the second grip
+    ED.playing = false; $('aPlay').textContent = 'Play'; histFlush(); const i = ensureKey(); if (i < 0) return; if (ED.selK !== i) selectKey(i); else setMode('hold');
+    if (k === 'body') { const [rx, ry] = fig(e); LD = { body: true, rx, ry, ox: OFF[0], oy: OFF[1] }; } else { const p = pivotWorld(world(), k); LD = { k, px: p[0], py: p[1], a: Math.atan2(y - p[1], x - p[0]), v: ANG[k] }; }
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!LD) { if (live() && !e.shiftKey) { const [x, y] = figA(e); cv.style.cursor = e.altKey ? 'move' : pickPiece(x, y) ? 'grab' : ''; } return; }
+    const A = curA(); if (LD.body) { const [rx, ry] = fig(e); OFF[0] = LD.ox + (rx - LD.rx); OFF[1] = LD.oy + (ry - LD.ry); }
+    else { const [x, y] = figA(e), a = Math.atan2(y - LD.py, x - LD.px); let d = a - LD.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; LD.a = a; LD.v += d * 180 / Math.PI; setAng(LD.k, e.ctrlKey ? Math.round(LD.v / 5) * 5 : LD.v); }
+    setMode('hold'); if (A.two) twoHand(); capKey(); strip();
+  });
+  const endLD = () => { LD = null; }; cv.addEventListener('pointerup', endLD); cv.addEventListener('pointercancel', endLD);
+
+  // ---------- on the figure: joint handles, the turning ring, and the path of the hand and sword tip with a marker per key
+  let TR = null;
+  function trail() {
+    const A = curA(); const sig = ED.cur + '|' + PRO.ver + '|' + ED.len; const now = performance.now(); if (TR && TR.sig === sig) return TR; if (TR && now - TR.at < 140) return TR;   // throttled while dragging
+    const sv = { a: {}, lag: {}, off: OFF.slice(), w: WANG, so: SWO.slice(), two: TWOH }; PK.forEach(k => { sv.a[k] = ANG[k]; sv.lag[k] = LAG[k]; });
+    const at = t => { applyPose(evalNew(A, t)); TWOH = A.two; PK.forEach(k => LAG[k] = ANG[k]); if (A.two) twoHand(); const Hd = handPos(), a = WANG * Math.PI / 180, gx = Hd[0] + SWO[0] + OFF[0], gy2 = Hd[1] + SWO[1] + OFF[1]; return [gx, gy2, gx + Math.sin(a) * ED.len, gy2 + Math.cos(a) * ED.len]; };
+    const pts = [], marks = []; for (let i = 0; i <= 36; i++) pts.push(at(i / 36)); A.keys.forEach(k => marks.push(at(k.t)));
+    PK.forEach(k => { setAng(k, sv.a[k]); LAG[k] = sv.lag[k]; }); OFF = sv.off; WANG = sv.w; SWO = sv.so; TWOH = sv.two;
+    return TR = { sig, at: now, pts, marks };
+  }
+  function overlay(ox, oy, z, mir) {
+    const A = curA(); if (!A) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (mir) { g.translate(cv.width, 0); g.scale(-1, 1); }
+    if (PRO.trail) {
+      const T = trail(), px = v => VIEW.ox + v * z, py = v => VIEW.oy + v * z;
+      [[0, '#4fd1c5', 1.4, .5], [2, '#d9a441', 2, .85]].forEach(([o, col, lw, al]) => { g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = lw; g.beginPath(); T.pts.forEach((p, i) => { const x = px(p[o]), y = py(p[o + 1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+      g.globalAlpha = 1; T.marks.forEach((p, i) => { const x = px(p[2]), y = py(p[3]), s = i === ED.selK ? 6 : 4.5; g.fillStyle = i === ED.selK ? '#fff' : '#d9a441'; g.strokeStyle = '#0c1114'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); g.fill(); g.stroke(); });
+    }
+    const W = world(); PK.forEach(k => { if (A.two && k === 'armF') return; const p = pivotWorld(W, k), x = ox + p[0] * z, y = oy + p[1] * z, on = k === PRO.sel; g.fillStyle = on ? '#fff' : 'rgba(79,209,197,.75)'; g.strokeStyle = '#0c3b37'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, on ? 5.5 : 3.5, 0, 7); g.fill(); g.stroke();
+      if (on) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(x, y, 26, 0, 7); g.stroke(); g.setLineDash([]); } });
+    g.restore();
+  }
+  const _ds = drawSword; drawSword = function (ox, oy, z, mir) { try { overlay(ox, oy, z, mir); } catch (e) { /* an overlay problem must never stop the figure */ } _ds(ox, oy, z, mir); };
+
+  // ---------- keyboard
+  addEventListener('keydown', e => {
+    const tg = e.target, tag = tg && tg.tagName; if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && tg.type !== 'range' && tg.type !== 'checkbox')) return; if (!ED.on || !(mode === 'hold' || mode === 'anim')) return;
+    const A = curA(); if (!A) return; const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;
+    if (mod && k === 'z') (e.shiftKey ? redo : undo)(); else if (mod && k === 'y') redo(); else if (mod && k === 'c') $('pCopy').click(); else if (mod && k === 'v') $('pPaste').click();
+    else if (mod) used = false; else if (k === ' ') $('aPlay').click(); else if (k === 'k') $('pAdd').click(); else if (k === 'delete' || k === 'backspace') $('kDel').click();
+    else if (k === 'l') $('pLoop').click(); else if (k === 'b') $('pBaked').click(); else if (k === 't') $('pTrail').click(); else if (k === 'o') $('pOnion').click(); else if (k === 'escape') PRO.sel = null;
+    else if (k === 'home') scrubT(0); else if (k === 'end') scrubT(1);
+    else if (k === 'arrowleft' || k === 'arrowright') { const dir = k === 'arrowleft' ? -1 : 1, t = curT(A); if (e.shiftKey) { const ks = A.keys, i = dir > 0 ? ks.findIndex(q => q.t > t + 1e-4) : ks.map(q => q.t).reduce((b, q, j) => q < t - 1e-4 ? j : b, -1); if (i >= 0 && i < ks.length) selectKey(i); } else { const N = Math.max(2, A.n); scrubT(c01(Math.round(t * (N - 1) + dir) / (N - 1))); } }
+    else used = false; if (used) e.preventDefault();
+  });
+  function scrubT(t) { const A = curA(); ED.armed = true; ED.playing = false; ED.selK = -1; ED.t = t; $('aPlay').textContent = 'Play'; setMode('anim'); strip(); const i = A.keys.findIndex(k => Math.abs(k.t - t) < 1e-3); if (i >= 0) selectKey(i); }
+  document.addEventListener('pointerup', () => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.type === 'range') a.blur(); });
+
+  // ---------- keep the dock in step
+  let lastSel = -2, lastAnim = -2;
+  function ui() {
+    const A = curA(); $('pPlay').textContent = ED.playing ? 'Pause' : 'Play';
+    if (A) { const N = Math.max(2, A.n), t = curT(A), f = Math.round(t * (N - 1)); $('pRo').textContent = 'frame ' + (f + 1) + '/' + N + '  ' + (t * A.dur).toFixed(2) + ' of ' + A.dur.toFixed(2) + ' s  ' + Math.round(t * 100) + '%'; }
+    else $('pRo').textContent = '';
+    if (ED.selK !== lastSel || ED.cur !== lastAnim) { lastSel = ED.selK; lastAnim = ED.cur; const ok = A && ED.selK >= 0 && ED.selK < A.keys.length - 1; $('pEase').disabled = !ok; $('pEase').value = ok ? (A.keys[ED.selK].e || '') : ''; }
+    $('pUndo').disabled = H.i <= 0 && !H.timer; $('pRedo').disabled = H.i >= H.st.length - 1; $('pPaste').disabled = !PRO.clip; $('pOnion').setAttribute('aria-pressed', $('shOn').checked);
+    document.documentElement.style.setProperty('--dockh', dock.offsetHeight + 'px'); drawTL(); requestAnimationFrame(ui);
+  }
+  histPush(); requestAnimationFrame(ui);
+  window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
+})();
 </script>
