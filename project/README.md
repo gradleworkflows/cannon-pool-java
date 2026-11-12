@@ -664,3 +664,10 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - Next: the island of Ostra behind the town, walked on the real heightmap (about 30 min across, free smooth depth with W / S).
 - Buildings are 1700s-1800s town houses now: 2-4 storeys (a floor is ~125 px, the captain 100 px), a window row per floor, string courses, balcony over the door, cornice. Sizes live in `port_aurelia.json` (w 300-640, h up to 350).
 - The captain in the port is the real painted one (`CaptainSprite.walker`: walk / run / idle frames with the same blend as aboard), feet on the ground. A cobbled street runs in front of the town (`PortScreen.lane`) and he walks on it.
+
+## Port editor (F4 in a port)
+- `cp.port.PortLayout`: a port as pieces (patch = tiled or 9-patch texture, pic = sprite, rect, gable roof, label board, lighthouse, smoke, stocks); each a box in world px (x left, y height of the bottom above the sea, w, h), layer 0-3 (3 = in front of the captain), margins L R T B in picture px kept at scale k. JSON: `{"format":"port-layout-1","pieces":[...]}`. `PortLayout.bake` makes the procedural town into pieces (about 460 for Aurelia, 44 KB).
+- `cp.app.PortEditor`: F4 opens it (bakes on first use). Click to select, drag to move, 8 handles to resize, Tab cycles; keys: arrows pan, Shift+arrows nudge (Ctrl = 10 px), Del, C copy, F flip, `,` `.` layer, `[` `]` stacking, K J tile scale, 1-4 + - 9-patch margins, V colour, 9 0 opacity, L label text, A door action (shop / crew / hold / yard), G snap, Z undo, B re-bake, F5 save, F6 load, F8 back to the procedural town. The palette on the right lists every port texture and the special pieces.
+- Files: `~/CannonPool_port_<id>.json` (your own; wins) and `res/art/ports/layout_<id>.json` (written too when run from the project; the shipped default). Door pieces with an action make the doors the captain can use.
+- Tests: `LayoutTest` (baked town looks like the procedural one, JSON round trip), `PortEditTest` (pick, drag, resize, margins, copy, delete, place, save, load).
+- Not yet editable: the terrain heights and street, the pier, the hazy background town (stage 2).
