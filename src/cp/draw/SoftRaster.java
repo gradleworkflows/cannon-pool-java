@@ -49,12 +49,17 @@ public final class SoftRaster {
   static double sstep(double a, double b, double x) { double t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
   static double lum(double[] c) { return (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; }
   static double edge(double w, double[] over) { return sstep(0.35, 0.65, w + (lum(over) - 0.45) * 0.55 * Math.sin(w * Math.PI)); }
-  double[] gtex(int i, double x, double y) {
-    if (gd[i] == null) return new double[] { 128, 110, 90 }; double salt = i + 1, uu = x / (1.15 * gs[i][0]), vv = y / (1.15 * gs[i][1]);
-    double k = Math.max(0, Math.min(0.999, (vnoise(x * 0.014 + salt * 13, y * 0.014 + salt * 13) - 0.5) * 2 + 0.5)) * 8, f = k - Math.floor(k), ia = Math.floor(k) + salt * 5, ib = ia + 1;
-    int[] a = sample(gd[i], gs[i], uu + Math.sin(3 * ia), vv + Math.sin(7 * ia)), b = sample(gd[i], gs[i], uu + Math.sin(3 * ib), vv + Math.sin(7 * ib));
+  double[] gtex1(int i, double x, double y, double salt, double sc) {
+    double uu = x / (1.15 * sc * gs[i][0]), vv = y / (1.15 * sc * gs[i][1]);
+    double k = Math.max(0, Math.min(0.999, (vnoise(x * 0.014 / sc + salt * 13, y * 0.014 / sc + salt * 13) - 0.5) * 2 + 0.5)) * 8, f = k - Math.floor(k), ia = Math.floor(k) + salt * 5, ib = ia + 1;
+    double ua = hash(ia, salt) > 0.5 ? -uu : uu, ub = hash(ib, salt) > 0.5 ? -uu : uu;
+    int[] a = sample(gd[i], gs[i], ua + Math.sin(3 * ia), vv + Math.sin(7 * ia)), b = sample(gd[i], gs[i], ub + Math.sin(3 * ib), vv + Math.sin(7 * ib));
     double la = (0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2]) / 255, lb = (0.3 * b[0] + 0.59 * b[1] + 0.11 * b[2]) / 255, w = sstep(0.25, 0.75, f - 0.1 * (la - lb));
     return new double[] { a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w }; }
+  double[] gtex(int i, double x, double y) {
+    if (gd[i] == null) return new double[] { 128, 110, 90 }; double salt = i + 1;
+    double[] big = gtex1(i, x, y, salt, 1), fine = gtex1(i, x, y, salt + 7, 0.42); double m = sstep(0.3, 0.7, vnoise(x * 0.02 + salt * 5, y * 0.02 + salt * 5)) * 0.8 + 0.1, q = m * 0.7; double[] o = new double[3];
+    for (int c = 0; c < 3; c++) o[c] = big[c] + (Math.min(255, fine[c] * 1.08) - big[c]) * q; return o; }
   /** the same blend as res/shaders/ground.frag, on the CPU: x, y world pixels, dep = depth below the surface, hm = height above the sea */
   double[] groundPx(double x, double y, double dep, double hm) {
     double nl = fbm(x * 0.011, y * 0.011), nm = fbm(x * 0.031 + 7, y * 0.031 + 7);
@@ -62,6 +67,8 @@ public final class SoftRaster {
     double d = dep + (nl - 0.5) * 90 + (nm - 0.5) * 22, wd = edge(sstep(8, 46, hm + (nm - 0.5) * 30 + (nl - 0.5) * 20), dirt);
     double[] c = new double[3]; for (int i = 0; i < 3; i++) c[i] = sand[i] + (dirt[i] - sand[i]) * wd;
     double wr = edge(sstep(96, 190, d), rock), ws = edge(sstep(215, 320, d), stone), wk = sstep(340, 470, d), sea = sstep(-2, -14, hm), tint = sea * (0.1 + 0.32 * Math.min(1, -hm / 160)), sh = 1 - 0.15 * (1 - sstep(0, 22, dep)), lit = 1 - sstep(0, 3, dep);
+    double mac = fbm(x * 0.0042 + 31, y * 0.0042 + 31), mt = fbm(x * 0.0029 + 5, y * 0.0029 + 5), mr = 1.04 + (0.95 - 1.04) * mt, mg = 1.0 + (0.99 - 1.0) * mt, mb = 0.94 + (1.04 - 0.94) * mt, mk = 0.8 + 0.4 * mac;
+    for (int i = 0; i < 3; i++) { double mm = mk * (i == 0 ? mr : i == 1 ? mg : mb); sand[i] *= mm; dirt[i] *= mm; rock[i] *= mm; stone[i] *= mm; }
     double[] dk = { 74, 70, 66 }, sc = { 20, 79, 110 };
     for (int i = 0; i < 3; i++) { double v = c[i] + (rock[i] * 0.9 - c[i]) * wr; v += (stone[i] * 0.78 - v) * ws; v += (dk[i] - v) * wk; v *= sh; v += lit * (i == 0 ? 31 : i == 1 ? 26 : 18); v += (sc[i] - v) * tint; c[i] = Math.max(0, Math.min(255, v)); }
     return c;

@@ -27,11 +27,20 @@ float edge(float w, vec3 over) { return smoothstep(0.35, 0.65, w + (lum(over) - 
 
 // The pictures are short strips, so a plain repeat shows rows. Instead two copies of the picture, each shifted by a random amount that changes smoothly
 // across the ground, are cross-faded where the noise says so: there is no grid and no period anywhere (the "no tiling" trick of iq's).
-vec3 tex(sampler2D s, vec2 p, vec2 sz, float salt) {
-  vec2 uv = p / (K * sz);
-  float k = clamp((vnoise(p * 0.014 + salt * 13.0) - 0.5) * 2.0 + 0.5, 0.0, 0.999) * 8.0, f = fract(k), ia = floor(k), ib = ia + 1.0;
-  vec3 a = texture2D(s, uv + sin(vec2(3.0, 7.0) * (ia + salt * 5.0))).rgb, b = texture2D(s, uv + sin(vec2(3.0, 7.0) * (ib + salt * 5.0))).rgb;
+vec3 tex1(sampler2D s, vec2 p, vec2 sz, float salt, float scale) {
+  vec2 uv = p / (K * scale * sz);
+  float k = clamp((vnoise(p * 0.014 / scale + salt * 13.0) - 0.5) * 2.0 + 0.5, 0.0, 0.999) * 8.0, f = fract(k), ia = floor(k) + salt * 5.0, ib = ia + 1.0;
+  vec2 ua = uv, ub = uv;
+  if (hash(vec2(ia, salt)) > 0.5) ua.x = -ua.x;                                                          // UV mirroring: every second patch is a mirror image
+  if (hash(vec2(ib, salt)) > 0.5) ub.x = -ub.x;
+  vec3 a = texture2D(s, ua + sin(vec2(3.0, 7.0) * ia)).rgb, b = texture2D(s, ub + sin(vec2(3.0, 7.0) * ib)).rgb;
   return mix(a, b, smoothstep(0.25, 0.75, f - 0.1 * (lum(a) - lum(b))));
+}
+// Multi-scale octaves: the picture at its own size plus a finer copy, so pebbles come in two sizes instead of one; the finer one is cross-faded in patches.
+vec3 tex(sampler2D s, vec2 p, vec2 sz, float salt) {
+  vec3 big = tex1(s, p, sz, salt, 1.0), fine = tex1(s, p, sz, salt + 7.0, 0.42);
+  float m = smoothstep(0.3, 0.7, vnoise(p * 0.02 + salt * 5.0));
+  return mix(big, mix(big, fine * 1.08, 0.7), m * 0.8 + 0.1);
 }
 void main() {
   float hm = v_col.r * 800.0 - 400.0, slope = v_col.g * 2.0, dep = v_mix;
@@ -44,6 +53,8 @@ void main() {
   c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
   c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));
   c = mix(c, vec3(0.29, 0.275, 0.26), smoothstep(340.0, 470.0, d));                                     // the deep rock
+  float mac = fbm(p * 0.0042 + 31.0);                                                                    // macro shading: broad light and dark patches, a slight warm / cool drift
+  c *= (0.8 + 0.4 * mac) * mix(vec3(1.04, 1.0, 0.94), vec3(0.95, 0.99, 1.04), fbm(p * 0.0029 + 5.0));
   c *= 1.0 - 0.15 * (1.0 - smoothstep(0.0, 22.0, dep));                                                 // shade just under the surface
   c = mix(c, c + vec3(0.12, 0.1, 0.07), 1.0 - smoothstep(0.0, 3.0, dep));                               // lit lip
   float sea = smoothstep(-2.0, -14.0, hm);
