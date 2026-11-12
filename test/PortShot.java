@@ -16,7 +16,7 @@ public class PortShot {
     must(Art.tex("port:P_tree_palm") != null && Art.tex("port:S_planks_a") != null, "port art registered");
     PortGen g = ps.gen; must(g.leftShore > 700 && g.leftShore < 1000, "left shore " + g.leftShore); must(g.rightShore > 3300 && g.rightShore < 3700, "right shore " + g.rightShore);
     for (PortDef.Bld b : ps.def.buildings) { double l = g.height(b.x - b.w / 2 + 4), r = g.height(b.x + b.w / 2 - 4); must(Math.abs(l - r) < 3, b.type + " plot is level " + l + " " + r); must(l > 20, b.type + " is on land"); }
-    shot(ps, p + "_start.png", -1); System.out.println("moor " + ps.moorX + " half " + ps.shipHalf + " draft " + ps.shipDraft + " up " + ps.shipUp + " camMin " + ps.camMin + " dockX " + ps.def.dockX + " leftShore " + g.leftShore);
+    if (System.getenv("NIGHT") != null) ps.hour = 22; shot(ps, p + "_start.png", -1); System.out.println("hour " + ps.hour + " dark " + ps.dark()); System.out.println("moor " + ps.moorX + " half " + ps.shipHalf + " draft " + ps.shipDraft + " up " + ps.shipUp + " camMin " + ps.camMin + " dockX " + ps.def.dockX + " leftShore " + g.leftShore);
     ps.capX = ps.def.dockX + 40; ps.camX = 0; ps.step(0.02, k -> false); shot(ps, p + "_pier.png", -1); must("sail".equals(ps.nearAction), "pier end offers sail");
     for (PortDef.Bld b : ps.def.buildings) if (b.action != null) {
       ps.capX = b.x - b.w / 2 + b.w * b.door; ps.camX = ps.capX - 640; ps.step(0.02, k -> false); ps.camX = Math.max(0, ps.capX - 640);

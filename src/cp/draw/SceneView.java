@@ -11,6 +11,7 @@ public final class SceneView {
   public static final class ShipDraw { public ShipView v; public double alpha; }
   /** things behind the sea and the ships, in front of the sky (the harbour's far hills) */
   public final Batch2 back = new Batch2();
+  public final Lights lights = new Lights();
   public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)
   public boolean sky;                          // draw the sky behind the sea (battles only)
@@ -37,8 +38,10 @@ public final class SceneView {
     CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
     splinters(S); dangles(S);
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
+    if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);
+      for (World.Fx f : S.fxList) if (f.life > 0 && f.t < 0.4) lights.add(f.x, f.y, 70 * Math.min(2.5, f.scale + 0.5), 0.6, 255, 170, 80, 0.1); }
     S.muzzles.clear(); for (double[] sh : S.seaHits) Fx.splash(sh[0], sh[1], sh[2], sh[3], sh[4], (int) sh[5], sh[6]);
-    S.seaHits.clear(); for (double[] fl : S.flames) Fx.burn(fl[0], fl[1], fl[2], fl[3]); S.flames.clear(); Fx.step(dt); Fx.draw(top, add);
+    S.seaHits.clear(); for (double[] fl : S.flames) Fx.burn(fl[0], fl[1], fl[2], fl[3]); S.flames.clear(); Fx.step(dt); Fx.draw(top, add); if (sky) lights.draw(add, dt, Lights.dark(hour));
     for (Combat.Ball ball : S.balls) {
       double[] look = Combat.BALL_LOOK.get(ball.obj); Art.Obj o = Art.OBJ.get(ball.obj); if (look == null || o == null) continue;
       if (ball.spin != 0 && !ball.hit) ball.drawAng = ball.a0 + ball.age * ball.spin;

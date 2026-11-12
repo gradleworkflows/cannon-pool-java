@@ -14,7 +14,7 @@ public class ShadowTest {
       System.out.printf("hour %.1f: shadow verts %d, %.1f us per frame; shade verts %d, %.1f us%n", hr, bt.scene.shadow.n, us, bt.scene.shade.n, us2);
       bt.scene.update(S, 0, p.x, p.y, 1280 / 0.55, 720 / 0.55, 0.55); bt.scene.hour = hr; bt.scene.update(S, 0, p.x, p.y, 1280 / 0.55, 720 / 0.55, 0.55);
       SoftRaster sr = new SoftRaster(1280, 720); double[] sky = hr < 18 && hr > 6 ? new double[] { 150, 200, 235 } : new double[] { 20, 30, 60 }; sr.clear((int) sky[0], (int) sky[1], (int) sky[2]); sr.view(bt.scene.camX, bt.scene.camY, bt.scene.zoom); sr.draw(bt.scene.waterBack, null); sr.draw(bt.scene.shadow, null);
-      for (SceneView.ShipDraw d : bt.scene.ships) { sr.draw(d.v.stat, d.v.model, 1, false); sr.draw(d.v.dyn, null, 1, false); } sr.draw(bt.scene.shade, null); sr.draw(bt.scene.waterFront, null); sr.save(a[0] + "_h" + (int) hr + ".png");
+      for (SceneView.ShipDraw d : bt.scene.ships) { sr.draw(d.v.stat, d.v.model, 1, false); sr.draw(d.v.dyn, null, 1, false); } sr.draw(bt.scene.shade, null); if (hr > 20) { bt.scene.add.clear(); bt.scene.lights.add(900, 500, 150, 0.9, 255, 190, 90, 1); bt.scene.lights.add(1300, 470, 100, 0.5, 255, 140, 50, 1); bt.scene.lights.draw(bt.scene.add, 0.0, 1.0); sr.draw(bt.scene.add, null); } sr.draw(bt.scene.waterFront, null); sr.save(a[0] + "_h" + (int) hr + ".png");
     }
     System.out.println("done");
   }

@@ -651,3 +651,9 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - Shade on the ships: `Shadows.shade` sweeps every sail outline (collected by `GfxMast.SAILS` into `ShipView.sails` while the masts are drawn) along the light and cuts it to the hulls it falls on, so a sail shades its own deck and any other ship behind it. The hull part used is only the part below the waist of the deck line (`lowPart`), so shade never spills on the sky at bow and stern. Drawn into `SceneView.shade` after the ships.
 - Cost: about 0.04-0.1 ms per frame for a duel (`ShadowTest`). Everything is behind `Shadows.ON`.
 - Not done yet: ports/land occluders, point lights at night.
+
+## Lights and ship-on-ship shade
+- `cp.draw.Lights`: point lights (cannon flashes, burning ships, explosions) as soft glows drawn additively into `SceneView.add`; at most `Lights.MAX` (8) per frame, `Lights.ON` switches them off. They are brighter at night (`Lights.dark(hour)`). Lamps and candles later: `scene.lights.add(x, y, r, intensity, r, g, b, life)` with a long life, once per frame or with a long `life`.
+- Ports: at night `PortScreen.night()` tints the harbour and lights the windows (lit pane plus glow).
+- Ship-on-ship: `Shadows.shade` also sweeps each whole ship (hull and sails) along the light onto the lower hull of every other ship. Light does not cast shadows on the sky: shade only lands on hulls, decks and the water column.
+- Not done: shadows cast by the point lights themselves, port ground/building shadows from the sun.

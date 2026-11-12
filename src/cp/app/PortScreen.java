@@ -77,7 +77,15 @@ public final class PortScreen {
     for (PortGen.Prop p : gen.props) if (p.front && !p.onDock && vis(p.x) && false) prop(p);
     captain();
     for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
-    hud();
+    night(); hud();
+  }
+  /** at night the harbour darkens and the windows light up: a tint over everything, then a warm glow and a lit pane per window (the lamps found while the houses were drawn) */
+  void night() {
+    double d = dark(); if (d > 0.15) {
+      rect(0, 0, W, 720, 10, 16, 46, 120 * d);
+      for (double[] l : lamps) { cp.draw.Lights.glow(ui.rects, l[0], l[1], 95, 255, 190, 100, 0.85 * d); rect(l[0] - 12, l[1] - 17, l[0] + 12, l[1] + 17, 255, 214, 130, 235 * d); rect(l[0] - 1, l[1] - 17, l[0] + 1, l[1] + 17, 90, 60, 30, 200 * d); rect(l[0] - 12, l[1] - 1, l[0] + 12, l[1] + 1, 90, 60, 30, 200 * d); }
+    }
+    lamps.clear();
   }
   boolean vis(double wx) { return wx > camX - 260 && wx < camX + W + 260; }
 
@@ -150,6 +158,7 @@ public final class PortScreen {
   }
 
   // ---- a building: stone footing, wall, windows, door, roof (with a chimney and smoke), awning, sign and name board
+  final java.util.ArrayList<double[]> lamps = new java.util.ArrayList<>(); double darkAt = -99, darkV; public double dark() { if (darkAt != hour) { darkAt = hour; darkV = cp.draw.Lights.dark(hour); } return darkV; }
   void building(PortDef.Bld b) {
     double g = gen.height(b.x), x0 = sx(b.x - b.w / 2), x1 = sx(b.x + b.w / 2), cx = (x0 + x1) / 2, base = sy(g), top = base - b.h;
     if (b.type.equals("lighthouse")) { lighthouse(b, g); return; }
@@ -165,7 +174,7 @@ public final class PortScreen {
     double winH = 46; boolean tall = b.h >= 190;
     for (int row = 0; row < (tall ? 2 : 1); row++) { double wy = base - (row == 0 ? Math.min(dh * 0.62, b.h * 0.42) : b.h * 0.8) + 4;
       for (double off : new double[] { -b.w * 0.3, b.w * 0.3, -b.w * 0.16, b.w * 0.16 }) { double wx = dx + off; if (Math.abs(off) < 0.2 * b.w && !(row == 1)) continue; if (row == 1 && Math.abs(off) > 0.2 * b.w) continue;
-        if (wx < x0 + 40 || wx > x1 - 40 || (row == 0 && Math.abs(wx - dx) < 62)) continue; pic("P_window_shutters", wx, wy, winH, false, 1, 255); } }
+        if (wx < x0 + 40 || wx > x1 - 40 || (row == 0 && Math.abs(wx - dx) < 62)) continue; pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
     // door
     if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
     else pic("P_door_arched", dx, base + 1, dh, false, 1, 255);

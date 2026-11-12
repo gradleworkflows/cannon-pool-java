@@ -77,6 +77,12 @@ public final class Shadows {
     ArrayList<Body> rc = new ArrayList<>(); ArrayList<double[][]> rh = new ArrayList<>();
     for (Body b : bodies) { if (b.sunk || b.debris || b.outline == null || b.outline.isEmpty() || Math.abs(b.x - camX) > viewW / 2 + 500) continue; double[][] h = lowHull(b); if (h == null || h.length < 3) continue;
       double[][] w = new double[h.length][]; for (int i = 0; i < h.length; i++) w[i] = b.worldOf(h[i][0], h[i][1]); rc.add(b); rh.add(w); }
+    // a whole ship in the shade of another: its silhouette (hull and sails) swept along the light, cut to the other hulls
+    if (rc.size() > 1) for (int i = 0; i < rc.size(); i++) { Body b = rc.get(i); ShipView v = views.get(b); ArrayList<double[]> pts = new ArrayList<>(); for (double[] p : hull(b)) pts.add(b.worldOf(p[0], p[1]));
+      if (v != null) for (double[][] sl : v.sails) for (double[] p : sl) pts.add(b.worldOf(p[0], p[1]));
+      int n0 = pts.size(); for (int k = 0; k < n0; k++) pts.add(new double[] { pts.get(k)[0] + L[0] * 1.6, pts.get(k)[1] + L[1] * 1.6 });
+      double[][] cv = convex(pts); if (cv.length < 3) continue;
+      for (int r = 0; r < rc.size(); r++) { if (r == i) continue; double[][] c = Bands.clipConvex(cv, rh.get(r)); if (c.length >= 3) out.fill(c, 2, 8, 20, alpha * 0.9); } }
     for (Body b : rc) { ShipView v = views.get(b); if (v == null) continue;
       for (double[][] sl : v.sails) {
         double[][] w = new double[sl.length * 2][]; double minX = 1e18, maxX = -1e18; int m = 0;
