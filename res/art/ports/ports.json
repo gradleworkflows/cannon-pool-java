@@ -710,6 +710,19 @@
    ]
   },
   {
+   "id": "S_quay_wall",
+   "file": "tex_S_quay_wall.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 278,
+   "h": 52,
+   "tags": [
+    "wall",
+    "stone",
+    "painted"
+   ]
+  },
+  {
    "id": "S_ground_grass",
    "file": "tex_S_ground_grass.png",
    "kind": "texture",

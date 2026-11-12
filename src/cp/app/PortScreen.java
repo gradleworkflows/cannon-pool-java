@@ -216,7 +216,7 @@ public final class PortScreen {
       String key = "port:S_pebbles"; double[] c; double th, k = 0.7;
       if (Art.tex("port:S_ground_dirt") != null && hm < -4) { c = null; th = 0; }
       else if (hm < -4) { double f = Math.max(0.4, 1 + hm / 200); c = new double[] { 196 * f, 176 * f, 132 * f }; th = 44; }
-      else if (slope > 1.0 && hm > 6) { key = "port:S_stone_blocks_grey"; k = 0.8; c = new double[] { 205, 200, 190 }; th = 70; }
+      else if (slope > 1.0 && hm > 6) { key = "port:S_quay_wall"; k = 0.62; c = new double[] { 235, 230, 222 }; th = 80; }
       else if (hm < 30 && Art.tex("port:S_ground_dirt") == null) { c = new double[] { 238, 218, 172 }; th = 34; }
       else { c = null; th = 0; }
       if (c != null) { double[][] C = { { xa, ya }, { xb, yb }, { xb, yb + th }, { xa, ya + th } }; if (Art.tex(key) != null) ui.rects.tex(C, key, c[0], c[1], c[2], 255, new double[] { k, 0, 0, k, -camX, 0 }); else fill(C, c[0], c[1], c[2], 255); fill(new double[][] { { xa, ya + th * 0.55 }, { xb, yb + th * 0.55 }, { xb, yb + th }, { xa, ya + th } }, 60, 40, 20, 40); }
