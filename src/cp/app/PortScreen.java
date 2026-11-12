@@ -200,7 +200,7 @@ public final class PortScreen {
     for (int i = i0; i <= i1; i++) {
       double xa = i * S - camX, xb = xa + S, ha = gen.h[i], hb = gen.h[i + 1], hm = (ha + hb) / 2, slope = Math.abs(hb - ha) / S, ya = sy(ha), yb = sy(hb);
       // earth under everything, darker with depth
-      if (hm >= -4 && Art.tex("port:S_ground_dirt") != null) landLayers(xa, xb, ya, yb, hm, slope);
+      if (Art.tex("port:S_ground_dirt") != null) landLayers(xa, xb, ya, yb, hm, slope);
       else {
       double[][] Q = { { xa, ya }, { xb, yb }, { xb, 722 }, { xa, 722 } }; double dep = hm < 0 ? Math.max(0.45, 1 + hm / 260) : 1;
       if (Art.tex("port:S_pebbles") != null) ui.rects.tex(Q, "port:S_pebbles", 128 * dep, 96 * dep, 66 * dep, 255, new double[] { 0.8, 0, 0, 0.8, -camX, 0 }); else fill(Q, 100 * dep, 74 * dep, 50 * dep, 255);
@@ -211,7 +211,8 @@ public final class PortScreen {
         if (Art.tex(ck) != null) ui.rects.tex(C, ck, 175, 168, 160, 255, new double[] { 0.55, 0, 0, 0.55, -camX, 0 }); else fill(C, 130, 124, 116, 255); fill(new double[][] { { xa, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } }, 0, 0, 0, 60); }
       // the surface layer
       String key = "port:S_pebbles"; double[] c; double th, k = 0.7;
-      if (hm < -4) { double f = Math.max(0.4, 1 + hm / 200); c = new double[] { 196 * f, 176 * f, 132 * f }; th = 44; }
+      if (Art.tex("port:S_ground_dirt") != null && hm < -4) { c = null; th = 0; }
+      else if (hm < -4) { double f = Math.max(0.4, 1 + hm / 200); c = new double[] { 196 * f, 176 * f, 132 * f }; th = 44; }
       else if (slope > 1.0 && hm > 6) { key = "port:S_stone_blocks_grey"; k = 0.8; c = new double[] { 205, 200, 190 }; th = 70; }
       else if (hm < 30 && Art.tex("port:S_ground_dirt") == null) { c = new double[] { 238, 218, 172 }; th = 34; }
       else { c = null; th = 0; }
@@ -219,6 +220,7 @@ public final class PortScreen {
       if (hm >= 6 && slope <= 1.0 && Art.tex("port:S_ground_dirt") == null) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
+      if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 20, 80, 110, 50 + 110 * dd); }
       if (hm < -4 && hm > -26) fill(new double[][] { { xa, SEA }, { xb, SEA }, { xb, yb }, { xa, ya } }, 30, 110, 150, 90 * (1 + hm / 26) + 20);
     }
     // foam where the water meets the beach
@@ -235,9 +237,9 @@ public final class PortScreen {
   }
   /** the ground of the land as layers under the surface, like a cross-section: grass blades on top, then sand (the low beach) or dirt, rocky soil, stone, and darker stone below */
   void landLayers(double xa, double xb, double ya, double yb, double hm, double slope) {
-    boolean beach = hm < 30; double k = 1.15, lh = 51 * k; double m = (ya + yb) / 2; double[] mp = { k, 0, 0, k, -camX, 0 };
+    boolean beach = hm < 30; double k = 1.15, lh = 51 * k * 2.3; double m = (ya + yb) / 2; double[] mp = { k, 0, 0, k, -camX, 0 };
     fill(new double[][] { { xa, ya }, { xb, yb }, { xb, 722 }, { xa, 722 } }, 74, 70, 66, 255);                                              // the deep rock
-    double f = 16, t = Math.max(0, Math.min(1, (hm - 14) / 26)); t = t * t * (3 - 2 * t);                      // 0 = sand (the beach), 1 = dirt; between them they blend
+    double f = 40, t = Math.max(0, Math.min(1, (hm - 14) / 26)); t = t * t * (3 - 2 * t);                      // 0 = sand (the beach), 1 = dirt; between them they blend
     String[] keys = { "port:S_ground_sand", "port:S_ground_rocky", "port:S_ground_stone" };
     for (int j = 0; j < 3; j++) { double d0 = j * lh, d1 = d0 + lh, sh = 1 - 0.12 * j; double[] mm = { k, 0, 0, k, -camX, m + d0 };
       if (j == 0) { solidBand(keys[0], xa, xb, ya, yb, d0, d1, 0, 255 * sh, mm); if (t > 0.01) { double[] md = { k, 0, 0, k, -camX, m + d0 }; solidBand("port:S_ground_dirt", xa, xb, ya, yb, d0, d1, 0, 255 * sh * t, md); } }

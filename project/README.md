@@ -680,3 +680,4 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 
 ### Texture blending
 Ground layers now melt into each other: each lower band fades in over 16 px (`Batch2.texFade`, per-corner alpha), and beach sand crossfades into dirt by height. Patch pieces in the editor have a `feather` (Y / H keys, 4 px steps) that fades their rim into what is behind. Seabed/shoreline still abrupt.
+Update: ground bands are 2.3x deeper (about 117 px each) with a 40 px blend, and the seabed now uses the same layered sand/rock ground (tinted by depth) instead of pebbles, so shore to seabed has no hard edge.
