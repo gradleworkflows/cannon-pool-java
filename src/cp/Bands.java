@@ -121,8 +121,9 @@ public final class Bands {
     return t0 < t1 ? new double[] { e[0] + dx * t0, e[1] + (e[3] - e[1]) * t0, e[0] + dx * t1, e[1] + (e[3] - e[1]) * t1 } : null;
   }
 
-  public static List<Poly> polys(List<Block> blocks, List<Band> bands) {
-    List<Poly> out = polys0(blocks, bands);
+  public static List<Poly> polys(List<Block> blocks, List<Band> bands) { return polys(blocks, bands, null); }
+  public static List<Poly> polys(List<Block> blocks, List<Band> bands, Cache cache) {
+    List<Poly> out = polys0(blocks, bands, cache);
     boolean any = false; if (bands != null) for (Band b : bands) if (b.hasEnds()) { any = true; break; }
     if (!any) return out;
     ArrayList<Poly> res = new ArrayList<>();
@@ -145,16 +146,10 @@ public final class Bands {
     return res;
   }
 
-  static List<Poly> polys0(List<Block> blocks, List<Band> bands) {
-    ArrayList<Poly> out = new ArrayList<>();
-    if (bands == null) return out;
-    for (int bi = 0; bi < bands.size(); bi++) {
-      Band bd = bands.get(bi);
-      for (int k = 0; k < blocks.size(); k++) {
-        Block bl = blocks.get(k);
-        if (!bl.alive) continue;
-        if (bd.zz) { polysZig(bd, bi, bl, k, out); continue; }
-        if (curved(bd)) { polysCurved(bd, bi, bl, k, out); continue; }
+  /** the pieces of one band on one block (the old inner loop body) */
+  static void one(Band bd, int bi, Block bl, int k, List<Poly> out) {
+        if (bd.zz) { polysZig(bd, bi, bl, k, out); return; }
+        if (curved(bd)) { polysCurved(bd, bi, bl, k, out); return; }
         double y0 = bd.y - bd.t / 2, y1 = bd.y + bd.t / 2;
         double[][] P = bl.pts; ArrayList<double[]> cut1 = new ArrayList<>();
         for (int i = 0; i < P.length; i++) {
@@ -173,6 +168,24 @@ public final class Bands {
           if (cut2.size() >= 3) { double[][] c2 = cut2.toArray(new double[0][]); if (Math.abs(polyArea(c2)) > 4) q = c2; }
         }
         if (q != null) out.add(new Poly(bi, k, q, null));
+  }
+  /** a cache of band pieces per block, kept by a ship's drawing: a block's pieces only change when its points do, and a damaged hull rebuilds hundreds of unchanged blocks */
+  public static final class Cache { final IdentityHashMap<Band, IdentityHashMap<double[][], Ent>> m = new IdentityHashMap<>(); }
+  static final class Ent { double sig; Poly[] polys; }
+  static double sigOf(double[][] P) { double s = 0; for (double[] q : P) s += q[0] * 1.37 + q[1] * 2.11; return s * 31 + P.length; }
+  static List<Poly> polys0(List<Block> blocks, List<Band> bands) { return polys0(blocks, bands, null); }
+  static List<Poly> polys0(List<Block> blocks, List<Band> bands, Cache cache) {
+    ArrayList<Poly> out = new ArrayList<>();
+    if (bands == null) return out;
+    for (int bi = 0; bi < bands.size(); bi++) {
+      Band bd = bands.get(bi); IdentityHashMap<double[][], Ent> bm = cache == null ? null : cache.m.computeIfAbsent(bd, z -> new IdentityHashMap<>());
+      for (int k = 0; k < blocks.size(); k++) {
+        Block bl = blocks.get(k);
+        if (!bl.alive) continue;
+        if (bm == null) { one(bd, bi, bl, k, out); continue; }
+        double sg = sigOf(bl.pts); Ent e = bm.get(bl.pts);
+        if (e == null || e.sig != sg) { int n0 = out.size(); one(bd, bi, bl, k, out); e = new Ent(); e.sig = sg; e.polys = new Poly[out.size() - n0]; for (int j = n0; j < out.size(); j++) e.polys[j - n0] = out.get(j); if (bm.size() > 4000) bm.clear(); bm.put(bl.pts, e); }
+        else for (Poly c : e.polys) out.add(new Poly(bi, k, c.pts, c.edges));
       }
     }
     return out;

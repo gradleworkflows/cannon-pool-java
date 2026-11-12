@@ -10,7 +10,7 @@ import static cp.draw.Gfx.*;
  *  and the moving side (masts, sails, ropes, guns) in world coordinates, rebuilt every frame. */
 public final class ShipView {
   public final Batch2 stat = new Batch2(), dyn = new Batch2();
-  long sig = Long.MIN_VALUE; public int rebuilds;
+  long sig = Long.MIN_VALUE; public int rebuilds; final Bands.Cache bandCache = new Bands.Cache();
   /** ship-local -> world: x = a*lx + c*ly + tx ... as {a,b,c,d,tx,ty} */
   public double[] model = new double[6];
 
@@ -39,7 +39,7 @@ public final class ShipView {
       Look lk = new Look(); lk.tex = Body.blockTex(bl); lk.cl = bl.cl == Integer.MIN_VALUE ? -1 : bl.cl; lk.tint = bl.tint; lk.m = m; lk.inner = bl.inner; lk.fresh = bl.fresh;
       Gfx.block(stat, bl.pts, bl.mat, Math.floor(16 * clamp(bl.hp / bl.maxHp, 0, 1)) / 16, null, a, lk);
     });
-    GfxShip.addDecor(L, stat, b.paint, b.rails, b.windows, b.blocks, b.bands, null, 1, a, m);
+    GfxShip.addDecor(L, stat, b.paint, b.rails, b.windows, b.blocks, b.bands, null, 1, a, m, bandCache);
     L.run();
     return true;
   }

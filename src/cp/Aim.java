@@ -12,12 +12,19 @@ public final class Aim {
   public static double step = 1.0 / 60;
 
   /** what a foe ship has that stops a ball, in the world as it is now (kept for the frame) */
-  static final class Foe { Body b; double[] gx, gy, gr; int ng; Body.Blk[] blk; double[] bx, by, br; int nb; }
+  static final class Foe { Body b; double[] gx, gy, gr; int ng; Body.Blk[] blk; double[] bx, by, br; int nb; int gw, gh; double gx0, gy0, cw, ch; int[] head, next, cellOf, stamp; int q;      // a grid over the block circles: a probe looks only at the cells it touches
+    static final double CELL = 64; }
   static Foe foeOf(Body b) {
     Foe f = new Foe(); f.b = b; int n = b.cannons.size(); f.gx = new double[n]; f.gy = new double[n]; f.gr = new double[n];
     for (Body.Gun c : b.cannons) if (c.alive) { double[] pv = b.cannonPos(c); f.gx[f.ng] = pv[0]; f.gy[f.ng] = pv[1]; f.gr[f.ng] = Math.max(15, CANNONS[c.type].wid * 0.5 + 6); f.ng++; }
     int m = 0; for (Body.Blk bl : b.blocks) if (bl.alive) m++; f.blk = new Body.Blk[m]; f.bx = new double[m]; f.by = new double[m]; f.br = new double[m];      // the circles round the live blocks, read once a frame instead of per probe
     for (Body.Blk bl : b.blocks) if (bl.alive) { double[] bc = bl.bound(); f.blk[f.nb] = bl; f.bx[f.nb] = bc[0]; f.by[f.nb] = bc[1]; f.br[f.nb] = bc[2]; f.nb++; }
+    if (f.nb > 0) { double x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (int j = 0; j < f.nb; j++) { x0 = Math.min(x0, f.bx[j] - f.br[j]); y0 = Math.min(y0, f.by[j] - f.br[j]); x1 = Math.max(x1, f.bx[j] + f.br[j]); y1 = Math.max(y1, f.by[j] + f.br[j]); }
+      f.gx0 = x0; f.gy0 = y0; f.gw = (int) Math.min(200, Math.floor((x1 - x0) / Foe.CELL) + 1); f.gh = (int) Math.min(200, Math.floor((y1 - y0) / Foe.CELL) + 1); double cw = (x1 - x0) / f.gw + 1e-9, ch = (y1 - y0) / f.gh + 1e-9; f.cw = cw; f.ch = ch;
+      f.head = new int[f.gw * f.gh]; java.util.Arrays.fill(f.head, -1); int[] nxt = new int[f.nb * 16]; int[] own = new int[f.nb * 16]; int ne = 0;
+      for (int j = 0; j < f.nb; j++) { int c0 = (int) ((f.bx[j] - f.br[j] - x0) / cw), c1 = (int) ((f.bx[j] + f.br[j] - x0) / cw), r0 = (int) ((f.by[j] - f.br[j] - y0) / ch), r1 = (int) ((f.by[j] + f.br[j] - y0) / ch);
+        for (int r = Math.max(0, r0); r <= Math.min(f.gh - 1, r1); r++) for (int c = Math.max(0, c0); c <= Math.min(f.gw - 1, c1); c++) { if (ne == nxt.length) { nxt = java.util.Arrays.copyOf(nxt, ne * 2); own = java.util.Arrays.copyOf(own, ne * 2); } int cell = r * f.gw + c; nxt[ne] = f.head[cell]; own[ne] = j; f.head[cell] = ne++; } }
+      f.next = nxt; f.cellOf = own; f.stamp = new int[f.nb]; }
     return f;
   }
   /** the radius of the ball this gun throws (as Combat.fire makes it) */
@@ -56,7 +63,11 @@ public final class Aim {
     Body b = f.b; double reach = (b.rad != 0 ? b.rad : 200) + 90; if (Math.abs(b.x - x) > reach || Math.abs(b.y - y) > reach + 80) return false;
     for (int i = 0; i < f.ng; i++) { double dx = x - f.gx[i], dy = y - f.gy[i], rr = r + f.gr[i]; if (dx * dx + dy * dy < rr * rr) return true; }
     double[] l = b.localOf(x, y);
-    for (int j = 0; j < f.nb; j++) {
+    if (f.nb == 0) return false;
+    int c0 = (int) Math.floor((l[0] - r - 2 - f.gx0) / f.cw), c1 = (int) Math.floor((l[0] + r + 2 - f.gx0) / f.cw), r0 = (int) Math.floor((l[1] - r - 2 - f.gy0) / f.ch), r1 = (int) Math.floor((l[1] + r + 2 - f.gy0) / f.ch);
+    if (c1 < 0 || r1 < 0 || c0 >= f.gw || r0 >= f.gh) return false; int qid = ++f.q;
+    for (int rr0 = Math.max(0, r0); rr0 <= Math.min(f.gh - 1, r1); rr0++) for (int cc = Math.max(0, c0); cc <= Math.min(f.gw - 1, c1); cc++) for (int e = f.head[rr0 * f.gw + cc]; e >= 0; e = f.next[e]) {
+      int j = f.cellOf[e]; if (f.stamp[j] == qid) continue; f.stamp[j] = qid;
       double dx = l[0] - f.bx[j], dy = l[1] - f.by[j], rr = f.br[j] + r + 2; if (dx * dx + dy * dy > rr * rr) continue; Body.Blk bl = f.blk[j];
       if (pointInPolyAny(bl.pts, l[0], l[1])) return true;
       for (int i = 0; i < bl.pts.length; i++) if (distSeg(l[0], l[1], bl.pts[i], bl.pts[(i + 1) % bl.pts.length])[0] < r) return true;

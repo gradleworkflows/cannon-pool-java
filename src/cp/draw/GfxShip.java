@@ -133,10 +133,11 @@ public final class GfxShip {
     return true;
   }
   /** side bands: coloured strips cut to the shape of the hull blocks. m = texture matrix of the ship */
-  public static void bands(Painter dr, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) {
+  public static void bands(Painter dr, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) { bands(dr, blocks, bands, tf, z, a, m, null); }
+  public static void bands(Painter dr, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache) {
     ArrayList<Block> bl = new ArrayList<>(blocks.size());
     for (Blk k : blocks) { Block b = new Block(); b.pts = k.pts; b.alive = k.alive; bl.add(b); }
-    for (Bands.Poly q : Bands.polys(bl, bands)) {
+    for (Bands.Poly q : Bands.polys(bl, bands, cache)) {
       Band bd = bands.get(q.bi); if (bd.gs) continue;
       double[][] P = map(tf, q.pts);
       if (bd.isTrim()) { if (!trimPoly(dr, P, bd, tf, a)) poly(dr, P, rgb(bd.tint != null ? bd.tint : c(200, 150, 40), 1), a, null); continue; }
@@ -202,11 +203,12 @@ public final class GfxShip {
     }
   }
   /** the paint, balustrades, bands and windows of a ship as depth-sorted operations */
-  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) {
+  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) { addDecor(L, dr, paint, rails, wins, blocks, bands, tf, z, a, m, null); }
+  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache) {
     if (paint != null) for (PaintRt p : paint) L.add(dPaint(p), K_PAINT, () -> paintOne(dr, p, a, tf, m));
     if (rails != null) for (RailRt r : rails) L.add(dRail(r.d), K_RAIL, () -> rails(dr, java.util.Collections.singletonList(r), tf, z, a));
     if (wins != null) for (WinRt w : wins) L.add(dWin(w.d), K_WIN, () -> windows(dr, java.util.Collections.singletonList(w), tf, z, a));
-    if (bands != null && !bands.isEmpty()) for (Band b : bands) L.add(dBand(b.d), K_BAND, () -> bands(dr, blocks, java.util.Collections.singletonList(b), tf, z, a, m));
+    if (bands != null && !bands.isEmpty()) for (Band b : bands) L.add(dBand(b.d), K_BAND, () -> bands(dr, blocks, java.util.Collections.singletonList(b), tf, z, a, m, cache));
   }
   public static final double[][] BALUSTER = svg("-0.3,0 -0.3,-0.14 -0.55,-0.24 -0.55,-0.46 -0.28,-0.58 -0.3,-0.78 -0.45,-0.82 -0.45,-1 0.45,-1 0.45,-0.82 0.3,-0.78 0.28,-0.58 0.55,-0.46 0.55,-0.24 0.3,-0.14 0.3,0");
   public static final double[][] FINIAL = svg("0,-6.2 2.2,-5.6 3.2,-3.8 2.6,-1.8 3.4,-0.6 3.4,1.2 -3.4,1.2 -3.4,-0.6 -2.6,-1.8 -3.2,-3.8 -2.2,-5.6");
