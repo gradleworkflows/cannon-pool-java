@@ -7,6 +7,11 @@ import java.util.*;
  *  One picture per pose, feet anchored (hands anchored while hanging or climbing), the weapon put in the baked fist at the baked angle. Poses face right; the figure matrix mirrors them.
  *  The captain keeps his older painted poses for anything the rig has no frames for. */
 public final class CaptainSprite {
+  /** where the ground is under a point of the figure: x = forward distance from his feet (figure units), result = how far the ground is below his own ground line (y down) */
+  public interface Ground { double off(double xf); }
+  static final double LEG_MAX = 20;
+  /** the ground under a crew member on a stair or a sloped floor: a straight line through his feet */
+  static Ground groundOf(Crew c) { if (c == null) return null; final double s = c.slope() * (c.face >= 0 ? 1 : -1); return Math.abs(s) < 0.02 ? null : xf -> Math.max(-LEG_MAX, Math.min(LEG_MAX, s * xf)); }
   static final class F { String key; double w, h, ax, ay, hx, hy, wang, t = -1; boolean grip; }   // t: the time (0..1) of an attack frame when the frames are not evenly spaced
   /** the frames of one character */
   static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); Map<String, double[]> tm = new HashMap<>(); double rigHeight = 338; }
@@ -110,10 +115,12 @@ public final class CaptainSprite {
     return put(dr, W, null, lk, f, s.rigHeight, id == null ? 1.12 : 1.0);
   }
   /** the captain on a harbour street: feet at (x, y), `scale` px per world unit, facing left or right, walking / running / standing; blend = one holder per walker. False when the painted frames are not there. */
-  public static boolean walker(Painter dr, double x, double y, double scale, boolean left, boolean moving, boolean run, double phase, double clock, Object[] blend, double dt, CrewRig.Look lk) {
+  public static boolean walker(Painter dr, double x, double y, double scale, boolean left, boolean moving, boolean run, double phase, double clock, Object[] blend, double dt, CrewRig.Look lk) { return walker(dr, x, y, scale, left, moving, run, phase, clock, blend, dt, lk, null); }
+  public static boolean walker(Painter dr, double x, double y, double scale, boolean left, boolean moving, boolean run, double phase, double clock, Object[] blend, double dt, CrewRig.Look lk, Ground g) {
     if (!ready()) return false; String fam = moving ? (run && has(cap, "run") ? "run" : "walk") : "idle"; if (!has(cap, fam)) fam = has(cap, "idle") ? "idle" : "walk"; if (!has(cap, fam)) return false;
     double q = moving ? phase / (2 * Math.PI) * (fam.equals("run") ? 0.70 : 1) : clock / 2.99; String n = cyc(cap, fam, q);
-    return drawFrameBlend(dr, new double[] { left ? -scale : scale, 0, 0, scale, x, y }, lk, null, n, blend, dt);
+    Set s = cap; F f = s.frames.get(n); if (f == null) return false; if (blend[0] == null) blend[0] = new Blend();
+    return putB(dr, new double[] { left ? -scale : scale, 0, 0, scale, x, y }, (Blend) blend[0], dt, lk, f, s.rigHeight, 1.12, g);
   }
   public static List<String> charIds() { ready(); return charIds; }
   /** Changing from one clip to another (walk to attack, attack to idle) would jump between two unrelated poses. The old picture stays and the new one fades in over it (and the sword slides from the old grip to the new), so a change takes about a tenth of a second instead of one frame. One Blend per figure. */
@@ -123,9 +130,27 @@ public final class CaptainSprite {
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
     Blend b = null; if (c != null) { if (c.blend == null) c.blend = new Blend(); b = (Blend) c.blend; }
     double dt = 0; if (b != null) { long now = System.nanoTime(); dt = b.last == 0 ? 0 : Math.min(0.05, (now - b.last) / 1e9); b.last = now; }
-    return putB(dr, W, b, dt, lk, f, h, big);
+    return putB(dr, W, b, dt, lk, f, h, big, groundOf(c));
   }
-  static boolean putB(Painter dr, double[] W, Blend b, double dt, CrewRig.Look lk, F f, double h, double big) {
+  /** one frame as a picture, its legs bent onto the ground: a mesh of small cells whose lower part (from the hip down) follows `g` so the front foot stands on the rise and the back foot on the fall */
+  static void picture(Painter dr, double[] W, F f, double fax, double fay, double sc, double big, CrewRig.Look lk, double alpha, Ground g, double[] M) {
+    double a0 = Math.abs(g == null ? 0 : g.off(-40)), a1 = Math.abs(g == null ? 0 : g.off(40));
+    if (g == null || a0 + a1 < 1) { dr.tex(new double[][] { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) }, f.key, lk.tr, lk.tg, lk.tb, alpha, M); return; }
+    int NX = 10, NY = 8; double figH = Nav.CREW_PX * big, hip = -0.52 * figH;
+    for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) {
+      double u0 = f.w * i / NX, u1 = f.w * (i + 1) / NX, v0 = f.h * j / NY, v1 = f.h * (j + 1) / NY;
+      double[] A = pt(W, f, fax, fay, sc, g, hip, u0, v0), B = pt(W, f, fax, fay, sc, g, hip, u1, v0), C = pt(W, f, fax, fay, sc, g, hip, u1, v1), D = pt(W, f, fax, fay, sc, g, hip, u0, v1);
+      double du = u1 - u0, dv = v1 - v0, ma = (B[0] - A[0]) / du, mb = (B[1] - A[1]) / du, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv;
+      double[] m = { ma, mb, mc, md, A[0] - ma * u0 - mc * v0, A[1] - mb * u0 - md * v0 };
+      dr.tex(new double[][] { A, B, C, D }, f.key, lk.tr, lk.tg, lk.tb, alpha, m);
+    }
+  }
+  static double[] pt(double[] W, F f, double fax, double fay, double sc, Ground g, double hip, double u, double v) {
+    double lx = (u - fax) * sc, ly = (v - fay) * sc, w = ly >= 0 ? 1 : ly <= hip ? 0 : (ly - hip) / -hip; w = w * w * (3 - 2 * w);
+    return ap(W, lx, ly + g.off(lx) * w);
+  }
+  static boolean putB(Painter dr, double[] W, Blend b, double dt, CrewRig.Look lk, F f, double h, double big) { return putB(dr, W, b, dt, lk, f, h, big, null); }
+  static boolean putB(Painter dr, double[] W, Blend b, double dt, CrewRig.Look lk, F f, double h, double big, Ground g) {
     double sc = Nav.CREW_PX * big / h;
     double fax = f.ax, fay = f.ay; if (f.grip) { fax = f.hx; fay = f.hy + Crew.HAND_UP / sc; }   // hanging / climbing: the hands are on the rope, the feet dangle below
     double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; double wang = f.wang;
@@ -139,12 +164,11 @@ public final class CaptainSprite {
     if (u < 1 && b != null && b.prev != null) {
       F p = b.prev; double psc = sc * 1.0, pfax = p.ax, pfay = p.ay; if (p.grip) { pfax = p.hx; pfay = p.hy + Crew.HAND_UP / psc; }
       double[] PM = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-pfax * psc, -pfay * psc), CrewRig.S(psc, psc)));
-      dr.tex(new double[][] { ap(PM, 0, 0), ap(PM, p.w, 0), ap(PM, p.w, p.h), ap(PM, 0, p.h) }, p.key, lk.tr, lk.tg, lk.tb, lk.alpha, PM);
+      picture(dr, W, p, pfax, pfay, psc, big, lk, lk.alpha, g, PM);
       hand = new double[] { b.prevHand[0] + (hand[0] - b.prevHand[0]) * u, b.prevHand[1] + (hand[1] - b.prevHand[1]) * u }; wang = b.prevWang + (wang - b.prevWang) * u;
     }
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
-    double[][] P = { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) };
-    dr.tex(P, f.key, lk.tr, lk.tg, lk.tb, lk.alpha * u, M);
+    picture(dr, W, f, fax, fay, sc, big, lk, lk.alpha * u, g, M);
     if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;
   }

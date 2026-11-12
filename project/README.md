@@ -701,3 +701,8 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 - New `PortDef` fields: `origin`, `mount` (low hills in the wild west), `cliffAt`, `cape`/`capeX` (the headland falls to a beach), `wildR` (generator props are drawn left of it even with a layout), `seaRight` (sea, pier and ship berth on the right).
 - The lighthouse is back on the cliff (old position); the headland falls to a beach and the pier runs out to the right. The ship moors right of the pier end; the sea bed there is dredged to at least 1000 px (twice the draft for huge hulls) and extended under the hull (`PortGen.extend`).
 - `PortGen.PIER_H` is 44: the boards stand above the highest wave crest. The far hills end at the coast instead of showing a seabed strip.
+
+### Feet on the ground
+- Sprites bend their legs onto the ground (`CaptainSprite.picture`): the frame is cut into a mesh and from the hip down each vertex follows a `Ground` function (forward distance -> ground offset, at most 20 px), so on a rise the front foot is raised and the back foot lowered. Port: `PortScreen.footGround` samples the terrain under each foot (a drop over 40 px is an edge, not ground). Battle: `Crew.slope()` (the stair / floor edge he is on) gives a straight line through his feet.
+- Port captain: his height equals the ground (a step up or a walk down a slope is exact), a drop makes him fall under gravity (no gliding), and a face steeper than `Nav.MAX_SLOPE` stops him. The cape now falls to exactly the pier height so the boards join the ground.
+- `Crew.hitBox()` is the body box for ball hits (a crouching or sitting sailor is lower). `FootTest` covers the walking, falling and slope screenshots.

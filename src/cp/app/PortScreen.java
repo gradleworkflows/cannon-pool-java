@@ -12,7 +12,7 @@ import java.util.function.IntPredicate;
 public final class PortScreen {
   static final double SEA = 590, W = 1280, CREAM_A = 255;
   static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
-  public PortDef def; public PortGen gen; public double capX, capH, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
+  public PortDef def; public PortGen gen; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
   /** the harbour's own sea: your ship (the shipyard's current design) floats in the real battle world and is drawn by the battle's renderer; the captain is drawn here with the same figure and animation as aboard */
   public Design ship; public final SceneView scene = new SceneView(); World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
   final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
@@ -43,8 +43,11 @@ public final class PortScreen {
     if (def == null) return; dt = Math.min(dt, 0.05); t += dt;
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
-    capX = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * dt));
-    double g = gen.walk(capX); capH += (g - capH) * Math.min(1, dt * 14); if (Math.abs(g - capH) < 0.05) capH = g;
+    double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * dt)), stepX = Math.abs(nx - capX);
+    if (def != null && gen.walk(nx) - capH > Nav.MAX_SLOPE * stepX + 4 && stepX > 0) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it
+    capX = nx; double g = gen.walk(capX);
+    if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
+    else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
     camX += (clampCam(capX - W / 2 + face * 90) - camX) * Math.min(1, dt * 4);
     if (style == null) { Weapon sw = Weapon.get("arming"); style = CrewAnim.style(sw, null); }
     CrewAnim.target(moving ? (run ? CrewAnim.A_RUN : CrewAnim.A_WALK) : CrewAnim.A_IDLE, style, null, 0, phase, 1, t, J); CrewAnim.step(rig, J, dt, moving ? 18 : 12);
@@ -286,10 +289,15 @@ public final class PortScreen {
   }
   /** the captain: the very figure and animation he has aboard (CrewRig + CrewAnim), scaled with the harbour (Z) so he and the ship are in proportion */
   final Object[] blend = new Object[1];
+  /** the ground under his feet as the figure sees it (figure units, forward = the way he faces): each foot stands on the terrain under it; a drop of more than 40 px is an edge, not ground */
+  CaptainSprite.Ground footGround(double y0) {
+    final double fx = capX, fy = capH, fc = face >= 0 ? 1 : -1;
+    return xf -> { double h = gen.walk(fx + fc * xf * Z), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
+  }
   void captain() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255;
-    if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk)) return;
+    if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;
     if (!rig.init) return; CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
   }
 

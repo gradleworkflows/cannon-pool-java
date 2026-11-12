@@ -287,8 +287,8 @@ public final class Game {
         if (impact || !ball.hit) for (Crew c : here) {
           if (c.team() == ball.team) continue;                                  // no friendly fire on boarders
           if (c.dead() || c.mode == Crew.M_SLEEP && !impact || c.mode == Crew.M_WATER) continue; if (!impact && !(c.onTop || c.climbing || c.jumping)) continue;
-          double dx = Math.abs(c.x - l[0]), dy = Math.abs(c.y - 0.5 * Nav.CREW_PX - l[1]); double R = impact ? 7 + ball.r * 0.9 : rk;
-          if (dx < R && dy < 0.5 * Nav.CREW_PX + R * 0.6) c.ballKill();
+          double[] bx = c.hitBox(); double dx = Math.abs(c.x - l[0]), dy = Math.abs(c.y - bx[2] - l[1]), grow = impact ? ball.r * 0.9 : rk - 7;   // a rectangle round the body, grown by the ball
+          if (dx < bx[0] + grow && dy < bx[1] + grow * 0.6) c.ballKill();
         }
         if (!ball.hit && !ball.splashed) b.squad.scanBall(b, ball);
       }

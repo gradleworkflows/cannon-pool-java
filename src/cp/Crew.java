@@ -205,6 +205,13 @@ public final class Crew {
     if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
     pose(dt);
   }
+  /** the body as a box for hits: {half width, half height, height of the centre above the feet} in design px; a crouching, sitting or kneeling sailor is a lower box, a standing one as tall as he is drawn */
+  public double[] hitBox() { double p = Nav.CREW_PX; boolean low = crouch || act == CrewAnim.A_SIT; return low ? new double[] { 0.19 * p, 0.34 * p, 0.34 * p } : new double[] { 0.17 * p, 0.5 * p, 0.5 * p }; }
+  /** the slope (design y per x, y down) of the stair / floor edge he is standing on or walking along; 0 on a node or a ladder. The sprite bends its legs onto it (CaptainSprite). */
+  public double slope() {
+    if (ea < 0 || eb < 0 || sq == null) return 0; double[] a = sq.nav.nodes.get(ea), q = sq.nav.nodes.get(eb), vx = { q[0] - a[0] };
+    if (Math.abs(vx[0]) < 3) return 0; return Math.max(-Nav.MAX_SLOPE, Math.min(Nav.MAX_SLOPE, (q[1] - a[1]) / vx[0]));
+  }
   boolean stairNear() { Nav nav = sq.nav; for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (Math.abs(q[0] - x) < 12 && Math.abs(q[1] - y) < 10) for (Nav.Edge e : nav.adj.get(k)) if (sq.stairEdge(k, e.to) || sq.stairEdge(e.to, k)) return true; } return false; }
   /** a sword attack: 0 slash, 1 overhead cut, 2 thrust, 3 backhand, 4 rising cut, 5 pommel strike (the weapon's own attacks; a weapon that lacks one uses the nearest it has) */
   void startSwing(int variant) {
