@@ -688,3 +688,6 @@ Ground shader, second pass: each picture is sampled at two scales (own size + 0.
 Ground pictures dirt / rocky / stone now cut from the user's own painted port cross-section (made by them), trimmed, made seamless, 128 colours.
 New texture S_quay_wall (painted harbour stone, from the user's painting) for the cliff retaining wall; also available in the editor palette.
 Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (crane pole, transparent), P_pilaster_b, P_pilaster_tall (church).
+
+### Port Workshop (stand-alone editor)
+`tools/port_editor/` builds a single HTML page (about 400 KB, no game needed): `test/DumpPort.java` writes `port_data.json` (ground heights, pier) and `baked_layout.json` (the procedural town as pieces), then `python3 tools/port_editor/build.py DATA_DIR OUT.html` embeds them with small copies of every texture and prop. It reads and writes the same `port-layout-1` JSON as the in-game F4 editor (which stays dev-only). The published page can send the layout to Claude through its `db` capability or save it as a file.
