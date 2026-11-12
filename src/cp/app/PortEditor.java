@@ -19,6 +19,18 @@ public final class PortEditor {
   static final double[][] COLS = { { 255, 255, 255 }, { 70, 62, 56 }, { 176, 164, 148 }, { 96, 84, 74 }, { 150, 70, 50 }, { 90, 120, 70 }, { 40, 34, 30 }, { 0, 0, 0 } };
   final ArrayList<String> items = new ArrayList<>();
   public PortEditor(PortScreen ps) { this.ps = ps; }
+  PortLayout.Piece typing; double lastMx = 640, lastMy = 300;
+  /** a typed character for a key press (letters, digits, a few marks), or 0 */
+  static char chr(int key, boolean shift) {
+    if (key >= Input.Keys.A && key <= Input.Keys.Z) { char c = (char) ('a' + key - Input.Keys.A); return shift ? Character.toUpperCase(c) : c; }
+    if (key >= Input.Keys.NUM_0 && key <= Input.Keys.NUM_9) { char c = (char) ('0' + key - Input.Keys.NUM_0); return shift ? ")!@#$%^&*(".charAt(key - Input.Keys.NUM_0) : c; }
+    switch (key) { case Input.Keys.SPACE: return ' '; case Input.Keys.COMMA: return ','; case Input.Keys.PERIOD: return shift ? ':' : '.'; case Input.Keys.MINUS: return shift ? '_' : '-'; case Input.Keys.SLASH: return shift ? '?' : '/'; case Input.Keys.APOSTROPHE: return '\''; case Input.Keys.SEMICOLON: return shift ? ':' : ';'; case Input.Keys.EQUALS: return shift ? '+' : '='; default: return 0; }
+  }
+  void typeKey(int key, boolean shift) {
+    PortLayout.Piece n = typing; if (key == Input.Keys.ENTER || key == Input.Keys.ESCAPE || key == Input.Keys.NUMPAD_ENTER) { typing = null; if (n.label.isEmpty()) { L().pieces.remove(n); sel = -1; } return; }
+    if (key == Input.Keys.BACKSPACE && !n.label.isEmpty()) n.label = n.label.substring(0, n.label.length() - 1); else { char c = chr(key, shift); if (c != 0 && n.label.length() < 90) n.label += c; }
+    n.w = Math.max(60, Ui.textWidth(n.label, 14) + 16);
+  }
   public void reset() { sel = -1; pending = null; undo.clear(); }
   PortLayout L() { return ps.layout; }
 
@@ -39,7 +51,7 @@ public final class PortEditor {
   int order(PortLayout.Piece p) { return p.layer; }
   /** the topmost piece under the pointer: front layers first, later pieces first */
   public int pick(double mx, double my) {
-    for (int ly = 3; ly >= 0; ly--) for (int i = L().pieces.size() - 1; i >= 0; i--) { PortLayout.Piece p = L().pieces.get(i); if (p.layer != ly) continue; double[] b = box(p); if (mx >= b[0] - 2 && mx <= b[2] + 2 && my >= b[1] - 2 && my <= b[3] + 2) return i; }
+    for (int ly = 4; ly >= 0; ly--) for (int i = L().pieces.size() - 1; i >= 0; i--) { PortLayout.Piece p = L().pieces.get(i); if (p.layer != ly) continue; double[] b = box(p); if (mx >= b[0] - 2 && mx <= b[2] + 2 && my >= b[1] - 2 && my <= b[3] + 2) return i; }
     return -1;
   }
   int handleAt(double mx, double my) {
@@ -71,7 +83,8 @@ public final class PortEditor {
     if (!shift && ax != 0) { ps.camX = Math.max(ps.camMin, Math.min(ps.def.width - PortScreen.W, ps.camX + ax * 900 * dt)); }
     if (s != null && shift && key != -1 && (key == Input.Keys.LEFT || key == Input.Keys.RIGHT || key == Input.Keys.UP || key == Input.Keys.DOWN)) { push(); double st = ctrl ? 10 : 1; s.x += st * ((key == Input.Keys.RIGHT ? 1 : 0) - (key == Input.Keys.LEFT ? 1 : 0)); s.y += st * ((key == Input.Keys.UP ? 1 : 0) - (key == Input.Keys.DOWN ? 1 : 0)); }
     // keys
-    if (key != -1) keys(key, s, shift);
+    lastMx = mx; lastMy = my; if (typing != null && key != -1) { typeKey(key, shift); key = -1; }
+    if (key != -1 && typing == null) keys(key, s, shift);
     s = sel >= 0 && sel < L().pieces.size() ? L().pieces.get(sel) : null;
     // mouse
     boolean inPanel = mx > 1000 && my > 40 && my < 600, inBar = my < 40 || my > 640;
@@ -102,6 +115,8 @@ public final class PortEditor {
       case Input.Keys.B: if (bakeAsk) { push(); ps.layout = PortLayout.bake(ps.def, ps.gen); sel = -1; bakeAsk = false; say("Baked again from the procedural town"); } else { bakeAsk = true; bakeT = 3; say("B again: rebuild every piece from the procedural town (your edits are replaced, Z undoes)"); } return;
       case Input.Keys.Z: if (!undo.isEmpty()) { ps.layout = PortLayout.parse(undo.pop()); say("Undone"); } return;
       case Input.Keys.G: snap = !snap; say(snap ? "Snap to a 10 px grid" : "No snap"); return;
+      case Input.Keys.N: { push(); PortLayout.Piece n = new PortLayout.Piece(); n.type = "note"; n.layer = 4; n.label = ""; n.w = 60; n.h = 24; n.x = sn(wx(lastMx)); n.y = sn(wh(lastMy)); L().pieces.add(n); sel = L().pieces.size() - 1; typing = n; say("Type your note, Enter to finish"); return; }
+      case Input.Keys.ENTER: if (sel >= 0 && L().pieces.get(sel).type.equals("note")) { typing = L().pieces.get(sel); say("Editing the note, Enter to finish"); } return;
       case Input.Keys.TAB: { int n = L().pieces.size(); if (n > 0) sel = (sel + (shift ? -1 : 1) + n) % n; return; }
       case Input.Keys.PAGE_UP: pal = Math.max(0, pal - 9); return; case Input.Keys.PAGE_DOWN: pal = Math.min(Math.max(0, items.size() - 1), pal + 9); return;
       default: break;
@@ -141,6 +156,7 @@ public final class PortEditor {
     double x = 8; String[] names = { "Save F5", "Load F6", "Bake B", "Undo Z", "Copy C", "Delete", snap ? "Snap ON G" : "Snap off G", "Back F4" }; double[] ws = { 74, 74, 66, 66, 66, 66, 100, 70 };
     for (int i = 0; i < names.length; i++) { if (button(ui, names[i], x, 6, ws[i], mx, my, pressed, i == 6 && snap)) { switch (i) { case 0: save(); break; case 1: load(); break; case 2: keys(Input.Keys.B, s, false); break; case 3: keys(Input.Keys.Z, s, false); break; case 4: keys(Input.Keys.C, s, false); break; case 5: keys(Input.Keys.FORWARD_DEL, s, false); break; case 6: keys(Input.Keys.G, s, false); break; default: toggle(); return; } } x += ws[i] + 6; }
     ui.text(700, 12, 13, pending != null ? "Click in the world to place it (Esc cancels)" : "Arrows pan  Shift+arrows nudge  drag to move  handles resize", GOLD, false);
+    for (PortLayout.Piece p : L().pieces) if (p.type.equals("note")) { double[] b = box(p); ui.rect(b[0] + 2, b[1] + 2, b[2] - b[0], b[3] - b[1], new double[] { 0, 0, 0 }, 80); ui.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], new double[] { 255, 236, 120 }, 245); ui.text(b[0] + 8, b[1] + 3, 14, p.label.isEmpty() ? "..." : p.label + (p == typing && (int) (ps.t * 2) % 2 == 0 ? "|" : ""), new double[] { 40, 30, 10 }, false); }
     // hover and selection
     int hv = pick(mx, my); if (hv >= 0 && !inPanel) { double[] b = box(L().pieces.get(hv)); outline(ui, b, new double[] { 190, 220, 255 }, 1); }
     if (s != null) { double[] b = box(s); outline(ui, b, GOLD, 2); double[] hx = { b[0], (b[0] + b[2]) / 2, b[2], b[0], b[2], b[0], (b[0] + b[2]) / 2, b[2] }, hy = { b[1], b[1], b[1], (b[1] + b[3]) / 2, (b[1] + b[3]) / 2, b[3], b[3], b[3] };
@@ -150,8 +166,8 @@ public final class PortEditor {
     String info = s == null ? "Nothing selected: click a piece (Tab cycles), or pick something from the right and click to place it. " + (L().pieces.size()) + " pieces"
       : String.format(Locale.ROOT, "%d/%d  %s %s   x %.0f  height %.0f   w %.0f  h %.0f   layer %d   k %.2f   9-patch L%.0f R%.0f T%.0f B%.0f (1-4 pick, + - change)%s%s", sel + 1, L().pieces.size(), s.type, s.key, s.x, s.y, s.w, s.h, s.layer, s.k, s.l, s.r, s.t, s.b, s.flip ? "  flipped" : "", s.action.isEmpty() ? "" : "  door: " + s.action);
     ui.text(10, 648, 13, Ui.clip(info, 13, 1260), CREAM, false);
-    ui.text(10, 668, 12, "F flip   , . layer   [ ] stack   K J tile scale   V colour   9 0 opacity   L label text   A door action   Shift+arrows nudge   F8 back to the procedural town", new double[] { 214, 200, 160 }, false);
-    ui.text(10, 688, 12, "Saved to your home folder as CannonPool_port_" + ps.def.id + ".json (and res/art/ports/layout_" + ps.def.id + ".json when run from the project). Send me that file.", new double[] { 214, 200, 160 }, false);
+    ui.text(10, 668, 12, "N note (type, Enter)   F flip   , . layer   [ ] stack   K J tile scale   V colour   9 0 opacity   L label text   A door action   Shift+arrows nudge   F8 back to the procedural town", new double[] { 214, 200, 160 }, false);
+    ui.text(10, 688, 12, "This is a tool to show me what you want: move and resize things, leave notes with N, F5 saves CannonPool_port_" + ps.def.id + ".json in your home folder. Send me that file.", new double[] { 214, 200, 160 }, false);
     if (msgT > 0 && !msg.isEmpty()) { double w = Math.min(1240, Ui.textWidth(msg, 14) + 30); ui.rect(640 - w / 2, 48, w, 26, new double[] { 18, 14, 10 }, 230); ui.text(640, 52, 14, msg, GOLD, true); }
     // palette
     ui.rect(1000, 44, 280, 556, new double[] { 18, 14, 10 }, 215); ui.text(1010, 50, 13, "Place (click, then click the world)", GOLD, false);

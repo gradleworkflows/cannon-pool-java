@@ -35,6 +35,9 @@ public class PortEditTest {
     // place from the palette: click the first item ("new rect"), then the world
     fr(ps, 1100, 72 + 5, true, true, -1); must(ed.pending != null, "palette picks something"); fr(ps, 400, 300, true, true, -1); must(ps.layout.pieces.size() == n1 + 1 && ed.pending == null, "click places it");
     PortLayout.Piece pl = ps.layout.pieces.get(ps.layout.pieces.size() - 1); must(pl.type.equals("rect"), "placed a rect");
+    // a note: N, type, Enter
+    int nb = ps.layout.pieces.size(); fr(ps, 500, 200, false, false, Input.Keys.N); for (int k : new int[] { Input.Keys.B, Input.Keys.I, Input.Keys.G, Input.Keys.SPACE, Input.Keys.D, Input.Keys.O, Input.Keys.O, Input.Keys.R }) fr(ps, 500, 200, false, false, k); fr(ps, 500, 200, false, false, Input.Keys.ENTER);
+    PortLayout.Piece nt = ps.layout.pieces.get(ps.layout.pieces.size() - 1); must(ps.layout.pieces.size() == nb + 1 && nt.type.equals("note") && nt.label.equals("big door"), "note text '" + nt.label + "'"); shotEd(ps, a[0] + "_4.png");
     // save and load
     fr(ps, 0, 0, false, false, Input.Keys.F5); java.io.File f = new java.io.File(PortScreen.layoutFile("aurelia")); must(f.exists() && f.length() > 20000, "saved file " + f.length());
     int saved = ps.layout.pieces.size(); ps.layout.pieces.clear(); fr(ps, 0, 0, false, false, Input.Keys.F6); must(ps.layout.pieces.size() == saved, "load restores " + saved);

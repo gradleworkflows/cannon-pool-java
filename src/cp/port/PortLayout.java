@@ -9,7 +9,7 @@ import java.util.*;
  *  gable roofs, name boards, and a few builtins (lighthouse, chimney smoke, the stocks). Every piece is a box in world pixels: x = left, y = height of its bottom above the sea, w, h.
  *  Layers: 0 far, 1 behind the houses, 2 the houses, 3 in front of the captain. Pure data. */
 public final class PortLayout {
-  public static final String[] TYPES = { "patch", "pic", "rect", "gable", "label", "lighthouse", "smoke", "stocks" };
+  public static final String[] TYPES = { "patch", "pic", "rect", "gable", "label", "lighthouse", "smoke", "stocks", "note" };
   public static final class Piece {
     public String type = "patch", key = "", label = "", action = ""; public double x, y, w = 100, h = 100, l, r, t, b, k = 0.6, a = 255; public int layer = 2; public boolean flip;
     public double[] col = { 255, 255, 255 };

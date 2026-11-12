@@ -57,7 +57,7 @@ public final class PortScreen {
     this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
     double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; dtLast = dt; if (editor != null && editor.active) { harbour(dt); } else { step(dt, held); harbour(dt); }
     if (editor == null) editor = new PortEditor(this);
-    if (key == Input.Keys.F4 && !editor.active) { editor.toggle(); key = -1; }
+    if (key == Input.Keys.F4 && !editor.active && cp.Forge.TEST_TOOLS) { editor.toggle(); key = -1; }
     if (editor.active) { t += Math.min(dt, 0.05); draw(); editor.frame(ui, mx, my, down, pressed, key, held); return null; }
     draw();
     String act = null;
