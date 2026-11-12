@@ -93,20 +93,26 @@ public final class PortScreen {
   static final double[][] WALLS = { { 232, 214, 184 }, { 205, 176, 142 }, { 222, 200, 168 }, { 190, 170, 150 }, { 236, 226, 205 } }, ROOFS = { { 176, 84, 54 }, { 150, 70, 48 }, { 112, 100, 94 }, { 190, 110, 70 } };
   void distantTown(double par, double lift, double sc, double haze, int sd) {
     double u0 = (gen.leftShore + 160) * par, u1 = (gen.rightShore - 100) * par; double[] hz = { 150, 176, 206 }; double d = dark();
-    double[] ground = new double[(int) (W / 24) + 4]; for (int i = 0; i < ground.length; i++) { double u = -48 + i * 24 + camX * par; ground[i] = lift + 26 * PortGen.fbm(def.seed + sd, u * 0.004) + 18 * PortGen.fbm(def.seed + sd + 3, u * 0.013); }
-    // the hill under the houses
-    double[][] H = new double[ground.length + 2][]; for (int i = 0; i < ground.length; i++) { double u = -48 + i * 24 + camX * par; double cu = Math.max(0, Math.min(1, (u - u0) / 400)) * Math.max(0, Math.min(1, (u1 - u) / 400)); H[i] = new double[] { -48 + i * 24, sy(ground[i] * cu - 8 + (1 - cu) * -60) }; }
-    H[ground.length] = new double[] { -48 + (ground.length - 1) * 24, 720 }; H[ground.length + 1] = new double[] { -48, 720 }; fill(H, 112 + (hz[0] - 112) * haze, 134 + (hz[1] - 134) * haze, 98 + (hz[2] - 98) * haze, 255);
+    int G = (int) (W / 20) + 4; double[] ground = new double[G];
+    for (int i = 0; i < G; i++) { double u = -40 + i * 20 + camX * par; double cu = Math.max(0, Math.min(1, (u - u0) / 500)) * Math.max(0, Math.min(1, (u1 - u) / 500)); ground[i] = (lift + 30 * PortGen.fbm(def.seed + sd, u * 0.004) + 16 * PortGen.fbm(def.seed + sd + 3, u * 0.013)) * cu + (1 - cu) * -80; }
+    double[][] H = new double[G + 2][]; for (int i = 0; i < G; i++) H[i] = new double[] { -40 + i * 20, sy(ground[i]) };
+    H[G] = new double[] { -40 + (G - 1) * 20, 722 }; H[G + 1] = new double[] { -40, 722 }; double[] hc = mix(new double[] { 104, 128, 92 }, hz, haze); fill(H, hc[0], hc[1], hc[2], 255);
     long q = def.seed * 977 + sd; double u = Math.floor(u0 / 90) * 90;
-    for (int k = 0; u < u1 + 400 && k < 400; k++) {
-      double r1 = PortGen.fbm(q + 5, k * 3.17), r2 = PortGen.fbm(q + 9, k * 5.31), r3 = PortGen.fbm(q + 13, k * 1.77); double w = (62 + 55 * (r1 * 0.5 + 0.5)) * sc, hh = (44 + 56 * (r2 * 0.5 + 0.5)) * sc; u += w * 0.5 + 6 + 20 * (r3 * 0.5 + 0.5); double cx = u - camX * par; u += w * 0.5;
-      if (u < u0 || u > u1 || cx < -120 || cx > W + 120) continue;
-      double gi = (cx + 48) / 24; int ig = Math.max(0, Math.min(ground.length - 2, (int) gi)); double gy = sy(ground[ig] * (1 - (gi - ig)) + ground[ig + 1] * (gi - ig)); double[] wl = WALLS[(int) ((r1 + 1) * 2.5) % WALLS.length], rf = ROOFS[(int) ((r2 + 1) * 2) % ROOFS.length];
-      double[] wc = mix(wl, hz, haze), rc = mix(rf, hz, haze);
-      boolean tower = k % 17 == 5; if (tower) { double tw = 34 * sc; rect(cx - tw / 2, gy - hh * 2.3, cx + tw / 2, gy, wc[0] * 0.95, wc[1] * 0.95, wc[2], 255); fill(new double[][] { { cx - tw / 2 - 3, gy - hh * 2.3 }, { cx, gy - hh * 2.3 - 34 * sc }, { cx + tw / 2 + 3, gy - hh * 2.3 } }, rc[0], rc[1], rc[2], 255); continue; }
-      rect(cx - w / 2, gy - hh, cx + w / 2, gy + 2, wc[0], wc[1], wc[2], 255); rect(cx + w / 2 - w * 0.22, gy - hh, cx + w / 2, gy + 2, wc[0] * 0.82, wc[1] * 0.82, wc[2] * 0.85, 255);
-      fill(new double[][] { { cx - w / 2 - 5, gy - hh }, { cx, gy - hh - w * 0.3 }, { cx + w / 2 + 5, gy - hh } }, rc[0], rc[1], rc[2], 255);
-      for (int wi = 0; wi < 2; wi++) { double wx = cx - w * 0.22 + wi * w * 0.3, wy = gy - hh * 0.62; rect(wx - 3, wy - 5, wx + 3, wy + 5, wc[0] * 0.5, wc[1] * 0.5, wc[2] * 0.55, 220); if (d > 0.3) rect(wx - 3, wy - 5, wx + 3, wy + 5, 255, 205, 120, 235 * d); }
+    for (int k = 0; u < u1 + 400 && k < 600; k++) {
+      double r1 = PortGen.fbm(q + 5, k * 3.17) * 0.5 + 0.5, r2 = PortGen.fbm(q + 9, k * 5.31) * 0.5 + 0.5, r3 = PortGen.fbm(q + 13, k * 1.77) * 0.5 + 0.5;
+      double w = (70 + 70 * r1) * sc, floorsD = 1 + Math.floor(r2 * 2.99), hh = (46 + 6 * r3) * sc * floorsD; u += w * 0.5 + 4 + 26 * r3; double cx = u - camX * par; u += w * 0.5;
+      if (u < u0 || u > u1 || cx < -140 || cx > W + 140) continue;
+      double gi = (cx + 40) / 20; int ig = Math.max(0, Math.min(G - 2, (int) gi)); double gy = sy(ground[ig] * (1 - (gi - ig)) + ground[ig + 1] * (gi - ig)); double[] wl = WALLS[(int) (r1 * 4.99) % WALLS.length], rf = ROOFS[(int) (r2 * 3.99) % ROOFS.length];
+      double[] wc = mix(wl, hz, haze), rc = mix(rf, hz, haze), dk = mix(new double[] { 70, 58, 50 }, hz, haze);
+      if (k % 13 == 6) { double tw = 38 * sc, th = 150 * sc; rect(cx - tw / 2, gy - th, cx + tw / 2, gy + 8, wc[0] * 0.96, wc[1] * 0.96, wc[2], 255); rect(cx + tw * 0.15, gy - th, cx + tw / 2, gy + 8, wc[0] * 0.8, wc[1] * 0.8, wc[2] * 0.84, 255); rect(cx - tw * 0.2, gy - th * 0.8, cx + tw * 0.2, gy - th * 0.66, dk[0], dk[1], dk[2], 255);
+        fill(new double[][] { { cx - tw / 2 - 3, gy - th }, { cx, gy - th - 44 * sc }, { cx + tw / 2 + 3, gy - th } }, rc[0], rc[1], rc[2], 255); continue; }
+      if (k % 5 == 2) { double[] tc = mix(new double[] { 58, 92, 58 }, hz, haze); double th = (70 + 40 * r3) * sc; for (int j = 0; j < 3; j++) { double tx = cx - 20 * sc + j * 20 * sc, hj = th * (0.8 + 0.25 * ((j * 37 + k) % 3) / 2.0); fill(new double[][] { { tx - 7 * sc, gy + 6 }, { tx, gy - hj }, { tx + 7 * sc, gy + 6 } }, tc[0], tc[1], tc[2], 255); } continue; }
+      rect(cx - w / 2, gy - hh, cx + w / 2, gy + 6, wc[0], wc[1], wc[2], 255); rect(cx + w * 0.3, gy - hh, cx + w / 2, gy + 6, wc[0] * 0.82, wc[1] * 0.82, wc[2] * 0.86, 255);
+      fill(new double[][] { { cx - w / 2 - 6 * sc, gy - hh }, { cx - w * 0.28, gy - hh - w * 0.3 }, { cx + w * 0.28, gy - hh - w * 0.3 }, { cx + w / 2 + 6 * sc, gy - hh } }, rc[0], rc[1], rc[2], 255);
+      rect(cx - w / 2 - 6 * sc, gy - hh - 2, cx + w / 2 + 6 * sc, gy - hh + 3, dk[0], dk[1], dk[2], 255);
+      int cols = Math.max(2, (int) (w / (26 * sc))); double fh = hh / floorsD;
+      for (int f = 0; f < (int) floorsD; f++) for (int c = 0; c < cols; c++) { double wx = cx - w / 2 + (c + 0.5) * w / cols * 0.96 + w * 0.02, wy = gy - f * fh - fh * 0.5; if (f == 0 && c == cols / 2) { rect(wx - 5 * sc, wy - fh * 0.2, wx + 5 * sc, gy + 6, dk[0], dk[1], dk[2], 255); continue; }
+        rect(wx - 3.5 * sc, wy - 8 * sc, wx + 3.5 * sc, wy + 8 * sc, dk[0] * 0.8 + 30, dk[1] * 0.8 + 34, dk[2] * 0.8 + 40, 235); if (d > 0.3) rect(wx - 3.5 * sc, wy - 8 * sc, wx + 3.5 * sc, wy + 8 * sc, 255, 205, 120, 235 * d); }
     }
   }
   static double[] mix(double[] a, double[] b, double t) { return new double[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t }; }
@@ -196,14 +202,14 @@ public final class PortScreen {
     rect(x0, top, x0 + 7, base, 0, 0, 0, 44); rect(x1 - 7, top, x1, base, 0, 0, 0, 30); rect(x0, base - 30, x1, base, 0, 0, 0, 26);
     quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
     for (int c = 0; c < 2; c++) rect(c == 0 ? x0 - 3 : x1 - 6, top, c == 0 ? x0 + 6 : x1 + 3, base, 96, 84, 74, 255);                                                         // corner quoins
-    // storeys: a floor is about 125 px (the captain is 100 px), each with its row of windows, a stone string course between them
-    int floors = Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(150, fh * 1.1), dx = x0 + b.w * b.door, winH = Math.min(80, fh * 0.55);
-    int cols = Math.max(2, (int) Math.round((b.w - 70) / 105.0)); double colW = (b.w - 70) / cols;
-    for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.26;
-      if (f > 0) { rect(x0 - 3, fy - 6, x1 + 3, fy + 3, 168, 156, 140, 255); rect(x0 - 3, fy + 3, x1 + 3, fy + 9, 0, 0, 0, 40); }
-      for (int c = 0; c < cols; c++) { double wx = x0 + 35 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 78) continue;
+    // storeys: a floor is about 125 px (the captain is 100 px), each with its row of windows; the stone string course is the floor slab between two floors
+    int floors = Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(140, fh * 0.9), dx = x0 + b.w * b.door, winH = Math.min(76, fh * 0.52);
+    int cols = Math.max(2, (int) Math.floor((b.w - 60) / 135.0)); double colW = (b.w - 60) / cols;
+    for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.24;
+      for (int c = 0; c < cols; c++) { double wx = x0 + 30 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 80) continue;
         pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
-    if (floors > 1) { double by = base - fh; rect(dx - 62, by - 5, dx + 62, by + 3, 44, 38, 34, 255); for (double bx = dx - 58; bx <= dx + 58; bx += 14) rect(bx - 1, by - 30, bx + 1, by - 5, 44, 38, 34, 255); rect(dx - 62, by - 32, dx + 62, by - 29, 44, 38, 34, 255); }
+    for (int f = 1; f < floors; f++) { double fy = base - f * fh; rect(x0 - 3, fy - 5, x1 + 3, fy + 4, 176, 164, 148, 255); rect(x0 - 3, fy + 4, x1 + 3, fy + 8, 0, 0, 0, 55); rect(x0 - 3, fy - 5, x1 + 3, fy - 3, 255, 255, 255, 50); }
+    if (floors > 1 && b.label == null) { double by = base - fh; rect(dx - 66, by - 8, dx + 66, by - 3, 70, 62, 56, 255); rect(dx - 66, by - 3, dx + 66, by + 4, 40, 34, 30, 255); for (double bx = dx - 62; bx <= dx + 62; bx += 12) rect(bx - 1, by - 38, bx + 1, by - 8, 40, 34, 30, 255); rect(dx - 66, by - 40, dx + 66, by - 37, 40, 34, 30, 255); }
     rect(x0 - 7, top - 2, x1 + 7, top + 10, 176, 164, 148, 255); rect(x0 - 7, top + 10, x1 + 7, top + 14, 0, 0, 0, 45);   // cornice under the roof
     // door
     if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }

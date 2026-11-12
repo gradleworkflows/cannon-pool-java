@@ -23,6 +23,7 @@ public class PortShot {
       must(b.action.equals(ps.nearAction), b.type + " door gives " + b.action + " got " + ps.nearAction);
       Ui ui = new Ui(); ps.dtOverride = 0.0; String act = ps.frame(ui, 0, 0, false, false, Input.Keys.E, k -> false); must(b.action.equals(act), "E at " + b.type + " -> " + act);
       shot(ps, p + "_" + b.type + ".png", -1); }
+    if (System.getenv("SCAN") != null) { for (int k = 0; k < 8; k++) { ps.capX = 1500 + k * 1400; ps.camX = ps.capX - 640; ps.step(0.02, kk -> false); ps.camX = ps.capX - 640; shot(ps, p + "_scan" + k + ".png", -1); } }
     ps.capX = 1100; double x0 = ps.capX; walk(ps, 1, Input.Keys.D); must(ps.capX > x0 + 150, "walks right"); walk(ps, 1, Input.Keys.A); must(ps.capX < x0 + 40, "walks left");
     walk(ps, 120, Input.Keys.D); must(ps.capX <= g.rightShore - 140, "stops at the cliff edge " + ps.capX); shot(ps, p + "_cliff.png", -1);
     walk(ps, 180, Input.Keys.A); must(ps.capX >= ps.def.dockX + 20, "stops at the pier end " + ps.capX);
