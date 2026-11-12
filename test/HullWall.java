@@ -24,6 +24,19 @@ public class HullWall {
       boolean left = e == 0; if (left ? !g.endA : !g.endB) continue; double px = left ? g.x0 : g.x1, py = left ? g.y0 : g.y1; int side = left ? 1 : -1; if (py <= sq.topY(px) + 8) continue;
       c.face = side; c.x = px - side * 10; c.y = py + Crew.HAND_UP; fpm.setInt(c, 0); boolean ok = (Boolean) tl.invoke(c); tested++; if (ok) { grabbed++; System.out.println("grabbed at " + px + "," + py + " wallGap " + c.wallGap(px - side * 2, py - 10)); } }
     System.out.println("deck ends below the weather deck: " + tested + ", grabbed " + grabbed);
+    // a breach (planking shot away) is a way through the rim
+    { double y1 = sq.topY(edge) + 14, e1 = Double.NaN; for (double x = -900; x < 900; x += 1) if (c.inHull(x, y1 - 22)) { e1 = x; break; }
+      must(!Double.isNaN(e1), "found the rim at the deck line");
+      must(!c.wallGap(e1, y1 - 22), "an intact rim is no gap");
+      p.voids.add(new double[][] { { e1 - 30, y1 - 60 }, { e1 + 30, y1 - 60 }, { e1 + 30, y1 + 10 }, { e1 - 30, y1 + 10 } });
+      must(c.wallGap(e1, y1 - 22), "a carved hole is a wallGap");
+      must(!c.wallGap(e1 + 200, y1 - 22), "far from the hole there is still no gap"); p.voids.clear(); }
+    // splinters: a fast heavy one hurts, a slow or tiny one does not
+    { Crew.GOD = false; c.hp = 100; double[] w = p.worldOf(c.x, c.y - c.hitBox()[2]);
+      World.Splinter q = new World.Splinter(); q.poly = new double[][] { { -6, -4 }, { 6, -4 }, { 6, 4 }, { -6, 4 } }; q.x = w[0]; q.y = w[1]; q.vx = 20; q.vy = 0; q.life = 5; S.spl.add(q); Break.updateSplinters(0.05); Break.updateSplinters(0.05);
+      must(c.hp == 100, "a slow splinter does not hurt (hp " + c.hp + ")");
+      q.t = 0; q.hit = false; q.vx = 500; q.x = w[0] - 25; q.y = w[1]; Break.updateSplinters(0.05);
+      must(c.hp < 100, "a fast splinter hurts (hp " + c.hp + ")"); System.out.println("fast splinter took " + (100 - c.hp) + " hp"); Crew.GOD = true; }
     System.out.println("ALL OK");
   }
 }

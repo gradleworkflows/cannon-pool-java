@@ -163,11 +163,28 @@ public final class Break {
     for (World.Splinter q : S.spl) {
       if (q.delay > 0) { q.delay -= dt; continue; }
       q.t += dt; if (q.drag > 0) { double f = Math.exp(-q.drag * dt); q.vx *= f; q.vy *= f; q.vy += PXG * 0.12 * dt; q.vx += Math.sin(q.t * 7 + q.w) * 40 * dt; } else q.vy += PXG * 0.5 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.w * dt;
+      if (!q.hit && q.t > 0.03) splinterHurt(S, q);
       if (q.y > S.surfaceY(q.x)) { q.t = 1e9; if (S.spl.size() < SPL_MAX - 20 && Rng.random() < 0.5) S.splash(q.x, 1, 1); }
     }
     S.spl.removeIf(q -> !(q.t < q.life));
   }
 
+  /** splinters in flight cut the crew they strike: size (area) x speed squared; slow or tiny chips do nothing */
+  static void splinterHurt(World S, World.Splinter q) {
+    double sp = Math.hypot(q.vx, q.vy); if (sp < 130) return;
+    double area = Math.abs(Geo.polyArea(q.poly)), r = Math.sqrt(Math.max(area, 1));
+    double dmg = Math.min(30, 0.9 * Math.min(area, 400) / 60.0 * (sp / 300) * (sp / 300) + (area > 90 && sp > 400 ? 2 : 0));
+    if (dmg < 0.8) return;
+    for (Body b : S.bodies) {
+      Squad sq = b.squad; if (sq == null) continue;
+      double[] l = b.localOf(q.x, q.y);
+      ArrayList<Crew> all = new ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null) all.add(sq.captain);
+      for (Crew c : all) {
+        if (c.dead() || c.mode == Crew.M_WATER) continue; double[] hb = c.hitBox();
+        if (Math.abs(l[0] - c.x) < hb[0] + r * 0.5 && Math.abs(l[1] - (c.y - hb[2])) < hb[1] + r * 0.5) { c.splinterHit(dmg); q.hit = true; q.vx *= 0.3; q.vy *= 0.3; return; }
+      }
+    }
+  }
   /** cut convex shapes (world coordinates) out of the hull; returns the wood pieces that came out (world coordinates) */
   public static ArrayList<Combat.DebPiece> carveHull(Body b, List<double[][]> shapes, int want) {
     ArrayList<Combat.DebPiece> removed = new ArrayList<>();

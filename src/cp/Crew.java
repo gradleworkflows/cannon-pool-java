@@ -65,6 +65,7 @@ public final class Crew {
   /** a way through the hull's wall at this point: a hull door, or a stretch of the wall left open (castle openings) */
   public boolean wallGap(double px, double py) {
     Design d = sq.nav.d; if (d.doorOpen(px, py)) return true;
+    if (sq.body != null && sq.body.voids != null) for (double[][] v : sq.body.voids) if (Geo.pointInPolyAny(v, px, py)) return true;      // the planking was shot away here: a breach is a way through
     for (double[] s : Openings.segs(d.blocks)) { double dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy, t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / l2)); if (Math.hypot(px - s[0] - dx * t, py - s[1] - dy * t) < 14) return true; }
     return false;
   }
@@ -489,6 +490,8 @@ public final class Crew {
     v = best != null && sq.rnd.nextDouble() < 0.7 ? best : this;
     sq.events.add(new double[] { 0, v.x, v.y - 14 * k, v.face }); v.hurt(dmg * 0.8, this); return true;
   }
+  /** a flying wood splinter hurts him: the harm grows with its size and the square of its speed (a heavy fast shard of oak cuts deep, a light slow chip only scratches) */
+  public void splinterHit(double dmg) { hurt(dmg, null); }
   void hurt(double dmg, Crew by) {
     if (dead()) return; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }

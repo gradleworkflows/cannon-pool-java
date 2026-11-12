@@ -711,3 +711,8 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 - The hull rim is a wall: a sailor in the air cannot cross it (`Crew.inHull` / `Crew.wallGap`) except at a hull door or an opened stretch of wall, and a deck end inside the hull cannot be grabbed from outside (`tryLedge`). Boarders only land on the enemy weather deck, walking crew only use the stair graph, so stairs, doors and openings set in the interior editor are the only ways in. `HullWall` covers it.
 - `ShipView.deckUp`: a gun standing on the weather deck, a gun deck or the hull floor tilts with that floor's slope (before: weather deck only). The raised frame of a deck stair opening (`hatches`) lies on the deck's slope.
 - Side-gun ports tilt with the band's bend by default (`Mount.tilt`); the Cannons panel now has a "Port follows the band's bend: ON / OFF (level)" button for the selected side cannon.
+
+## Interior editor layout, breaches and splinters
+- Left panel: MODE (BUILD / ROOMS), then TOOLS as a two-column grid of short names with the active tool's full hint under it. Material and thickness show only for deck/beam/stair/wall/select, deck shape only with a deck selected, beds only with the bed tools, room zones only with the room tool. CREW and ACTIONS stay at the bottom.
+- A hull breach (`Body.voids`, carved by shots) counts as a `Crew.wallGap`, so a shot-away side is no longer a wall.
+- Flying splinters (`Break.splinterHurt`) hurt crew they strike: damage grows with area and speed squared; slow (<130 px/s) or tiny chips do nothing. A splinter hits once and loses most of its speed.

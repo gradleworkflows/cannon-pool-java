@@ -670,29 +670,41 @@ final class YardInt {
     u.title("INTERIOR");
     u.hint("The normal editor is hidden. The hull is see-through and the guns are ghosts: build the floors, posts and crew quarters.");
     u.head("MODE");
-    { int mg = u.grid(new String[] { "BUILD (hull, decks, beams)", "ROOMS (walls, rooms, stores)" }, 1, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
+    { int mg = u.grid(new String[] { "BUILD", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
+    u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
     u.head("TOOLS");
-    for (String[] t : rooms() ? ROOM_TOOLS : TOOLS) if (u.btn(t[1], Yui.BTN, tool.equals(t[0]))) { tool = t[0]; pend = null; y.infoKey = ""; y.tool = t[0].equals("ammo") ? "batt" : "edit"; y.sel = -1; y.bsel = -1; }
+    String[] ids = new String[(rooms() ? ROOM_TOOLS : TOOLS).length], sh = new String[ids.length]; int on = -1; String longText = "";
+    for (int i = 0; i < ids.length; i++) { String[] t = (rooms() ? ROOM_TOOLS : TOOLS)[i]; ids[i] = t[0]; sh[i] = shortName(t[0]); if (tool.equals(t[0])) { on = i; longText = t[1]; } }
+    { int tg = u.grid(sh, 2, on); if (tg >= 0) { tool = ids[tg]; pend = null; y.infoKey = ""; y.tool = tool.equals("ammo") ? "batt" : "edit"; y.sel = -1; y.bsel = -1; } }
+    u.hint(longText, new double[] { 255, 224, 170 }, 11);
+    Map<String, Object> so = selItem();
+    boolean struct = tool.equals("deck") || tool.equals("beam") || tool.equals("stair") || tool.equals("wall") || (tool.equals("sel") && so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair")));
     if (tool.equals("hull")) hullPanel(u);
     if (tool.equals("ammo")) storePanel(u);
-    u.head("MATERIAL (decks, beams, walls, stairs)");
-    if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i), i == wood); Yui.openMenu(m, x + w + 4, 150); }
-    Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
-    u.head("THICKNESS");
-    int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);
-    Map<String, Object> so = selItem(); u.hint("Deck " + (int) dT + " px   Beam " + (int) bT + " px   Wall " + (int) wT + " px" + (so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall")) ? "\nSelected: " + (int) n(so, "t") + " px" : ""));
-    u.head("DECK SHAPE (select a deck)");
-    u.hint("Like the bands of the normal editor: real decks are curved.");
-    if (u.btn("Curve points", Yui.BTN, ipt)) { ipt = !ipt; if (ipt) itp = false; tool = "sel"; }
-    if (u.btn("Thickness points", Yui.BTN, itp)) { itp = !itp; if (itp) ipt = false; tool = "sel"; }
-    if (u.btn("Flatten the selected deck", Yui.BTN, false)) { Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o != null) { y.pushUndo(y.snap()); o.remove("pts"); o.remove("tp"); Sea.syncDecks(y.d); y.refresh(true); } }
-    u.head("CREW QUARTERS");
-    u.hint("Four crew sleep in each bunk bed (a naval bunk is four tiers high) and come up the stairs when you board. Every ship needs stairs from its bunks to the top deck. Nothing is placed for you: you decide every bed and stair.");
-    if (u.btn(flipNext ? "New beds: head to the left" : "New beds: head to the right", Yui.BTN, false)) flipNext = !flipNext;
+    if (struct || tool.equals("sel")) {
+      u.head("MATERIAL");
+      if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i), i == wood); Yui.openMenu(m, x + w + 4, 150); }
+      Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
+      u.head("THICKNESS");
+      int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);
+      u.hint("Deck " + (int) dT + " px   Beam " + (int) bT + " px   Wall " + (int) wT + " px" + (so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall")) ? "\nSelected: " + (int) n(so, "t") + " px" : ""));
+    }
+    if (!rooms() && (tool.equals("sel") && "deck".equals(selK) || ipt || itp)) {
+      u.head("DECK SHAPE");
+      if (u.btn("Curve points", Yui.BTN, ipt)) { ipt = !ipt; if (ipt) itp = false; tool = "sel"; }
+      if (u.btn("Thickness points", Yui.BTN, itp)) { itp = !itp; if (itp) ipt = false; tool = "sel"; }
+      if (u.btn("Flatten the selected deck", Yui.BTN, false)) { Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o != null) { y.pushUndo(y.snap()); o.remove("pts"); o.remove("tp"); Sea.syncDecks(y.d); y.refresh(true); } }
+    }
+    if (tool.equals("bed") || tool.equals("hammock")) {
+      u.head("BEDS");
+      if (u.btn(flipNext ? "New beds: head to the left" : "New beds: head to the right", Yui.BTN, false)) flipNext = !flipNext;
+      u.hint("Four crew sleep in each bunk bed. Every ship needs stairs from its bunks to the top deck.", Yui.HINT, 10.5);
+    }
+    if (rooms()) roomsPanel(u, d);
+    u.head("CREW");
     if (u.btn("Show walking paths", Yui.BTN, showNav)) showNav = !showNav;
     Nav nv = nav(); int cap = nv.bunks();
     if (cap > 0) { double cur = d.crew >= 0 ? Math.min(d.crew, cap) : cap; double nvv = u.slider("crew", "Crew", cur, 0, cap, 1, "%.0f"); if (u.sliderStarted) y.pushUndo(y.snap()); if (u.sliderChanged) { if (nvv >= cap) y.d.remove("crew"); else y.d.put("crew", nvv); y.refresh(true); } }
-    if (rooms()) roomsPanel(u, d);
     u.head("ACTIONS");
     if (u.btn("Remove the selected item (Del)", Yui.RED, false)) delete();
     if (u.btn("Clear whole interior", Yui.BROWN, false)) clearAll();
@@ -720,12 +732,14 @@ final class YardInt {
     return r;
   }
   void roomsPanel(Yui u, Design d) {
-    u.head("ROOM ZONES");
     { List<double[]> fd = floatingDoors(d); if (!fd.isEmpty()) u.hint(fd.size() + " doorway(s) do not stand on a floor (red ring in the view): Shift+click them with the Door tool and place them again.", new double[] { 255, 150, 130 }, 11.5); }
-    u.hint("Rooms mode: the beams are hidden. Walls, room zones, hold stores and wall openings are made here. Rooms do not change how the ship works yet; they prepare the kitchen, the surgeon, the stores and so on. * = every ship needs it.");
+    if (tool.equals("room")) {
+    u.head("ROOM ZONES");
+    u.hint("Pick the type, then draw it. * = every ship needs it.", Yui.HINT, 10.5);
     String[] rn = new String[Design.ROOM_TYPES.length]; int cur = 0; for (int i = 0; i < rn.length; i++) { rn[i] = Design.ROOM_TYPES[i][1] + (Design.ROOM_TYPES[i][2].equals("1") ? " *" : "") + (roomCount(d, Design.ROOM_TYPES[i][0]) > 0 ? "  (" + roomCount(d, Design.ROOM_TYPES[i][0]) + ")" : ""); if (Design.ROOM_TYPES[i][0].equals(roomType)) cur = i; }
     int rg = u.grid(rn, 1, cur); if (rg >= 0) { roomType = Design.ROOM_TYPES[rg][0]; Map<String, Object> rso = selItem(); if (rso != null && selK.equals("room")) { y.pushUndo(y.snap()); rso.put("type", roomType); y.refresh(true); } }
     if (u.btn(roomRect ? "Drawing: rectangles (click to change)" : "Drawing: any shape (click to change)", Yui.BTN, false)) { roomRect = !roomRect; rpts.clear(); }
+    }
     u.head("REGISTER OF ROOMS");
     if (d.rooms.isEmpty()) u.hint("No rooms yet. Draw one with the Room tool; then click it here to go in and furnish it.");
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); int fc = 0; for (Design.Furn f : d.furn) if (roomOfFurn(d, f) == i) fc++;
@@ -738,8 +752,10 @@ final class YardInt {
       u.hint("Materials come from the shop (Goods). Removing a piece gives its materials back.");
     }
     String miss = missing(d); u.hint(miss.isEmpty() ? "All required rooms are there." : "Missing: " + miss, miss.isEmpty() ? new double[] { 174, 240, 184 } : new double[] { 255, 200, 140 }, 11);
-    u.head("STRUCTURE WALLS");
-    u.hint("Use the Opening tool on the edge of a castle or other structure to open a stretch of its wall to the hull. Doors will come later.");
+    if (tool.equals("open")) u.hint("Opening tool: click the edge of a castle or other structure to open a stretch of its wall to the hull.", Yui.HINT, 10.5);
+  }
+  static String shortName(String id) {
+    switch (id) { case "hull": return "Hull shape"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }
   }
   static int roomCount(Design d, String type) { int c = 0; for (Design.Room r : d.rooms) if (r.type.equals(type)) c++; return c; }
   /** the required rooms and hold stores the ship does not have yet (a hint for now: sailing is not blocked) */
