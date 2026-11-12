@@ -166,7 +166,7 @@ public final class PortScreen {
       else { c = null; th = 0; }
       if (c != null) { double[][] C = { { xa, ya }, { xb, yb }, { xb, yb + th }, { xa, ya + th } }; if (Art.tex(key) != null) ui.rects.tex(C, key, c[0], c[1], c[2], 255, new double[] { k, 0, 0, k, -camX, 0 }); else fill(C, c[0], c[1], c[2], 255); fill(new double[][] { { xa, ya + th * 0.55 }, { xb, yb + th * 0.55 }, { xb, yb + th }, { xa, ya + th } }, 60, 40, 20, 40); }
       if (hm >= 6 && slope <= 1.0) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
-        if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 255, 255, 255, 255, new double[] { 0.42, 0, 0, 0.42, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
+        if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
       if (hm < -4 && hm > -26) fill(new double[][] { { xa, SEA }, { xb, SEA }, { xb, yb }, { xa, ya } }, 30, 110, 150, 90 * (1 + hm / 26) + 20);
     }

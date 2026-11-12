@@ -689,11 +689,11 @@
    "kind": "texture",
    "tileable": true,
    "w": 192,
-   "h": 192,
+   "h": 288,
    "tags": [
     "ground",
     "grass",
-    "lush"
+    "patchy"
    ]
   },
   {
