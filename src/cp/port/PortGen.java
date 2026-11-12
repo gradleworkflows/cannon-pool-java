@@ -10,7 +10,7 @@ public final class PortGen {
   public final PortDef d; public final double[] h; public final ArrayList<Prop> props = new ArrayList<>(); public double leftShore, rightShore;
 
   static double hash(long seed, long i) { long z = seed * 0x9E3779B97F4A7C15L + i * 0xBF58476D1CE4E5B9L + 0x94D049BB133111EBL; z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L; z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL; z ^= z >>> 31; return (z >>> 11) / (double) (1L << 53); }
-  static double ss(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  public static double ss(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   /** smooth value noise in -1..1 */
   public static double noise(long seed, double x) { long i = (long) Math.floor(x); double f = x - i, u = f * f * (3 - 2 * f); return (hash(seed, i) * (1 - u) + hash(seed, i + 1) * u) * 2 - 1; }
   public static double fbm(long seed, double x) { return noise(seed, x) * 0.6 + noise(seed + 17, x * 2.3) * 0.28 + noise(seed + 41, x * 5.1) * 0.12; }

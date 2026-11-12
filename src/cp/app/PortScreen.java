@@ -17,7 +17,9 @@ public final class PortScreen {
   public Design ship; public final SceneView scene = new SceneView(); World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
   final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
   boolean moving; double lastNs; public Double dtOverride; Ui ui; double mx, my;
-  public PortScreen() { }
+  /** 0..1: how much of a cobbled street runs in front of the houses here (the captain walks on it, a little lower than the house bases) */
+  double lane(double wx) { return PortGen.ss((wx - def.townL) / 160) * PortGen.ss((def.townR - wx) / 160); }
+  double dtLast; public PortScreen() { }
   public void open(PortDef d) { def = d; gen = new PortGen(d); world = null; capX = Math.max(d.dockX + 60, gen.leftShore + 280); capH = gen.walk(capX); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
   public void open(String id) { open(PortDef.load(id)); }
   double clampCam(double c) { return Math.max(camMin, Math.min(def.width - W, c)); }
@@ -44,7 +46,7 @@ public final class PortScreen {
   /** one frame; returns an action word when the captain used a door, else null */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key, IntPredicate held) {
     this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
-    double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; step(dt, held); harbour(dt);
+    double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; dtLast = dt; step(dt, held); harbour(dt);
     draw();
     String act = null;
     if (nearAction != null) { double px = 640 - 120, py = 636; boolean hot = Ui.in(mx, my, px, py, 240, 40); drawPrompt(px, py, hot && down, hot); if ((key == Input.Keys.E || key == Input.Keys.ENTER || (hot && pressed)) ) act = nearAction; }
@@ -71,7 +73,7 @@ public final class PortScreen {
 
   void draw() {
     scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
-    distantTown(0.55, 230, 0.8, 0.55, 3); distantTown(0.78, 130, 1.0, 0.32, 11); terrain(); pier();
+    distantTown(0.55, 250, 1.3, 0.55, 3); distantTown(0.78, 150, 1.7, 0.32, 11); terrain(); pier();
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
     for (PortDef.Bld b : def.buildings) if (vis(b.x - 400) || vis(b.x + 400)) building(b);
     for (PortGen.Prop p : gen.props) if (p.front && !p.onDock && vis(p.x) && false) prop(p);
@@ -145,6 +147,8 @@ public final class PortScreen {
       if (Art.tex("port:S_pebbles") != null) ui.rects.tex(Q, "port:S_pebbles", 128 * dep, 96 * dep, 66 * dep, 255, new double[] { 0.8, 0, 0, 0.8, -camX, 0 }); else fill(Q, 100 * dep, 74 * dep, 50 * dep, 255);
       fill(Q, 52, 34, 20, 70);
       fill(new double[][] { { xa, ya + 60 }, { xb, yb + 60 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 50); fill(new double[][] { { xa, ya + 150 }, { xb, yb + 150 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 70);
+      double ln = lane((i + 0.5) * S); if (ln > 0.02 && hm > 4) { double sy0 = (ya + yb) / 2; String ck = "port:S_cobble_dark"; double[][] C = { { xa, ya + 4 }, { xb, yb + 4 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } };
+        if (Art.tex(ck) != null) ui.rects.tex(C, ck, 175, 168, 160, 255, new double[] { 0.55, 0, 0, 0.55, -camX, 0 }); else fill(C, 130, 124, 116, 255); fill(new double[][] { { xa, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } }, 0, 0, 0, 60); }
       // the surface layer
       String key = "port:S_pebbles"; double[] c; double th, k = 0.7;
       if (hm < -4) { double f = Math.max(0.4, 1 + hm / 200); c = new double[] { 196 * f, 176 * f, 132 * f }; th = 44; }
@@ -172,10 +176,12 @@ public final class PortScreen {
     pic(p.key, sx(p.x), sy(g) + 3, th, p.flip, p.tint, 255);
   }
   /** the captain: the very figure and animation he has aboard (CrewRig + CrewAnim), scaled with the harbour (Z) so he and the ship are in proportion */
+  final Object[] blend = new Object[1];
   void captain() {
-    double x = sx(capX), y = sy(capH); rect(x - 16, y - 2, x + 16, y + 2, 0, 0, 0, 60);
-    CrewRig.load(); if (!rig.init) return; CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255;
-    CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y + 0.88 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
+    double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
+    CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255;
+    if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk)) return;
+    if (!rig.init) return; CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
   }
 
   // ---- a building: stone footing, wall, windows, door, roof (with a chimney and smoke), awning, sign and name board
@@ -183,19 +189,22 @@ public final class PortScreen {
   void building(PortDef.Bld b) {
     double g = gen.height(b.x), x0 = sx(b.x - b.w / 2), x1 = sx(b.x + b.w / 2), cx = (x0 + x1) / 2, base = sy(g), top = base - b.h;
     if (b.type.equals("lighthouse")) { lighthouse(b, g); return; }
-    double roofH = b.roofH > 0 ? b.roofH : Math.min(b.w * 0.26, 80), rk = b.roof.contains("L_") ? 0.4 : 0.5;
+    double roofH = b.roofH > 0 ? b.roofH : Math.min(b.w * 0.22, 100), rk = b.roof.contains("L_") ? 0.4 : 0.5;
     if (b.chimney) { double chx = cx + b.w * 0.2; quadTex("port:S_stone_blocks_grey", chx - 12, top - roofH - 8, chx + 12, top - roofH * 0.2, 0.4, chx, top, 190, 180, 170, 255); rect(chx - 15, top - roofH - 12, chx + 15, top - roofH - 5, 70, 60, 54, 255);
       for (int s = 0; s < 3; s++) { double u = (t * 0.35 + s / 3.0) % 1; disc(chx + Math.sin(u * 6 + s) * 6 + u * 22, top - roofH - 14 - u * 60, 6 + u * 12, 220, 220, 220, 90 * (1 - u)); } }
     quadTex("port:" + b.wall, x0, top, x1, base, 0.62, x0, top, 236, 232, 226, 255);
     rect(x0, top, x0 + 7, base, 0, 0, 0, 44); rect(x1 - 7, top, x1, base, 0, 0, 0, 30); rect(x0, base - 30, x1, base, 0, 0, 0, 26);
     quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
     for (int c = 0; c < 2; c++) rect(c == 0 ? x0 - 3 : x1 - 6, top, c == 0 ? x0 + 6 : x1 + 3, base, 96, 84, 74, 255);                                                         // corner quoins
-    double dh = Math.min(120, b.h * 0.64), dx = x0 + b.w * b.door;
-    // windows: on each side of the door, and a second row on tall houses
-    double winH = 46; boolean tall = b.h >= 190;
-    for (int row = 0; row < (tall ? 2 : 1); row++) { double wy = base - (row == 0 ? Math.min(dh * 0.62, b.h * 0.42) : b.h * 0.8) + 4;
-      for (double off : new double[] { -b.w * 0.3, b.w * 0.3, -b.w * 0.16, b.w * 0.16 }) { double wx = dx + off; if (Math.abs(off) < 0.2 * b.w && !(row == 1)) continue; if (row == 1 && Math.abs(off) > 0.2 * b.w) continue;
-        if (wx < x0 + 40 || wx > x1 - 40 || (row == 0 && Math.abs(wx - dx) < 62)) continue; pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
+    // storeys: a floor is about 125 px (the captain is 100 px), each with its row of windows, a stone string course between them
+    int floors = Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(150, fh * 1.1), dx = x0 + b.w * b.door, winH = Math.min(80, fh * 0.55);
+    int cols = Math.max(2, (int) Math.round((b.w - 70) / 105.0)); double colW = (b.w - 70) / cols;
+    for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.26;
+      if (f > 0) { rect(x0 - 3, fy - 6, x1 + 3, fy + 3, 168, 156, 140, 255); rect(x0 - 3, fy + 3, x1 + 3, fy + 9, 0, 0, 0, 40); }
+      for (int c = 0; c < cols; c++) { double wx = x0 + 35 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 78) continue;
+        pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
+    if (floors > 1) { double by = base - fh; rect(dx - 62, by - 5, dx + 62, by + 3, 44, 38, 34, 255); for (double bx = dx - 58; bx <= dx + 58; bx += 14) rect(bx - 1, by - 30, bx + 1, by - 5, 44, 38, 34, 255); rect(dx - 62, by - 32, dx + 62, by - 29, 44, 38, 34, 255); }
+    rect(x0 - 7, top - 2, x1 + 7, top + 10, 176, 164, 148, 255); rect(x0 - 7, top + 10, x1 + 7, top + 14, 0, 0, 0, 45);   // cornice under the roof
     // door
     if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
     else pic("P_door_arched", dx, base + 1, dh, false, 1, 255);

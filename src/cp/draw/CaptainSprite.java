@@ -109,6 +109,12 @@ public final class CaptainSprite {
     if (!ready()) return false; Set s = id == null ? cap : chars.get(id); if (s == null) return false; F f = s.frames.get(frame); if (f == null) return false;
     return put(dr, W, null, lk, f, s.rigHeight, id == null ? 1.12 : 1.0);
   }
+  /** the captain on a harbour street: feet at (x, y), `scale` px per world unit, facing left or right, walking / running / standing; blend = one holder per walker. False when the painted frames are not there. */
+  public static boolean walker(Painter dr, double x, double y, double scale, boolean left, boolean moving, boolean run, double phase, double clock, Object[] blend, double dt, CrewRig.Look lk) {
+    if (!ready()) return false; String fam = moving ? (run && has(cap, "run") ? "run" : "walk") : "idle"; if (!has(cap, fam)) fam = has(cap, "idle") ? "idle" : "walk"; if (!has(cap, fam)) return false;
+    double q = moving ? phase / (2 * Math.PI) * (fam.equals("run") ? 0.70 : 1) : clock / 2.99; String n = cyc(cap, fam, q);
+    return drawFrameBlend(dr, new double[] { left ? -scale : scale, 0, 0, scale, x, y }, lk, null, n, blend, dt);
+  }
   public static List<String> charIds() { ready(); return charIds; }
   /** Changing from one clip to another (walk to attack, attack to idle) would jump between two unrelated poses. The old picture stays and the new one fades in over it (and the sword slides from the old grip to the new), so a change takes about a tenth of a second instead of one frame. One Blend per figure. */
   public static final class Blend { String fam; F cur, prev; double left, dur; long last; double[] prevHand; double prevWang; double[] curHand; double curWang; }

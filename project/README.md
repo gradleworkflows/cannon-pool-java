@@ -662,3 +662,5 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - `ports/port_aurelia.json`: 21 buildings along a 9,000 px harbour (shop, tavern, warehouses, shipyard, houses with different walls and roofs, lighthouse at the end), a 700 px pier.
 - `PortScreen.distantTown`: two hazy layers of a town climbing the hills behind the main street (parallax 0.55 and 0.78): houses, roofs, towers, lit windows at night.
 - Next: the island of Ostra behind the town, walked on the real heightmap (about 30 min across, free smooth depth with W / S).
+- Buildings are 1700s-1800s town houses now: 2-4 storeys (a floor is ~125 px, the captain 100 px), a window row per floor, string courses, balcony over the door, cornice. Sizes live in `port_aurelia.json` (w 300-640, h up to 350).
+- The captain in the port is the real painted one (`CaptainSprite.walker`: walk / run / idle frames with the same blend as aboard), feet on the ground. A cobbled street runs in front of the town (`PortScreen.lane`) and he walks on it.
