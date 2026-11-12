@@ -97,7 +97,7 @@ public final class PortScreen {
     int G = (int) (W / 20) + 4; double[] ground = new double[G];
     for (int i = 0; i < G; i++) { double u = -40 + i * 20 + camX * par; double cu = Math.max(0, Math.min(1, (u - u0) / 500)) * Math.max(0, Math.min(1, (u1 - u) / 500)); ground[i] = (lift + 30 * PortGen.fbm(def.seed + sd, u * 0.004) + 16 * PortGen.fbm(def.seed + sd + 3, u * 0.013)) * cu + (1 - cu) * -80; }
     double[][] H = new double[G + 2][]; for (int i = 0; i < G; i++) H[i] = new double[] { -40 + i * 20, sy(ground[i]) };
-    H[G] = new double[] { -40 + (G - 1) * 20, 722 }; H[G + 1] = new double[] { -40, 722 }; double[] hc = mix(new double[] { 104, 128, 92 }, hz, haze); fill(H, hc[0], hc[1], hc[2], 255);
+    H[G] = new double[] { -40 + (G - 1) * 20, 722 }; H[G + 1] = new double[] { -40, 722 }; double[] hc = mix(new double[] { 104, 128, 92 }, hz, haze); if (Art.tex("port:S_grass_a") != null) { ui.rects.tex(H, "port:S_grass_a", 235, 235, 235, 255, new double[] { 0.5 * sc, 0, 0, 0.5 * sc, -camX * par, 0 }); fill(H, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.4)); } else fill(H, hc[0], hc[1], hc[2], 255);
     long q = def.seed * 977 + sd; double u = Math.floor(u0 / 90) * 90;
     for (int k = 0; u < u1 + 400 && k < 600; k++) {
       double r1 = PortGen.fbm(q + 5, k * 3.17) * 0.5 + 0.5, r2 = PortGen.fbm(q + 9, k * 5.31) * 0.5 + 0.5, r3 = PortGen.fbm(q + 13, k * 1.77) * 0.5 + 0.5;
@@ -165,7 +165,9 @@ public final class PortScreen {
       else if (hm < 30) { c = new double[] { 238, 218, 172 }; th = 34; }
       else { c = null; th = 0; }
       if (c != null) { double[][] C = { { xa, ya }, { xb, yb }, { xb, yb + th }, { xa, ya + th } }; if (Art.tex(key) != null) ui.rects.tex(C, key, c[0], c[1], c[2], 255, new double[] { k, 0, 0, k, -camX, 0 }); else fill(C, c[0], c[1], c[2], 255); fill(new double[][] { { xa, ya + th * 0.55 }, { xb, yb + th * 0.55 }, { xb, yb + th }, { xa, ya + th } }, 60, 40, 20, 40); }
-      if (hm >= 6 && slope <= 1.0) { double gth = hm < 30 ? 4 : 14; double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } }, gc[0], gc[1], gc[2], 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, gc[0] + 40, gc[1] + 36, gc[2] + 24, 255); }
+      if (hm >= 6 && slope <= 1.0) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
+        if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 255, 255, 255, 255, new double[] { 0.42, 0, 0, 0.42, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
+        else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
       if (hm < -4 && hm > -26) fill(new double[][] { { xa, SEA }, { xb, SEA }, { xb, yb }, { xa, ya } }, 30, 110, 150, 90 * (1 + hm / 26) + 20);
     }
     // foam where the water meets the beach

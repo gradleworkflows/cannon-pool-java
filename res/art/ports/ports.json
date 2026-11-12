@@ -682,6 +682,32 @@
    "tags": [
     "plant"
    ]
+  },
+  {
+   "id": "S_grass_a",
+   "file": "tex_S_grass_a.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 192,
+   "h": 192,
+   "tags": [
+    "ground",
+    "grass",
+    "lush"
+   ]
+  },
+  {
+   "id": "S_grass_b",
+   "file": "tex_S_grass_b.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 192,
+   "h": 192,
+   "tags": [
+    "ground",
+    "grass",
+    "dry"
+   ]
   }
  ]
 }
