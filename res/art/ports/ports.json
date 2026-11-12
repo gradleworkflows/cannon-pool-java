@@ -708,6 +708,66 @@
     "grass",
     "dry"
    ]
+  },
+  {
+   "id": "S_ground_grass",
+   "file": "tex_S_ground_grass.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 552,
+   "h": 31,
+   "tags": [
+    "ground",
+    "layer"
+   ]
+  },
+  {
+   "id": "S_ground_sand",
+   "file": "tex_S_ground_sand.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 552,
+   "h": 50,
+   "tags": [
+    "ground",
+    "layer"
+   ]
+  },
+  {
+   "id": "S_ground_rocky",
+   "file": "tex_S_ground_rocky.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 552,
+   "h": 52,
+   "tags": [
+    "ground",
+    "layer"
+   ]
+  },
+  {
+   "id": "S_ground_dirt",
+   "file": "tex_S_ground_dirt.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 552,
+   "h": 51,
+   "tags": [
+    "ground",
+    "layer"
+   ]
+  },
+  {
+   "id": "S_ground_stone",
+   "file": "tex_S_ground_stone.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 552,
+   "h": 51,
+   "tags": [
+    "ground",
+    "layer"
+   ]
   }
  ]
 }

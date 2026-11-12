@@ -672,3 +672,7 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - Tests: `LayoutTest` (baked town looks like the procedural one, JSON round trip), `PortEditTest` (pick, drag, resize, margins, copy, delete, place, save, load).
 - Notes: N puts a sticky note where the pointer is, type the text, Enter ends it (select a note and Enter edits it); notes show only in the editor and travel in the saved file, so they tell me what to change. The editor opens only while `Forge.TEST_TOOLS` is true (never in the Steam release).
 - Not yet editable: the terrain heights and street, the pier, the hazy background town (stage 2).
+
+## Ground layers
+- The land is drawn as a cross-section (`PortScreen.landLayers`): grass blades on top, then sand (low beach) or dirt, rocky soil, stone, darker rock below. Textures `S_ground_*` were cut from the reference strips the user supplied (seamless horizontally, 290 KB together). The seabed keeps the old pebbles.
+- The procedural houses no longer have the balcony (it had no door to it); balconies come back when you place them in the editor.
