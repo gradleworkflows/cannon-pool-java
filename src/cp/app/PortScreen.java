@@ -85,11 +85,14 @@ public final class PortScreen {
 
   void draw() {
     scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
-    distantTown(0.55, 250, 1.3, 0.55, 3); distantTown(0.78, 150, 1.7, 0.32, 11); terrain(); pier();
-    if (layout != null) { for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly) piece(p); captain(); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3) piece(p); }
+    distantTown(0.55, 250, 1.3, 0.55, 3); distantTown(0.78, 150, 1.7, 0.32, 11);
+    // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
+    if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
+    terrain(); pier();
+    if (layout != null) { for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
-    for (PortDef.Bld b : def.buildings) if (vis(b.x - 400) || vis(b.x + 400)) building(b);
+    for (PortDef.Bld b : def.buildings) if (!b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
     captain();
     for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
     }
@@ -327,7 +330,7 @@ public final class PortScreen {
   }
   void lighthouse(PortDef.Bld b, double g) {
     double cx = sx(b.x), base = sy(g), hgt = b.h, w0 = b.w / 2, w1 = b.w / 2 * 0.62; if (cx < -200 || cx > W + 200) return;
-    double[][] P = { { cx - w0, base + 10 }, { cx + w0, base + 10 }, { cx + w1, base - hgt }, { cx - w1, base - hgt } };
+    double[][] P = { { cx - w0 - 6, base + 70 }, { cx + w0 + 6, base + 70 }, { cx + w1, base - hgt }, { cx - w1, base - hgt } };
     ui.rects.tex(P, "port:" + b.wall, 235, 230, 224, 255, new double[] { 0.55, 0, 0, 0.55, cx - w0, base - hgt }); if (Art.tex("port:" + b.wall) == null) fill(P, 220, 214, 200, 255);
     for (int s = 0; s < 3; s++) { double u0 = 0.18 + s * 0.28, u1 = u0 + 0.12, a0 = w0 + (w1 - w0) * u0, a1 = w0 + (w1 - w0) * u1; fill(new double[][] { { cx - a0, base - hgt * u0 }, { cx + a0, base - hgt * u0 }, { cx + a1, base - hgt * u1 }, { cx - a1, base - hgt * u1 } }, 168, 52, 44, 235); }
     rect(cx - w1 - 8, base - hgt - 6, cx + w1 + 8, base - hgt + 2, 70, 56, 46, 255);
