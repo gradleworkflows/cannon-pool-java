@@ -687,3 +687,4 @@ Update: ground bands are 2.3x deeper (about 117 px each) with a 40 px blend, and
 Ground shader, second pass: each picture is sampled at two scales (own size + 0.42x, cross-faded in patches) so pebbles come in several sizes; every second patch is mirrored (UV mirroring); macro shading multiplies broad light/dark patches and a warm/cool drift over the whole ground. About 16 texture reads per ground pixel: fine on a desktop GPU, the thing to lower first if a weak GPU struggles.
 Ground pictures dirt / rocky / stone now cut from the user's own painted port cross-section (made by them), trimmed, made seamless, 128 colours.
 New texture S_quay_wall (painted harbour stone, from the user's painting) for the cliff retaining wall; also available in the editor palette.
+Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (crane pole, transparent), P_pilaster_b, P_pilaster_tall (church).

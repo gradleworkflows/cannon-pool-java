@@ -321,6 +321,78 @@
    ]
   },
   {
+   "id": "P_beam_post_a",
+   "file": "prop_beam_post_a.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 30,
+   "h": 370,
+   "tags": [
+    "painted",
+    "beam"
+   ]
+  },
+  {
+   "id": "P_beam_post_b",
+   "file": "prop_beam_post_b.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 40,
+   "h": 375,
+   "tags": [
+    "painted",
+    "beam"
+   ]
+  },
+  {
+   "id": "P_beam_post_c",
+   "file": "prop_beam_post_c.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 35,
+   "h": 305,
+   "tags": [
+    "painted",
+    "beam"
+   ]
+  },
+  {
+   "id": "P_beam_mast",
+   "file": "prop_beam_mast.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 80,
+   "h": 300,
+   "tags": [
+    "painted",
+    "beam"
+   ]
+  },
+  {
+   "id": "P_pilaster_b",
+   "file": "prop_pilaster_b.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 80,
+   "h": 385,
+   "tags": [
+    "painted",
+    "pillar"
+   ]
+  },
+  {
+   "id": "P_pilaster_tall",
+   "file": "prop_pilaster_tall.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 85,
+   "h": 235,
+   "tags": [
+    "painted",
+    "pillar"
+   ]
+  },
+  {
    "id": "P_door_arched",
    "file": "prop_door_arched.png",
    "kind": "prop",
