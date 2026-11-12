@@ -11,9 +11,9 @@ import java.util.*;
 public final class PortLayout {
   public static final String[] TYPES = { "patch", "pic", "rect", "gable", "label", "lighthouse", "smoke", "stocks", "note", "railing" };
   public static final class Piece {
-    public String type = "patch", key = "", label = "", action = ""; public double x, y, w = 100, h = 100, l, r, t, b, k = 0.6, a = 255; public int layer = 2; public boolean flip;
+    public String type = "patch", key = "", label = "", action = ""; public double x, y, w = 100, h = 100, l, r, t, b, k = 0.6, a = 255, f; public int layer = 2; public boolean flip;
     public double[] col = { 255, 255, 255 };
-    public Piece copy() { Piece p = new Piece(); p.type = type; p.key = key; p.label = label; p.action = action; p.x = x; p.y = y; p.w = w; p.h = h; p.l = l; p.r = r; p.t = t; p.b = b; p.k = k; p.a = a; p.layer = layer; p.flip = flip; p.col = col.clone(); return p; }
+    public Piece copy() { Piece p = new Piece(); p.type = type; p.key = key; p.label = label; p.action = action; p.x = x; p.y = y; p.w = w; p.h = h; p.l = l; p.r = r; p.t = t; p.b = b; p.k = k; p.a = a; p.f = f; p.layer = layer; p.flip = flip; p.col = col.clone(); return p; }
     public boolean nine() { return l + r + t + b > 0; }
   }
   public final ArrayList<Piece> pieces = new ArrayList<>();
@@ -25,7 +25,7 @@ public final class PortLayout {
     for (int i = 0; i < pieces.size(); i++) { Piece p = pieces.get(i);
       sb.append(" {\"type\":").append(q(p.type)).append(",\"layer\":").append(p.layer).append(",\"x\":").append(n(p.x)).append(",\"y\":").append(n(p.y)).append(",\"w\":").append(n(p.w)).append(",\"h\":").append(n(p.h));
       if (!p.key.isEmpty()) sb.append(",\"key\":").append(q(p.key)); if (p.nine()) sb.append(",\"m\":[").append(n(p.l)).append(',').append(n(p.r)).append(',').append(n(p.t)).append(',').append(n(p.b)).append(']');
-      if (p.k != 0.6) sb.append(",\"k\":").append(n(p.k)); if (p.a != 255) sb.append(",\"a\":").append(n(p.a)); if (p.flip) sb.append(",\"flip\":true");
+      if (p.k != 0.6) sb.append(",\"k\":").append(n(p.k)); if (p.a != 255) sb.append(",\"a\":").append(n(p.a)); if (p.f != 0) sb.append(",\"f\":").append(n(p.f)); if (p.flip) sb.append(",\"flip\":true");
       if (p.col[0] != 255 || p.col[1] != 255 || p.col[2] != 255) sb.append(",\"col\":[").append(n(p.col[0])).append(',').append(n(p.col[1])).append(',').append(n(p.col[2])).append(']');
       if (!p.label.isEmpty()) sb.append(",\"label\":").append(q(p.label)); if (!p.action.isEmpty()) sb.append(",\"action\":").append(q(p.action));
       sb.append(i + 1 < pieces.size() ? "},\n" : "}\n"); }
@@ -34,7 +34,7 @@ public final class PortLayout {
   public static PortLayout parse(String json) {
     PortLayout L = new PortLayout(); JsonValue r = new JsonReader().parse(json).get("pieces"); if (r == null) return L;
     for (JsonValue j = r.child; j != null; j = j.next) { Piece p = new Piece(); p.type = j.getString("type", "patch"); p.layer = j.getInt("layer", 2); p.x = j.getDouble("x", 0); p.y = j.getDouble("y", 0); p.w = j.getDouble("w", 100); p.h = j.getDouble("h", 100);
-      p.key = j.getString("key", ""); p.k = j.getDouble("k", 0.6); p.a = j.getDouble("a", 255); p.flip = j.getBoolean("flip", false); p.label = j.getString("label", ""); p.action = j.getString("action", "");
+      p.key = j.getString("key", ""); p.k = j.getDouble("k", 0.6); p.a = j.getDouble("a", 255); p.f = j.getDouble("f", 0); p.flip = j.getBoolean("flip", false); p.label = j.getString("label", ""); p.action = j.getString("action", "");
       JsonValue m = j.get("m"); if (m != null && m.size >= 4) { p.l = m.get(0).asDouble(); p.r = m.get(1).asDouble(); p.t = m.get(2).asDouble(); p.b = m.get(3).asDouble(); }
       JsonValue c = j.get("col"); if (c != null && c.size >= 3) p.col = new double[] { c.get(0).asDouble(), c.get(1).asDouble(), c.get(2).asDouble() }; L.pieces.add(p); }
     return L;

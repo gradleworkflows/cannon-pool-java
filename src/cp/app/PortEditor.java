@@ -133,6 +133,7 @@ public final class PortEditor {
       case Input.Keys.NUM_1: margin = 0; break; case Input.Keys.NUM_2: margin = 1; break; case Input.Keys.NUM_3: margin = 2; break; case Input.Keys.NUM_4: margin = 3; break;
       case Input.Keys.EQUALS: case Input.Keys.MINUS: { push(); double d = key == Input.Keys.EQUALS ? 2 : -2; if (margin == 0) s.l = Math.max(0, s.l + d); else if (margin == 1) s.r = Math.max(0, s.r + d); else if (margin == 2) s.t = Math.max(0, s.t + d); else s.b = Math.max(0, s.b + d);
         if (s.nine() && s.k == 0.6 && s.type.equals("pic")) { Art.Tex T = Art.tex("port:" + s.key); if (T != null) s.k = s.h / T.h; } break; }
+      case Input.Keys.Y: push(); s.f = Math.min(200, s.f + 4); break; case Input.Keys.H: push(); s.f = Math.max(0, s.f - 4); break;
       case Input.Keys.K: push(); s.k *= 1.1; break; case Input.Keys.J: push(); s.k /= 1.1; break;
       case Input.Keys.V: { push(); int i = 0; for (; i < COLS.length; i++) if (Arrays.equals(COLS[i], s.col)) break; s.col = COLS[(i + 1) % COLS.length].clone(); break; }
       case Input.Keys.NUM_9: push(); s.a = Math.max(20, s.a - 25); break; case Input.Keys.NUM_0: push(); s.a = Math.min(255, s.a + 25); break;
@@ -165,9 +166,9 @@ public final class PortEditor {
       if (s.nine()) { double sc = s.k; double[] g = { b[0] + (s.flip ? s.r : s.l) * sc, b[2] - (s.flip ? s.l : s.r) * sc }, gy = { b[1] + s.t * sc, b[3] - s.b * sc }; for (double gx : g) ui.line(gx, b[1], gx, b[3], 1, new double[] { 120, 255, 160 }, 220); for (double yy : gy) ui.line(b[0], yy, b[2], yy, 1, new double[] { 120, 255, 160 }, 220); } }
     // properties
     String info = s == null ? "Nothing selected: click a piece (Tab cycles), or pick something from the right and click to place it. " + (L().pieces.size()) + " pieces"
-      : String.format(Locale.ROOT, "%d/%d  %s %s   x %.0f  height %.0f   w %.0f  h %.0f   layer %d   k %.2f   9-patch L%.0f R%.0f T%.0f B%.0f (1-4 pick, + - change)%s%s", sel + 1, L().pieces.size(), s.type, s.key, s.x, s.y, s.w, s.h, s.layer, s.k, s.l, s.r, s.t, s.b, s.flip ? "  flipped" : "", s.action.isEmpty() ? "" : "  door: " + s.action);
+      : String.format(Locale.ROOT, "%d/%d  %s %s   x %.0f  height %.0f   w %.0f  h %.0f   layer %d   k %.2f   feather %.0f   9-patch L%.0f R%.0f T%.0f B%.0f (1-4 pick, + - change)%s%s", sel + 1, L().pieces.size(), s.type, s.key, s.x, s.y, s.w, s.h, s.layer, s.k, s.f, s.l, s.r, s.t, s.b, s.flip ? "  flipped" : "", s.action.isEmpty() ? "" : "  door: " + s.action);
     ui.text(10, 648, 13, Ui.clip(info, 13, 1260), CREAM, false);
-    ui.text(10, 668, 12, "N note (type, Enter)   F flip   , . layer   [ ] stack   K J tile scale   V colour   9 0 opacity   L label text   A door action   Shift+arrows nudge   F8 back to the procedural town", new double[] { 214, 200, 160 }, false);
+    ui.text(10, 668, 12, "Y H feather edges (blend)   N note (type, Enter)   F flip   , . layer   [ ] stack   K J tile scale   V colour   9 0 opacity   L label text   A door action   Shift+arrows nudge   F8 back to the procedural town", new double[] { 214, 200, 160 }, false);
     ui.text(10, 688, 12, "This is a tool to show me what you want: move and resize things, leave notes with N, F5 saves CannonPool_port_" + ps.def.id + ".json in your home folder. Send me that file.", new double[] { 214, 200, 160 }, false);
     if (msgT > 0 && !msg.isEmpty()) { double w = Math.min(1240, Ui.textWidth(msg, 14) + 30); ui.rect(640 - w / 2, 48, w, 26, new double[] { 18, 14, 10 }, 230); ui.text(640, 52, 14, msg, GOLD, true); }
     // palette

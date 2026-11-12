@@ -155,6 +155,7 @@ public final class PortScreen {
   /** a textured box: a tiled patch (no margins), or the picture stretched, or a 9-patch with the margins (texture px) kept at scale k; flip mirrors it */
   void drawTexBox(PortLayout.Piece p, double X0, double YT, double X1, double YB) {
     String key = "port:" + p.key; Art.Tex T = Art.tex(key); double[] c = p.col; if (T == null) { rect(X0, YT, X1, YB, c[0] * 0.6, c[1] * 0.6, c[2] * 0.6, p.a); return; }
+    if (p.type.equals("patch") && !p.nine() && p.f > 0) { featherTex(key, X0, YT, X1, YB, p.f, c[0], c[1], c[2], new double[] { p.k, 0, 0, p.k, X0, YT }); return; }
     if (p.type.equals("patch") && !p.nine()) { ui.rects.tex(new double[][] { { X0, YT }, { X1, YT }, { X1, YB }, { X0, YB } }, key, c[0], c[1], c[2], p.a, new double[] { p.k, 0, 0, p.k, X0, YT }); return; }
     boolean nine = p.nine(); double l = nine ? p.l : 0, r = nine ? p.r : 0, tt = nine ? p.t : 0, bb = nine ? p.b : 0, sc = nine ? p.k : 1;
     double fit = Math.min(1, Math.min((X1 - X0) / Math.max(1e-6, (l + r) * sc), (YB - YT) / Math.max(1e-6, (tt + bb) * sc))); sc *= fit;
@@ -223,13 +224,25 @@ public final class PortScreen {
     // foam where the water meets the beach
     for (double sh : new double[] { gen.leftShore, gen.rightShore }) { double fx = sh - camX; if (fx < -60 || fx > W + 60) continue; for (int j = 0; j < 5; j++) { double o = Math.sin(t * 1.3 + j * 1.9) * 7; rect(fx - 22 + j * 9 + o, SEA - 3, fx - 8 + j * 9 + o, SEA + 1, 255, 255, 255, 150 - j * 12); } }
   }
+  void solidBand(String key, double xa, double xb, double ya, double yb, double d0, double d1, double unused, double a, double[] m) { ui.rects.tex(new double[][] { { xa, ya + d0 }, { xb, yb + d0 }, { xb, yb + d1 }, { xa, ya + d1 } }, key, a < 255 ? 255 : a, a < 255 ? 255 : a, a < 255 ? 255 : a, Math.min(255, a), m); }
+  /** a texture box whose edges fade out over f px: the middle is solid, the rim melts into whatever is behind */
+  void featherTex(String key, double X0, double YT, double X1, double YB, double f, double r, double g, double b, double[] m) {
+    f = Math.min(f, Math.min((X1 - X0) / 2, (YB - YT) / 2) - 0.5); if (f < 1) { ui.rects.tex(new double[][] { { X0, YT }, { X1, YT }, { X1, YB }, { X0, YB } }, key, r, g, b, 255, m); return; }
+    double[] xs = { X0, X0 + f, X1 - f, X1 }, ys = { YT, YT + f, YB - f, YB };
+    for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { double[] av = new double[4]; int[][] c = { { i, j }, { i + 1, j }, { i + 1, j + 1 }, { i, j + 1 } };
+      for (int q = 0; q < 4; q++) av[q] = (c[q][0] == 1 || c[q][0] == 2) && (c[q][1] == 1 || c[q][1] == 2) ? 255 : 0;
+      ui.rects.texFade(new double[][] { { xs[i], ys[j] }, { xs[i + 1], ys[j] }, { xs[i + 1], ys[j + 1] }, { xs[i], ys[j + 1] } }, key, r, g, b, av, m); }
+  }
   /** the ground of the land as layers under the surface, like a cross-section: grass blades on top, then sand (the low beach) or dirt, rocky soil, stone, and darker stone below */
   void landLayers(double xa, double xb, double ya, double yb, double hm, double slope) {
     boolean beach = hm < 30; double k = 1.15, lh = 51 * k; double m = (ya + yb) / 2; double[] mp = { k, 0, 0, k, -camX, 0 };
     fill(new double[][] { { xa, ya }, { xb, yb }, { xb, 722 }, { xa, 722 } }, 74, 70, 66, 255);                                              // the deep rock
-    String[] keys = { beach ? "port:S_ground_sand" : "port:S_ground_dirt", "port:S_ground_rocky", "port:S_ground_stone" }; double[] tint = { 255, 255, 255 };
-    for (int j = 0; j < 3; j++) { double d0 = j * lh, d1 = d0 + lh; double[][] B = { { xa, ya + d0 }, { xb, yb + d0 }, { xb, yb + d1 }, { xa, ya + d1 } }; double sh = 1 - 0.12 * j;
-      ui.rects.tex(B, keys[j], 255 * sh, 255 * sh, 255 * sh, 255, new double[] { k, 0, 0, k, -camX, m + d0 - 0 }); }
+    double f = 16, t = Math.max(0, Math.min(1, (hm - 14) / 26)); t = t * t * (3 - 2 * t);                      // 0 = sand (the beach), 1 = dirt; between them they blend
+    String[] keys = { "port:S_ground_sand", "port:S_ground_rocky", "port:S_ground_stone" };
+    for (int j = 0; j < 3; j++) { double d0 = j * lh, d1 = d0 + lh, sh = 1 - 0.12 * j; double[] mm = { k, 0, 0, k, -camX, m + d0 };
+      if (j == 0) { solidBand(keys[0], xa, xb, ya, yb, d0, d1, 0, 255 * sh, mm); if (t > 0.01) { double[] md = { k, 0, 0, k, -camX, m + d0 }; solidBand("port:S_ground_dirt", xa, xb, ya, yb, d0, d1, 0, 255 * sh * t, md); } }
+      else { double[][] B1 = { { xa, ya + d0 - f }, { xb, yb + d0 - f }, { xb, yb + d0 + f }, { xa, ya + d0 + f } }; ui.rects.texFade(B1, keys[j], 255 * sh, 255 * sh, 255 * sh, new double[] { 0, 0, 255, 255 }, mm);
+        solidBand(keys[j], xa, xb, ya, yb, d0 + f, d1, 0, 255 * sh, mm); } }
     fill(new double[][] { { xa, ya + 3 * lh }, { xb, yb + 3 * lh }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 90);
     fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 22 }, { xa, ya + 22 } }, 0, 0, 0, 38);                                           // shade under the surface
     fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 240, 200, 36);
