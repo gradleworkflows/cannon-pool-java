@@ -13,7 +13,7 @@ public class LayoutTest {
   }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); ps.open("aurelia"); ps.layout = null;
-    PortLayout LL = null; double[] xs = { 1500, 2900, 4300, 5700 }; double worst = 0;
+    PortLayout LL = null; double[] xs = { 1500, 2900, 4300, 5700 }; for (int q = 0; q < xs.length; q++) xs[q] += ps.def.origin; double worst = 0;
     for (int k = 0; k < xs.length; k++) {
       ps.layout = null; ps.capX = xs[k]; ps.camX = xs[k] - 640; ps.step(0.02, kk -> false); ps.camX = xs[k] - 640; shot(ps, a[0] + "_proc" + k + ".png", -1);
       if (k == 0) { PortLayout L = PortLayout.bake(ps.def, ps.gen); String js = L.toJson(); PortLayout L2 = PortLayout.parse(js); must(L2.pieces.size() == L.pieces.size(), "round trip count"); must(L2.toJson().equals(js), "round trip text"); System.out.println("pieces " + L.pieces.size() + ", json " + js.length() + " bytes"); LL = L2; }

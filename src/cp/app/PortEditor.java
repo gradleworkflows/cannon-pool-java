@@ -81,7 +81,7 @@ public final class PortEditor {
     PortLayout.Piece s = sel >= 0 && sel < L().pieces.size() ? L().pieces.get(sel) : null; if (s == null) sel = -1;
     // camera and nudge
     int ax = (held.test(Input.Keys.RIGHT) ? 1 : 0) - (held.test(Input.Keys.LEFT) ? 1 : 0), ay = (held.test(Input.Keys.UP) ? 1 : 0) - (held.test(Input.Keys.DOWN) ? 1 : 0);
-    if (!shift && ax != 0) { ps.camX = Math.max(ps.camMin, Math.min(ps.def.width - PortScreen.W, ps.camX + ax * 900 * dt)); }
+    if (!shift && ax != 0) { ps.camX = Math.max(ps.camMin, Math.min(Math.min(ps.camMax, ps.def.width - PortScreen.W), ps.camX + ax * 900 * dt)); }
     if (s != null && shift && key != -1 && (key == Input.Keys.LEFT || key == Input.Keys.RIGHT || key == Input.Keys.UP || key == Input.Keys.DOWN)) { push(); double st = ctrl ? 10 : 1; s.x += st * ((key == Input.Keys.RIGHT ? 1 : 0) - (key == Input.Keys.LEFT ? 1 : 0)); s.y += st * ((key == Input.Keys.UP ? 1 : 0) - (key == Input.Keys.DOWN ? 1 : 0)); }
     // keys
     lastMx = mx; lastMy = my; if (typing != null && key != -1) { typeKey(key, shift); key = -1; }
@@ -95,7 +95,7 @@ public final class PortEditor {
         else { int i = pick(mx, my); if (i >= 0) { sel = i; s = L().pieces.get(i); drag = 1; dragSnap = L().toJson(); ox = s.x; oy = s.y; dx0 = wx(mx); dy0 = wh(my); } else { sel = -1; drag = 3; panX = ps.camX + mx; } } }
     }
     if (drag != 0 && down) {
-      if (drag == 3) ps.camX = Math.max(ps.camMin, Math.min(ps.def.width - PortScreen.W, panX - mx));
+      if (drag == 3) ps.camX = Math.max(ps.camMin, Math.min(Math.min(ps.camMax, ps.def.width - PortScreen.W), panX - mx));
       else if (s != null && drag == 1) { s.x = sn(ox + wx(mx) - dx0); s.y = sn(oy + wh(my) - dy0); }
       else if (s != null && drag == 2) resize(s, wx(mx), wh(my));
     }

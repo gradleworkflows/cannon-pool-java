@@ -13,6 +13,8 @@ public final class PortDef {
   }
   public String id, name, culture = "free", tagline = ""; public long seed = 1;
   public double width = 4200, shoreL = 840, shoreR = 3500, base = 90, hills = 36, cliff = 60, townL = 1250, townR = 3000, dockX = 360, dockLen = 520;
+  /** the terrain noise is measured from `origin`; `mount` = extra low hills in the wild west; `cliffAt` = where the cliff starts rising (NaN: shoreR - 900); a cape (`cape` > 0) lets the land fall from `capeX` over `cape` px to a beach; `wildR` = props of the generator are drawn left of it even when a layout is loaded; `seaRight` = the sea and the pier are on the right-hand side */
+  public double origin = 0, mount = 0, cliffAt = Double.NaN, cape = 0, capeX = 0, wildR = 0; public boolean seaRight;
   public String[] trees = new String[0], dockProps = new String[0]; public double treeDensity = 1, rockDensity = 1;
   public final ArrayList<Bld> buildings = new ArrayList<>();
 
@@ -22,6 +24,7 @@ public final class PortDef {
     d.id = r.getString("id"); d.name = r.getString("name", d.id); d.culture = r.getString("culture", "free"); d.tagline = r.getString("tagline", ""); d.seed = r.getLong("seed", 1);
     d.width = r.getDouble("width", d.width); d.shoreL = r.getDouble("shoreL", d.shoreL); d.shoreR = r.getDouble("shoreR", d.shoreR); d.base = r.getDouble("base", d.base); d.hills = r.getDouble("hills", d.hills);
     d.cliff = r.getDouble("cliff", d.cliff); d.townL = r.getDouble("townL", d.townL); d.townR = r.getDouble("townR", d.townR); d.dockX = r.getDouble("dockX", d.dockX); d.dockLen = r.getDouble("dockLen", d.dockLen);
+    d.origin = r.getDouble("origin", 0); d.mount = r.getDouble("mount", 0); d.cliffAt = r.getDouble("cliffAt", Double.NaN); d.cape = r.getDouble("cape", 0); d.capeX = r.getDouble("capeX", 0); d.wildR = r.getDouble("wildR", 0); d.seaRight = r.getBoolean("seaRight", false);
     d.trees = strs(r.get("trees")); d.dockProps = strs(r.get("dockProps")); d.treeDensity = r.getDouble("treeDensity", 1); d.rockDensity = r.getDouble("rockDensity", 1);
     JsonValue bs = r.get("buildings");
     if (bs != null) for (JsonValue j = bs.child; j != null; j = j.next) {

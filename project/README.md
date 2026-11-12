@@ -695,3 +695,9 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 ### Default door and shipped layout
 - The default town door is now the double plank door `P_door_double` (`prop_door_double.png`, 200x259), used by the procedural town (`PortScreen`), `PortLayout.bake`, and every door in the shipped layout.
 - Port Aurelia's default layout is the hand-edited one at `res/art/ports/layout_aurelia.json` (455 pieces). `~/CannonPool_port_<id>.json` still overrides it. `PortEditTest` sets the shipped file aside (it needs the procedural town) and restores it on exit.
+
+### Port Aurelia mirrored: sea, pier and lighthouse on the right, the island runs on to the west
+- The island is now ~165k px long (the chart's Ostra at this latitude, ~360 px per chart px). Everything of the old town was shifted right by `origin` = 152000 (`port_aurelia.json`, `layout_aurelia.json`); the terrain noise is measured from `origin`, so the old stretch is identical.
+- New `PortDef` fields: `origin`, `mount` (low hills in the wild west), `cliffAt`, `cape`/`capeX` (the headland falls to a beach), `wildR` (generator props are drawn left of it even with a layout), `seaRight` (sea, pier and ship berth on the right).
+- The lighthouse is back on the cliff (old position); the headland falls to a beach and the pier runs out to the right. The ship moors right of the pier end; the sea bed there is dredged to at least 1000 px (twice the draft for huge hulls) and extended under the hull (`PortGen.extend`).
+- `PortGen.PIER_H` is 44: the boards stand above the highest wave crest. The far hills end at the coast instead of showing a seabed strip.

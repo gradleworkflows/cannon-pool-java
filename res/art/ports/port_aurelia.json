@@ -4,15 +4,15 @@
  "culture": "ostrian",
  "seed": 7,
  "tagline": "capital of Ostra - the great shipyard",
- "width": 12510,
- "shoreL": 840,
- "shoreR": 12110,
+ "width": 166700,
+ "shoreL": 900,
+ "shoreR": 165300,
  "base": 92,
  "hills": 40,
  "cliff": 70,
- "townL": 1250,
- "townR": 11700,
- "dockX": 360,
+ "townL": 153250,
+ "townR": 163700,
+ "dockX": 164980,
  "dockLen": 700,
  "trees": [
   "P_tree_cypress",
@@ -31,7 +31,7 @@
  "buildings": [
   {
    "type": "house",
-   "x": 1570,
+   "x": 153570,
    "w": 300,
    "h": 330,
    "wall": "S_stone_wall_beige",
@@ -43,7 +43,7 @@
   },
   {
    "type": "shop",
-   "x": 2000,
+   "x": 154000,
    "w": 380,
    "h": 330,
    "label": "Shop",
@@ -61,7 +61,7 @@
   },
   {
    "type": "house",
-   "x": 2480,
+   "x": 154480,
    "w": 340,
    "h": 340,
    "wall": "S_brick_herringbone",
@@ -73,7 +73,7 @@
   },
   {
    "type": "tavern",
-   "x": 3060,
+   "x": 155060,
    "w": 520,
    "h": 350,
    "label": "Tavern",
@@ -86,7 +86,7 @@
   },
   {
    "type": "house",
-   "x": 3620,
+   "x": 155620,
    "w": 380,
    "h": 340,
    "wall": "S_brick_herringbone",
@@ -98,7 +98,7 @@
   },
   {
    "type": "house",
-   "x": 4060,
+   "x": 156060,
    "w": 320,
    "h": 300,
    "wall": "S_stone_wall_mossy_light",
@@ -110,7 +110,7 @@
   },
   {
    "type": "warehouse",
-   "x": 4620,
+   "x": 156620,
    "w": 560,
    "h": 260,
    "label": "Warehouse",
@@ -126,7 +126,7 @@
   },
   {
    "type": "house",
-   "x": 5230,
+   "x": 157230,
    "w": 360,
    "h": 340,
    "wall": "S_stone_wall_beige",
@@ -138,7 +138,7 @@
   },
   {
    "type": "house",
-   "x": 5670,
+   "x": 157670,
    "w": 300,
    "h": 330,
    "wall": "S_plaster_cracked",
@@ -150,7 +150,7 @@
   },
   {
    "type": "shipyard",
-   "x": 6230,
+   "x": 158230,
    "w": 640,
    "h": 340,
    "label": "Shipyard",
@@ -162,7 +162,7 @@
   },
   {
    "type": "warehouse",
-   "x": 6910,
+   "x": 158910,
    "w": 480,
    "h": 230,
    "wall": "S_brick_red",
@@ -174,7 +174,7 @@
   },
   {
    "type": "house",
-   "x": 7470,
+   "x": 159470,
    "w": 340,
    "h": 340,
    "wall": "S_brick_herringbone",
@@ -186,7 +186,7 @@
   },
   {
    "type": "house",
-   "x": 7940,
+   "x": 159940,
    "w": 380,
    "h": 340,
    "wall": "S_stone_wall_mossy_light",
@@ -198,7 +198,7 @@
   },
   {
    "type": "house",
-   "x": 8380,
+   "x": 160380,
    "w": 320,
    "h": 300,
    "wall": "S_stone_wall_dark_mossy",
@@ -210,7 +210,7 @@
   },
   {
    "type": "house",
-   "x": 8840,
+   "x": 160840,
    "w": 360,
    "h": 340,
    "wall": "S_stone_wall_beige",
@@ -222,7 +222,7 @@
   },
   {
    "type": "warehouse",
-   "x": 9430,
+   "x": 161430,
    "w": 520,
    "h": 250,
    "stock": [
@@ -232,7 +232,7 @@
   },
   {
    "type": "house",
-   "x": 9950,
+   "x": 161950,
    "w": 300,
    "h": 330,
    "wall": "S_brick_red",
@@ -244,7 +244,7 @@
   },
   {
    "type": "house",
-   "x": 10360,
+   "x": 162360,
    "w": 340,
    "h": 340,
    "wall": "S_stone_blocks_grey",
@@ -256,7 +256,7 @@
   },
   {
    "type": "house",
-   "x": 10840,
+   "x": 162840,
    "w": 380,
    "h": 340,
    "wall": "S_brick_herringbone",
@@ -268,7 +268,7 @@
   },
   {
    "type": "house",
-   "x": 11340,
+   "x": 163340,
    "w": 320,
    "h": 300,
    "wall": "S_stone_wall_mossy_light",
@@ -280,11 +280,18 @@
   },
   {
    "type": "lighthouse",
-   "x": 11665,
+   "x": 163665,
    "w": 110,
    "h": 520,
    "wall": "S_stone_wall_beige",
    "decor": true
   }
- ]
+ ],
+ "cliffAt": 163210,
+ "cape": 1000,
+ "capeX": 164110,
+ "origin": 152000,
+ "mount": 110,
+ "wildR": 152800,
+ "seaRight": true
 }

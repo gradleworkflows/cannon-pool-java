@@ -49,7 +49,7 @@ public final class PortLayout {
 
   public static PortLayout bake(PortDef d, PortGen gen) {
     PortLayout L = new PortLayout();
-    for (PortGen.Prop p : gen.props) { double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; String k = p.key; double th;
+    for (PortGen.Prop p : gen.props) { if (p.x < d.wildR) continue; double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; String k = p.key; double th;
       if (k.contains("tree")) th = T.h * (k.contains("cypress") ? 0.62 : 0.58) * (0.9 + 0.2 * ((p.x * 7.13) % 1)); else if (k.contains("rock")) th = T.h * 0.85; else if (k.contains("bush")) th = T.h * 0.7; else if (k.contains("grass")) th = T.h * 0.55; else th = T.h * 0.62;
       Piece q = L.pic(p.key, p.x, g - 3, th, p.flip, p.front ? 3 : 1); if (p.tint != 1) { double c = Math.min(255, 255 * p.tint); q.col = new double[] { c, c, c }; } }
     for (PortDef.Bld b : d.buildings) L.bakeBuilding(b, gen.height(b.x));

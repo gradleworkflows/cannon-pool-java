@@ -18,7 +18,7 @@ public class PortEditTest {
     java.io.File sf = new java.io.File("res/art/ports/layout_aurelia.json"); SHIPPED = sf.exists() ? java.nio.file.Files.readAllBytes(sf.toPath()) : null;   // the shipped layout: the test needs the procedural town, so set it aside and always put it back
     if (SHIPPED != null) { sf.delete(); Runtime.getRuntime().addShutdownHook(new Thread(() -> { try { java.nio.file.Files.write(sf.toPath(), SHIPPED); } catch (Exception e) {} })); }
     System.setProperty("user.home", new java.io.File(a[0]).getParent()); Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); ps.open("aurelia");
-    ps.capX = 2900; ps.camX = 2260; fr(ps, 0, 0, false, false, -1); must(ps.layout == null, "starts procedural");
+    double O = ps.def.origin; ps.capX = O + 2900; ps.camX = O + 2260; fr(ps, 0, 0, false, false, -1); must(ps.layout == null, "starts procedural");
     fr(ps, 0, 0, false, false, Input.Keys.F4); PortEditor ed = ps.editor; must(ed.active && ps.layout != null && ps.layout.pieces.size() > 400, "F4 opens the editor and bakes the town");
     int n0 = ps.layout.pieces.size(); shotEd(ps, a[0] + "_1.png");
     // find a window piece on screen and click it
