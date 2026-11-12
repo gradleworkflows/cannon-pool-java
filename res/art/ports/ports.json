@@ -726,8 +726,8 @@
    "file": "tex_S_ground_sand.png",
    "kind": "texture",
    "tileable": true,
-   "w": 552,
-   "h": 50,
+   "w": 524,
+   "h": 24,
    "tags": [
     "ground",
     "layer"
@@ -738,8 +738,8 @@
    "file": "tex_S_ground_rocky.png",
    "kind": "texture",
    "tileable": true,
-   "w": 552,
-   "h": 52,
+   "w": 524,
+   "h": 26,
    "tags": [
     "ground",
     "layer"
@@ -750,8 +750,8 @@
    "file": "tex_S_ground_dirt.png",
    "kind": "texture",
    "tileable": true,
-   "w": 552,
-   "h": 51,
+   "w": 524,
+   "h": 25,
    "tags": [
     "ground",
     "layer"
@@ -762,8 +762,8 @@
    "file": "tex_S_ground_stone.png",
    "kind": "texture",
    "tileable": true,
-   "w": 552,
-   "h": 51,
+   "w": 524,
+   "h": 25,
    "tags": [
     "ground",
     "layer"

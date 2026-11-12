@@ -48,7 +48,7 @@ public final class GdxRenderer {
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
-  ShaderProgram sh, wsh, ssh; boolean waterOk = true, skyOk = false;
+  ShaderProgram sh, wsh, ssh, gsh; boolean waterOk = true, skyOk = false;
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
   float[] curLight = { 1f, 1f, 1f };
@@ -69,6 +69,9 @@ public final class GdxRenderer {
     try {
       if (Gdx.files.internal("shaders/sky.frag").exists()) { ssh = new ShaderProgram(WVERT, Gdx.files.internal("shaders/sky.frag").readString("UTF-8")); skyOk = ssh.isCompiled(); if (!skyOk) Gdx.app.error("cp", "sky shader: " + ssh.getLog()); }
     } catch (RuntimeException e) { Gdx.app.error("cp", "sky shader: " + e.getMessage()); skyOk = false; }
+    try {
+      if (Gdx.files.internal("shaders/ground.frag").exists()) { gsh = new ShaderProgram(VERT, Gdx.files.internal("shaders/ground.frag").readString("UTF-8")); if (!gsh.isCompiled()) { Gdx.app.error("cp", "ground shader: " + gsh.getLog()); gsh = null; } }
+    } catch (RuntimeException e) { Gdx.app.error("cp", "ground shader: " + e.getMessage()); gsh = null; }
     sb = new SpriteBatch(); if (Gdx.files.internal("font/ui.fnt").exists()) {      // baked at 48 px, drawn smaller: mip-mapped so it stays smooth instead of pixelated
       com.badlogic.gdx.graphics.Texture ft = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/ui.png"), true); ft.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
       font = new BitmapFont(Gdx.files.internal("font/ui.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(ft), false); fontK = 15 * 1.25 / 48; } else font = new BitmapFont();
@@ -106,7 +109,18 @@ public final class GdxRenderer {
     Cached c = meshes.get(b); if (c == null) { c = new Cached(); meshes.put(b, c); } c.lastUsed = frameNo; upload(b, c);
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
-    for (Batch2.Run r : b.runs) { if (r.count == 0) continue; texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; }
+    for (Batch2.Run r : b.runs) { if (r.count == 0) continue;
+      if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
+      texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; }
+  }
+  static final String[] GROUND = { "port:S_ground_sand", "port:S_ground_dirt", "port:S_ground_rocky", "port:S_ground_stone" };
+  /** a run of ground columns: the ground shader blends the four ground pictures per pixel; without it (shader failed) they are drawn as plain dirt */
+  void drawGround(Cached c, Batch2.Run r, double alpha) {
+    if (gsh == null) { sh.bind(); texture("port:S_ground_dirt").bind(0); sh.setUniformi("u_tex", 0); c.mesh.render(sh, GL20.GL_TRIANGLES, r.first, r.count); return; }
+    gsh.bind(); gsh.setUniformMatrix("u_proj", comb); gsh.setUniformf("u_alpha", (float) alpha); gsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    float[] sz = new float[8]; for (int i = 0; i < 4; i++) { texture(GROUND[i]).bind(i); gsh.setUniformi(new String[] { "u_sand", "u_dirt", "u_rock", "u_stone" }[i], i); Art.Tex t = Art.tex(GROUND[i]); sz[i * 2] = t == null ? 256 : t.w; sz[i * 2 + 1] = t == null ? 256 : t.h; }
+    gsh.setUniform2fv("u_sz", sz, 0, 8); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+    c.mesh.render(gsh, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++;
   }
   /** PIXI matrix {a, b, c, d, tx, ty} -> column-major 4x4 */
   static void setAffine(Matrix4 M, double[] m) {

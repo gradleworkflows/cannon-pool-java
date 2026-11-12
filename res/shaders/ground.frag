@@ -1,0 +1,52 @@
+// The ground of a port or island: sand, dirt, rocky soil, stone and dark rock blended per pixel by depth below the surface, height above the sea and noise,
+// so the layers wander like real strata and never show a seam. The same code runs on desktop GL and GLES2.
+#ifdef GL_ES
+precision highp float;
+#endif
+varying vec2 v_uv;      // world position in pixels (x with the camera added, y on screen)
+varying vec4 v_col;     // r = height above the sea ((r*800)-400), g = slope / 2
+varying float v_mix;    // depth below the surface, in pixels
+uniform sampler2D u_sand;
+uniform sampler2D u_dirt;
+uniform sampler2D u_rock;
+uniform sampler2D u_stone;
+uniform vec2 u_sz[4];   // picture size in pixels of each texture
+uniform vec3 u_light;
+uniform float u_alpha;
+const float K = 1.15;   // texture scale
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) { return 0.5 * vnoise(p) + 0.25 * vnoise(p * 2.03) + 0.125 * vnoise(p * 4.1) + 0.0625 * vnoise(p * 8.3); }
+float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+// a blend weight w (0..1) pushed by the picture's own brightness: the lighter stones of the next layer poke through first, like a real seam
+float edge(float w, vec3 over) { return smoothstep(0.35, 0.65, w + (lum(over) - 0.45) * 0.55 * sin(w * 3.14159)); }
+
+// The pictures are short strips, so a plain repeat shows rows. Instead two copies of the picture, each shifted by a random amount that changes smoothly
+// across the ground, are cross-faded where the noise says so: there is no grid and no period anywhere (the "no tiling" trick of iq's).
+vec3 tex(sampler2D s, vec2 p, vec2 sz, float salt) {
+  vec2 uv = p / (K * sz);
+  float k = clamp((vnoise(p * 0.014 + salt * 13.0) - 0.5) * 2.0 + 0.5, 0.0, 0.999) * 8.0, f = fract(k), ia = floor(k), ib = ia + 1.0;
+  vec3 a = texture2D(s, uv + sin(vec2(3.0, 7.0) * (ia + salt * 5.0))).rgb, b = texture2D(s, uv + sin(vec2(3.0, 7.0) * (ib + salt * 5.0))).rgb;
+  return mix(a, b, smoothstep(0.25, 0.75, f - 0.1 * (lum(a) - lum(b))));
+}
+void main() {
+  float hm = v_col.r * 800.0 - 400.0, slope = v_col.g * 2.0, dep = v_mix;
+  vec2 p = v_uv;
+  float nl = fbm(p * 0.011), nm = fbm(p * 0.031 + 7.0);
+  vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
+  float d = dep + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;
+  float wd = edge(smoothstep(8.0, 46.0, hm + (nm - 0.5) * 30.0 + (nl - 0.5) * 20.0), dirt);          // beach sand -> earth, as the land rises
+  vec3 c = mix(sand, dirt, wd);
+  c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
+  c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));
+  c = mix(c, vec3(0.29, 0.275, 0.26), smoothstep(340.0, 470.0, d));                                     // the deep rock
+  c *= 1.0 - 0.15 * (1.0 - smoothstep(0.0, 22.0, dep));                                                 // shade just under the surface
+  c = mix(c, c + vec3(0.12, 0.1, 0.07), 1.0 - smoothstep(0.0, 3.0, dep));                               // lit lip
+  float sea = smoothstep(-2.0, -14.0, hm);
+  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.1 + 0.32 * min(1.0, -hm / 160.0)));                       // sea bed seen through the water
+  gl_FragColor = vec4(c * u_light, u_alpha);
+}

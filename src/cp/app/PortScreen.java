@@ -238,16 +238,7 @@ public final class PortScreen {
   /** the ground of the land as layers under the surface, like a cross-section: grass blades on top, then sand (the low beach) or dirt, rocky soil, stone, and darker stone below */
   void landLayers(double xa, double xb, double ya, double yb, double hm, double slope) {
     boolean beach = hm < 30; double k = 1.15, lh = 51 * k * 2.3; double m = (ya + yb) / 2; double[] mp = { k, 0, 0, k, -camX, 0 };
-    fill(new double[][] { { xa, ya }, { xb, yb }, { xb, 722 }, { xa, 722 } }, 74, 70, 66, 255);                                              // the deep rock
-    double f = 40, t = Math.max(0, Math.min(1, (hm - 14) / 26)); t = t * t * (3 - 2 * t);                      // 0 = sand (the beach), 1 = dirt; between them they blend
-    String[] keys = { "port:S_ground_sand", "port:S_ground_rocky", "port:S_ground_stone" };
-    for (int j = 0; j < 3; j++) { double d0 = j * lh, d1 = d0 + lh, sh = 1 - 0.12 * j; double[] mm = { k, 0, 0, k, -camX, m + d0 };
-      if (j == 0) { solidBand(keys[0], xa, xb, ya, yb, d0, d1, 0, 255 * sh, mm); if (t > 0.01) { double[] md = { k, 0, 0, k, -camX, m + d0 }; solidBand("port:S_ground_dirt", xa, xb, ya, yb, d0, d1, 0, 255 * sh * t, md); } }
-      else { double[][] B1 = { { xa, ya + d0 - f }, { xb, yb + d0 - f }, { xb, yb + d0 + f }, { xa, ya + d0 + f } }; ui.rects.texFade(B1, keys[j], 255 * sh, 255 * sh, 255 * sh, new double[] { 0, 0, 255, 255 }, mm);
-        solidBand(keys[j], xa, xb, ya, yb, d0 + f, d1, 0, 255 * sh, mm); } }
-    fill(new double[][] { { xa, ya + 3 * lh }, { xb, yb + 3 * lh }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 90);
-    fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 22 }, { xa, ya + 22 } }, 0, 0, 0, 38);                                           // shade under the surface
-    fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 240, 200, 36);
+    ui.rects.ground(xa, ya, xb, yb, (SEA - ya) , (SEA - yb), 722, camX);                                                                  // all the layers, blended per pixel by the ground shader
     if (!beach && slope <= 1.2) { double gh = 31 * 1.0; ui.rects.tex(new double[][] { { xa, ya - gh + 6 }, { xb, yb - gh + 6 }, { xb, yb + 6 }, { xa, ya + 6 } }, "port:S_ground_grass", 255, 255, 255, 255, new double[] { 1.0, 0, 0, 1.0, -camX, m - gh + 6 }); }
   }
   /** wood: the plank texture in a box (vertical = grain runs up), a little shaded at one side; falls back to flat brown */
