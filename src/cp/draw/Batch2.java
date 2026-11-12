@@ -74,6 +74,21 @@ public final class Batch2 implements Painter {
     for (int k : t) { double x = P[k][0] - m[4], y = P[k][1] - m[5]; vert(ru, P[k][0], P[k][1], (ia * x + ic * y) / T.w - u0, (ib * x + id * y) / T.h - v0, c, 1); }
   }
 
+  /** like tex, but only the picture's shape is used: it is filled with the colour r, g, b (a haze / silhouette over a picture drawn before) */
+  public void texMask(double[][] P, String key, double r, double g, double b, double a, double[] m) {
+    Art.Tex T = Art.tex(key);
+    if (P.length < 3 || a <= 0) return;
+    if (T == null) { return; }
+    double det = m[0] * m[3] - m[1] * m[2]; if (Math.abs(det) < 1e-12) return;
+    double ia = m[3] / det, ib = -m[1] / det, ic = -m[2] / det, id = m[0] / det;
+    Run ru = run(key); int[] t = tris(P); if (t.length == 0) return; ensure(t.length);
+    float c = pack(r, g, b, a);
+    // one polygon shares an offset so the picture coordinates stay small
+    double ox = P[0][0] - m[4], oy = P[0][1] - m[5], u0 = Math.floor((ia * ox + ic * oy) / T.w), v0 = Math.floor((ib * ox + id * oy) / T.h);
+    if (T.wrap == Art.CLAMP) { u0 = 0; v0 = 0; }
+    for (int k : t) { double x = P[k][0] - m[4], y = P[k][1] - m[5]; vert(ru, P[k][0], P[k][1], (ia * x + ic * y) / T.w - u0, (ib * x + id * y) / T.h - v0, c, 2); }
+  }
+
   /** the water below a wave line: from (xs[i], ys[i] + dy) down to `bottom`, as quads (no triangulation needed) */
   public void below(double[] xs, double[] ys, double dy, double bottom, double r, double g, double b, double a) {
     int n = xs.length; if (n < 2 || a <= 0) return; Run ru = run(null); ensure((n - 1) * 6); float c = pack(r, g, b, a);

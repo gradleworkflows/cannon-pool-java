@@ -18,7 +18,7 @@ public final class GdxRenderer {
     + "void main() { v_uv = a_texCoord0; v_col = a_color; v_mix = a_mix; gl_Position = u_proj * vec4(a_position, 0.0, 1.0); }\n";
   static final String FRAG = "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
     + "varying vec2 v_uv;\nvarying vec4 v_col;\nvarying float v_mix;\nuniform sampler2D u_tex;\nuniform float u_alpha;\nuniform vec3 u_light;\n"
-    + "void main() { vec4 t = texture2D(u_tex, v_uv); vec4 c = v_col * mix(vec4(1.0), t, v_mix); c.a *= u_alpha; c.rgb *= u_light; gl_FragColor = c; }\n";
+    + "void main() { vec4 t = texture2D(u_tex, v_uv); vec4 tt = v_mix > 1.5 ? vec4(1.0, 1.0, 1.0, t.a) : t; vec4 c = v_col * mix(vec4(1.0), tt, min(v_mix, 1.0)); c.a *= u_alpha; c.rgb *= u_light; gl_FragColor = c; }\n";
 
   // the water shader of water.js (WATER_FRAG), the PIXI filter sampler replaced by a y-flipped read of the water framebuffer
   static final String WVERT = "attribute vec2 a_position;\nattribute vec2 a_texCoord0;\nvarying vec2 vTextureCoord;\n"

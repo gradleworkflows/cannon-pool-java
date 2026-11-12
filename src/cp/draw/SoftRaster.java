@@ -55,7 +55,7 @@ public final class SoftRaster {
       double r = l0 * C[0][0] + l1 * C[1][0] + l2 * C[2][0], g = l0 * C[0][1] + l1 * C[1][1] + l2 * C[2][1], b = l0 * C[0][2] + l1 * C[1][2] + l2 * C[2][2], a = l0 * C[0][3] + l1 * C[1][3] + l2 * C[2][3];
       if (td != null && mix > 0.5) {
         double u = l0 * U[0] + l1 * U[1] + l2 * U[2], vv = l0 * V[0] + l1 * V[1] + l2 * V[2];
-        int[] t = sample(td, sz, u, vv); a = a * t[3] / 255.0; r = r * t[0] / 255.0; g = g * t[1] / 255.0; b = b * t[2] / 255.0;
+        int[] t = sample(td, sz, u, vv); a = a * t[3] / 255.0; if (mix < 1.5) { r = r * t[0] / 255.0; g = g * t[1] / 255.0; b = b * t[2] / 255.0; }
       }
       a = a / 255.0 * amul; int k = py * w + px;
       if (addBlend) { pr[k] = (float) Math.min(255, pr[k] + r * a); pg[k] = (float) Math.min(255, pg[k] + g * a); pb[k] = (float) Math.min(255, pb[k] + b * a); }
