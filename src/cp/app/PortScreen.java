@@ -71,7 +71,7 @@ public final class PortScreen {
 
   void draw() {
     scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
-    terrain(); pier();
+    distantTown(0.55, 230, 0.8, 0.55, 3); distantTown(0.78, 130, 1.0, 0.32, 11); terrain(); pier();
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
     for (PortDef.Bld b : def.buildings) if (vis(b.x - 400) || vis(b.x + 400)) building(b);
     for (PortGen.Prop p : gen.props) if (p.front && !p.onDock && vis(p.x) && false) prop(p);
@@ -87,6 +87,27 @@ public final class PortScreen {
     }
     lamps.clear();
   }
+  /** a town climbing the hills behind the main street: houses, roofs, towers, hazier the farther they are (par = how fast the layer scrolls; lift = how high its feet are above the sea) */
+  static final double[][] WALLS = { { 232, 214, 184 }, { 205, 176, 142 }, { 222, 200, 168 }, { 190, 170, 150 }, { 236, 226, 205 } }, ROOFS = { { 176, 84, 54 }, { 150, 70, 48 }, { 112, 100, 94 }, { 190, 110, 70 } };
+  void distantTown(double par, double lift, double sc, double haze, int sd) {
+    double u0 = (gen.leftShore + 160) * par, u1 = (gen.rightShore - 100) * par; double[] hz = { 150, 176, 206 }; double d = dark();
+    double[] ground = new double[(int) (W / 24) + 4]; for (int i = 0; i < ground.length; i++) { double u = -48 + i * 24 + camX * par; ground[i] = lift + 26 * PortGen.fbm(def.seed + sd, u * 0.004) + 18 * PortGen.fbm(def.seed + sd + 3, u * 0.013); }
+    // the hill under the houses
+    double[][] H = new double[ground.length + 2][]; for (int i = 0; i < ground.length; i++) { double u = -48 + i * 24 + camX * par; double cu = Math.max(0, Math.min(1, (u - u0) / 400)) * Math.max(0, Math.min(1, (u1 - u) / 400)); H[i] = new double[] { -48 + i * 24, sy(ground[i] * cu - 8 + (1 - cu) * -60) }; }
+    H[ground.length] = new double[] { -48 + (ground.length - 1) * 24, 720 }; H[ground.length + 1] = new double[] { -48, 720 }; fill(H, 112 + (hz[0] - 112) * haze, 134 + (hz[1] - 134) * haze, 98 + (hz[2] - 98) * haze, 255);
+    long q = def.seed * 977 + sd; double u = Math.floor(u0 / 90) * 90;
+    for (int k = 0; u < u1 + 400 && k < 400; k++) {
+      double r1 = PortGen.fbm(q + 5, k * 3.17), r2 = PortGen.fbm(q + 9, k * 5.31), r3 = PortGen.fbm(q + 13, k * 1.77); double w = (62 + 55 * (r1 * 0.5 + 0.5)) * sc, hh = (44 + 56 * (r2 * 0.5 + 0.5)) * sc; u += w * 0.5 + 6 + 20 * (r3 * 0.5 + 0.5); double cx = u - camX * par; u += w * 0.5;
+      if (u < u0 || u > u1 || cx < -120 || cx > W + 120) continue;
+      double gi = (cx + 48) / 24; int ig = Math.max(0, Math.min(ground.length - 2, (int) gi)); double gy = sy(ground[ig] * (1 - (gi - ig)) + ground[ig + 1] * (gi - ig)); double[] wl = WALLS[(int) ((r1 + 1) * 2.5) % WALLS.length], rf = ROOFS[(int) ((r2 + 1) * 2) % ROOFS.length];
+      double[] wc = mix(wl, hz, haze), rc = mix(rf, hz, haze);
+      boolean tower = k % 17 == 5; if (tower) { double tw = 34 * sc; rect(cx - tw / 2, gy - hh * 2.3, cx + tw / 2, gy, wc[0] * 0.95, wc[1] * 0.95, wc[2], 255); fill(new double[][] { { cx - tw / 2 - 3, gy - hh * 2.3 }, { cx, gy - hh * 2.3 - 34 * sc }, { cx + tw / 2 + 3, gy - hh * 2.3 } }, rc[0], rc[1], rc[2], 255); continue; }
+      rect(cx - w / 2, gy - hh, cx + w / 2, gy + 2, wc[0], wc[1], wc[2], 255); rect(cx + w / 2 - w * 0.22, gy - hh, cx + w / 2, gy + 2, wc[0] * 0.82, wc[1] * 0.82, wc[2] * 0.85, 255);
+      fill(new double[][] { { cx - w / 2 - 5, gy - hh }, { cx, gy - hh - w * 0.3 }, { cx + w / 2 + 5, gy - hh } }, rc[0], rc[1], rc[2], 255);
+      for (int wi = 0; wi < 2; wi++) { double wx = cx - w * 0.22 + wi * w * 0.3, wy = gy - hh * 0.62; rect(wx - 3, wy - 5, wx + 3, wy + 5, wc[0] * 0.5, wc[1] * 0.5, wc[2] * 0.55, 220); if (d > 0.3) rect(wx - 3, wy - 5, wx + 3, wy + 5, 255, 205, 120, 235 * d); }
+    }
+  }
+  static double[] mix(double[] a, double[] b, double t) { return new double[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t }; }
   boolean vis(double wx) { return wx > camX - 260 && wx < camX + W + 260; }
 
   /** the far hills go into the scene (behind the sea and the ship's masts), in the scene's own coordinates */

@@ -657,3 +657,8 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 - Ports: at night `PortScreen.night()` tints the harbour and lights the windows (lit pane plus glow).
 - Ship-on-ship: `Shadows.shade` also sweeps each whole ship (hull and sails) along the light onto the lower hull of every other ship. Light does not cast shadows on the sky: shade only lands on hulls, decks and the water column.
 - Not done: shadows cast by the point lights themselves, port ground/building shadows from the sun.
+
+## Port Aurelia, remade
+- `ports/port_aurelia.json`: 21 buildings along a 9,000 px harbour (shop, tavern, warehouses, shipyard, houses with different walls and roofs, lighthouse at the end), a 700 px pier.
+- `PortScreen.distantTown`: two hazy layers of a town climbing the hills behind the main street (parallax 0.55 and 0.78): houses, roofs, towers, lit windows at night.
+- Next: the island of Ostra behind the town, walked on the real heightmap (about 30 min across, free smooth depth with W / S).
