@@ -47,7 +47,7 @@ public class PortEditTest {
     boolean door = false; for (PortLayout.Piece p : p2.layout.pieces) if (p.action.equals("shop")) door = true; must(door, "the shop door has its action"); f.delete(); new java.io.File("res/art/ports/layout_aurelia.json").delete();
     // a 9-patch draws without error at odd sizes and flipped
     PortLayout.Piece t9 = new PortLayout.Piece(); t9.type = "pic"; t9.key = "P_window_shutters"; t9.x = ps.camX + 200; t9.y = 100; t9.w = 300; t9.h = 120; t9.l = 20; t9.r = 20; t9.t = 20; t9.b = 20; t9.k = 0.5; t9.flip = true; ps.layout.pieces.add(t9);
-    PortLayout.Piece t8 = t9.copy(); t8.y = 260; t8.flip = false; t8.w = 40; t8.h = 30; ps.layout.pieces.add(t8); fr(ps, 0, 0, false, false, Input.Keys.F4); ps.editor.active = false; shotEd(ps, a[0] + "_3.png");
+    PortLayout.Piece t8 = t9.copy(); t8.y = 260; t8.flip = false; t8.w = 40; t8.h = 30; ps.layout.pieces.add(t8); PortLayout.Piece rl = new PortLayout.Piece(); rl.type = "railing"; rl.x = ps.camX + 600; rl.y = 200; rl.w = 190; rl.h = 46; ps.layout.pieces.add(rl); fr(ps, 0, 0, false, false, Input.Keys.F4); ps.editor.active = false; shotEd(ps, a[0] + "_3.png");
     System.out.println("pieces " + n0 + " ALL OK");
   }
 }

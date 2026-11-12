@@ -768,6 +768,19 @@
     "ground",
     "layer"
    ]
+  },
+  {
+   "id": "S_iron_wrought",
+   "file": "tex_S_iron_wrought.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 128,
+   "h": 128,
+   "tags": [
+    "metal",
+    "iron",
+    "wrought"
+   ]
   }
  ]
 }

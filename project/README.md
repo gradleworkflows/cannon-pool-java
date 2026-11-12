@@ -676,3 +676,4 @@ The animator page has a timeline dock at the bottom (source: `tools/rig/animator
 ## Ground layers
 - The land is drawn as a cross-section (`PortScreen.landLayers`): grass blades on top, then sand (low beach) or dirt, rocky soil, stone, darker rock below. Textures `S_ground_*` were cut from the reference strips the user supplied (seamless horizontally, 290 KB together). The seabed keeps the old pebbles.
 - The procedural houses no longer have the balcony (it had no door to it); balconies come back when you place them in the editor.
+- Materials: wood in the port is the plank texture now (`PortScreen.wood`, `woodBar`: pier posts, rail posts, shipyard stocks, name boards). Metal is a wrought-iron texture `S_iron_wrought` (21 KB) used by the new `railing` piece (spear-topped bars, rails, scroll rings; palette entry "new railing") for balconies.

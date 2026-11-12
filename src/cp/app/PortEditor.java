@@ -35,7 +35,7 @@ public final class PortEditor {
   PortLayout L() { return ps.layout; }
 
   void loadItems() {
-    if (!items.isEmpty()) return; items.addAll(Arrays.asList("#rect", "#gable", "#label", "#smoke", "#lighthouse", "#stocks"));
+    if (!items.isEmpty()) return; items.addAll(Arrays.asList("#rect", "#gable", "#railing", "#label", "#smoke", "#lighthouse", "#stocks"));
     try { ArrayList<String> o = new ArrayList<>(); for (JsonValue j = new JsonReader().parse(Art.text("ports/ports.json")).get("items").child; j != null; j = j.next) { String id = j.getString("id"); if (!id.startsWith("S_") && !id.startsWith("L_") || true) o.add(id); } Collections.sort(o); items.addAll(o); } catch (RuntimeException e) { }
   }
   void say(String s) { msg = s; msgT = 4; }
@@ -63,6 +63,7 @@ public final class PortEditor {
     switch (id) {
       case "#rect": p.type = "rect"; p.w = 120; p.h = 40; p.col = new double[] { 120, 100, 80 }; break;
       case "#gable": p.type = "gable"; p.key = "S_roof_tiles_terracotta"; p.w = 320; p.h = 100; p.k = 0.5; break;
+      case "#railing": p.type = "railing"; p.w = 130; p.h = 42; break;
       case "#label": p.type = "label"; p.label = "Shop"; p.w = 100; p.h = 20; p.layer = 2; break;
       case "#smoke": p.type = "smoke"; p.w = 20; p.h = 60; p.layer = 3; break;
       case "#lighthouse": p.type = "lighthouse"; p.key = "S_stone_wall_beige"; p.w = 110; p.h = 600; break;

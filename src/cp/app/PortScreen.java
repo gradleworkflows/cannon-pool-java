@@ -144,7 +144,8 @@ public final class PortScreen {
         if (Art.tex("port:" + p.key) != null) ui.rects.tex(R, "port:" + p.key, c[0] * 236 / 255, c[1] * 228 / 255, c[2] * 222 / 255, 255, new double[] { p.k, 0, 0, p.k, X0, YT }); else fill(R, 150, 70, 50, 255);
         fill(new double[][] { { cx, YT }, { X1, YB }, { X1 - 48, YB } }, 0, 0, 0, 30); ui.line(X0, YB, cx, YT, 3, new double[] { 52, 34, 24 }, 255); ui.line(cx, YT, X1, YB, 3, new double[] { 52, 34, 24 }, 255);
         rect(X0, YB - 3, X1, YB + 4, 64, 44, 30, 255); rect(X0, YB + 4, X1, YB + 7, 0, 0, 0, 60); break; }
-      case "label": rect(X0 - 2, YT - 2, X1 + 2, YB + 2, 30, 20, 14, 255); rect(X0, YT, X1, YB, 108, 76, 46, 255); rect(X0, YT, X1, YT + 3, 255, 255, 255, 40); ui.text((X0 + X1) / 2, YT + 3, 15, p.label, GOLD, true); break;
+      case "label": rect(X0 - 2, YT - 2, X1 + 2, YB + 2, 30, 20, 14, 255); wood(X0, YT, X1, YB, false, 1.1); rect(X0, YT, X1, YT + 3, 255, 255, 255, 40); ui.text((X0 + X1) / 2, YT + 3, 15, p.label, GOLD, true); break;
+      case "railing": railing(X0, YT, X1, YB); break;
       case "lighthouse": { PortDef.Bld b = new PortDef.Bld(); b.x = p.x + p.w / 2; b.w = p.w; b.h = Math.max(40, p.h - 80); b.wall = p.key.isEmpty() ? "S_stone_wall_beige" : p.key; lighthouse(b, p.y + 10); break; }
       case "smoke": for (int s = 0; s < 3; s++) { double u = (t * 0.35 + s / 3.0) % 1; disc(X0 + Math.sin(u * 6 + s) * 6 + u * 22, YB - u * p.h, 6 + u * 12, 220, 220, 220, 90 * (1 - u)); } break;
       case "stocks": stocks(null, X0 - 30, YB); break;
@@ -234,12 +235,34 @@ public final class PortScreen {
     fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 240, 200, 36);
     if (!beach && slope <= 1.2) { double gh = 31 * 1.0; ui.rects.tex(new double[][] { { xa, ya - gh + 6 }, { xb, yb - gh + 6 }, { xb, yb + 6 }, { xa, ya + 6 } }, "port:S_ground_grass", 255, 255, 255, 255, new double[] { 1.0, 0, 0, 1.0, -camX, m - gh + 6 }); }
   }
+  /** wood: the plank texture in a box (vertical = grain runs up), a little shaded at one side; falls back to flat brown */
+  void wood(double x0, double y0, double x1, double y1, boolean vertical, double shade) {
+    String key = "port:L_wood_planks_dark"; if (Art.tex(key) == null) { rect(x0, y0, x1, y1, 100 * shade, 72 * shade, 46 * shade, 255); return; } double c = 255 * shade, k = 0.34;
+    ui.rects.tex(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, c, c * 0.97, c * 0.94, 255, vertical ? new double[] { 0, k, -k, 0, x0, y0 } : new double[] { k, 0, 0, k, x0, y0 });
+    rect(x0, y0, x0 + Math.min(2, (x1 - x0) / 3), y1, 255, 240, 210, 40); rect(x1 - Math.min(2, (x1 - x0) / 3), y0, x1, y1, 0, 0, 0, 55);
+  }
+  /** a wood bar from (x0, y0) to (x1, y1), w thick */
+  void woodBar(double x0, double y0, double x1, double y1, double w, double shade) {
+    double dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.5) return; double nx = -dy / L * w / 2, ny = dx / L * w / 2; String key = "port:L_wood_planks_dark"; double c = 255 * shade; double[][] P = { { x0 + nx, y0 + ny }, { x1 + nx, y1 + ny }, { x1 - nx, y1 - ny }, { x0 - nx, y0 - ny } };
+    if (Art.tex(key) != null) { ui.rects.tex(P, key, c, c * 0.97, c * 0.94, 255, new double[] { 0.34, 0, 0, 0.34, -camX, 0 }); fill(P, 0, 0, 0, 30); } else fill(P, 120 * shade, 88 * shade, 56 * shade, 255);
+  }
+  /** wrought iron: a railing of spear-topped bars between a top and bottom rail with scroll rings, in the iron texture */
+  void railing(double X0, double YT, double X1, double YB) {
+    String key = "port:S_iron_wrought"; double[] m = { 0.5, 0, 0, 0.5, X0, YT }; boolean tx = Art.tex(key) != null; double rail = 5, h = YB - YT;
+    java.util.function.BiConsumer<double[][], Double> ir = (P, sh) -> { if (tx) ui.rects.tex(P, key, 255 * sh, 255 * sh, 255 * sh, 255, m); else fill(P, 56 * sh, 56 * sh, 62 * sh, 255); };
+    ir.accept(new double[][] { { X0, YT + 8 }, { X1, YT + 8 }, { X1, YT + 8 + rail }, { X0, YT + 8 + rail } }, 1.0); ir.accept(new double[][] { { X0, YB - rail }, { X1, YB - rail }, { X1, YB }, { X0, YB } }, 1.0);
+    ir.accept(new double[][] { { X0, YT + h * 0.55 }, { X1, YT + h * 0.55 }, { X1, YT + h * 0.55 + 3 }, { X0, YT + h * 0.55 + 3 } }, 0.85);
+    double sp = 11; int n = Math.max(2, (int) ((X1 - X0) / sp)); double st = (X1 - X0 - 3) / n;
+    for (int i = 0; i <= n; i++) { double bx = X0 + i * st; ir.accept(new double[][] { { bx, YT + 8 }, { bx + 3, YT + 8 }, { bx + 3, YB - rail }, { bx, YB - rail } }, 0.95); ir.accept(new double[][] { { bx - 2, YT + 9 }, { bx + 1.5, YT }, { bx + 5, YT + 9 } }, 1.1);        // the spear point
+      if (i < n && i % 2 == 0) { double cx = bx + st / 2 + 1.5, cy = YT + h * 0.55 + 2 + (YB - rail - YT - h * 0.55) / 2, rr = Math.min(st * 0.9, (YB - rail - YT - h * 0.55) * 0.4); for (int a = 0; a < 12; a++) { double a0 = a * Math.PI / 6, a1 = (a + 1) * Math.PI / 6; ui.line(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a1) * rr, cy + Math.sin(a1) * rr, 2, new double[] { 54, 54, 60 }, 255); } } }
+    rect(X0, YT + 8, X1, YT + 9, 255, 255, 255, 50); rect(X0, YB, X1, YB + 3, 0, 0, 0, 50);
+  }
   void pier() {
     double x0 = def.dockX, x1 = def.dockX + def.dockLen, top = sy(PortGen.PIER_H);
-    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); rect(sx - 6, top, sx + 6, bot, 70, 48, 30, 255); rect(sx - 6, top, sx - 2, bot, 108, 78, 48, 255); rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
+    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); wood(sx - 6, top, sx + 6, bot, true, 0.8); rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
     quadTex("port:S_planks_a", sx(x0), top, sx(x1), top + 12, 0.5, -camX, 0, 205, 190, 175, 255);
     rect(sx(x0), top + 10, sx(x1), top + 14, 0, 0, 0, 90); rect(sx(x0), top, sx(x1), top + 2, 255, 235, 200, 60);
-    for (double x = x0 + 6; x < x1; x += 74) rect(sx(x) - 2, top - 26, sx(x) + 2, top, 74, 52, 34, 255);       // rail posts and a rope along them
+    for (double x = x0 + 6; x < x1; x += 74) wood(sx(x) - 2.5, top - 26, sx(x) + 2.5, top, true, 0.9);       // rail posts and a rope along them
     fill(new double[][] { { sx(x0 + 6), top - 22 }, { sx(x1 - 4), top - 22 }, { sx(x1 - 4), top - 19 }, { sx(x0 + 6), top - 19 } }, 150, 124, 84, 255);
   }
   void prop(PortGen.Prop p) {
@@ -288,13 +311,13 @@ public final class PortScreen {
     ui.line(x0 - 18, top + 6, cx, top - roofH, 3, new double[] { 52, 34, 24 }, 255); ui.line(cx, top - roofH, x1 + 18, top + 6, 3, new double[] { 52, 34, 24 }, 255); rect(x0 - 18, top + 3, x1 + 18, top + 10, 64, 44, 30, 255); rect(x0 - 18, top + 10, x1 + 18, top + 13, 0, 0, 0, 60);
     if (b.type.equals("shipyard")) stocks(b, x1, base);
     if (b.sign) pic("P_hanging_sign", x1 - 16, base - b.h * 0.42 + 60, 58, false, 1, 255);
-    if (b.label != null) { double fs = 15, bw = Ui.textWidth(b.label, fs) + 24, by = base - dh - 34 - (b.awning ? 26 : 0); rect(dx - bw / 2 - 2, by - 2, dx + bw / 2 + 2, by + 22, 30, 20, 14, 255); rect(dx - bw / 2, by, dx + bw / 2, by + 20, 108, 76, 46, 255); rect(dx - bw / 2, by, dx + bw / 2, by + 3, 255, 255, 255, 40); ui.text(dx, by + 3, fs, b.label, GOLD, true); }
+    if (b.label != null) { double fs = 15, bw = Ui.textWidth(b.label, fs) + 24, by = base - dh - 34 - (b.awning ? 26 : 0); rect(dx - bw / 2 - 2, by - 2, dx + bw / 2 + 2, by + 22, 30, 20, 14, 255); wood(dx - bw / 2, by, dx + bw / 2, by + 20, false, 1.1); rect(dx - bw / 2, by, dx + bw / 2, by + 3, 255, 255, 255, 40); ui.text(dx, by + 3, fs, b.label, GOLD, true); }
   }
   /** a hull on the stocks beside the shipyard */
   void stocks(PortDef.Bld b, double x1, double base) {
-    double sx = x1 + 30, len = 170; if (sx > W + 300) return; rect(sx, base - 8, sx + len, base - 3, 90, 62, 40, 255);
-    for (int r = 0; r <= 6; r++) { double u = r / 6.0, rx = sx + 12 + u * (len - 24), hgt = 20 + 40 * Math.sin(u * Math.PI) ; ui.line(rx, base - 8, rx - (u - 0.5) * 12, base - 8 - hgt, 4, new double[] { 142, 104, 64 }, 255); }
-    ui.line(sx, base - 8, sx + len, base - 8, 5, new double[] { 110, 78, 48 }, 255); for (double px : new double[] { sx + 8, sx + len - 8 }) ui.line(px, base - 3, px + 0, base + 8, 5, new double[] { 70, 50, 34 }, 255);
+    double sx = x1 + 30, len = 170; if (sx > W + 300) return; wood(sx, base - 8, sx + len, base - 3, false, 0.8);
+    for (int r = 0; r <= 6; r++) { double u = r / 6.0, rx = sx + 12 + u * (len - 24), hgt = 20 + 40 * Math.sin(u * Math.PI) ; woodBar(rx, base - 8, rx - (u - 0.5) * 12, base - 8 - hgt, 5, 1.0); }
+    woodBar(sx, base - 8, sx + len, base - 8, 5, 0.95); for (double px : new double[] { sx + 8, sx + len - 8 }) woodBar(px, base - 3, px, base + 8, 5, 0.75);
   }
   void lighthouse(PortDef.Bld b, double g) {
     double cx = sx(b.x), base = sy(g), hgt = b.h, w0 = b.w / 2, w1 = b.w / 2 * 0.62; if (cx < -200 || cx > W + 200) return;
