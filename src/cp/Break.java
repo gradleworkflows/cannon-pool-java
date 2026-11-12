@@ -169,11 +169,19 @@ public final class Break {
     S.spl.removeIf(q -> !(q.t < q.life));
   }
 
+  /** how harmful this timber's splinters are, 1 = English oak: heavier and harder (Janka) wood hits harder; needle-like (spear) splinters pierce, stringy and crumbling woods hurt less */
+  public static double woodHarm(Timbers.Timber t, boolean spear, boolean strings, boolean shatter, boolean compress) {
+    if (t == null) return 1; Timbers.Timber o = Timbers.structOf(Timbers.OAK);
+    double dens = o.dens > 0 ? t.kg / o.kg : 1, hard = o.janka > 0 ? t.janka / o.janka : 1;
+    double k = Math.pow(Math.max(0.2, dens), 0.6) * Math.pow(Math.max(0.2, hard), 0.5);
+    if (spear) k *= 1.6; if (strings) k *= 0.55; if (shatter) k *= 0.8; if (compress) k *= 0.6;
+    return clamp(k, 0.2, 3);
+  }
   /** splinters in flight cut the crew they strike: size (area) x speed squared; slow or tiny chips do nothing */
   static void splinterHurt(World S, World.Splinter q) {
     double sp = Math.hypot(q.vx, q.vy); if (sp < 130) return;
     double area = Math.abs(Geo.polyArea(q.poly)), r = Math.sqrt(Math.max(area, 1));
-    double dmg = Math.min(30, 0.9 * Math.min(area, 400) / 60.0 * (sp / 300) * (sp / 300) + (area > 90 && sp > 400 ? 2 : 0));
+    double dmg = Math.min(40, 0.9 * Math.min(area, 400) / 60.0 * (sp / 300) * (sp / 300) + (area > 90 && sp > 400 ? 2 : 0)) * q.dmgK;
     if (dmg < 0.8) return;
     for (Body b : S.bodies) {
       Squad sq = b.squad; if (sq == null) continue;
@@ -263,6 +271,7 @@ public final class Break {
         double vm = Jx.hypot(vx, vy); if (vm == 0) vm = 1;
         World.Splinter q = new World.Splinter(); q.poly = new double[f.length][]; for (int i = 0; i < f.length; i++) q.poly[i] = new double[] { f[i][0] - c[0], f[i][1] - c[1] };
         q.x = c[0]; q.y = c[1]; q.vx = vx / vm * sp; q.vy = vy / vm * sp - 30; q.rot = 0; q.w = (Rng.random() - 0.5) * (10 - 7 * heavy); q.t = 0; q.life = 1.1 + Rng.random() * 1.2;
+        q.dmgK = woodHarm(tw, spear, strings, shatter, compress);
         q.col = col; q.edge = new double[3]; for (int k = 0; k < 3; k++) q.edge[k] = Math.round(Math.min(255, col[k] * 1.45));
         q.delay = Math.max(0, along) / Math.max(200, vl); S.spl.add(q);
       }

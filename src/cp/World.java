@@ -33,7 +33,7 @@ public final class World {
   public boolean charging, waitReload; public double charge, chargeT; public double camX = 520, camZ = 1; public int invCap; public double offT, battSpan;
   /** a visual effect request ("Boom" object in GDevelop) */
   public static final class Fx { public double x, y, scale, life, t; public String color; }
-  public static final class Splinter { public double[][] poly; public double x, y, vx, vy, rot, w, sz, len, t, life, delay; public double[] col, edge; public double drag; public boolean hit; }
+  public static final class Splinter { public double[][] poly; public double x, y, vx, vy, rot, w, sz, len, t, life, delay; public double[] col, edge; public double drag; public boolean hit; public double dmgK = 1; }
 
   public static void reset() { S = new World(); }
   public double surfaceY(double x) { return water.surfaceY(x); }

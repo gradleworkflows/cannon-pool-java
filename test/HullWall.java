@@ -37,6 +37,8 @@ public class HullWall {
       must(c.hp == 100, "a slow splinter does not hurt (hp " + c.hp + ")");
       q.t = 0; q.hit = false; q.vx = 500; q.x = w[0] - 25; q.y = w[1]; Break.updateSplinters(0.05);
       must(c.hp < 100, "a fast splinter hurts (hp " + c.hp + ")"); System.out.println("fast splinter took " + (100 - c.hp) + " hp"); Crew.GOD = true; }
+    { StringBuilder sb = new StringBuilder("splinter harm by timber:"); double lo = 9, hi = 0; for (int i = 0; i < Timbers.TIMBER_COUNT; i++) { Timbers.Timber t = Timbers.timberOf(i); java.util.HashMap<String, Double> f = t.fx; double k = Break.woodHarm(t, Timbers.fx(f, "spear") != 0, Timbers.fx(f, "strings") != 0, Timbers.fx(f, "shatter") != 0, Timbers.fx(f, "compress") != 0); lo = Math.min(lo, k); hi = Math.max(hi, k); sb.append(' ').append(t.name).append('=').append(String.format("%.2f", k)); }
+      System.out.println(sb); must(hi > lo * 1.5, "timbers differ in splinter harm"); }
     System.out.println("ALL OK");
   }
 }
