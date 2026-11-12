@@ -11,11 +11,12 @@ public final class SceneView {
   public static final class ShipDraw { public ShipView v; public double alpha; }
   /** things behind the sea and the ships, in front of the sky (the harbour's far hills) */
   public final Batch2 back = new Batch2();
-  public final Batch2 shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
+  public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)
   public boolean sky;                          // draw the sky behind the sea (battles only)
   public double hour = 12; public int skyQ = 2;   // the time of day (0..24) and the sky quality 2 fancy .. 0 simple
   public final ArrayList<ShipDraw> ships = new ArrayList<>();
+  public Map<Body, ShipView> viewsForTest() { return views; }
   final HashMap<Body, ShipView> views = new HashMap<>();
   public double camX, camY, viewW, viewH, zoom = 1;
 
@@ -31,6 +32,7 @@ public final class SceneView {
       ShipView v = views.computeIfAbsent(b, k -> new ShipView()); v.updateStatic(b); v.updateDynamic(b, S); v.setModel(b);
       ShipDraw d = new ShipDraw(); d.v = v; d.alpha = b.debris ? Math.round(255 * clamp(b.life / 3, 0.2, 1)) : 255; ships.add(d);
     }
+    shade.clear(); if (sky) Shadows.shade(shade, S.bodies, views, hour, cx, w);
     top.clear(); add.clear(); shots.clear(); puffs.clear();
     CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
     splinters(S); dangles(S);

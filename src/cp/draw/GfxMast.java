@@ -61,6 +61,8 @@ public final class GfxMast {
   }
   static double[][] copy2(double[][] p) { double[][] r = new double[p.length][]; for (int i = 0; i < p.length; i++) r[i] = new double[] { p[i][0], p[i][1] }; return r; }
 
+  /** when set, every sail outline (ship-local) drawn is added here (shadows use it) */
+  public static ArrayList<double[][]> SAILS;
   /** draw one mast; tf maps ship-local -> output coordinates */
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) {
     Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k = 1 - 0.35 * clamp(tear, 0, 1);
@@ -76,7 +78,7 @@ public final class GfxMast {
     final double kk = k; double lean = Sails.leans(m) || Sails.isRopeSail(m) || m.rig.equals("sprittop") ? 0 : m.phi;
     sailLoop:
     for (int si = 0; si < sh.sails.size(); si++) {
-      double[][] s = sh.sails.get(si); final int fsi = si;
+      double[][] s = sh.sails.get(si); final int fsi = si; if (SAILS != null && s != null && s.length >= 3) SAILS.add(s);
       double[] stint = m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;
       double[] sflat = stint != null ? new double[] { SAIL[0] * stint[0] / 255, SAIL[1] * stint[1] / 255, SAIL[2] * stint[2] / 255 } : SAIL;
       ArrayList<double[][]> hs = new ArrayList<>();

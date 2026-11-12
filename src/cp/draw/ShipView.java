@@ -43,12 +43,15 @@ public final class ShipView {
     L.run();
     return true;
   }
+  /** the sail outlines of this frame, ship-local (for shadows) */
+  public final ArrayList<double[][]> sails = new ArrayList<>();
   /** rebuild the moving parts (world coordinates) */
   public void updateDynamic(Body b, World S) {
     dyn.clear(); Tf tfm = (x, y) -> b.worldOf(x, y); double a = 255;
     if (b.squad != null && b.squad.showInside && b.idz != null) cutaway(b, tfm);
     if (b.idz != null && !b.idz.hdoors.isEmpty()) GfxInside.hullDoors(dyn, b.idz.hdoors, tfm, 255);
-    for (Mast k : b.masts) if (k.alive) GfxMast.mast(dyn, k, b.facing, tfm, S.t, S.wind, S.furled && b.player, k.tear, k.holes);
+    sails.clear(); GfxMast.SAILS = sails;
+    try { for (Mast k : b.masts) if (k.alive) GfxMast.mast(dyn, k, b.facing, tfm, S.t, S.wind, S.furled && b.player, k.tear, k.holes); } finally { GfxMast.SAILS = null; }
     for (int ri = 0; ri < b.ropes.size(); ri++) {
       RopeRt r = b.ropes.get(ri); if (!r.alive) continue;
       if ((r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;
