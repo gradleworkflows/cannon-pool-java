@@ -97,10 +97,11 @@ public final class ShipView {
     for (int i = 0; i < nav.stairHi.length; i++) {
       if (!nav.stairOk[i]) continue; int n = nav.stairHi[i] >= 0 && nav.nodes.get(nav.stairHi[i])[2] == Nav.K_TOP ? nav.stairHi[i] : nav.stairLo[i] >= 0 && nav.nodes.get(nav.stairLo[i])[2] == Nav.K_TOP ? nav.stairLo[i] : -1; if (n < 0) continue;
       double x = nav.nodes.get(n)[0], y = nav.nodes.get(n)[1]; if (!b.squad.solidAt(x, y)) continue;
-      poly(dyn, new double[][] { { x - 24, y - 4.5 }, { x + 24, y - 4.5 }, { x + 26, y + 1 }, { x - 26, y + 1 } }, c(112, 78, 48), 255, tf);
-      poly(dyn, new double[][] { { x - 24, y - 4.5 }, { x + 24, y - 4.5 }, { x + 24, y - 3.2 }, { x - 24, y - 3.2 } }, c(176, 134, 84), 255, tf);
-      for (int k = -2; k <= 2; k++) line(dyn, x + k * 9, y - 4, x + k * 9, y + 0.5, 0.8, c(60, 40, 24), 200, tf);
-      poly(dyn, new double[][] { { x - 14, y - 4.5 }, { x + 14, y - 4.5 }, { x + 14, y - 3.7 }, { x - 14, y - 3.7 } }, c(26, 16, 10), 255, tf);
+      double sl = (b.squad.topY(x + 24) - b.squad.topY(x - 24)) / 48;                                      // the frame lies on the deck: every point of it follows the deck's slope
+      poly(dyn, new double[][] { { x - 24, y - 4.5 - 24 * sl }, { x + 24, y - 4.5 + 24 * sl }, { x + 26, y + 1 + 26 * sl }, { x - 26, y + 1 - 26 * sl } }, c(112, 78, 48), 255, tf);
+      poly(dyn, new double[][] { { x - 24, y - 4.5 - 24 * sl }, { x + 24, y - 4.5 + 24 * sl }, { x + 24, y - 3.2 + 24 * sl }, { x - 24, y - 3.2 - 24 * sl } }, c(176, 134, 84), 255, tf);
+      for (int k = -2; k <= 2; k++) line(dyn, x + k * 9, y - 4 + k * 9 * sl, x + k * 9, y + 0.5 + k * 9 * sl, 0.8, c(60, 40, 24), 200, tf);
+      poly(dyn, new double[][] { { x - 14, y - 4.5 - 14 * sl }, { x + 14, y - 4.5 + 14 * sl }, { x + 14, y - 3.7 + 14 * sl }, { x - 14, y - 3.7 - 14 * sl } }, c(26, 16, 10), 255, tf);
     }
   }
   /** a side gun's port follows the tilt of its band at that x (the hull's frame, then rotated into the world) */
@@ -108,12 +109,16 @@ public final class ShipView {
     double tx = 20, ty = Bands.yAt(bd, mx + 10) - Bands.yAt(bd, mx - 10), l = Math.hypot(tx, ty); tx /= l; ty /= l; double ux = ty, uy = -tx;
     return new double[] { ux * cs - uy * sn, ux * sn + uy * cs };
   }
-  /** the world 'up' of a gun's carriage: a gun standing on the weather deck tilts with the deck's slope, any other gun just follows the hull */
+  /** the world 'up' of a gun's carriage: a gun standing on a floor (the weather deck, a gun deck, the hull's floor) tilts with that floor's slope, any other gun just follows the hull */
   double[] deckUp(Body b, Gun cn, double cs, double sn) {
-    Squad q = b.squad; if (q == null || q.top.isEmpty() || cn.band != Design.NOBAND) return new double[] { sn, -cs };
-    double y0 = q.topY(cn.mx); if (Math.abs(cn.my - y0) > 30) return new double[] { sn, -cs };
-    double tx = 40, ty = q.topY(cn.mx + 20) - q.topY(cn.mx - 20), l = Math.hypot(tx, ty); tx /= l; ty /= l;   // deck tangent in the hull's frame
-    double ux = ty, uy = -tx;                                                                                 // its up
+    double[] dflt = { sn, -cs }; if (cn.band != Design.NOBAND || b.squad == null) return dflt; Squad q = b.squad; Design d = q.nav.d;
+    double best = 30, slope = 0; boolean found = false, f1, f2;
+    if (q != null && !q.top.isEmpty()) { double dd = Math.abs(cn.my - q.topY(cn.mx)); if (dd < best) { best = dd; slope = (q.topY(cn.mx + 20) - q.topY(cn.mx - 20)) / 40; found = true; } }
+    for (Design.Deck e : d.decks) if (Interior.deckAt(e, cn.mx)) { double dd = Math.abs(cn.my - Interior.dkTop(e, cn.mx)); if (dd < best) { best = dd; slope = (Interior.dkTop(e, Math.min(e.x1, cn.mx + 20)) - Interior.dkTop(e, Math.max(e.x0, cn.mx - 20))) / (Math.min(e.x1, cn.mx + 20) - Math.max(e.x0, cn.mx - 20) + 1e-9); found = true; } }
+    double fy = Nav.floorY(d, cn.mx), fa = Nav.floorY(d, cn.mx + 20), fb = Nav.floorY(d, cn.mx - 20);
+    if (!Double.isNaN(fy) && Math.abs(cn.my - fy) < best && !Double.isNaN(fa) && !Double.isNaN(fb)) { slope = (fa - fb) / 40; found = true; }
+    if (!found) return dflt;
+    double l = Math.hypot(1, slope), tx = 1 / l, ty = slope / l, ux = ty, uy = -tx;                          // the floor's tangent in the hull's frame, and its up
     return new double[] { ux * cs - uy * sn, ux * sn + uy * cs };
   }
   /** the ship's wheel at the stern: a small level helm platform (the deck may slope) on legs, a post and a small spoked wheel at the captain's waist that turns with the steering */

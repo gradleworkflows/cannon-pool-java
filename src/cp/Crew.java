@@ -60,10 +60,19 @@ public final class Crew {
     double[] t = Interior.topAt(d, px); if (t != null) return py < t[0] - 2;
     double bd = 1e18, ty = 0; for (int n : sq.top) { double[] q = sq.nav.nodes.get(n); double dd = Math.abs(q[0] - px); if (dd < bd) { bd = dd; ty = q[1]; } } return py < ty - 2;
   }
+  /** inside the outline of the hull (any block) */
+  public boolean inHull(double px, double py) { for (Block bl : sq.nav.d.blocks) if (Geo.pointInPolyAny(bl.pts, px, py)) return true; return false; }
+  /** a way through the hull's wall at this point: a hull door, or a stretch of the wall left open (castle openings) */
+  public boolean wallGap(double px, double py) {
+    Design d = sq.nav.d; if (d.doorOpen(px, py)) return true;
+    for (double[] s : Openings.segs(d.blocks)) { double dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy, t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / l2)); if (Math.hypot(px - s[0] - dx * t, py - s[1] - dy * t) < 14) return true; }
+    return false;
+  }
   /** the air: gravity, steering, the decks (solid from below, landed on from above), the hull's sides, ledges and ratlines to grab with the hands, the sea */
   void airStep(double dt, double dx, double dy, boolean run) {
     double want = dx * (run ? RUN : WALK) * K() * 1.1; vx += (want - vx) * Math.min(1, 7 * dt); vy = Math.min(900, vy + Data.PXG * dt); noGrabT -= dt; if (dx != 0) face = dx > 0 ? 1 : -1;
     double nx = x + vx * dt, ny = y + vy * dt; if (!openAt(nx, y - 22)) { nx = x; vx = 0; }
+    else if (y > sq.topY(nx) + 8 && inHull(x, y - 22) != inHull(nx, y - 22) && !wallGap(nx, y - 22)) { nx = x; vx = 0; }       // the planking of the hull is a wall: in or out only through a door or an opening, from above only by the deck's openings (stairs)
     if (vy < 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 && nx <= g.x1) { double sy = g.yAt(nx); if (y - BODY_H >= sy - 1 && ny - BODY_H < sy) { ny = sy + BODY_H + 0.5; vy = 0; break; } }
     Squad.Seg hit = null; double hy = 1e18;
     if (vy > 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 - 3 && nx <= g.x1 + 3) { double sy = g.yAt(Math.max(g.x0, Math.min(g.x1, nx))); if (y <= sy + 4 && ny >= sy && sy < hy) { hy = sy; hit = g; } }
@@ -83,6 +92,7 @@ public final class Crew {
     for (Squad.Seg g : sq.segs()) for (int e = 0; e < 2; e++) {
       boolean left = e == 0; if (left ? !g.endA : !g.endB) continue; double px = left ? g.x0 : g.x1, py = left ? g.y0 : g.y1; int side = left ? 1 : -1;
       if (face != side || (x - px) * side > 3 || Math.abs(px - hx) > 12 || Math.abs(py - hy) > 9) continue;
+      if (py > sq.topY(px) + 8 && inHull(px + side * 6, py - 10) && !wallGap(px - side * 2, py - 10)) continue;        // the end of a deck inside the hull is behind the wall: nothing to grab from outside
       lseg = g; lside = side; lx = px; ly = py; pm = 4; hangUp = 0; jumping = false; vx = vy = 0; x = px - side * 8; y = py + 40; act = CrewAnim.A_CLIMB; return true;
     }
     return false;

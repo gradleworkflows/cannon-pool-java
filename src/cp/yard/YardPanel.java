@@ -385,6 +385,8 @@ public abstract class YardPanel extends YardDraw {
       Map<String, Object> m = item("mounts", selMount); if (m == null) flash("Click a cannon first (Cannons tool)");
       else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side)) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
     }
+    { Map<String, Object> m = item("mounts", selMount);
+      if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Port follows the band's bend: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); m.put("tilt", !on); refresh(true); } } }
     if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
   }
   /** a labelled number: type it (Enter / click away) or use the - / + buttons */
