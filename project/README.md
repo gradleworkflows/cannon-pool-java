@@ -691,3 +691,7 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 
 ### Port Workshop (stand-alone editor)
 `tools/port_editor/` builds a single HTML page (about 400 KB, no game needed): `test/DumpPort.java` writes `port_data.json` (ground heights, pier) and `baked_layout.json` (the procedural town as pieces), then `python3 tools/port_editor/build.py DATA_DIR OUT.html` embeds them with small copies of every texture and prop. It reads and writes the same `port-layout-1` JSON as the in-game F4 editor (which stays dev-only). The published page can send the layout to Claude through its `db` capability or save it as a file.
+
+### Default door and shipped layout
+- The default town door is now the double plank door `P_door_double` (`prop_door_double.png`, 200x259), used by the procedural town (`PortScreen`), `PortLayout.bake`, and every door in the shipped layout.
+- Port Aurelia's default layout is the hand-edited one at `res/art/ports/layout_aurelia.json` (455 pieces). `~/CannonPool_port_<id>.json` still overrides it. `PortEditTest` sets the shipped file aside (it needs the procedural town) and restores it on exit.

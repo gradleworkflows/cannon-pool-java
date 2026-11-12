@@ -71,7 +71,7 @@ public final class PortLayout {
     patch(x0 - 7, top - 11, b.w + 14, 13, "S_stone_blocks_grey", 0.5, 215, 205, 192); rect(x0 - 7, top - 16, b.w + 14, 5, 0, 0, 0, 55);
     Piece door;
     if (b.type.equals("warehouse")) { door = patch(dx - 62, g, 124, dh, "L_door_planks_braced", 0.36, 215, 205, 190); rect(dx - 64, g + dh, 128, 4, 60, 46, 36, 255); rect(dx - 1.5, g, 3, dh, 30, 22, 16, 255); }
-    else door = pic("P_door_arched", dx, g - 1, dh, false, 2);
+    else door = pic("P_door_double", dx, g - 1, dh, false, 2);
     if (b.action != null) { door.action = b.action; door.label = b.label == null ? b.type : b.label; }
     if (b.awning) { double ay = g + dh + 10; Piece p = add("pic", 2, dx - 82, ay - 34, 164, 34); p.key = "L_awning_striped_blue"; }
     Piece rf = add("gable", 2, x0 - 18, top - 6, b.w + 36, roofH + 6); rf.key = b.roof; rf.k = rk;

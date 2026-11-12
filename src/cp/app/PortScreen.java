@@ -311,7 +311,7 @@ public final class PortScreen {
     quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
     // door
     if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
-    else pic("P_door_arched", dx, base + 1, dh, false, 1, 255);
+    else pic("P_door_double", dx, base + 1, dh, false, 1, 255);
     if (b.awning) { double ay = base - dh - 10; fill(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, 0, 0, 0, 0); if (Art.tex("port:L_awning_striped_blue") != null) ui.rects.tex(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, "port:L_awning_striped_blue", 255, 255, 255, 255, new double[] { 0.4, 0, 0, 0.4, dx - 82, ay }); rect(dx - 82, ay + 32, dx + 82, ay + 36, 0, 0, 0, 70); }
     // roof
     double[][] R = { { x0 - 18, top + 6 }, { cx, top - roofH }, { x1 + 18, top + 6 } };

@@ -13,7 +13,10 @@ public class PortEditTest {
   }
 
   static void fr(PortScreen ps, double mx, double my, boolean down, boolean pressed, int key) { MX = mx; MY = my; MD = down; MP = pressed; KEY = key; Ui ui = new Ui(); ps.dtOverride = 0.016; ps.frame(ui, MX, MY, MD, MP, KEY, k -> false); MP = false; KEY = -1; }
+  static byte[] SHIPPED;
   public static void main(String[] a) throws Exception {
+    java.io.File sf = new java.io.File("res/art/ports/layout_aurelia.json"); SHIPPED = sf.exists() ? java.nio.file.Files.readAllBytes(sf.toPath()) : null;   // the shipped layout: the test needs the procedural town, so set it aside and always put it back
+    if (SHIPPED != null) { sf.delete(); Runtime.getRuntime().addShutdownHook(new Thread(() -> { try { java.nio.file.Files.write(sf.toPath(), SHIPPED); } catch (Exception e) {} })); }
     System.setProperty("user.home", new java.io.File(a[0]).getParent()); Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); ps.open("aurelia");
     ps.capX = 2900; ps.camX = 2260; fr(ps, 0, 0, false, false, -1); must(ps.layout == null, "starts procedural");
     fr(ps, 0, 0, false, false, Input.Keys.F4); PortEditor ed = ps.editor; must(ed.active && ps.layout != null && ps.layout.pieces.size() > 400, "F4 opens the editor and bakes the town");
@@ -44,7 +47,7 @@ public class PortEditTest {
     // leaving the editor keeps the layout; a fresh port screen loads it
     fr(ps, 0, 0, false, false, Input.Keys.F4); must(!ed.active && ps.layout != null, "F4 closes"); PortScreen p2 = new PortScreen(); p2.open("aurelia"); must(p2.layout != null && p2.layout.pieces.size() == saved, "a new screen loads the saved layout");
     // a door piece keeps its action and the captain finds it
-    boolean door = false; for (PortLayout.Piece p : p2.layout.pieces) if (p.action.equals("shop")) door = true; must(door, "the shop door has its action"); f.delete(); new java.io.File("res/art/ports/layout_aurelia.json").delete();
+    boolean door = false; for (PortLayout.Piece p : p2.layout.pieces) if (p.action.equals("shop")) door = true; must(door, "the shop door has its action"); f.delete(); if (SHIPPED != null) java.nio.file.Files.write(new java.io.File("res/art/ports/layout_aurelia.json").toPath(), SHIPPED);
     // a 9-patch draws without error at odd sizes and flipped
     PortLayout.Piece t9 = new PortLayout.Piece(); t9.type = "pic"; t9.key = "P_window_shutters"; t9.x = ps.camX + 200; t9.y = 100; t9.w = 300; t9.h = 120; t9.l = 20; t9.r = 20; t9.t = 20; t9.b = 20; t9.k = 0.5; t9.flip = true; ps.layout.pieces.add(t9);
     PortLayout.Piece t8 = t9.copy(); t8.y = 260; t8.flip = false; t8.w = 40; t8.h = 30; ps.layout.pieces.add(t8); PortLayout.Piece rl = new PortLayout.Piece(); rl.type = "railing"; rl.x = ps.camX + 600; rl.y = 200; rl.w = 190; rl.h = 46; ps.layout.pieces.add(rl); fr(ps, 0, 0, false, false, Input.Keys.F4); ps.editor.active = false; shotEd(ps, a[0] + "_3.png");

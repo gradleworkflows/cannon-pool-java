@@ -393,6 +393,19 @@
    ]
   },
   {
+   "id": "P_door_double",
+   "file": "prop_door_double.png",
+   "kind": "prop",
+   "tileable": false,
+   "w": 200,
+   "h": 259,
+   "tags": [
+    "door",
+    "double",
+    "default"
+   ]
+  },
+  {
    "id": "P_door_arched",
    "file": "prop_door_arched.png",
    "kind": "prop",
