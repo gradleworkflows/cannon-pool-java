@@ -90,6 +90,7 @@ public final class PortScreen {
     lamps.clear();
   }
   /** a town climbing the hills behind the main street: houses, roofs, towers, hazier the farther they are (par = how fast the layer scrolls; lift = how high its feet are above the sea) */
+  static final String[] WALLK = { "S_stone_wall_beige", "S_plaster_cracked", "S_brick_red", "S_stone_blocks_grey", "S_brick_herringbone" }, ROOFK = { "S_roof_tiles_terracotta", "S_slate_shingles", "S_thatch", "S_roof_tiles_terracotta" };
   static final double[][] WALLS = { { 232, 214, 184 }, { 205, 176, 142 }, { 222, 200, 168 }, { 190, 170, 150 }, { 236, 226, 205 } }, ROOFS = { { 176, 84, 54 }, { 150, 70, 48 }, { 112, 100, 94 }, { 190, 110, 70 } };
   void distantTown(double par, double lift, double sc, double haze, int sd) {
     double u0 = (gen.leftShore + 160) * par, u1 = (gen.rightShore - 100) * par; double[] hz = { 150, 176, 206 }; double d = dark();
@@ -104,11 +105,13 @@ public final class PortScreen {
       if (u < u0 || u > u1 || cx < -140 || cx > W + 140) continue;
       double gi = (cx + 40) / 20; int ig = Math.max(0, Math.min(G - 2, (int) gi)); double gy = sy(ground[ig] * (1 - (gi - ig)) + ground[ig + 1] * (gi - ig)); double[] wl = WALLS[(int) (r1 * 4.99) % WALLS.length], rf = ROOFS[(int) (r2 * 3.99) % ROOFS.length];
       double[] wc = mix(wl, hz, haze), rc = mix(rf, hz, haze), dk = mix(new double[] { 70, 58, 50 }, hz, haze);
-      if (k % 13 == 6) { double tw = 38 * sc, th = 150 * sc; rect(cx - tw / 2, gy - th, cx + tw / 2, gy + 8, wc[0] * 0.96, wc[1] * 0.96, wc[2], 255); rect(cx + tw * 0.15, gy - th, cx + tw / 2, gy + 8, wc[0] * 0.8, wc[1] * 0.8, wc[2] * 0.84, 255); rect(cx - tw * 0.2, gy - th * 0.8, cx + tw * 0.2, gy - th * 0.66, dk[0], dk[1], dk[2], 255);
+      if (k % 13 == 6) { double tw = 38 * sc, th = 150 * sc; quadTex("port:S_stone_wall_beige", cx - tw / 2, gy - th, cx + tw / 2, gy + 8, 0.34 * sc, cx - tw / 2, gy - th, 240, 236, 230, 255); rect(cx + tw * 0.15, gy - th, cx + tw / 2, gy + 8, 0, 0, 0, 38); rect(cx - tw / 2, gy - th, cx + tw / 2, gy + 8, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.5)); rect(cx - tw * 0.2, gy - th * 0.8, cx + tw * 0.2, gy - th * 0.66, dk[0], dk[1], dk[2], 255);
         fill(new double[][] { { cx - tw / 2 - 3, gy - th }, { cx, gy - th - 44 * sc }, { cx + tw / 2 + 3, gy - th } }, rc[0], rc[1], rc[2], 255); continue; }
       if (k % 5 == 2) { double[] tc = mix(new double[] { 58, 92, 58 }, hz, haze); double th = (70 + 40 * r3) * sc; for (int j = 0; j < 3; j++) { double tx = cx - 20 * sc + j * 20 * sc, hj = th * (0.8 + 0.25 * ((j * 37 + k) % 3) / 2.0); fill(new double[][] { { tx - 7 * sc, gy + 6 }, { tx, gy - hj }, { tx + 7 * sc, gy + 6 } }, tc[0], tc[1], tc[2], 255); } continue; }
-      rect(cx - w / 2, gy - hh, cx + w / 2, gy + 6, wc[0], wc[1], wc[2], 255); rect(cx + w * 0.3, gy - hh, cx + w / 2, gy + 6, wc[0] * 0.82, wc[1] * 0.82, wc[2] * 0.86, 255);
-      fill(new double[][] { { cx - w / 2 - 6 * sc, gy - hh }, { cx - w * 0.28, gy - hh - w * 0.3 }, { cx + w * 0.28, gy - hh - w * 0.3 }, { cx + w / 2 + 6 * sc, gy - hh } }, rc[0], rc[1], rc[2], 255);
+      int wi = (int) (r1 * 4.99) % WALLK.length, ri = (int) (r2 * 3.99) % ROOFK.length; double tk = 0.34 * sc, ha = 255 * Math.min(0.85, haze * 1.5);
+      quadTex("port:" + WALLK[wi], cx - w / 2, gy - hh, cx + w / 2, gy + 6, tk, cx - w / 2, gy - hh, 240, 236, 230, 255); rect(cx + w * 0.3, gy - hh, cx + w / 2, gy + 6, 0, 0, 0, 38); rect(cx - w / 2, gy - hh, cx + w / 2, gy + 6, hz[0], hz[1], hz[2], ha);
+      double[][] RF = { { cx - w / 2 - 6 * sc, gy - hh }, { cx - w * 0.28, gy - hh - w * 0.3 }, { cx + w * 0.28, gy - hh - w * 0.3 }, { cx + w / 2 + 6 * sc, gy - hh } };
+      if (Art.tex("port:" + ROOFK[ri]) != null) ui.rects.tex(RF, "port:" + ROOFK[ri], 236, 228, 222, 255, new double[] { tk * 1.1, 0, 0, tk * 1.1, cx - w / 2, gy - hh - w * 0.3 }); else fill(RF, rc[0], rc[1], rc[2], 255); fill(RF, hz[0], hz[1], hz[2], ha);
       rect(cx - w / 2 - 6 * sc, gy - hh - 2, cx + w / 2 + 6 * sc, gy - hh + 3, dk[0], dk[1], dk[2], 255);
       int cols = Math.max(2, (int) (w / (26 * sc))); double fh = hh / floorsD;
       for (int f = 0; f < (int) floorsD; f++) for (int c = 0; c < cols; c++) { double wx = cx - w / 2 + (c + 0.5) * w / cols * 0.96 + w * 0.02, wy = gy - f * fh - fh * 0.5; if (f == 0 && c == cols / 2) { rect(wx - 5 * sc, wy - fh * 0.2, wx + 5 * sc, gy + 6, dk[0], dk[1], dk[2], 255); continue; }
@@ -208,9 +211,9 @@ public final class PortScreen {
     for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.24;
       for (int c = 0; c < cols; c++) { double wx = x0 + 30 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 80) continue;
         pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
-    for (int f = 1; f < floors; f++) { double fy = base - f * fh; rect(x0 - 3, fy - 5, x1 + 3, fy + 4, 176, 164, 148, 255); rect(x0 - 3, fy + 4, x1 + 3, fy + 8, 0, 0, 0, 55); rect(x0 - 3, fy - 5, x1 + 3, fy - 3, 255, 255, 255, 50); }
+    for (int f = 1; f < floors; f++) { double fy = base - f * fh; quadTex("port:S_stone_blocks_grey", x0 - 4, fy - 7, x1 + 4, fy + 6, 0.5, x0, fy, 215, 205, 192, 255); rect(x0 - 4, fy + 6, x1 + 4, fy + 11, 0, 0, 0, 60); rect(x0 - 4, fy - 7, x1 + 4, fy - 5, 255, 255, 255, 60); rect(x0 - 4, fy - 12, x1 + 4, fy - 7, 0, 0, 0, 22); }
     if (floors > 1 && b.label == null) { double by = base - fh; rect(dx - 66, by - 8, dx + 66, by - 3, 70, 62, 56, 255); rect(dx - 66, by - 3, dx + 66, by + 4, 40, 34, 30, 255); for (double bx = dx - 62; bx <= dx + 62; bx += 12) rect(bx - 1, by - 38, bx + 1, by - 8, 40, 34, 30, 255); rect(dx - 66, by - 40, dx + 66, by - 37, 40, 34, 30, 255); }
-    rect(x0 - 7, top - 2, x1 + 7, top + 10, 176, 164, 148, 255); rect(x0 - 7, top + 10, x1 + 7, top + 14, 0, 0, 0, 45);   // cornice under the roof
+    quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
     // door
     if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
     else pic("P_door_arched", dx, base + 1, dh, false, 1, 255);
