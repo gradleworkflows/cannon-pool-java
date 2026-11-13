@@ -78,6 +78,18 @@ public final class GdxRenderer {
     font.setUseIntegerPositions(false);
     quad = new Mesh(true, 4, 0, new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"), new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
     quad.setVertices(new float[] { -1, -1, 0, 1, 1, -1, 1, 1, 1, 1, 1, 0, -1, 1, 0, 0 });   // v runs top-down (the water shader wants y = 0 at the top)
+    report();
+  }
+  /** what this machine's OpenGL did with the shaders, to the console and to cp_gl.txt next to the game: if the sky, the water or the ground look flat, this file says why */
+  void report() {
+    StringBuilder b = new StringBuilder();
+    try { b.append("GL ").append(Gdx.gl.glGetString(GL20.GL_VERSION)).append(" | ").append(Gdx.gl.glGetString(GL20.GL_RENDERER)).append(" | GLSL ").append(Gdx.gl.glGetString(GL20.GL_SHADING_LANGUAGE_VERSION)).append('\n'); } catch (RuntimeException e) { b.append("GL info: ").append(e).append('\n'); }
+    b.append("main shader: ").append(sh.isCompiled()).append('\n');
+    b.append("water shader: ").append(waterOk).append(waterOk ? "" : "  " + wsh.getLog()).append('\n');
+    b.append("sky shader: ").append(skyOk).append(ssh == null ? "  (not loaded: shaders/sky.frag not found from the working folder)" : skyOk ? "" : "  " + ssh.getLog()).append('\n');
+    b.append("ground shader: ").append(gsh != null).append(gsh == null ? "  (missing or failed: the ground falls back to one flat texture)" : "").append('\n');
+    b.append("water texture: ").append(Art.tex("water") != null).append("  ground textures: ").append(Art.tex("port:S_ground_dirt") != null).append('\n');
+    Gdx.app.log("cp", b.toString()); try { Gdx.files.local("cp_gl.txt").writeString(b.toString(), false); } catch (RuntimeException e) { /* read-only folder: the console has it */ }
   }
 
   // ---- textures ----

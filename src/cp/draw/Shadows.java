@@ -60,7 +60,10 @@ public final class Shadows {
       if (b.sunk || b.debris || b.outline == null || b.outline.isEmpty()) continue; if (Math.abs(b.x - camX) > viewW / 2 + 500) continue;
       double[][] h = hull(b); if (h.length < 3) continue;
       double[][] w = new double[h.length * 2][]; int m = 0; for (double[] p : h) w[m++] = b.worldOf(p[0], p[1]); for (double[] p : h) { double[] q = b.worldOf(p[0], p[1]); w[m++] = new double[] { q[0] + ex, q[1] + ey }; }
-      double[][] cv = convex(Arrays.asList(w)); if (cv.length < 3) continue; double[][] c = clipBelow(cv, seaY + 3); if (c.length >= 3) soft(out, c, seaY, alpha);
+      double[][] cv = convex(Arrays.asList(w)); if (cv.length < 3) continue; 
+      double x0 = 1e18, x1 = -1e18; for (double[] q : cv) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
+      double lim = seaY + 3; World W = World.S; if (W != null) for (int k = 0; k <= 12; k++) lim = Math.max(lim, W.surfaceYFast(x0 + (x1 - x0) * k / 12) + 2);     // the shadow starts under the lowest wave below it: in a trough it never paints the sky
+      double[][] c = clipBelow(cv, lim); if (c.length >= 3) soft(out, c, lim, alpha);
     }
   }
 

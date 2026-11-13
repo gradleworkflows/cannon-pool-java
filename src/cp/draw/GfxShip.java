@@ -36,9 +36,12 @@ public final class GfxShip {
       double[] tn = team == 1 ? c(255, 205, 195) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
       boolean ok = true; for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) == null) ok = false;
       if (ok) {
-        double mm = mr ? -1 : 1, el0 = Jx.hypot(A.mx - A.px, A.my - A.py), lx = mm * (A.mx - A.px) / el0, ly = (A.my - A.py) / el0;
+        double mm = mr ? -1 : 1, el0 = Jx.hypot(A.mx - A.px, A.my - A.py), lx0 = mm * (A.mx - A.px) / el0, ly0 = (A.my - A.py) / el0;
+        // the carriage stands on the deck: it turns with the deck's 'up' (upx, upy), or it would stay upright while the ship heels and seem to hover
+        double cf = -upy, sf = upx, lx = lx0 * cf - ly0 * sf, ly = lx0 * sf + ly0 * cf;
         if (t.art0 != null) Gfx.sprite(dr, t.art0, px, py, lx, ly, mr, s, tf, GA, tn);
-        double wx = Double.isNaN(A.bx) ? px : px + mm * s * (A.px - A.bx), wy = Double.isNaN(A.bx) ? py : py + s * (A.py - A.by);
+        double ox = Double.isNaN(A.bx) ? 0 : mm * s * (A.px - A.bx), oy = Double.isNaN(A.bx) ? 0 : s * (A.py - A.by);
+        double wx = px + ox * cf - oy * sf, wy = py + ox * sf + oy * cf;
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);

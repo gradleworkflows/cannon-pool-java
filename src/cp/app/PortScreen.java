@@ -118,16 +118,19 @@ public final class PortScreen {
   static final double[][] WALLS = { { 232, 214, 184 }, { 205, 176, 142 }, { 222, 200, 168 }, { 190, 170, 150 }, { 236, 226, 205 } }, ROOFS = { { 176, 84, 54 }, { 150, 70, 48 }, { 112, 100, 94 }, { 190, 110, 70 } };
   void distantTown(double par, double lift, double sc, double haze, int sd) {
     double uh = (gen.leftShore + 160) * par, u0 = (def.seaRight ? def.townL - 250 : gen.leftShore + 160) * par, u1 = (gen.rightShore - 100) * par; double[] hz = { 150, 176, 206 }; double d = dark();
-    int G = (int) (W / 20) + 4; double[] ground = new double[G];
-    for (int i = 0; i < G; i++) { double u = -40 + i * 20 + camX * par; double cu = Math.max(0, Math.min(1, (u - uh) / 500)) * Math.max(0, Math.min(1, (u1 - u) / 500)); ground[i] = (lift + 30 * PortGen.fbm(def.seed + sd, u * 0.004) + 16 * PortGen.fbm(def.seed + sd + 3, u * 0.013)) * cu + (1 - cu) * -400; }
-    double[][] H = new double[G + 2][]; for (int i = 0; i < G; i++) H[i] = new double[] { -40 + i * 20, ground[i] < 12 ? 722 : sy(ground[i]) };
-    H[G] = new double[] { -40 + (G - 1) * 20, 722 }; H[G + 1] = new double[] { -40, 722 }; double[] hc = mix(new double[] { 104, 128, 92 }, hz, haze); if (Art.tex("port:S_grass_a") != null) { ui.rects.tex(H, "port:S_grass_a", 235, 235, 235, 255, new double[] { 0.5 * sc, 0, 0, 0.5 * sc, -camX * par, 0 }); fill(H, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.4)); } else fill(H, hc[0], hc[1], hc[2], 255);
+    /* the samples sit on a grid fixed to the WORLD (not the screen), so hills and houses move rigidly with the layer when the camera moves (a screen-fixed grid made them shimmer like an earthquake) */
+    final double cpar = camX * par, uh2 = uh, uu1 = u1, lift2 = lift; final int sd2 = sd;
+    java.util.function.DoubleUnaryOperator ht = uw -> { double cu = Math.max(0, Math.min(1, (uw - uh2) / 500)) * Math.max(0, Math.min(1, (uu1 - uw) / 500)); return (lift2 + 30 * PortGen.fbm(def.seed + sd2, uw * 0.004) + 16 * PortGen.fbm(def.seed + sd2 + 3, uw * 0.013)) * cu + (1 - cu) * -400; };
+    int k0 = (int) Math.floor((cpar - 40) / 20), G = (int) (W / 20) + 6; double[] ground = new double[G];
+    for (int i = 0; i < G; i++) ground[i] = ht.applyAsDouble((k0 + i) * 20.0);
+    double[][] H = new double[G + 2][]; for (int i = 0; i < G; i++) H[i] = new double[] { (k0 + i) * 20.0 - cpar, ground[i] < 12 ? 722 : sy(ground[i]) };
+    H[G] = new double[] { H[G - 1][0], 722 }; H[G + 1] = new double[] { H[0][0], 722 }; double[] hc = mix(new double[] { 104, 128, 92 }, hz, haze); if (Art.tex("port:S_grass_a") != null) { ui.rects.tex(H, "port:S_grass_a", 235, 235, 235, 255, new double[] { 0.5 * sc, 0, 0, 0.5 * sc, -camX * par, 0 }); fill(H, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.4)); } else fill(H, hc[0], hc[1], hc[2], 255);
     long q = def.seed * 977 + sd; double u = Math.floor(u0 / 90) * 90;
     for (int k = 0; u < u1 + 400 && k < 600; k++) {
       double r1 = PortGen.fbm(q + 5, k * 3.17) * 0.5 + 0.5, r2 = PortGen.fbm(q + 9, k * 5.31) * 0.5 + 0.5, r3 = PortGen.fbm(q + 13, k * 1.77) * 0.5 + 0.5;
       double w = (70 + 70 * r1) * sc, floorsD = 1 + Math.floor(r2 * 2.99), hh = (46 + 6 * r3) * sc * floorsD; u += w * 0.5 + 4 + 26 * r3; double cx = u - camX * par; u += w * 0.5;
       if (u < u0 || u > u1 || cx < -140 || cx > W + 140) continue;
-      double gi = (cx + 40) / 20; int ig = Math.max(0, Math.min(G - 2, (int) gi)); double gy = sy(ground[ig] * (1 - (gi - ig)) + ground[ig + 1] * (gi - ig)); double[] wl = WALLS[(int) (r1 * 4.99) % WALLS.length], rf = ROOFS[(int) (r2 * 3.99) % ROOFS.length];
+      double gy = sy(ht.applyAsDouble(cx + cpar)); double[] wl = WALLS[(int) (r1 * 4.99) % WALLS.length], rf = ROOFS[(int) (r2 * 3.99) % ROOFS.length];
       double[] wc = mix(wl, hz, haze), rc = mix(rf, hz, haze), dk = mix(new double[] { 70, 58, 50 }, hz, haze);
       if (k % 13 == 6) { double tw = 38 * sc, th = 150 * sc; quadTex("port:S_stone_wall_beige", cx - tw / 2, gy - th, cx + tw / 2, gy + 8, 0.34 * sc, cx - tw / 2, gy - th, 240, 236, 230, 255); rect(cx + tw * 0.15, gy - th, cx + tw / 2, gy + 8, 0, 0, 0, 38); rect(cx - tw / 2, gy - th, cx + tw / 2, gy + 8, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.5)); rect(cx - tw * 0.2, gy - th * 0.8, cx + tw * 0.2, gy - th * 0.66, dk[0], dk[1], dk[2], 255);
         double[][] SP = { { cx - tw / 2 - 3, gy - th }, { cx, gy - th - 44 * sc }, { cx + tw / 2 + 3, gy - th } }; String rk = ROOFK[(int) (r2 * 3.99) % ROOFK.length]; if (Art.tex("port:" + rk) != null) ui.rects.tex(SP, "port:" + rk, 236, 228, 222, 255, new double[] { 0.4 * sc, 0, 0, 0.4 * sc, cx, gy - th - 44 * sc }); else fill(SP, rc[0], rc[1], rc[2], 255); fill(SP, hz[0], hz[1], hz[2], 255 * Math.min(0.85, haze * 1.5)); continue; }
@@ -181,10 +184,17 @@ public final class PortScreen {
 
   /** the far hills go into the scene (behind the sea and the ship's masts), in the scene's own coordinates */
   void mountains(double par, double top, double amp, int sd, double[] c) {
-    double[][] P = new double[43][]; int k = 0; P[k++] = sc(-20, SEA + 4);
-    for (int i = 0; i <= 40; i++) { double sx = -20 + i * (W + 40) / 40, wx = sx + camX * par; double hh = top * 0.55 + amp * (0.5 + 0.5 * PortGen.fbm(def.seed + sd, wx * 0.0034)); P[k++] = sc(sx, SEA - hh); }
-    P[k++] = sc(W + 20, SEA + 4); scene.back.fill(P, c[0], c[1], c[2], 255);
-    scene.back.fill(new double[][] { sc(-20, SEA - 40), sc(W + 20, SEA - 40), sc(W + 20, SEA + 4), sc(-20, SEA + 4) }, c[0] + 40, c[1] + 40, c[2] + 40, 60);   // a haze band at the foot so the sea line stays soft
+    /* samples on a grid fixed to the world: the ridge moves rigidly with the camera instead of rippling */
+    double g = 32, cp = camX * par; int k0 = (int) Math.floor((cp - 40) / g), n = (int) ((W + 80) / g) + 3;
+    double[][] crest = new double[n][]; for (int i = 0; i < n; i++) { double wx = (k0 + i) * g; double hh = top * 0.55 + amp * (0.5 + 0.5 * PortGen.fbm(def.seed + sd, wx * 0.0034)) + 0.12 * amp * PortGen.fbm(def.seed + sd + 7, wx * 0.011); crest[i] = new double[] { wx - cp, hh }; }
+    double[][] P = new double[n + 2][]; int k = 0; P[k++] = sc(crest[0][0], SEA + 4);
+    for (int i = 0; i < n; i++) P[k++] = sc(crest[i][0], SEA - crest[i][1]);
+    P[k++] = sc(crest[n - 1][0], SEA + 4); scene.back.fill(P, c[0] * 0.92, c[1] * 0.92, c[2] * 0.95, 255);
+    for (int j = 1; j <= 5; j++) {      // the foot of the range melts into the haze: the same ridge, lower and lighter, laid over it
+      double[][] Q = new double[n + 2][]; int q = 0; Q[q++] = sc(crest[0][0], SEA + 4); for (int i = 0; i < n; i++) Q[q++] = sc(crest[i][0], SEA - crest[i][1] + j * top * 0.12); Q[q++] = sc(crest[n - 1][0], SEA + 4);
+      scene.back.fill(Q, c[0] + 60, c[1] + 55, c[2] + 40, 34);
+    }
+    scene.back.fill(new double[][] { sc(crest[0][0], SEA - 40), sc(crest[n - 1][0], SEA - 40), sc(crest[n - 1][0], SEA + 4), sc(crest[0][0], SEA + 4) }, c[0] + 40, c[1] + 40, c[2] + 40, 60);   // a haze band at the foot so the sea line stays soft
   }
   /** a screen point (port px) in scene (world) coordinates */
   double[] sc(double x, double y) { return new double[] { (x + camX) / Z, Data.SEA + (y - SEA) / Z }; }

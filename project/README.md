@@ -717,3 +717,9 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 - A hull breach (`Body.voids`, carved by shots) counts as a `Crew.wallGap`, so a shot-away side is no longer a wall.
 - Flying splinters (`Break.splinterHurt`) hurt crew they strike: damage grows with area and speed squared; slow (<130 px/s) or tiny chips do nothing. A splinter hits once and loses most of its speed.
 - Splinter harm is per timber (`Break.woodHarm`, stored as `Splinter.dmgK`): density^0.6 x Janka^0.5 relative to English oak, x1.6 for spear (needle) woods, x0.55 stringy, x0.8 shattering, x0.6 compressing. Lignum Vitae ~2.4, oak 1.0, white pine ~0.4.
+
+### Background shimmer, gun carriages on a heeling ship, shadows, GL report
+- `PortScreen.mountains` / `distantTown`: the ridge and ground samples now sit on a grid fixed to the layer's world coordinates (they were fixed to the screen, so hills and houses shimmered when the camera moved); houses read their height from the same function. The ridges got a lighter haze toward their foot.
+- `GfxShip.cannon`: the carriage sprites (art0/art2/art3) and the barrel's pivot offset turn with the deck's up vector, so a gun on a heeling ship stays on its deck (they stayed upright and hovered). `test/GunTilt.java` renders the ship at 0 / +0.25 / -0.25 rad.
+- `Shadows.ships`: the ship's shadow starts under the lowest wave beneath it, so a wave trough no longer shows shadow on the sky.
+- `GdxRenderer.report()`: on start the game writes `cp_gl.txt` (GL version, card, and whether the water, sky and ground shaders compiled, with their logs). If the sky, water or ground look flat on a machine, that file says why.
