@@ -31,7 +31,7 @@ public final class Menus {
   double mx, my, wheel; boolean down, pressed; int key; Ui ui;
   public void frame(Ui ui, double mx, double my, boolean down, boolean pressed, double wheel, int key) {
     this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; this.wheel = wheel; this.key = key;
-    background();
+    if (!(screen == Screen.PORT && portScr.ship != null)) background();       // the port draws its own sky and sea through the scene: a full-screen menu picture here would cover them (it showed the controls background as the "sky")
     if (key == Input.Keys.ESCAPE && waiting == null) { if (screen != Screen.MAIN) { if (screen == Screen.SETTINGS || screen == Screen.CONTROLS) host.settingsChanged(); go(screen == Screen.PORT ? Screen.MAIN : home()); return; } }
     switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; default: settings(); }
   }
