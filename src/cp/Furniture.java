@@ -75,9 +75,10 @@ public final class Furniture {
       case "galley_dresser": case "sideboard": t.storage = 20; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
   /** where the shot of a rack lies: centre of slot i (0..9: top row left to right, then the bottom row) as a fraction of the sprite's width and height, and a ball's diameter as a fraction of its width */
   public static final double[] SLOT_X = { 0.169, 0.338, 0.504, 0.665, 0.829 }, SLOT_Y = { 0.21, 0.595 }; public static final double SLOT_D = 0.1434;
-  /** the bar-shot racks: two uprights with the bar shot standing between them with the bar pointing at the viewer (z), so each one is seen end-on as a small ball, half the sprite's width across; 5 stacked from the bottom */
+  /** the bar-shot racks: two uprights with the bar shot standing between them with the bar pointing at the viewer (z), so each one is seen end-on as a small ball, half the sprite's width across; 5 piled on each other from the bottom, no gap */
+  public static final double BAR_D = 0.5 * 89 / 254.0, BAR_FOOT = 0.03;   // a bar shot's diameter as a fraction of the rack's height; the shot are piled on each other with no gap, the lowest on the rack's foot
   public static boolean barRack(Type t) { return t.id.startsWith("bar_rack"); }
-  public static double[] barPos(int i) { return new double[] { 0.5, 1 - (i + 0.62) / 5.4 }; }
+  public static double[] barPos(int i) { return new double[] { 0.5, 1 - BAR_FOOT - BAR_D * (i + 0.5) }; }
   public static double[] slotPos(int i) { return new double[] { SLOT_X[i % 5], SLOT_Y[(i / 5) % 2] }; }
   /** stowage units the furniture of a design holds */
   public static double stowage(Design d) { double n = 0; for (Design.Furn f : d.furn) { Type t = of(f.t); if (t != null) n += t.storage; } return n; }
