@@ -14,7 +14,8 @@ public final class CrewAnim {
   public static final int N = 13;
   /** the old four weapon states, kept as shortcuts */
   public static final int BARE = 0, SWORD = 1, SWORD_PISTOL = 2, PISTOL = 3;
-  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18, A_COOK = 19, A_CHOP = 20;
+  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18, A_COOK = 19, A_CHOP = 20,
+    A_WORM = 21, A_SWAB = 22, A_VENT = 23, A_POWDER = 24, A_RAM = 25, A_WAD = 26, A_PRICK = 27, A_PRIME = 28, A_COVER = 29, A_AIM = 30, A_HOLD = 31, A_LIFT = 32;   // the gun steps and holding a shot (placeholder poses until the rig bench frames are baked)
   static final double D = Math.PI / 180;
 
   /** one attack: how long, when it lands (fraction), melee (0) or shot (1), the ranges it suits (px at the 27 px sailor scale), damage, and the pose keyframes {t, joints, degrees} */
@@ -231,9 +232,9 @@ public final class CrewAnim {
       case A_ATTACK: sample(atk.keys, u, o); break;
       case A_RELOAD: {
         double w = Math.sin(clock * 9); deg(o, 0, .02, 10, 18, 40, 82, 36 + 4 * w, 86 - 6 * w, -18, 14, 22, 20); break; }
-      case A_GRAB: {   // stoop to a rack or the floor and lift: u is not used, the clock rocks the body (placeholder, to be tuned)
+      case A_HOLD: case A_LIFT: case A_GRAB: {   // stoop to a rack or the floor and lift: u is not used, the clock rocks the body (placeholder, to be tuned)
         double w = Math.sin(clock * 3); deg(o, .02, .05, 52 + 4 * w, 8, 55, 14, 55, 14, 44, 70, 36, 64); break; }
-      case A_LOAD: {   // ram the shot home: both arms push along the bore
+      case A_WORM: case A_SWAB: case A_VENT: case A_POWDER: case A_RAM: case A_WAD: case A_PRICK: case A_PRIME: case A_COVER: case A_AIM: case A_LOAD: {   // ram the shot home: both arms push along the bore
         double w = Math.sin(clock * 5.5); deg(o, .03 + .02 * w, .02, 16 + 5 * w, 4, 78 + 12 * w, 18, 74 + 12 * w, 22, -14, 24, 24, 30); break; }
       case A_FIRE: {   // linstock held out at arm's length, the other arm shielding the face, head turned away
         deg(o, -.02, .01, -4, -12, 120, 12, 88, 8, -20, 12, 22, 40); break; }

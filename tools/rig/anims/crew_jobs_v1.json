@@ -1,0 +1,3871 @@
+{
+ "format": "cannon-pool-attack-animations",
+ "version": 1,
+ "note": "crew jobs: first pass, tune in the rig bench. 0 = arm hanging down, -90 forward, -180 up. The held line is the tool (rammer, worm, sponge, linstock, pick, horn).",
+ "animations": [
+  {
+   "name": "Grab a shot",
+   "playsAs": "grab",
+   "twoHanded": false,
+   "duration": 1.2,
+   "frames": 18,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 8,
+      "armN": -25,
+      "armF": -20,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": 10,
+      "torso": 52,
+      "armN": -28,
+      "armF": -24,
+      "thighN": -42,
+      "bootN": 58,
+      "thighF": 10,
+      "bootF": 40
+     },
+     "body": [
+      6,
+      9
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.55,
+     "angles": {
+      "head": 12,
+      "torso": 54,
+      "armN": -35,
+      "armF": -30,
+      "thighN": -44,
+      "bootN": 60,
+      "thighF": 12,
+      "bootF": 42
+     },
+     "body": [
+      7,
+      10
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.85,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -72,
+      "armF": -66,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 8,
+      "armN": -25,
+      "armF": -20,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Hold a shot",
+   "playsAs": "hold",
+   "twoHanded": false,
+   "duration": 2.4,
+   "frames": 12,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -2,
+      "torso": -8,
+      "armN": -76,
+      "armF": -70,
+      "thighN": -12,
+      "bootN": 14,
+      "thighF": 8,
+      "bootF": 12
+     },
+     "body": [
+      -2,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": 0,
+      "torso": -10,
+      "armN": -78,
+      "armF": -72,
+      "thighN": -13,
+      "bootN": 15,
+      "thighF": 9,
+      "bootF": 13
+     },
+     "body": [
+      -2,
+      4.2
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -2,
+      "torso": -8,
+      "armN": -76,
+      "armF": -70,
+      "thighN": -12,
+      "bootN": 14,
+      "thighF": 8,
+      "bootF": 12
+     },
+     "body": [
+      -2,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -2,
+      "torso": -8,
+      "armN": -76,
+      "armF": -70,
+      "thighN": -12,
+      "bootN": 14,
+      "thighF": 8,
+      "bootF": 12
+     },
+     "body": [
+      -2,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Lift a shot to the muzzle",
+   "playsAs": "lift",
+   "twoHanded": false,
+   "duration": 1.0,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -76,
+      "armF": -70,
+      "thighN": -12,
+      "bootN": 14,
+      "thighF": 8,
+      "bootF": 12
+     },
+     "body": [
+      -2,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -8,
+      "torso": -16,
+      "armN": -112,
+      "armF": -106,
+      "thighN": -5,
+      "bootN": 8,
+      "thighF": 4,
+      "bootF": 6
+     },
+     "body": [
+      3,
+      1.2
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -4,
+      "torso": -6,
+      "armN": -100,
+      "armF": -96,
+      "thighN": -8,
+      "bootN": 10,
+      "thighF": 6,
+      "bootF": 8
+     },
+     "body": [
+      6,
+      1.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -76,
+      "armF": -70,
+      "thighN": -12,
+      "bootN": 14,
+      "thighF": 8,
+      "bootF": 12
+     },
+     "body": [
+      -2,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Carry a shot (walking)",
+   "playsAs": "carry",
+   "twoHanded": false,
+   "duration": 0.9,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -70,
+      "armF": -64,
+      "thighN": 28.0,
+      "bootN": 22.0,
+      "thighF": -28.0,
+      "bootF": 17.4
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -70,
+      "armF": -64,
+      "thighN": 4.0,
+      "bootN": 30.0,
+      "thighF": 4.0,
+      "bootF": 15.0
+     },
+     "body": [
+      0,
+      3.5999999999999996
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -70,
+      "armF": -64,
+      "thighN": -26.0,
+      "bootN": 6,
+      "thighF": 26.0,
+      "bootF": 30.6
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -70,
+      "armF": -64,
+      "thighN": 4.0,
+      "bootN": 30.0,
+      "thighF": 4.0,
+      "bootF": 15.0
+     },
+     "body": [
+      0,
+      3.5999999999999996
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": -8,
+      "armN": -70,
+      "armF": -64,
+      "thighN": 28.0,
+      "bootN": 22.0,
+      "thighF": -28.0,
+      "bootF": 17.4
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Haul in a team (walking)",
+   "playsAs": "haul",
+   "twoHanded": false,
+   "duration": 0.95,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 2,
+      "torso": 18,
+      "armN": -8,
+      "armF": -6,
+      "thighN": 25.2,
+      "bootN": 19.8,
+      "thighF": -25.2,
+      "bootF": 17.4
+     },
+     "body": [
+      4,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": 2,
+      "torso": 18,
+      "armN": -8,
+      "armF": -6,
+      "thighN": 3.6,
+      "bootN": 27.0,
+      "thighF": 3.6,
+      "bootF": 15.0
+     },
+     "body": [
+      4,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": 2,
+      "torso": 18,
+      "armN": -8,
+      "armF": -6,
+      "thighN": -23.400000000000002,
+      "bootN": 6,
+      "thighF": 23.400000000000002,
+      "bootF": 30.6
+     },
+     "body": [
+      4,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": 2,
+      "torso": 18,
+      "armN": -8,
+      "armF": -6,
+      "thighN": 3.6,
+      "bootN": 27.0,
+      "thighF": 3.6,
+      "bootF": 15.0
+     },
+     "body": [
+      4,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 2,
+      "torso": 18,
+      "armN": -8,
+      "armF": -6,
+      "thighN": 25.2,
+      "bootN": 19.8,
+      "thighF": -25.2,
+      "bootF": 17.4
+     },
+     "body": [
+      4,
+      2.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Worm the bore",
+   "playsAs": "worm",
+   "twoHanded": true,
+   "duration": 1.4,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -6,
+      "torso": 24,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      10,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.37,
+     "angles": {
+      "head": -6,
+      "torso": 25,
+      "armN": -93,
+      "armF": -91,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      11,
+      3.8
+     ],
+     "swordAngle": 102,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.49,
+     "angles": {
+      "head": -6,
+      "torso": 25,
+      "armN": -93,
+      "armF": -91,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      11,
+      3.8
+     ],
+     "swordAngle": 78,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.61,
+     "angles": {
+      "head": -6,
+      "torso": 25,
+      "armN": -93,
+      "armF": -91,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      11,
+      3.8
+     ],
+     "swordAngle": 102,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.83,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Swab with the wet sponge",
+   "playsAs": "swab",
+   "twoHanded": true,
+   "duration": 1.3,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 95,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -6,
+      "torso": 24,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      10,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.37,
+     "angles": {
+      "head": -6,
+      "torso": 25,
+      "armN": -93,
+      "armF": -91,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      11,
+      3.8
+     ],
+     "swordAngle": 102,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.49,
+     "angles": {
+      "head": -6,
+      "torso": 25,
+      "armN": -93,
+      "armF": -91,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      11,
+      3.8
+     ],
+     "swordAngle": 78,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.71,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 95,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 95,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Thumb over the vent",
+   "playsAs": "vent",
+   "twoHanded": false,
+   "duration": 1.0,
+   "frames": 12,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 6,
+      "torso": 12,
+      "armN": -22,
+      "armF": -62,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.35,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -22,
+      "armF": -70,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.7,
+     "angles": {
+      "head": 7,
+      "torso": 13,
+      "armN": -22,
+      "armF": -68,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.2
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 6,
+      "torso": 12,
+      "armN": -22,
+      "armF": -62,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Push in the powder cartridge",
+   "playsAs": "powder",
+   "twoHanded": false,
+   "duration": 1.1,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -50,
+      "armF": -44,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.4,
+     "angles": {
+      "head": -4,
+      "torso": 18,
+      "armN": -94,
+      "armF": -60,
+      "thighN": -32,
+      "bootN": 24,
+      "thighF": 24,
+      "bootF": 8
+     },
+     "body": [
+      8,
+      3.2
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.65,
+     "angles": {
+      "head": -5,
+      "torso": 22,
+      "armN": -102,
+      "armF": -62,
+      "thighN": -34,
+      "bootN": 25,
+      "thighF": 25,
+      "bootF": 7
+     },
+     "body": [
+      11,
+      3.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.85,
+     "angles": {
+      "head": -3,
+      "torso": 8,
+      "armN": -60,
+      "armF": -46,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      2,
+      2.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -50,
+      "armF": -44,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ram it home",
+   "playsAs": "ram",
+   "twoHanded": true,
+   "duration": 1.3,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -6,
+      "torso": 24,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      10,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.47,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Wad and ball into the muzzle",
+   "playsAs": "wad",
+   "twoHanded": false,
+   "duration": 1.1,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": -6,
+      "armN": -78,
+      "armF": -74,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      -1,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.35,
+     "angles": {
+      "head": -5,
+      "torso": 14,
+      "armN": -100,
+      "armF": -96,
+      "thighN": -30,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 8
+     },
+     "body": [
+      6,
+      2.8
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.55,
+     "angles": {
+      "head": -4,
+      "torso": 20,
+      "armN": -96,
+      "armF": -92,
+      "thighN": -34,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      9,
+      3.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -50,
+      "armF": -46,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      1,
+      2.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": -6,
+      "armN": -78,
+      "armF": -74,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      -1,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Load (ram)",
+   "playsAs": "load",
+   "twoHanded": true,
+   "duration": 1.3,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -6,
+      "torso": 24,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 6
+     },
+     "body": [
+      10,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.47,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.4
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Prick the cartridge (vent pick)",
+   "playsAs": "prick",
+   "twoHanded": false,
+   "duration": 0.8,
+   "frames": 12,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -66,
+      "armF": -26,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 60,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.2,
+     "angles": {
+      "head": 9,
+      "torso": 16,
+      "armN": -58,
+      "armF": -26,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.2
+     ],
+     "swordAngle": 40,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.4,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -68,
+      "armF": -26,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 62,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": 9,
+      "torso": 16,
+      "armN": -58,
+      "armF": -26,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.2
+     ],
+     "swordAngle": 40,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -66,
+      "armF": -26,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 60,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Prime the vent (powder horn)",
+   "playsAs": "prime",
+   "twoHanded": false,
+   "duration": 1.3,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -60,
+      "armF": -40,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -112,
+      "armF": -64,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      4,
+      3
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.55,
+     "angles": {
+      "head": 9,
+      "torso": 15,
+      "armN": -108,
+      "armF": -66,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      4,
+      3
+     ],
+     "swordAngle": 110,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -3,
+      "torso": 8,
+      "armN": -70,
+      "armF": -44,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      2,
+      2.6
+     ],
+     "swordAngle": 160,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -60,
+      "armF": -40,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Cover the vent (thumb stall)",
+   "playsAs": "cover",
+   "twoHanded": false,
+   "duration": 0.7,
+   "frames": 12,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 5,
+      "torso": 10,
+      "armN": -24,
+      "armF": -48,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.4,
+     "angles": {
+      "head": 8,
+      "torso": 14,
+      "armN": -24,
+      "armF": -72,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.7,
+     "angles": {
+      "head": 7,
+      "torso": 13,
+      "armN": -24,
+      "armF": -70,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 5,
+      "torso": 10,
+      "armN": -24,
+      "armF": -48,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Aim: quoin and carriage",
+   "playsAs": "aim",
+   "twoHanded": false,
+   "duration": 1.4,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 8,
+      "torso": 34,
+      "armN": -58,
+      "armF": -42,
+      "thighN": -40,
+      "bootN": 48,
+      "thighF": 14,
+      "bootF": 30
+     },
+     "body": [
+      4,
+      7
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": 10,
+      "torso": 38,
+      "armN": -66,
+      "armF": -48,
+      "thighN": -42,
+      "bootN": 50,
+      "thighF": 14,
+      "bootF": 32
+     },
+     "body": [
+      6,
+      7.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": 8,
+      "torso": 33,
+      "armN": -56,
+      "armF": -40,
+      "thighN": -40,
+      "bootN": 48,
+      "thighF": 14,
+      "bootF": 30
+     },
+     "body": [
+      3,
+      7
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": 10,
+      "torso": 38,
+      "armN": -66,
+      "armF": -48,
+      "thighN": -42,
+      "bootN": 50,
+      "thighF": 14,
+      "bootF": 32
+     },
+     "body": [
+      6,
+      7.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 8,
+      "torso": 34,
+      "armN": -58,
+      "armF": -42,
+      "thighN": -40,
+      "bootN": 48,
+      "thighF": 14,
+      "bootF": 30
+     },
+     "body": [
+      4,
+      7
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Fire: linstock",
+   "playsAs": "fire",
+   "twoHanded": false,
+   "duration": 1.6,
+   "frames": 20,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -84,
+      "armF": -40,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 160,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -12,
+      "torso": -2,
+      "armN": -102,
+      "armF": -30,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 22,
+      "bootF": 12
+     },
+     "body": [
+      3,
+      2.8
+     ],
+     "swordAngle": 112,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -14,
+      "torso": -2,
+      "armN": -104,
+      "armF": -30,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 22,
+      "bootF": 12
+     },
+     "body": [
+      3,
+      2.8
+     ],
+     "swordAngle": 108,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.58,
+     "angles": {
+      "head": -16,
+      "torso": -18,
+      "armN": -134,
+      "armF": -132,
+      "thighN": -34,
+      "bootN": 30,
+      "thighF": 30,
+      "bootF": -4
+     },
+     "body": [
+      -8,
+      3
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.85,
+     "angles": {
+      "head": -8,
+      "torso": -6,
+      "armN": -100,
+      "armF": -60,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.6
+     ],
+     "swordAngle": 160,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -84,
+      "armF": -40,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 160,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Basilisk: walk the rammer in",
+   "playsAs": "basilisk_ram",
+   "twoHanded": true,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.2,
+     "angles": {
+      "head": -4,
+      "torso": 18,
+      "armN": -92,
+      "armF": -88,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      8,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.35,
+     "angles": {
+      "head": -4,
+      "torso": 20,
+      "armN": -94,
+      "armF": -90,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      14,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -4,
+      "torso": 22,
+      "armN": -94,
+      "armF": -92,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      22,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.65,
+     "angles": {
+      "head": -5,
+      "torso": 24,
+      "armN": -95,
+      "armF": -92,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      30,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -5,
+      "torso": 26,
+      "armN": -96,
+      "armF": -94,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 8
+     },
+     "body": [
+      32,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.92,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -76,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.6
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Basilisk: walk the worm / sponge in",
+   "playsAs": "basilisk_worm",
+   "twoHanded": true,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.2,
+     "angles": {
+      "head": -4,
+      "torso": 18,
+      "armN": -92,
+      "armF": -88,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      8,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.35,
+     "angles": {
+      "head": -4,
+      "torso": 20,
+      "armN": -94,
+      "armF": -90,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      14,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -4,
+      "torso": 22,
+      "armN": -94,
+      "armF": -92,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      22,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.65,
+     "angles": {
+      "head": -5,
+      "torso": 24,
+      "armN": -95,
+      "armF": -92,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      30,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -5,
+      "torso": 26,
+      "armN": -96,
+      "armF": -94,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 8
+     },
+     "body": [
+      32,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.92,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -76,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.6
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Basilisk: walk the sponge in",
+   "playsAs": "basilisk_swab",
+   "twoHanded": true,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.2,
+     "angles": {
+      "head": -4,
+      "torso": 18,
+      "armN": -92,
+      "armF": -88,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      8,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.35,
+     "angles": {
+      "head": -4,
+      "torso": 20,
+      "armN": -94,
+      "armF": -90,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      14,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -4,
+      "torso": 22,
+      "armN": -94,
+      "armF": -92,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 28,
+      "bootF": 6
+     },
+     "body": [
+      22,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.65,
+     "angles": {
+      "head": -5,
+      "torso": 24,
+      "armN": -95,
+      "armF": -92,
+      "thighN": 0,
+      "bootN": 10,
+      "thighF": 0,
+      "bootF": 10
+     },
+     "body": [
+      30,
+      3
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -5,
+      "torso": 26,
+      "armN": -96,
+      "armF": -94,
+      "thighN": -36,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 8
+     },
+     "body": [
+      32,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.92,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -76,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.6
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 0,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -22,
+      "bootN": 20,
+      "thighF": 18,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Basilisk: linstock on a long staff",
+   "playsAs": "basilisk_fire",
+   "twoHanded": false,
+   "duration": 1.8,
+   "frames": 20,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -86,
+      "armF": -50,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -12,
+      "torso": 4,
+      "armN": -108,
+      "armF": -70,
+      "thighN": -28,
+      "bootN": 22,
+      "thighF": 24,
+      "bootF": 12
+     },
+     "body": [
+      5,
+      2.8
+     ],
+     "swordAngle": 118,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -14,
+      "torso": 4,
+      "armN": -108,
+      "armF": -70,
+      "thighN": -28,
+      "bootN": 22,
+      "thighF": 24,
+      "bootF": 12
+     },
+     "body": [
+      5,
+      2.8
+     ],
+     "swordAngle": 112,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": -16,
+      "torso": -16,
+      "armN": -130,
+      "armF": -128,
+      "thighN": -34,
+      "bootN": 30,
+      "thighF": 30,
+      "bootF": -4
+     },
+     "body": [
+      -8,
+      3
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.88,
+     "angles": {
+      "head": -8,
+      "torso": -6,
+      "armN": -100,
+      "armF": -60,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      -3,
+      2.6
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -86,
+      "armF": -50,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Jaivana: heave the sling",
+   "playsAs": "jaivana_lift",
+   "twoHanded": true,
+   "duration": 1.6,
+   "frames": 20,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": 0,
+      "torso": 14,
+      "armN": -120,
+      "armF": -116,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -4,
+      "torso": -22,
+      "armN": -60,
+      "armF": -56,
+      "thighN": -40,
+      "bootN": 50,
+      "thighF": -10,
+      "bootF": 40
+     },
+     "body": [
+      -8,
+      4.8
+     ],
+     "swordAngle": 130,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -4,
+      "torso": -24,
+      "armN": -50,
+      "armF": -46,
+      "thighN": -42,
+      "bootN": 52,
+      "thighF": -12,
+      "bootF": 42
+     },
+     "body": [
+      -9,
+      5
+     ],
+     "swordAngle": 130,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -2,
+      "torso": 6,
+      "armN": -110,
+      "armF": -104,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.8
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": 0,
+      "torso": 14,
+      "armN": -120,
+      "armF": -116,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Jaivana: shove the shot home",
+   "playsAs": "jaivana_ram",
+   "twoHanded": true,
+   "duration": 1.6,
+   "frames": 20,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 10,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -36,
+      "bootN": 44,
+      "thighF": 14,
+      "bootF": 34
+     },
+     "body": [
+      -4,
+      4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -6,
+      "torso": 32,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -52,
+      "bootN": 40,
+      "thighF": 44,
+      "bootF": -4
+     },
+     "body": [
+      14,
+      4.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -6,
+      "torso": 34,
+      "armN": -94,
+      "armF": -92,
+      "thighN": -52,
+      "bootN": 40,
+      "thighF": 46,
+      "bootF": -6
+     },
+     "body": [
+      18,
+      5
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.8,
+     "angles": {
+      "head": -3,
+      "torso": 12,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -36,
+      "bootN": 44,
+      "thighF": 14,
+      "bootF": 34
+     },
+     "body": [
+      2,
+      4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 10,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -36,
+      "bootN": 44,
+      "thighF": 14,
+      "bootF": 34
+     },
+     "body": [
+      -4,
+      4
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Jaivana: light the long fuse",
+   "playsAs": "jaivana_fire",
+   "twoHanded": false,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -30,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": 6,
+      "torso": 26,
+      "armN": -100,
+      "armF": -40,
+      "thighN": -32,
+      "bootN": 38,
+      "thighF": 22,
+      "bootF": 24
+     },
+     "body": [
+      4,
+      5
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.45,
+     "angles": {
+      "head": 8,
+      "torso": 30,
+      "armN": -104,
+      "armF": -40,
+      "thighN": -34,
+      "bootN": 40,
+      "thighF": 24,
+      "bootF": 26
+     },
+     "body": [
+      5,
+      5.4
+     ],
+     "swordAngle": 115,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": -12,
+      "torso": -14,
+      "armN": -60,
+      "armF": -60,
+      "thighN": -36,
+      "bootN": 30,
+      "thighF": 32,
+      "bootF": -6
+     },
+     "body": [
+      -10,
+      3
+     ],
+     "swordAngle": 150,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.9,
+     "angles": {
+      "head": -6,
+      "torso": -4,
+      "armN": -70,
+      "armF": -50,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      -4,
+      2.6
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -30,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mallet: crank the hoist",
+   "playsAs": "mallet_lift",
+   "twoHanded": true,
+   "duration": 1.2,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -2,
+      "torso": -4,
+      "armN": -50,
+      "armF": -150,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -2,
+      "torso": -1,
+      "armN": -150,
+      "armF": -50,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      4
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -2,
+      "torso": -4,
+      "armN": -50,
+      "armF": -150,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -2,
+      "torso": -1,
+      "armN": -150,
+      "armF": -50,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      4
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -2,
+      "torso": -4,
+      "armN": -50,
+      "armF": -150,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 140,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mallet: guide the shell down",
+   "playsAs": "mallet_load",
+   "twoHanded": true,
+   "duration": 1.8,
+   "frames": 20,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -6,
+      "torso": -8,
+      "armN": -150,
+      "armF": -146,
+      "thighN": -14,
+      "bootN": 12,
+      "thighF": 10,
+      "bootF": 12
+     },
+     "body": [
+      2,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -8,
+      "torso": -4,
+      "armN": -136,
+      "armF": -132,
+      "thighN": -14,
+      "bootN": 12,
+      "thighF": 10,
+      "bootF": 12
+     },
+     "body": [
+      4,
+      2.6
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": -6,
+      "torso": 2,
+      "armN": -118,
+      "armF": -112,
+      "thighN": -18,
+      "bootN": 16,
+      "thighF": 14,
+      "bootF": 12
+     },
+     "body": [
+      5,
+      3
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.85,
+     "angles": {
+      "head": -6,
+      "torso": -2,
+      "armN": -142,
+      "armF": -138,
+      "thighN": -14,
+      "bootN": 12,
+      "thighF": 10,
+      "bootF": 12
+     },
+     "body": [
+      3,
+      2.6
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -6,
+      "torso": -8,
+      "armN": -150,
+      "armF": -146,
+      "thighN": -14,
+      "bootN": 12,
+      "thighF": 10,
+      "bootF": 12
+     },
+     "body": [
+      2,
+      2.4
+     ],
+     "swordAngle": 170,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mallet: light the fuse and duck",
+   "playsAs": "mallet_fire",
+   "twoHanded": false,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -30,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": 6,
+      "torso": 22,
+      "armN": -98,
+      "armF": -40,
+      "thighN": -30,
+      "bootN": 34,
+      "thighF": 22,
+      "bootF": 22
+     },
+     "body": [
+      4,
+      4
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.4,
+     "angles": {
+      "head": 8,
+      "torso": 24,
+      "armN": -100,
+      "armF": -40,
+      "thighN": -30,
+      "bootN": 34,
+      "thighF": 22,
+      "bootF": 22
+     },
+     "body": [
+      4,
+      4.4
+     ],
+     "swordAngle": 115,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.55,
+     "angles": {
+      "head": 18,
+      "torso": 44,
+      "armN": -172,
+      "armF": -170,
+      "thighN": -62,
+      "bootN": 100,
+      "thighF": -50,
+      "bootF": 96
+     },
+     "body": [
+      -12,
+      9
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.85,
+     "angles": {
+      "head": 20,
+      "torso": 46,
+      "armN": -174,
+      "armF": -172,
+      "thighN": -64,
+      "bootN": 102,
+      "thighF": -52,
+      "bootF": 98
+     },
+     "body": [
+      -12,
+      9
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.95,
+     "angles": {
+      "head": -3,
+      "torso": 10,
+      "armN": -80,
+      "armF": -40,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      -3,
+      3
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -80,
+      "armF": -30,
+      "thighN": -19,
+      "bootN": 18,
+      "thighF": 15,
+      "bootF": 15
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 165,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rodman: crank the crane",
+   "playsAs": "rodman_lift",
+   "twoHanded": true,
+   "duration": 1.4,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -2,
+      "torso": 8,
+      "armN": -40,
+      "armF": -130,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -2,
+      "torso": 11,
+      "armN": -130,
+      "armF": -40,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      2,
+      4
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -2,
+      "torso": 8,
+      "armN": -40,
+      "armF": -130,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -2,
+      "torso": 11,
+      "armN": -130,
+      "armF": -40,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      2,
+      4
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -2,
+      "torso": 8,
+      "armN": -40,
+      "armF": -130,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      2,
+      3
+     ],
+     "swordAngle": 120,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rodman: ram with the long staves",
+   "playsAs": "rodman_ram",
+   "twoHanded": true,
+   "duration": 2.0,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 2,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.6
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -5,
+      "torso": 24,
+      "armN": -92,
+      "armF": -90,
+      "thighN": -40,
+      "bootN": 28,
+      "thighF": 30,
+      "bootF": 4
+     },
+     "body": [
+      10,
+      3.4
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.45,
+     "angles": {
+      "head": -6,
+      "torso": 28,
+      "armN": -94,
+      "armF": -92,
+      "thighN": -42,
+      "bootN": 28,
+      "thighF": 32,
+      "bootF": 2
+     },
+     "body": [
+      14,
+      3.6
+     ],
+     "swordAngle": 90,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -3,
+      "torso": 6,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.8
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 2,
+      "armN": -84,
+      "armF": -80,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      -4,
+      2.6
+     ],
+     "swordAngle": 100,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Rodman: pull the lanyard",
+   "playsAs": "rodman_fire",
+   "twoHanded": false,
+   "duration": 1.8,
+   "frames": 24,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -60,
+      "armF": -50,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 22,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -6,
+      "torso": 8,
+      "armN": -70,
+      "armF": -50,
+      "thighN": -30,
+      "bootN": 26,
+      "thighF": 26,
+      "bootF": 12
+     },
+     "body": [
+      2,
+      2.8
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -14,
+      "torso": -20,
+      "armN": 10,
+      "armF": -44,
+      "thighN": -36,
+      "bootN": 30,
+      "thighF": 36,
+      "bootF": -6
+     },
+     "body": [
+      -10,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": -12,
+      "torso": -18,
+      "armN": 14,
+      "armF": -130,
+      "thighN": -36,
+      "bootN": 30,
+      "thighF": 36,
+      "bootF": -6
+     },
+     "body": [
+      -9,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.9,
+     "angles": {
+      "head": -6,
+      "torso": -4,
+      "armN": -50,
+      "armF": -60,
+      "thighN": -24,
+      "bootN": 22,
+      "thighF": 20,
+      "bootF": 14
+     },
+     "body": [
+      -3,
+      2.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -3,
+      "torso": 4,
+      "armN": -60,
+      "armF": -50,
+      "thighN": -26,
+      "bootN": 22,
+      "thighF": 22,
+      "bootF": 14
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

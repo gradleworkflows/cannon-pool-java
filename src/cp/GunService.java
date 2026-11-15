@@ -32,6 +32,8 @@ public final class GunService {
       double dx = Math.max(Math.max(bt.x0 - p[0], 0), p[0] - bt.x1), dy = Math.max(Math.max(bt.y0 - p[1], 0), p[1] - bt.y1), dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = i; } }
     return bd < 120 ? best : -1;
   }
+  /** the special guns have their own way of being served (animation names "rodman_ram", ...) */
+  public static String keyOf(Body.Gun g) { if (g == null || g.type < 0 || g.type >= Data.CANNONS.length || Data.CANNONS[g.type] == null) return null; Data.Cannon c = Data.CANNONS[g.type]; return c.look != null ? c.look : c.name.startsWith("Basilisk") ? "basilisk" : null; }
   public int gunNode(Body.Gun g) { int n = sq.nav.nearest(g.mx, g.my + 10, 70); return n; }
   /** the rack of the right sort within reach of a gun (or -1); mustHave: only one that holds shot of this kind */
   public int rackFor(Body.Gun g, GunCrew.Home h, int kind, boolean mustHave) {

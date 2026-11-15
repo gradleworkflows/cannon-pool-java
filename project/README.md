@@ -785,3 +785,10 @@ With a room of type `cockpit` and a sailor whose job is `surgeon`, the old passi
 
 ### Video curtain
 The surgeon's curtain is now the filmed one (`res/art/OBJ_vcurtain_s00..23.png` shutting, `_o00..23` opening, 480x270, green removed, 96 colours). `CrewDraw.video` picks the frame from `Surgery.curtain` (shutting forward, opening on its own clip via `Surgery.opening`). The picture keeps its shape and is scaled up evenly until its height spans the room's diagonal (so a long thin room shows the whole curtain, only bigger), never bigger than the whole building (bounding box of all rooms) and never smaller than the room; it is centred on the room and cropped at the room borders. `"video": false` in `curtain_anim.json` brings back the sprite-piece curtain.
+
+### Gun animations (rig bench library `tools/rig/anims/crew_jobs_v1.json`)
+First-pass poses for every crew job, made with `tools/rig/make_crew_anims.py` (edit and re-run, or tune in the bench: Animator > Import pasted, paste the file; the held line is the tool). "Plays as" has them all:
+- carrying: `grab`, `hold` (standing with the shot, waiting for the team), `lift`, `carry`, `haul`.
+- serving a gun, in this order during the loading time (shares in `Crew.SHARE`): `worm`, `swab`, `vent` (thumb over the vent), `powder`, `ram`, `lift` (the shot up to the muzzle), `wad`, `ram`, `prick`, `prime`, `cover`, `aim`; and `fire` (linstock), played by the nearest free sailor when a crew-served gun fires (`Squad.fireCue`). `load` is the old general name and plays as `ram`.
+- special guns have their own clips named `<gun>_<step>` (gun = `basilisk`, `jaivana`, `mallet`, `rodman`; `GunService.keyOf`): basilisk_ram/worm/swab/fire (walks the long rammer in), jaivana_lift/ram/fire (rope sling, shove, long fuse), mallet_lift/load/fire (hoist, guide the shell, fuse and duck), rodman_lift/ram/fire (crane crank, long staves, lanyard). Where a special clip is missing the general step is used.
+Bake as for the attacks (`bake_custom.js`, `merge_bake.py`); until a bake exists the old placeholder poses show. The tools themselves (rammer, worm, sponge, linstock) are not drawn in the game yet.

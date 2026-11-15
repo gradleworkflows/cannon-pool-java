@@ -269,6 +269,11 @@ public final class Squad {
         Break.punch(body, bl, w[0], w[1], 0, dx / dl * vv, dy / dl * vv, Math.max(20, Math.min(400, h[4] * 0.35))); } }
     for (double[] l : loose.lost) { double[] w = body.worldOf(l[0], l[1]); if (World.S != null && World.S.seaHits.size() < 64) World.S.seaHits.add(new double[] { w[0], World.S.surfaceY(w[0]), 0, 140, 5, 0, 0 }); }
   }
+  /** a crew-served gun has fired: the nearest free sailor at it plays the firing step */
+  public void fireCue(Body.Gun g) {
+    Crew best = null; double bd = 70; for (Crew c : crew) { if (c.mode == Crew.M_GUN || c.moving() || c.hp <= 0 || c.mode == Crew.M_FIGHT || c.mode == Crew.M_SLEEP || c.mode == Crew.M_DEAD) continue; double d = Math.hypot(c.x - g.mx, c.y - g.my); if (d < bd) { bd = d; best = c; } }
+    if (best != null) best.fireCue(g);
+  }
   public void update(double dt) {
     looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();

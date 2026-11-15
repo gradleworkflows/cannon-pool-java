@@ -308,6 +308,7 @@ public final class Crew {
       case M_CARE: careWork(dt); break;
     }
     if (mode != M_FIGHT && mode != M_SLEEP && mode != M_DEAD && mode != M_RAID) seekFight();
+    if (fireT > 0) { fireT -= dt; if (mode == M_GUN || moving() || mode == M_FIGHT || mode == M_DEAD || mode == M_SLEEP) fireT = 0; else { act = CrewAnim.A_FIRE; if (fireGun != null) face = fireGun.mx >= x ? 1 : -1; } }
     pose(dt);
   }
   boolean checkTop() {
@@ -378,15 +379,27 @@ public final class Crew {
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;
   boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
-  void startGun(GunService.Job j, int node) { job = j; carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
+  public String gunKey; public double fireT; public Body.Gun fireGun;
+  void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
   void carryOn(int kind) { carry = true; carryKind = kind; }
   void endGun() { job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
   void gunWork(double dt) {
     GunService.Job j = job; if (j == null || j.dead) { endGun(); return; }
     if (moving()) { follow(dt, !carry); if (carry) act = j.team.size() > 1 ? CrewAnim.A_HAUL : CrewAnim.A_CARRY; return; }
     stam = Math.max(0, stam - 0.004 * dt * (1 + j.kg / 30) / endurance()); face = j.faceX(this, sq) >= x ? 1 : -1;
-    switch (j.step) { case 1: act = CrewAnim.A_GRAB; break; case 3: act = j.refill ? CrewAnim.A_GRAB : CrewAnim.A_LOAD; break; default: idle(); }
+    switch (j.step) {
+      case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
+      case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
+      case 3: if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT())]; break;
+      default: idle();
+    }
   }
+  /** the order of the work at a gun, and how much of the loading time each step gets */
+  static final int[] SERVE = { CrewAnim.A_WORM, CrewAnim.A_SWAB, CrewAnim.A_VENT, CrewAnim.A_POWDER, CrewAnim.A_RAM, CrewAnim.A_LIFT, CrewAnim.A_WAD, CrewAnim.A_RAM, CrewAnim.A_PRICK, CrewAnim.A_PRIME, CrewAnim.A_COVER, CrewAnim.A_AIM };
+  static final double[] SHARE = { .09, .09, .05, .10, .13, .08, .09, .12, .05, .08, .03, .09 };
+  static int serveStep(double f) { double a = 0; for (int i = 0; i < SHARE.length; i++) { a += SHARE[i]; if (f < a) return i; } return SHARE.length - 1; }
+  /** the gun this man stands at has just fired: he plays the firing step (linstock, lanyard, fuse) */
+  void fireCue(Body.Gun g) { fireGun = g; gunKey = GunService.keyOf(g); fireT = 1.8; }
   void tickCook(double dt) { if (cookCool > 0) cookCool -= dt; }
   void kegWork(double dt) {
     Body b = sq.body; if (b == null || b.sunk) { endKeg(); return; }

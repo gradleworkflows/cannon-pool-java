@@ -46,6 +46,11 @@ public final class CaptainSprite {
     int b = 0; for (int i = 1; i < k; i++) if (Math.abs(t[i] - u) < Math.abs(t[b] - u)) b = i;   // the frame nearest in time
     return n + "_" + String.format("%02d", b);
   }
+  /** a gun step: the special gun's own clip ("rodman_ram") when the bake has it, else the general one ("ram"), else the named fallback clip, else null (procedural pose) */
+  static String step(Set s, Crew c, String stage, double clock, double dur, String fallback) {
+    String k = c.gunKey; if (k != null && has(s, k + "_" + stage)) return cyc(s, k + "_" + stage, clock / dur);
+    if (has(s, stage)) return cyc(s, stage, clock / dur); return fallback != null && has(s, fallback) ? cyc(s, fallback, clock / dur) : null;
+  }
   static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
   /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
   /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
@@ -74,8 +79,20 @@ public final class CaptainSprite {
       case CrewAnim.A_CARRY: return has(s, "carry") ? cyc(s, "carry", ph / (2 * Math.PI)) : null;
       case CrewAnim.A_HAUL: return has(s, "haul") ? cyc(s, "haul", ph / (2 * Math.PI)) : null;
       case CrewAnim.A_GRAB: return has(s, "grab") ? cyc(s, "grab", clock / 1.2) : null;
-      case CrewAnim.A_LOAD: return has(s, "load") ? cyc(s, "load", clock / 1.4) : null;
-      case CrewAnim.A_FIRE: return has(s, "fire") ? cyc(s, "fire", clock / 1.0) : null;
+      case CrewAnim.A_HOLD: return step(s, c, "hold", clock, 2.4, "grab");
+      case CrewAnim.A_LIFT: return step(s, c, "lift", clock, 1.0, "grab");
+      case CrewAnim.A_WORM: return step(s, c, "worm", clock, 1.4, "load");
+      case CrewAnim.A_SWAB: return step(s, c, "swab", clock, 1.3, "load");
+      case CrewAnim.A_VENT: return step(s, c, "vent", clock, 1.0, null);
+      case CrewAnim.A_POWDER: return step(s, c, "powder", clock, 1.1, "load");
+      case CrewAnim.A_RAM: return step(s, c, "ram", clock, 1.3, "load");
+      case CrewAnim.A_LOAD: return step(s, c, "ram", clock, 1.4, "load");
+      case CrewAnim.A_WAD: return step(s, c, "wad", clock, 1.1, "load");
+      case CrewAnim.A_PRICK: return step(s, c, "prick", clock, 0.8, null);
+      case CrewAnim.A_PRIME: return step(s, c, "prime", clock, 1.3, null);
+      case CrewAnim.A_COVER: return step(s, c, "cover", clock, 0.7, null);
+      case CrewAnim.A_AIM: return step(s, c, "aim", clock, 1.4, null);
+      case CrewAnim.A_FIRE: return step(s, c, "fire", clock, 1.7, null);
       case CrewAnim.A_COOK: return has(s, "cook") ? cyc(s, "cook", clock / 1.6) : null;
       case CrewAnim.A_CHOP: return has(s, "chop") ? cyc(s, "chop", clock / 1.0) : null;
       case CrewAnim.A_ATTACK: {
