@@ -724,3 +724,6 @@ Palette pieces cut from the user's painting: P_beam_post_a/b/c, P_beam_mast (cra
 - `Shadows.ships`: the ship's shadow starts under the lowest wave beneath it, so a wave trough no longer shows shadow on the sky.
 - `GdxRenderer.report()`: on start the game writes `cp_gl.txt` (GL version, card, and whether the water, sky and ground shaders compiled, with their logs). If the sky, water or ground look flat on a machine, that file says why.
 - `Menus.frame`: no full-screen menu background while the port scene is showing. It was drawn in the HUD pass, after the sky and the sea, so it covered both (the "sky" was the controls-screen picture, and the sea was hidden). The headless `PortShot` never goes through `Menus`, which is why it was not seen before.
+
+### Neck cut (torso pieces)
+The torso pictures kept 7 px above the neck's narrowest row, and those rows still held jaw, beard and hair that showed under the real head when it turned. `tools/rig/fix_neck.py` clears the rows above the neck and keeps only the neck's own width in the last 3 (the head picture reaches 9 px below the valley, so nothing opens up). Applied to `parts/torso.png`, `chars/*/torso.png` and the pictures inside `rig_bench.html`. The baked game frames (`res/art/captain/rig`, the crew frames) still carry the old neck until they are baked again from the bench.
