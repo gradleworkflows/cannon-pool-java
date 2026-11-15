@@ -1246,6 +1246,13 @@
    "ox": 128.0,
    "oy": 228.0,
    "file": "OBJ_furn_writing_table.png"
+  },
+  "Furn_ball_rack": {
+   "w": 384,
+   "h": 198,
+   "ox": 192.0,
+   "oy": 198.0,
+   "file": "OBJ_furn_ball_rack.png"
   }
  },
  "GUI_ART": {

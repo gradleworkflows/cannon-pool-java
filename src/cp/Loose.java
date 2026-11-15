@@ -10,6 +10,7 @@ public final class Loose {
   public final Design d; public final int nf, nb;
   public final double[] fx, fy, fvx, fvy, fa, fav, fpy; public final int[] fm;                  // furniture: offset from the design spot, velocity, mode
   public final double[] bx, by, bvx, bvy; public final int[] bm; public final boolean[] bLoose;   // bunk beds (a bunk is bolted until it breaks loose)
+  public final int[] rackN, rackKind;                                              // shot lying in each rack (slots used) and what it is (an index of GunCrew.KINDS; -1 empty)
   public final double[] hp, hw;                                                      // hammock swing angle (hull frame, 0 = hanging straight down in the hull) and its rate
   double prevW; boolean first = true;
   public final ArrayList<double[]> hits = new ArrayList<>();                          // {x, y, ux, uy, impact} an item that struck the hull hard enough to count: unit direction of travel, impact = size x speed^2 term
@@ -20,7 +21,7 @@ public final class Loose {
     this.d = d; nf = d.furn.size(); nb = d.beds.size();
     fx = new double[nf]; fy = new double[nf]; fvx = new double[nf]; fvy = new double[nf]; fm = new int[nf]; fa = new double[nf]; fav = new double[nf]; fpy = new double[nf]; java.util.Arrays.fill(fpy, Double.NaN);
     bx = new double[nb]; by = new double[nb]; bvx = new double[nb]; bvy = new double[nb]; bm = new int[nb]; bLoose = new boolean[nb];
-    hp = new double[nb]; hw = new double[nb];
+    hp = new double[nb]; hw = new double[nb]; rackN = new int[nf]; rackKind = new int[nf]; java.util.Arrays.fill(rackKind, -1);
   }
   public boolean fits(Design dd) { return dd == d && d.furn.size() == nf && d.beds.size() == nb; }
   public static boolean gone(int mode) { return mode == GONE; }

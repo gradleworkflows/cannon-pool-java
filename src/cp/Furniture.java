@@ -9,7 +9,8 @@ public final class Furniture {
   public static final class Type {
     public final String id, name; public final double w, h; public final boolean hang;
     /** what it does: a seat (comfort = how much faster a sitter recovers), cover (crew behind it are harder to shoot, 0..1 of the shots stopped), table (a sitter beside it is eating or writing: a little extra rest), storage (stowage units it holds) */
-    public boolean seat, table; public double comfort = 1, cover, storage; public String role = ""; public double keep = 1; public final LinkedHashMap<String, Double> cost = new LinkedHashMap<>();   // role: the job that needs it (cook, surgeon, ...); keep: how much longer food lasts in it than loose in the hold (< 1 = spoils slower)
+    public boolean seat, table; public double comfort = 1, cover, storage; public String role = ""; public double keep = 1; public int slots; public final LinkedHashMap<String, Double> cost = new LinkedHashMap<>();
+    // slots: places for shot (a rack: two rows of five, see slotPos); role: the job that needs the piece; keep: how much longer food lasts in it than loose in the hold (< 1 = spoils slower)
     Type(String id, String name, double w, double h, boolean hang, Object... c) { this.id = id; this.name = name; this.w = w; this.h = h; this.hang = hang; for (int i = 0; i < c.length; i += 2) cost.put((String) c[i], ((Number) c[i + 1]).doubleValue()); }
   }
   /** sizes: game px at 28.2 px per metre; cost: material id -> quintals / loads */
@@ -51,7 +52,8 @@ public final class Furniture {
     new Type("washstand", "Washstand", 25.4, 25.2, false, "wood", 2, "ceramic", 1),
     new Type("iron_chest", "Iron-bound chest", 31.0, 20.7, false, "wood", 2, "iron", 0.8),
     new Type("long_table", "Long mess table", 62.0, 29.0, false, "wood", 4),
-    new Type("settle_bench", "Settle bench", 36.7, 27.1, false, "wood", 3) };
+    new Type("settle_bench", "Settle bench", 36.7, 27.1, false, "wood", 3),
+    new Type("ball_rack", "Cannonball rack", 36.7, 18.9, false, "wood", 3, "iron", 0.3) };
   static { for (Type t : TYPES) switch (t.id) {
       case "armchair": t.seat = true; t.comfort = 1.6; break; case "settle_bench": t.seat = true; t.comfort = 1.2; break;
       case "wing_chair": t.seat = true; t.comfort = 2.0; break;
@@ -61,6 +63,7 @@ public final class Furniture {
     for (Type t : TYPES) switch (t.id) {   // the job that needs the piece: without it that job cannot be done
       case "galley_stove": case "kitchen_table": case "pantry": t.role = "cook"; break;
       case "operating_table": case "instrument_table": case "apothecary": case "washstand": t.role = "surgeon"; break;
+      case "ball_rack": t.role = "gunner"; t.slots = 10; break;
       case "nav_desk": case "chart_table": t.role = "sailing_master"; break; case "writing_desk": case "captain_desk": t.role = "purser"; break; default: }
     for (Type t : TYPES) switch (t.id) {   // cover: tall solid pieces; storage: what the chests and cupboards hold (sailor-days of stores)
       case "secretary": case "highboy": case "galley_dresser": t.cover = 0.5; break;
@@ -68,6 +71,9 @@ public final class Furniture {
     for (Type t : TYPES) switch (t.id) {
       case "cask": t.storage = 40; break; case "sea_chest": t.storage = 25; break; case "bachelor_chest": t.storage = 30; break; case "highboy": t.storage = 60; break; case "secretary": t.storage = 45; break;
       case "galley_dresser": case "sideboard": t.storage = 20; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
+  /** where the shot of a rack lies: centre of slot i (0..9: top row left to right, then the bottom row) as a fraction of the sprite's width and height, and a ball's diameter as a fraction of its width */
+  public static final double[] SLOT_X = { 0.169, 0.338, 0.504, 0.665, 0.829 }, SLOT_Y = { 0.21, 0.595 }; public static final double SLOT_D = 0.1434;
+  public static double[] slotPos(int i) { return new double[] { SLOT_X[i % 5], SLOT_Y[(i / 5) % 2] }; }
   /** stowage units the furniture of a design holds */
   public static double stowage(Design d) { double n = 0; for (Design.Furn f : d.furn) { Type t = of(f.t); if (t != null) n += t.storage; } return n; }
   public static Type of(String id) { for (Type t : TYPES) if (t.id.equals(id)) return t; return null; }

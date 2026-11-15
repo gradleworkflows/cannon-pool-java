@@ -128,6 +128,14 @@ public final class GfxInside {
       double[] og = P[fl2 > 0 ? 0 : 1]; double kx = fl2 * (t.w / ob.w), ky = t.h / ob.h;
       double[] m = { kx * (cs * X[0] + sp * Y[0]), kx * (cs * X[1] + sp * Y[1]), ky * (-sp * X[0] + cs * Y[0]), ky * (-sp * X[1] + cs * Y[1]), og[0], og[1] };
       dr.tex(P, "obj:Furn_" + t.id, 255, 255, 255, a, m);
+      if (t.slots > 0 && lo != null && lo.rackN[fi] > 0 && lo.rackKind[fi] >= 0) {                              // the shot lying in the rack's grooves (the game's own ball pictures)
+        String bn = cp.GunCrew.KINDS[lo.rackKind[fi]].obj; Art.Obj bo = Art.OBJ.get(bn); double bd = t.w * Furniture.SLOT_D;
+        if (bo != null) for (int sI = 0; sI < Math.min(t.slots, lo.rackN[fi]); sI++) { double[] sp2 = Furniture.slotPos(sI); double lx = (fl2 > 0 ? sp2[0] : 1 - sp2[0]) * t.w - hw[0], ly = sp2[1] * t.h - hw[1];
+          double bx = cx + lx * ux[0] + ly * uy[0], by2 = cy + lx * ux[1] + ly * uy[1]; double[][] Q = new double[4][];
+          for (int k = 0; k < 4; k++) Q[k] = aff(o, X, Y, bx + cr[k][0] * bd / 2 * ux[0] + cr[k][1] * bd / 2 * uy[0], by2 + cr[k][0] * bd / 2 * ux[1] + cr[k][1] * bd / 2 * uy[1]);
+          double kb = bd / bo.w; double[] mb = { kb * (cs * X[0] + sp * Y[0]), kb * (cs * X[1] + sp * Y[1]), kb * (-sp * X[0] + cs * Y[0]), kb * (-sp * X[1] + cs * Y[1]), Q[0][0], Q[0][1] };
+          dr.tex(Q, "obj:" + bn, 255, 255, 255, a, mb); }
+      }
     }
   }
   /** doors in the hull's side: a plank door in a frame on the edge, a handle on the free side */
