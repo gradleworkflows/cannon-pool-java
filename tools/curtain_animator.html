@@ -2,74 +2,93 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cannon Pool Curtain Animator</title>
 <style>
-:root{--bg:#1d1b19;--pn:#2a2623;--ln:#4a423b;--tx:#efe6d8;--mu:#a99d8c;--ac:#e0a23a;--ac2:#c0503a}
+:root{--bg:#1d1b19;--pn:#2a2623;--ln:#4a423b;--tx:#efe6d8;--mu:#a99d8c;--ac:#e0a23a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,sans-serif}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
 h1{font-size:16px;margin:0 12px 0 0}button,select,input{font:inherit;color:var(--tx);background:#3a342f;border:1px solid var(--ln);border-radius:5px;padding:4px 9px}
 button{cursor:pointer}button:hover{border-color:var(--ac)}button.on{background:var(--ac);color:#201a10;border-color:var(--ac)}
-main{display:grid;grid-template-columns:minmax(300px,1fr) 380px;gap:12px;padding:12px}
-@media(max-width:820px){main{grid-template-columns:1fr}}
-.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px}
-canvas{width:100%;background:#3b4550;border-radius:6px;display:block}
-.row{display:grid;grid-template-columns:118px 1fr 56px;gap:6px;align-items:center;margin:3px 0}
-.row input[type=range]{width:100%;padding:0}.row input[type=number]{width:56px;padding:2px 4px}
-.mu{color:var(--mu);font-size:12px}.keys{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
-.keys button{padding:3px 8px}.hide{display:none}.tl{position:relative;height:26px;margin:4px 0}
-.tl input{position:absolute;inset:0;width:100%}.mk{position:absolute;top:0;width:2px;height:8px;background:var(--ac)}
-.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+main{display:grid;grid-template-columns:minmax(300px,1fr) 360px;gap:12px;padding:12px}@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;margin-bottom:10px}
+canvas{width:100%;background:#3b4550;border-radius:6px;display:block;touch-action:none}
+.row{display:grid;grid-template-columns:96px 1fr 60px;gap:6px;align-items:center;margin:3px 0}.row input[type=range]{width:100%;padding:0}.row input[type=number]{width:60px;padding:2px 4px}
+.mu{color:var(--mu);font-size:12px}.flex{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pcs button{padding:3px 8px}.hide{display:none}
 </style></head><body>
-<header>
-<h1>Curtain Animator</h1>
-<span style="flex:1"></span>
-<button id="load">Load curtain_anim.json…</button><button id="save" style="background:var(--ac);color:#201a10">Save curtain_anim.json</button>
-<input id="file" type="file" accept=".json,application/json" class="hide">
-</header>
+<header><h1>Curtain Animator</h1><span style="flex:1"></span>
+<button id="load">Load curtain_anim.json…</button><button id="save" style="background:var(--ac);color:#201a10">Save curtain_anim.json</button><input id="file" type="file" accept=".json,application/json" class="hide"></header>
 <main>
-<section class="card" id="view"><canvas id="cv" width="800" height="520"></canvas>
-<div id="viewInfo" class="mu" style="margin-top:6px"></div></section>
+<section><div class="card" style="margin:0"><canvas id="cv" width="900" height="560"></canvas>
+<div class="mu" style="margin-top:6px">Click a piece to select it, drag it to move, drag its edges to stretch. You edit the pose you choose on the right (open or closed); in between the game slides each piece from one to the other.</div></div></section>
 <aside id="side"></aside>
 </main>
 <script>
 "use strict";
-const D=Math.PI/180;
-const CDEF={valanceH:.46,foldTop:.72,openW:.09,closedW:2.0,midW:1.7,extraW:1.5,speed:.9};
-const CINFO={valanceH:['Valance height (share of the room height)',.1,.9,.01],foldTop:['Folds start (share of the valance, they hang behind it)',.3,1,.01],openW:['Open: width of each fold (share of room width)',.03,.2,.005],closedW:['Closed: fold width (x one sixth of the room)',1,3.5,.05],midW:['Closed: the two middle folds are wider by',1,3,.05],extraW:['Closed: the two filler folds (x one sixth)',.5,3,.05],speed:['Speed (1 = a second to close)',.2,3,.05]};
-let S={curtain:{...CDEF}};
-try{const j=localStorage.getItem('cpCurtainAnimator');if(j){const o=JSON.parse(j);if(o&&o.curtain)S.curtain={...CDEF,...o.curtain}}}catch(e){}
-let tab='curtain',last=performance.now(),room={w:120,h:80},openU=1,auto=true,imgs={};
+const IMG_BASE='../res/art/OBJ_curtain_';
+// a piece: id, picture, open = [x,y,w,h] and closed = [x,y,w,h] as shares of the room (so it all stretches with the room), alpha = [open, closed]
+function defaults(){const valanceH=.46,foldTop=.72,openW=.09,closedW=2.0,midW=1.7,extraW=1.5,top=valanceH*foldTop,sh=1-top,wo=openW,wc=1/6*closedW,mid=.5,P=[];
+ const K=['l0','l1','l2','r0','r1','r2'];
+ for(const i of[2,3,1,4,0,5]){const wcl=(i==2||i==3)?wc*midW:wc,ox=i<3?i*wo:1-(6-i)*wo,cx=i==2?mid-wcl*.85:i==3?mid-wcl*.15:(1-wc)*i/5;P.push({id:K[i],img:K[i],open:[ox,top,wo,sh],closed:[cx,top,wcl,sh],alpha:[1,1]})}
+ const w2=1/6*extraW;P.push({id:'fillL',img:'l1',open:[mid-w2*.97,top,w2,sh],closed:[mid-w2*.97,top,w2,sh],alpha:[0,1]},{id:'fillR',img:'r1',open:[mid-w2*.03,top,w2,sh],closed:[mid-w2*.03,top,w2,sh],alpha:[0,1]});
+ P.push({id:'valance',img:'top',open:[0,0,1,valanceH],closed:[0,0,1,valanceH],alpha:[1,1]});return P}
+let S={speed:.9,pieces:defaults()};
+try{const j=localStorage.getItem('cpCurtain2');if(j){const o=JSON.parse(j);if(o&&o.pieces&&o.pieces.length)S=o}}catch(e){}
+let room={w:120,h:80},openU=1,auto=false,dir=1,pose='closed',sel=0,drag=null,imgs={},last=performance.now();
 const $=s=>document.querySelector(s),cv=$('#cv'),g=cv.getContext('2d');
-function persist(){try{localStorage.setItem('cpCurtainAnimator',JSON.stringify(S))}catch(e){}}
-// ---- curtain (the same layout as CrewDraw.curtain)
-function loadImgs(){['top','l0','l1','l2','r0','r1','r2'].forEach(n=>{const im=new Image();im.onload=()=>{imgs[n]=im};im.onerror=()=>{};im.src='../res/art/OBJ_curtain_'+n+'.png'})}
-function drawCurtain(){const w=cv.width,h=cv.height;g.setTransform(1,0,0,1,0,0);g.fillStyle='#3b4550';g.fillRect(0,0,w,h);
- const c=S.curtain,k=Math.min((w-40)/room.w,(h-40)/room.h),ox=(w-room.w*k)/2,oy=(h-room.h*k)/2,u=openU;
- g.fillStyle='#262a30';g.fillRect(ox,oy,room.w*k,room.h*k);g.strokeStyle='#e0a23a';g.setLineDash([6,4]);g.strokeRect(ox,oy,room.w*k,room.h*k);g.setLineDash([]);
- if(!imgs.top){g.fillStyle='#cfc4b2';g.fillText('Pictures not found: open this file from the tools folder of the project, or pick OBJ_curtain_*.png below.',20,24);return}
- const Wr=room.w,Hr=room.h,hv=Hr*c.valanceH,top=hv*c.foldTop,sh=Hr-top,wo=Wr*c.openW,wc=Wr/6*c.closedW,mid=Wr/2,K=['l0','l1','l2','r0','r1','r2'];
- const piece=(n,x,y,w2,h2,a)=>{g.globalAlpha=a;g.drawImage(imgs[n],ox+x*k,oy+y*k,w2*k,h2*k);g.globalAlpha=1};
- for(const i of[2,3,1,4,0,5]){const wcl=(i==2||i==3)?wc*c.midW:wc,openX=i<3?i*wo:Wr-(6-i)*wo,closedX=i==2?mid-wcl*.85:i==3?mid-wcl*.15:(Wr-wc)*i/5,ww=wo+(wcl-wo)*u,x=openX+(closedX-openX)*u;piece(K[i],x,top,ww,sh,1)}
- if(u>.3){const a=Math.min(1,(u-.3)/.5),w2=Wr/6*c.extraW;piece('l1',mid-w2*.97,top,w2,sh,a);piece('r1',mid-w2*.03,top,w2,sh,a)}
- piece('top',0,0,Wr,hv,1);g.fillStyle='#cfc4b2';g.font='13px system-ui';g.fillText('room '+room.w+' x '+room.h+' px   closed '+Math.round(u*100)+'%',10,20)}
-// ---- panels
-function side(){const el=$('#side');{const c=S.curtain;el.innerHTML=`<div class="card"><div class="row"><span>Room width px</span><input type="range" id="rw" min="40" max="400" value="${room.w}"><span>${room.w}</span></div>
-  <div class="row"><span>Room height px</span><input type="range" id="rh" min="30" max="200" value="${room.h}"><span>${room.h}</span></div>
-  <div class="row"><span>Open - closed</span><input type="range" id="ou" min="0" max="1" step=".01" value="${openU}"><span>${Math.round(openU*100)}%</span></div>
-  <div class="flex"><button id="auto" class="${auto?'on':''}">${auto?'Stop':'Play open and close'}</button><button id="rstk">Reset</button></div>
-  ${Object.keys(CINFO).map(k=>`<div class="row" style="grid-template-columns:1fr 56px"><span class="mu" style="grid-column:1/3">${CINFO[k][0]}</span><input type="range" data-c="${k}" min="${CINFO[k][1]}" max="${CINFO[k][2]}" step="${CINFO[k][3]}" value="${c[k]}"><span id="c_${k}">${c[k]}</span></div>`).join('')}
-  <div class="mu" style="margin-top:8px">Pictures: <input id="pics" type="file" accept="image/png" multiple> (only if they did not load by themselves)</div>
-  <div class="mu">The valance always stretches over the full room width; the folds hang from behind it down to the floor. Everything scales with the room.</div></div>`;
-  $('#rw').oninput=e=>{room.w=+e.target.value;e.target.nextElementSibling.textContent=room.w};$('#rh').oninput=e=>{room.h=+e.target.value;e.target.nextElementSibling.textContent=room.h};
-  $('#ou').oninput=e=>{openU=+e.target.value;auto=false;e.target.nextElementSibling.textContent=Math.round(openU*100)+'%';$('#auto').classList.remove('on')};
-  $('#auto').onclick=()=>{auto=!auto;side()};$('#rstk').onclick=()=>{S.curtain={...CDEF};persist();side()};
-  el.querySelectorAll('[data-c]').forEach(r=>r.oninput=()=>{c[r.dataset.c]=+r.value;$('#c_'+r.dataset.c).textContent=r.value;persist()});
-  $('#pics').onchange=e=>{[...e.target.files].forEach(f=>{const m=/OBJ_curtain_(\w+)\.png/.exec(f.name);if(!m)return;const im=new Image();im.onload=()=>{imgs[m[1]]=im};im.src=URL.createObjectURL(f)})}}}
-// ---- loop
-let dir=1;function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
- if(auto){openU+=dir*dt*S.curtain.speed;if(openU>1.25){openU=1;dir=-1}if(openU<-.25){openU=0;dir=1}openU=Math.max(0,Math.min(1,openU));const o=$('#ou');if(o){o.value=openU;o.nextElementSibling.textContent=Math.round(openU*100)+'%'}}drawCurtain();
- requestAnimationFrame(tick)}
-function exportJson(){return JSON.stringify({curtain:S.curtain})}
-$('#save').onclick=()=>{const b=new Blob([exportJson()],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='curtain_anim.json';a.click()};
+const persist=()=>{try{localStorage.setItem('cpCurtain2',JSON.stringify(S))}catch(e){}};
+function loadImgs(){['top','l0','l1','l2','r0','r1','r2'].forEach(n=>{const im=new Image();im.onload=()=>{imgs[n]=im};im.src=imgSrc(n)})}
+function imgSrc(n){return IMG_BASE+n+'.png'}
+const lerp=(a,b,u)=>a+(b-a)*u;
+function rectOf(p,u){return[0,1,2,3].map(i=>lerp(p.open[i],p.closed[i],u))}
+function view(){const k=Math.min((cv.width-40)/room.w,(cv.height-40)/room.h);return{k,ox:(cv.width-room.w*k)/2,oy:(cv.height-room.h*k)/2}}
+function draw(){const V=view(),u=openU;g.setTransform(1,0,0,1,0,0);g.fillStyle='#3b4550';g.fillRect(0,0,cv.width,cv.height);
+ g.fillStyle='#262a30';g.fillRect(V.ox,V.oy,room.w*V.k,room.h*V.k);g.strokeStyle='#e0a23a';g.setLineDash([6,4]);g.strokeRect(V.ox,V.oy,room.w*V.k,room.h*V.k);g.setLineDash([]);
+ S.pieces.forEach((p,i)=>{const im=imgs[p.img];if(!im)return;const r=rectOf(p,u),a=lerp(p.alpha[0],p.alpha[1],u);if(a<=0)return;g.globalAlpha=a;g.drawImage(im,V.ox+r[0]*room.w*V.k,V.oy+r[1]*room.h*V.k,r[2]*room.w*V.k,r[3]*room.h*V.k);g.globalAlpha=1});
+ const p=S.pieces[sel];if(p){const r=rectOf(p,u),x=V.ox+r[0]*room.w*V.k,y=V.oy+r[1]*room.h*V.k,w=r[2]*room.w*V.k,h=r[3]*room.h*V.k;g.strokeStyle='#7fe0ff';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='#7fe0ff';[[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y],[x+w/2,y+h],[x,y+h/2],[x+w,y+h/2]].forEach(q=>g.fillRect(q[0]-4,q[1]-4,8,8));g.lineWidth=1}
+ g.fillStyle='#cfc4b2';g.font='13px system-ui';g.fillText('room '+room.w+' x '+room.h+' px   '+Math.round(u*100)+'% closed   selected: '+(p?p.id:'-'),10,20)}
+// ---- mouse
+function pos(e){const b=cv.getBoundingClientRect(),V=view(),sx=cv.width/b.width,sy=cv.height/b.height;return{x:((e.clientX-b.left)*sx-V.ox)/(room.w*V.k),y:((e.clientY-b.top)*sy-V.oy)/(room.h*V.k),px:(e.clientX-b.left)*sx,py:(e.clientY-b.top)*sy}}
+function hit(m){for(let i=S.pieces.length-1;i>=0;i--){const p=S.pieces[i],r=rectOf(p,openU),a=lerp(p.alpha[0],p.alpha[1],openU);if(a>.05&&m.x>=r[0]&&m.x<=r[0]+r[2]&&m.y>=r[1]&&m.y<=r[1]+r[3])return i}return -1}
+cv.onpointerdown=e=>{const m=pos(e),V=view();auto=false;
+ // the pose being edited is shown while editing
+ openU=pose=='open'?0:1;const p=S.pieces[sel];
+ if(p){const r=p[pose],tol=9/(V.k*room.w),tolY=9/(V.k*room.h);let md=null;const l=Math.abs(m.x-r[0])<tol,rt=Math.abs(m.x-(r[0]+r[2]))<tol,t=Math.abs(m.y-r[1])<tolY,b=Math.abs(m.y-(r[1]+r[3]))<tolY,inX=m.x>r[0]-tol&&m.x<r[0]+r[2]+tol,inY=m.y>r[1]-tolY&&m.y<r[1]+r[3]+tolY;
+  if(inX&&inY&&(l||rt||t||b))md={l,rt,t,b};if(md){drag={mode:'size',md,m,r:r.slice()};cv.setPointerCapture(e.pointerId);side();return}}
+ const i=hit(m);if(i>=0){sel=i;drag={mode:'move',m,r:S.pieces[i][pose].slice()};cv.setPointerCapture(e.pointerId)}side()};
+cv.onpointermove=e=>{if(!drag)return;const m=pos(e),p=S.pieces[sel],r=p[pose],dx=m.x-drag.m.x,dy=m.y-drag.m.y;
+ if(drag.mode=='move'){r[0]=drag.r[0]+dx;r[1]=drag.r[1]+dy}else{const d=drag.md,o=drag.r;if(d.l){r[0]=o[0]+dx;r[2]=Math.max(.01,o[2]-dx)}if(d.rt)r[2]=Math.max(.01,o[2]+dx);if(d.t){r[1]=o[1]+dy;r[3]=Math.max(.01,o[3]-dy)}if(d.b)r[3]=Math.max(.01,o[3]+dy)}
+ for(let i=0;i<4;i++)r[i]=Math.round(r[i]*1000)/1000;syncNums()};
+cv.onpointerup=()=>{if(drag){drag=null;persist();side()}};
+// ---- panel
+function syncNums(){const p=S.pieces[sel];if(!p)return;['x','y','w','h'].forEach((n,i)=>{const el=$('#n_'+n);if(el)el.value=p[pose][i]})}
+function side(){const el=$('#side'),p=S.pieces[sel];
+ el.innerHTML=`<div class="card"><div class="row"><span>Room width px</span><input type="range" id="rw" min="40" max="400" value="${room.w}"><span>${room.w}</span></div>
+ <div class="row"><span>Room height px</span><input type="range" id="rh" min="30" max="200" value="${room.h}"><span>${room.h}</span></div>
+ <div class="row"><span>Open ⟷ closed</span><input type="range" id="ou" min="0" max="1" step=".01" value="${openU}"><span>${Math.round(openU*100)}%</span></div>
+ <div class="row"><span>Speed</span><input type="range" id="sp" min=".2" max="3" step=".05" value="${S.speed}"><span>${S.speed}</span></div>
+ <div class="flex"><button id="auto" class="${auto?'on':''}">${auto?'Stop':'Play open and close'}</button></div></div>
+ <div class="card"><div class="mu">Pieces (drawn from the back to the front)</div><div class="flex pcs">${S.pieces.map((q,i)=>`<button data-i="${i}" class="${i==sel?'on':''}">${q.id}</button>`).join('')}</div></div>
+ ${p?`<div class="card"><b>${p.id}</b> <span class="mu">picture ${p.img}</span>
+ <div class="flex" style="margin:6px 0"><button id="pOpen" class="${pose=='open'?'on':''}">Edit OPEN pose</button><button id="pClosed" class="${pose=='closed'?'on':''}">Edit CLOSED pose</button></div>
+ ${['x','y','w','h'].map((n,i)=>`<div class="row"><span>${{x:'left',y:'top',w:'width',h:'height'}[n]} (share of the room)</span><input type="number" step=".005" id="n_${n}" value="${p[pose][i]}"><span></span></div>`).join('')}
+ <div class="row"><span>Opacity</span><input type="range" id="al" min="0" max="1" step=".05" value="${p.alpha[pose=='open'?0:1]}"><span>${p.alpha[pose=='open'?0:1]}</span></div>
+ <div class="flex" style="margin-top:6px"><button id="cp">Copy this pose to the other</button><button id="up">Bring forward</button><button id="dn">Send back</button><button id="rs">Reset all pieces</button></div></div>`:''}
+ <div class="mu">Pictures: <input id="pics" type="file" accept="image/png" multiple> (only if they did not load by themselves)</div>`;
+ $('#rw').oninput=e=>{room.w=+e.target.value;e.target.nextElementSibling.textContent=room.w};$('#rh').oninput=e=>{room.h=+e.target.value;e.target.nextElementSibling.textContent=room.h};
+ $('#ou').oninput=e=>{openU=+e.target.value;auto=false;e.target.nextElementSibling.textContent=Math.round(openU*100)+'%';$('#auto').classList.remove('on')};
+ $('#sp').oninput=e=>{S.speed=+e.target.value;e.target.nextElementSibling.textContent=S.speed;persist()};$('#auto').onclick=()=>{auto=!auto;side()};
+ el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;side()});
+ if(p){$('#pOpen').onclick=()=>{pose='open';openU=0;auto=false;side()};$('#pClosed').onclick=()=>{pose='closed';openU=1;auto=false;side()};
+  ['x','y','w','h'].forEach((n,i)=>$('#n_'+n).oninput=e=>{p[pose][i]=+e.target.value;persist()});
+  $('#al').oninput=e=>{p.alpha[pose=='open'?0:1]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;persist()};
+  $('#cp').onclick=()=>{const o=pose=='open'?'closed':'open';p[o]=p[pose].slice();p.alpha[o=='open'?0:1]=p.alpha[pose=='open'?0:1];persist();side()};
+  $('#up').onclick=()=>{if(sel<S.pieces.length-1){[S.pieces[sel],S.pieces[sel+1]]=[S.pieces[sel+1],S.pieces[sel]];sel++;persist();side()}};
+  $('#dn').onclick=()=>{if(sel>0){[S.pieces[sel],S.pieces[sel-1]]=[S.pieces[sel-1],S.pieces[sel]];sel--;persist();side()}};
+  $('#rs').onclick=()=>{S.pieces=defaults();sel=0;persist();side()}}
+ $('#pics').onchange=e=>{[...e.target.files].forEach(f=>{const m=/OBJ_curtain_(\w+)\.png/.exec(f.name);if(!m)return;const im=new Image();im.onload=()=>{imgs[m[1]]=im};im.src=URL.createObjectURL(f)})}}
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(auto){openU+=dir*dt*S.speed;if(openU>1.25){openU=1;dir=-1}if(openU<-.25){openU=0;dir=1}openU=Math.max(0,Math.min(1,openU));const o=$('#ou');if(o){o.value=openU;o.nextElementSibling.textContent=Math.round(openU*100)+'%'}}
+ draw();requestAnimationFrame(tick)}
+$('#save').onclick=()=>{const b=new Blob([JSON.stringify({curtain:{speed:S.speed,pieces:S.pieces}})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='curtain_anim.json';a.click()};
 $('#load').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);S.curtain={...CDEF,...(o.curtain||o)};persist();side()})};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t),c=o.curtain||o;if(c.pieces&&c.pieces.length){S.pieces=c.pieces;S.speed=c.speed||.9;sel=0;persist();side()}})};
 loadImgs();side();requestAnimationFrame(tick);
 </script></body></html>
