@@ -32,11 +32,9 @@ public final class CrewDraw {
       piece(dr, F, "Curtain_" + p.img, o, r.x0 + q[0] * Wr, r.y0 + q[1] * Hr, q[2] * Wr, q[3] * Hr, a, p.flip); }
   }
   /** the filmed curtain: one frame picked by how far the curtain has moved. The picture is scaled up evenly (never stretched) until it covers the whole room, centred on the room, and drawn only inside the room's borders. */
-  /** the shipyard canvas (880 x 495, 16:9): the filmed curtain is never scaled beyond this size */
-  static final double YARD_W = 880, YARD_H = 495;
   static void video(Painter dr, double[] F, Design.Room r, double u, boolean opening, double alpha) {
     double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0; if (Wr <= 0 || Hr <= 0) return;
-    double s = Math.min(Math.max(Wr / Art.VC_W, Hr / Art.VC_H), Math.min(YARD_W / Art.VC_W, YARD_H / Art.VC_H)), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+    double s = Math.max(Wr / Art.VC_W, Hr / Art.VC_H), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
     int k = (int) Math.round((opening ? 1 - u : u) * (Art.VC_N - 1)); k = Math.max(0, Math.min(Art.VC_N - 1, k));
     double[][] cr = { { r.x0, r.y0 }, { r.x1, r.y0 }, { r.x1, r.y1 }, { r.x0, r.y1 } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = new double[] { F[0] * cr[i][0] + F[2] * cr[i][1] + F[4], F[1] * cr[i][0] + F[3] * cr[i][1] + F[5] };
