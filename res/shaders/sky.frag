@@ -105,6 +105,44 @@ float darkOf(int ty, float px, float ay, float size, float base) {
   if (ty == 19) return 0.35; if (ty == 13) return 0.45; if (ty == 4) return 0.3; if (ty == 5) return 0.2; if (ty == 11) return 0.2; if (ty == 3 || ty == 10) return 0.1; if (ty == 6) return 0.2; if (ty == 12) return 0.0; return 0.0;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------------
+// FANCY clouds: every cloud is a thin virtual slab marched in 6 steps along the view ray. The kind's 2D shape is its coverage; the depth profile, the 3D noise that erodes it
+// (it moves through its 3rd axis, so the clouds boil and dissolve instead of sliding), Beer-Lambert absorption, a short march toward the sun for self-shadow and a
+// Henyey-Greenstein phase for the silver lining are added in 3D.
+float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 0.0)), h31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+                 mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+float fb3(vec3 p) { return 0.62 * vn3(p) + 0.38 * vn3(p * 2.11 + 7.1); }
+float extOf(int ty) { if (ty <= 2 || ty == 22) return 1.5; if (ty == 7 || ty == 9 || ty == 14 || ty == 15 || ty == 17 || ty == 18) return 6.0; if (ty == 8 || ty == 12 || ty == 16 || ty == 19 || ty == 21) return 4.5; return 3.0; }
+float eroOf(int ty) { if (ty == 8 || ty == 9 || ty == 14 || ty == 17) return 0.62; if (ty == 12 || ty == 15 || ty == 16 || ty == 21 || ty == 22) return 0.25; if (ty <= 2) return 0.45; return 0.5; }
+float profOf(int ty, float z) { if (ty <= 2 || ty == 22) return 0.55 + 0.3 * sin(z * 3.14159); if (ty == 7 || ty == 4 || ty == 5) return 0.75 + 0.25 * sin(z * 3.14159); return pow(max(sin(z * 3.14159), 0.0), 0.55); }
+float hg(float c, float g) { return (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 0.02), 1.5); }
+vec4 cmarch(int ty, vec2 pos, float cover, float sd, float lit, float dk, vec3 amb, vec3 sunL, vec2 toS, float cosT, float zoff) {
+  // condensation: a slow weather map makes thin parts appear out of clear air and fade back
+  cover *= 0.82 + 0.36 * vn3(vec3(pos / 420.0, uTime * 0.03 + sd));
+  float ero = eroOf(ty), ext = extOf(ty);
+  // curl advection: a divergence-free swirl (the curl of a noise potential) bends the coordinates the erosion noise is read at
+  vec3 pc = vec3(pos / 90.0, uTime * 0.02 + sd); float e = 0.5;
+  vec2 curl = vec2(vn3(pc + vec3(0.0, e, 0.0)) - vn3(pc - vec3(0.0, e, 0.0)), -(vn3(pc + vec3(e, 0.0, 0.0)) - vn3(pc - vec3(e, 0.0, 0.0)))) * 0.9;
+  float up = (ty == 8 || ty == 9) ? uTime * 9.0 : 0.0;                                      // the towers boil upward
+  vec3 q0 = vec3((pos.x) / 62.0, (pos.y - up) / 62.0, sd * 0.37) + vec3(curl, 0.0);
+  float T = 1.0; vec3 Lc = vec3(0.0); float dz = 1.0 / 6.0; vec2 sh = toS * 0.55;
+  float macro = mix(0.5, 1.0, lit);
+  for (int k = 0; k < 6; k++) {
+    float z = (float(k) + 0.5) * dz; float prof = profOf(ty, z);
+    vec3 q = q0 + vec3(0.0, 0.0, z * 1.6 + uTime * 0.06 + zoff);
+    float n1 = fb3(q); float rho = clamp(cover * prof * (1.0 - ero + ero * 2.0 * n1), 0.0, 1.0);
+    if (rho < 0.004) continue;
+    float nS = vn3(q + vec3(sh, 0.14)); float rs = clamp(cover * profOf(ty, z + 0.14) * (1.0 - ero + ero * 2.0 * nS), 0.0, 1.0);          // the sun side of this step
+    float od = ext * (rs * 0.5 + (1.0 - z) * cover * 0.35); float shade = (exp(-od * 0.6) * 0.82 + exp(-od * 0.14) * 0.18) * macro;
+    float a = 1.0 - exp(-rho * ext * dz);
+    vec3 sc = amb * (1.0 - 0.55 * dk) * (0.5 + 0.5 * z) + sunL * shade * (0.45 + 0.4 * min(hg(cosT, 0.5) * 0.7 + hg(cosT, -0.25) * 0.3, 2.6)) * (1.0 - 0.6 * dk);
+    Lc += T * a * sc; T *= 1.0 - a;
+  }
+  return vec4(Lc, 1.0 - T);
+}
+
 void main() {
   vec2 uv = vTextureCoord;                                   // 0..1, v runs down the screen like the world
   vec2 w = uArea.xy + uv * uArea.zw;
@@ -207,11 +245,19 @@ void main() {
       float yy = ty == 9 ? clamp((ay - base) / (size * 2.3), 0.0, 1.0) : 0.5; if (ty == 9) lit = mix(lit, 1.0, yy * 0.7);
       float dk = darkOf(ty, px, ay, size, base) + uWx.x * (ty == 7 || ty == 4 || ty == 5 ? 0.9 : ty >= 8 && ty != 12 ? 0.55 : 0.6);
       vec3 cc = mix(cSh, cLit, lit); cc = mix(cc, cSh * 0.32, clamp(dk, 0.0, 0.97));
-      if (ty == 22) { float ph = fbm(vec2(px / 200.0 + sd, ay / 60.0), 3.0) * 6.2832 + ay * 0.02; vec3 iri = 0.62 + 0.38 * cos(ph + vec3(0.0, 2.1, 4.2)); cc = mix(vec3(0.9), iri, 0.7) * (0.8 + 0.4 * (1.0 - uSun.z)); }
-      float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z); cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.35 * (1.0 - dk);
-      cc = mix(cc, hor, smoothstep(160.0, 0.0, ay) * 0.30 * (ty == 7 || ty == 9 ? 0.4 : 1.0));
+      if (ty == 22) { float ph = fbm(vec2(px / 200.0 + sd, ay / 60.0), 3.0) * 6.2832 + ay * 0.02 + dot(normalize(vec2(sc0.x, 90.0)), vec2(1.0, 0.0)) * 1.2; vec3 iri = 0.62 + 0.38 * cos(ph + vec3(0.0, 2.1, 4.2)); cc = mix(vec3(0.9), iri, 0.7) * (0.8 + 0.4 * (1.0 - uSun.z)); }
       float a2 = d * al * (ty == 4 || ty == 7 || ty == 2 ? 1.0 : 0.95);
-      col = mix(col, cc, a2); cacc += a2; if (ty == 2) haloK += al;
+      if (uQ > 1.5) {
+        vec3 amb = mix(cSh, cLit, ty == 4 || ty == 5 || ty == 7 ? 0.35 : 0.55); if (ty == 22) amb = cc; float sk = ty == 4 ? 0.4 : ty == 5 ? 0.55 : ty == 7 ? 0.3 : 1.0;
+        vec3 sunL = mix(sunC, uMoonC * 0.8, moon) * 0.62 * sk * max(uSun.z, uMoon.z * 0.6) + cLit * 0.06;
+        vec3 vdir = normalize(vec3(pp.x - asp * 0.5, hzr - pp.y, 1.15)), sdir = normalize(vec3(bp.x - asp * 0.5, hzr - bp.y, 1.15));
+        vec4 vm = cmarch(ty, vec2(px, ay), d * al, sd, lit, dk, amb, sunL, toS, dot(vdir, sdir), 0.0);
+        col = col * (1.0 - vm.a) + vm.rgb; cacc += vm.a; if (ty == 2) haloK += al;
+      } else {
+        float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z); cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.35 * (1.0 - dk);
+        cc = mix(cc, hor, smoothstep(160.0, 0.0, ay) * 0.30 * (ty == 7 || ty == 9 ? 0.4 : 1.0));
+        col = mix(col, cc, a2); cacc += a2; if (ty == 2) haloK += al;
+      }
       if (ty == 20) { }
     }
     // the lone peak behind the banner cloud: a hazy blue shape on the horizon

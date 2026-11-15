@@ -27,7 +27,7 @@ def main():
     ims = []
     for sc in scen:
         if only and only.lower() not in sc['name'].lower(): continue
-        u = sc['u']; glUniform4f(glGetUniformLocation(p, 'uArea'), 0, 0, 1280, 720); glUniform1f(glGetUniformLocation(p, 'uTime'), 10.0); glUniform1f(glGetUniformLocation(p, 'uSea'), 0.62 * 720); glUniform1f(glGetUniformLocation(p, 'uQ'), 2.0)
+        u = sc['u']; glUniform4f(glGetUniformLocation(p, 'uArea'), 0, 0, 1280, 720); glUniform1f(glGetUniformLocation(p, 'uTime'), float(os.environ.get('SKY_T', '10'))); glUniform1f(glGetUniformLocation(p, 'uSea'), 0.62 * 720); glUniform1f(glGetUniformLocation(p, 'uQ'), 2.0)
         for k, v in u.items():
             l = glGetUniformLocation(p, k)
             if l < 0: print('MISSING uniform', k); continue
