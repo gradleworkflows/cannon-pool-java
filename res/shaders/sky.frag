@@ -155,11 +155,11 @@ vec4 cmarch(int ty, vec2 pos, float size, float cover, float sd, float lit, floa
   for (int k = 0; k < 6; k++) {
     float z = (float(k) + 0.5) * dz; float prof = profOf(ty, z);
     vec3 q = q0 + vec3(0.0, 0.0, z * 1.6 + uTime * 0.06 + zoff);
-    float n1 = fb3(q); float rho = clamp(cover * prof * (1.0 - ero + ero * 2.0 * n1), 0.0, 1.0);
+    float n1 = fb3(q), n2 = vn3(q * 3.7 + 11.0); float shp = cover * prof; float rho = clamp(shp - ero * 1.25 * (1.0 - (0.65 * n1 + 0.35 * n2)) * (1.15 - shp), 0.0, 1.0); rho = rho * rho * (3.0 - 2.0 * rho) * 0.9;
     if (rho < 0.004) continue;
-    float nS = vn3(q + vec3(sh, 0.14)); float rs = clamp(cover * profOf(ty, z + 0.14) * (1.0 - ero + ero * 2.0 * nS), 0.0, 1.0);          // the sun side of this step
+    float nS = vn3(q + vec3(sh, 0.14)); float shs = cover * profOf(ty, z + 0.14); float rs = clamp(shs - ero * 1.25 * (1.0 - nS) * (1.15 - shs), 0.0, 1.0);          // the sun side of this step
     float od = ext * (rs * 0.5 + (1.0 - z) * cover * 0.35); float shade = (exp(-od * 0.6) * 0.82 + exp(-od * 0.14) * 0.18) * macro;
-    float a = 1.0 - exp(-rho * ext * dz);
+    float a = 1.0 - exp(-rho * ext * 0.62 * dz);
     vec3 sc = amb * (1.0 - 0.55 * dk) * (0.5 + 0.5 * z) + sunL * shade * (0.45 + 0.4 * min(hg(cosT, 0.5) * 0.7 + hg(cosT, -0.25) * 0.3, 2.6)) * (1.0 - 0.6 * dk);
     Lc += T * a * sc; T *= 1.0 - a;
   }
@@ -274,7 +274,10 @@ void main() {
         vec3 amb = mix(cSh, cLit, ty == 4 || ty == 5 || ty == 7 ? 0.35 : 0.55); if (ty == 22) amb = cc; float sk = ty == 4 ? 0.4 : ty == 5 ? 0.55 : ty == 7 ? 0.3 : 1.0;
         vec3 sunL = mix(sunC, uMoonC * 0.8, moon) * 0.62 * sk * max(uSun.z, uMoon.z * 0.6) + cLit * 0.06;
         vec3 vdir = normalize(vec3(pp.x - asp * 0.5, hzr - pp.y, 1.15)), sdir = normalize(vec3(bp.x - asp * 0.5, hzr - bp.y, 1.15));
+        amb = mix(amb, col, 0.2);                                     // the cloud takes the colour of the sky it sits in
         vec4 vm = cmarch(ty, vec2(px, ay), size, d * al, sd, lit, dk, amb, sunL, toS, dot(vdir, sdir), 0.0);
+        float hz2 = smoothstep(240.0, 0.0, ay) * (ty == 9 || ty == 7 ? 0.25 : 0.5); vm.rgb = mix(vm.rgb, hor * vm.a, hz2); vm.a *= 1.0 - 0.3 * smoothstep(70.0, 0.0, ay);   // aerial perspective: far clouds melt into the haze
+        vm.rgb *= 1.04;
         col = col * (1.0 - vm.a) + vm.rgb; cacc += vm.a; if (ty == 2) haloK += al;
       } else {
         float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z); cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.35 * (1.0 - dk);
