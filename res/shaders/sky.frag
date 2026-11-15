@@ -66,7 +66,8 @@ float dens(int ty, float px, float ay, float size, float base, float sd, float o
       float q = length(vec2(x - cx, (y - cy) * 1.05)) / r + (fbm(vec2(x * 5.0 + fk * 3.1 + sd, y * 5.0), oct) - 0.5) * 0.55;
       d = max(d, smoothstep(1.0, 0.62, q)); }
     float anv = smoothstep(1.0, 0.45, length(vec2(x / 1.55 * (1.0 + 0.5 * n), (y - 2.02) / 0.19)) + (fbm(vec2(x * 4.0 + sd, y * 6.0), oct) - 0.5) * 0.5);
-    return max(d, anv * 0.95) * smoothstep(0.0, 0.05, y);
+    float lowE = 240.0 + 70.0 * (fbm(vec2(px / 260.0 + sd, 4.0), 3.0) - 0.5); float ceil = smoothstep(lowE, lowE + 70.0, ay) * smoothstep(size * 4.6, size * 2.4, abs(px) + (fbm(vec2(px / 200.0 + sd, 6.0), 3.0) - 0.5) * size) * (0.85 + 0.15 * fbm(vec2(px / 120.0 + sd, ay / 90.0), 3.0));   // the anvil seen from below: a ceiling over most of the sky
+    return max(max(d, anv * 0.95), ceil * 0.92) * smoothstep(0.0, 0.05, y);
   }
   if (ty == 10) { float m = smoothstep(0.30, 0.58, fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)); float r = 0.5 + 0.5 * sin((px * 0.92 + ay * 0.38) / 24.0 + fbm(vec2(px / 200.0, ay / 90.0), 3.0) * 4.0);
     return smoothstep(0.35, 0.6, fbm(vec2(px / 160.0 + sd, ay / 70.0), oct)) * m * (0.4 + 0.6 * r) * band(ay, 150.0, 420.0, 90.0) * 0.9; }
@@ -83,8 +84,8 @@ float dens(int ty, float px, float ay, float size, float base, float sd, float o
     float s0 = size / 5.5; float ci = floor(px / s0); float d = 0.0;
     for (int k = -1; k <= 1; k++) { float c = ci + float(k); float hh = h21(vec2(c, sd)); float cx = (c + 0.5) * s0 + (hh - 0.5) * s0 * 0.35; float r = s0 * (0.42 + 0.25 * hh); float cy = base - r * (0.75 + hh * 0.7);
       float rr = length(vec2(px - cx, (ay - cy) * 0.78)) / r + (fbm(vec2(px / 40.0 + sd, ay / 40.0), 3.0) - 0.5) * 0.35; d = max(d, pow(clamp(1.0 - rr * rr, 0.0, 1.0), 0.55)); }
-    float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 26.0) * smoothstep(size * 0.7, size * 0.25, abs(px) + (fbm(vec2(px / 90.0 + sd, 5.0), 3.0) - 0.5) * size * 0.25);
-    return max(d * smoothstep(size * 0.62, size * 0.30, abs(px)), slab);
+    float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 26.0) * smoothstep(size * 1.7, size * 1.0, abs(px) + (fbm(vec2(px / 90.0 + sd, 5.0), 3.0) - 0.5) * size * 0.4);
+    return max(d * smoothstep(size * 1.6, size * 1.0, abs(px)), slab);
   }
   if (ty == 15) {                                                 // arcus shelf: a long low wedge, ragged, with layered ledges
     float hgt = 0.09 + 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(x))); float t = y / hgt; if (t < -0.2 || t > 1.2) return 0.0;
@@ -261,7 +262,7 @@ void main() {
       if (uQ < 0.5 && (ty == 0 || ty == 1 || ty == 22 || ty == 11 || ty == 10)) continue;
       float ay = (hzr - uv.y) * 720.0; if (ay < -5.0) continue; float px = sc0.x - cx;
       bool local = !(ty <= 7 || ty == 10 || ty == 11 || ty == 13 || ty == 22);
-      if (local) { float rx = ty == 9 ? size * 3.0 : ty == 17 ? size * 0.8 : ty == 18 ? size * 0.8 : ty == 15 || ty == 16 ? size * 0.55 : ty == 20 ? size * 1.6 : ty == 21 ? 2400.0 : size * 1.3; float top = ty == 9 ? base + size * 2.4 : ty == 12 ? base + size * 0.9 : ty == 8 ? base + size * 1.1 : ty == 20 ? size * 1.2 : base + size * 1.3; if (abs(px) > rx || ay > top + 20.0 || ay < -5.0) continue; }
+      if (local) { float rx = ty == 9 ? size * 4.6 : ty == 14 ? size * 1.8 : ty == 17 ? size * 0.8 : ty == 18 ? size * 0.8 : ty == 15 || ty == 16 ? size * 0.55 : ty == 20 ? size * 1.6 : ty == 21 ? 2400.0 : size * 1.3; float top = ty == 9 ? base + size * 2.4 : ty == 12 ? base + size * 0.9 : ty == 8 ? base + size * 1.1 : ty == 20 ? size * 1.2 : base + size * 1.3; if (abs(px) > rx || ay > top + 20.0 || ay < -5.0) continue; }
       float d = dens(ty, px, ay, size, base, sd, oct); if (d < 0.004) continue;
       float lit = 0.5;
       if (uQ > 0.5) { float d2 = dens(ty, px + toS.x * 36.0, ay + toS.y * 36.0, size, base, sd, oct); lit = clamp(0.58 + (d - d2) * 3.0, 0.0, 1.0); }
