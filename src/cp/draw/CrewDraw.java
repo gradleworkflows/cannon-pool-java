@@ -19,8 +19,14 @@ public final class CrewDraw {
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       if (c == sq.captain ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;
-      CrewRig.draw(dr, W, c.rig.cur, lk);
+      CrewRig.draw(dr, W, c.rig.cur, lk); carried(dr, W, c, alpha);
     }
+  }
+  /** the shot in a sailor's arms (placeholder disc: the game's ball pictures and the haul pole come with the tuned animations) */
+  static void carried(Painter dr, double[] W, Crew c, double alpha) {
+    if (!c.carry || c.carryKind < 0) return; double r = c.carryKind == 0 ? 3.2 : c.carryKind == 3 ? 5 : 4.2, lx = 9, ly = -0.55 * Nav.CREW_PX; if (c.job != null && c.job.team.size() > 1) { lx = 5; ly = -0.4 * Nav.CREW_PX; }
+    double px = W[0] * lx + W[2] * ly + W[4], py = W[1] * lx + W[3] * ly + W[5]; double[][] P = new double[10][]; for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5; P[i] = new double[] { px + Math.cos(a) * r, py + Math.sin(a) * r }; }
+    dr.fill(P, c.carryKind == 3 ? 120 : 46, c.carryKind == 3 ? 80 : 46, c.carryKind == 3 ? 40 : 52, alpha);
   }
   /** boarders in the air or on the enemy hull: drawn upright in the world, weapons in hand */
   public static void drawFlyers(Painter dr, java.util.List<Crew> list, double alpha) {

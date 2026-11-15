@@ -19,7 +19,7 @@ public final class Body {
       return bc;
     }
   }
-  public static final class Gun { public double mx, my, hp, maxHp, cd, aim; public int type, band = Design.NOBAND; public boolean tilt = true; public Blk host; public boolean alive = true; public int lastAmmo = -1; }
+  public static final class Gun { public double mx, my, hp, maxHp, cd, aim; public int type, band = Design.NOBAND; public boolean tilt = true; public Blk host; public boolean alive = true; public int lastAmmo = -1; public boolean loaded = true, svc; public int pile, pileKind = -1; }
   public static final class Batt { public double x0, y0, x1, y1, dmg, hp; public boolean hole; public String kind = ""; }
   public static final class PaintRt { public double[][] pts; public boolean[] inner, fresh; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1, d = Integer.MIN_VALUE; public Blk host; }
   /** balustrade pillar (decoration): x,y at the deck, h tall, end post with finial, link = {x, y, h} of the higher balustrade it is tied to */

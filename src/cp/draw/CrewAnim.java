@@ -14,7 +14,7 @@ public final class CrewAnim {
   public static final int N = 13;
   /** the old four weapon states, kept as shortcuts */
   public static final int BARE = 0, SWORD = 1, SWORD_PISTOL = 2, PISTOL = 3;
-  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13;
+  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18;
   static final double D = Math.PI / 180;
 
   /** one attack: how long, when it lands (fraction), melee (0) or shot (1), the ranges it suits (px at the 27 px sailor scale), damage, and the pose keyframes {t, joints, degrees} */
@@ -200,11 +200,14 @@ public final class CrewAnim {
     double br = Math.sin(clock * 2.1); o[12] = 0;
     switch (act) {
       case A_IDLE: deg(o, 0, .004 * br, 1.5 + br, 1.5 * Math.sin(clock * 0.9), -7, 8, 9, 10, -3, 2, 3, 2); armed(o, st, false); break;
-      case A_WALK: case A_STAIR: case A_RUN: {
-        double A = act == A_RUN ? 36 : 25 + 6 * run, lift = act == A_RUN ? 70 : act == A_STAIR ? 62 : 38, s = Math.sin(ph), c = Math.cos(ph), lean = act == A_RUN ? 15 : 5 + 2 * run;
+      case A_WALK: case A_STAIR: case A_RUN: case A_CARRY: case A_HAUL: {
+        double A = act == A_RUN ? 36 : 25 + 6 * run, hv = act == A_HAUL ? 1 : 0, lift = act == A_RUN ? 70 : act == A_STAIR ? 62 : 38, s = Math.sin(ph), c = Math.cos(ph), lean = act == A_RUN ? 15 : 5 + 2 * run;
         double tA = A * s, tB = -A * s, kA = lift * Math.max(0, c), kB = lift * Math.max(0, -c), bob = (act == A_RUN ? .03 : .014) * Math.abs(s);
         deg(o, .01 * s, bob * -1 + .01, lean, -3 * c, tA * -.9 - 8, (act == A_RUN ? 70 : 12) + 10 * Math.max(0, -c), tB * -.9 + 8, (act == A_RUN ? 70 : 12) + 10 * Math.max(0, c), tB, kB, tA, kA);
-        armed(o, st, true); break; }
+        armed(o, st, true);
+        if (act == A_CARRY) { o[2] = -8 * D; o[4] = 62 * D; o[5] = 88 * D; o[6] = 62 * D; o[7] = 88 * D; }                                        // a shot hugged to the chest, leaning back under it
+        if (act == A_HAUL) { o[2] = 14 * D; o[4] = 96 * D; o[5] = 22 * D; o[6] = 96 * D; o[7] = 22 * D; }                                        // hauling in a sling: bent forward, arms down on the pole
+        break; }
       case A_CLIMB: {   // hand over hand up a rope: one hand reaches high while the other pulls, the legs push in turn
         double s = Math.sin(ph), c = Math.cos(ph);
         deg(o, 0, -.005 * Math.abs(s), 2, 5 * s, 138 + 40 * s, 62 - 34 * s, 138 - 40 * s, 62 + 34 * s, 24 - 22 * c, 20 + 40 * Math.max(0, c), 24 + 22 * c, 20 + 40 * Math.max(0, -c)); break; }
@@ -228,6 +231,12 @@ public final class CrewAnim {
       case A_ATTACK: sample(atk.keys, u, o); break;
       case A_RELOAD: {
         double w = Math.sin(clock * 9); deg(o, 0, .02, 10, 18, 40, 82, 36 + 4 * w, 86 - 6 * w, -18, 14, 22, 20); break; }
+      case A_GRAB: {   // stoop to a rack or the floor and lift: u is not used, the clock rocks the body (placeholder, to be tuned)
+        double w = Math.sin(clock * 3); deg(o, .02, .05, 52 + 4 * w, 8, 55, 14, 55, 14, 44, 70, 36, 64); break; }
+      case A_LOAD: {   // ram the shot home: both arms push along the bore
+        double w = Math.sin(clock * 5.5); deg(o, .03 + .02 * w, .02, 16 + 5 * w, 4, 78 + 12 * w, 18, 74 + 12 * w, 22, -14, 24, 24, 30); break; }
+      case A_FIRE: {   // linstock held out at arm's length, the other arm shielding the face, head turned away
+        deg(o, -.02, .01, -4, -12, 120, 12, 88, 8, -20, 12, 22, 40); break; }
       case A_HIT: deg(o, -.04, .02, -16, -12, 70, 60, 62, 70, -28, 20, 18, 30); break;
       case A_DEAD: {
         // topple backwards and lie flat; u = how far down

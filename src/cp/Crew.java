@@ -7,7 +7,7 @@ import java.util.*;
  *  the few on watch wander the lower decks; with an enemy squad near, pick a target, close in to the range the weapon suits and fight; flee when badly hurt.
  *  The weapon state (bare hands, sword, sword and pistol, pistol only) picks the attacks and the animation. */
 public final class Crew {
-  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14;
+  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15;
   public static final double WALK = 34, RUN = 62, STAIR = 24;
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
@@ -254,7 +254,7 @@ public final class Crew {
   // ------------------------------------------------------------------ the way
   public int here() { return sq.nav.nearest(x, y, 40); }
   void goTo(int node) { dest = node; pi = 1; int a = here(); path = a < 0 || node < 0 ? new int[0] : sq.nav.path(a, node); if (path.length < 2) path = new int[0]; }
-  boolean moving() { return path.length > 0 && pi < path.length; }
+  public boolean moving() { return path.length > 0 && pi < path.length; }
   /** walks along the path; false when it is finished */
   boolean follow(double dt, boolean fast) {
     if (!moving()) return false;
@@ -303,6 +303,7 @@ public final class Crew {
       case M_RAID: raidWalk(dt); break;
       case M_FIRE: fireWork(dt); break;
       case M_KEG: kegWork(dt); break;
+      case M_GUN: gunWork(dt); break;
     }
     if (mode != M_FIGHT && mode != M_SLEEP && mode != M_DEAD && mode != M_RAID) seekFight();
     pose(dt);
@@ -349,6 +350,18 @@ public final class Crew {
   void startKeg(int mag, int edge, int dir) { kegEdge = edge; kegDir = dir; kegPh = 0; kegT = 0; mode = M_KEG; atk = null; goTo(mag); runs = true; }
   void endKeg() { mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; kegPh = 0; }
   public static int kegsThrown;
+  // ------------------------------------------------------------------ gun service (see GunService)
+  public GunService.Job job; public boolean carry; public int carryKind = -1;
+  boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
+  void startGun(GunService.Job j, int node) { job = j; carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
+  void carryOn(int kind) { carry = true; carryKind = kind; }
+  void endGun() { job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
+  void gunWork(double dt) {
+    GunService.Job j = job; if (j == null || j.dead) { endGun(); return; }
+    if (moving()) { follow(dt, !carry); if (carry) act = j.team.size() > 1 ? CrewAnim.A_HAUL : CrewAnim.A_CARRY; return; }
+    stam = Math.max(0, stam - 0.004 * dt * (1 + j.kg / 30) / endurance()); face = j.faceX(this, sq) >= x ? 1 : -1;
+    switch (j.step) { case 1: act = CrewAnim.A_GRAB; break; case 3: act = j.refill ? CrewAnim.A_GRAB : CrewAnim.A_LOAD; break; default: idle(); }
+  }
   void kegWork(double dt) {
     Body b = sq.body; if (b == null || b.sunk) { endKeg(); return; }
     if (moving()) { follow(dt, true); return; }

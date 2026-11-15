@@ -699,7 +699,7 @@ public final class Combat {
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.barrelSpin(aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
     S.balls.add(ball);
-    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); Inside.recoilCheck(b, c);
+    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) c.loaded = false; Inside.recoilCheck(b, c);
     S.muzzles.add(new double[] { pv[0] + Math.cos(ar) * (ml + 2), pv[1] + Math.sin(ar) * (ml + 2), ar, c.type, (Jx.tr(ct.ph) ? ct.ph : 14) + ml * Math.max(0, -Math.sin(ar)) });
   }
   /** the shot a gun really fires when the player picked `sel`: that one if the gun accepts it; else the last one this gun fired (if it is still in the hold); else the nearest one it accepts that is in the hold (a tie is random) */

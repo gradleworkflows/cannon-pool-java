@@ -1,0 +1,118 @@
+package cp;
+
+import java.util.*;
+import cp.Data.*;
+
+/** Serving the guns with a crew: a gun that has fired stays empty until sailors bring a shot and load it; racks beside the guns are kept filled from the shot locker.
+ *  Jobs (all walking on the ship's nav graph, every member of the team must arrive before a step goes on):
+ *    LOAD   fetch a shot (from a rack beside the gun, a pile on the floor, or else from the shot locker - far and slow), carry it to the gun, ram it home -> gun.loaded
+ *    REFILL fetch shot from the locker, carry them to a rack beside a gun (or drop them on the floor for chain shot)
+ *  A team is as big as the shot needs (GunCrew.haulTeam to carry it, GunCrew.serveCrew to load it). Animations are placeholders (A_GRAB, A_CARRY, A_HAUL, A_LOAD). */
+public final class GunService {
+  public static final class Job {
+    public Body.Gun gun; public int kind, n = 1, rackI = -1, src, dst, step; public double kg, t; public boolean refill, dead, floor; public final ArrayList<Crew> team = new ArrayList<>();
+    public boolean fromLocker;
+    public double grabT() { return 0.9 + kg / 40; }
+    public double actT() { return refill ? 0.8 : 1.4 + kg / 50; }
+    public double faceX(Crew c, Squad sq) { double[] p = sq.nav.nodes.get(step <= 1 ? src : dst); return p[0]; }
+  }
+  final Squad sq; public final ArrayList<Job> jobs = new ArrayList<>(); double T; public static int loads, refills, lockerLoads;
+  public boolean enabled = true;
+  public GunService(Squad sq) { this.sq = sq; }
+
+  boolean active() { return enabled && sq.body != null && sq.body.idz != null && World.S != null && sq.body.player && !sq.crew.isEmpty(); }
+
+  public int lockerNode() {
+    Body b = sq.body; Body.Batt bt = null; for (Body.Batt r : b.batts) if ("shot".equals(r.kind)) { bt = r; break; }
+    if (bt == null) { int m = sq.magazineNode(); if (m >= 0) return m;
+      int low = -1; double ly = -1e18; for (int i = 0; i < sq.nav.nodes.size(); i++) { if (!sq.nav.reach[i]) continue; double[] p = sq.nav.nodes.get(i); if (p[2] != Nav.K_STAIR && p[1] > ly) { ly = p[1]; low = i; } }   // no shot store at all: the hold, the lowest floor
+      return low; }
+    int best = -1; double bd = 1e18;
+    for (int i = 0; i < sq.nav.nodes.size(); i++) { if (!sq.nav.reach[i]) continue; double[] p = sq.nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue;
+      double dx = Math.max(Math.max(bt.x0 - p[0], 0), p[0] - bt.x1), dy = Math.max(Math.max(bt.y0 - p[1], 0), p[1] - bt.y1), dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = i; } }
+    return bd < 120 ? best : -1;
+  }
+  public int gunNode(Body.Gun g) { int n = sq.nav.nearest(g.mx, g.my + 10, 70); return n; }
+  /** the rack of the right sort within reach of a gun (or -1); mustHave: only one that holds shot of this kind */
+  public int rackFor(Body.Gun g, GunCrew.Home h, int kind, boolean mustHave) {
+    Design dz = sq.body.idz; Loose lo = sq.loose; if (dz == null || lo == null) return -1; int best = -1; double bd = 1e18;
+    for (int i = 0; i < dz.furn.size() && i < lo.nf; i++) { Design.Furn f = dz.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || t.slots <= 0) continue;
+      boolean bar = Furniture.barRack(t); if (bar != (h == GunCrew.Home.BAR_RACK) || lo.fm[i] != Loose.REST) continue;
+      double d = Math.abs(f.x - g.mx) + 2 * Math.abs(f.y - g.my) * 0.5; if (Math.abs(f.x - g.mx) > 150 || Math.abs(f.y - g.my) > 60) continue;
+      if (mustHave ? !(lo.rackN[i] > 0 && lo.rackKind[i] == kind) : !(lo.rackN[i] < t.slots && (lo.rackN[i] == 0 || lo.rackKind[i] == kind))) continue;
+      if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  public int rackNode(int fi) { Design.Furn f = sq.body.idz.furn.get(fi); return sq.nav.nearest(f.x, f.y, 60); }
+  boolean busyRack(int fi) { for (Job j : jobs) if (j.rackI == fi) return true; return false; }
+  public int shotIdx(Body.Gun g) { World S = World.S; int sel = g.lastAmmo >= 0 ? g.lastAmmo : 0; return Combat.pickAmmo(g, sel, S.inv); }
+
+  boolean idleCrew(Crew c) { return c.canServe(); }
+  /** the n sailors nearest to a node on its walkable piece, or null if there are not enough idle ones */
+  public ArrayList<Crew> recruit(int node, int n) {
+    ArrayList<Crew> l = new ArrayList<>(); if (node < 0) return null; double[] np = sq.nav.nodes.get(node);
+    for (Crew c : sq.crew) { if (!idleCrew(c)) continue; int h = c.here(); if (h < 0 || sq.comp[h] != sq.comp[node]) continue; l.add(c); }
+    l.sort(Comparator.comparingDouble(c -> Math.abs(c.x - np[0]) + 2 * Math.abs(c.y - np[1])));
+    return l.size() < n ? null : new ArrayList<>(l.subList(0, n));
+  }
+  void start(Job j, ArrayList<Crew> team) { j.team.addAll(team); j.step = 0; j.t = 0; jobs.add(j); for (Crew c : team) c.startGun(j, j.src); }
+
+  public void update(double dt) {
+    if (!active()) { if (!jobs.isEmpty()) for (Job j : new ArrayList<>(jobs)) abort(j); return; }
+    World S = World.S; Body b = sq.body;
+    for (Body.Gun g : b.cannons) { if (!g.alive) continue; if (!g.svc) { g.svc = true; g.loaded = true; } }
+    // hold a gun that is empty: it cannot fire until a crew has loaded it
+    for (Body.Gun g : b.cannons) if (g.svc && !g.loaded && g.cd < 0.3) g.cd = 0.3;
+    for (Job j : new ArrayList<>(jobs)) stepJob(j, dt);
+    T -= dt; if (T > 0) return; T = 0.4;
+    // loads first
+    for (Body.Gun g : b.cannons) {
+      if (!g.alive || g.loaded || hasJob(g, false)) continue; int ii = shotIdx(g); if (ii < 0 || S.inv[ii] <= 0) continue;
+      Cannon ct = Data.CANNONS[g.type]; Ammo am = Data.AMMO_ITEMS[ii]; if (ct.shell == null && !Data.accepts(ct, am)) continue;
+      double kg = GunCrew.shotKg(ct, am); int kind = GunCrew.kindOf(am); GunCrew.Home h = GunCrew.home(kind, kg); int gn = gunNode(g); if (gn < 0) continue;
+      Job j = new Job(); j.gun = g; j.kind = kind; j.kg = kg; j.dst = gn; int need = Math.max(GunCrew.haulTeam(kg), GunCrew.serveCrew(kg));
+      int ri = (h == GunCrew.Home.RACK || h == GunCrew.Home.BAR_RACK) ? rackFor(g, h, kind, true) : -1;
+      if (ri >= 0) { j.rackI = ri; j.src = rackNode(ri); }
+      else if (h == GunCrew.Home.FLOOR && g.pile > 0 && g.pileKind == kind) { j.floor = true; j.src = gn; }
+      else { j.fromLocker = true; j.src = lockerNode(); if (j.src < 0) continue; }
+      if (j.src < 0) continue; ArrayList<Crew> team = recruit(gn, need); if (team == null) continue; start(j, team);
+    }
+    // keep the racks beside the guns filled, with the sailors who have nothing to load
+    int lk = lockerNode(); if (lk < 0) return;
+    for (Body.Gun g : b.cannons) {
+      if (!g.alive || hasJob(g, true)) continue; int ii = shotIdx(g); if (ii < 0) continue; Ammo am = Data.AMMO_ITEMS[ii]; Cannon ct = Data.CANNONS[g.type]; if (ct.shell == null && !Data.accepts(ct, am)) continue;
+      double kg = GunCrew.shotKg(ct, am); int kind = GunCrew.kindOf(am); GunCrew.Home h = GunCrew.home(kind, kg); if (h == GunCrew.Home.LOCKER) continue;
+      int stock = S.inv[ii] - racked(kind); if (stock <= 0) continue;
+      Job j = new Job(); j.refill = true; j.gun = g; j.kind = kind; j.kg = kg; j.src = lk; int trip = kg <= 6 ? 4 : kg <= GunCrew.CARRY ? 2 : 1; j.n = Math.min(trip, stock);
+      if (h == GunCrew.Home.FLOOR) { if (g.pile >= 6 || g.pile > 0 && g.pileKind != kind) continue; j.floor = true; j.dst = gunNode(g); j.n = Math.min(j.n, 6 - g.pile); }
+      else { int ri = rackFor(g, h, kind, false); if (ri < 0 || busyRack(ri)) continue; j.rackI = ri; j.dst = rackNode(ri); j.n = Math.min(j.n, Furniture.of(sq.body.idz.furn.get(ri).t).slots - sq.loose.rackN[ri]); }
+      if (j.dst < 0 || j.n <= 0) continue; ArrayList<Crew> team = recruit(j.dst, GunCrew.haulTeam(kg)); if (team == null) continue;
+      int free = 0; for (Crew c : sq.crew) if (idleCrew(c)) free++; if (free - team.size() < 1) continue;                                  // keep at least one sailor free for the guns
+      start(j, team);
+    }
+  }
+  int racked(int kind) { int n = 0; Loose lo = sq.loose; if (lo != null) for (int i = 0; i < lo.nf; i++) if (lo.rackKind[i] == kind) n += lo.rackN[i]; for (Body.Gun g : sq.body.cannons) if (g.pileKind == kind) n += g.pile; return n; }
+  boolean hasJob(Body.Gun g, boolean refill) { for (Job j : jobs) if (j.gun == g && j.refill == refill) return true; return false; }
+
+  void abort(Job j) { j.dead = true; jobs.remove(j); for (Crew c : j.team) if (c.job == j) c.endGun(); }
+  void stepJob(Job j, double dt) {
+    for (Crew c : j.team) if (c.dead() || c.job != j || c.mode != Crew.M_GUN) { abort(j); return; }
+    if (!j.gun.alive) { abort(j); return; }
+    boolean all = true; for (Crew c : j.team) if (c.moving()) all = false;
+    switch (j.step) {
+      case 0: if (all) { j.step = 1; j.t = 0; } break;
+      case 1: if (!all) break; j.t += dt; if (j.t < j.grabT()) break;
+        World S = World.S; Loose lo = sq.loose;
+        if (j.refill) { if (S.inv[invIdx(j)] <= 0) { abort(j); return; } }                                                // locker lends the shot
+        else if (j.rackI >= 0) { if (lo.rackN[j.rackI] <= 0) { abort(j); return; } lo.rackN[j.rackI]--; if (lo.rackN[j.rackI] == 0) lo.rackKind[j.rackI] = -1; }
+        else if (j.floor) { if (j.gun.pile <= 0) { abort(j); return; } j.gun.pile--; if (j.gun.pile == 0) j.gun.pileKind = -1; }
+        for (Crew c : j.team) c.carryOn(j.kind); j.step = 2; j.t = 0; for (Crew c : j.team) c.goTo(j.dst); break;
+      case 2: if (all) { j.step = 3; j.t = 0; } break;
+      case 3: if (!all) break; j.t += dt; if (j.t < j.actT()) break;
+        if (j.refill) { Loose lo2 = sq.loose; if (j.floor) { j.gun.pile += j.n; j.gun.pileKind = j.kind; } else { lo2.rackN[j.rackI] += j.n; lo2.rackKind[j.rackI] = j.kind; } refills++; }
+        else { j.gun.loaded = true; loads++; if (j.fromLocker) lockerLoads++; }
+        jobs.remove(j); for (Crew c : j.team) c.endGun(); break;
+    }
+  }
+  int invIdx(Job j) { World S = World.S; for (int i = 0; i < Data.AMMO_ITEMS.length; i++) if (GunCrew.kindOf(Data.AMMO_ITEMS[i]) == j.kind && S.inv[i] > 0) return i; return 0; }
+}
