@@ -650,8 +650,10 @@ function bakeAnim0(A, bs, idx) {
   const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice() });
   function ensureKey() {   // the key being edited: the selected one, one at the playhead, or a new one made here
     const A = curA(); if (!A) return -1; if (ED.selK >= 0) return ED.selK; const t = c01(ED.t), n = nearestKey(t); if (Math.abs(A.keys[n].t - t) < 0.02 || t < 0.02 || t > 0.98) return n;
-    const p = evalAnim(A, t); A.keys.push({ t, a: p.a, off: p.off, w: p.w, so: p.so }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
+    const p = evalNew(A, t); A.keys.push({ t, a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: p.so.slice() }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
   }
+  /* a slider edit with the playhead between two keys used to write the WHOLE pose into the nearest key (overwriting that key's other joints with the blend shown at the playhead), so the head you had set seemed to jump back as soon as you touched another joint. It now makes a key at the playhead, like dragging on the figure does. */
+  edTouch = function () { if (!ED.on || !ED.armed) return; if (ED.selK < 0) { const i = ensureKey(); if (i < 0) return; ED.selK = i; } ED.playing = false; capKey(); strip(); };
   $('pCopy').onclick = () => { const A = curA(), i = ED.selK; if (A && i >= 0) { PRO.clip = clonePose(A.keys[i]); $('pCopy').textContent = 'Copied'; setTimeout(() => $('pCopy').textContent = 'Copy key', 900); } };
   $('pPaste').onclick = () => { const A = curA(); if (!A || !PRO.clip) return; const i = ensureKey(); if (i < 0) return; Object.assign(A.keys[i], clonePose(PRO.clip)); save(); selectKey(i); };
   $('pSwap').onclick = () => { const A = curA(), i = ED.selK; if (!A || i < 0) return; const a = A.keys[i].a; [['armN', 'armF'], ['thighN', 'thighF'], ['bootN', 'bootF']].forEach(([p, q]) => { const t = a[p]; a[p] = a[q]; a[q] = t; }); save(); selectKey(i); };
