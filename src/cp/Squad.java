@@ -238,7 +238,7 @@ public final class Squad {
     for (Crew c : crew) c.tickCook(dt); ckT -= dt; if (ckT > 0) return; ckT = 1;
     for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = pickCook(c, "stove"); if (s == null) { c.cookCool = 15; continue; } c.startCook(s.node, "stove", s.secs); }
   }
-  public Loose loose; public final GunService guns = new GunService(this);
+  public Loose loose; public final GunService guns = new GunService(this); public final Surgery surgery = new Surgery(this);
   /** a chair a sailor can sit on: where it stands, the floor node beside it, and which design piece it is */
   public static final class Seat { public double x, y; public boolean flip; public int node, furn; public Furniture.Type type; }
   public Seat[] seatList; public Crew[] seatBy; Design seatDz;
@@ -270,7 +270,7 @@ public final class Squad {
     for (double[] l : loose.lost) { double[] w = body.worldOf(l[0], l[1]); if (World.S != null && World.S.seaHits.size() < 64) World.S.seaHits.add(new double[] { w[0], World.S.surfaceY(w[0]), 0, 140, 5, 0, 0 }); }
   }
   public void update(double dt) {
-    looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt);
+    looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)

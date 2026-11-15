@@ -324,7 +324,7 @@ public final class Game {
   static void jobsTick(Body b, double dt) {
     World S = W(); S.jobT -= dt;
     if (S.jobT <= 0) { S.jobT = 0.4; ArrayList<Roster.Sailor> pr = new ArrayList<>(); for (Crew c : b.squad.everyone()) if (!c.dead() && !c.inWater && c.sailor != null && c.sailor.id >= 0) pr.add(c.sailor); S.jobQ = Jobs.quality(pr); }
-    double h = Jobs.heal(S.jobQ); if (h > 0) for (Crew c : b.squad.crew) if (!c.dead() && !c.inWater && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + h * dt);
+    double h = b.squad.surgery.on() ? 0 : Jobs.heal(S.jobQ); if (h > 0) for (Crew c : b.squad.crew) if (!c.dead() && !c.inWater && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + h * dt);
   }
   static void crewTick(Body b, double dt) {
     World S = W();

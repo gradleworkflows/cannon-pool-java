@@ -7,7 +7,7 @@ import java.util.*;
  *  the few on watch wander the lower decks; with an enemy squad near, pick a target, close in to the range the weapon suits and fight; flee when badly hurt.
  *  The weapon state (bare hands, sword, sword and pistol, pistol only) picks the attacks and the animation. */
 public final class Crew {
-  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15, M_COOK = 16;
+  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15, M_COOK = 16, M_CARE = 17;
   public static final double WALK = 34, RUN = 62, STAIR = 24;
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
@@ -305,6 +305,7 @@ public final class Crew {
       case M_KEG: kegWork(dt); break;
       case M_GUN: gunWork(dt); break;
       case M_COOK: cookWork(dt); break;
+      case M_CARE: careWork(dt); break;
     }
     if (mode != M_FIGHT && mode != M_SLEEP && mode != M_DEAD && mode != M_RAID) seekFight();
     pose(dt);
@@ -361,6 +362,16 @@ public final class Crew {
     if (moving()) { follow(dt, false); return; }
     cookT -= dt; act = "table".equals(cookAt) ? CrewAnim.A_CHOP : CrewAnim.A_COOK; face = sq.cookFace(this); stam = Math.max(0, stam - 0.001 * dt);
     if (cookT <= 0) { Squad.CookSpot nx = sq.nextCook(this); if (nx == null) endCook(); else startCook(nx.node, nx.what, nx.secs); }
+  }
+  // ------------------------------------------------------------------ the surgeon and his patient (see Surgery)
+  public int careRole;     // 1 = the surgeon, 0 = the patient
+  void startCare(int node, int role) { careRole = role; mode = M_CARE; atk = null; goTo(node); runs = false; }
+  void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } carry = false; carryKind = -1; idle(); }
+  void careWork(double dt) {
+    Surgery s = sq.surgery; if (s == null || s.phase < 0) { endCare(); return; }
+    if (moving()) { follow(dt, false); if (carry) act = CrewAnim.A_HAUL; return; }
+    if (careRole == 0) { act = CrewAnim.A_SIT; return; }
+    act = s.phase == 2 || s.phase == 3 ? CrewAnim.A_GRAB : s.phase == 1 || s.phase == 4 ? CrewAnim.A_CHOP : CrewAnim.A_IDLE; Crew p = s.pat; if (p != null) face = p.x >= x ? 1 : -1;
   }
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;

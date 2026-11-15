@@ -1,0 +1,49 @@
+package cp;
+
+import java.util.*;
+
+/** The surgeon at work. A wounded sailor is taken to the cockpit (the room of type "cockpit"), a theatre curtain closes over the room, and the surgeon treats him there.
+ *  A bad wound (under 40% health) needs an aid crate: the surgeon walks to the surgeon's room (type "surgeon"), lifts a crate and drags it into the cockpit, all behind the closed curtain.
+ *  When he has finished the curtain opens and the patient goes back to his place. One patient at a time per ship. Without a cockpit or a surgeon the old passive healing (Jobs.heal) goes on. */
+public final class Surgery {
+  public static final double LIGHT = 0.75, BAD = 0.4;
+  final Squad sq; public Crew doc, pat; public int phase = -1, cockN = -1, patN = -1, medN = -1; public double t, curtain; public boolean crate; public static int cured, crates;
+  public Surgery(Squad sq) { this.sq = sq; }
+  public Design.Room room(String type) { Design d = sq.body == null ? null : sq.body.idz; if (d == null) return null; for (Design.Room r : d.rooms) if (type.equals(r.type)) return r; return null; }
+  boolean hasDoc() { for (Crew c : sq.crew) if (!c.dead() && c.sailor != null && "surgeon".equals(c.sailor.job)) return true; return false; }
+  /** does the surgeon replace the passive healing on this ship? */
+  public boolean on() { return room("cockpit") != null && hasDoc(); }
+  public boolean busy() { return phase >= 0; }
+  /** the walkable spots inside a room, left to right */
+  ArrayList<Integer> nodesIn(Design.Room r) {
+    ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < sq.nav.nodes.size(); i++) { if (!sq.nav.reach[i]) continue; double[] p = sq.nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue; if (r.contains(p[0], p[1] - 8)) l.add(i); }
+    l.sort(Comparator.comparingDouble(i -> sq.nav.nodes.get(i)[0])); return l;
+  }
+  boolean free(Crew c) { return !c.dead() && c.job == null && (c.mode == Crew.M_STAND || c.mode == Crew.M_WATCH) && c.sq == c.home && c.foes().isEmpty() && c.cookAt.isEmpty(); }
+  public void update(double dt) {
+    double goal = phase >= 1 && phase <= 4 ? 1 : 0, st = 0.9 * dt; curtain = curtain < goal ? Math.min(goal, curtain + st) : Math.max(goal, curtain - st);
+    if (phase < 0) { t -= dt; if (t > 0) return; t = 1; begin(); return; }
+    if (doc == null || pat == null || doc.dead() || pat.dead() || doc.mode != Crew.M_CARE || pat.mode != Crew.M_CARE || !pat.foes().isEmpty()) { abort(); return; }
+    boolean there = !doc.moving() && !pat.moving(); World S = World.S; double sk = doc.sailor != null ? doc.sailor.skill() : 0.3;
+    switch (phase) {
+      case 0: if (there) { phase = 1; t = 0; } break;
+      case 1: { pat.hp = Math.min(pat.maxHp, pat.hp + (1.2 + 2.0 * sk) * dt); double r = pat.hp / pat.maxHp;
+        if (r >= 0.95) { phase = 5; t = 0; cured++; } else if (r < BAD && curtain > 0.95 && !crate && medN >= 0) { phase = 2; t = 0; doc.goTo(medN); }; break; }
+      case 2: if (!doc.moving()) { t += dt; if (t > 1.6) { crate = true; doc.carryOn(100); doc.goTo(cockN); phase = 3; t = 0; crates++; } } break;
+      case 3: if (!doc.moving()) { t += dt; if (t > 1.0) { crate = true; doc.carry = false; doc.carryKind = -1; phase = 4; t = 0; } } break;
+      case 4: pat.hp = Math.min(pat.maxHp, pat.hp + (3.0 + 4.0 * sk) * dt); if (pat.hp >= 0.97 * pat.maxHp) { phase = 5; t = 0; cured++; } break;
+      case 5: t += dt; if (t > 1.4) { doc.endCare(); pat.endCare(); doc = pat = null; phase = -1; crate = false; t = 2; } break;   // the curtain opens; the sailor goes back
+    }
+  }
+  void abort() { if (doc != null) doc.endCare(); if (pat != null) pat.endCare(); doc = pat = null; phase = -1; crate = false; t = 1; }
+  void begin() {
+    Design.Room cp = room("cockpit"); if (cp == null || !hasDoc()) return; ArrayList<Integer> in = nodesIn(cp); if (in.isEmpty()) return;
+    Crew d = null; for (Crew c : sq.crew) if (c.sailor != null && "surgeon".equals(c.sailor.job) && free(c)) { d = c; break; } if (d == null) return;
+    int h = d.here(); if (h < 0 || sq.comp[h] != sq.comp[in.get(0)]) return;
+    Crew p = null; double worst = LIGHT; for (Crew c : sq.crew) { if (c == d || !free(c) || c.inWater) continue; double r = c.hp / c.maxHp; int ch = c.here(); if (r < worst && ch >= 0 && sq.comp[ch] == sq.comp[in.get(0)]) { worst = r; p = c; } }
+    if (p == null) return;
+    cockN = in.get(Math.min(in.size() - 1, in.size() / 3)); patN = in.get(Math.min(in.size() - 1, in.size() * 2 / 3 + (in.size() > 1 ? 0 : 0))); if (patN == cockN && in.size() > 1) patN = in.get(in.size() - 1);
+    Design.Room mr = room("surgeon"); medN = -1; if (mr != null) { ArrayList<Integer> mn = nodesIn(mr); if (!mn.isEmpty() && sq.comp[mn.get(0)] == sq.comp[in.get(0)]) medN = mn.get(mn.size() / 2); }
+    doc = d; pat = p; d.startCare(cockN, 1); p.startCare(patN, 0); phase = 0; t = 0; crate = false;
+  }
+}

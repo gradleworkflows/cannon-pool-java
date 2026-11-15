@@ -1247,6 +1247,55 @@
    "oy": 228.0,
    "file": "OBJ_furn_writing_table.png"
   },
+  "Curtain_top": {
+   "w": 538,
+   "h": 103,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_top.png"
+  },
+  "Curtain_l0": {
+   "w": 59,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_l0.png"
+  },
+  "Curtain_l1": {
+   "w": 48,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_l1.png"
+  },
+  "Curtain_l2": {
+   "w": 50,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_l2.png"
+  },
+  "Curtain_r0": {
+   "w": 50,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_r0.png"
+  },
+  "Curtain_r1": {
+   "w": 49,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_r1.png"
+  },
+  "Curtain_r2": {
+   "w": 60,
+   "h": 244,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_curtain_r2.png"
+  },
   "Furn_ball_rack": {
    "w": 384,
    "h": 198,
