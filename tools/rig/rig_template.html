@@ -106,16 +106,16 @@ const CHARS = __CHARS__;
 const cv = document.getElementById('cv'), G0 = cv.getContext('2d'), $ = id => document.getElementById(id); let g = G0, GH = false;   // GH: drawing a shadow (no background, no twist, no overlays)
 // every piece: where its top-left sits in the assembled figure, the joint it turns on (assembled coordinates), its parent
 const PC = {
-  head:   { pos: [490, 14],  pv: [525, 80],  par: 'torso' },
-  torso:  { pos: [479, 75],  pv: [522, 197], par: null },
-  armN:   { pos: [468.9, 98.1], pv: [487.9, 114.1], par: 'torso' },
-  armF:   { pos: [529.4, 100.2], pv: [548.4, 116.2], par: 'torso', far: true },
-  handN:  { pos: [468.9, 98.1], pv: [530, 199], par: 'armN', hand: true },   // the fist: cut from the arm picture at the wrist, follows the arm, turns on its own wrist joint
-  handF:  { pos: [529.4, 100.2], pv: [590, 201], par: 'armF', far: true, hand: true },
-  thighN: { pos: [483.4, 175.4], pv: [507.4, 181.4], par: null },
-  bootN:  { pos: [476.9, 261.7], pv: [502.9, 267.7], par: 'thighN' },
-  thighF: { pos: [524.5, 174.3], pv: [545.5, 180.6], par: null, far: true },
-  bootF:  { pos: [526.6, 265.4], pv: [548.6, 271.9], par: 'thighF', far: true }
+  head:   { pos: [477, 11.4],  pv: [519.1, 78.4],  par: 'torso' },
+  torso:  { pos: [477.5, 73],  pv: [522, 197], par: null },
+  armN:   { pos: [462.1, 96.3], pv: [487.9, 114.1], par: 'torso' },
+  armF:   { pos: [522.6, 98.4], pv: [548.4, 116.2], par: 'torso', far: true },
+  handN:  { pos: [462.1, 96.3], pv: [530, 199], par: 'armN', hand: true },   // the fist: cut from the arm picture at the wrist, follows the arm, turns on its own wrist joint
+  handF:  { pos: [522.6, 98.4], pv: [590, 201], par: 'armF', far: true, hand: true },
+  thighN: { pos: [477.8, 175.4], pv: [507.4, 181.4], par: null },
+  bootN:  { pos: [477.2, 261.7], pv: [502.9, 267.7], par: 'thighN' },
+  thighF: { pos: [523, 174.4], pv: [545.5, 180.6], par: null, far: true },
+  bootF:  { pos: [521.6, 265.8], pv: [548.6, 271.9], par: 'thighF', far: true }
 };
 let ORDER = ['armF', 'handF', 'thighF', 'bootF', 'thighN', 'bootN', 'torso', 'head', 'armN', 'handN'];
 const FILE = { head: 'head', torso: 'torso', armN: 'armA', armF: 'armA', handN: 'hand', handF: 'hand', thighN: 'thigh_a', bootN: 'boot_a', thighF: 'thigh_b', bootF: 'boot_b' };
