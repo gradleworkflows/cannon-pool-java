@@ -213,6 +213,31 @@ public final class Squad {
       }
     }
   }
+  // ------------------------------------------------------------------ cook duty: the cook works the stove, then the table and the pantry of the galley
+  public static final class CookSpot { public int node; public String what; public double secs, fx; }
+  public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
+  /** the galley pieces of one kind: {node, x} of each that stands still and has a walkable spot beside it */
+  ArrayList<CookSpot> cookSpots(String kind) {
+    ArrayList<CookSpot> l = new ArrayList<>(); Design dz = body == null ? null : body.idz; if (dz == null) return l;
+    for (int i = 0; i < dz.furn.size(); i++) { Design.Furn f = dz.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || !"cook".equals(t.role)) continue;
+      String k = t.id.equals("galley_stove") ? "stove" : t.id.equals("kitchen_table") ? "table" : "pantry"; if (!k.equals(kind) || loose != null && i < loose.nf && loose.fm[i] != Loose.REST) continue;
+      int n = nav.nearestWithin(f.x, f.y, Nav.STEP + 2, 6); if (n < 0 || !nav.reach[n]) continue; CookSpot c = new CookSpot(); c.node = n; c.what = k; c.fx = f.x; c.secs = k.equals("stove") ? 18 + rnd.nextDouble() * 14 : 8 + rnd.nextDouble() * 8; l.add(c); }
+    return l;
+  }
+  CookSpot pickCook(Crew c, String kind) {
+    int h = c.here(); if (h < 0) return null; CookSpot best = null; double bd = 1e18;
+    for (CookSpot s : cookSpots(kind)) { if (comp[s.node] != comp[h]) continue; double[] p = nav.nodes.get(s.node); double d = Math.abs(p[0] - c.x) + 2 * Math.abs(p[1] - c.y); if (d < bd) { bd = d; best = s; } }
+    return best;
+  }
+  /** after the stove: the table, then the pantry, then done */
+  CookSpot nextCook(Crew c) { String nx = c.cookAt.equals("stove") ? "table" : c.cookAt.equals("table") ? "pantry" : null; while (nx != null) { CookSpot s = pickCook(c, nx); if (s != null) return s; nx = nx.equals("table") ? "pantry" : null; } return null; }
+  double cookFace(Crew c) { for (CookSpot s : cookSpots(c.cookAt.equals("stove") ? "stove" : c.cookAt)) if (s.node == c.cookNode) return s.fx >= c.x ? 1 : -1; return c.face; }
+  public String cookSpotsDbg() { return cookSpots("stove").size() + "/" + cookSpots("table").size() + "/" + cookSpots("pantry").size(); }
+  double ckT;
+  void cookDuty(double dt) {
+    for (Crew c : crew) c.tickCook(dt); ckT -= dt; if (ckT > 0) return; ckT = 1;
+    for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = pickCook(c, "stove"); if (s == null) { c.cookCool = 15; continue; } c.startCook(s.node, "stove", s.secs); }
+  }
   public Loose loose; public final GunService guns = new GunService(this);
   /** a chair a sailor can sit on: where it stands, the floor node beside it, and which design piece it is */
   public static final class Seat { public double x, y; public boolean flip; public int node, furn; public Furniture.Type type; }
@@ -245,7 +270,7 @@ public final class Squad {
     for (double[] l : loose.lost) { double[] w = body.worldOf(l[0], l[1]); if (World.S != null && World.S.seaHits.size() < 64) World.S.seaHits.add(new double[] { w[0], World.S.surfaceY(w[0]), 0, 140, 5, 0, 0 }); }
   }
   public void update(double dt) {
-    looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)

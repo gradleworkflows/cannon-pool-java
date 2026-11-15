@@ -772,3 +772,6 @@ On the player's ship a gun that has fired stays empty (`Gun.loaded=false`, its c
 - REFILL job: sailors with nothing to load carry shot from the locker to the racks beside the guns (at least one sailor stays free).
 - Team size per job = max(haulTeam, serveCrew) of the shot (see GunCrew); every member must arrive before a step goes on. Crew mode `M_GUN`, new acts `A_GRAB`, `A_CARRY`, `A_HAUL`, `A_LOAD`, `A_FIRE` (procedural placeholders to be tuned; `A_FIRE` is not used yet), the carried shot is a placeholder disc in `CrewDraw.carried`.
 - Test: `test/GunServiceTest.java` (headless Battle). Guns the crew cannot reach (their deck has no walkable link to the sailors) are never reloaded.
+
+## The cook (Squad.cookDuty)
+A sailor whose job is `cook`, standing idle with no alarm and no foes, walks to the nearest galley stove, works it (`A_COOK`, 18-32 s), then the kitchen worktable (`A_CHOP`) and the pantry, rests 20-45 s and starts again. Without the furniture he does nothing; at the alarm he leaves at once. Pieces are the furniture whose `role` is `cook` (galley_stove, kitchen_table, pantry). Both animations are placeholders. The job bonuses (Jobs.courage / Jobs.meals) are not yet gated on the stove. Test: `test/CookTest.java`.

@@ -7,7 +7,7 @@ import java.util.*;
  *  the few on watch wander the lower decks; with an enemy squad near, pick a target, close in to the range the weapon suits and fight; flee when badly hurt.
  *  The weapon state (bare hands, sword, sword and pistol, pistol only) picks the attacks and the animation. */
 public final class Crew {
-  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15;
+  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15, M_COOK = 16;
   public static final double WALK = 34, RUN = 62, STAIR = 24;
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
@@ -304,6 +304,7 @@ public final class Crew {
       case M_FIRE: fireWork(dt); break;
       case M_KEG: kegWork(dt); break;
       case M_GUN: gunWork(dt); break;
+      case M_COOK: cookWork(dt); break;
     }
     if (mode != M_FIGHT && mode != M_SLEEP && mode != M_DEAD && mode != M_RAID) seekFight();
     pose(dt);
@@ -350,6 +351,17 @@ public final class Crew {
   void startKeg(int mag, int edge, int dir) { kegEdge = edge; kegDir = dir; kegPh = 0; kegT = 0; mode = M_KEG; atk = null; goTo(mag); runs = true; }
   void endKeg() { mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; kegPh = 0; }
   public static int kegsThrown;
+  // ------------------------------------------------------------------ cooking (see Squad.cookDuty)
+  public int cookStop, cookNode = -1; public double cookT, cookCool; public String cookAt = "";
+  public boolean canCook() { return !dead() && sailor != null && "cook".equals(sailor.job) && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && !sq.alarm && sq.foe == null && foes().isEmpty() && cookCool <= 0; }
+  void startCook(int node, String what, double secs) { mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
+  void endCook() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
+  void cookWork(double dt) {
+    if (sq.alarm || sq.foe != null || !foes().isEmpty()) { endCook(); return; }
+    if (moving()) { follow(dt, false); return; }
+    cookT -= dt; act = "table".equals(cookAt) ? CrewAnim.A_CHOP : CrewAnim.A_COOK; face = sq.cookFace(this); stam = Math.max(0, stam - 0.001 * dt);
+    if (cookT <= 0) { Squad.CookSpot nx = sq.nextCook(this); if (nx == null) endCook(); else startCook(nx.node, nx.what, nx.secs); }
+  }
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;
   boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
@@ -362,6 +374,7 @@ public final class Crew {
     stam = Math.max(0, stam - 0.004 * dt * (1 + j.kg / 30) / endurance()); face = j.faceX(this, sq) >= x ? 1 : -1;
     switch (j.step) { case 1: act = CrewAnim.A_GRAB; break; case 3: act = j.refill ? CrewAnim.A_GRAB : CrewAnim.A_LOAD; break; default: idle(); }
   }
+  void tickCook(double dt) { if (cookCool > 0) cookCool -= dt; }
   void kegWork(double dt) {
     Body b = sq.body; if (b == null || b.sunk) { endKeg(); return; }
     if (moving()) { follow(dt, true); return; }

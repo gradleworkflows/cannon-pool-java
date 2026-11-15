@@ -14,7 +14,7 @@ public final class CrewAnim {
   public static final int N = 13;
   /** the old four weapon states, kept as shortcuts */
   public static final int BARE = 0, SWORD = 1, SWORD_PISTOL = 2, PISTOL = 3;
-  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18;
+  public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18, A_COOK = 19, A_CHOP = 20;
   static final double D = Math.PI / 180;
 
   /** one attack: how long, when it lands (fraction), melee (0) or shot (1), the ranges it suits (px at the 27 px sailor scale), damage, and the pose keyframes {t, joints, degrees} */
@@ -237,6 +237,10 @@ public final class CrewAnim {
         double w = Math.sin(clock * 5.5); deg(o, .03 + .02 * w, .02, 16 + 5 * w, 4, 78 + 12 * w, 18, 74 + 12 * w, 22, -14, 24, 24, 30); break; }
       case A_FIRE: {   // linstock held out at arm's length, the other arm shielding the face, head turned away
         deg(o, -.02, .01, -4, -12, 120, 12, 88, 8, -20, 12, 22, 40); break; }
+      case A_COOK: {   // stirring a pot at the stove: one hand on the ladle going round, the other holding the rim (placeholder)
+        double w = Math.sin(clock * 4), c2 = Math.cos(clock * 4); deg(o, .01, .01, 12, 6 * w, 50, 40, 62 + 14 * w, 30 + 16 * c2, -6, 8, 8, 6); break; }
+      case A_CHOP: {   // chopping or kneading on the table: both hands going up and down
+        double w = Math.abs(Math.sin(clock * 5)); deg(o, 0, .01, 18, 4, 60 + 40 * w, 30, 50, 40, -6, 8, 8, 6); break; }
       case A_HIT: deg(o, -.04, .02, -16, -12, 70, 60, 62, 70, -28, 20, 18, 30); break;
       case A_DEAD: {
         // topple backwards and lie flat; u = how far down
