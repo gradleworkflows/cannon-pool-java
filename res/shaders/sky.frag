@@ -36,14 +36,20 @@ float cumul(vec2 p, float sd, float oct) {                       // a bumpy dome
   float d3 = length(vec2((p.x + 0.5) * 1.4, (p.y - 0.18) * 1.6)) + (fbm(p * 3.3 + sd + 4.0, oct) - 0.5) * 0.5;
   return max(smoothstep(0.62, 0.38, d1), max(smoothstep(0.62, 0.38, d2), smoothstep(0.62, 0.38, d3))) * smoothstep(-0.03, 0.05, p.y);
 }
-float tube(float px, float ay, float cy, float R, float len, float sd, float oct) {          // a rolled cloud: a long horizontal tube with a turning surface
-  float t = (ay - cy) / R; float body = clamp(1.0 - t * t, 0.0, 1.0); float ends = smoothstep(len, len * 0.8, abs(px));
-  float tex = 0.72 + 0.28 * fbm(vec2(px / (R * 1.6) + sd, t * 1.2 + px / (R * 9.0)), oct);
-  return smoothstep(0.0, 0.35, body) * ends * tex;
+float tube(float px, float ay, float cy, float R, float len, float sd, float oct) {          // a rolled cloud: a long horizontal tube, swelling and thinning, with a turning surface
+  float rv = R * (0.75 + 0.5 * fbm(vec2(px / (R * 14.0) + sd, 3.0), 3.0));
+  float yc = cy + R * 0.9 * (fbm(vec2(px / (R * 10.0) + sd * 3.0, 7.0), 3.0) - 0.5);
+  float t = (ay - yc) / rv + (fbm(vec2(px / (R * 1.8) + sd, ay / (R * 1.2)), oct) - 0.5) * 0.55;
+  float body = clamp(1.0 - t * t, 0.0, 1.0); float ends = smoothstep(len, len * 0.45, abs(px));
+  float tex = 0.7 + 0.3 * fbm(vec2(px / (R * 1.6) + sd, t * 1.2 + px / (R * 9.0)), oct);
+  return smoothstep(0.0, 0.6, body) * ends * tex;
 }
 float dens(int ty, float px, float ay, float size, float base, float sd, float oct) {
   if (ty == 0) { float w = fbm(vec2(px / 900.0 + sd, ay / 160.0), 3.0) * 2.2; float n = fbm(vec2(px / 650.0 + sd * 7.1, ay / 42.0 + sin(px * 0.004 + sd) * 1.2 + w), oct); return smoothstep(0.50, 0.80, n) * band(ay, 280.0, 640.0, 90.0) * 0.6; }
-  if (ty == 1) { float m = smoothstep(0.42, 0.7, fbm(vec2(px, ay) / 380.0 + sd, 3.0)); float c = cells(vec2(px, ay) / 22.0 + sd, sd); return m * smoothstep(0.1, 0.5, c) * band(ay, 260.0, 560.0, 70.0) * 0.7; }
+  if (ty == 1) { vec2 pg = vec2(px, ay); vec2 wp = (vec2(fbm(pg / 300.0 + sd, 3.0), fbm(pg / 300.0 + sd + 5.0, 3.0)) - 0.5) * 70.0;
+    float m = smoothstep(0.42, 0.7, fbm(pg / 380.0 + sd, 3.0));
+    float c = max(cells((pg + wp) / 24.0 + sd, sd) * (0.7 + 0.6 * vn(pg / 90.0 + sd)), 0.75 * cells((pg + wp * 1.3) / 12.5 + sd + 4.0, sd + 2.0));
+    return m * max(smoothstep(0.1, 0.5, c), 0.18) * band(ay, 260.0, 560.0, 70.0) * 0.7; }
   if (ty == 2) { return (0.26 + 0.14 * fbm(vec2(px / 700.0 + sd, ay / 220.0), 3.0)) * smoothstep(30.0, 300.0, ay); }
   if (ty == 3) { float m = smoothstep(0.30, 0.58, fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)); return smoothstep(0.48, 0.72, fbm(vec2(px / 110.0 + sd, ay / 46.0), oct)) * m * band(ay, 150.0, 430.0, 90.0) * 0.8; }
   if (ty == 4) { return (0.52 + 0.2 * fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)) * smoothstep(60.0, 220.0, ay); }
@@ -52,49 +58,66 @@ float dens(int ty, float px, float ay, float size, float base, float sd, float o
   if (ty == 7) { float bot = 24.0 + 60.0 * fbm(vec2(px / 260.0 + sd, 2.0), 3.0); return smoothstep(bot, bot + 46.0, ay) * (0.82 + 0.18 * fbm(vec2(px / 200.0 + sd, ay / 120.0), 3.0)); }
   float x = px / size, y = (ay - base) / size;
   if (ty == 8) return cumul(vec2(x, y), sd, oct);
-  if (ty == 9) {                                                  // the thunderhead: a cauliflower tower that spreads into an anvil
-    float yy = y / 2.3; if (yy < 0.0 || yy > 1.03) return 0.0; float n = fbm(vec2(x * 2.0 + sd, y * 1.5), oct) - 0.5, n2 = fbm(vec2(x * 5.5 + sd, y * 4.5), oct) - 0.5;
-    float tw = mix(0.42, 0.62, smoothstep(0.0, 0.7, yy)); float an = 1.1 * smoothstep(0.62, 0.82, yy) * (1.0 - smoothstep(0.90, 1.0, yy));
-    float edge = abs(x) - (tw + an) * (1.0 + 0.6 * n + 0.10 * sin(y * 7.0 + sd)) - 0.45 * n2 * (1.0 - an * 0.3); float cap = smoothstep(1.0, 0.92, yy + 0.07 * n + 0.04 * abs(x) * an);
-    return smoothstep(0.10, -0.06, edge) * cap * smoothstep(0.0, 0.03, yy);
+  if (ty == 9) {                                                  // the thunderhead: a stack of billows (cauliflower tower) crowned by a flat anvil
+    if (y < -0.02 || y > 2.45) return 0.0;
+    float n = fbm(vec2(x * 3.0 + sd, y * 2.0), oct) - 0.5; float d = 0.0;
+    for (int k = 0; k < 7; k++) { float fk = float(k); float hh = h21(vec2(fk + 1.0, sd)), h2 = h21(vec2(fk + 9.0, sd));
+      float cy = 0.18 + fk * 0.27 + (hh - 0.5) * 0.12; float cx = (h2 - 0.5) * 0.30 * (0.6 + fk * 0.15) + 0.04 * sin(fk * 1.7 + sd); float r = 0.30 + 0.035 * fk + hh * 0.08;
+      float q = length(vec2(x - cx, (y - cy) * 1.05)) / r + (fbm(vec2(x * 5.0 + fk * 3.1 + sd, y * 5.0), oct) - 0.5) * 0.55;
+      d = max(d, smoothstep(1.0, 0.62, q)); }
+    float anv = smoothstep(1.0, 0.45, length(vec2(x / 1.55 * (1.0 + 0.5 * n), (y - 2.02) / 0.19)) + (fbm(vec2(x * 4.0 + sd, y * 6.0), oct) - 0.5) * 0.5);
+    return max(d, anv * 0.95) * smoothstep(0.0, 0.05, y);
   }
   if (ty == 10) { float m = smoothstep(0.30, 0.58, fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)); float r = 0.5 + 0.5 * sin((px * 0.92 + ay * 0.38) / 24.0 + fbm(vec2(px / 200.0, ay / 90.0), 3.0) * 4.0);
     return smoothstep(0.35, 0.6, fbm(vec2(px / 160.0 + sd, ay / 70.0), oct)) * m * (0.4 + 0.6 * r) * band(ay, 150.0, 420.0, 90.0) * 0.9; }
-  if (ty == 11) { float l = smoothstep(0.32, 0.5, fbm(vec2(px / 350.0 + sd, ay / 100.0), 3.0)); float h = smoothstep(0.28, 0.40, 1.0 - cells(vec2(px, ay) / 40.0 + sd, sd)); return l * h * band(ay, 110.0, 300.0, 60.0) * 0.9; }
+  if (ty == 11) { vec2 pg = vec2(px, ay); vec2 wp = (vec2(fbm(pg / 240.0 + sd, 3.0), fbm(pg / 240.0 + sd + 5.0, 3.0)) - 0.5) * 90.0;
+    float l = smoothstep(0.32, 0.5, fbm(vec2(px / 350.0 + sd, ay / 100.0), 3.0));
+    float hc = cells((pg + wp) / 46.0 + sd, sd) * (0.6 + 0.8 * vn(pg / 120.0 + sd)); float h = mix(0.30, 1.0, smoothstep(0.30, 0.62, 1.0 - hc * 1.1));
+    return l * h * band(ay, 110.0, 300.0, 60.0) * 0.9; }
   if (ty == 12) {                                                 // lens-shaped plates piled up over a peak
-    float d = 0.0; for (int k = 0; k < 3; k++) { float fk = float(k); vec2 c = vec2(x - (fk - 1.0) * 0.12, (y - fk * 0.17) * 3.4); float q = length(vec2(c.x * 1.0, c.y)) + (vn(vec2(x * 9.0 + sd, fk)) - 0.5) * 0.05; d = max(d, smoothstep(0.55 - fk * 0.07, 0.30 - fk * 0.07, q)); }
-    return d * (0.86 + 0.14 * sin(ay * 0.9)); }
-  if (ty == 13) { float w = fbm(vec2(px / 210.0 + sd, ay / 110.0), oct); float wave = w + 0.18 * sin(px / 70.0 + 5.0 * w); return smoothstep(0.36, 0.66, wave) * band(ay, 70.0, 300.0, 90.0) * 0.92; }
+    float d = 0.0; for (int k = 0; k < 3; k++) { float fk = float(k); vec2 c = vec2(x - (fk - 1.0) * 0.12, (y - fk * 0.17) * 3.4); float q = length(c) + (fbm(vec2(x * 7.0 + sd, fk * 3.0), 3.0) - 0.5) * 0.14; d = max(d, smoothstep(0.55 - fk * 0.07, 0.28 - fk * 0.07, q)); }
+    return d * (0.9 + 0.1 * fbm(vec2(px / 30.0 + sd, ay / 14.0), 3.0)); }
+  if (ty == 13) { float w = fbm(vec2(px / 210.0 + sd, ay / 110.0), oct); float wave = w + 0.18 * sin(px / 70.0 + 5.0 * w); float mk = smoothstep(0.2, 0.5, fbm(vec2(px / 520.0 + sd * 3.0, ay / 300.0), 3.0));
+    return smoothstep(0.36, 0.66, wave) * band(ay, 60.0, 320.0, 120.0) * mk * 0.92; }
   if (ty == 14) {                                                 // pouches hanging from a dark base
     float s0 = size / 5.5; float ci = floor(px / s0); float d = 0.0;
     for (int k = -1; k <= 1; k++) { float c = ci + float(k); float hh = h21(vec2(c, sd)); float cx = (c + 0.5) * s0 + (hh - 0.5) * s0 * 0.35; float r = s0 * (0.42 + 0.25 * hh); float cy = base - r * (0.75 + hh * 0.7);
-      float rr = length(vec2(px - cx, (ay - cy) * 0.78)) / r; d = max(d, pow(clamp(1.0 - rr * rr, 0.0, 1.0), 0.55)); }
-    float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 14.0) * smoothstep(size * 0.62, size * 0.38, abs(px));
+      float rr = length(vec2(px - cx, (ay - cy) * 0.78)) / r + (fbm(vec2(px / 40.0 + sd, ay / 40.0), 3.0) - 0.5) * 0.35; d = max(d, pow(clamp(1.0 - rr * rr, 0.0, 1.0), 0.55)); }
+    float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 26.0) * smoothstep(size * 0.7, size * 0.25, abs(px) + (fbm(vec2(px / 90.0 + sd, 5.0), 3.0) - 0.5) * size * 0.25);
     return max(d * smoothstep(size * 0.62, size * 0.30, abs(px)), slab);
   }
-  if (ty == 15) {                                                 // arcus shelf: a long low wedge with ledges
-    float hgt = 0.075 + 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(x))); float t = y / hgt; if (t < 0.0 || t > 1.0) return 0.0;
-    float st = 0.7 + 0.3 * sin(y * 120.0 + fbm(vec2(x * 8.0 + sd, 1.0), 3.0) * 5.0);
-    return smoothstep(0.5, 0.36, abs(x) + (fbm(vec2(x * 5.0 + sd, y * 9.0), 3.0) - 0.5) * 0.18) * smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.7, t + 0.2 * (1.0 - hgt * 6.0)) * st;
+  if (ty == 15) {                                                 // arcus shelf: a long low wedge, ragged, with layered ledges
+    float hgt = 0.09 + 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(x))); float t = y / hgt; if (t < -0.2 || t > 1.2) return 0.0;
+    float rag = fbm(vec2(x * 7.0 + sd, y * 14.0), oct) - 0.5; float st = 0.78 + 0.22 * fbm(vec2(x * 3.0 + sd, y * 40.0), 3.0);
+    return smoothstep(0.5, 0.2, abs(x) + rag * 0.25) * smoothstep(1.0, 0.55, t + rag * 0.5) * smoothstep(-0.1, 0.35, t + rag * 0.4) * st;
   }
   if (ty == 16) return tube(px, ay, base + 14.0 * sin(px / 260.0 + sd), 0.028 * size, size * 0.5, sd, oct);
-  if (ty == 17) {                                                 // wall cloud: a ragged block hanging under the base
-    float n = fbm(vec2(x * 4.0 + sd, y * 4.0), oct) - 0.5; float w = smoothstep(0.46, 0.34, abs(x) + n * 0.45); float h = smoothstep(0.03, -0.01, y) * smoothstep(-0.42 - n * 0.18, -0.30, y);
-    return w * h;
+  if (ty == 17) {                                                 // wall cloud: a ragged lowering hanging from the base
+    float n = fbm(vec2(x * 4.5 + sd, y * 5.0), oct) - 0.5; float q = length(vec2(x / 0.50, (y + 0.15) / 0.20)) + n * 0.8;
+    return smoothstep(1.0, 0.55, q) * smoothstep(0.04, -0.03, y);
   }
-  if (ty == 18) { float c = y + x * 0.10; float th = max(0.004, 0.05 * (0.2 + 0.8 * smoothstep(-0.5, 0.2, x)) * (1.0 - smoothstep(0.2, 0.5, x))); return smoothstep(th, th * 0.3, abs(c)) * smoothstep(0.5, 0.35, abs(x)) * (0.7 + 0.3 * vn(vec2(x * 22.0 + sd, 3.0))); }
-  if (ty == 19) {                                                 // funnel: a thin turning cone down to the sea
-    float v = (base - ay) / base; if (v < 0.0 || v > 1.06) return 0.0; float wv = mix(0.20, 0.018, pow(clamp(v, 0.0, 1.0), 0.7)); float off = sin(v * 4.0 + sd) * 0.05 + v * 0.10;
-    float c = smoothstep(wv, wv * 0.35, abs(x - off)) * (0.75 + 0.25 * sin(v * 60.0 + (x - off) * 20.0));
+  if (ty == 18) {                                                 // tail cloud: broken tapering strands feeding the wall
+    float d = 0.0;
+    for (int k = 0; k < 3; k++) { float fk = float(k); float nn = fbm(vec2(x * 6.0 + sd + fk * 5.0, fk), 3.0) - 0.5;
+      float yc = -0.02 - 0.035 * fk + 0.14 * (0.25 - x) * (0.4 + 0.3 * fk) + nn * 0.05;
+      float th = max(0.004, (0.012 + 0.032 * (1.0 - fk * 0.25)) * smoothstep(-0.55, 0.15, x) * (1.0 - smoothstep(0.2, 0.5, x)) * (0.6 + 0.8 * (nn + 0.5)));
+      float brk = smoothstep(0.30, 0.55, fbm(vec2(x * 7.0 + sd + fk * 3.0, 2.0 + fk), 3.0) + 0.25);
+      d = max(d, smoothstep(th, th * 0.15, abs(y - yc)) * brk); }
+    return d * smoothstep(0.52, 0.38, abs(x));
+  }
+  if (ty == 19) {                                                 // funnel: a thin ragged cone down to the sea
+    float v = (base - ay) / base; if (v < 0.0 || v > 1.06) return 0.0; float wv = mix(0.20, 0.022, pow(clamp(v, 0.0, 1.0), 0.65)); float off = sin(v * 3.2 + sd) * 0.05 + v * 0.10 + (fbm(vec2(v * 6.0 + sd, 1.0), 3.0) - 0.5) * 0.04;
+    float nz = fbm(vec2((x - off) * 14.0 + sd, v * 9.0), oct);
+    float c = smoothstep(wv * (1.0 + 0.5 * (nz - 0.5)), wv * 0.1, abs(x - off)) * (0.7 + 0.3 * nz) * smoothstep(0.0, 0.12, v);
     float spray = smoothstep(0.16, 0.0, abs(x - off - 0.02) * 2.0) * smoothstep(0.10, 0.0, abs(ay - 6.0) / size) * 0.6;
     return max(c * (1.0 - smoothstep(1.0, 1.06, v)), spray);
   }
   if (ty == 20) {                                                 // banner: a plume streaming from the summit (the peak itself is drawn apart)
     float ph = size * 0.85; float u = px / (size * 1.5); if (u < 0.0 || u > 1.0) return 0.0;
-    float cy = ph - u * 26.0 + 12.0 * sin(u * 5.0 + sd); float th = max(1.0, size * 0.15 * (0.30 + 0.9 * u) * (1.0 - smoothstep(0.55, 1.0, u))); float n = fbm(vec2(u * 7.0 + sd, ay / 24.0), oct);
+    float cy = ph - u * 26.0 + 12.0 * sin(u * 5.0 + sd); float n = fbm(vec2(u * 7.0 + sd, ay / 24.0), oct); float th = max(1.0, size * 0.15 * (0.30 + 0.9 * u) * (1.0 - smoothstep(0.55, 1.0, u)) * (0.65 + 0.7 * fbm(vec2(u * 5.0 + sd, 3.0), 3.0)));
     return smoothstep(th, th * 0.15, abs(ay - cy) + (n - 0.5) * th * 0.8) * 0.95 * smoothstep(0.0, 0.04, u);
   }
-  if (ty == 21) return tube(px, ay, base + 10.0 * sin(px / 700.0 + sd) + px * px * 0.00001, 15.0, 2000.0, sd, oct);
+  if (ty == 21) return tube(px, ay, base + 10.0 * sin(px / 700.0 + sd) + px * px * 0.00001, 22.0, 2000.0, sd, oct);
   if (ty == 22) { float m = fbm(vec2(px / 260.0 + sd, ay / 70.0), oct); float l = smoothstep(0.48, 0.66, m + 0.25 * sin(px / 120.0 + m * 5.0)); return l * band(ay, 250.0, 470.0, 70.0) * 0.85; }
   return 0.0;
 }
@@ -261,8 +284,13 @@ void main() {
       if (ty == 20) { }
     }
     // the lone peak behind the banner cloud: a hazy blue shape on the horizon
-    for (int i = 0; i < 12; i++) { if (int(uCl0[i].w + 0.5) != 20 || uCl1[i].x < 0.003) continue; float size = uCl0[i].z, px = sc0.x - uCl0[i].x, ay = (hzr - uv.y) * 720.0; float ph = size * 0.85; float rid = (fbm(vec2(px / 38.0 + uCl1[i].y, 1.0), 3.0) - 0.5) * 22.0; float m = smoothstep(2.0, 0.0, ay - (ph * (1.0 - abs(px) / (size * 0.75)) + rid * (1.0 - abs(px) / (size * 0.75)))) * step(0.0, ay) * step(abs(px), size * 0.75);
-      col = mix(col, mix(hor, vec3(0.30, 0.36, 0.46), 0.55), m * uCl1[i].x * (1.0 - uWx.z * 0.6)); }
+    for (int i = 0; i < 12; i++) { if (int(uCl0[i].w + 0.5) != 20 || uCl1[i].x < 0.003) continue; float size = uCl0[i].z, px = sc0.x - uCl0[i].x, ay = (hzr - uv.y) * 720.0; float ph = size * 0.85, ax = abs(px) / (size * 0.75); if (ax > 1.0 || ay < 0.0) continue;
+      float hh = ph * pow(1.0 - ax, 1.1) + (fbm(vec2(px / 38.0 + uCl1[i].y, 1.0), 4.0) - 0.5) * 30.0 * (1.0 - ax); float m = smoothstep(1.5, -1.0, ay - hh); if (m < 0.003) continue;
+      float lt = clamp(0.5 + 0.5 * (uSun.x < 0.5 ? -1.0 : 1.0) * sign(px) * (0.5 + 0.5 * fbm(vec2(px / 20.0, ay / 30.0), 2.0)) + (fbm(vec2(px / 14.0, ay / 18.0), 3.0) - 0.5) * 0.5, 0.0, 1.0);
+      vec3 rock = mix(vec3(0.20, 0.25, 0.34), vec3(0.46, 0.52, 0.60), lt) * (0.55 + 0.45 * max(uSun.z, 0.3));
+      float snow = smoothstep(0.62, 0.78, ay / ph + (fbm(vec2(px / 17.0, ay / 17.0), 3.0) - 0.5) * 0.25); rock = mix(rock, vec3(0.92, 0.94, 0.98) * (0.45 + 0.55 * lt), snow * 0.9);
+      rock = mix(rock, hor, clamp(smoothstep(ph * 0.55, 0.0, ay) * 0.55 + uWx.x * 0.3, 0.0, 1.0));
+      col = mix(col, rock, m * uCl1[i].x * (1.0 - uWx.z * 0.5)); }
   }
   // the ring round the sun or moon that a thin veil makes
   if (haloK > 0.01 && uQ > 0.5) { float hr = abs(bd - 0.19); float ring = exp(-hr * hr / 0.0006) * clamp(haloK, 0.0, 1.0) * max(uSun.z, uMoon.z) * above; col += mix(vec3(1.0, 0.92, 0.8), vec3(0.8, 0.9, 1.0), clamp((bd - 0.19) * 30.0 + 0.5, 0.0, 1.0)) * ring * (0.07 + 0.05 * (1.0 - moon)); }
