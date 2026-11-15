@@ -1253,6 +1253,20 @@
    "ox": 192.0,
    "oy": 198.0,
    "file": "OBJ_furn_ball_rack.png"
+  },
+  "Furn_bar_rack": {
+   "w": 89,
+   "h": 254,
+   "ox": 44.5,
+   "oy": 254.0,
+   "file": "OBJ_furn_bar_rack.png"
+  },
+  "Furn_bar_rack_iron": {
+   "w": 89,
+   "h": 254,
+   "ox": 44.5,
+   "oy": 254.0,
+   "file": "OBJ_furn_bar_rack_iron.png"
   }
  },
  "GUI_ART": {

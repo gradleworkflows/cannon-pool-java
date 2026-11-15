@@ -53,7 +53,9 @@ public final class Furniture {
     new Type("iron_chest", "Iron-bound chest", 31.0, 20.7, false, "wood", 2, "iron", 0.8),
     new Type("long_table", "Long mess table", 62.0, 29.0, false, "wood", 4),
     new Type("settle_bench", "Settle bench", 36.7, 27.1, false, "wood", 3),
-    new Type("ball_rack", "Cannonball rack", 36.7, 18.9, false, "wood", 3, "iron", 0.3) };
+    new Type("ball_rack", "Cannonball rack", 36.7, 18.9, false, "wood", 3, "iron", 0.3),
+    new Type("bar_rack", "Bar-shot rack (brass-edged)", 14.7, 42.0, false, "wood", 2, "bronze", 0.2),
+    new Type("bar_rack_iron", "Bar-shot rack (iron-edged)", 14.7, 42.0, false, "wood", 2, "iron", 0.3) };
   static { for (Type t : TYPES) switch (t.id) {
       case "armchair": t.seat = true; t.comfort = 1.6; break; case "settle_bench": t.seat = true; t.comfort = 1.2; break;
       case "wing_chair": t.seat = true; t.comfort = 2.0; break;
@@ -63,7 +65,7 @@ public final class Furniture {
     for (Type t : TYPES) switch (t.id) {   // the job that needs the piece: without it that job cannot be done
       case "galley_stove": case "kitchen_table": case "pantry": t.role = "cook"; break;
       case "operating_table": case "instrument_table": case "apothecary": case "washstand": t.role = "surgeon"; break;
-      case "ball_rack": t.role = "gunner"; t.slots = 10; break;
+      case "ball_rack": t.role = "gunner"; t.slots = 10; break; case "bar_rack": case "bar_rack_iron": t.role = "gunner"; t.slots = 5; break;
       case "nav_desk": case "chart_table": t.role = "sailing_master"; break; case "writing_desk": case "captain_desk": t.role = "purser"; break; default: }
     for (Type t : TYPES) switch (t.id) {   // cover: tall solid pieces; storage: what the chests and cupboards hold (sailor-days of stores)
       case "secretary": case "highboy": case "galley_dresser": t.cover = 0.5; break;
@@ -73,6 +75,9 @@ public final class Furniture {
       case "galley_dresser": case "sideboard": t.storage = 20; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
   /** where the shot of a rack lies: centre of slot i (0..9: top row left to right, then the bottom row) as a fraction of the sprite's width and height, and a ball's diameter as a fraction of its width */
   public static final double[] SLOT_X = { 0.169, 0.338, 0.504, 0.665, 0.829 }, SLOT_Y = { 0.21, 0.595 }; public static final double SLOT_D = 0.1434;
+  /** the bar-shot racks: two uprights with the bar shot standing between them with the bar pointing at the viewer (z), so each one is seen end-on as a small ball, half the sprite's width across; 5 stacked from the bottom */
+  public static boolean barRack(Type t) { return t.id.startsWith("bar_rack"); }
+  public static double[] barPos(int i) { return new double[] { 0.5, 1 - (i + 0.62) / 5.4 }; }
   public static double[] slotPos(int i) { return new double[] { SLOT_X[i % 5], SLOT_Y[(i / 5) % 2] }; }
   /** stowage units the furniture of a design holds */
   public static double stowage(Design d) { double n = 0; for (Design.Furn f : d.furn) { Type t = of(f.t); if (t != null) n += t.storage; } return n; }

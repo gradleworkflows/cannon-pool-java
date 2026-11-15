@@ -32,6 +32,11 @@ public final class GunCrew {
   public static int slotsFor(double kg) { return fitsRack(kg) ? 1 : 0; }
   /** how many shot of this mass a rack holds */
   public static int rackHolds(double kg) { return fitsRack(kg) ? RACK_SLOTS : 0; }
+  /** where a kind of shot is kept: a groove rack beside the guns, a bar rack (bars laid across two uprights), loose on the floor (chain shot does not roll), or the shot locker only */
+  public enum Home { RACK, BAR_RACK, FLOOR, LOCKER }
+  public static Home home(int kind, double kg) {
+    if (kind == 4) return Home.BAR_RACK; if (kind == 2) return Home.FLOOR; if (kind == 3 || kind >= 5) return Home.LOCKER; return fitsRack(kg) ? Home.RACK : Home.LOCKER;
+  }
   public static int kindOf(Ammo am) { if (am == Data.SHELL_MALLET) return 8; if (am == Data.SHELL_RODMAN) return 6; if (am == Data.SHELL_JAIVANA) return 7; if (am == Data.SHELL_MORTAR || am == Data.SHELL_CARCASS) return 5; if (am == Data.AMMO_BAR) return 4;
     if (am.name.startsWith("Heavy")) return 1; if (am.name.startsWith("Chain")) return 2; if (am.name.startsWith("Powder")) return 3; return 0; }
 }

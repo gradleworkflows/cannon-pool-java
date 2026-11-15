@@ -10,5 +10,7 @@ public class GunCrewTest { static void must(boolean ok, String w) { if (!ok) { S
     must(GunCrew.haulTeam(400) == 8 && GunCrew.haulTeam(20) == 1 && GunCrew.haulTeam(60) == 2 && GunCrew.haulTeam(41) == 2, "hauling teams");
     must(GunCrew.rackHolds(6) == 10 && GunCrew.rackHolds(20) == 10 && GunCrew.rackHolds(26) == 10 && GunCrew.rackHolds(28) == 0 && GunCrew.rackHolds(90) == 0, "rack capacity by weight");
     must(Furniture.of("ball_rack") != null && Furniture.of("ball_rack").slots == 10 && Art.OBJ.get("Furn_ball_rack") != null, "the rack is furniture with art");
+    must(GunCrew.home(4, 5) == GunCrew.Home.BAR_RACK && GunCrew.home(2, 5) == GunCrew.Home.FLOOR && GunCrew.home(0, 6) == GunCrew.Home.RACK && GunCrew.home(0, 41) == GunCrew.Home.LOCKER && GunCrew.home(8, 400) == GunCrew.Home.LOCKER, "where each shot is kept");
+    must(Furniture.of("bar_rack").slots == 5 && Art.OBJ.get("Furn_bar_rack_iron") != null, "bar racks exist with art");
     for (GunCrew.Kind k : GunCrew.KINDS) must(Art.OBJ.get(k.obj) != null, "ball picture " + k.obj);
     System.out.println("done"); } }
