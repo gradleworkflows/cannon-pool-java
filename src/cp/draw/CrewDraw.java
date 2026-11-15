@@ -36,8 +36,8 @@ public final class CrewDraw {
     double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0; if (Wr <= 0 || Hr <= 0) return;
     double cover = Math.max(Wr / Art.VC_W, Hr / Art.VC_H), rad = Math.hypot(Wr, Hr), s = Math.max(cover, Math.min(rad / Art.VC_H, Math.min(bw / Art.VC_W, bh / Art.VC_H))), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
     int k = (int) Math.round((opening ? 1 - u : u) * (Art.VC_N - 1)); k = Math.max(0, Math.min(Art.VC_N - 1, k));
-    double[][] cr = { { r.x0, r.y0 }, { r.x1, r.y0 }, { r.x1, r.y1 }, { r.x0, r.y1 } }, P = new double[4][];
-    for (int i = 0; i < 4; i++) P[i] = new double[] { F[0] * cr[i][0] + F[2] * cr[i][1] + F[4], F[1] * cr[i][0] + F[3] * cr[i][1] + F[5] };
+    double[][] P = new double[r.pts.length][];   // the room's own outline (any shape): the picture is cut to it
+    for (int i = 0; i < P.length; i++) P[i] = new double[] { F[0] * r.pts[i][0] + F[2] * r.pts[i][1] + F[4], F[1] * r.pts[i][0] + F[3] * r.pts[i][1] + F[5] };
     double ox = cx - Art.VC_W * s / 2, oy = cy - Art.VC_H * s / 2;   // where picture pixel (0,0) sits in the ship's frame
     double[] m = { F[0] * s, F[1] * s, F[2] * s, F[3] * s, F[0] * ox + F[2] * oy + F[4], F[1] * ox + F[3] * oy + F[5] };
     dr.tex(P, "vc:" + (opening ? "o" : "s") + k, 255, 255, 255, alpha, m);
