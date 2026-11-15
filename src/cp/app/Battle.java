@@ -339,7 +339,7 @@ public final class Battle {
       for (int i = 0; i < q.n; i += stride) {
         if (i + stride >= q.n) i = q.n - 1;       // the last point always counts: the line must reach the circle
         double sx = 640 + (q.pts[2 * i] - cam.cx) * cam.z, sy = 360 + (q.pts[2 * i + 1] - cam.cy) * cam.z;
-        if (has) { double l = Math.hypot(sx - px, sy - py); boolean last = i >= q.n - 1; if ((last || ((int) (run / (7 * k)) & 1) == 0) && Math.abs(sx) < 3000 && Math.abs(sy) < 3000) ui.line(px, py, sx, sy, 1.0 * k, col, a); run += l; }
+        if (has) { double l = Math.sqrt((sx - px) * (sx - px) + (sy - py) * (sy - py)); boolean last = i >= q.n - 1; if ((last || ((int) (run / (7 * k)) & 1) == 0) && Math.abs(sx) < 3000 && Math.abs(sy) < 3000) ui.line(px, py, sx, sy, 1.0 * k, col, a); run += l; }
         px = sx; py = sy; has = true;
       }
       double ex = 640 + (q.ex - cam.cx) * cam.z, ey = 360 + (q.ey - cam.cy) * cam.z;

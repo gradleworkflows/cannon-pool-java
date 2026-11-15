@@ -208,9 +208,10 @@ public final class Ui {
   public void inset(double x, double y, double w, double h, boolean focus) {
     rect(x - 1, y - 1, w + 2, h + 2, EDGE, 255); rect(x, y, w, h, focus ? BRASS_HI : BRASS, 255); wood(x + 1, y + 1, w - 2, h - 2, 28, new double[] { 110, 100, 92 }, 255);
   }
-  public void circle(double x, double y, double r, double[] col, double a) { int n = 16; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { x + Math.cos(i * 2 * Math.PI / n) * r, y + Math.sin(i * 2 * Math.PI / n) * r }; rects.fill(p, col[0], col[1], col[2], a); }
+  static final double[] C16X = new double[16], C16Y = new double[16]; static { for (int i = 0; i < 16; i++) { C16X[i] = Math.cos(i * 2 * Math.PI / 16); C16Y[i] = Math.sin(i * 2 * Math.PI / 16); } }
+  public void circle(double x, double y, double r, double[] col, double a) { int n = 16; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { x + C16X[i] * r, y + C16Y[i] * r }; rects.fillConvex(p, col[0], col[1], col[2], a); }
   /** a straight line of the given width */
-  public void line(double x0, double y0, double x1, double y1, double w, double[] col, double a) { double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < 1e-6) return; double nx = -dy / l * w / 2, ny = dx / l * w / 2; rects.fill(new double[][] { { x0 + nx, y0 + ny }, { x1 + nx, y1 + ny }, { x1 - nx, y1 - ny }, { x0 - nx, y0 - ny } }, col[0], col[1], col[2], a); }
+  public void line(double x0, double y0, double x1, double y1, double w, double[] col, double a) { double dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy); if (l < 1e-6) return; double nx = -dy / l * w / 2, ny = dx / l * w / 2; rects.fillConvex(new double[][] { { x0 + nx, y0 + ny }, { x1 + nx, y1 + ny }, { x1 - nx, y1 - ny }, { x0 - nx, y0 - ny } }, col[0], col[1], col[2], a); }
   /** a ring (an empty circle) of the given line width */
   public void ring(double x, double y, double r, double w, double[] col, double a) { int n = 14; for (int i = 0; i < n; i++) { double a0 = i * 2 * Math.PI / n, a1 = (i + 1) * 2 * Math.PI / n; line(x + Math.cos(a0) * r, y + Math.sin(a0) * r, x + Math.cos(a1) * r, y + Math.sin(a1) * r, w, col, a); } }
   public static boolean in(double px, double py, double x, double y, double w, double h) { return px >= x && px <= x + w && py >= y && py <= y + h; }

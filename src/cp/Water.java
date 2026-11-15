@@ -18,8 +18,11 @@ public final class Water {
   double node(long k) { int s = (int) (k & 8191); if (fk[s] != k) { fk[s] = k; fv[s] = baseWave(k * 4.0); } return fv[s]; }
   public double baseWaveFast(double x) { if (fT != t) { Arrays.fill(fk, Long.MIN_VALUE); fT = t; } double u = x / 4; long k = (long) Math.floor(u); double f = u - k; return node(k) * (1 - f) + node(k + 1) * f; }
   /** surfaceY for drawing aids (aim lines): not for the physics */
-  public double surfaceYFast(double x) { double kf = x / COL_W - 0.5; int i = (int) Math.floor(kf); double f = kf - i; return baseWaveFast(x) + dispAt(i) * (1 - f) + dispAt(i + 1) * f; }
-  double[] colAt(int k) { double[] c = wd.get(k); if (c == null) { c = new double[2]; wd.put(k, c); } return c; }
+  public double surfaceYFast(double x) { double kf = x / COL_W - 0.5; int i = (int) Math.floor(kf); double f = kf - i; return baseWaveFast(x) + dispFast(i) * (1 - f) + dispFast(i + 1) * f; }
+  // the displacement read for drawing aids: cached until the columns are touched again (every writer goes through colAt)
+  final double[] dvf = new double[4096]; final int[] dkf = new int[4096]; int cver, dver = -1;
+  double dispFast(int k) { if (dver != cver) { Arrays.fill(dkf, Integer.MIN_VALUE); dver = cver; } int s = k & 4095; if (dkf[s] != k) { dkf[s] = k; dvf[s] = dispAt(k); } return dvf[s]; }
+  double[] colAt(int k) { cver++; double[] c = wd.get(k); if (c == null) { c = new double[2]; wd.put(k, c); } return c; }
   double dispAt(int k) { double[] c = wd.get(k); return c != null ? c[0] : 0; }
   public double surfaceY(double x) { double kf = x / COL_W - 0.5; int i = (int) Math.floor(kf); double f = kf - i; return baseWave(x) + dispAt(i) * (1 - f) + dispAt(i + 1) * f; }
   public void splash(double x, double v, double r) {

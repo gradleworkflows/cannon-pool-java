@@ -34,8 +34,8 @@ public final class Batch2 implements Painter {
   void vert(Run r, double x, double y, double u, double w, float col, float mix) { int o = n * STRIDE; v[o] = (float) x; v[o + 1] = (float) y; v[o + 2] = (float) u; v[o + 3] = (float) w; v[o + 4] = col; v[o + 5] = mix; n++; r.count++; }
 
   static boolean convex(double[][] P) {
-    int m = P.length, sg = 0;
-    for (int i = 0; i < m; i++) { double[] a = P[i], b = P[(i + 1) % m], c = P[(i + 2) % m]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (z > 1e-9) { if (sg < 0) return false; sg = 1; } else if (z < -1e-9) { if (sg > 0) return false; sg = -1; } }
+    int m = P.length; if (m <= 3) return true; int sg = 0; double[] a = P[m - 2], b = P[m - 1];
+    for (int i = 0; i < m; i++) { double[] c = P[i]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (z > 1e-9) { if (sg < 0) return false; sg = 1; } else if (z < -1e-9) { if (sg > 0) return false; sg = -1; } a = b; b = c; }
     return true;
   }
   /** triangle index list (3 per triangle) for polygon P */
@@ -60,13 +60,20 @@ public final class Batch2 implements Painter {
     for (int k : t) vert(ru, P[k][0], P[k][1], 0, 0, c, 0);
   }
 
-  @Override public void tex(double[][] P, String key, double r, double g, double b, double a, double[] m) {
+  /** fill a polygon that is known to be convex (a circle, a line's rectangle): a fan, no test */
+  public void fillConvex(double[][] P, double r, double g, double b, double a) {
+    int m = P.length; if (m < 3 || a <= 0) return; Run ru = run(null); ensure((m - 2) * 3); float c = pack(r, g, b, a);
+    for (int i = 0; i < m - 2; i++) { vert(ru, P[0][0], P[0][1], 0, 0, c, 0); vert(ru, P[i + 1][0], P[i + 1][1], 0, 0, c, 0); vert(ru, P[i + 2][0], P[i + 2][1], 0, 0, c, 0); }
+  }
+  @Override public void tex(double[][] P, String key, double r, double g, double b, double a, double[] m) { texImpl(P, null, key, r, g, b, a, m); }
+  @Override public void texTri(double[][] P, int[] tri, String key, double r, double g, double b, double a, double[] m) { texImpl(P, tri, key, r, g, b, a, m); }
+  private void texImpl(double[][] P, int[] tri, String key, double r, double g, double b, double a, double[] m) {
     Art.Tex T = Art.tex(key);
     if (P.length < 3 || a <= 0) return;
     if (T == null) { fill(P, r * 0.6, g * 0.6, b * 0.6, a); return; }
     double det = m[0] * m[3] - m[1] * m[2]; if (Math.abs(det) < 1e-12) return;
     double ia = m[3] / det, ib = -m[1] / det, ic = -m[2] / det, id = m[0] / det;
-    Run ru = run(key); int[] t = tris(P); if (t.length == 0) return; ensure(t.length);
+    Run ru = run(key); int[] t = tri != null ? tri : tris(P); if (t.length == 0) return; ensure(t.length);
     float c = pack(r, g, b, a);
     // one polygon shares an offset so the picture coordinates stay small
     double ox = P[0][0] - m[4], oy = P[0][1] - m[5], u0 = Math.floor((ia * ox + ic * oy) / T.w), v0 = Math.floor((ib * ox + id * oy) / T.h);

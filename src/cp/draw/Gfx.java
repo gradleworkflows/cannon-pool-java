@@ -132,6 +132,18 @@ public final class Gfx {
     return true;
   }
   /** a side gun's picture: trunnion (pu) on the port centre (bx,by), muzzle at length L along (dx,dy), thickness at the trunnion = wid */
+  /** the gun picture's outline is cut into triangles once per shape (the corners only move by an affine map from frame to frame, which keeps a triangulation valid) */
+  static final java.util.HashMap<String, Object[]> GUNTRI = new java.util.HashMap<>(); static final java.util.HashMap<String, String> CANKEY = new java.util.HashMap<>();
+  static String canKey(String key) { String s = CANKEY.get(key); if (s == null) { s = "can:" + key; CANKEY.put(key, s); } return s; }
+  static int[] gunTri(String key, double[] sig, ArrayList<double[]> poly) {
+    Object[] e = GUNTRI.get(key); if (e != null && java.util.Arrays.equals((double[]) e[0], sig)) return (int[]) e[1];
+    // the outline is a rectangle with a rounded bump on its left side; its corners keep their order for every length and width of the gun, so the triangles of one canonical copy fit all of them
+    double w = sig[0], h = sig[1], cy = sig[2], hb = sig[3], ue = w * 0.4, dp = w * 0.1; ArrayList<double[]> q = new ArrayList<>(); q.add(new double[] { w, 0 }); q.add(new double[] { w, h }); q.add(new double[] { ue, h }); q.add(new double[] { ue, cy + hb });
+    for (int k = 0; k <= 12; k++) { double a = Math.PI / 2 - Math.PI * k / 12; q.add(new double[] { ue - dp * Math.cos(a), cy + hb * Math.sin(a) }); } q.add(new double[] { ue, 0 });
+    int m = q.size(); float[] f = new float[m * 2]; for (int i = 0; i < m; i++) { f[i * 2] = (float) q.get(i)[0]; f[i * 2 + 1] = (float) q.get(i)[1]; }
+    com.badlogic.gdx.utils.ShortArray sa = new com.badlogic.gdx.math.EarClippingTriangulator().computeTriangles(f, 0, m * 2); int[] t = new int[sa.size]; for (int i = 0; i < t.length; i++) t[i] = sa.items[i];
+    GUNTRI.put(key, new Object[] { sig, t }); return t;
+  }
   public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint) {
     Art.Can A = Art.can(key); if (A == null || !(A.pu > 0)) return false;
     double side = dx >= 0 ? 1 : -1, nx = -dy * side, ny = dx * side, sa = Math.max(0.01, L) / (A.w - A.pu), sp = wid / A.th;
@@ -145,7 +157,8 @@ public final class Gfx {
     for (int k = 0; k <= 12; k++) { double a = Math.PI / 2 - Math.PI * k / 12; poly.add(new double[] { ue - dp * Math.cos(a), A.cy + hb * Math.sin(a) }); }
     poly.add(new double[] { ue, 0 });
     double[][] Q = new double[poly.size()][]; for (int k = 0; k < Q.length; k++) { double u = poly.get(k)[0], v = poly.get(k)[1]; Q[k] = new double[] { tx + ax * u + cx * v, ty + ay * u + cy * v }; }
-    dr.tex(Q, "can:" + key, col[0], col[1], col[2], alpha, new double[] { ax, ay, cx, cy, tx, ty });
+    double[] sig = { A.w, A.h, A.cy, hb }; int[] tri = gunTri(key, sig, poly);
+    dr.texTri(Q, tri, canKey(key), col[0], col[1], col[2], alpha, new double[] { ax, ay, cx, cy, tx, ty });
     return true;
   }
   public static void ring(Painter dr, double x, double y, double size, Tf tf, double k) {

@@ -45,6 +45,17 @@ public final class GdxRenderer {
     + "    add += vec3(0.35, 0.65, 0.85) * pow(sh * 1.9, 2.4) * 0.12 * exp(-depth / 420.0) * smoothstep(2.0, 40.0, ds);\n  }\n"
     + "  c.rgb += add * c.a * (1.0 - 0.35 * uBack);\n  c.rgb *= vec3(uLight.r, uLight.g, uLight.b + max(0.0, uLight.r - uLight.b) * 0.5);   // warm light must not turn the sea olive\n  // the sea mirrors the sky: horizon haze, a softer reflection of the sky colour, and the sun / moon glitter path\n  float hzv = (uSea - uArea.y) / uArea.w, dv = max(vTextureCoord.y - hzv, 0.0), asp = uArea.z / uArea.w;\n  vec3 refl = mix(uHor, uMid, smoothstep(0.0, 700.0, depth));\n  float kr = (0.05 + 0.45 * exp(-depth / 170.0)) * (1.0 - 0.25 * uBack);\n  c.rgb = mix(c.rgb, refl * c.a, kr);\n  if (uQ > 0.5) {\n    float g1 = vn(w * vec2(0.06, 0.55) + vec2(t * 0.55, t * 0.2)) * vn(w * vec2(0.17, 1.3) - vec2(t * 0.7, 0.0));\n    float glint = smoothstep(0.16, 0.42, g1);\n    float dxs = (vTextureCoord.x - uSun.x) * asp, dxm = (vTextureCoord.x - uMoon.x) * asp;\n    float ws = 0.014 + dv * 0.60, wm = 0.010 + dv * 0.45;\n    float ps = exp(-dxs * dxs / (ws * ws)) * uSun.z * exp(-dv * 1.6) * (1.2 - clamp(uSun.y / 0.5, 0.0, 1.0) * 0.7);\n    float pm = exp(-dxm * dxm / (wm * wm)) * uMoon.z * exp(-dv * 1.8) * 0.55;\n    c.rgb += (uSunC * ps * 1.1 + uMoonC * pm) * (0.25 + 0.95 * glint) * c.a * step(0.0005, dv);\n  }\n  gl_FragColor = c * uMul;\n}\n";
 
+  /** F10: the frame time split into the passes (the GPU is waited for after each one, so the numbers are what each pass really costs; the game runs slower while it is on) */
+  public boolean perf; final double[] pass = new double[6]; double passT, passN; long tp; String perfTxt = ""; double perfLog; static final String[] PASS = { "sky", "back+sea", "ships+fx", "front sea", "rain+gui", "text" };
+  void mark(int i) { if (!perf) return; Gdx.gl.glFinish(); long n = System.nanoTime(); pass[i] += (n - tp) / 1e6; tp = n; }
+  void perfFrame(SceneView sv) {
+    passN++; passT += Gdx.graphics.getDeltaTime() * 1000; if (passN < 30) return;
+    StringBuilder b = new StringBuilder(String.format("%d fps  frame %.1f ms  draw calls %d  verts %d%n", Gdx.graphics.getFramesPerSecond(), passT / passN, drawCalls, vertsDrawn));
+    for (int i = 0; i < pass.length; i++) { b.append(String.format("%s %.1f ms   ", PASS[i], pass[i] / passN)); pass[i] = 0; }
+    perfTxt = b.toString(); perfLog += passT / 1000; passT = 0; passN = 0;
+    if (perfLog > 5) { perfLog = 0; try { java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), (java.time.LocalTime.now().withNano(0) + "  " + perfTxt.replace("\n", " | ") + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception e) { } }
+  }
+  int vertsDrawn;
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
@@ -126,7 +137,7 @@ public final class GdxRenderer {
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
     for (Batch2.Run r : b.runs) { if (r.count == 0) continue;
       if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
-      texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; }
+      texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
   }
   static final String[] GROUND = { "port:S_ground_sand", "port:S_ground_dirt", "port:S_ground_rocky", "port:S_ground_stone" };
   /** a run of ground columns: the ground shader blends the four ground pictures per pixel; without it (shader failed) they are drawn as plain dirt */
@@ -173,7 +184,7 @@ public final class GdxRenderer {
 
   /** draws one frame into the window area (vx, vy, vw, vh) (the 16:9 letterbox); t = game time for the water */
   public void render(SceneView sv, Ui ui, double t, int vx, int vy, int vw, int vh) {
-    frameNo++; drawCalls = 0;
+    frameNo++; drawCalls = 0; vertsDrawn = 0; if (perf) { Gdx.gl.glFinish(); tp = System.nanoTime(); }
     boolean useSky = sv.sky && skyOk; cp.Weather wx = sv.weather; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); if (sv.sky && wx != null) sky = sky.storm(wx.darkness(), wx.flash); lastSky = sky;
     float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };
     Gdx.gl.glViewport(vx, vy, vw, vh); Gdx.gl.glClearColor(hc[0], hc[1], hc[2], 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -194,16 +205,17 @@ public final class GdxRenderer {
       ssh.setUniformf("uBolt", (float) wx.boltX, (float) wx.boltSeed, (float) wx.bolt(), (float) wx.boltLen);
       quad.render(ssh, GL20.GL_TRIANGLE_FAN); drawCalls++; Gdx.gl.glEnable(GL20.GL_BLEND);
     }
+    mark(0);
     if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
     waterPass(sv.waterBack, sv, t, true, vx, vy, vw, vh);
-    sh.bind(); draw(sv.shadow, sh, null, 1);
+    mark(1); sh.bind(); draw(sv.shadow, sh, null, 1);
     for (SceneView.ShipDraw d : sv.ships) { double a = d.alpha / 255; draw(d.v.stat, sh, d.v.model, a); draw(d.v.dyn, sh, null, a); }
     draw(sv.shade, sh, null, 1);
     draw(sv.top, sh, null, 1);
     curLight = new float[] { 1f, 1f, 1f }; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); draw(sv.add, sh, null, 1);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     draw(sv.shots, sh, null, 1); curLight = sv.sky ? sky.light : curLight; draw(sv.puffs, sh, null, 1);
-    waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh);
+    mark(2); waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh); mark(3);
     curLight = new float[] { 1f, 1f, 1f };
     if (sv.sky && rsh != null && wx != null && wx.rain() > 0.02) {                // the rain, over the sea and the ships, under the interface
       Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); rsh.bind(); float k = 0.55f + 0.45f * (float) (1 - wx.darkness());
@@ -221,7 +233,9 @@ public final class GdxRenderer {
         gl.setText(font, line); font.draw(sb, line, (float) (x.center ? x.x - gl.width / 2 : x.x), (float) (720 - x.y) - ly); ly += font.getLineHeight();
       }
     }
-    sb.end(); sweep();
+    mark(4);
+    if (perf) { sb.begin(); font.getData().setScale(0.8f); font.setColor(1f, 1f, 0.4f, 1f); float ly = 0; for (String line : perfTxt.split("\n")) { font.draw(sb, line, 12, 706 - ly); ly += font.getLineHeight(); } sb.end(); }
+    mark(5); perfFrame(sv); sweep();
   }
 
   public void dispose() {

@@ -266,6 +266,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   }
   @Override public void render() {
     layout(); double dt = Gdx.graphics.getDeltaTime(); readInput();
+    if (Gdx.input.isKeyJustPressed(Input.Keys.F10)) rr.perf = !rr.perf;       // the frame-time overlay (also written to CannonPool_perf.txt)
     calendar(dt);
     if (yard != null || battle != null) rawKey = -1;
     if (yard != null) { yardFrame(dt); rr.render(blank, menu, 0, vx, vy, vw, vh); return; }

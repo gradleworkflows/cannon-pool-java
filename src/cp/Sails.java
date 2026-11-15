@@ -302,15 +302,24 @@ public final class Sails {
   }
 
   public static final class SailArea { public double a, cov; }
-  static final HashMap<String, SailArea[]> saCache = new HashMap<>();
-  static String key(Mast m) {
-    StringBuilder sb = new StringBuilder(); sb.append(m.rig).append(m.h).append('/').append(m.tiers).append('/').append(m.sx == null ? "" : Arrays.toString(m.sx)).append('/').append(m.sv == null ? "" : Arrays.toString(m.sv)).append('/');
-    if (m.cs != null) for (Mast.Cust c : m.cs) { if (c == null) { sb.append("n;"); continue; } sb.append(Arrays.deepToString(c.v)).append(Arrays.toString(c.k)); if (c.sp != null) for (Object[] ab : c.sp) for (Object e : ab) sb.append(e instanceof double[] ? Arrays.toString((double[]) e) : String.valueOf(e)); sb.append(';'); }
-    return sb.toString();
+  static final HashMap<Key, SailArea[]> saCache = new HashMap<>();
+  /** what the sail areas depend on, as two 64-bit hashes (the old text key cost more than the maths it saved: it was built for every mast every frame) */
+  static final class Key { final long a, b; Key(long a, long b) { this.a = a; this.b = b; } @Override public int hashCode() { return (int) (a ^ (a >>> 32) ^ b * 31); } @Override public boolean equals(Object o) { return o instanceof Key && ((Key) o).a == a && ((Key) o).b == b; } }
+  private static long mx(long h, long v) { h ^= v + 0x9E3779B97F4A7C15L + (h << 6) + (h >>> 2); h *= 0xBF58476D1CE4E5B9L; return h ^ (h >>> 31); }
+  private static long md(long h, double d) { return mx(h, Double.doubleToLongBits(d)); }
+  private static long ma(long h, double[] v) { if (v == null) return mx(h, -1); h = mx(h, v.length); for (double d : v) h = md(h, d); return h; }
+  static Key key(Mast m) {
+    long a = 17, b = 0x1234567L; a = mx(a, m.rig == null ? 0 : m.rig.hashCode()); b = mx(b, m.rig == null ? 0 : m.rig.length()); a = md(a, m.h); b = md(b, m.h * 1.0001); a = mx(a, m.tiers); b = mx(b, m.tiers * 7L + 1);
+    a = ma(a, m.sx); b = ma(b, m.sx); a = ma(a, m.sv); b = ma(b, m.sv);
+    if (m.cs != null) for (Mast.Cust c : m.cs) { if (c == null) { a = mx(a, 5); b = mx(b, 9); continue; }
+      if (c.v != null) for (double[] r : c.v) { a = ma(a, r); b = ma(b, r); } a = ma(a, c.k); b = ma(b, c.k);
+      if (c.sp != null) for (Object[] ab : c.sp) for (Object e : ab) { long q = e instanceof double[] ? ma(3, (double[]) e) : e == null ? 0 : e.hashCode(); a = mx(a, q); b = mx(b, q * 3 + 1); }
+      a = mx(a, 11); b = mx(b, 13); }
+    return new Key(a, b);
   }
   /** per sail: px^2 of canvas and the "yard weight" (spar length x base thickness), from the maths at zero wind */
   public static SailArea[] sailAreas(Mast m) {
-    String k = key(m); SailArea[] r = saCache.get(k); if (r != null) return r;
+    Key k = key(m); SailArea[] r = saCache.get(k); if (r != null) return r;
     Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
     Shape sh = mastShape(f, 1, 0, null, false); double fwd = m.rig.equals("jib") ? 1 / JIB_SQ : 1;
     r = new SailArea[sh.sails.size()]; for (int i = 0; i < r.length; i++) { r[i] = new SailArea(); r[i].a = Math.abs(Geo.polyArea(sh.sails.get(i))) * fwd; }
