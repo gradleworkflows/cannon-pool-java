@@ -21,7 +21,7 @@ public final class Surgery {
   }
   boolean free(Crew c) { return !c.dead() && c.job == null && (c.mode == Crew.M_STAND || c.mode == Crew.M_WATCH) && c.sq == c.home && c.foes().isEmpty() && c.cookAt.isEmpty(); }
   public void update(double dt) {
-    double goal = phase >= 1 && phase <= 4 ? 1 : 0, st = 0.9 * dt; curtain = curtain < goal ? Math.min(goal, curtain + st) : Math.max(goal, curtain - st);
+    double goal = phase >= 1 && phase <= 4 ? 1 : 0, st = cp.draw.AnimCfg.curtain().speed * dt; curtain = curtain < goal ? Math.min(goal, curtain + st) : Math.max(goal, curtain - st);
     if (phase < 0) { t -= dt; if (t > 0) return; t = 1; begin(); return; }
     if (doc == null || pat == null || doc.dead() || pat.dead() || doc.mode != Crew.M_CARE || pat.mode != Crew.M_CARE || !pat.foes().isEmpty()) { abort(); return; }
     boolean there = !doc.moving() && !pat.moving(); World S = World.S; double sk = doc.sailor != null ? doc.sailor.skill() : 0.3;
