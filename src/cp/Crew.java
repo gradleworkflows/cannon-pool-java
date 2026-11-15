@@ -367,8 +367,8 @@ public final class Crew {
   // ------------------------------------------------------------------ the surgeon and his patient (see Surgery)
   public int careRole;     // 1 = the surgeon, 0 = the patient
   void startCare(int node, int role) { careRole = role; mode = M_CARE; atk = null; goTo(node); runs = false; }
-  public double stay;      // seconds he stays where he stands (the surgeon and the men he has cured stand about the cockpit as if nothing had happened)
-  void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; stay = Surgery.STAY + sq.rnd.nextDouble() * 10; } carry = false; carryKind = -1; idle(); }
+  public double stay;      // seconds he stays where he stands (the surgeon stays by the cockpit as if nothing had happened; the cured man goes back to his labours)
+  void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; if (careRole == 1) { wait = 1 + sq.rnd.nextDouble() * 2; stay = Surgery.STAY + sq.rnd.nextDouble() * 10; } else wait = 1.2; } carry = false; carryKind = -1; idle(); }
   void careWork(double dt) {
     Surgery s = sq.surgery; if (s == null || s.phase < 0) { endCare(); return; }
     if (moving()) { follow(dt, false); if (carry) act = CrewAnim.A_HAUL; return; }
