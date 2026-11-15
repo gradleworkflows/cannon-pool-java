@@ -1,0 +1,3 @@
+import cp.*; import cp.draw.*;
+public class FurnTest { public static void main(String[] a) throws Exception { Art.load("res/art"); int bad = 0; for (Furniture.Type t : Furniture.TYPES) { Art.Obj o = Art.OBJ.get("Furn_" + t.id); if (o == null) { System.out.println("NO ART " + t.id); bad++; } }
+  System.out.println(Furniture.TYPES.length + " furniture types, " + bad + " without art"); for (Furniture.Type t : Furniture.TYPES) if (!t.role.isEmpty() || t.keep < 1) System.out.printf("  %-18s role %-14s keep %.1f storage %.0f%n", t.id, t.role, t.keep, t.storage); if (bad > 0) System.exit(1); System.out.println("done"); } }

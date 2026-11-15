@@ -1,1 +1,1388 @@
-{"CANNON_ART":{"gun_culverin":{"w":313,"h":48,"pu":115.17879417879418,"cy":24.727650727650726,"th":29.282744282744282,"px":0,"py":0,"mx":1,"my":0,"bot":0,"file":"CANNON_ART_gun_culverin.png"},"gun_bombard":{"w":246,"h":68,"pu":97.61904761904762,"cy":32.53968253968254,"th":48.15873015873016,"px":0,"py":0,"mx":1,"my":0,"bot":0,"file":"CANNON_ART_gun_bombard.png"},"gun_carronade":{"w":122,"h":57,"pu":69.15508021390374,"cy":30.010695187165776,"th":40.44919786096257,"px":0,"py":0,"mx":1,"my":0,"bot":0,"file":"CANNON_ART_gun_carronade.png"},"gun_long":{"w":320,"h":49,"pu":93.65853658536585,"cy":26.666666666666664,"th":30.56910569105691,"px":0,"py":0,"mx":1,"my":0,"bot":0,"file":"CANNON_ART_gun_long.png"},"culverin":{"w":170,"h":42,"px":68.65961199294533,"py":5.246913580246913,"mx":170,"my":5.246913580246913,"bot":42.27513227513227,"file":"CANNON_ART_culverin.png"},"mallet":{"w":220,"h":185,"px":70.0986301369863,"py":125.7917808219178,"mx":-27.846575342465755,"my":35.983561643835614,"bot":185.04109589041096,"bx":119.04109589041096,"by":116.93150684931506,"file":"CANNON_ART_mallet.png"},"ring":{"w":56,"h":68,"px":28,"py":8,"mx":28,"my":64,"bot":68,"file":"CANNON_ART_ring.png"},"nest":{"w":295,"h":149,"px":153,"py":89,"mx":153,"my":129,"bot":149,"file":"CANNON_ART_nest.png"},"top":{"w":84,"h":35,"px":41,"py":21,"mx":41,"my":61,"bot":35,"file":"CANNON_ART_top.png"},"furl":{"w":333,"h":28,"px":166.5,"py":2,"mx":266.5,"my":2,"bot":28,"file":"CANNON_ART_furl.png"},"rodman_s":{"w":520,"h":201,"px":333.3217993079585,"py":47.411764705882355,"mx":9.896193771626297,"my":47.411764705882355,"bot":200.62283737024222,"file":"CANNON_ART_rodman_s.png"},"rodman":{"w":520,"h":201,"px":333.3217993079585,"py":47.411764705882355,"mx":9.896193771626297,"my":47.411764705882355,"bot":200.62283737024222,"file":"CANNON_ART_rodman.png"},"rodman_c":{"w":520,"h":201,"px":333.3217993079585,"py":47.411764705882355,"mx":9.896193771626297,"my":47.411764705882355,"bot":200.62283737024222,"file":"CANNON_ART_rodman_c.png"},"rodman_k":{"w":520,"h":201,"px":333.3217993079585,"py":47.411764705882355,"mx":9.896193771626297,"my":47.411764705882355,"bot":200.62283737024222,"file":"CANNON_ART_rodman_k.png"},"mallet_c":{"w":220,"h":185,"px":119.04109589041096,"py":116.93150684931506,"mx":21.0958904109589,"my":27.123287671232877,"bot":185.04109589041096,"file":"CANNON_ART_mallet_c.png"},"basilisk":{"w":764,"h":137,"px":560.2965403624382,"py":65.73311367380559,"mx":1.5650741350906094,"my":65.10708401976936,"bot":137,"file":"CANNON_ART_basilisk.png"},"basilisk_c":{"w":506,"h":200,"px":377.94286655683686,"py":2.3720263591433275,"mx":277.94286655683686,"my":2.3720263591433275,"bot":200,"file":"CANNON_ART_basilisk_c.png"}},"SPAR_ART":{"mast":{"w":96,"h":98,"sc":0.16666666666666666,"mean":192,"file":"SPAR_ART_mast.jpg"},"yard":{"w":96,"h":65,"sc":0.09375,"mean":192,"file":"SPAR_ART_yard.jpg"},"rope":{"w":120,"h":51,"sc":0.008333333333333333,"mean":192,"file":"SPAR_ART_rope.jpg"},"metal":{"w":120,"h":49,"sc":0.008333333333333333,"mean":192,"file":"SPAR_ART_metal.jpg"}},"FX_ART":{"s8":{"w":64,"file":"FX_ART_s8.png"},"s9":{"w":64,"file":"FX_ART_s9.png"},"s10":{"w":64,"file":"FX_ART_s10.png"},"hc":{"w":64,"file":"FX_ART_hc.png"},"sq":{"w":64,"file":"FX_ART_sq.png"}},"SAIL_TEX":[{"w":160,"h":74,"sc":0.375,"avg":[189,167,138],"file":"SAIL_TEX_0.jpg"},{"w":160,"h":74,"sc":0.375,"avg":[187,166,136],"file":"SAIL_TEX_1.jpg"},{"w":160,"h":75,"sc":0.375,"avg":[189,171,146],"file":"SAIL_TEX_2.jpg"}],"TRIM_ART":[{"name":"Shells","w":512,"h":37,"ch":64,"len":500,"file":"TRIM_ART_0.png"},{"name":"Rope","w":512,"h":14,"ch":64,"len":498,"file":"TRIM_ART_1.png"},{"name":"Scroll","w":512,"h":31,"ch":64,"len":497,"file":"TRIM_ART_2.png"},{"name":"Panels","w":512,"h":28,"ch":64,"len":497,"file":"TRIM_ART_3.png"},{"name":"Drapes","w":512,"h":38,"ch":64,"len":487,"file":"TRIM_ART_4.png"},{"name":"Crowns","w":512,"h":35,"ch":64,"len":497,"file":"TRIM_ART_5.png"},{"name":"Vine","w":512,"h":29,"ch":64,"len":497,"file":"TRIM_ART_6.png"},{"name":"Rosettes","w":512,"h":28,"ch":64,"len":497,"file":"TRIM_ART_7.png"},{"name":"Filigree","w":512,"h":31,"ch":64,"len":497,"file":"TRIM_ART_8.png"},{"name":"Lattice","w":512,"h":31,"ch":64,"len":496,"file":"TRIM_ART_9.png"},{"name":"Twist","w":512,"h":15,"ch":64,"len":496,"file":"TRIM_ART_10.png"},{"name":"Stars","w":512,"h":28,"ch":64,"len":496,"file":"TRIM_ART_11.png"},{"name":"Laurel","w":512,"h":22,"ch":64,"len":496,"file":"TRIM_ART_12.png"},{"name":"Plain","w":512,"h":22,"ch":64,"len":496,"file":"TRIM_ART_13.png"}],"WOODS":[{"name":"Grey weathered","w":256,"h":256,"avg":[95,83,79],"file":"WOODS_0.jpg"},{"name":"Teak decking","w":256,"h":256,"avg":[95,54,11],"file":"WOODS_1.jpg"},{"name":"Rough oak","w":256,"h":256,"avg":[128,99,74],"file":"WOODS_2.jpg"},{"name":"Pale deck","w":256,"h":256,"avg":[162,155,139],"file":"WOODS_3.jpg"},{"name":"Plain planks","w":256,"h":256,"avg":[156,107,58],"file":"WOODS_4.jpg"},{"name":"Mauve barn","w":128,"h":256,"avg":[149,128,130],"file":"WOODS_5.jpg"},{"name":"Dark planks","w":256,"h":256,"avg":[73,56,43],"file":"WOODS_6.jpg"},{"name":"Honey planks","w":256,"h":256,"avg":[113,79,51],"file":"WOODS_7.jpg"},{"name":"Grey planks","w":256,"h":256,"avg":[92,80,70],"file":"WOODS_8.jpg"},{"name":"Red planks","w":256,"h":256,"avg":[87,54,37],"file":"WOODS_9.jpg"},{"name":"Long honey planks","w":256,"h":256,"avg":[100,71,45],"file":"WOODS_10.jpg"},{"name":"Grey weathered (evenly cut)","w":256,"h":256,"avg":[95,82,79],"file":"WOODS_11.jpg"},{"name":"Teak decking (evenly cut)","w":256,"h":256,"avg":[94,54,12],"file":"WOODS_12.jpg"},{"name":"Rough oak (evenly cut)","w":256,"h":256,"avg":[130,100,74],"file":"WOODS_13.jpg"},{"name":"Pale deck (evenly cut)","w":256,"h":256,"avg":[163,156,139],"file":"WOODS_14.jpg"},{"name":"Plain planks (evenly cut)","w":256,"h":256,"avg":[157,107,58],"file":"WOODS_15.jpg"},{"name":"Mauve barn (evenly cut)","w":128,"h":256,"avg":[153,132,134],"file":"WOODS_16.jpg"},{"name":"Dark planks (evenly cut)","w":256,"h":256,"avg":[74,57,44],"file":"WOODS_17.jpg"},{"name":"Honey planks (evenly cut)","w":256,"h":256,"avg":[114,79,51],"file":"WOODS_18.jpg"},{"name":"Grey planks (evenly cut)","w":256,"h":256,"avg":[93,81,71],"file":"WOODS_19.jpg"},{"name":"Red planks (evenly cut)","w":256,"h":256,"avg":[88,54,38],"file":"WOODS_20.jpg"},{"name":"Long honey planks (evenly cut)","w":256,"h":256,"avg":[103,73,47],"file":"WOODS_21.jpg"},{"name":"Grey weathered (continuing)","w":256,"h":256,"avg":[93,83,80],"file":"WOODS_22.jpg"},{"name":"Teak decking (continuing)","w":256,"h":256,"avg":[94,54,11],"file":"WOODS_23.jpg"},{"name":"Rough oak (continuing)","w":256,"h":256,"avg":[130,100,75],"file":"WOODS_24.jpg"},{"name":"Pale deck (continuing)","w":256,"h":256,"avg":[163,156,139],"file":"WOODS_25.jpg"},{"name":"Plain planks (continuing)","w":256,"h":256,"avg":[158,108,59],"file":"WOODS_26.jpg"},{"name":"Mauve barn (continuing)","w":128,"h":256,"avg":[153,132,134],"file":"WOODS_27.jpg"},{"name":"Dark planks (continuing)","w":256,"h":256,"avg":[74,57,45],"file":"WOODS_28.jpg"},{"name":"Honey planks (continuing)","w":256,"h":256,"avg":[118,82,53],"file":"WOODS_29.jpg"},{"name":"Grey planks (continuing)","w":256,"h":256,"avg":[94,81,71],"file":"WOODS_30.jpg"},{"name":"Red planks (continuing)","w":256,"h":256,"avg":[89,54,38],"file":"WOODS_31.jpg"},{"name":"Long honey planks (continuing)","w":256,"h":256,"avg":[101,72,46],"file":"WOODS_32.jpg"},{"name":"Gold","w":256,"h":256,"avg":[182,122,35],"file":"WOODS_33.jpg"},{"name":"Gold (evenly cut)","w":256,"h":256,"avg":[177,119,34],"file":"WOODS_34.jpg"},{"name":"Gold (continuing)","w":256,"h":256,"avg":[179,120,34],"file":"WOODS_35.jpg"},{"name":"Gold (plankless)","w":256,"h":256,"avg":[195,131,38],"file":"WOODS_36.jpg"}],"WINDOW_TEX":[{"name":"Wood, small panes","w":111,"h":156,"file":"WINDOW_TEX_0.png"},{"name":"Wood, arched","w":101,"h":158,"file":"WINDOW_TEX_1.png"},{"name":"Wood, slanted","w":109,"h":158,"file":"WINDOW_TEX_2.png"},{"name":"Wood, leaded glass","w":111,"h":158,"file":"WINDOW_TEX_3.png"},{"name":"Red, small panes","w":111,"h":160,"file":"WINDOW_TEX_4.png"},{"name":"Red, arched","w":101,"h":156,"file":"WINDOW_TEX_5.png"},{"name":"Red, slanted","w":109,"h":160,"file":"WINDOW_TEX_6.png"},{"name":"Red, leaded glass","w":108,"h":160,"file":"WINDOW_TEX_7.png"},{"name":"Brass, tinted panes A","w":111,"h":159,"file":"WINDOW_TEX_8.png"},{"name":"Brass, tinted panes B","w":110,"h":159,"file":"WINDOW_TEX_9.png"},{"name":"Rust, big panes","w":112,"h":160,"file":"WINDOW_TEX_10.png"},{"name":"Steel grid","w":64,"h":166,"file":"WINDOW_TEX_11.png"}],"WATER_TEX":{"w":1024,"h":1024,"file":"WATER_TEX.jpg"},"ROPE_TEX":{"w":1024,"h":46,"file":"ROPE_TEX.jpg"},"WOOD_N":11,"GOLD0":33,"WOOD_VERT":100,"OBJ_ART":{"BallRound":{"w":43,"h":44,"ox":21.5,"oy":22.0,"file":"OBJ_ball_round.png"},"BallHeavy":{"w":60,"h":60,"ox":30.0,"oy":30.0,"file":"OBJ_ball_heavy.png"},"BallChain":{"w":72,"h":25,"ox":36.0,"oy":12.5,"file":"OBJ_ball_chain2.png"},"BallChain4":{"w":72,"h":58,"ox":36.0,"oy":29.0,"file":"OBJ_ball_chain4.png"},"BallBar":{"w":72,"h":26,"ox":36.0,"oy":13.0,"file":"OBJ_ball_bar.png"},"BallSmall":{"w":44,"h":43,"ox":22.0,"oy":21.5,"file":"OBJ_ball_small.png"},"BallShell":{"w":52,"h":54,"ox":26.0,"oy":27.0,"file":"OBJ_ball_shell.png"},"BallRodman":{"w":46,"h":48,"ox":23.0,"oy":24.0,"file":"OBJ_ball_rodman.png"},"BallJaivana":{"w":46,"h":48,"ox":23.0,"oy":24.0,"file":"OBJ_ball_jaivana.png"},"BallMallet":{"w":42,"h":52,"ox":21.0,"oy":26.0,"file":"OBJ_ball_mallet.png"},"BallBarrel":{"w":34,"h":34,"ox":17.0,"oy":17.0,"file":"OBJ_ball_barrel.png"},"Boom":{"w":128,"h":128,"ox":64.0,"oy":64.0,"file":"OBJ_boom.png"},"BunkBed":{"w":300,"h":304,"ox":150.0,"oy":304.0,"file":"OBJ_bunk_bed.png"},"Furn_mess_table":{"w":380,"h":346,"ox":190.0,"oy":346.0,"file":"OBJ_furn_mess_table.png"},"Furn_galley_dresser":{"w":382,"h":411,"ox":191.0,"oy":411.0,"file":"OBJ_furn_galley_dresser.png"},"Furn_cask":{"w":344,"h":329,"ox":172.0,"oy":329.0,"file":"OBJ_furn_cask.png"},"Furn_dropleaf_table":{"w":384,"h":273,"ox":192.0,"oy":273.0,"file":"OBJ_furn_dropleaf_table.png"},"Furn_meat_safe":{"w":335,"h":406,"ox":167.5,"oy":406.0,"file":"OBJ_furn_meat_safe.png"},"Furn_plate_rack":{"w":361,"h":370,"ox":180.5,"oy":370.0,"file":"OBJ_furn_plate_rack.png"},"Furn_sideboard":{"w":399,"h":350,"ox":199.5,"oy":350.0,"file":"OBJ_furn_sideboard.png"},"Furn_sea_chest":{"w":374,"h":224,"ox":187.0,"oy":224.0,"file":"OBJ_furn_sea_chest.png"},"Hammock":{"w":360,"h":186,"ox":180.0,"oy":186.0,"file":"OBJ_hammock.png"}},"GUI_ART":{"map_chart":{"w":1000,"h":667,"file":"MAP_chart.jpg"},"gold_scroll":{"w":106,"h":106,"file":"GUI_corner_gold_scroll.png"},"gold_plain":{"w":106,"h":106,"file":"GUI_corner_gold_plain.png"},"gold_star":{"w":106,"h":106,"file":"GUI_corner_gold_star.png"},"tile_plank":{"w":256,"h":256,"file":"GUI_tile_plank.png"},"bg_lobby":{"w":1280,"h":720,"file":"GUI_bg_lobby.jpg"},"bg_settings":{"w":1280,"h":720,"file":"GUI_bg_settings.jpg"},"bg_hold":{"w":1280,"h":720,"file":"GUI_bg_hold.jpg"},"tile_greywood":{"w":256,"h":256,"file":"GUI_tile_greywood.png"},"crew_atlas":{"w":1024,"h":402,"file":"CREW_atlas.png"},"weapon_atlas":{"w":1024,"h":277,"file":"WEAPON_atlas.png"},"food_atlas":{"w":1024,"h":1475,"file":"FOOD_atlas.png"},"menu_bg":{"w":1400,"h":788,"file":"GUI_menu_bg.jpg"},"menu_title":{"w":1029,"h":292,"file":"GUI_menu_title.png"},"menu_plank":{"w":422,"h":64,"file":"GUI_menu_plank.png"},"menu_full":{"w":1672,"h":941,"file":"GUI_menu_full.jpg"},"menu_btn_0":{"w":419,"h":79,"file":"GUI_menu_btn_0.png"},"menu_btn_1":{"w":404,"h":62,"file":"GUI_menu_btn_1.png"},"menu_btn_2":{"w":404,"h":60,"file":"GUI_menu_btn_2.png"},"menu_btn_3":{"w":403,"h":58,"file":"GUI_menu_btn_3.png"},"menu_btn_4":{"w":405,"h":58,"file":"GUI_menu_btn_4.png"},"menu_btn_5":{"w":404,"h":59,"file":"GUI_menu_btn_5.png"},"menu_btn_6":{"w":404,"h":61,"file":"GUI_menu_btn_6.png"},"menu_btn_7":{"w":418,"h":74,"file":"GUI_menu_btn_7.png"},"gold":{"w":1672,"h":941,"file":"GUI_gold_sheet.png"},"plates":{"w":1408,"h":768,"file":"GUI_plates.png"},"kit":{"w":460,"h":840,"file":"GUI_kit.png"}}}
+{
+ "CANNON_ART": {
+  "gun_culverin": {
+   "w": 313,
+   "h": 48,
+   "pu": 115.17879417879418,
+   "cy": 24.727650727650726,
+   "th": 29.282744282744282,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_culverin.png"
+  },
+  "gun_bombard": {
+   "w": 246,
+   "h": 68,
+   "pu": 97.61904761904762,
+   "cy": 32.53968253968254,
+   "th": 48.15873015873016,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_bombard.png"
+  },
+  "gun_carronade": {
+   "w": 122,
+   "h": 57,
+   "pu": 69.15508021390374,
+   "cy": 30.010695187165776,
+   "th": 40.44919786096257,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_carronade.png"
+  },
+  "gun_long": {
+   "w": 320,
+   "h": 49,
+   "pu": 93.65853658536585,
+   "cy": 26.666666666666664,
+   "th": 30.56910569105691,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_long.png"
+  },
+  "culverin": {
+   "w": 170,
+   "h": 42,
+   "px": 68.65961199294533,
+   "py": 5.246913580246913,
+   "mx": 170,
+   "my": 5.246913580246913,
+   "bot": 42.27513227513227,
+   "file": "CANNON_ART_culverin.png"
+  },
+  "mallet": {
+   "w": 220,
+   "h": 185,
+   "px": 70.0986301369863,
+   "py": 125.7917808219178,
+   "mx": -27.846575342465755,
+   "my": 35.983561643835614,
+   "bot": 185.04109589041096,
+   "bx": 119.04109589041096,
+   "by": 116.93150684931506,
+   "file": "CANNON_ART_mallet.png"
+  },
+  "ring": {
+   "w": 56,
+   "h": 68,
+   "px": 28,
+   "py": 8,
+   "mx": 28,
+   "my": 64,
+   "bot": 68,
+   "file": "CANNON_ART_ring.png"
+  },
+  "nest": {
+   "w": 295,
+   "h": 149,
+   "px": 153,
+   "py": 89,
+   "mx": 153,
+   "my": 129,
+   "bot": 149,
+   "file": "CANNON_ART_nest.png"
+  },
+  "top": {
+   "w": 84,
+   "h": 35,
+   "px": 41,
+   "py": 21,
+   "mx": 41,
+   "my": 61,
+   "bot": 35,
+   "file": "CANNON_ART_top.png"
+  },
+  "furl": {
+   "w": 333,
+   "h": 28,
+   "px": 166.5,
+   "py": 2,
+   "mx": 266.5,
+   "my": 2,
+   "bot": 28,
+   "file": "CANNON_ART_furl.png"
+  },
+  "rodman_s": {
+   "w": 520,
+   "h": 201,
+   "px": 333.3217993079585,
+   "py": 47.411764705882355,
+   "mx": 9.896193771626297,
+   "my": 47.411764705882355,
+   "bot": 200.62283737024222,
+   "file": "CANNON_ART_rodman_s.png"
+  },
+  "rodman": {
+   "w": 520,
+   "h": 201,
+   "px": 333.3217993079585,
+   "py": 47.411764705882355,
+   "mx": 9.896193771626297,
+   "my": 47.411764705882355,
+   "bot": 200.62283737024222,
+   "file": "CANNON_ART_rodman.png"
+  },
+  "rodman_c": {
+   "w": 520,
+   "h": 201,
+   "px": 333.3217993079585,
+   "py": 47.411764705882355,
+   "mx": 9.896193771626297,
+   "my": 47.411764705882355,
+   "bot": 200.62283737024222,
+   "file": "CANNON_ART_rodman_c.png"
+  },
+  "rodman_k": {
+   "w": 520,
+   "h": 201,
+   "px": 333.3217993079585,
+   "py": 47.411764705882355,
+   "mx": 9.896193771626297,
+   "my": 47.411764705882355,
+   "bot": 200.62283737024222,
+   "file": "CANNON_ART_rodman_k.png"
+  },
+  "mallet_c": {
+   "w": 220,
+   "h": 185,
+   "px": 119.04109589041096,
+   "py": 116.93150684931506,
+   "mx": 21.0958904109589,
+   "my": 27.123287671232877,
+   "bot": 185.04109589041096,
+   "file": "CANNON_ART_mallet_c.png"
+  },
+  "basilisk": {
+   "w": 764,
+   "h": 137,
+   "px": 560.2965403624382,
+   "py": 65.73311367380559,
+   "mx": 1.5650741350906094,
+   "my": 65.10708401976936,
+   "bot": 137,
+   "file": "CANNON_ART_basilisk.png"
+  },
+  "basilisk_c": {
+   "w": 506,
+   "h": 200,
+   "px": 377.94286655683686,
+   "py": 2.3720263591433275,
+   "mx": 277.94286655683686,
+   "my": 2.3720263591433275,
+   "bot": 200,
+   "file": "CANNON_ART_basilisk_c.png"
+  }
+ },
+ "SPAR_ART": {
+  "mast": {
+   "w": 96,
+   "h": 98,
+   "sc": 0.16666666666666666,
+   "mean": 192,
+   "file": "SPAR_ART_mast.jpg"
+  },
+  "yard": {
+   "w": 96,
+   "h": 65,
+   "sc": 0.09375,
+   "mean": 192,
+   "file": "SPAR_ART_yard.jpg"
+  },
+  "rope": {
+   "w": 120,
+   "h": 51,
+   "sc": 0.008333333333333333,
+   "mean": 192,
+   "file": "SPAR_ART_rope.jpg"
+  },
+  "metal": {
+   "w": 120,
+   "h": 49,
+   "sc": 0.008333333333333333,
+   "mean": 192,
+   "file": "SPAR_ART_metal.jpg"
+  }
+ },
+ "FX_ART": {
+  "s8": {
+   "w": 64,
+   "file": "FX_ART_s8.png"
+  },
+  "s9": {
+   "w": 64,
+   "file": "FX_ART_s9.png"
+  },
+  "s10": {
+   "w": 64,
+   "file": "FX_ART_s10.png"
+  },
+  "hc": {
+   "w": 64,
+   "file": "FX_ART_hc.png"
+  },
+  "sq": {
+   "w": 64,
+   "file": "FX_ART_sq.png"
+  }
+ },
+ "SAIL_TEX": [
+  {
+   "w": 160,
+   "h": 74,
+   "sc": 0.375,
+   "avg": [
+    189,
+    167,
+    138
+   ],
+   "file": "SAIL_TEX_0.jpg"
+  },
+  {
+   "w": 160,
+   "h": 74,
+   "sc": 0.375,
+   "avg": [
+    187,
+    166,
+    136
+   ],
+   "file": "SAIL_TEX_1.jpg"
+  },
+  {
+   "w": 160,
+   "h": 75,
+   "sc": 0.375,
+   "avg": [
+    189,
+    171,
+    146
+   ],
+   "file": "SAIL_TEX_2.jpg"
+  }
+ ],
+ "TRIM_ART": [
+  {
+   "name": "Shells",
+   "w": 512,
+   "h": 37,
+   "ch": 64,
+   "len": 500,
+   "file": "TRIM_ART_0.png"
+  },
+  {
+   "name": "Rope",
+   "w": 512,
+   "h": 14,
+   "ch": 64,
+   "len": 498,
+   "file": "TRIM_ART_1.png"
+  },
+  {
+   "name": "Scroll",
+   "w": 512,
+   "h": 31,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_2.png"
+  },
+  {
+   "name": "Panels",
+   "w": 512,
+   "h": 28,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_3.png"
+  },
+  {
+   "name": "Drapes",
+   "w": 512,
+   "h": 38,
+   "ch": 64,
+   "len": 487,
+   "file": "TRIM_ART_4.png"
+  },
+  {
+   "name": "Crowns",
+   "w": 512,
+   "h": 35,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_5.png"
+  },
+  {
+   "name": "Vine",
+   "w": 512,
+   "h": 29,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_6.png"
+  },
+  {
+   "name": "Rosettes",
+   "w": 512,
+   "h": 28,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_7.png"
+  },
+  {
+   "name": "Filigree",
+   "w": 512,
+   "h": 31,
+   "ch": 64,
+   "len": 497,
+   "file": "TRIM_ART_8.png"
+  },
+  {
+   "name": "Lattice",
+   "w": 512,
+   "h": 31,
+   "ch": 64,
+   "len": 496,
+   "file": "TRIM_ART_9.png"
+  },
+  {
+   "name": "Twist",
+   "w": 512,
+   "h": 15,
+   "ch": 64,
+   "len": 496,
+   "file": "TRIM_ART_10.png"
+  },
+  {
+   "name": "Stars",
+   "w": 512,
+   "h": 28,
+   "ch": 64,
+   "len": 496,
+   "file": "TRIM_ART_11.png"
+  },
+  {
+   "name": "Laurel",
+   "w": 512,
+   "h": 22,
+   "ch": 64,
+   "len": 496,
+   "file": "TRIM_ART_12.png"
+  },
+  {
+   "name": "Plain",
+   "w": 512,
+   "h": 22,
+   "ch": 64,
+   "len": 496,
+   "file": "TRIM_ART_13.png"
+  }
+ ],
+ "WOODS": [
+  {
+   "name": "Grey weathered",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    95,
+    83,
+    79
+   ],
+   "file": "WOODS_0.jpg"
+  },
+  {
+   "name": "Teak decking",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    95,
+    54,
+    11
+   ],
+   "file": "WOODS_1.jpg"
+  },
+  {
+   "name": "Rough oak",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    128,
+    99,
+    74
+   ],
+   "file": "WOODS_2.jpg"
+  },
+  {
+   "name": "Pale deck",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    162,
+    155,
+    139
+   ],
+   "file": "WOODS_3.jpg"
+  },
+  {
+   "name": "Plain planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    156,
+    107,
+    58
+   ],
+   "file": "WOODS_4.jpg"
+  },
+  {
+   "name": "Mauve barn",
+   "w": 128,
+   "h": 256,
+   "avg": [
+    149,
+    128,
+    130
+   ],
+   "file": "WOODS_5.jpg"
+  },
+  {
+   "name": "Dark planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    73,
+    56,
+    43
+   ],
+   "file": "WOODS_6.jpg"
+  },
+  {
+   "name": "Honey planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    113,
+    79,
+    51
+   ],
+   "file": "WOODS_7.jpg"
+  },
+  {
+   "name": "Grey planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    92,
+    80,
+    70
+   ],
+   "file": "WOODS_8.jpg"
+  },
+  {
+   "name": "Red planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    87,
+    54,
+    37
+   ],
+   "file": "WOODS_9.jpg"
+  },
+  {
+   "name": "Long honey planks",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    100,
+    71,
+    45
+   ],
+   "file": "WOODS_10.jpg"
+  },
+  {
+   "name": "Grey weathered (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    95,
+    82,
+    79
+   ],
+   "file": "WOODS_11.jpg"
+  },
+  {
+   "name": "Teak decking (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    94,
+    54,
+    12
+   ],
+   "file": "WOODS_12.jpg"
+  },
+  {
+   "name": "Rough oak (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    130,
+    100,
+    74
+   ],
+   "file": "WOODS_13.jpg"
+  },
+  {
+   "name": "Pale deck (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    163,
+    156,
+    139
+   ],
+   "file": "WOODS_14.jpg"
+  },
+  {
+   "name": "Plain planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    157,
+    107,
+    58
+   ],
+   "file": "WOODS_15.jpg"
+  },
+  {
+   "name": "Mauve barn (evenly cut)",
+   "w": 128,
+   "h": 256,
+   "avg": [
+    153,
+    132,
+    134
+   ],
+   "file": "WOODS_16.jpg"
+  },
+  {
+   "name": "Dark planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    74,
+    57,
+    44
+   ],
+   "file": "WOODS_17.jpg"
+  },
+  {
+   "name": "Honey planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    114,
+    79,
+    51
+   ],
+   "file": "WOODS_18.jpg"
+  },
+  {
+   "name": "Grey planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    93,
+    81,
+    71
+   ],
+   "file": "WOODS_19.jpg"
+  },
+  {
+   "name": "Red planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    88,
+    54,
+    38
+   ],
+   "file": "WOODS_20.jpg"
+  },
+  {
+   "name": "Long honey planks (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    103,
+    73,
+    47
+   ],
+   "file": "WOODS_21.jpg"
+  },
+  {
+   "name": "Grey weathered (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    93,
+    83,
+    80
+   ],
+   "file": "WOODS_22.jpg"
+  },
+  {
+   "name": "Teak decking (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    94,
+    54,
+    11
+   ],
+   "file": "WOODS_23.jpg"
+  },
+  {
+   "name": "Rough oak (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    130,
+    100,
+    75
+   ],
+   "file": "WOODS_24.jpg"
+  },
+  {
+   "name": "Pale deck (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    163,
+    156,
+    139
+   ],
+   "file": "WOODS_25.jpg"
+  },
+  {
+   "name": "Plain planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    158,
+    108,
+    59
+   ],
+   "file": "WOODS_26.jpg"
+  },
+  {
+   "name": "Mauve barn (continuing)",
+   "w": 128,
+   "h": 256,
+   "avg": [
+    153,
+    132,
+    134
+   ],
+   "file": "WOODS_27.jpg"
+  },
+  {
+   "name": "Dark planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    74,
+    57,
+    45
+   ],
+   "file": "WOODS_28.jpg"
+  },
+  {
+   "name": "Honey planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    118,
+    82,
+    53
+   ],
+   "file": "WOODS_29.jpg"
+  },
+  {
+   "name": "Grey planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    94,
+    81,
+    71
+   ],
+   "file": "WOODS_30.jpg"
+  },
+  {
+   "name": "Red planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    89,
+    54,
+    38
+   ],
+   "file": "WOODS_31.jpg"
+  },
+  {
+   "name": "Long honey planks (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    101,
+    72,
+    46
+   ],
+   "file": "WOODS_32.jpg"
+  },
+  {
+   "name": "Gold",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    182,
+    122,
+    35
+   ],
+   "file": "WOODS_33.jpg"
+  },
+  {
+   "name": "Gold (evenly cut)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    177,
+    119,
+    34
+   ],
+   "file": "WOODS_34.jpg"
+  },
+  {
+   "name": "Gold (continuing)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    179,
+    120,
+    34
+   ],
+   "file": "WOODS_35.jpg"
+  },
+  {
+   "name": "Gold (plankless)",
+   "w": 256,
+   "h": 256,
+   "avg": [
+    195,
+    131,
+    38
+   ],
+   "file": "WOODS_36.jpg"
+  }
+ ],
+ "WINDOW_TEX": [
+  {
+   "name": "Wood, small panes",
+   "w": 111,
+   "h": 156,
+   "file": "WINDOW_TEX_0.png"
+  },
+  {
+   "name": "Wood, arched",
+   "w": 101,
+   "h": 158,
+   "file": "WINDOW_TEX_1.png"
+  },
+  {
+   "name": "Wood, slanted",
+   "w": 109,
+   "h": 158,
+   "file": "WINDOW_TEX_2.png"
+  },
+  {
+   "name": "Wood, leaded glass",
+   "w": 111,
+   "h": 158,
+   "file": "WINDOW_TEX_3.png"
+  },
+  {
+   "name": "Red, small panes",
+   "w": 111,
+   "h": 160,
+   "file": "WINDOW_TEX_4.png"
+  },
+  {
+   "name": "Red, arched",
+   "w": 101,
+   "h": 156,
+   "file": "WINDOW_TEX_5.png"
+  },
+  {
+   "name": "Red, slanted",
+   "w": 109,
+   "h": 160,
+   "file": "WINDOW_TEX_6.png"
+  },
+  {
+   "name": "Red, leaded glass",
+   "w": 108,
+   "h": 160,
+   "file": "WINDOW_TEX_7.png"
+  },
+  {
+   "name": "Brass, tinted panes A",
+   "w": 111,
+   "h": 159,
+   "file": "WINDOW_TEX_8.png"
+  },
+  {
+   "name": "Brass, tinted panes B",
+   "w": 110,
+   "h": 159,
+   "file": "WINDOW_TEX_9.png"
+  },
+  {
+   "name": "Rust, big panes",
+   "w": 112,
+   "h": 160,
+   "file": "WINDOW_TEX_10.png"
+  },
+  {
+   "name": "Steel grid",
+   "w": 64,
+   "h": 166,
+   "file": "WINDOW_TEX_11.png"
+  }
+ ],
+ "WATER_TEX": {
+  "w": 1024,
+  "h": 1024,
+  "file": "WATER_TEX.jpg"
+ },
+ "ROPE_TEX": {
+  "w": 1024,
+  "h": 46,
+  "file": "ROPE_TEX.jpg"
+ },
+ "WOOD_N": 11,
+ "GOLD0": 33,
+ "WOOD_VERT": 100,
+ "OBJ_ART": {
+  "BallRound": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_ball_round.png"
+  },
+  "BallHeavy": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_ball_heavy.png"
+  },
+  "BallChain": {
+   "w": 72,
+   "h": 25,
+   "ox": 36.0,
+   "oy": 12.5,
+   "file": "OBJ_ball_chain2.png"
+  },
+  "BallChain4": {
+   "w": 72,
+   "h": 58,
+   "ox": 36.0,
+   "oy": 29.0,
+   "file": "OBJ_ball_chain4.png"
+  },
+  "BallBar": {
+   "w": 72,
+   "h": 26,
+   "ox": 36.0,
+   "oy": 13.0,
+   "file": "OBJ_ball_bar.png"
+  },
+  "BallSmall": {
+   "w": 44,
+   "h": 43,
+   "ox": 22.0,
+   "oy": 21.5,
+   "file": "OBJ_ball_small.png"
+  },
+  "BallShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_ball_shell.png"
+  },
+  "BallRodman": {
+   "w": 46,
+   "h": 48,
+   "ox": 23.0,
+   "oy": 24.0,
+   "file": "OBJ_ball_rodman.png"
+  },
+  "BallJaivana": {
+   "w": 46,
+   "h": 48,
+   "ox": 23.0,
+   "oy": 24.0,
+   "file": "OBJ_ball_jaivana.png"
+  },
+  "BallMallet": {
+   "w": 42,
+   "h": 52,
+   "ox": 21.0,
+   "oy": 26.0,
+   "file": "OBJ_ball_mallet.png"
+  },
+  "BallBarrel": {
+   "w": 34,
+   "h": 34,
+   "ox": 17.0,
+   "oy": 17.0,
+   "file": "OBJ_ball_barrel.png"
+  },
+  "Boom": {
+   "w": 128,
+   "h": 128,
+   "ox": 64.0,
+   "oy": 64.0,
+   "file": "OBJ_boom.png"
+  },
+  "BunkBed": {
+   "w": 300,
+   "h": 304,
+   "ox": 150.0,
+   "oy": 304.0,
+   "file": "OBJ_bunk_bed.png"
+  },
+  "Furn_mess_table": {
+   "w": 380,
+   "h": 346,
+   "ox": 190.0,
+   "oy": 346.0,
+   "file": "OBJ_furn_mess_table.png"
+  },
+  "Furn_galley_dresser": {
+   "w": 382,
+   "h": 411,
+   "ox": 191.0,
+   "oy": 411.0,
+   "file": "OBJ_furn_galley_dresser.png"
+  },
+  "Furn_cask": {
+   "w": 344,
+   "h": 329,
+   "ox": 172.0,
+   "oy": 329.0,
+   "file": "OBJ_furn_cask.png"
+  },
+  "Furn_dropleaf_table": {
+   "w": 384,
+   "h": 273,
+   "ox": 192.0,
+   "oy": 273.0,
+   "file": "OBJ_furn_dropleaf_table.png"
+  },
+  "Furn_meat_safe": {
+   "w": 335,
+   "h": 406,
+   "ox": 167.5,
+   "oy": 406.0,
+   "file": "OBJ_furn_meat_safe.png"
+  },
+  "Furn_plate_rack": {
+   "w": 361,
+   "h": 370,
+   "ox": 180.5,
+   "oy": 370.0,
+   "file": "OBJ_furn_plate_rack.png"
+  },
+  "Furn_sideboard": {
+   "w": 399,
+   "h": 350,
+   "ox": 199.5,
+   "oy": 350.0,
+   "file": "OBJ_furn_sideboard.png"
+  },
+  "Furn_sea_chest": {
+   "w": 374,
+   "h": 224,
+   "ox": 187.0,
+   "oy": 224.0,
+   "file": "OBJ_furn_sea_chest.png"
+  },
+  "Hammock": {
+   "w": 360,
+   "h": 186,
+   "ox": 180.0,
+   "oy": 186.0,
+   "file": "OBJ_hammock.png"
+  },
+  "Furn_captain_desk": {
+   "w": 256,
+   "h": 212,
+   "ox": 128.0,
+   "oy": 212.0,
+   "file": "OBJ_furn_captain_desk.png"
+  },
+  "Furn_captain_bed": {
+   "w": 256,
+   "h": 207,
+   "ox": 128.0,
+   "oy": 207.0,
+   "file": "OBJ_furn_captain_bed.png"
+  },
+  "Furn_peg_rack": {
+   "w": 237,
+   "h": 256,
+   "ox": 118.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_peg_rack.png"
+  },
+  "Furn_wardrobe": {
+   "w": 222,
+   "h": 256,
+   "ox": 111.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_wardrobe.png"
+  },
+  "Furn_nav_desk": {
+   "w": 256,
+   "h": 212,
+   "ox": 128.0,
+   "oy": 212.0,
+   "file": "OBJ_furn_nav_desk.png"
+  },
+  "Furn_chest_of_drawers": {
+   "w": 256,
+   "h": 197,
+   "ox": 128.0,
+   "oy": 197.0,
+   "file": "OBJ_furn_chest_of_drawers.png"
+  },
+  "Furn_chart_table": {
+   "w": 256,
+   "h": 182,
+   "ox": 128.0,
+   "oy": 182.0,
+   "file": "OBJ_furn_chart_table.png"
+  },
+  "Furn_bookcase": {
+   "w": 217,
+   "h": 256,
+   "ox": 108.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_bookcase.png"
+  },
+  "Furn_writing_desk": {
+   "w": 256,
+   "h": 223,
+   "ox": 128.0,
+   "oy": 223.0,
+   "file": "OBJ_furn_writing_desk.png"
+  },
+  "Furn_glazed_cabinet": {
+   "w": 254,
+   "h": 256,
+   "ox": 127.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_glazed_cabinet.png"
+  },
+  "Furn_galley_stove": {
+   "w": 256,
+   "h": 238,
+   "ox": 128.0,
+   "oy": 238.0,
+   "file": "OBJ_furn_galley_stove.png"
+  },
+  "Furn_kitchen_table": {
+   "w": 256,
+   "h": 144,
+   "ox": 128.0,
+   "oy": 144.0,
+   "file": "OBJ_furn_kitchen_table.png"
+  },
+  "Furn_pantry": {
+   "w": 256,
+   "h": 208,
+   "ox": 128.0,
+   "oy": 208.0,
+   "file": "OBJ_furn_pantry.png"
+  },
+  "Furn_operating_table": {
+   "w": 256,
+   "h": 121,
+   "ox": 128.0,
+   "oy": 121.0,
+   "file": "OBJ_furn_operating_table.png"
+  },
+  "Furn_instrument_table": {
+   "w": 256,
+   "h": 230,
+   "ox": 128.0,
+   "oy": 230.0,
+   "file": "OBJ_furn_instrument_table.png"
+  },
+  "Furn_apothecary": {
+   "w": 206,
+   "h": 256,
+   "ox": 103.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_apothecary.png"
+  },
+  "Furn_washstand": {
+   "w": 256,
+   "h": 254,
+   "ox": 128.0,
+   "oy": 254.0,
+   "file": "OBJ_furn_washstand.png"
+  },
+  "Furn_iron_chest": {
+   "w": 256,
+   "h": 171,
+   "ox": 128.0,
+   "oy": 171.0,
+   "file": "OBJ_furn_iron_chest.png"
+  },
+  "Furn_long_table": {
+   "w": 256,
+   "h": 120,
+   "ox": 128.0,
+   "oy": 120.0,
+   "file": "OBJ_furn_long_table.png"
+  },
+  "Furn_settle_bench": {
+   "w": 256,
+   "h": 189,
+   "ox": 128.0,
+   "oy": 189.0,
+   "file": "OBJ_furn_settle_bench.png"
+  },
+  "Furn_armchair": {
+   "w": 171,
+   "h": 256,
+   "ox": 85.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_armchair.png"
+  },
+  "Furn_bachelor_chest": {
+   "w": 254,
+   "h": 256,
+   "ox": 127.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_bachelor_chest.png"
+  },
+  "Furn_dressing_table": {
+   "w": 256,
+   "h": 191,
+   "ox": 128.0,
+   "oy": 191.0,
+   "file": "OBJ_furn_dressing_table.png"
+  },
+  "Furn_highboy": {
+   "w": 134,
+   "h": 256,
+   "ox": 67.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_highboy.png"
+  },
+  "Furn_lowboy_table": {
+   "w": 229,
+   "h": 256,
+   "ox": 114.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_lowboy_table.png"
+  },
+  "Furn_secretary": {
+   "w": 139,
+   "h": 256,
+   "ox": 69.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_secretary.png"
+  },
+  "Furn_side_chair": {
+   "w": 149,
+   "h": 256,
+   "ox": 74.5,
+   "oy": 256.0,
+   "file": "OBJ_furn_side_chair.png"
+  },
+  "Furn_tilt_table": {
+   "w": 256,
+   "h": 247,
+   "ox": 128.0,
+   "oy": 247.0,
+   "file": "OBJ_furn_tilt_table.png"
+  },
+  "Furn_wing_chair": {
+   "w": 162,
+   "h": 256,
+   "ox": 81.0,
+   "oy": 256.0,
+   "file": "OBJ_furn_wing_chair.png"
+  },
+  "Furn_writing_table": {
+   "w": 256,
+   "h": 228,
+   "ox": 128.0,
+   "oy": 228.0,
+   "file": "OBJ_furn_writing_table.png"
+  }
+ },
+ "GUI_ART": {
+  "map_chart": {
+   "w": 1000,
+   "h": 667,
+   "file": "MAP_chart.jpg"
+  },
+  "gold_scroll": {
+   "w": 106,
+   "h": 106,
+   "file": "GUI_corner_gold_scroll.png"
+  },
+  "gold_plain": {
+   "w": 106,
+   "h": 106,
+   "file": "GUI_corner_gold_plain.png"
+  },
+  "gold_star": {
+   "w": 106,
+   "h": 106,
+   "file": "GUI_corner_gold_star.png"
+  },
+  "tile_plank": {
+   "w": 256,
+   "h": 256,
+   "file": "GUI_tile_plank.png"
+  },
+  "bg_lobby": {
+   "w": 1280,
+   "h": 720,
+   "file": "GUI_bg_lobby.jpg"
+  },
+  "bg_settings": {
+   "w": 1280,
+   "h": 720,
+   "file": "GUI_bg_settings.jpg"
+  },
+  "bg_hold": {
+   "w": 1280,
+   "h": 720,
+   "file": "GUI_bg_hold.jpg"
+  },
+  "tile_greywood": {
+   "w": 256,
+   "h": 256,
+   "file": "GUI_tile_greywood.png"
+  },
+  "crew_atlas": {
+   "w": 1024,
+   "h": 402,
+   "file": "CREW_atlas.png"
+  },
+  "weapon_atlas": {
+   "w": 1024,
+   "h": 277,
+   "file": "WEAPON_atlas.png"
+  },
+  "food_atlas": {
+   "w": 1024,
+   "h": 1475,
+   "file": "FOOD_atlas.png"
+  },
+  "menu_bg": {
+   "w": 1400,
+   "h": 788,
+   "file": "GUI_menu_bg.jpg"
+  },
+  "menu_title": {
+   "w": 1029,
+   "h": 292,
+   "file": "GUI_menu_title.png"
+  },
+  "menu_plank": {
+   "w": 422,
+   "h": 64,
+   "file": "GUI_menu_plank.png"
+  },
+  "menu_full": {
+   "w": 1672,
+   "h": 941,
+   "file": "GUI_menu_full.jpg"
+  },
+  "menu_btn_0": {
+   "w": 419,
+   "h": 79,
+   "file": "GUI_menu_btn_0.png"
+  },
+  "menu_btn_1": {
+   "w": 404,
+   "h": 62,
+   "file": "GUI_menu_btn_1.png"
+  },
+  "menu_btn_2": {
+   "w": 404,
+   "h": 60,
+   "file": "GUI_menu_btn_2.png"
+  },
+  "menu_btn_3": {
+   "w": 403,
+   "h": 58,
+   "file": "GUI_menu_btn_3.png"
+  },
+  "menu_btn_4": {
+   "w": 405,
+   "h": 58,
+   "file": "GUI_menu_btn_4.png"
+  },
+  "menu_btn_5": {
+   "w": 404,
+   "h": 59,
+   "file": "GUI_menu_btn_5.png"
+  },
+  "menu_btn_6": {
+   "w": 404,
+   "h": 61,
+   "file": "GUI_menu_btn_6.png"
+  },
+  "menu_btn_7": {
+   "w": 418,
+   "h": 74,
+   "file": "GUI_menu_btn_7.png"
+  },
+  "gold": {
+   "w": 1672,
+   "h": 941,
+   "file": "GUI_gold_sheet.png"
+  },
+  "plates": {
+   "w": 1408,
+   "h": 768,
+   "file": "GUI_plates.png"
+  },
+  "kit": {
+   "w": 460,
+   "h": 840,
+   "file": "GUI_kit.png"
+  }
+ }
+}

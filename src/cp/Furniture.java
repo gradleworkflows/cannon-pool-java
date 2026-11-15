@@ -9,7 +9,7 @@ public final class Furniture {
   public static final class Type {
     public final String id, name; public final double w, h; public final boolean hang;
     /** what it does: a seat (comfort = how much faster a sitter recovers), cover (crew behind it are harder to shoot, 0..1 of the shots stopped), table (a sitter beside it is eating or writing: a little extra rest), storage (stowage units it holds) */
-    public boolean seat, table; public double comfort = 1, cover, storage; public final LinkedHashMap<String, Double> cost = new LinkedHashMap<>();
+    public boolean seat, table; public double comfort = 1, cover, storage; public String role = ""; public double keep = 1; public final LinkedHashMap<String, Double> cost = new LinkedHashMap<>();   // role: the job that needs it (cook, surgeon, ...); keep: how much longer food lasts in it than loose in the hold (< 1 = spoils slower)
     Type(String id, String name, double w, double h, boolean hang, Object... c) { this.id = id; this.name = name; this.w = w; this.h = h; this.hang = hang; for (int i = 0; i < c.length; i += 2) cost.put((String) c[i], ((Number) c[i + 1]).doubleValue()); }
   }
   /** sizes: game px at 28.2 px per metre; cost: material id -> quintals / loads */
@@ -31,19 +31,43 @@ public final class Furniture {
     new Type("dressing_table", "Dressing table", 30.3, 22.6, false, "wood", 3, "bronze", 0.2),
     new Type("highboy", "Tall chest of drawers", 25.2, 48.0, false, "wood", 6, "bronze", 0.5),
     new Type("side_chair", "Side chair", 15.6, 26.8, false, "wood", 2),
-    new Type("writing_table", "Writing table", 23.8, 21.2, false, "wood", 3, "bronze", 0.1) };
+    new Type("writing_table", "Writing table", 23.8, 21.2, false, "wood", 3, "bronze", 0.1),
+    new Type("captain_desk", "Captain's desk", 42.3, 35.0, false, "wood", 4, "bronze", 0.2),
+    new Type("captain_bed", "Four-poster bed", 56.4, 45.7, false, "wood", 6),
+    new Type("peg_rack", "Peg rack", 41.7, 45.1, false, "wood", 2, "iron", 0.1),
+    new Type("wardrobe", "Wardrobe", 49.0, 56.4, false, "wood", 6, "iron", 0.2),
+    new Type("nav_desk", "Navigator's chart desk", 42.3, 35.0, false, "wood", 4, "bronze", 0.6),
+    new Type("chest_of_drawers", "Wide chest of drawers", 36.7, 28.2, false, "wood", 4, "bronze", 0.3),
+    new Type("chart_table", "Chart table", 39.5, 28.0, false, "wood", 3, "bronze", 0.2),
+    new Type("bookcase", "Bookcase", 47.9, 56.4, false, "wood", 5),
+    new Type("writing_desk", "Writing desk", 36.7, 31.9, false, "wood", 3, "bronze", 0.1),
+    new Type("glazed_cabinet", "Glazed cabinet", 53.2, 53.6, false, "wood", 5, "ceramic", 1),
+    new Type("galley_stove", "Galley stove", 42.4, 39.5, false, "wood", 1, "iron", 3),
+    new Type("kitchen_table", "Kitchen worktable", 45.1, 25.4, false, "wood", 3),
+    new Type("pantry", "Pantry cupboard", 52.1, 42.3, false, "wood", 5, "ceramic", 1),
+    new Type("operating_table", "Operating table", 47.9, 22.6, false, "wood", 4, "iron", 0.3),
+    new Type("instrument_table", "Surgeon's instrument table", 28.2, 25.3, false, "wood", 2, "iron", 0.4),
+    new Type("apothecary", "Apothecary cabinet", 29.5, 36.7, false, "wood", 4, "ceramic", 1, "bronze", 0.2),
+    new Type("washstand", "Washstand", 25.4, 25.2, false, "wood", 2, "ceramic", 1),
+    new Type("iron_chest", "Iron-bound chest", 31.0, 20.7, false, "wood", 2, "iron", 0.8),
+    new Type("long_table", "Long mess table", 62.0, 29.0, false, "wood", 4),
+    new Type("settle_bench", "Settle bench", 36.7, 27.1, false, "wood", 3) };
   static { for (Type t : TYPES) switch (t.id) {
-      case "armchair": t.seat = true; t.comfort = 1.6; break;
+      case "armchair": t.seat = true; t.comfort = 1.6; break; case "settle_bench": t.seat = true; t.comfort = 1.2; break;
       case "wing_chair": t.seat = true; t.comfort = 2.0; break;
       case "side_chair": t.seat = true; t.comfort = 1.0; break;
-      case "mess_table": case "dropleaf_table": case "tilt_table": case "lowboy_table": case "writing_table": case "dressing_table": t.table = true; break;
+      case "mess_table": case "dropleaf_table": case "tilt_table": case "lowboy_table": case "writing_table": case "dressing_table": case "long_table": case "kitchen_table": case "writing_desk": case "captain_desk": case "chart_table": case "nav_desk": t.table = true; break;
       default: }
+    for (Type t : TYPES) switch (t.id) {   // the job that needs the piece: without it that job cannot be done
+      case "galley_stove": case "kitchen_table": case "pantry": t.role = "cook"; break;
+      case "operating_table": case "instrument_table": case "apothecary": case "washstand": t.role = "surgeon"; break;
+      case "nav_desk": case "chart_table": t.role = "sailing_master"; break; case "writing_desk": case "captain_desk": t.role = "purser"; break; default: }
     for (Type t : TYPES) switch (t.id) {   // cover: tall solid pieces; storage: what the chests and cupboards hold (sailor-days of stores)
       case "secretary": case "highboy": case "galley_dresser": t.cover = 0.5; break;
       case "cask": case "bachelor_chest": case "sideboard": t.cover = 0.35; break; default: }
     for (Type t : TYPES) switch (t.id) {
       case "cask": t.storage = 40; break; case "sea_chest": t.storage = 25; break; case "bachelor_chest": t.storage = 30; break; case "highboy": t.storage = 60; break; case "secretary": t.storage = 45; break;
-      case "galley_dresser": case "sideboard": t.storage = 20; break; case "meat_safe": t.storage = 35; break; case "plate_rack": t.storage = 10; break; default: } }
+      case "galley_dresser": case "sideboard": t.storage = 20; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
   /** stowage units the furniture of a design holds */
   public static double stowage(Design d) { double n = 0; for (Design.Furn f : d.furn) { Type t = of(f.t); if (t != null) n += t.storage; } return n; }
   public static Type of(String id) { for (Type t : TYPES) if (t.id.equals(id)) return t; return null; }
