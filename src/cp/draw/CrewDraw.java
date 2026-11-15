@@ -26,15 +26,15 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   static void curtain(Painter dr, Squad sq, double[] F, double alpha) {
     double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
-    if (AnimCfg.curtain().video) { video(dr, F, r, u, sq.surgery.opening, alpha); return; }
+    if (AnimCfg.curtain().video) { double bx0 = 1e18, bx1 = -1e18, by0 = 1e18, by1 = -1e18; for (Design.Room q : sq.body.idz.rooms) { bx0 = Math.min(bx0, q.x0); bx1 = Math.max(bx1, q.x1); by0 = Math.min(by0, q.y0); by1 = Math.max(by1, q.y1); } video(dr, F, r, u, sq.surgery.opening, alpha, bx1 - bx0, by1 - by0); return; }
     for (AnimCfg.Piece p : AnimCfg.curtain().pieces) { Art.Obj o = Art.OBJ.get("Curtain_" + p.img); if (o == null) continue; double a = (p.aOpen + (p.aClosed - p.aOpen) * u) * alpha; if (a <= 0.5) continue;
       double[] q = new double[4]; for (int i = 0; i < 4; i++) q[i] = p.open[i] + (p.closed[i] - p.open[i]) * u;
       piece(dr, F, "Curtain_" + p.img, o, r.x0 + q[0] * Wr, r.y0 + q[1] * Hr, q[2] * Wr, q[3] * Hr, a, p.flip); }
   }
-  /** the filmed curtain: one frame picked by how far the curtain has moved. The picture is scaled up evenly (never stretched) until it covers the whole room, centred on the room, and drawn only inside the room's borders. */
-  static void video(Painter dr, double[] F, Design.Room r, double u, boolean opening, double alpha) {
+  /** the filmed curtain: one frame picked by how far the curtain has moved. The picture is scaled up evenly (never stretched) so that its whole height spans the room's diagonal (a long thin room still shows the curtain with its own proportions, just bigger), at most as big as the whole building (all rooms together), never smaller than the room; it is centred on the room, and drawn only inside the room's borders. */
+  static void video(Painter dr, double[] F, Design.Room r, double u, boolean opening, double alpha, double bw, double bh) {
     double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0; if (Wr <= 0 || Hr <= 0) return;
-    double s = Math.max(Wr / Art.VC_W, Hr / Art.VC_H), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+    double cover = Math.max(Wr / Art.VC_W, Hr / Art.VC_H), rad = Math.hypot(Wr, Hr), s = Math.max(cover, Math.min(rad / Art.VC_H, Math.min(bw / Art.VC_W, bh / Art.VC_H))), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
     int k = (int) Math.round((opening ? 1 - u : u) * (Art.VC_N - 1)); k = Math.max(0, Math.min(Art.VC_N - 1, k));
     double[][] cr = { { r.x0, r.y0 }, { r.x1, r.y0 }, { r.x1, r.y1 }, { r.x0, r.y1 } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = new double[] { F[0] * cr[i][0] + F[2] * cr[i][1] + F[4], F[1] * cr[i][0] + F[3] * cr[i][1] + F[5] };
