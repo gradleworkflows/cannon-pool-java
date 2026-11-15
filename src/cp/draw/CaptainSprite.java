@@ -70,6 +70,14 @@ public final class CaptainSprite {
       case CrewAnim.A_JUMP: { if (!has(s, "air")) return null; double t = (Math.max(-Crew.JUMP_V, Math.min(450, c.sVy())) + Crew.JUMP_V) / (450 + Crew.JUMP_V); int k = s.counts.get("air"); return "air_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) Math.round(t * (k - 1))))); }
       case CrewAnim.A_CLIMB: return has(s, "climb") ? cyc(s, "climb", ph / (2 * Math.PI)) : null;
       case CrewAnim.A_HANG: return has(s, "hang") ? cyc(s, "hang", ph / (2 * Math.PI)) : null;
+      // the crew jobs, baked from the Animator ("Plays as" grab / carry / haul / load / fire / cook / chop); until a bake exists the procedural pose is used
+      case CrewAnim.A_CARRY: return has(s, "carry") ? cyc(s, "carry", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_HAUL: return has(s, "haul") ? cyc(s, "haul", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_GRAB: return has(s, "grab") ? cyc(s, "grab", clock / 1.2) : null;
+      case CrewAnim.A_LOAD: return has(s, "load") ? cyc(s, "load", clock / 1.4) : null;
+      case CrewAnim.A_FIRE: return has(s, "fire") ? cyc(s, "fire", clock / 1.0) : null;
+      case CrewAnim.A_COOK: return has(s, "cook") ? cyc(s, "cook", clock / 1.6) : null;
+      case CrewAnim.A_CHOP: return has(s, "chop") ? cyc(s, "chop", clock / 1.0) : null;
       case CrewAnim.A_ATTACK: {
         String n = c.sAtk(), k = n.contains("finisher") ? "finisher" : n.contains("overhead") ? "overhead" : n.contains("thrust") ? "thrust" : n.contains("backhand") ? "backhand" : n.contains("rising") ? "rising" : n.contains("pommel") ? "pommel" : "slash";
         if (k.equals("finisher")) k = has(s, "t_finisher") ? "t_finisher" : "thrust";

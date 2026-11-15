@@ -198,8 +198,6 @@ public final class CrewAnim {
   /** the target pose for an action. u = progress 0..1 inside an attack, a jump or a fall; ph = stride phase (radians); clock = seconds, for the breathing; run = speed 0..1 */
   public static void target(int act, Style st, Atk atk, double u, double ph, double run, double clock, double[] o) {
     double br = Math.sin(clock * 2.1); o[12] = 0;
-    { String nm = act == A_GRAB ? "grab" : act == A_CARRY ? "carry" : act == A_HAUL ? "haul" : act == A_LOAD ? "load" : act == A_FIRE ? "fire" : act == A_COOK ? "cook" : act == A_CHOP ? "chop" : act == A_SIT ? "sit" : null;
-      AnimCfg.Clip cl = nm == null ? null : AnimCfg.clip(nm); if (cl != null) { sample(cl.keys, ((clock / cl.dur) % 1 + 1) % 1, o); o[12] = 0; return; } }
     switch (act) {
       case A_IDLE: deg(o, 0, .004 * br, 1.5 + br, 1.5 * Math.sin(clock * 0.9), -7, 8, 9, 10, -3, 2, 3, 2); armed(o, st, false); break;
       case A_WALK: case A_STAIR: case A_RUN: case A_CARRY: case A_HAUL: {
