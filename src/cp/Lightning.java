@@ -61,6 +61,43 @@ public final class Lightning {
     for (Blk bl : new ArrayList<>(b.blocks)) { if (!bl.alive) continue; double[][] p = b.worldPts(bl); double cx = 0, cy = 0; for (double[] q : p) { cx += q[0]; cy += q[1]; } cx /= p.length; cy /= p.length;
       double dist = Math.hypot(cx - foot[0], cy - foot[1]); if (dist > 140) continue;
       Combat.hitBlock(b, bl, 0.12 * Q * bl.maxHp, null); if (bl.alive && rnd.nextDouble() < 0.6 * pi * Math.exp(-dist / 90)) { Combat.ignite(b, "block", bl, FIRE); lit = true; } }
+    b.elecT = 0; b.elecQ = Q; b.shocked.clear(); b.sparkT = 0;                 // every piece of iron on the ship now carries the charge
     S.say(b.player ? (lit ? "Lightning strikes our ship - fire!" : "Lightning strikes our ship!") : (lit ? "Lightning sets a ship ablaze!" : "Lightning strikes a ship!"));
+  }
+
+  // ---------------------------------------------------------------- the iron carries the current
+  /** the charge left on the iron t seconds after the strike: a quick exponential decay, c = exp(-t / TAU) */
+  public static final double TAU = 1.5, SHOCK_LO = 0.4, SHOCK_HI = 1.9, CUT = 0.08;
+  public static double charge(double t) { return Math.exp(-t / TAU); }
+  /** Real conductivities in S/m (20 C): wrought iron 1.0e7 (resistivity ~1.0e-7 ohm m), crucible steel 5.5e6, gun bronze 6.7e6, cast iron 1.1e6; oak 1e-11 when dry (an insulator, 1e11 ohm m)
+   *  and about 1e-2.5 when soaked with spray and rain; seawater 4.8. A path takes a share  e = s / (s + S_HALF)  of the surge that crosses it (S_HALF = 1e5 S/m: the conductivity
+   *  of the sooty, wet rigging and the sea return that compete with it): every metal is ~1, wood is ~1e-8, so only the metal is "electrified". e is then divided by the value for
+   *  wrought iron, so the iron of the hull is exactly 1 and the ratios between the metals are real (cast iron 0.93, bronze 1.0). */
+  public static final double S_IRON = 1.0e7, S_STEEL = 5.5e6, S_BRONZE = 6.7e6, S_CAST = 1.1e6, S_OAK_DRY = 1e-11, S_OAK_WET = 3e-3, S_HALF = 1e5;
+  public static double share(double sigma) { return sigma / (sigma + S_HALF); }
+  public static double rel(double sigma) { return share(sigma) / share(S_IRON); }
+  public static double woodSigma(double rain) { return Math.pow(10, Math.log10(S_OAK_DRY) + (Math.log10(S_OAK_WET) - Math.log10(S_OAK_DRY)) * Math.max(0, Math.min(1, rain))); }
+  /** a touch at charge c on a path of conductivity s does  rho * maxHp  with  rho = c * rel(s) * U(0.4, 1.9): at full charge on iron 60% of the touches are deadly (rho >= 1:
+   *  (1.9 - 1) / (1.9 - 0.4) = 0.6), and the deadly window closes when c * 1.9 < 1, i.e. 0.96 s after the strike; later touches only burn */
+  public static double shockRatio(double c, double rel, double u) { return c * rel * (SHOCK_LO + (SHOCK_HI - SHOCK_LO) * u); }
+  public static double shockRatio(double c, double u) { return shockRatio(c, 1, u); }
+  static boolean ironBlock(Blk bl) { return bl.alive && bl.wood >= 0 && bl.wood < Timbers.STRUCT_MATS.size() && Timbers.STRUCT_MATS.get(bl.wood).iron; }
+  /** how strongly this crew member is in touch with electrified metal: rel() of the best piece he stands on, leans on or works at (0 = none). Guns count as cast iron. */
+  static double touching(Body b, Crew c) {
+    if (c.dead() || c.inWater) return 0; double k = Crew.K(), best = 0;
+    for (Blk bl : b.blocks) if (ironBlock(bl) && (Geo.pointInPoly(bl.pts, c.x, c.y + 8 * k, 4) || Geo.pointInPoly(bl.pts, c.x, c.y - 10 * k, 4))) best = Math.max(best, rel(S_IRON));
+    for (Body.Gun g : b.cannons) if (g.alive && Math.hypot(g.mx - c.x, g.my - c.y) < 26 * k) best = Math.max(best, rel(S_CAST));
+    return best;
+  }
+  public static void update(Body b, double dt, Random rnd) {
+    if (b.elecT > 6 || b.squad == null) return; b.elecT += dt; double c = charge(b.elecT); if (c < CUT) { b.elecT = 1e9; return; }
+    World S = World.S; b.sparkT -= dt;
+    if (b.sparkT <= 0) { b.sparkT = 0.12; for (Blk bl : b.blocks) if (ironBlock(bl) && rnd.nextDouble() < 0.25) { double[] w = b.worldOf(bl.pts[0][0], bl.pts[0][1]); S.fx(w[0], w[1], 0.5 + c, 0.18, "190;215;255"); }
+      for (Body.Gun g : b.cannons) if (g.alive && rnd.nextDouble() < 0.4) { double[] w = b.cannonPos(g); S.fx(w[0], w[1], 0.6 + c, 0.18, "190;215;255"); } }
+    ArrayList<Crew> all = new ArrayList<>(b.squad.crew); all.addAll(b.squad.guests); if (b.squad.captain != null) all.add(b.squad.captain);
+    int dead = 0; boolean cap = false, hurt = false;
+    for (Crew m : all) { if (b.shocked.contains(m)) continue; double e = touching(b, m); if (e <= 0) continue; b.shocked.add(m);
+      boolean was = !m.dead(); m.shock(shockRatio(c, e, rnd.nextDouble()) * m.maxHp); hurt = true; if (was && m.dead()) { dead++; if (m == b.squad.captain) cap = true; } }
+    if (hurt) S.say(cap ? "The captain is struck dead by the current!" : dead > 0 ? "The current through the iron kills " + dead + (dead == 1 ? " sailor!" : " sailors!") : "The current through the iron shocks the crew!");
   }
 }

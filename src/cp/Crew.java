@@ -572,6 +572,11 @@ public final class Crew {
     if (dead() || (GOD && mode == M_PLAYER && !forceKill)) return; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); hp = 0; die(); if (inWater) { sinkT = 1; doom = true; }
     if (raid >= 2) { splashDown(); mode = M_DEAD; hp = 0; rolled = true; deadT = 0; act = CrewAnim.A_DEAD; }
   }
+  /** an electric shock (lightning through iron): `dmg` hit points at once; the shock stuns whoever survives it */
+  public void shock(double dmg) {
+    if (dead() || (GOD && mode == M_PLAYER)) return; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); hp -= dmg;
+    if (hp <= 0) { hp = 0; die(); if (inWater) { sinkT = 1; doom = true; } } else { hitT = 0.9; act = CrewAnim.A_HIT; atk = null; }
+  }
   /** this sailor learns of a ball and steps away from where it will land (the skilled ones see it coming) */
   public void dodge(double dir, Combat.Ball b) {
     if (mode == M_PLAYER || dead() || mode == M_SLEEP || mode == M_WATER || dodgeT > 0) return;

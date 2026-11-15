@@ -211,7 +211,7 @@ public final class Game {
     for (Body b : S.bodies) crewTick(b, dt);
     swimTick(dt);
     S.bodies.removeIf(b -> b.dead);
-    for (int bi = 0; bi < S.bodies.size(); bi++) Combat.updateFires(S.bodies.get(bi), dt);
+    for (int bi = 0; bi < S.bodies.size(); bi++) { Combat.updateFires(S.bodies.get(bi), dt); Lightning.update(S.bodies.get(bi), dt, S.weather.rnd); }
 
     // --- projectiles ---
     for (Combat.Ball ball : S.balls) {
