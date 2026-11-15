@@ -145,7 +145,7 @@ public final class Battle {
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy);
     long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
-    if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); }
+    if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
     S.camX = cam.cx; S.camZ = cam.z;
     q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;

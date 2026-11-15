@@ -32,7 +32,7 @@ public final class Weather {
   public int phase = FAIR; public double phaseT, phaseLen = 70;
   public double sev;                           // storm strength 0..5 (follows the phase smoothly)
   public double fog;                           // 0..1 low mist
-  public double flash;                         // lightning light 0..1 (decays fast)
+  public boolean fresh; public double flash;                         // lightning light 0..1 (decays fast)
   public double boltX = 0.5, boltSeed, boltAge = 9, boltLen;   // the last strike: where across the screen, its shape, how long ago
   public double nextBolt = 8, windPuff;
   public final ArrayList<Cloud> clouds = new ArrayList<>();
@@ -94,7 +94,7 @@ public final class Weather {
     flash = Math.max(0, flash - dt * 3.2); boltAge += dt;
     double rate2 = lightningRate(); if (rate2 > 0) { nextBolt -= dt; if (nextBolt <= 0) { strike(); nextBolt = (60 / rate2) * (0.4 + rnd.nextDouble() * 1.2); } }
   }
-  public void strike() { boltX = 0.12 + rnd.nextDouble() * 0.76; boltSeed = rnd.nextDouble() * 100; boltAge = 0; boltLen = 0.4 + rnd.nextDouble() * 0.5; flash = 0.55 + 0.45 * Math.min(1, sev / 4) * rnd.nextDouble(); }
+  public void strike() { fresh = true; boltX = 0.12 + rnd.nextDouble() * 0.76; boltSeed = rnd.nextDouble() * 100; boltAge = 0; boltLen = 0.4 + rnd.nextDouble() * 0.5; flash = 0.55 + 0.45 * Math.min(1, sev / 4) * rnd.nextDouble(); }
   /** how bright the strike's bolt is right now: a quick double flash */
   public double bolt() { double a = boltAge; if (a > 0.45) return 0; return a < 0.08 ? 1 : a < 0.14 ? 0.15 : a < 0.24 ? 0.8 : Math.max(0, 0.8 * (0.45 - a) / 0.21 * 0.5); }
 
