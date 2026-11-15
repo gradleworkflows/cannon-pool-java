@@ -27,6 +27,8 @@ public final class Art {
   public static final HashMap<String, Obj> OBJ = new HashMap<>();
 
   public static String dir = "res/art";
+  /** the video curtain: VC_N frames of VC_W x VC_H each for shutting ("s") and opening ("o") */
+  public static final int VC_N = 24, VC_W = 480, VC_H = 270;
   public static final HashMap<String, Tex> TEX = new HashMap<>();
   public static final HashMap<String, Can> CAN = new HashMap<>();
   public static final HashMap<String, Spar> SPAR = new HashMap<>();
@@ -67,6 +69,7 @@ public final class Art {
       i = 0;
       for (JsonValue j = r.get("WINDOW_TEX").child; j != null; j = j.next, i++) { Win w = new Win(); w.name = j.getString("name"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); WIN.add(w); tex("win:" + i, j.getString("file"), w.w, w.h, CLAMP); }
       if (r.has("OBJ_ART")) for (JsonValue j = r.get("OBJ_ART").child; j != null; j = j.next) { Obj o = new Obj(); o.w = j.getDouble("w"); o.h = j.getDouble("h"); o.ox = j.getDouble("ox"); o.oy = j.getDouble("oy"); OBJ.put(j.name, o); tex("obj:" + j.name, j.getString("file"), o.w, o.h, CLAMP); }
+      for (int k = 0; k < VC_N; k++) for (String d : new String[] { "s", "o" }) tex("vc:" + d + k, "OBJ_vcurtain_" + d + String.format("%02d", k) + ".png", VC_W, VC_H, CLAMP);   // the video curtain frames (shutting, opening)
       if (r.has("GUI_ART")) for (JsonValue j = r.get("GUI_ART").child; j != null; j = j.next) tex("gui:" + j.name, j.getString("file"), j.getDouble("w"), j.getDouble("h"), j.name.startsWith("tile") ? REPEAT : CLAMP);
       try { JsonValue pj = new JsonReader().parse(text("ports/ports.json")); double pxm = pj.getDouble("pxm", 26);   // port scene art: tileable textures repeat, props do not
         for (JsonValue it = pj.get("items").child; it != null; it = it.next) { boolean rep = it.getBoolean("tileable", false); tex("port:" + it.getString("id"), "ports/" + it.getString("file"), it.getDouble("w"), it.getDouble("h"), rep ? REPEAT : CLAMP); }

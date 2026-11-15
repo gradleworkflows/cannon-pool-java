@@ -26,9 +26,21 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   static void curtain(Painter dr, Squad sq, double[] F, double alpha) {
     double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
+    if (AnimCfg.curtain().video) { video(dr, F, r, u, sq.surgery.opening, alpha); return; }
     for (AnimCfg.Piece p : AnimCfg.curtain().pieces) { Art.Obj o = Art.OBJ.get("Curtain_" + p.img); if (o == null) continue; double a = (p.aOpen + (p.aClosed - p.aOpen) * u) * alpha; if (a <= 0.5) continue;
       double[] q = new double[4]; for (int i = 0; i < 4; i++) q[i] = p.open[i] + (p.closed[i] - p.open[i]) * u;
       piece(dr, F, "Curtain_" + p.img, o, r.x0 + q[0] * Wr, r.y0 + q[1] * Hr, q[2] * Wr, q[3] * Hr, a, p.flip); }
+  }
+  /** the filmed curtain: one frame picked by how far the curtain has moved. The picture is scaled up evenly (never stretched) until it covers the whole room, centred on the room, and drawn only inside the room's borders. */
+  static void video(Painter dr, double[] F, Design.Room r, double u, boolean opening, double alpha) {
+    double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0; if (Wr <= 0 || Hr <= 0) return;
+    double s = Math.max(Wr / Art.VC_W, Hr / Art.VC_H), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+    int k = (int) Math.round((opening ? 1 - u : u) * (Art.VC_N - 1)); k = Math.max(0, Math.min(Art.VC_N - 1, k));
+    double[][] cr = { { r.x0, r.y0 }, { r.x1, r.y0 }, { r.x1, r.y1 }, { r.x0, r.y1 } }, P = new double[4][];
+    for (int i = 0; i < 4; i++) P[i] = new double[] { F[0] * cr[i][0] + F[2] * cr[i][1] + F[4], F[1] * cr[i][0] + F[3] * cr[i][1] + F[5] };
+    double ox = cx - Art.VC_W * s / 2, oy = cy - Art.VC_H * s / 2;   // where picture pixel (0,0) sits in the ship's frame
+    double[] m = { F[0] * s, F[1] * s, F[2] * s, F[3] * s, F[0] * ox + F[2] * oy + F[4], F[1] * ox + F[3] * oy + F[5] };
+    dr.tex(P, "vc:" + (opening ? "o" : "s") + k, 255, 255, 255, alpha, m);
   }
   static void piece(Painter dr, double[] F, String key, Art.Obj o, double x, double y, double w, double h, double alpha, boolean flip) {
     double[][] P = new double[4][]; double[][] cr = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };

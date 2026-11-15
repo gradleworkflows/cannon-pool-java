@@ -12,7 +12,7 @@ public final class AnimCfg {
   private AnimCfg() {}
   public static final class Piece { public String id, img; public double[] open = new double[4], closed = new double[4]; public double aOpen = 1, aClosed = 1; public boolean flip;
     Piece(String id, String img, double[] o, double[] c, double ao, double ac) { this.id = id; this.img = img; open = o; closed = c; aOpen = ao; aClosed = ac; } }
-  public static final class Curtain { public double speed = 0.9; public ArrayList<Piece> pieces = defaults(); }
+  public static final class Curtain { public double speed = 0.9; public boolean video = true; public ArrayList<Piece> pieces = defaults(); }
   /** the built-in layout: the folds slide in from the sides, two filler folds fade in at the middle, the valance hangs over the tops of all of them */
   public static ArrayList<Piece> defaults() {
     ArrayList<Piece> P = new ArrayList<>(); double valanceH = .46, top = valanceH * .72, sh = 1 - top, wo = .09, wc = 1 / 6.0 * 2.0, mid = .5, w2 = 1 / 6.0 * 1.5; String[] K = { "l0", "l1", "l2", "r0", "r1", "r2" };
@@ -27,7 +27,7 @@ public final class AnimCfg {
     try { Path p = Paths.get(Art.dir, "curtain_anim.json"); if (!Files.exists(p)) { if (stamp > 0) curtain = new Curtain(); stamp = 0; return; } long m = Files.getLastModifiedTime(p).toMillis(); if (m == stamp) return; stamp = m; parse(new String(Files.readAllBytes(p), "UTF-8")); } catch (Exception e) { System.err.println("curtain cfg: " + e); }
   }
   public static void parse(String txt) {
-    JsonValue r = new JsonReader().parse(txt); JsonValue q = r.has("curtain") ? r.get("curtain") : r; Curtain cu = new Curtain(); cu.speed = q.getDouble("speed", cu.speed); JsonValue ps = q.get("pieces");
+    JsonValue r = new JsonReader().parse(txt); JsonValue q = r.has("curtain") ? r.get("curtain") : r; Curtain cu = new Curtain(); cu.speed = q.getDouble("speed", cu.speed); cu.video = q.getBoolean("video", true); JsonValue ps = q.get("pieces");
     if (ps != null && ps.size > 0) { ArrayList<Piece> l = new ArrayList<>(); for (JsonValue p = ps.child; p != null; p = p.next) { double[] o = new double[4], c = new double[4]; JsonValue jo = p.get("open"), jc = p.get("closed"), ja = p.get("alpha"); if (jo == null || jc == null || jo.size < 4 || jc.size < 4) continue;
         for (int i = 0; i < 4; i++) { o[i] = jo.getDouble(i); c[i] = jc.getDouble(i); } Piece pc = new Piece(p.getString("id", "piece"), p.getString("img", "top"), o, c, ja != null && ja.size > 1 ? ja.getDouble(0) : 1, ja != null && ja.size > 1 ? ja.getDouble(1) : 1); pc.flip = p.getBoolean("flip", false); l.add(pc); }
       if (!l.isEmpty()) cu.pieces = l; }
