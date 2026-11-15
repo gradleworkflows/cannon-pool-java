@@ -91,7 +91,7 @@ public final class Game {
   static void wind(double dt) {
     World S = W(); Sails.Wind W = S.wind; S.windT += dt;
     if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 45 + Rng.random() * 45; S.say("The wind has turned!"); } }
-    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase + 0.15 * Math.sin(S.t * 0.2), W.speed + dt * 0.3); }
+    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase * S.weather.windK() + 0.15 * Math.sin(S.t * 0.2), W.speed + dt * 0.3); }
   }
   static void physicsStep(double dt) {
     World S = W();

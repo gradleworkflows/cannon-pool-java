@@ -9,6 +9,11 @@ uniform float uTime, uSea, uQ;
 uniform vec3 uZen, uMid, uHor, uSunC, uMoonC, uCLit, uCSh;
 uniform vec4 uSun, uMoon;      // x across the screen (0..1), height above the horizon (screen heights), visibility
 uniform vec3 uMisc;            // stars, glow, cloud cover
+uniform vec4 uCl0[12];         // the weather's clouds: x (px from the middle), base (px over the horizon), size (px), type
+uniform vec4 uCl1[12];         // alpha, seed
+uniform vec4 uWx;              // storm darkness, rain, mist, lightning flash
+uniform vec4 uWy;              // how much of the old cloud layers show, how much the sun is veiled
+uniform vec4 uBolt;            // x across the screen, seed, brightness now, length
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -17,6 +22,87 @@ float fbm(vec2 p, float oct) {
   float a = 0.5, s = 0.0;
   for (int i = 0; i < 5; i++) { if (float(i) >= oct) break; s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
   return s;
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// the cloud kinds (see cp.Weather): a density 0..1 for a point (px across, ay = height over the horizon in px) of cloud i. Decks cover the sky, the others are single clouds.
+float band(float y, float a, float b, float f) { return smoothstep(a, a + f, y) * (1.0 - smoothstep(b - f, b, y)); }
+float cells(vec2 g, float sd) { vec2 id = floor(g), f = fract(g); vec2 j = vec2(h21(id + sd), h21(id + 3.7 + sd)) - 0.5; return clamp(1.0 - 2.0 * length(f - 0.5 - j * 0.45), 0.0, 1.0); }
+float cumul(vec2 p, float sd, float oct) {                       // a bumpy dome standing on a flat base (p in cloud sizes, y up from the base)
+  float n = fbm(p * 2.6 + sd, oct);
+  float d1 = length(vec2(p.x * 0.85, (p.y - 0.42) * 1.15)) + (n - 0.5) * 0.55;
+  float d2 = length(vec2((p.x - 0.55) * 1.3, (p.y - 0.22) * 1.5)) + (fbm(p * 3.1 + sd + 9.0, oct) - 0.5) * 0.5;
+  float d3 = length(vec2((p.x + 0.5) * 1.4, (p.y - 0.18) * 1.6)) + (fbm(p * 3.3 + sd + 4.0, oct) - 0.5) * 0.5;
+  return max(smoothstep(0.62, 0.38, d1), max(smoothstep(0.62, 0.38, d2), smoothstep(0.62, 0.38, d3))) * smoothstep(-0.03, 0.05, p.y);
+}
+float tube(float px, float ay, float cy, float R, float len, float sd, float oct) {          // a rolled cloud: a long horizontal tube with a turning surface
+  float t = (ay - cy) / R; float body = clamp(1.0 - t * t, 0.0, 1.0); float ends = smoothstep(len, len * 0.8, abs(px));
+  float tex = 0.72 + 0.28 * fbm(vec2(px / (R * 1.6) + sd, t * 1.2 + px / (R * 9.0)), oct);
+  return smoothstep(0.0, 0.35, body) * ends * tex;
+}
+float dens(int ty, float px, float ay, float size, float base, float sd, float oct) {
+  if (ty == 0) { float w = fbm(vec2(px / 900.0 + sd, ay / 160.0), 3.0) * 2.2; float n = fbm(vec2(px / 650.0 + sd * 7.1, ay / 42.0 + sin(px * 0.004 + sd) * 1.2 + w), oct); return smoothstep(0.50, 0.80, n) * band(ay, 280.0, 640.0, 90.0) * 0.6; }
+  if (ty == 1) { float m = smoothstep(0.42, 0.7, fbm(vec2(px, ay) / 380.0 + sd, 3.0)); float c = cells(vec2(px, ay) / 22.0 + sd, sd); return m * smoothstep(0.1, 0.5, c) * band(ay, 260.0, 560.0, 70.0) * 0.7; }
+  if (ty == 2) { return (0.26 + 0.14 * fbm(vec2(px / 700.0 + sd, ay / 220.0), 3.0)) * smoothstep(30.0, 300.0, ay); }
+  if (ty == 3) { float m = smoothstep(0.30, 0.58, fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)); return smoothstep(0.48, 0.72, fbm(vec2(px / 110.0 + sd, ay / 46.0), oct)) * m * band(ay, 150.0, 430.0, 90.0) * 0.8; }
+  if (ty == 4) { return (0.52 + 0.2 * fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)) * smoothstep(60.0, 220.0, ay); }
+  if (ty == 5) { float top = 150.0 + 90.0 * fbm(vec2(px / 600.0 + sd, 1.0), 3.0); return smoothstep(0.0, 40.0, ay) * (1.0 - smoothstep(top * 0.6, top, ay)) * (0.62 + 0.3 * fbm(vec2(px / 260.0 + sd, ay / 60.0), 3.0)); }
+  if (ty == 6) { return smoothstep(0.45, 0.66, fbm(vec2(px / 240.0 + sd, ay / 66.0), oct)) * band(ay, 50.0, 250.0, 50.0) * 0.85; }
+  if (ty == 7) { float bot = 24.0 + 60.0 * fbm(vec2(px / 260.0 + sd, 2.0), 3.0); return smoothstep(bot, bot + 46.0, ay) * (0.82 + 0.18 * fbm(vec2(px / 200.0 + sd, ay / 120.0), 3.0)); }
+  float x = px / size, y = (ay - base) / size;
+  if (ty == 8) return cumul(vec2(x, y), sd, oct);
+  if (ty == 9) {                                                  // the thunderhead: a cauliflower tower that spreads into an anvil
+    float yy = y / 2.3; if (yy < 0.0 || yy > 1.03) return 0.0; float n = fbm(vec2(x * 2.0 + sd, y * 1.5), oct) - 0.5, n2 = fbm(vec2(x * 5.5 + sd, y * 4.5), oct) - 0.5;
+    float tw = mix(0.42, 0.62, smoothstep(0.0, 0.7, yy)); float an = 1.1 * smoothstep(0.62, 0.82, yy) * (1.0 - smoothstep(0.90, 1.0, yy));
+    float edge = abs(x) - (tw + an) * (1.0 + 0.6 * n + 0.10 * sin(y * 7.0 + sd)) - 0.45 * n2 * (1.0 - an * 0.3); float cap = smoothstep(1.0, 0.92, yy + 0.07 * n + 0.04 * abs(x) * an);
+    return smoothstep(0.10, -0.06, edge) * cap * smoothstep(0.0, 0.03, yy);
+  }
+  if (ty == 10) { float m = smoothstep(0.30, 0.58, fbm(vec2(px / 520.0 + sd, ay / 200.0), 3.0)); float r = 0.5 + 0.5 * sin((px * 0.92 + ay * 0.38) / 24.0 + fbm(vec2(px / 200.0, ay / 90.0), 3.0) * 4.0);
+    return smoothstep(0.35, 0.6, fbm(vec2(px / 160.0 + sd, ay / 70.0), oct)) * m * (0.4 + 0.6 * r) * band(ay, 150.0, 420.0, 90.0) * 0.9; }
+  if (ty == 11) { float l = smoothstep(0.32, 0.5, fbm(vec2(px / 350.0 + sd, ay / 100.0), 3.0)); float h = smoothstep(0.28, 0.40, 1.0 - cells(vec2(px, ay) / 40.0 + sd, sd)); return l * h * band(ay, 110.0, 300.0, 60.0) * 0.9; }
+  if (ty == 12) {                                                 // lens-shaped plates piled up over a peak
+    float d = 0.0; for (int k = 0; k < 3; k++) { float fk = float(k); vec2 c = vec2(x - (fk - 1.0) * 0.12, (y - fk * 0.17) * 3.4); float q = length(vec2(c.x * 1.0, c.y)) + (vn(vec2(x * 9.0 + sd, fk)) - 0.5) * 0.05; d = max(d, smoothstep(0.55 - fk * 0.07, 0.30 - fk * 0.07, q)); }
+    return d * (0.86 + 0.14 * sin(ay * 0.9)); }
+  if (ty == 13) { float w = fbm(vec2(px / 210.0 + sd, ay / 110.0), oct); float wave = w + 0.18 * sin(px / 70.0 + 5.0 * w); return smoothstep(0.36, 0.66, wave) * band(ay, 70.0, 300.0, 90.0) * 0.92; }
+  if (ty == 14) {                                                 // pouches hanging from a dark base
+    float s0 = size / 5.5; float ci = floor(px / s0); float d = 0.0;
+    for (int k = -1; k <= 1; k++) { float c = ci + float(k); float hh = h21(vec2(c, sd)); float cx = (c + 0.5) * s0 + (hh - 0.5) * s0 * 0.35; float r = s0 * (0.42 + 0.25 * hh); float cy = base - r * (0.75 + hh * 0.7);
+      d = max(d, smoothstep(r, r * 0.65, length(vec2(px - cx, (ay - cy) * 1.05)))); }
+    float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 14.0) * smoothstep(size * 0.62, size * 0.38, abs(px));
+    return max(d * smoothstep(size * 0.62, size * 0.30, abs(px)), slab);
+  }
+  if (ty == 15) {                                                 // arcus shelf: a long low wedge with ledges
+    float hgt = 0.075 + 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(x))); float t = y / hgt; if (t < 0.0 || t > 1.0) return 0.0;
+    float st = 0.7 + 0.3 * sin(y * 120.0 + fbm(vec2(x * 8.0 + sd, 1.0), 3.0) * 5.0);
+    return smoothstep(0.5, 0.36, abs(x) + (fbm(vec2(x * 5.0 + sd, y * 9.0), 3.0) - 0.5) * 0.18) * smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.7, t + 0.2 * (1.0 - hgt * 6.0)) * st;
+  }
+  if (ty == 16) return tube(px, ay, base + 14.0 * sin(px / 260.0 + sd), 0.028 * size, size * 0.5, sd, oct);
+  if (ty == 17) {                                                 // wall cloud: a ragged block hanging under the base
+    float n = fbm(vec2(x * 4.0 + sd, y * 4.0), oct) - 0.5; float w = smoothstep(0.46, 0.34, abs(x) + n * 0.45); float h = smoothstep(0.03, -0.01, y) * smoothstep(-0.42 - n * 0.18, -0.30, y);
+    return w * h;
+  }
+  if (ty == 18) { float c = y + x * 0.10; float th = max(0.004, 0.05 * (0.2 + 0.8 * smoothstep(-0.5, 0.2, x)) * (1.0 - smoothstep(0.2, 0.5, x))); return smoothstep(th, th * 0.3, abs(c)) * smoothstep(0.5, 0.35, abs(x)) * (0.7 + 0.3 * vn(vec2(x * 22.0 + sd, 3.0))); }
+  if (ty == 19) {                                                 // funnel: a thin turning cone down to the sea
+    float v = (base - ay) / base; if (v < 0.0 || v > 1.06) return 0.0; float wv = mix(0.20, 0.018, pow(clamp(v, 0.0, 1.0), 0.7)); float off = sin(v * 4.0 + sd) * 0.05 + v * 0.10;
+    float c = smoothstep(wv, wv * 0.35, abs(x - off)) * (0.75 + 0.25 * sin(v * 60.0 + (x - off) * 20.0));
+    float spray = smoothstep(0.16, 0.0, abs(x - off - 0.02) * 2.0) * smoothstep(0.10, 0.0, abs(ay - 6.0) / size) * 0.6;
+    return max(c * (1.0 - smoothstep(1.0, 1.06, v)), spray);
+  }
+  if (ty == 20) {                                                 // banner: a plume streaming from the summit (the peak itself is drawn apart)
+    float ph = size * 0.85; float u = px / (size * 1.5); if (u < 0.0 || u > 1.0) return 0.0;
+    float cy = ph - u * 26.0 + 12.0 * sin(u * 5.0 + sd); float th = max(1.0, size * 0.15 * (0.30 + 0.9 * u) * (1.0 - smoothstep(0.55, 1.0, u))); float n = fbm(vec2(u * 7.0 + sd, ay / 24.0), oct);
+    return smoothstep(th, th * 0.15, abs(ay - cy) + (n - 0.5) * th * 0.8) * 0.95 * smoothstep(0.0, 0.04, u);
+  }
+  if (ty == 21) return tube(px, ay, base + 10.0 * sin(px / 700.0 + sd) + px * px * 0.00001, 15.0, 2000.0, sd, oct);
+  if (ty == 22) { float m = fbm(vec2(px / 260.0 + sd, ay / 70.0), oct); float l = smoothstep(0.48, 0.66, m + 0.25 * sin(px / 120.0 + m * 5.0)); return l * band(ay, 250.0, 470.0, 70.0) * 0.85; }
+  return 0.0;
+}
+// how dark a kind is (0 normal, 1 black): the storm kinds are dark, the high thin ones are white
+float darkOf(int ty, float px, float ay, float size, float base) {
+  float y = (ay - base) / size;
+  if (ty == 7) return 0.30; if (ty == 9) return 0.7 * pow(1.0 - clamp(y / 2.3, 0.0, 1.0), 1.4); if (ty == 14) return 0.25 + 0.3 * smoothstep(base - 30.0, base, ay); if (ty == 15 || ty == 17) return 0.85; if (ty == 16) return 0.35; if (ty == 18) return 0.7;
+  if (ty == 19) return 0.35; if (ty == 13) return 0.45; if (ty == 4) return 0.3; if (ty == 5) return 0.2; if (ty == 11) return 0.2; if (ty == 3 || ty == 10) return 0.1; if (ty == 6) return 0.2; if (ty == 12) return 0.0; return 0.0;
 }
 
 void main() {
@@ -42,15 +128,15 @@ void main() {
   vec2 sp0 = vec2(uSun.x * asp, max(hzr - uSun.y, 0.03)), mp0 = vec2(uMoon.x * asp, max(hzr - uMoon.y, 0.03));
   float sd = length(pp - sp0), md = length(pp - mp0);
   float sr = 0.030 + 0.020 * (1.0 - clamp(uSun.y / 0.4, 0.0, 1.0)), mr = 0.034;       // the sun looks bigger low on the horizon
-  float sglow = exp(-sd * 5.0) * glowK * uSun.z * (uQ > 0.5 ? 1.0 : 0.6);
+  float sglow = exp(-sd * 5.0) * glowK * uSun.z * (uQ > 0.5 ? 1.0 : 0.6) * (1.0 - 0.7 * uWy.y);
   float mglow = exp(-md * 9.0) * 0.30 * uMoon.z * (uQ > 0.5 ? 1.0 : 0.6);
   col += sunC * sglow * 0.55 + uMoonC * mglow;
   if (uQ > 1.5) { float hg = exp(-abs(up) * 7.0) * exp(-abs(pp.x - sp0.x) * 0.9) * glowK * 0.35 * uSun.z; col += sunC * hg * above; }   // light on the horizon haze
-  float sdisc = smoothstep(sr, sr * 0.88, sd) * above * uSun.z;
+  float sdisc = smoothstep(sr, sr * 0.88, sd) * above * uSun.z * (1.0 - 0.9 * uWy.y);
   col = mix(col, sunC * 1.5, sdisc);
   vec3 moonCol = uMoonC;
   if (uQ > 0.5) { float cr = vn((pp - mp0) * 90.0 + 3.0) * 0.55 + vn((pp - mp0) * 38.0) * 0.45; moonCol = uMoonC * (0.78 + 0.28 * cr); }
-  float mdisc = smoothstep(mr, mr * 0.88, md) * above * uMoon.z;
+  float mdisc = smoothstep(mr, mr * 0.88, md) * above * uMoon.z * (1.0 - 0.9 * uWy.y);
   col = mix(col, moonCol, mdisc);
   float disc = max(sdisc, mdisc);
   float wS = uSun.z / (uSun.z + uMoon.z + 0.0001);   // the body that lights the clouds: blended by how visible each is, so the light does not jump from the sun to the moon
@@ -81,7 +167,7 @@ void main() {
     if (L == 2) {
       vec2 q2 = vec2(q.x / 900.0, ay / 70.0);
       float d3 = fbm(q2, 4.0); float wisp = smoothstep(0.52, 0.85, d3) * smoothstep(100.0, 330.0, ay) * (1.0 - smoothstep(380.0, 560.0, ay)) * 0.45;
-      col = mix(col, mix(cLit, hor, 0.3), wisp);
+      col = mix(col, mix(cLit, hor, 0.3), wisp * uWy.x);
       continue;
     }
     float big = L == 1 ? 1.5 : 1.0;
@@ -102,7 +188,53 @@ void main() {
     float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z);       // silver lining
     cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.4;
     cc = mix(cc, hor, smoothstep(160.0, 0.0, ay) * 0.35);          // far clouds melt into the haze
-    col = mix(col, cc, dens * (L == 1 ? 0.7 : 0.92));
+    col = mix(col, cc, dens * (L == 1 ? 0.7 : 0.92) * uWy.x);
+  }
+
+  // ---- the weather: the kinds of cloud placed by cp.Weather, the halo, mist, fog bow, lightning
+  float cacc = 0.0, haloK = 0.0;
+  { float oct = uQ > 1.5 ? 4.0 : (uQ > 0.5 ? 3.0 : 2.0);
+    vec2 toS = normalize(vec2(bp.x - pp.x, -(bp.y - pp.y)) + vec2(0.0001));
+    for (int i = 0; i < 12; i++) {
+      float al = uCl1[i].x; if (al < 0.003) continue; int ty = int(uCl0[i].w + 0.5); float cx = uCl0[i].x, base = uCl0[i].y, size = uCl0[i].z, sd = uCl1[i].y;
+      if (uQ < 0.5 && (ty == 0 || ty == 1 || ty == 22 || ty == 11 || ty == 10)) continue;
+      float ay = (hzr - uv.y) * 720.0; if (ay < -5.0) continue; float px = sc0.x - cx;
+      bool local = !(ty <= 7 || ty == 10 || ty == 11 || ty == 13 || ty == 22);
+      if (local) { float rx = ty == 9 ? size * 1.9 : ty == 15 || ty == 16 ? size * 0.55 : ty == 20 ? size * 1.6 : ty == 21 ? 2400.0 : size * 1.3; float top = ty == 9 ? base + size * 2.4 : ty == 12 ? base + size * 0.9 : ty == 8 ? base + size * 1.1 : ty == 20 ? size * 1.2 : base + size * 1.3; if (abs(px) > rx || ay > top + 20.0 || ay < -5.0) continue; }
+      float d = dens(ty, px, ay, size, base, sd, oct); if (d < 0.004) continue;
+      float lit = 0.5;
+      if (uQ > 0.5) { float d2 = dens(ty, px + toS.x * 36.0, ay + toS.y * 36.0, size, base, sd, oct); lit = clamp(0.58 + (d - d2) * 3.0, 0.0, 1.0); }
+      float yy = ty == 9 ? clamp((ay - base) / (size * 2.3), 0.0, 1.0) : 0.5; if (ty == 9) lit = mix(lit, 1.0, yy * 0.7);
+      float dk = darkOf(ty, px, ay, size, base) + uWx.x * (ty == 7 || ty == 4 || ty == 5 ? 0.9 : ty >= 8 && ty != 12 ? 0.55 : 0.6);
+      vec3 cc = mix(cSh, cLit, lit); cc = mix(cc, cSh * 0.32, clamp(dk, 0.0, 0.97));
+      if (ty == 22) { float ph = fbm(vec2(px / 200.0 + sd, ay / 60.0), 3.0) * 6.2832 + ay * 0.02; vec3 iri = 0.62 + 0.38 * cos(ph + vec3(0.0, 2.1, 4.2)); cc = mix(vec3(0.9), iri, 0.7) * (0.8 + 0.4 * (1.0 - uSun.z)); }
+      float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z); cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.35 * (1.0 - dk);
+      cc = mix(cc, hor, smoothstep(160.0, 0.0, ay) * 0.30 * (ty == 7 || ty == 9 ? 0.4 : 1.0));
+      float a2 = d * al * (ty == 4 || ty == 7 || ty == 2 ? 1.0 : 0.95);
+      col = mix(col, cc, a2); cacc += a2; if (ty == 2) haloK += al;
+      if (ty == 20) { }
+    }
+    // the lone peak behind the banner cloud: a hazy blue shape on the horizon
+    for (int i = 0; i < 12; i++) { if (int(uCl0[i].w + 0.5) != 20 || uCl1[i].x < 0.003) continue; float size = uCl0[i].z, px = sc0.x - uCl0[i].x, ay = (hzr - uv.y) * 720.0; float ph = size * 0.85; float rid = (fbm(vec2(px / 38.0 + uCl1[i].y, 1.0), 3.0) - 0.5) * 22.0; float m = smoothstep(2.0, 0.0, ay - (ph * (1.0 - abs(px) / (size * 0.75)) + rid * (1.0 - abs(px) / (size * 0.75)))) * step(0.0, ay) * step(abs(px), size * 0.75);
+      col = mix(col, mix(hor, vec3(0.30, 0.36, 0.46), 0.55), m * uCl1[i].x * (1.0 - uWx.z * 0.6)); }
+  }
+  // the ring round the sun or moon that a thin veil makes
+  if (haloK > 0.01 && uQ > 0.5) { float hr = abs(bd - 0.19); float ring = exp(-hr * hr / 0.0006) * clamp(haloK, 0.0, 1.0) * max(uSun.z, uMoon.z) * above; col += mix(vec3(1.0, 0.92, 0.8), vec3(0.8, 0.9, 1.0), clamp((bd - 0.19) * 30.0 + 0.5, 0.0, 1.0)) * ring * (0.07 + 0.05 * (1.0 - moon)); }
+  // mist lying on the sea, and the fog bow it can show opposite the low sun
+  if (uWx.z > 0.01) {
+    col = mix(col, hor * 1.04 + vec3(0.03), uWx.z * smoothstep(0.26, 0.0, up) * 0.85 * above);
+    if (uQ > 0.5 && uSun.z > 0.1 && uSun.y < 0.34) { vec2 ac = vec2((1.0 - uSun.x) * asp, hzr + max(uSun.y, 0.0)); float dd = length(pp - ac); float rr = 0.40; float ring = exp(-pow((dd - rr) / 0.020, 2.0)); float red = exp(-pow((dd - rr - 0.022) / 0.012, 2.0)); float blu = exp(-pow((dd - rr + 0.020) / 0.010, 2.0));
+      float k = uWx.z * smoothstep(0.34, 0.12, uSun.y) * smoothstep(0.35, 0.0, up) * above * uSun.z; col += (vec3(0.85, 0.88, 0.92) * ring * 0.34 + vec3(0.40, 0.08, 0.04) * red * 0.18 + vec3(0.05, 0.12, 0.30) * blu * 0.15) * k; }
+  }
+  // lightning: the bolt itself (a jagged path from the cloud base to the sea) and the glow it puts in the clouds
+  if (uBolt.z > 0.01) {
+    float y0 = hzr - 0.62, y1 = hzr + 0.0; float t = clamp((uv.y - y0) / (y1 - y0), 0.0, 1.0); float inb = step(y0, uv.y) * step(uv.y, y1 + 0.003); float len = uBolt.w;
+    float jag = (fbm(vec2(uv.y * 22.0, uBolt.y), 3.0) - 0.5) * 0.16 + (fbm(vec2(uv.y * 70.0, uBolt.y + 5.0), 2.0) - 0.5) * 0.03; float bx = uBolt.x * asp + jag + (t - 0.5) * 0.04;
+    float dxb = abs(pp.x - bx); float core = exp(-dxb * dxb / 0.0000035); float glow = exp(-dxb * 38.0);
+    float br = inb * (1.0 - smoothstep(len, len + 0.08, t));
+    float jag2 = (fbm(vec2(uv.y * 30.0 + 3.0, uBolt.y + 11.0), 2.0) - 0.5) * 0.12; float bx2 = bx + (t - 0.35) * 0.09 + jag2 * 0.6; float d2 = abs(pp.x - bx2); float br2 = inb * smoothstep(0.35, 0.55, t) * smoothstep(0.95, 0.7, t); float core2 = exp(-d2 * d2 / 0.000004);
+    col += vec3(0.86, 0.9, 1.0) * (core * br + core2 * br2 * 0.7) * uBolt.z * 1.6; col += vec3(0.5, 0.58, 0.9) * glow * inb * uBolt.z * 0.16;
+    col += vec3(0.55, 0.62, 0.95) * cacc * exp(-abs(pp.x - bx) * 2.2) * uBolt.z * 0.35;
   }
   gl_FragColor = vec4(col, 1.0);
 }

@@ -8,7 +8,11 @@ public final class Water {
   public double t;                                  // clock (the waves travel with it)
   final HashMap<Integer, double[]> wd = new HashMap<>();   // column index -> [displacement px (down +), velocity px/frame]
 
-  public double baseWave(double x) { double y = SEA; for (double[] w : WAVES) y += w[0] * Math.sin(((x + w[2] * t) * 2 * Math.PI) / w[1]); return y; }
+  public double waveK = 1;                          // the storm's wave height factor (1 = the calm sea)
+  public double baseWave(double x) {
+    double y = SEA; for (double[] w : WAVES) y += w[0] * waveK * Math.sin(((x + w[2] * t) * 2 * Math.PI) / w[1]);
+    if (waveK > 1.1) { double e = waveK - 1.1; y += e * 7 * Math.sin(((x + 28 * t) * 2 * Math.PI) / 1100) + Math.min(e, 1.5) * 4.5 * Math.sin(((x + 150 * t) * 2 * Math.PI) / 210) + Math.min(e, 1.5) * 2.5 * Math.sin(((x - 95 * t) * 2 * Math.PI) / 130); }     // a long swell and a short chop in a storm
+    return y; }
   // a per-frame cache of the wave sum on a 4 px lattice (the aim lines ask for thousands of heights a frame; the waves are smooth, so a linear blend is exact to a few hundredths of a pixel)
   final double[] fv = new double[8192]; final long[] fk = new long[8192]; double fT = Double.NaN;
   double node(long k) { int s = (int) (k & 8191); if (fk[s] != k) { fk[s] = k; fv[s] = baseWave(k * 4.0); } return fv[s]; }

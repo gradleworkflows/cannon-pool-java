@@ -115,7 +115,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   void startSea() {
     Gallery.Entry e = campaignShip(); if (e == null) return; seed(); cp.Game.enemyByWave.clear(); for (JsonValue j = enemies.child; j != null; j = j.next) cp.Game.enemyByWave.add(Design.from(j));
     cp.Game.PEACE = true; commitInventory(); battle = new Battle(e.design, loadHold(e), e.cap); battle.invt = invt; battle.campaign = true; battle.arrowOn = !camp.hasMap;
-    battle.scene.sky = true; battle.scene.hour = camp.hour; lastStart = this::startSea; mapOpen = false;
+    battle.scene.sky = true; battle.scene.hour = camp.hour; lastStart = this::startSea; mapOpen = false; applyWeather();
     if (!e.name.toLowerCase(java.util.Locale.ROOT).contains("schooner")) note = "No ship called Schooner in the gallery: sailing " + e.name + " (build the schooner in the shipyard and save it as Schooner)";
   }
   void openMap() {
@@ -133,7 +133,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     mapScr.steerX = (g.isKeyPressed(Input.Keys.D) || g.isKeyPressed(Input.Keys.RIGHT) ? 1 : 0) - (g.isKeyPressed(Input.Keys.A) || g.isKeyPressed(Input.Keys.LEFT) ? 1 : 0);
     mapScr.steerY = (g.isKeyPressed(Input.Keys.S) || g.isKeyPressed(Input.Keys.DOWN) ? 1 : 0) - (g.isKeyPressed(Input.Keys.W) || g.isKeyPressed(Input.Keys.UP) ? 1 : 0);
     String a = mapScr.frame(menu, in.cx, in.cy, dn, dn && !mPrev, esc && !escLatch ? Input.Keys.ESCAPE : -1); mPrev = dn; escLatch = esc;
-    if ("close".equals(a)) { mapOpen = false; if (battle != null) battle.scene.hour = camp.hour; saveCampaign(); } else if (a != null && a.startsWith("arrive:")) { MapScreen.Port p = mapScr.at(a.substring(7)); if (p != null) arriveAt(p); }
+    if ("close".equals(a)) { mapOpen = false; if (battle != null) { battle.scene.hour = camp.hour; applyWeather(); } saveCampaign(); } else if (a != null && a.startsWith("arrive:")) { MapScreen.Port p = mapScr.at(a.substring(7)); if (p != null) arriveAt(p); }
     rr.render(blank, menu, 0, vx, vy, vw, vh);
   }
   Runnable lastStart; boolean portSky;
@@ -233,7 +233,14 @@ public class CannonPoolApp extends ApplicationAdapter {
   };
   int appliedRes = -1;
   final java.util.Random skyRnd = new java.util.Random();
-  void rollSky() { battle.scene.sky = true; battle.scene.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; }
+  void rollSky() { battle.scene.sky = true; battle.scene.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; applyWeather(); }
+  /** the weather of the battle: the chart's danger where the ship is (campaign), or the one chosen in the settings */
+  void applyWeather() {
+    if (battle == null) return; cp.Weather w = World.S.weather; w.rnd = new java.util.Random(System.nanoTime()); w.windSpeed = 1;
+    if (battle.campaign && camp != null) { if (mapScr == null) mapScr = new MapScreen(); w.place(camp.x, camp.y, mapScr.cw, mapScr.ch, mapScr.dangerAt(camp.x, camp.y), mapScr.coastAt(camp.x, camp.y)); w.force = st.wx == 0 ? -1 : st.wx - 1; }
+    else { w.place(1200, 900, 2400, 1600, 1, false); w.force = st.wx == 0 ? 0 : st.wx - 1; }
+    w.hour = battle.scene.hour; w.clouds.clear(); w.begin();
+  }
   void saveInventory() { try { if (Roster.R.dirty) { Gdx.files.external(CREW_FILE).writeString(Roster.R.toJson(), false, "UTF-8"); Roster.R.dirty = false; } } catch (RuntimeException e) { /* best effort */ }
     try { Gdx.files.external(INV_FILE).writeString(invt.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } }
   /** what is left in the hold when a battle ends stays in the hold */

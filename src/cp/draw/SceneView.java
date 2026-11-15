@@ -15,7 +15,7 @@ public final class SceneView {
   public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)
   public boolean sky;                          // draw the sky behind the sea (battles only)
-  public double hour = 12; public int skyQ = 2;   // the time of day (0..24) and the sky quality 2 fancy .. 0 simple
+  public double hour = 12; public int skyQ = 2; public Weather weather = Weather.fair();   // the storm and the clouds (World.S's)   // the time of day (0..24) and the sky quality 2 fancy .. 0 simple
   public final ArrayList<ShipDraw> ships = new ArrayList<>();
   public Map<Body, ShipView> viewsForTest() { return views; }
   final HashMap<Body, ShipView> views = new HashMap<>();
@@ -23,17 +23,17 @@ public final class SceneView {
 
   /** build every mesh for this frame. cam = view centre, w x h = the view in world px */
   public void update(World S, double dt, double cx, double cy, double w, double h, double z) {
-    camX = cx; camY = cy; viewW = w; viewH = h; zoom = z; GfxCloth.setView(cx, cy, w, h, z);
+    weather = S.weather; camX = cx; camY = cy; viewW = w; viewH = h; zoom = z; GfxCloth.setView(cx, cy, w, h, z);
     WaterGfx.draw(waterBack, waterFront, S.water, cx, w, z, S.t);
     waterMul = 1; for (Body b : S.bodies) if (b.squad != null && b.squad.showInside && b.player) waterMul = 0.3;
-    shadow.clear(); if (sky) Shadows.ships(shadow, S.bodies, hour, Data.SEA, cx, w);
+    shadow.clear(); if (sky && weather.darkness() < 0.5) Shadows.ships(shadow, S.bodies, hour, Data.SEA, cx, w);
     ships.clear(); views.keySet().retainAll(new HashSet<>(S.bodies));
     for (Body b : S.bodies) {
       if (Math.abs(b.x - cx) > w / 2 + (b.rad != 0 ? b.rad : 300) + 200 || Math.abs(b.y - cy) > h / 2 + (b.rad != 0 ? b.rad : 300) + 200) continue;
       ShipView v = views.computeIfAbsent(b, k -> new ShipView()); v.updateStatic(b); v.updateDynamic(b, S); v.setModel(b);
       ShipDraw d = new ShipDraw(); d.v = v; d.alpha = b.debris ? Math.round(255 * clamp(b.life / 3, 0.2, 1)) : 255; ships.add(d);
     }
-    shade.clear(); if (sky) Shadows.shade(shade, S.bodies, views, hour, cx, w);
+    shade.clear(); if (sky && weather.darkness() < 0.5) Shadows.shade(shade, S.bodies, views, hour, cx, w);
     top.clear(); add.clear(); shots.clear(); puffs.clear();
     CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
     splinters(S); dangles(S);

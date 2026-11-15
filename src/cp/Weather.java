@@ -1,0 +1,191 @@
+package cp;
+
+import java.util.*;
+
+/** The weather of the sea the ship is in. Plain data (no libGDX): the renderer reads the numbers and the cloud list.
+ *  The chart gives a danger level 1..5 for every water: 1 rain, 2 a few lightning strikes and a darker sky, 3 bigger waves, 4 and 5 more of everything.
+ *  A sea is not always in a storm: it cycles fair -> building -> storm -> clearing, and the storm is as strong as the water's danger. What clouds are seen depends on the place
+ *  (cold north, temperate, tropical south; near a coast), the hour and the phase. */
+public final class Weather {
+  public static final String[] TYPES = { "Cirrus", "Cirrocumulus", "Cirrostratus", "Altocumulus", "Altostratus", "Stratus", "Stratocumulus", "Nimbostratus", "Cumulus", "Cumulonimbus",
+    "Altocumulus undulatus", "Stratocumulus lacunosus", "Altocumulus lenticularis", "Asperitas", "Mammatus", "Arcus (shelf)", "Arcus (roll)", "Wall cloud", "Tail cloud", "Funnel cloud",
+    "Banner cloud", "Morning glory", "Polar stratospheric (type 2)", "Fog bow" };
+  public static final int CIRRUS = 0, CIRROCU = 1, CIRROST = 2, ALTOCU = 3, ALTOST = 4, STRATUS = 5, STRATOCU = 6, NIMBO = 7, CUMULUS = 8, CB = 9, UNDULATUS = 10, LACUNOSUS = 11, LENTIC = 12, ASPERITAS = 13,
+    MAMMATUS = 14, SHELF = 15, ROLL = 16, WALL = 17, TAIL = 18, FUNNEL = 19, BANNER = 20, GLORY = 21, NACREOUS = 22, FOGBOW = 23;
+  /** decks cover the whole sky; the others are single clouds at a place on the screen */
+  public static boolean deck(int t) { return t == CIRRUS || t == CIRROCU || t == CIRROST || t == ALTOCU || t == ALTOST || t == STRATUS || t == STRATOCU || t == NIMBO || t == UNDULATUS || t == LACUNOSUS || t == NACREOUS || t == ASPERITAS; }
+  public static final int MAXC = 12;
+  public static final int FAIR = 0, BUILD = 1, STORM = 2, CLEAR = 3;
+  public static final String[] PHASES = { "fair", "building", "storm", "clearing" };
+
+  /** one cloud on the sky: a type, where (x in screen px from the middle, base = height of the base over the horizon in px), size (px), how much of it is there (alpha) and a seed for its shape */
+  public static final class Cloud { public int type; public double x, base, size, seed, alpha, target = 1, speed, vary; public boolean dying; }
+
+  // ---- where the ship is
+  public int danger = 1;                       // the water's danger 1..5
+  public double lat = 0.5;                     // 0 = the cold north edge of the chart .. 1 = the tropical south
+  public boolean coast;                        // land close by (mountain clouds)
+  public int force = -1;                       // -1 = the sea decides (fair / storm cycle), 0 = always fair, 1..5 = always a storm of that level (settings, tests)
+  public double hour = 12;
+  public Random rnd = new Random(1);
+  // ---- the state
+  public int phase = FAIR; public double phaseT, phaseLen = 70;
+  public double sev;                           // storm strength 0..5 (follows the phase smoothly)
+  public double fog;                           // 0..1 low mist
+  public double flash;                         // lightning light 0..1 (decays fast)
+  public double boltX = 0.5, boltSeed, boltAge = 9, boltLen;   // the last strike: where across the screen, its shape, how long ago
+  public double nextBolt = 8, windPuff;
+  public final ArrayList<Cloud> clouds = new ArrayList<>();
+  double waveSm = 1; double rainSm; double prevHour = -1;
+
+  public Weather() { }
+  /** a fair sky over a temperate sea: what a scene has before a place is set (the harbour, the shipyard) */
+  public static Weather fair() { Weather w = new Weather(11); w.place(1200, 760, 2400, 1600, 1, false); w.force = 0; w.begin(); return w; }
+  public Weather(long seed) { rnd = new Random(seed); }
+
+  // ---- what the numbers do ----
+  /** rain 0..1+ (heavier with the level) */
+  public double rain() { double r = smooth((sev - 0.1) / 0.9); return r * (1 + 0.16 * Math.max(0, sev - 1)); }
+  /** how dark the sky and the light on the sea are, 0 (none) .. 0.8 */
+  public double darkness() { return sev <= 0 ? 0 : sev < 1 ? 0.15 * sev : 0.15 + 0.65 * (1 - Math.exp(-(sev - 1) * 0.62)); }
+  /** strikes per minute */
+  public double lightningRate() { double s = sev; return s < 1.6 ? 0 : s < 2 ? 1.5 * (s - 1.6) / 0.4 + 1.5 : 3 + 8 * Math.pow((s - 2) / 3, 1.2) * 3.2; }
+  /** the sea's wave height factor (1 = calm sea; 3 and up is big) */
+  public double waveK() { double s = sev; return s <= 2 ? 1 + 0.06 * s : s <= 3 ? 1.12 + 0.43 * (s - 2) : s <= 4 ? 1.55 + 0.5 * (s - 3) : 2.05 + 0.6 * (s - 4); }
+  public double windK() { return 1 + 0.22 * sev; }
+  /** the sun and moon shine through veils: how much of them is covered by the sheets of cloud */
+  public double veil() { double v = 0; for (Cloud c : clouds) if (c.type == ALTOST) v += 0.6 * c.alpha; else if (c.type == NIMBO) v += 0.9 * c.alpha; else if (c.type == CIRROST) v += 0.18 * c.alpha; else if (c.type == STRATUS) v += 0.3 * c.alpha; return Math.min(1, v); }
+  static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+
+  // ---- place ----
+  /** the place of the ship on the chart (chart units), the water's danger and whether land is near */
+  public void place(double x, double y, double cw, double ch, int danger, boolean coast) {
+    this.lat = Math.max(0, Math.min(1, y / ch)); this.danger = Math.max(1, Math.min(5, danger)); this.coast = coast;
+    if (clouds.isEmpty()) compose();
+  }
+  public String zone() { return lat < 0.28 ? "polar" : lat < 0.6 ? "temperate" : "tropical"; }
+
+  // ---- the cycle ----
+  static double pStorm(int d) { return new double[] { 0, 0.22, 0.32, 0.45, 0.6, 0.78 }[d]; }
+  void nextPhase() {
+    phaseT = 0;
+    if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; return; }
+    switch (phase) {
+      case FAIR: phase = BUILD; phaseLen = 30 + rnd.nextDouble() * 20; break;
+      case BUILD: phase = STORM; phaseLen = 70 + rnd.nextDouble() * 90; break;
+      case STORM: phase = CLEAR; phaseLen = 35 + rnd.nextDouble() * 20; break;
+      default: if (rnd.nextDouble() < pStorm(danger)) { phase = BUILD; phaseLen = 25 + rnd.nextDouble() * 15; } else { phase = FAIR; phaseLen = 60 + rnd.nextDouble() * 90; } break;
+    }
+    compose();
+  }
+  /** start now in a given phase (a new sea: it may already be raining) */
+  public void begin(int ph) { phase = ph; phaseT = 0; phaseLen = ph == FAIR ? 70 : ph == STORM ? 100 : 30; clouds.clear(); sev = target(); compose(); for (Cloud c : clouds) c.alpha = c.target; }
+  public void begin() { if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; sev = target(); clouds.clear(); compose(); for (Cloud c : clouds) c.alpha = c.target; return; } begin(rnd.nextDouble() < pStorm(danger) ? STORM : FAIR); }
+  double target() { int d = force > 0 ? force : danger; switch (phase) { case STORM: return d; case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
+
+  public void step(double dt, double hourNow) {
+    hour = hourNow; phaseT += dt; if (phaseT > phaseLen) nextPhase();
+    double tg = target(), rate = (tg > sev ? 0.045 : 0.03) * Math.max(1, Math.abs(tg - sev)); if (Math.abs(tg - sev) < rate * dt) sev = tg; else sev += Math.signum(tg - sev) * rate * dt;
+    // the mist lies on cold or still mornings
+    double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : 0; fog += (wantFog - fog) * Math.min(1, dt * 0.08);
+    // the clouds drift and fade in or out
+    for (Iterator<Cloud> it = clouds.iterator(); it.hasNext();) { Cloud c = it.next(); c.x += c.speed * dt; if (c.x > 1500) c.x -= 3000; if (c.x < -1500) c.x += 3000; double tgA = c.dying ? 0 : c.target; c.alpha += Math.signum(tgA - c.alpha) * Math.min(Math.abs(tgA - c.alpha), dt * 0.07); if (c.dying && c.alpha <= 0.001) it.remove(); }
+    // lightning
+    flash = Math.max(0, flash - dt * 3.2); boltAge += dt;
+    double rate2 = lightningRate(); if (rate2 > 0) { nextBolt -= dt; if (nextBolt <= 0) { strike(); nextBolt = (60 / rate2) * (0.4 + rnd.nextDouble() * 1.2); } }
+  }
+  public void strike() { boltX = 0.12 + rnd.nextDouble() * 0.76; boltSeed = rnd.nextDouble() * 100; boltAge = 0; boltLen = 0.4 + rnd.nextDouble() * 0.5; flash = 0.55 + 0.45 * Math.min(1, sev / 4) * rnd.nextDouble(); }
+  /** how bright the strike's bolt is right now: a quick double flash */
+  public double bolt() { double a = boltAge; if (a > 0.45) return 0; return a < 0.08 ? 1 : a < 0.14 ? 0.15 : a < 0.24 ? 0.8 : Math.max(0, 0.8 * (0.45 - a) / 0.21 * 0.5); }
+
+  // ---- which clouds ----
+  /** the chance of a cloud type here: place, hour and phase. 0 = never. Used to compose the sky; testable. */
+  public double weight(int t, int ph) {
+    double polar = lat < 0.28 ? 1 : 0, temp = lat >= 0.28 && lat < 0.6 ? 1 : 0, trop = lat >= 0.6 ? 1 : 0; double morning = hour >= 4.5 && hour <= 9.5 ? 1 : 0, twi = (hour >= 4.3 && hour <= 7.5) || (hour >= 17 && hour <= 20.2) ? 1 : 0;
+    boolean fair = ph == FAIR, build = ph == BUILD, storm = ph == STORM, clr = ph == CLEAR; int d = force > 0 ? force : danger;
+    switch (t) {
+      case CIRRUS: return fair ? 1.0 : build ? 0.5 : clr ? 0.4 : 0;
+      case CIRROCU: return fair ? 0.35 + 0.2 * polar : clr ? 0.2 : 0;
+      case CIRROST: return build ? 1.2 : fair ? 0.3 : 0;
+      case ALTOCU: return fair ? 0.8 : clr ? 0.5 : 0;
+      case ALTOST: return build ? 1.2 : clr ? 0.5 : 0;
+      case STRATUS: return (fair ? 0.25 + 0.5 * morning * (polar + temp) : 0) + (clr ? 0.4 : 0);
+      case STRATOCU: return fair ? 0.7 + 0.3 * temp : clr ? 0.6 : 0;
+      case NIMBO: return storm ? 3 : clr ? 1.2 : build ? 0.6 : 0;
+      case CUMULUS: return fair ? 0.5 + 1.0 * trop + 0.3 * temp : clr ? 0.3 : 0;
+      case CB: return storm ? (d >= 2 ? 1.5 : 0.6) + 0.3 * d : build ? (d >= 2 ? 1.0 : 0) : 0;
+      case UNDULATUS: return fair ? 0.3 : build ? 0.4 : 0;
+      case LACUNOSUS: return fair ? 0.2 : clr ? 0.4 : 0;
+      case LENTIC: return coast && (fair || build) ? 1.0 : (fair ? 0.03 : 0);
+      case ASPERITAS: return (clr ? 0.55 : storm && d >= 2 && d <= 3 ? 0.18 : 0);
+      case MAMMATUS: return (storm && d >= 3 ? 0.7 : clr ? 0.7 : 0) * (d >= 2 ? 1 : 0);
+      case SHELF: return build && d >= 3 ? 1.1 : storm && d >= 3 ? 0.4 : 0;
+      case ROLL: return build && d >= 3 ? 0.55 : 0;
+      case WALL: return storm && d >= 4 ? 0.55 : 0;
+      case TAIL: return storm && d >= 4 ? 0.35 : 0;
+      case FUNNEL: return storm && d >= 5 ? (0.5 * (trop + temp) + 0.05 * polar) : 0;
+      case BANNER: return coast && fair ? 0.5 * (polar + temp) + 0.1 * trop : 0;
+      case GLORY: return fair && coast && morning > 0 && trop > 0 ? 0.9 : 0;
+      case NACREOUS: return fair && polar > 0 && twi > 0 ? 1.6 : 0;
+      case FOGBOW: return 0;     // not a cloud: it needs the mist and a low sun (drawn by the shader)
+      default: return 0;
+    }
+  }
+  /** how many of each kind are placed for a phase and level */
+  void compose() {
+    for (Cloud c : clouds) c.dying = true;                   // the old sky fades out, the new one fades in
+    ArrayList<Cloud> add = new ArrayList<>(); int ph = phase, d = force > 0 ? force : danger;
+    java.util.function.BiConsumer<Integer, Double> put = (t, a) -> { Cloud c = new Cloud(); c.type = t; c.alpha = 0; c.target = a; c.seed = rnd.nextDouble() * 50; c.alpha = 0; c.x = (rnd.nextDouble() - 0.5) * 1800; c.speed = 2 + rnd.nextDouble() * 5; if (windSpeed != 0) c.speed *= windSpeed;
+      switch (t) {
+        case CUMULUS: c.size = 90 + rnd.nextDouble() * 120; c.base = 120 + rnd.nextDouble() * 80; break;
+        case CB: c.size = (80 + rnd.nextDouble() * 50) * (0.8 + 0.1 * d); c.base = 55 + rnd.nextDouble() * 50; c.speed *= 0.6; break;
+        case LENTIC: c.size = 190 + rnd.nextDouble() * 110; c.base = 300 + rnd.nextDouble() * 100; c.speed = 0; break;
+        case MAMMATUS: c.size = 220 + rnd.nextDouble() * 180; c.base = 180 + rnd.nextDouble() * 60; break;
+        case SHELF: c.size = 520 + rnd.nextDouble() * 200; c.base = 70 + rnd.nextDouble() * 20; c.speed *= 1.4; break;
+        case ROLL: c.size = 760 + rnd.nextDouble() * 300; c.base = 130 + rnd.nextDouble() * 40; c.speed *= 1.5; break;
+        case WALL: c.size = 150 + rnd.nextDouble() * 60; c.base = 42; break;
+        case TAIL: c.size = 220 + rnd.nextDouble() * 80; c.base = 56; break;
+        case FUNNEL: c.size = 130 + rnd.nextDouble() * 50; c.base = 120; break;
+        case BANNER: c.size = 160 + rnd.nextDouble() * 60; c.base = 150; c.speed = 0; break;
+        case GLORY: c.size = 2400; c.base = 96; c.speed *= 2; break;
+        default: c.size = 300; c.base = 200; break;
+      } add.add(c); };
+    double[] w = new double[TYPES.length]; for (int t = 0; t < w.length; t++) w[t] = weight(t, ph);
+    // sheets: one or two for the sky's layers
+    if (ph == STORM || ph == BUILD && d >= 2) { put.accept(NIMBO, ph == STORM ? 1.0 : 0.5); }
+    else if (ph == CLEAR) put.accept(NIMBO, 0.35);
+    if (ph == BUILD) { put.accept(CIRROST, 0.8); put.accept(ALTOST, 0.8); }
+    if (ph == FAIR || ph == CLEAR) {
+      int n = 2 + rnd.nextInt(3); for (int i = 0; i < n; i++) { int t = pick(w, new int[] { CIRRUS, CIRROCU, ALTOCU, STRATOCU, STRATUS, UNDULATUS, LACUNOSUS, CIRROST, ALTOST, NACREOUS }); if (t >= 0 && !has(add, t)) put.accept(t, 0.5 + rnd.nextDouble() * 0.5); }
+      if (w[NACREOUS] > 0) { put.accept(NACREOUS, 1.0); }
+    }
+    if (ph == FAIR) { int n = 1 + rnd.nextInt(4) + (lat >= 0.6 ? 1 : 0); for (int i = 0; i < n; i++) put.accept(CUMULUS, 0.8 + rnd.nextDouble() * 0.2); }
+    // singles by their own chance
+    for (int t : new int[] { LENTIC, BANNER, GLORY, ASPERITAS }) if (w[t] > 0 && rnd.nextDouble() < Math.min(0.9, w[t])) put.accept(t, 1.0);
+    if (ph == STORM || ph == BUILD) {
+      int nb = ph == BUILD ? (d >= 2 ? 1 : 0) : d >= 5 ? 4 : d >= 4 ? 3 : d >= 3 ? 2 : d >= 2 ? 2 : 1; for (int i = 0; i < nb; i++) put.accept(CB, 1.0);
+      if (rnd.nextDouble() < Math.min(0.95, w[SHELF])) put.accept(SHELF, 1.0);
+      if (rnd.nextDouble() < Math.min(0.95, w[ROLL])) put.accept(ROLL, 1.0);
+      if (rnd.nextDouble() < Math.min(0.95, w[MAMMATUS])) put.accept(MAMMATUS, 1.0);
+      boolean wall = rnd.nextDouble() < Math.min(0.95, w[WALL]);
+      if (wall) { put.accept(WALL, 1.0); Cloud wc = add.get(add.size() - 1); wc.x = lastCb(add) != null ? lastCb(add).x + 55 : wc.x; if (rnd.nextDouble() < 0.7) { put.accept(TAIL, 1.0); Cloud tc = add.get(add.size() - 1); tc.x = wc.x - 190; } }
+      if (rnd.nextDouble() < Math.min(0.9, w[FUNNEL])) { put.accept(FUNNEL, 1.0); Cloud fc = add.get(add.size() - 1); Cloud cb = lastCb(add); if (cb != null) { fc.x = cb.x + 20; fc.size = cb.size * 0.55; } }
+    }
+    if (ph == CLEAR && rnd.nextDouble() < w[MAMMATUS]) put.accept(MAMMATUS, 1.0);
+    // keep the list within the shader's room: the fading old clouds are dropped first
+    for (Cloud c : add) clouds.add(c); while (clouds.size() > MAXC) { int k = -1; for (int i = 0; i < clouds.size(); i++) if (clouds.get(i).dying) { k = i; break; } if (k < 0) k = 0; clouds.remove(k); }
+  }
+  public double windSpeed = 1;
+  static boolean has(List<Cloud> l, int t) { for (Cloud c : l) if (c.type == t) return true; return false; }
+  static Cloud lastCb(List<Cloud> l) { for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).type == CB) return l.get(i); return null; }
+  int pick(double[] w, int[] among) { double s = 0; for (int t : among) s += w[t]; if (s <= 0) return -1; double r = rnd.nextDouble() * s; for (int t : among) { r -= w[t]; if (r <= 0) return t; } return among[among.length - 1]; }
+
+  // ---- for the renderer ----
+  /** 12 clouds as two vec4 each: (x, base, size, type) and (alpha, seed, 0, 0); the last values are the fading and the rest are zero */
+  public void pack(float[] a, float[] b) {
+    Arrays.fill(a, 0); Arrays.fill(b, 0); int n = 0; for (Cloud c : clouds) { if (n >= MAXC) break; if (c.alpha <= 0.002) continue; a[n * 4] = (float) c.x; a[n * 4 + 1] = (float) c.base; a[n * 4 + 2] = (float) c.size; a[n * 4 + 3] = c.type; b[n * 4] = (float) c.alpha; b[n * 4 + 1] = (float) c.seed; n++; }
+  }
+  /** how much of the sky shader's old generic cloud layers shows (they are only an ambient fluff under the placed clouds) */
+  public double baseK() { return phase == FAIR ? 0.55 : phase == STORM ? 0.0 : phase == BUILD ? 0.3 : 0.3; }
+  public String describe() { StringBuilder s = new StringBuilder(PHASES[phase] + " sev " + String.format(Locale.ROOT, "%.2f", sev) + " [" + zone() + (coast ? ", coast" : "") + "] "); for (Cloud c : clouds) s.append(TYPES[c.type]).append(c.dying ? "(-) " : " "); return s.toString(); }
+}

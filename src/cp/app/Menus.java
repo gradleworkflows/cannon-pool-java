@@ -254,7 +254,7 @@ public final class Menus {
     double top = 120, bot = 590, x = 340, w = 600, rh = 46;
     ui.panel(290, top - 8, 700, bot - top + 16, 255);
     ArrayList<String[]> rows = new ArrayList<>();
-    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "flow" }, { "daylen" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" } };
+    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "wx" }, { "flow" }, { "daylen" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" } };
     double total = 0; for (String[] r : def) total += r[0].equals("H") ? 34 : rh;
     double maxS = Math.max(0, total - (bot - top)); if (over(290, top, 700, bot - top)) scroll = Math.max(0, Math.min(maxS, scroll + Math.signum(wheel) * 40));
     double y = top - scroll; boolean changed = false;
@@ -266,6 +266,7 @@ public final class Menus {
           case "res": if (btn(x, y + 2, w, h - 8, "Resolution: " + Settings.RES_NAMES[st.res], OAK, false, 18)) { st.res = (st.res + 1) % Settings.RES.length; changed = true; } break;
           case "smooth": if (btn(x, y + 2, w, h - 8, "Smooth sea darkness: " + ON_OFF[st.smoothSea ? 1 : 0] + (st.smoothSea ? "" : "  (low-power)"), st.smoothSea ? GREEN : OAK, false, 18)) { st.smoothSea = !st.smoothSea; changed = true; } break;
           case "sky": if (btn(x, y + 2, w, h - 8, "Sky quality: " + Settings.SKY_NAMES[st.sky], OAK, false, 18)) { st.sky = (st.sky + 1) % 3; changed = true; } break;
+          case "wx": if (btn(x, y + 2, w, h - 8, "Weather: " + Settings.WX_NAMES[st.wx], OAK, false, 18)) { st.wx = (st.wx + 1) % Settings.WX_NAMES.length; changed = true; } break;
           case "tod": if (btn(x, y + 2, w, h - 8, "Battles start at: " + Settings.TOD_NAMES[st.tod], OAK, false, 18)) { st.tod = (st.tod + 1) % Settings.TOD_NAMES.length; changed = true; } break;
           case "flow": if (btn(x, y + 2, w, h - 8, "Time passes during a battle: " + ON_OFF[st.timeFlows ? 1 : 0], st.timeFlows ? GREEN : OAK, false, 18)) { st.timeFlows = !st.timeFlows; changed = true; } break;
           case "daylen": if (btn(x, y + 2, w, h - 8, "A whole day lasts: " + (int) Settings.DAY_MINUTES[st.dayLen] + " minutes", OAK, false, 18)) { st.dayLen = (st.dayLen + 1) % Settings.DAY_MINUTES.length; changed = true; } break;

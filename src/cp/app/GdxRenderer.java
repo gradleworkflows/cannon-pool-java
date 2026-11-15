@@ -48,7 +48,7 @@ public final class GdxRenderer {
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
-  ShaderProgram sh, wsh, ssh, gsh; boolean waterOk = true, skyOk = false;
+  ShaderProgram sh, wsh, ssh, gsh, rsh; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
   float[] curLight = { 1f, 1f, 1f };
@@ -69,6 +69,9 @@ public final class GdxRenderer {
     try {
       if (Gdx.files.internal("shaders/sky.frag").exists()) { ssh = new ShaderProgram(WVERT, Gdx.files.internal("shaders/sky.frag").readString("UTF-8")); skyOk = ssh.isCompiled(); if (!skyOk) Gdx.app.error("cp", "sky shader: " + ssh.getLog()); }
     } catch (RuntimeException e) { Gdx.app.error("cp", "sky shader: " + e.getMessage()); skyOk = false; }
+    try {
+      if (Gdx.files.internal("shaders/rain.frag").exists()) { rsh = new ShaderProgram(WVERT, Gdx.files.internal("shaders/rain.frag").readString("UTF-8")); if (!rsh.isCompiled()) { Gdx.app.error("cp", "rain shader: " + rsh.getLog()); rsh = null; } }
+    } catch (RuntimeException e) { Gdx.app.error("cp", "rain shader: " + e.getMessage()); rsh = null; }
     try {
       if (Gdx.files.internal("shaders/ground.frag").exists()) { gsh = new ShaderProgram(VERT, Gdx.files.internal("shaders/ground.frag").readString("UTF-8")); if (!gsh.isCompiled()) { Gdx.app.error("cp", "ground shader: " + gsh.getLog()); gsh = null; } }
     } catch (RuntimeException e) { Gdx.app.error("cp", "ground shader: " + e.getMessage()); gsh = null; }
@@ -171,7 +174,7 @@ public final class GdxRenderer {
   /** draws one frame into the window area (vx, vy, vw, vh) (the 16:9 letterbox); t = game time for the water */
   public void render(SceneView sv, Ui ui, double t, int vx, int vy, int vw, int vh) {
     frameNo++; drawCalls = 0;
-    boolean useSky = sv.sky && skyOk; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); lastSky = sky;
+    boolean useSky = sv.sky && skyOk; cp.Weather wx = sv.weather; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); if (sv.sky && wx != null) sky = sky.storm(wx.darkness(), wx.flash); lastSky = sky;
     float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };
     Gdx.gl.glViewport(vx, vy, vw, vh); Gdx.gl.glClearColor(hc[0], hc[1], hc[2], 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     curLight = sv.sky ? sky.light : new float[] { 1f, 1f, 1f };
@@ -186,6 +189,9 @@ public final class GdxRenderer {
       ssh.setUniformf("uZen", sky.zen[0], sky.zen[1], sky.zen[2]); ssh.setUniformf("uMid", sky.mid[0], sky.mid[1], sky.mid[2]); ssh.setUniformf("uHor", sky.hor[0], sky.hor[1], sky.hor[2]);
       ssh.setUniformf("uSunC", sky.sunC[0], sky.sunC[1], sky.sunC[2]); ssh.setUniformf("uMoonC", sky.moonC[0], sky.moonC[1], sky.moonC[2]); ssh.setUniformf("uCLit", sky.cLit[0], sky.cLit[1], sky.cLit[2]); ssh.setUniformf("uCSh", sky.cSh[0], sky.cSh[1], sky.cSh[2]);
       ssh.setUniformf("uSun", sky.sunX, sky.sunE, sky.sunV, 0f); ssh.setUniformf("uMoon", sky.moonX, sky.moonE, sky.moonV, 0f); ssh.setUniformf("uMisc", sky.stars, sky.glow, sky.cover);
+      wx.pack(cl0, cl1); ssh.setUniform4fv("uCl0", cl0, 0, 48); ssh.setUniform4fv("uCl1", cl1, 0, 48);
+      ssh.setUniformf("uWx", (float) wx.darkness(), (float) wx.rain(), (float) wx.fog, (float) wx.flash); ssh.setUniformf("uWy", (float) wx.baseK(), (float) wx.veil(), 0f, 0f);
+      ssh.setUniformf("uBolt", (float) wx.boltX, (float) wx.boltSeed, (float) wx.bolt(), (float) wx.boltLen);
       quad.render(ssh, GL20.GL_TRIANGLE_FAN); drawCalls++; Gdx.gl.glEnable(GL20.GL_BLEND);
     }
     if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
@@ -199,6 +205,12 @@ public final class GdxRenderer {
     draw(sv.shots, sh, null, 1); curLight = sv.sky ? sky.light : curLight; draw(sv.puffs, sh, null, 1);
     waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh);
     curLight = new float[] { 1f, 1f, 1f };
+    if (sv.sky && rsh != null && wx != null && wx.rain() > 0.02) {                // the rain, over the sea and the ships, under the interface
+      Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); rsh.bind(); float k = 0.55f + 0.45f * (float) (1 - wx.darkness());
+      rsh.setUniformf("uTime", (float) t); rsh.setUniformf("uRain", (float) wx.rain()); rsh.setUniformf("uSlant", 0.14f + 0.03f * (float) wx.sev); rsh.setUniformf("uAsp", 16f / 9f);
+      rsh.setUniformf("uTint", Math.min(1f, sky.hor[0] * 0.5f + 0.40f * k), Math.min(1f, sky.hor[1] * 0.5f + 0.44f * k), Math.min(1f, sky.hor[2] * 0.5f + 0.50f * k));
+      quad.render(rsh, GL20.GL_TRIANGLE_FAN); drawCalls++; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
     // HUD in the game's 1280 x 720 screen units
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.bind();
     proj.setToOrtho(0, 1280, 720, 0, -1, 1); draw(ui.rects, sh, null, 1);

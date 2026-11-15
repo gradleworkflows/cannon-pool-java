@@ -207,6 +207,7 @@ public final class PortScreen {
     }
     world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z);
     scene.sky = true; scene.hour = hour; scene.skyQ = 2;
+    world.weather.step(dt, hour);
     scene.update(world, dt, (camX + W / 2) / Z, Data.SEA - (SEA - 360) / Z, W / Z, 720 / Z, Z);
   }
   /** where the ship lies: left of the pier end, far enough out that the keel clears the sea bed and no hull is inside the island */

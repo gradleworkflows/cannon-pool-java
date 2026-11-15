@@ -21,6 +21,18 @@ public final class SkyState {
     { 20,   0.025, 0.05, 0.17,    0.06, 0.11, 0.28,    0.17, 0.25, 0.44,   0.86, 0.90, 1.0,   0.50, 0.58, 0.78,  0.10, 0.13, 0.25,  0.52, 0.60, 0.85,  0.75, 0.70, 0.42 },
     { 24,   0.004, 0.008, 0.03,   0.012, 0.025, 0.08,  0.04, 0.07, 0.15,   0.78, 0.84, 1.0,   0.25, 0.30, 0.46,  0.03, 0.045, 0.10,  0.30, 0.36, 0.62,  1.00, 0.45, 0.38 } };
 
+  /** the same sky under a storm: dark is 0..0.8 (the cloud's darkness), flash 0..1 a lightning strike. Grey, dim, with the sun and the moon lost in it. */
+  public SkyState storm(double dark, double flash) {
+    if (dark <= 0.001 && flash <= 0.001) return this; SkyState s = new SkyState(); float d = (float) Math.min(0.9, dark), f = (float) flash;
+    for (int i = 0; i < 3; i++) {
+      float zl = (zen[i] + mid[i] + hor[i]) / 3f; float grey = 0.10f + 0.34f * zl; float tint = i == 2 ? 1.18f : i == 1 ? 1.0f : 0.92f; float g = grey * tint * (1 - 0.45f * d);
+      s.zen[i] = zen[i] + (g * 0.55f - zen[i]) * d; s.mid[i] = mid[i] + (g * 0.85f - mid[i]) * d; s.hor[i] = hor[i] + (g * 1.15f + 0.05f - hor[i]) * d;
+      s.sunC[i] = sunC[i] * (1 - 0.7f * d); s.moonC[i] = moonC[i] * (1 - 0.7f * d); s.cLit[i] = cLit[i] + (g * 1.3f - cLit[i]) * d; s.cSh[i] = cSh[i] * (1 - 0.35f * d) + (g * 0.45f - cSh[i] * 0.2f) * d * 0.5f;
+      s.light[i] = light[i] * (1 - 0.5f * d) + 0.0f;
+      s.zen[i] += f * 0.30f; s.mid[i] += f * 0.38f; s.hor[i] += f * 0.45f; s.cLit[i] += f * 0.35f; s.light[i] += f * 0.45f; }
+    s.stars = stars * (1 - d); s.glow = glow * (1 - 0.8f * d); s.cover = cover + (1 - cover) * d;
+    s.sunX = sunX; s.sunE = sunE; s.sunV = sunV * (1 - 0.75f * d); s.moonX = moonX; s.moonE = moonE; s.moonV = moonV * (1 - 0.75f * d); return s;
+  }
   static float sm(double t) { t = Math.max(0, Math.min(1, t)); return (float) (t * t * (3 - 2 * t)); }
   static void put(float[] o, double[] a, double[] b, int at, float f) { for (int i = 0; i < o.length; i++) o[i] = (float) (a[at + i] + (b[at + i] - a[at + i]) * f); }
 

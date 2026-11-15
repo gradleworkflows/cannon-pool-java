@@ -44,6 +44,9 @@ public final class MapScreen {
     for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) if (safe(x, y)) { double d = (x - gx) * (x - gx) + (y - gy) * (y - gy); if (d < bd) { bd = d; best = new int[] { x, y }; } }
     return best;
   }
+  /** the danger (1..5) of the water at a chart point (the nearest sea if it is land) and whether land is close */
+  public int dangerAt(double x, double y) { int[] c = nearOk(x, y, false); return c == null ? 1 : Math.max(1, Math.min(5, grid[c[1]][c[0]])); }
+  public boolean coastAt(double x, double y) { int gx = (int) Math.max(0, Math.min(GW - 1, x / cell)), gy = (int) Math.max(0, Math.min(GH - 1, y / cell)); return dl[gy][gx] <= 3; }
   public boolean sea(int x, int y) { return x >= 0 && y >= 0 && x < GW && y < GH && grid[y][x] >= 1; }
   boolean ok(int x, int y, boolean safeOnly) { return safeOnly ? safe(x, y) : sea(x, y); }
   /** how far each cell is from the coast, in cells (capped), so a route can keep off the rocks */
