@@ -85,7 +85,7 @@ float dens(int ty, float px, float ay, float size, float base, float sd, float o
     for (int k = -1; k <= 1; k++) { float c = ci + float(k); float hh = h21(vec2(c, sd)); float cx = (c + 0.5) * s0 + (hh - 0.5) * s0 * 0.35; float r = s0 * (0.42 + 0.25 * hh); float cy = base - r * (0.75 + hh * 0.7);
       float rr = length(vec2(px - cx, (ay - cy) * 0.78)) / r + (fbm(vec2(px / 40.0 + sd, ay / 40.0), 3.0) - 0.5) * 0.35; d = max(d, pow(clamp(1.0 - rr * rr, 0.0, 1.0), 0.55)); }
     float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 26.0) * smoothstep(size * 1.7, size * 1.0, abs(px) + (fbm(vec2(px / 90.0 + sd, 5.0), 3.0) - 0.5) * size * 0.4);
-    return max(d * smoothstep(size * 1.6, size * 1.0, abs(px)), slab);
+    return max(d * smoothstep(size * 1.6, size * 1.0, abs(px)), slab * 0.3);
   }
   if (ty == 15) {                                                 // arcus shelf: a long low wedge, ragged, with layered ledges
     float hgt = 0.09 + 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(x))); float t = y / hgt; if (t < -0.2 || t > 1.2) return 0.0;
@@ -139,30 +139,42 @@ float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
                  mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 float fb3(vec3 p) { return 0.62 * vn3(p) + 0.38 * vn3(p * 2.11 + 7.1); }
 float extOf(int ty) { if (ty <= 2 || ty == 22) return 1.5; if (ty == 7 || ty == 9 || ty == 14 || ty == 15 || ty == 17 || ty == 18) return 6.0; if (ty == 8 || ty == 12 || ty == 16 || ty == 19 || ty == 21) return 4.5; return 3.0; }
-float eroOf(int ty) { if (ty == 8 || ty == 9 || ty == 14 || ty == 17) return 0.62; if (ty == 12 || ty == 15 || ty == 16 || ty == 21 || ty == 22) return 0.25; if (ty <= 2) return 0.45; return 0.5; }
+float eroOf(int ty) { if (ty == 8 || ty == 9 || ty == 14 || ty == 17) return 0.85; if (ty == 12 || ty == 15 || ty == 16 || ty == 21 || ty == 22) return 0.4; if (ty <= 2) return 0.5; return 0.65; }
 float profOf(int ty, float z) { if (ty <= 2 || ty == 22) return 0.55 + 0.3 * sin(z * 3.14159); if (ty == 7 || ty == 4 || ty == 5) return 0.75 + 0.25 * sin(z * 3.14159); return pow(max(sin(z * 3.14159), 0.0), 0.55); }
 float hg(float c, float g) { return (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 0.02), 1.5); }
+vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yzz) * p.zyx); }
+float wor3(vec3 p) {                                              // cellular noise (nearest feature point, 8 candidate cells): 1 in the middle of a billow, 0 in the creases between them
+  vec3 i = floor(p), f = fract(p); vec3 b = i + step(0.5, f) - 1.0; float d = 2.0;
+  for (int a = 0; a < 2; a++) for (int bb = 0; bb < 2; bb++) for (int c = 0; c < 2; c++) { vec3 cell = b + vec3(float(a), float(bb), float(c)); vec3 r = cell + h33(cell) - p; d = min(d, dot(r, r)); }
+  return 1.0 - clamp(sqrt(d) * 1.15, 0.0, 1.0);
+}
+// the density of one point of the volume: the coverage shape eaten away by billows (cellular) and, finer, by wisps; thin parts are eroded most, cores stay solid
+float cdens(float shp, float ero, vec3 q) {
+  float wb = 0.6 * wor3(q) + 0.4 * wor3(q * 2.3 + 3.1);
+  float pw = mix(wb, 1.0, 0.35 * vn3(q * 0.6 + 5.0));              // perlin-worley: a smooth carrier lifts some billows
+  float r = clamp(shp * 1.25 - ero * (1.0 - pw) * 1.15, 0.0, 1.0);
+  r = clamp(r - 0.16 * ero * (1.0 - wor3(q * 4.9 + 9.0)) * (1.0 - r), 0.0, 1.0);
+  return r * r * (3.0 - 2.0 * r);
+}
 vec4 cmarch(int ty, vec2 pos, float size, float cover, float sd, float lit, float dk, vec3 amb, vec3 sunL, vec2 toS, float cosT, float zoff) {
-  // condensation: a slow weather map makes thin parts appear out of clear air and fade back
-  cover *= 0.82 + 0.36 * vn3(vec3(pos / 420.0, uTime * 0.03 + sd));
+  cover *= 0.82 + 0.36 * vn3(vec3(pos / 420.0, uTime * 0.03 + sd));      // condensation: thin parts appear out of clear air and fade back
   float ero = eroOf(ty), ext = extOf(ty);
-  // curl advection: a divergence-free swirl (the curl of a noise potential) bends the coordinates the erosion noise is read at
-  vec3 pc = vec3(pos / 90.0, uTime * 0.02 + sd); float e = 0.5;
-  vec2 curl = vec2(vn3(pc + vec3(0.0, e, 0.0)) - vn3(pc - vec3(0.0, e, 0.0)), -(vn3(pc + vec3(e, 0.0, 0.0)) - vn3(pc - vec3(e, 0.0, 0.0)))) * 0.9;
-  float up = (ty == 8 || ty == 9) ? uTime * 9.0 : 0.0;                                      // the towers boil upward
-  float ns = clamp(size * 0.075, 62.0, 130.0); vec3 q0 = vec3((pos.x) / ns, (pos.y - up) / ns, sd * 0.37) + vec3(curl, 0.0);
-  float T = 1.0; vec3 Lc = vec3(0.0); float dz = 1.0 / 6.0; vec2 sh = toS * 0.55;
-  float macro = mix(0.5, 1.0, lit);
-  for (int k = 0; k < 6; k++) {
-    float z = (float(k) + 0.5) * dz; float prof = profOf(ty, z);
-    vec3 q = q0 + vec3(0.0, 0.0, z * 1.6 + uTime * 0.06 + zoff);
-    float n1 = fb3(q), n2 = vn3(q * 3.7 + 11.0); float shp = cover * prof; float rho = clamp(shp - ero * 1.25 * (1.0 - (0.65 * n1 + 0.35 * n2)) * (1.15 - shp), 0.0, 1.0); rho = rho * rho * (3.0 - 2.0 * rho) * 0.9;
-    if (rho < 0.004) continue;
-    float nS = vn3(q + vec3(sh, 0.14)); float shs = cover * profOf(ty, z + 0.14); float rs = clamp(shs - ero * 1.25 * (1.0 - nS) * (1.15 - shs), 0.0, 1.0);          // the sun side of this step
-    float od = ext * (rs * 0.5 + (1.0 - z) * cover * 0.35); float shade = (exp(-od * 0.6) * 0.82 + exp(-od * 0.14) * 0.18) * macro;
-    float a = 1.0 - exp(-rho * ext * 0.62 * dz);
-    vec3 sc = amb * (1.0 - 0.55 * dk) * (0.5 + 0.5 * z) + sunL * shade * (0.45 + 0.4 * min(hg(cosT, 0.5) * 0.7 + hg(cosT, -0.25) * 0.3, 2.6)) * (1.0 - 0.6 * dk);
-    Lc += T * a * sc; T *= 1.0 - a;
+  vec3 pc = vec3(pos / 90.0, uTime * 0.02 + sd); float e = 0.5;           // curl advection: a divergence-free swirl bends the coordinates the noise is read at
+  vec2 curl = vec2(vn3(pc + vec3(0.0, e, 0.0)) - vn3(pc - vec3(0.0, e, 0.0)), -(vn3(pc + vec3(e, 0.0, 0.0)) - vn3(pc - vec3(e, 0.0, 0.0)))) * 0.5;
+  float up = (ty == 8 || ty == 9) ? uTime * 9.0 : 0.0;                    // the towers boil upward
+  float ns = clamp(size * 0.075, 62.0, 130.0); vec3 q0 = vec3(pos.x / ns, (pos.y - up) / ns, sd * 0.37) + vec3(curl, 0.0);
+  float T = 1.0; vec3 Lc = vec3(0.0); const float N = 24.0; float dz = 1.0 / N; float macro = mix(0.78, 1.0, lit);
+  float ph = hg(cosT, 0.5) * 0.7 + hg(cosT, -0.25) * 0.3; ph = 0.45 + 0.4 * min(ph, 2.6);
+  for (int k = 0; k < 24; k++) {
+    float z = (float(k) + 0.5) * dz; float shp = cover * profOf(ty, z); if (shp < 0.02) continue;
+    vec3 q = q0 + vec3(toS * (z - 0.5) * -0.55, z * 1.7 + uTime * 0.06 + zoff);          // a little shear with depth gives the volume parallax
+    float rho = cdens(shp, ero, q); if (rho < 0.01) continue;
+    float od = 0.0;                                                        // short march toward the sun: the cloud's own shadow
+    for (int m = 1; m <= 3; m++) { float dd = float(m) * 0.09; vec3 qs = q + vec3(toS * dd * 1.6, dd * 1.1); od += cdens(cover * profOf(ty, clamp(z + dd * 0.6, 0.0, 1.0)), ero, qs) * dd; }
+    float tr = exp(-od * ext * 1.5); float shade = (tr * 0.8 + 0.2 * exp(-od * ext * 0.3)) * macro * (0.55 + 0.45 * (1.0 - exp(-rho * ext * 2.2)));   // beer + powder
+    float a = 1.0 - exp(-rho * ext * 0.62 * dz * 1.9);
+    vec3 sc = amb * (1.0 - 0.55 * dk) * (0.42 + 0.58 * z) + sunL * shade * ph * (1.0 - 0.6 * dk);
+    Lc += T * a * sc; T *= 1.0 - a; if (T < 0.03) break;
   }
   return vec4(Lc, 1.0 - T);
 }
@@ -273,7 +285,7 @@ void main() {
       float a2 = d * al * (ty == 4 || ty == 7 || ty == 2 ? 1.0 : 0.95);
       if (uQ > 1.5) {
         vec3 amb = mix(cSh, cLit, ty == 4 || ty == 5 || ty == 7 ? 0.35 : 0.55); if (ty == 22) amb = cc; float sk = ty == 4 ? 0.4 : ty == 5 ? 0.55 : ty == 7 ? 0.3 : 1.0;
-        vec3 sunL = mix(sunC, uMoonC * 0.8, moon) * 0.62 * sk * max(uSun.z, uMoon.z * 0.6) + cLit * 0.06;
+        vec3 sunL = mix(sunC, uMoonC * 0.8, moon) * 0.82 * sk * max(uSun.z, uMoon.z * 0.6) + cLit * 0.06;
         vec3 vdir = normalize(vec3(pp.x - asp * 0.5, hzr - pp.y, 1.15)), sdir = normalize(vec3(bp.x - asp * 0.5, hzr - bp.y, 1.15));
         amb = mix(amb, col, 0.2);                                     // the cloud takes the colour of the sky it sits in
         vec4 vm = cmarch(ty, vec2(px, ay), size, d * al, sd, lit, dk, amb, sunL, toS, dot(vdir, sdir), 0.0);
