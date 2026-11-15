@@ -853,6 +853,19 @@ function bakeAnim0(A, bs, idx) {
   const _st = strip; strip = function () { _st(); const A = curA(); if (!A) return; [].forEach.call($('kStrip').children, (b, i) => { const k = A.keys[i]; if (k) b.textContent = (i === 0 ? 'start ' : i === A.keys.length - 1 ? 'end ' : '') + (k.t * A.dur).toFixed(2) + 's'; }); };
   strip();
   histPush(); requestAnimationFrame(ui);
+
+  // ---------- joint layout edits survive switching character (they were lost: each switch reloaded the character's original layout)
+  { const LAY_KEY = 'cp_rig_layouts_v1'; let curChar = 'cap'; const chObj = id => id === 'cap' ? DEFCHAR : CHARS[id], ids = () => ['cap'].concat(Object.keys(CHARS));
+    const grab = c => { Object.keys(PC).forEach(k => { if (c.layout[k]) { c.layout[k].pos = PC[k].pos.slice(); c.layout[k].pv = PC[k].pv.slice(); } }); c.hand = HAND.slice(); };
+    const dump = () => { const o = {}; ids().forEach(id => { const c = chObj(id); if (!c) return; o[id] = { layout: Object.fromEntries(Object.keys(c.layout).map(k => [k, { pos: c.layout[k].pos, pv: c.layout[k].pv }])), hand: c.hand }; }); return o; };
+    const persist = () => { try { localStorage.setItem(LAY_KEY, JSON.stringify(dump())); } catch (e) { /* export still works */ } };
+    const stash = () => { const c = chObj(curChar); if (c) { grab(c); persist(); } };
+    try { const o = JSON.parse(localStorage.getItem(LAY_KEY) || 'null'); if (o) ids().forEach(id => { const c = chObj(id), v = o[id]; if (!c || !v) return; Object.keys(v.layout).forEach(k => { if (c.layout[k]) { c.layout[k].pos = v.layout[k].pos.slice(); c.layout[k].pv = v.layout[k].pv.slice(); } }); if (v.hand) c.hand = v.hand.slice(); }); } catch (e) { /* ignore */ }
+    const _lc = window.loadChar; window.loadChar = (id, then) => { stash(); curChar = id; _lc(id, then); };
+    _lc('cap');    // apply any saved layout of the captain
+    setInterval(() => { if (typeof mode !== 'undefined' && mode === 'edit') stash(); }, 1500); window.addEventListener('beforeunload', stash);
+    const cs = $('chSel'); if (cs) { const b = document.createElement('button'); b.id = 'pLayExp'; b.textContent = 'Export layouts'; b.title = 'Download the joint layouts (head, arm, leg positions) of every character as layouts.json'; b.style.marginLeft = '6px'; cs.insertAdjacentElement('afterend', b); b.onclick = () => { stash(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(dump())], { type: 'application/json' })); a.download = 'layouts.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }; }
+  }
   window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
 })();
 </script>
