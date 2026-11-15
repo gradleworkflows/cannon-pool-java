@@ -29,7 +29,7 @@ function defaults(){const valanceH=.46,foldTop=.72,openW=.09,closedW=2.0,midW=1.
  for(const i of[2,3,1,4,0,5]){const wcl=(i==2||i==3)?wc*midW:wc,ox=i<3?i*wo:1-(6-i)*wo,cx=i==2?mid-wcl*.85:i==3?mid-wcl*.15:(1-wc)*i/5;P.push({id:K[i],img:K[i],open:[ox,top,wo,sh],closed:[cx,top,wcl,sh],alpha:[1,1]})}
  const w2=1/6*extraW;P.push({id:'fillL',img:'l1',open:[mid-w2*.97,top,w2,sh],closed:[mid-w2*.97,top,w2,sh],alpha:[0,1]},{id:'fillR',img:'r1',open:[mid-w2*.03,top,w2,sh],closed:[mid-w2*.03,top,w2,sh],alpha:[0,1]});
  P.push({id:'valance',img:'top',open:[0,0,1,valanceH],closed:[0,0,1,valanceH],alpha:[1,1]});return P}
-let S={speed:.9,pieces:defaults()};
+const PICS=['top','l0','l1','l2','r0','r1','r2'];let S={speed:.9,pieces:defaults()};
 try{const j=localStorage.getItem('cpCurtain2');if(j){const o=JSON.parse(j);if(o&&o.pieces&&o.pieces.length)S=o}}catch(e){}
 let room={w:120,h:80},openU=1,auto=false,dir=1,pose='closed',sel=0,drag=null,imgs={},last=performance.now();
 const $=s=>document.querySelector(s),cv=$('#cv'),g=cv.getContext('2d');
@@ -41,7 +41,7 @@ function rectOf(p,u){return[0,1,2,3].map(i=>lerp(p.open[i],p.closed[i],u))}
 function view(){const k=Math.min((cv.width-40)/room.w,(cv.height-40)/room.h);return{k,ox:(cv.width-room.w*k)/2,oy:(cv.height-room.h*k)/2}}
 function draw(){const V=view(),u=openU;g.setTransform(1,0,0,1,0,0);g.fillStyle='#3b4550';g.fillRect(0,0,cv.width,cv.height);
  g.fillStyle='#262a30';g.fillRect(V.ox,V.oy,room.w*V.k,room.h*V.k);g.strokeStyle='#e0a23a';g.setLineDash([6,4]);g.strokeRect(V.ox,V.oy,room.w*V.k,room.h*V.k);g.setLineDash([]);
- S.pieces.forEach((p,i)=>{const im=imgs[p.img];if(!im)return;const r=rectOf(p,u),a=lerp(p.alpha[0],p.alpha[1],u);if(a<=0)return;g.globalAlpha=a;g.drawImage(im,V.ox+r[0]*room.w*V.k,V.oy+r[1]*room.h*V.k,r[2]*room.w*V.k,r[3]*room.h*V.k);g.globalAlpha=1});
+ S.pieces.forEach((p,i)=>{const im=imgs[p.img];if(!im)return;const r=rectOf(p,u),a=lerp(p.alpha[0],p.alpha[1],u);if(a<=0)return;g.globalAlpha=a;const dx=V.ox+r[0]*room.w*V.k,dy=V.oy+r[1]*room.h*V.k,dw=r[2]*room.w*V.k,dh=r[3]*room.h*V.k;if(p.flip){g.save();g.translate(dx+dw,dy);g.scale(-1,1);g.drawImage(im,0,0,dw,dh);g.restore()}else g.drawImage(im,dx,dy,dw,dh);g.globalAlpha=1});
  const p=S.pieces[sel];if(p){const r=rectOf(p,u),x=V.ox+r[0]*room.w*V.k,y=V.oy+r[1]*room.h*V.k,w=r[2]*room.w*V.k,h=r[3]*room.h*V.k;g.strokeStyle='#7fe0ff';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='#7fe0ff';[[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y],[x+w/2,y+h],[x,y+h/2],[x+w,y+h/2]].forEach(q=>g.fillRect(q[0]-4,q[1]-4,8,8));g.lineWidth=1}
  g.fillStyle='#cfc4b2';g.font='13px system-ui';g.fillText('room '+room.w+' x '+room.h+' px   '+Math.round(u*100)+'% closed   selected: '+(p?p.id:'-'),10,20)}
 // ---- mouse
@@ -65,8 +65,9 @@ function side(){const el=$('#side'),p=S.pieces[sel];
  <div class="row"><span>Open ⟷ closed</span><input type="range" id="ou" min="0" max="1" step=".01" value="${openU}"><span>${Math.round(openU*100)}%</span></div>
  <div class="row"><span>Speed</span><input type="range" id="sp" min=".2" max="3" step=".05" value="${S.speed}"><span>${S.speed}</span></div>
  <div class="flex"><button id="auto" class="${auto?'on':''}">${auto?'Stop':'Play open and close'}</button></div></div>
- <div class="card"><div class="mu">Pieces (drawn from the back to the front)</div><div class="flex pcs">${S.pieces.map((q,i)=>`<button data-i="${i}" class="${i==sel?'on':''}">${q.id}</button>`).join('')}</div></div>
- ${p?`<div class="card"><b>${p.id}</b> <span class="mu">picture ${p.img}</span>
+ <div class="card"><div class="mu">Pieces (drawn from the back to the front)</div><div class="flex pcs">${S.pieces.map((q,i)=>`<button data-i="${i}" class="${i==sel?'on':''}">${q.id}</button>`).join('')}</div>
+ <div class="flex" style="margin-top:8px"><select id="addImg">${PICS.map(n=>`<option>${n}</option>`).join('')}</select><button id="add">Add a piece</button><button id="dup">Duplicate</button><button id="del">Delete</button></div></div>
+ ${p?`<div class="card"><div class="flex"><input id="nm" value="${p.id}" style="width:120px"><select id="im">${PICS.map(n=>`<option ${n==p.img?'selected':''}>${n}</option>`).join('')}</select><label class="flex"><input type="checkbox" id="fl" ${p.flip?'checked':''}> mirror</label></div>
  <div class="flex" style="margin:6px 0"><button id="pOpen" class="${pose=='open'?'on':''}">Edit OPEN pose</button><button id="pClosed" class="${pose=='closed'?'on':''}">Edit CLOSED pose</button></div>
  ${['x','y','w','h'].map((n,i)=>`<div class="row"><span>${{x:'left',y:'top',w:'width',h:'height'}[n]} (share of the room)</span><input type="number" step=".005" id="n_${n}" value="${p[pose][i]}"><span></span></div>`).join('')}
  <div class="row"><span>Opacity</span><input type="range" id="al" min="0" max="1" step=".05" value="${p.alpha[pose=='open'?0:1]}"><span>${p.alpha[pose=='open'?0:1]}</span></div>
@@ -82,7 +83,11 @@ function side(){const el=$('#side'),p=S.pieces[sel];
   $('#cp').onclick=()=>{const o=pose=='open'?'closed':'open';p[o]=p[pose].slice();p.alpha[o=='open'?0:1]=p.alpha[pose=='open'?0:1];persist();side()};
   $('#up').onclick=()=>{if(sel<S.pieces.length-1){[S.pieces[sel],S.pieces[sel+1]]=[S.pieces[sel+1],S.pieces[sel]];sel++;persist();side()}};
   $('#dn').onclick=()=>{if(sel>0){[S.pieces[sel],S.pieces[sel-1]]=[S.pieces[sel-1],S.pieces[sel]];sel--;persist();side()}};
-  $('#rs').onclick=()=>{S.pieces=defaults();sel=0;persist();side()}}
+  $('#rs').onclick=()=>{S.pieces=defaults();sel=0;persist();side()};
+  $('#nm').oninput=e=>{p.id=e.target.value||'piece';persist();el.querySelectorAll('[data-i]')[sel].textContent=p.id};$('#im').onchange=e=>{p.img=e.target.value;persist()};$('#fl').onchange=e=>{p.flip=e.target.checked;persist()};
+  $('#dup').onclick=()=>{const c=JSON.parse(JSON.stringify(p));c.id=p.id+'2';S.pieces.splice(sel+1,0,c);sel++;persist();side()};
+  $('#del').onclick=()=>{if(S.pieces.length>1){S.pieces.splice(sel,1);sel=Math.max(0,sel-1);persist();side()}}}
+ $('#add').onclick=()=>{const im=$('#addImg').value,wide=im=='top';S.pieces.push({id:im+(S.pieces.length+1),img:im,open:wide?[0,0,1,.4]:[.3,.3,.2,.7],closed:wide?[0,0,1,.4]:[.3,.3,.2,.7],alpha:[1,1]});sel=S.pieces.length-1;auto=false;openU=pose=='open'?0:1;persist();side()};
  $('#pics').onchange=e=>{[...e.target.files].forEach(f=>{const m=/OBJ_curtain_(\w+)\.png/.exec(f.name);if(!m)return;const im=new Image();im.onload=()=>{imgs[m[1]]=im};im.src=URL.createObjectURL(f)})}}
 function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  if(auto){openU+=dir*dt*S.speed;if(openU>1.25){openU=1;dir=-1}if(openU<-.25){openU=0;dir=1}openU=Math.max(0,Math.min(1,openU));const o=$('#ou');if(o){o.value=openU;o.nextElementSibling.textContent=Math.round(openU*100)+'%'}}

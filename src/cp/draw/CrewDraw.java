@@ -28,12 +28,12 @@ public final class CrewDraw {
     double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
     for (AnimCfg.Piece p : AnimCfg.curtain().pieces) { Art.Obj o = Art.OBJ.get("Curtain_" + p.img); if (o == null) continue; double a = (p.aOpen + (p.aClosed - p.aOpen) * u) * alpha; if (a <= 0.5) continue;
       double[] q = new double[4]; for (int i = 0; i < 4; i++) q[i] = p.open[i] + (p.closed[i] - p.open[i]) * u;
-      piece(dr, F, "Curtain_" + p.img, o, r.x0 + q[0] * Wr, r.y0 + q[1] * Hr, q[2] * Wr, q[3] * Hr, a); }
+      piece(dr, F, "Curtain_" + p.img, o, r.x0 + q[0] * Wr, r.y0 + q[1] * Hr, q[2] * Wr, q[3] * Hr, a, p.flip); }
   }
-  static void piece(Painter dr, double[] F, String key, Art.Obj o, double x, double y, double w, double h, double alpha) {
+  static void piece(Painter dr, double[] F, String key, Art.Obj o, double x, double y, double w, double h, double alpha, boolean flip) {
     double[][] P = new double[4][]; double[][] cr = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
     for (int k = 0; k < 4; k++) { double lx = x + cr[k][0] * w, ly = y + cr[k][1] * h; P[k] = new double[] { F[0] * lx + F[2] * ly + F[4], F[1] * lx + F[3] * ly + F[5] }; }
-    double sx = w / o.w, sy = h / o.h; double[] m = { F[0] * sx, F[1] * sx, F[2] * sy, F[3] * sy, P[0][0], P[0][1] }; dr.tex(P, "obj:" + key, 255, 255, 255, alpha, m);
+    double sx = (flip ? -1 : 1) * w / o.w, sy = h / o.h; double[] m = { F[0] * sx, F[1] * sx, F[2] * sy, F[3] * sy, flip ? P[1][0] : P[0][0], flip ? P[1][1] : P[0][1] }; dr.tex(P, "obj:" + key, 255, 255, 255, alpha, m);
   }
   /** the shot in a sailor's arms (placeholder disc: the game's ball pictures and the haul pole come with the tuned animations) */
   static void carried(Painter dr, double[] W, Crew c, double alpha) {
