@@ -293,7 +293,7 @@ final class YardInt {
     String nm = ham ? "a hammock" : "a bunk bed"; double bh = ham ? Nav.HAM_H : Nav.BED_H;
     if (!Nav.bedFits(d, x, sy, ham)) { y.flash("No room: " + nm + " needs a flat floor, " + (int) bh + " px of headroom" + (ham ? " and a deck or the roof no more than " + (int) Nav.HAM_ROPE + " px higher (its ropes tie to it)" : "") + ""); return; }
     if (bedClash(d, x, sy, -1, ham)) { y.flash("Another bed is in the way"); return; }
-    if (!sleepRoomAt(d, x, sy - bh / 2)) { y.flash((ham ? "Hammocks" : "Bunk beds") + " go inside a sleeping room (crew quarters, captain, wardroom...): draw one in Rooms mode first"); return; }
+    if (!ham && !sleepRoomAt(d, x, sy - bh / 2)) { y.flash("Bunk beds go inside a sleeping room (crew quarters, captain, wardroom...): draw one in Rooms mode first (hammocks may hang anywhere, even on the gun decks)"); return; }
     y.pushUndo(y.snap()); { Map<String, Object> nb = Quarters.bed(x, Math.round(sy * 10) / 10.0, flipNext); if (ham) nb.put("hammock", true); y.list("beds").add(nb); } selK = "bed"; selI = y.count("beds") - 1; y.refresh(true);
   }
   void addStair(Design d, double[] a, double[] b2) {
@@ -443,7 +443,7 @@ final class YardInt {
           bad = Quarters.stairShape(s.x0, s.y0, s.x1, s.y1); if (bad.isEmpty() && !Quarters.stairInside(y.td, s.x0, s.y0, s.x1, s.y1)) bad = "A stair must lie inside the hull"; }
         break; }
       case "furn": { Design.Furn f = d.furn.get(r.i); Furniture.Type t = Furniture.of(f.t); if (t != null && !t.hang) { double sy = Nav.surfaceNear(d, f.x, f.y, 24); if (Double.isNaN(sy)) bad = "Furniture stands on a floor or a deck"; else o.put("y", Math.round(sy * 10) / 10.0); y.sync(); f = y.td.furn.get(r.i); } if (bad.isEmpty() && roomOfFurn(y.td, f) < 0) bad = "Furniture must stay inside a room"; break; }
-      case "bed": { Design.Bed b = d.beds.get(r.i); if (!sleepRoomAt(d, b.x, b.y - b.h() / 2)) bad = "A bed must stay inside a sleeping room"; else if (!Nav.bedFits(d, b.x, b.y, b.hammock)) bad = "No room there for a bed (flat floor, headroom)"; else if (bedClash(d, b.x, b.y, r.i, b.hammock)) bad = "Another bed is in the way"; break; }
+      case "bed": { Design.Bed b = d.beds.get(r.i); if (!b.hammock && !sleepRoomAt(d, b.x, b.y - b.h() / 2)) bad = "A bunk bed must stay inside a sleeping room"; else if (!Nav.bedFits(d, b.x, b.y, b.hammock)) bad = "No room there for a bed (flat floor, headroom)"; else if (bedClash(d, b.x, b.y, r.i, b.hammock)) bad = "Another bed is in the way"; break; }
       default: break;
     }
     if (bad.isEmpty()) { y.sync(); d = y.td; }
@@ -516,7 +516,7 @@ final class YardInt {
       case "door": sb.append("Door: click a wall. A doorway ").append((int) Design.Wall.DOOR_H).append(" px tall opens with its foot on the floor; the crew walk through it.\nShift+click a doorway to close it. (Moving a wall end removes its doors.)\n"); break;
       case "wall": sb.append(pend != null ? "Click where it ends. (Esc cancels)\n" : "Wall: click both ends. Upright unless Shift is held.\nCrew cannot walk through a wall; they can through beams.\n"); break;
       case "beam": sb.append(pend != null ? "Click where it ends. (Esc cancels)\n" : "Beam: click both ends (they snap to guns, decks, beams, hull).\nTriangles are far stiffer than posts.\n"); break;
-      case "hammock": sb.append("Hammock: click a floor inside a sleeping room. One sailor sleeps in it. Two ropes tie it to the deck or the roof above (at most ").append((int) Nav.HAM_ROPE).append(" px over its ends); it needs ").append((int) Nav.HAM_H).append(" px of headroom but only a narrow strip of floor, so hammocks can be set close together.\n"); break;
+      case "hammock": sb.append("Hammock: click a floor (in a sleeping room or out on a gun deck, as in the old ships). One sailor sleeps in it. Two ropes tie it to the deck or the roof above (at most ").append((int) Nav.HAM_ROPE).append(" px over its ends); it needs ").append((int) Nav.HAM_H).append(" px of headroom but only a narrow strip of floor, so hammocks can be set close together.\n"); break;
       case "hdoor": sb.append("Hull door: click the hull edge (the outer side of the planking) where a floor or deck reaches it. The hull edge cannot be crossed anywhere else; the captain walks out through the door, or jumps in through it from outside. Click a door again to remove it.\n"); break;
       case "bed": sb.append("Bunk bed: click a floor or a deck. It needs a flat floor and ").append((int) Nav.BED_H).append(" px of headroom. F turns the next one round.\n"); break;
       case "furn": sb.append(lockRoom < 0 ? "Open a room from the REGISTER in the left panel: the camera goes to it.\n" : "Furniture: click a floor in the room to place the chosen piece. Click a piece to move it. F mirrors the next one.\n"); break;
