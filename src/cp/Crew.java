@@ -332,7 +332,8 @@ public final class Crew {
   }
   double comfort() { if (seatI < 0) return 0; Squad.Seat s = sq.seats()[seatI]; return s.type.comfort * (sq.tableNear(s) ? 1.25 : 1); }
   void standing(double dt) {
-    idle(); wait -= dt;
+    idle(); if (stay > 0 && !sq.alarm && sq.foe == null && !moving()) { stay -= dt; return; } if (stay > 0 && (sq.alarm || sq.foe != null)) stay = 0;
+    wait -= dt;
     if (sq != home && !moving()) { Crew e = nearestFoe(1e9); if (e != null) { tgt = e; mode = M_FIGHT; return; } }       // boarders hunt the defenders down
     if (wait <= 0) {                                                       // shuffle a little along the deck now and then
       wait = 2 + sq.rnd.nextDouble() * 5; if (!sq.alarm && sq.foe == null && stam < 0.9 + sq.rnd.nextDouble() * 0.2 && sq.rnd.nextDouble() < 0.5 && takeSeat()) return; int n = sq.pickTop(this); if (n >= 0 && Math.abs(sq.nav.nodes.get(n)[0] - x) < 70 * K()) goTo(n);
@@ -366,7 +367,8 @@ public final class Crew {
   // ------------------------------------------------------------------ the surgeon and his patient (see Surgery)
   public int careRole;     // 1 = the surgeon, 0 = the patient
   void startCare(int node, int role) { careRole = role; mode = M_CARE; atk = null; goTo(node); runs = false; }
-  void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } carry = false; carryKind = -1; idle(); }
+  public double stay;      // seconds he stays where he stands (the surgeon and the men he has cured stand about the cockpit as if nothing had happened)
+  void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; stay = Surgery.STAY + sq.rnd.nextDouble() * 10; } carry = false; carryKind = -1; idle(); }
   void careWork(double dt) {
     Surgery s = sq.surgery; if (s == null || s.phase < 0) { endCare(); return; }
     if (moving()) { follow(dt, false); if (carry) act = CrewAnim.A_HAUL; return; }

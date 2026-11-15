@@ -20,6 +20,9 @@ public class SurgeryTest {
     for (int i = 0; i < 60 * 120; i++) { q.update(1 / 60.0); maxCur = Math.max(maxCur, q.surgery.curtain); if (q.surgery.curtain > 0.99) closed = true; if (q.surgery.phase == 2 || q.surgery.phase == 3) crate = true; if (doc.carryKind == 100) carried = true; if (closed && q.surgery.phase < 0 && q.surgery.curtain < 0.01) { open = true; break; } }
     chk("the patient was brought and the curtain closed", closed); chk("a bad wound sent the surgeon for a crate", crate && Surgery.crates > 0); chk("he carried the crate", carried);
     chk("the patient is cured", pat.hp >= pat.maxHp * 0.9); chk("the curtain opened again and both are free", open && pat.mode != Crew.M_CARE && doc.mode != Crew.M_CARE);
+    double dx0 = doc.x, px0 = pat.x; for (int i = 0; i < 60 * 10; i++) q.update(1 / 60.0);
+    chk("afterwards the surgeon and the cured man stay standing in the cockpit", Math.abs(doc.x - dx0) < 2 && Math.abs(pat.x - px0) < 2 && q.surgery.room("cockpit").contains(pat.x, pat.y - 8) && Math.abs(pat.x - doc.x) > 5 && Math.abs(pat.x - doc.x) < 70);
+    for (int i = 0; i < 60 * 40; i++) q.update(1 / 60.0); chk("after a while they go about their business again", doc.stay <= 0 && pat.stay <= 0);
     System.out.println(bad == 0 ? "ALL OK" : "FAIL");
   }
 }
