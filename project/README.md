@@ -736,3 +736,10 @@ The background cut left near-white pieces in some part pictures: a white sliver 
 
 ### Rig bench: Move tool while posing
 In Hold / animation modes the toolbar of the timeline dock has **Tool: Rotate / Move** (key M; Ctrl+Alt+drag moves while in Rotate). Move slides the picked piece (its children follow) and stores the offset in the key (`key.mv = {piece:[dx,dy]}`), blended between keys with the key's easing and baked with the frames. **Reset moves** clears the offsets of the current key. Edit joints mode still edits the base layout. `patch_move.py` adds the base hooks (`MV`, `cloneMV`, `world()`) to the bench pages; the rest is in `animator_pro.js`.
+
+### The chart: smooth route, the ship sails, names on top, steering by hand
+- **Route**: A* over the sea cells (keeps a berth from the coast, avoids rough water), then string-pulled and rounded (Chaikin, dropped if it would touch land), resampled every 5 units. Safe water is tried first; if there is no way, a route through rough water is made and marked red ("rough water"). `MapScreen.plan / Route`.
+- **The ship sails**: Set sail moves the ship along the line in real time (120 units/s, Speed x1/x2/x4; 110 units = 1 day). Days, hour and the discovered waters advance as it goes; Stop holds the ship at sea; Close leaves it where it is. A port is entered on arrival; a port with no harbour only stops the ship.
+- **Free sailing**: click any open water (a flag marks it) or steer with Arrows / WASD; sailing into a built harbour enters it. Sailing is not limited to the ports list any more.
+- **Names**: all names are drawn after the ship and the line, with a light edge so they read on the dark hull.
+- Not done: moving in depth (z) in the side-view sea and on land.

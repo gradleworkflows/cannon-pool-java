@@ -123,15 +123,17 @@ public class CannonPoolApp extends ApplicationAdapter {
     if (!camp.hasMap) { camp.hasMap = true; camp.fresh = false; battle.arrowOn = false; mapScr.banner = "The cartographer unrolls the chart of the safe waters and hands it to you"; } else mapScr.banner = "";
     camp.hour = battle.scene.hour; saveCampaign(); mapScr.icon = ShipIcon.make(battle.scene, World.S.player) || mapScr.icon; mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
   }
-  void arriveAt(MapScreen.Port p) {
-    mapScr.discoverRoute(mapScr.route, p);
-    camp.days += MapScreen.days(mapScr.routeLen); camp.hour = (battle.scene.hour + MapScreen.days(mapScr.routeLen) * 24) % 24; camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
+  void arriveAt(MapScreen.Port p) {      // the chart sailed the ship (days, hour and the discovered waters are already kept in camp)
+    camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
     commitInventory(); battle = null; mapOpen = false; cp.Game.PEACE = false; menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT);
   }
   void leaveToMenu() { commitInventory(); if (battle != null && battle.campaign && camp != null) { camp.hour = battle.scene.hour; saveCampaign(); } cp.Game.PEACE = false; boolean c = battle != null && battle.campaign; battle = null; mapOpen = false; menus.go(c ? Menus.Screen.MAIN : Menus.Screen.PLAY); }
   void mapFrame(boolean esc) {
-    menu.clear(); boolean dn = in.mouse; String a = mapScr.frame(menu, in.cx, in.cy, dn, dn && !mPrev, esc && !escLatch ? Input.Keys.ESCAPE : -1); mPrev = dn; escLatch = esc;
-    if ("close".equals(a)) mapOpen = false; else if (a != null && a.startsWith("sail:")) { MapScreen.Port p = mapScr.at(a.substring(5)); if (p != null) arriveAt(p); }
+    menu.clear(); boolean dn = in.mouse; Input g = Gdx.input; mapScr.dt = Math.min(0.05, Gdx.graphics.getDeltaTime());
+    mapScr.steerX = (g.isKeyPressed(Input.Keys.D) || g.isKeyPressed(Input.Keys.RIGHT) ? 1 : 0) - (g.isKeyPressed(Input.Keys.A) || g.isKeyPressed(Input.Keys.LEFT) ? 1 : 0);
+    mapScr.steerY = (g.isKeyPressed(Input.Keys.S) || g.isKeyPressed(Input.Keys.DOWN) ? 1 : 0) - (g.isKeyPressed(Input.Keys.W) || g.isKeyPressed(Input.Keys.UP) ? 1 : 0);
+    String a = mapScr.frame(menu, in.cx, in.cy, dn, dn && !mPrev, esc && !escLatch ? Input.Keys.ESCAPE : -1); mPrev = dn; escLatch = esc;
+    if ("close".equals(a)) { mapOpen = false; if (battle != null) battle.scene.hour = camp.hour; saveCampaign(); } else if (a != null && a.startsWith("arrive:")) { MapScreen.Port p = mapScr.at(a.substring(7)); if (p != null) arriveAt(p); }
     rr.render(blank, menu, 0, vx, vy, vw, vh);
   }
   Runnable lastStart; boolean portSky;
