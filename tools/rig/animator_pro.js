@@ -98,10 +98,10 @@
   const _at = animTick; animTick = function (dt) { const A = curA(); if (A && ED.playing) { const sp = +$('spd').value * PRO.speed; if (!PRO.loop && ED.t + dt * sp / A.dur >= 1) { ED.playing = false; ED.t = 1; $('aPlay').textContent = 'Play'; } else dt *= PRO.speed; } _at(dt); };
 
   // ---------- key operations
-  const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice() });
+  const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice(), mv: cloneMV(k.mv) });
   function ensureKey() {   // the key being edited: the selected one, one at the playhead, or a new one made here
     const A = curA(); if (!A) return -1; if (ED.selK >= 0) return ED.selK; const t = c01(ED.t), n = nearestKey(t); if (Math.abs(A.keys[n].t - t) < 0.02 || t < 0.02 || t > 0.98) return n;
-    const p = evalNew(A, t); A.keys.push({ t, a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: p.so.slice() }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
+    const p = evalNew(A, t); A.keys.push({ t, a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: p.so.slice(), mv: cloneMV(p.mv) }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
   }
   /* a slider edit with the playhead between two keys used to write the WHOLE pose into the nearest key (overwriting that key's other joints with the blend shown at the playhead), so the head you had set seemed to jump back as soon as you touched another joint. It now makes a key at the playhead, like dragging on the figure does. */
   edTouch = function () { if (!ED.on || !ED.armed) return; if (ED.selK < 0) { const i = ensureKey(); if (i < 0) return; ED.selK = i; } ED.playing = false; capKey(); strip(); };
@@ -199,12 +199,13 @@
     if (e.button !== 0 || e.shiftKey || (typeof swDrag !== 'undefined' && swDrag) || !live()) return; const A = curA(), [x, y] = figA(e), k = e.altKey ? 'body' : pickPiece(x, y);
     if (!k) { PRO.sel = null; return; } PRO.sel = k; if (A.two && k === 'armF') return;   // the far arm of a two-hander is solved onto the second grip
     ED.playing = false; $('aPlay').textContent = 'Play'; histFlush(); const i = ensureKey(); if (i < 0) return; if (ED.selK !== i) selectKey(i); else setMode('hold');
-    if (k === 'body') { const [rx, ry] = fig(e); LD = { body: true, rx, ry, ox: OFF[0], oy: OFF[1] }; } else { const p = pivotWorld(world(), k); LD = { k, px: p[0], py: p[1], a: Math.atan2(y - p[1], x - p[0]), v: ANG[k] }; }
+    if (k === 'body') { const [rx, ry] = fig(e); LD = { body: true, rx, ry, ox: OFF[0], oy: OFF[1] }; } else if (PRO.tool === 'move' || e.ctrlKey && e.altKey) { LD = { k, mv: true, x, y, m0: (MV[k] || [0, 0]).slice() }; } else { const p = pivotWorld(world(), k); LD = { k, px: p[0], py: p[1], a: Math.atan2(y - p[1], x - p[0]), v: ANG[k] }; }
     cv.setPointerCapture(e.pointerId); e.preventDefault();
   });
   cv.addEventListener('pointermove', e => {
     if (!LD) { if (live() && !e.shiftKey) { const [x, y] = figA(e); cv.style.cursor = e.altKey ? 'move' : pickPiece(x, y) ? 'grab' : ''; } return; }
     const A = curA(); if (LD.body) { const [rx, ry] = fig(e); OFF[0] = LD.ox + (rx - LD.rx); OFF[1] = LD.oy + (ry - LD.ry); }
+    else if (LD.mv) { const [x, y] = figA(e); let dx = x - LD.x, dy = y - LD.y; const par = PC[LD.k].par; if (par) { const m = world()[par], det = m[0] * m[3] - m[1] * m[2] || 1; [dx, dy] = [(m[3] * dx - m[2] * dy) / det, (-m[1] * dx + m[0] * dy) / det]; } if (e.ctrlKey) { dx = Math.round(dx); dy = Math.round(dy); } MV[LD.k] = [LD.m0[0] + dx, LD.m0[1] + dy]; }
     else { const [x, y] = figA(e), a = Math.atan2(y - LD.py, x - LD.px); let d = a - LD.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; LD.a = a; LD.v += d * 180 / Math.PI; const before = ANG[LD.k]; setAng(LD.k, e.ctrlKey ? Math.round(LD.v / 5) * 5 : LD.v); if (LD.k === 'handN' && PRO.follow) WANG += ANG[LD.k] - before; }
     setMode('hold'); if (A.two) twoHand(); capKey(); strip();
   });
@@ -214,10 +215,10 @@
   let TR = null;
   function trail() {
     const A = curA(); const sig = ED.cur + '|' + PRO.ver + '|' + ED.len; const now = performance.now(); if (TR && TR.sig === sig) return TR; if (TR && now - TR.at < 140) return TR;   // throttled while dragging
-    const sv = { a: {}, lag: {}, off: OFF.slice(), w: WANG, so: SWO.slice(), two: TWOH }; PK.forEach(k => { sv.a[k] = ANG[k]; sv.lag[k] = LAG[k]; });
+    const sv = { a: {}, lag: {}, off: OFF.slice(), w: WANG, so: SWO.slice(), two: TWOH, mv: cloneMV(MV) }; PK.forEach(k => { sv.a[k] = ANG[k]; sv.lag[k] = LAG[k]; });
     const at = t => { applyPose(evalNew(A, t)); TWOH = A.two; PK.forEach(k => LAG[k] = ANG[k]); if (A.two) twoHand(); const Hd = handPos(), a = WANG * Math.PI / 180, gx = Hd[0] + SWO[0] + OFF[0], gy2 = Hd[1] + SWO[1] + OFF[1]; return [gx, gy2, gx + Math.sin(a) * ED.len, gy2 + Math.cos(a) * ED.len]; };
     const pts = [], marks = []; for (let i = 0; i <= 36; i++) pts.push(at(i / 36)); A.keys.forEach(k => marks.push(at(k.t)));
-    PK.forEach(k => { setAng(k, sv.a[k]); LAG[k] = sv.lag[k]; }); OFF = sv.off; WANG = sv.w; SWO = sv.so; TWOH = sv.two;
+    PK.forEach(k => { setAng(k, sv.a[k]); LAG[k] = sv.lag[k]; }); OFF = sv.off; WANG = sv.w; SWO = sv.so; TWOH = sv.two; MV = cloneMV(sv.mv);
     return TR = { sig, at: now, pts, marks };
   }
   function overlay(ox, oy, z, mir) {
@@ -323,4 +324,26 @@
     cv.addEventListener('pointermove', e => { if (!(e.buttons & 1)) stop(); }, true); addEventListener('blur', stop);
     addEventListener('keydown', e => { if (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { stop(); setMode('edit'); } }); }
   window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
+// ---- Move tool (Blockbench style): in Hold / animation modes a piece can be MOVED as well as turned. The offsets are stored per key (key.mv = {piece:[dx,dy]}), blended between keys, and baked.
+{
+  PRO.tool = 'rot';
+  snapPose = function () { const a = {}; PK.forEach(k => a[k] = ANG[k]); return { a, off: OFF.slice(), w: WANG, so: SWO.slice(), mv: cloneMV(MV) }; };
+  applyPose = function (p) { PK.forEach(k => setAng(k, p.a[k])); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); MV = cloneMV(p.mv); };
+  const capBase = capKey;
+  capKey = function () { capBase(); const A = curA(); if (!A || ED.selK < 0) return; const K = A.keys[ED.selK], mv = cloneMV(MV); if (Object.keys(mv).length) K.mv = mv; else delete K.mv; save(); };
+  const evBase = evalNew;
+  evalNew = function (A, t) {
+    const r = evBase(A, t), K = A.keys; let i = 0; while (i + 2 < K.length && t > K[i + 1].t) i++; const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+    const ma = a.mv || {}, mb = b.mv || {}; r.mv = {}; const ks = new Set(Object.keys(ma).concat(Object.keys(mb)));
+    if (ks.size) { const m = a.e || A.ease || 'smooth', u = easeU(m === 'flow' ? 'smooth' : m, b.t > a.t ? c01((t - a.t) / (b.t - a.t)) : 1); ks.forEach(k => { const p = ma[k] || [0, 0], q = mb[k] || [0, 0]; r.mv[k] = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }); }
+    return r;
+  };
+  const row = $('pLoop').parentNode, tb = document.createElement('button'), rb = document.createElement('button');
+  tb.id = 'pTool'; tb.title = 'Rotate turns a piece, Move slides it (M). Ctrl+Alt+drag moves while in Rotate.'; rb.id = 'pMvR'; rb.textContent = 'Reset moves'; rb.title = 'Put every piece of this key back in place';
+  const upd = () => { tb.textContent = 'Tool: ' + (PRO.tool === 'move' ? 'Move' : 'Rotate'); tb.setAttribute('aria-pressed', PRO.tool === 'move'); };
+  tb.onclick = () => { PRO.tool = PRO.tool === 'move' ? 'rot' : 'move'; upd(); };
+  rb.onclick = () => { if (!ED.on || !ED.armed) return; histFlush(); MV = {}; edTouch(); };
+  upd(); row.insertBefore(tb, row.firstChild); row.insertBefore(rb, tb.nextSibling);
+  addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey && !/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName) && ED.on && (mode === 'hold' || mode === 'anim')) { tb.click(); e.preventDefault(); } });
+}
 })();

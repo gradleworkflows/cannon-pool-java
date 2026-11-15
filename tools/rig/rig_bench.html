@@ -159,7 +159,7 @@ function mul(A, B) { return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1
 function world() {
   syncHands(); const W = {}, rad = Math.PI / 180;
   const get = k => { if (W[k]) return W[k]; const p = PC[k], th = ANG[k] * rad, c = Math.cos(th), s = Math.sin(th), [px, py] = p.pv;
-    const L = [c, s, -s, c, px - c * px + s * py, py - s * px - c * py];
+    const L = [c, s, -s, c, px - c * px + s * py, py - s * px - c * py]; if ((BAKE || (typeof UO === 'function' && UO())) && MV[k]) { L[4] += MV[k][0]; L[5] += MV[k][1]; }
     if (p.hand) {   // the fist rides the end of the arm: turned about the shoulder by the bend the arm strips have there, then about the wrist
       const par = p.par, pa = PC[par], im = IMG[FILE[par]], cy = pa.pv[1] - pa.pos[1], len = Math.max(1, im.height - cy), edit = mode === 'edit' || GH;
       const bend = edit ? 0 : Math.max(-40, Math.min(40, (LAG[par] - ANG[par]) * +$('tArm').value)) + +$('cArm').value, ta = bend * Math.max(0, (HAND[1] - cy) / len) * rad, cs = Math.cos(ta), sn = Math.sin(ta), sx = pa.pv[0], sy = pa.pv[1];
@@ -311,7 +311,7 @@ const WF = r => (r[2] + Math.max(-70, Math.min(182, r[6] + 0.3 * r[7]))) * 0.9 +
 Object.values(ATK).forEach(a => { a[0] = [0].concat(GS.slice(1)); a[a.length - 1] = [1].concat(GS.slice(1)); a.forEach(r => { if (r.length === 13) r.push(WF(r.slice(1))); }); });
 function sampleKeys(k, t) { let i = 0; while (i + 2 < k.length && t > k[i + 1][0]) i++; const t0 = k[i][0], t1 = k[i + 1][0]; let u = t1 > t0 ? Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) : 1; u = u * u * (3 - 2 * u);
   return k[i].slice(1).map((a, j) => a + (k[i + 1][j + 1] - a) * u); }
-let OFF = [0, 0], WANG = 0;
+let OFF = [0, 0], WANG = 0; let MV = {}; const cloneMV = m => { const r = {}; if (m) for (const k in m) r[k] = m[k].slice(); return r; };
 // where the near hand really is: the arm bends along its length (trail + curve), so the rigid point is turned about the shoulder by the bend at that distance
 function handPos(nm) {
   nm = nm || 'armN'; const M = world()[nm === 'armF' ? 'handF' : 'handN'], p = PC[nm], hx = p.pos[0] + HAND[0], hy = p.pos[1] + HAND[1]; return [M[0] * hx + M[2] * hy + M[4], M[1] * hx + M[3] * hy + M[5]];
@@ -381,7 +381,7 @@ let LIB = [], SWO = [0, 0]; const PK = Object.keys(PC), ST_KEY = 'cp_attack_anim
 const UO = () => mode === 'action' || mode === 'anim' || (mode === 'hold' && ED.on);
 const clamp01 = v => Math.max(0, Math.min(1, v)), rd = v => Math.round(v * 100) / 100;
 function snapPose() { const a = {}; PK.forEach(k => a[k] = ANG[k]); return { a, off: OFF.slice(), w: WANG, so: SWO.slice() }; }
-function applyPose(p) { PK.forEach(k => setAng(k, p.a[k])); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); }
+function applyPose(p) { PK.forEach(k => setAng(k, p.a[k])); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); MV = cloneMV(p.mv); }
 function evalAnim(A, t) {
   const K = A.keys; let i = 0; while (i + 2 < K.length && t > K[i + 1].t) i++; const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
   let u = b.t > a.t ? clamp01((t - a.t) / (b.t - a.t)) : 1; u = A.ease === 'linear' ? u : A.ease === 'out' ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u);
@@ -513,9 +513,9 @@ function drawShadows() {
 function renderShadows(list, A, mir) {
   if (GC.width !== cv.width || GC.height !== cv.height) { GC.width = SL.width = cv.width; GC.height = SL.height = cv.height; }
   SLx.setTransform(1, 0, 0, 1, 0, 0); SLx.clearRect(0, 0, SL.width, SL.height);
-  const sv = { a: Object.assign({}, ANG), lag: Object.assign({}, LAG), pa: Object.assign({}, PA), off: OFF.slice(), w: WANG, so: SWO.slice() }, main = g, z = VIEW.z, cur = ED.t;
+  const sv = { a: Object.assign({}, ANG), lag: Object.assign({}, LAG), pa: Object.assign({}, PA), off: OFF.slice(), w: WANG, so: SWO.slice(), mv: cloneMV(MV) }, main = g, z = VIEW.z, cur = ED.t;
   list.forEach((o, n) => {
-    const p = o.p; PK.forEach(k => { ANG[k] = p.a[k]; LAG[k] = p.a[k]; }); Object.keys(PA).forEach(k => PA[k] = 0); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); if (A.two) twoHand();
+    const p = o.p; PK.forEach(k => { ANG[k] = p.a[k]; LAG[k] = p.a[k]; }); Object.keys(PA).forEach(k => PA[k] = 0); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); MV = cloneMV(p.mv); if (A.two) twoHand();
     const col = ED.playing ? '170,190,215' : o.t < cur ? '90,160,255' : '255,170,70';
     g = GCx; GH = true; GCx.setTransform(1, 0, 0, 1, 0, 0); GCx.clearRect(0, 0, GC.width, GC.height); draw(0); GH = false; g = main;
     GCx.save(); GCx.globalCompositeOperation = 'source-atop'; GCx.fillStyle = 'rgba(' + col + ',.55)'; GCx.fillRect(0, 0, GC.width, GC.height); GCx.restore();
@@ -526,7 +526,7 @@ function renderShadows(list, A, mir) {
     const W = world(), m = W.head, hp = [PC.head.pos[0] + IMG[FILE.head].width / 2, PC.head.pos[1]], hx = VIEW.ox + z * (OFF[0] + m[0] * hp[0] + m[2] * hp[1] + m[4]), hy = VIEW.oy + z * (OFF[1] + m[1] * hp[0] + m[3] * hp[1] + m[5]);
     SLx.font = '600 13px ' + getComputedStyle(document.body).fontFamily; SLx.textAlign = 'center'; SLx.fillStyle = 'rgba(' + col + ',1)'; SLx.fillText(Math.round(o.t * 100) + '%', fx(hx), hy - 8 - (n % 3) * 14);
   });
-  PK.forEach(k => { setAng(k, sv.a[k]); }); Object.keys(LAG).forEach(k => LAG[k] = sv.lag[k]); Object.keys(PA).forEach(k => PA[k] = sv.pa[k]); OFF = sv.off; WANG = sv.w; SWO = sv.so;
+  PK.forEach(k => { setAng(k, sv.a[k]); }); Object.keys(LAG).forEach(k => LAG[k] = sv.lag[k]); Object.keys(PA).forEach(k => PA[k] = sv.pa[k]); OFF = sv.off; WANG = sv.w; SWO = sv.so; MV = cloneMV(sv.mv);
 }
 // start: the saved library, else the built-in attacks as editable animations
 LIB = loadLib() || seedLib(); fillSel(); setMode('edit'); OFF = [0, 0]; WANG = 0; SWO = [0, 0];
@@ -647,10 +647,10 @@ function bakeAnim0(A, bs, idx) {
   const _at = animTick; animTick = function (dt) { const A = curA(); if (A && ED.playing) { const sp = +$('spd').value * PRO.speed; if (!PRO.loop && ED.t + dt * sp / A.dur >= 1) { ED.playing = false; ED.t = 1; $('aPlay').textContent = 'Play'; } else dt *= PRO.speed; } _at(dt); };
 
   // ---------- key operations
-  const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice() });
+  const clonePose = k => ({ a: Object.assign({}, k.a), off: k.off.slice(), w: k.w, so: (k.so || [0, 0]).slice(), mv: cloneMV(k.mv) });
   function ensureKey() {   // the key being edited: the selected one, one at the playhead, or a new one made here
     const A = curA(); if (!A) return -1; if (ED.selK >= 0) return ED.selK; const t = c01(ED.t), n = nearestKey(t); if (Math.abs(A.keys[n].t - t) < 0.02 || t < 0.02 || t > 0.98) return n;
-    const p = evalNew(A, t); A.keys.push({ t, a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: p.so.slice() }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
+    const p = evalNew(A, t); A.keys.push({ t, a: Object.assign({}, p.a), off: p.off.slice(), w: p.w, so: p.so.slice(), mv: cloneMV(p.mv) }); A.keys.sort((x, y) => x.t - y.t); save(); return A.keys.findIndex(k => k.t === t);
   }
   /* a slider edit with the playhead between two keys used to write the WHOLE pose into the nearest key (overwriting that key's other joints with the blend shown at the playhead), so the head you had set seemed to jump back as soon as you touched another joint. It now makes a key at the playhead, like dragging on the figure does. */
   edTouch = function () { if (!ED.on || !ED.armed) return; if (ED.selK < 0) { const i = ensureKey(); if (i < 0) return; ED.selK = i; } ED.playing = false; capKey(); strip(); };
@@ -748,12 +748,13 @@ function bakeAnim0(A, bs, idx) {
     if (e.button !== 0 || e.shiftKey || (typeof swDrag !== 'undefined' && swDrag) || !live()) return; const A = curA(), [x, y] = figA(e), k = e.altKey ? 'body' : pickPiece(x, y);
     if (!k) { PRO.sel = null; return; } PRO.sel = k; if (A.two && k === 'armF') return;   // the far arm of a two-hander is solved onto the second grip
     ED.playing = false; $('aPlay').textContent = 'Play'; histFlush(); const i = ensureKey(); if (i < 0) return; if (ED.selK !== i) selectKey(i); else setMode('hold');
-    if (k === 'body') { const [rx, ry] = fig(e); LD = { body: true, rx, ry, ox: OFF[0], oy: OFF[1] }; } else { const p = pivotWorld(world(), k); LD = { k, px: p[0], py: p[1], a: Math.atan2(y - p[1], x - p[0]), v: ANG[k] }; }
+    if (k === 'body') { const [rx, ry] = fig(e); LD = { body: true, rx, ry, ox: OFF[0], oy: OFF[1] }; } else if (PRO.tool === 'move' || e.ctrlKey && e.altKey) { LD = { k, mv: true, x, y, m0: (MV[k] || [0, 0]).slice() }; } else { const p = pivotWorld(world(), k); LD = { k, px: p[0], py: p[1], a: Math.atan2(y - p[1], x - p[0]), v: ANG[k] }; }
     cv.setPointerCapture(e.pointerId); e.preventDefault();
   });
   cv.addEventListener('pointermove', e => {
     if (!LD) { if (live() && !e.shiftKey) { const [x, y] = figA(e); cv.style.cursor = e.altKey ? 'move' : pickPiece(x, y) ? 'grab' : ''; } return; }
     const A = curA(); if (LD.body) { const [rx, ry] = fig(e); OFF[0] = LD.ox + (rx - LD.rx); OFF[1] = LD.oy + (ry - LD.ry); }
+    else if (LD.mv) { const [x, y] = figA(e); let dx = x - LD.x, dy = y - LD.y; const par = PC[LD.k].par; if (par) { const m = world()[par], det = m[0] * m[3] - m[1] * m[2] || 1; [dx, dy] = [(m[3] * dx - m[2] * dy) / det, (-m[1] * dx + m[0] * dy) / det]; } if (e.ctrlKey) { dx = Math.round(dx); dy = Math.round(dy); } MV[LD.k] = [LD.m0[0] + dx, LD.m0[1] + dy]; }
     else { const [x, y] = figA(e), a = Math.atan2(y - LD.py, x - LD.px); let d = a - LD.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; LD.a = a; LD.v += d * 180 / Math.PI; const before = ANG[LD.k]; setAng(LD.k, e.ctrlKey ? Math.round(LD.v / 5) * 5 : LD.v); if (LD.k === 'handN' && PRO.follow) WANG += ANG[LD.k] - before; }
     setMode('hold'); if (A.two) twoHand(); capKey(); strip();
   });
@@ -763,10 +764,10 @@ function bakeAnim0(A, bs, idx) {
   let TR = null;
   function trail() {
     const A = curA(); const sig = ED.cur + '|' + PRO.ver + '|' + ED.len; const now = performance.now(); if (TR && TR.sig === sig) return TR; if (TR && now - TR.at < 140) return TR;   // throttled while dragging
-    const sv = { a: {}, lag: {}, off: OFF.slice(), w: WANG, so: SWO.slice(), two: TWOH }; PK.forEach(k => { sv.a[k] = ANG[k]; sv.lag[k] = LAG[k]; });
+    const sv = { a: {}, lag: {}, off: OFF.slice(), w: WANG, so: SWO.slice(), two: TWOH, mv: cloneMV(MV) }; PK.forEach(k => { sv.a[k] = ANG[k]; sv.lag[k] = LAG[k]; });
     const at = t => { applyPose(evalNew(A, t)); TWOH = A.two; PK.forEach(k => LAG[k] = ANG[k]); if (A.two) twoHand(); const Hd = handPos(), a = WANG * Math.PI / 180, gx = Hd[0] + SWO[0] + OFF[0], gy2 = Hd[1] + SWO[1] + OFF[1]; return [gx, gy2, gx + Math.sin(a) * ED.len, gy2 + Math.cos(a) * ED.len]; };
     const pts = [], marks = []; for (let i = 0; i <= 36; i++) pts.push(at(i / 36)); A.keys.forEach(k => marks.push(at(k.t)));
-    PK.forEach(k => { setAng(k, sv.a[k]); LAG[k] = sv.lag[k]; }); OFF = sv.off; WANG = sv.w; SWO = sv.so; TWOH = sv.two;
+    PK.forEach(k => { setAng(k, sv.a[k]); LAG[k] = sv.lag[k]; }); OFF = sv.off; WANG = sv.w; SWO = sv.so; TWOH = sv.two; MV = cloneMV(sv.mv);
     return TR = { sig, at: now, pts, marks };
   }
   function overlay(ox, oy, z, mir) {
@@ -872,5 +873,27 @@ function bakeAnim0(A, bs, idx) {
     cv.addEventListener('pointermove', e => { if (!(e.buttons & 1)) stop(); }, true); addEventListener('blur', stop);
     addEventListener('keydown', e => { if (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { stop(); setMode('edit'); } }); }
   window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
+// ---- Move tool (Blockbench style): in Hold / animation modes a piece can be MOVED as well as turned. The offsets are stored per key (key.mv = {piece:[dx,dy]}), blended between keys, and baked.
+{
+  PRO.tool = 'rot';
+  snapPose = function () { const a = {}; PK.forEach(k => a[k] = ANG[k]); return { a, off: OFF.slice(), w: WANG, so: SWO.slice(), mv: cloneMV(MV) }; };
+  applyPose = function (p) { PK.forEach(k => setAng(k, p.a[k])); OFF = p.off.slice(); WANG = p.w; SWO = p.so.slice(); MV = cloneMV(p.mv); };
+  const capBase = capKey;
+  capKey = function () { capBase(); const A = curA(); if (!A || ED.selK < 0) return; const K = A.keys[ED.selK], mv = cloneMV(MV); if (Object.keys(mv).length) K.mv = mv; else delete K.mv; save(); };
+  const evBase = evalNew;
+  evalNew = function (A, t) {
+    const r = evBase(A, t), K = A.keys; let i = 0; while (i + 2 < K.length && t > K[i + 1].t) i++; const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+    const ma = a.mv || {}, mb = b.mv || {}; r.mv = {}; const ks = new Set(Object.keys(ma).concat(Object.keys(mb)));
+    if (ks.size) { const m = a.e || A.ease || 'smooth', u = easeU(m === 'flow' ? 'smooth' : m, b.t > a.t ? c01((t - a.t) / (b.t - a.t)) : 1); ks.forEach(k => { const p = ma[k] || [0, 0], q = mb[k] || [0, 0]; r.mv[k] = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }); }
+    return r;
+  };
+  const row = $('pLoop').parentNode, tb = document.createElement('button'), rb = document.createElement('button');
+  tb.id = 'pTool'; tb.title = 'Rotate turns a piece, Move slides it (M). Ctrl+Alt+drag moves while in Rotate.'; rb.id = 'pMvR'; rb.textContent = 'Reset moves'; rb.title = 'Put every piece of this key back in place';
+  const upd = () => { tb.textContent = 'Tool: ' + (PRO.tool === 'move' ? 'Move' : 'Rotate'); tb.setAttribute('aria-pressed', PRO.tool === 'move'); };
+  tb.onclick = () => { PRO.tool = PRO.tool === 'move' ? 'rot' : 'move'; upd(); };
+  rb.onclick = () => { if (!ED.on || !ED.armed) return; histFlush(); MV = {}; edTouch(); };
+  upd(); row.insertBefore(tb, row.firstChild); row.insertBefore(rb, tb.nextSibling);
+  addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey && !/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName) && ED.on && (mode === 'hold' || mode === 'anim')) { tb.click(); e.preventDefault(); } });
+}
 })();
 </script>
