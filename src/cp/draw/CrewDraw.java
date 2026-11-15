@@ -26,13 +26,13 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   static void curtain(Painter dr, Squad sq, double[] F, double alpha) {
     double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return;
-    String[] K = { "Curtain_l0", "Curtain_l1", "Curtain_l2", "Curtain_r0", "Curtain_r1", "Curtain_r2" }; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0, hv = Math.min(Wr * 103 / 538.0, Hr * 0.3), sh = Hr - hv, wo = Wr * 0.09, wc = Wr / 6 * 2.0;
+    String[] K = { "Curtain_l0", "Curtain_l1", "Curtain_l2", "Curtain_r0", "Curtain_r1", "Curtain_r2" }; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0, hv = Hr * 0.46, top = r.y0 + hv * 0.72, sh = r.y1 - top, wo = Wr * 0.09, wc = Wr / 6 * 2.0;
     int[] order = { 2, 3, 1, 4, 0, 5 }; double mid = (r.x0 + r.x1) / 2;                                     // the two folds at the middle go behind the others: their lower ends lean away and would leave a hole
     for (int i : order) { Art.Obj o = Art.OBJ.get(K[i]); if (o == null) continue;
       double wcl = i == 2 || i == 3 ? wc * 1.7 : wc, openX = i < 3 ? r.x0 + i * wo : r.x1 - (6 - i) * wo, closedX = i == 2 ? mid - wcl * 0.85 : i == 3 ? mid - wcl * 0.15 : r.x0 + (Wr - wc) * i / 5.0, w = wo + (wcl - wo) * u, x = openX + (closedX - openX) * u;
-      piece(dr, F, K[i], o, x, r.y0 + hv, w, sh, alpha); }
+      piece(dr, F, K[i], o, x, top, w, sh, alpha); }
     if (u > 0.3) { double k = Math.min(1, (u - 0.3) / 0.5) * alpha, w = Wr / 6 * 1.5; Art.Obj a1 = Art.OBJ.get("Curtain_l1"), b1 = Art.OBJ.get("Curtain_r1");   // closed: two whole folds meet in the middle
-      if (a1 != null) piece(dr, F, "Curtain_l1", a1, mid - w * 0.97, r.y0 + hv, w, sh, k); if (b1 != null) piece(dr, F, "Curtain_r1", b1, mid - w * 0.03, r.y0 + hv, w, sh, k); }
+      if (a1 != null) piece(dr, F, "Curtain_l1", a1, mid - w * 0.97, top, w, sh, k); if (b1 != null) piece(dr, F, "Curtain_r1", b1, mid - w * 0.03, top, w, sh, k); }
     Art.Obj t = Art.OBJ.get("Curtain_top"); if (t != null) piece(dr, F, "Curtain_top", t, r.x0, r.y0, Wr, hv, alpha);
   }
   static void piece(Painter dr, double[] F, String key, Art.Obj o, double x, double y, double w, double h, double alpha) {
