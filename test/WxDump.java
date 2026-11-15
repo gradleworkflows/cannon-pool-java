@@ -18,11 +18,11 @@ public class WxDump {
     List<String> out = new ArrayList<>(); single = true;
     for (int t = 0; t < Weather.TYPES.length - 1; t++) { Weather w = w(0, t == Weather.NACREOUS ? 0.1 : 0.5, true, Weather.FAIR, t == Weather.NACREOUS ? 6.2 : t == Weather.GLORY ? 7 : 10); w.clouds.clear();
       Weather.Cloud c = new Weather.Cloud(); c.type = t; c.alpha = 1; c.target = 1; c.x = 0; c.seed = 3.3;
-      switch (t) { case Weather.CUMULUS: c.size = 160; c.base = 150; break; case Weather.CB: c.size = 120; c.base = 70; break; case Weather.LENTIC: c.size = 250; c.base = 330; break; case Weather.MAMMATUS: c.size = 330; c.base = 220; break;
-        case Weather.SHELF: c.size = 620; c.base = 80; break; case Weather.ROLL: c.size = 900; c.base = 150; break; case Weather.WALL: c.size = 190; c.base = 42; break; case Weather.TAIL: c.size = 260; c.base = 56; break; case Weather.FUNNEL: c.size = 150; c.base = 140; break;
-        case Weather.BANNER: c.size = 190; c.base = 150; c.x = 200; break; case Weather.GLORY: c.size = 2400; c.base = 96; break; default: c.size = 300; c.base = 200; }
+      switch (t) { case Weather.CUMULUS: c.size = 300; c.base = 110; break; case Weather.CB: c.size = 330; c.base = 110; break; case Weather.LENTIC: c.size = 400; c.base = 270; break; case Weather.MAMMATUS: c.size = 560; c.base = 230; break;
+        case Weather.SHELF: c.size = 1200; c.base = 80; break; case Weather.ROLL: c.size = 1800; c.base = 130; break; case Weather.WALL: c.size = 310; c.base = 96; break; case Weather.TAIL: c.size = 420; c.base = 112; break; case Weather.FUNNEL: c.size = 240; c.base = 200; break;
+        case Weather.BANNER: c.size = 340; c.base = 150; c.x = 220; break; case Weather.GLORY: c.size = 2400; c.base = 96; break; default: c.size = 300; c.base = 200; }
       w.clouds.add(c);
-      if (t == Weather.WALL || t == Weather.TAIL || t == Weather.FUNNEL || t == Weather.MAMMATUS) { Weather.Cloud cb = new Weather.Cloud(); cb.type = Weather.CB; cb.alpha = 1; cb.target = 1; cb.x = 0; cb.size = 130; cb.base = t == Weather.FUNNEL ? 140 : 70; cb.seed = 5; w.clouds.add(0, cb); if (t == Weather.WALL) w.clouds.add(0, nimbo()); }
+      if (t == Weather.WALL || t == Weather.TAIL || t == Weather.FUNNEL || t == Weather.MAMMATUS) { Weather.Cloud cb = new Weather.Cloud(); cb.type = Weather.CB; cb.alpha = 1; cb.target = 1; cb.x = 0; cb.size = 330; cb.base = 110; cb.seed = 5; w.clouds.add(0, cb); if (t == Weather.WALL) w.clouds.add(0, nimbo()); }
       if (t == Weather.MAMMATUS || t == Weather.WALL || t == Weather.TAIL || t == Weather.FUNNEL) { w.sev = 4; }
       out.add(scen(Weather.TYPES[t], t == Weather.NACREOUS ? 6.2 : t == Weather.GLORY ? 7.2 : t == Weather.FUNNEL ? 15 : 11, w)); }
     single = false;

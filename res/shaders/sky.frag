@@ -68,7 +68,7 @@ float dens(int ty, float px, float ay, float size, float base, float sd, float o
   if (ty == 14) {                                                 // pouches hanging from a dark base
     float s0 = size / 5.5; float ci = floor(px / s0); float d = 0.0;
     for (int k = -1; k <= 1; k++) { float c = ci + float(k); float hh = h21(vec2(c, sd)); float cx = (c + 0.5) * s0 + (hh - 0.5) * s0 * 0.35; float r = s0 * (0.42 + 0.25 * hh); float cy = base - r * (0.75 + hh * 0.7);
-      d = max(d, smoothstep(r, r * 0.65, length(vec2(px - cx, (ay - cy) * 1.05)))); }
+      float rr = length(vec2(px - cx, (ay - cy) * 0.78)) / r; d = max(d, pow(clamp(1.0 - rr * rr, 0.0, 1.0), 0.55)); }
     float slab = band(ay, base - 2.0, base + 36.0 + 20.0 * fbm(vec2(px / 120.0 + sd, 1.0), 3.0), 14.0) * smoothstep(size * 0.62, size * 0.38, abs(px));
     return max(d * smoothstep(size * 0.62, size * 0.30, abs(px)), slab);
   }
@@ -118,7 +118,7 @@ float extOf(int ty) { if (ty <= 2 || ty == 22) return 1.5; if (ty == 7 || ty == 
 float eroOf(int ty) { if (ty == 8 || ty == 9 || ty == 14 || ty == 17) return 0.62; if (ty == 12 || ty == 15 || ty == 16 || ty == 21 || ty == 22) return 0.25; if (ty <= 2) return 0.45; return 0.5; }
 float profOf(int ty, float z) { if (ty <= 2 || ty == 22) return 0.55 + 0.3 * sin(z * 3.14159); if (ty == 7 || ty == 4 || ty == 5) return 0.75 + 0.25 * sin(z * 3.14159); return pow(max(sin(z * 3.14159), 0.0), 0.55); }
 float hg(float c, float g) { return (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * c, 0.02), 1.5); }
-vec4 cmarch(int ty, vec2 pos, float cover, float sd, float lit, float dk, vec3 amb, vec3 sunL, vec2 toS, float cosT, float zoff) {
+vec4 cmarch(int ty, vec2 pos, float size, float cover, float sd, float lit, float dk, vec3 amb, vec3 sunL, vec2 toS, float cosT, float zoff) {
   // condensation: a slow weather map makes thin parts appear out of clear air and fade back
   cover *= 0.82 + 0.36 * vn3(vec3(pos / 420.0, uTime * 0.03 + sd));
   float ero = eroOf(ty), ext = extOf(ty);
@@ -126,7 +126,7 @@ vec4 cmarch(int ty, vec2 pos, float cover, float sd, float lit, float dk, vec3 a
   vec3 pc = vec3(pos / 90.0, uTime * 0.02 + sd); float e = 0.5;
   vec2 curl = vec2(vn3(pc + vec3(0.0, e, 0.0)) - vn3(pc - vec3(0.0, e, 0.0)), -(vn3(pc + vec3(e, 0.0, 0.0)) - vn3(pc - vec3(e, 0.0, 0.0)))) * 0.9;
   float up = (ty == 8 || ty == 9) ? uTime * 9.0 : 0.0;                                      // the towers boil upward
-  vec3 q0 = vec3((pos.x) / 62.0, (pos.y - up) / 62.0, sd * 0.37) + vec3(curl, 0.0);
+  float ns = clamp(size * 0.075, 62.0, 130.0); vec3 q0 = vec3((pos.x) / ns, (pos.y - up) / ns, sd * 0.37) + vec3(curl, 0.0);
   float T = 1.0; vec3 Lc = vec3(0.0); float dz = 1.0 / 6.0; vec2 sh = toS * 0.55;
   float macro = mix(0.5, 1.0, lit);
   for (int k = 0; k < 6; k++) {
@@ -238,7 +238,7 @@ void main() {
       if (uQ < 0.5 && (ty == 0 || ty == 1 || ty == 22 || ty == 11 || ty == 10)) continue;
       float ay = (hzr - uv.y) * 720.0; if (ay < -5.0) continue; float px = sc0.x - cx;
       bool local = !(ty <= 7 || ty == 10 || ty == 11 || ty == 13 || ty == 22);
-      if (local) { float rx = ty == 9 ? size * 1.9 : ty == 15 || ty == 16 ? size * 0.55 : ty == 20 ? size * 1.6 : ty == 21 ? 2400.0 : size * 1.3; float top = ty == 9 ? base + size * 2.4 : ty == 12 ? base + size * 0.9 : ty == 8 ? base + size * 1.1 : ty == 20 ? size * 1.2 : base + size * 1.3; if (abs(px) > rx || ay > top + 20.0 || ay < -5.0) continue; }
+      if (local) { float rx = ty == 9 ? size * 3.0 : ty == 17 ? size * 0.8 : ty == 18 ? size * 0.8 : ty == 15 || ty == 16 ? size * 0.55 : ty == 20 ? size * 1.6 : ty == 21 ? 2400.0 : size * 1.3; float top = ty == 9 ? base + size * 2.4 : ty == 12 ? base + size * 0.9 : ty == 8 ? base + size * 1.1 : ty == 20 ? size * 1.2 : base + size * 1.3; if (abs(px) > rx || ay > top + 20.0 || ay < -5.0) continue; }
       float d = dens(ty, px, ay, size, base, sd, oct); if (d < 0.004) continue;
       float lit = 0.5;
       if (uQ > 0.5) { float d2 = dens(ty, px + toS.x * 36.0, ay + toS.y * 36.0, size, base, sd, oct); lit = clamp(0.58 + (d - d2) * 3.0, 0.0, 1.0); }
@@ -251,7 +251,7 @@ void main() {
         vec3 amb = mix(cSh, cLit, ty == 4 || ty == 5 || ty == 7 ? 0.35 : 0.55); if (ty == 22) amb = cc; float sk = ty == 4 ? 0.4 : ty == 5 ? 0.55 : ty == 7 ? 0.3 : 1.0;
         vec3 sunL = mix(sunC, uMoonC * 0.8, moon) * 0.62 * sk * max(uSun.z, uMoon.z * 0.6) + cLit * 0.06;
         vec3 vdir = normalize(vec3(pp.x - asp * 0.5, hzr - pp.y, 1.15)), sdir = normalize(vec3(bp.x - asp * 0.5, hzr - bp.y, 1.15));
-        vec4 vm = cmarch(ty, vec2(px, ay), d * al, sd, lit, dk, amb, sunL, toS, dot(vdir, sdir), 0.0);
+        vec4 vm = cmarch(ty, vec2(px, ay), size, d * al, sd, lit, dk, amb, sunL, toS, dot(vdir, sdir), 0.0);
         col = col * (1.0 - vm.a) + vm.rgb; cacc += vm.a; if (ty == 2) haloK += al;
       } else {
         float sunNear = exp(-bd * 4.0) * mix(0.5, 0.15, moon) * max(uSun.z, uMoon.z); cc += sunC * sunNear * (1.0 - lit * 0.3) * 0.35 * (1.0 - dk);

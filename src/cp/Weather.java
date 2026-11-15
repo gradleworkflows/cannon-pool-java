@@ -137,16 +137,16 @@ public final class Weather {
     ArrayList<Cloud> add = new ArrayList<>(); int ph = phase, d = force > 0 ? force : danger;
     java.util.function.BiConsumer<Integer, Double> put = (t, a) -> { Cloud c = new Cloud(); c.type = t; c.alpha = 0; c.target = a; c.seed = rnd.nextDouble() * 50; c.alpha = 0; c.x = (rnd.nextDouble() - 0.5) * 1800; c.speed = 2 + rnd.nextDouble() * 5; if (windSpeed != 0) c.speed *= windSpeed;
       switch (t) {
-        case CUMULUS: c.size = 90 + rnd.nextDouble() * 120; c.base = 120 + rnd.nextDouble() * 80; break;
-        case CB: c.size = (80 + rnd.nextDouble() * 50) * (0.8 + 0.1 * d); c.base = 55 + rnd.nextDouble() * 50; c.speed *= 0.6; break;
-        case LENTIC: c.size = 190 + rnd.nextDouble() * 110; c.base = 300 + rnd.nextDouble() * 100; c.speed = 0; break;
-        case MAMMATUS: c.size = 220 + rnd.nextDouble() * 180; c.base = 180 + rnd.nextDouble() * 60; break;
-        case SHELF: c.size = 520 + rnd.nextDouble() * 200; c.base = 70 + rnd.nextDouble() * 20; c.speed *= 1.4; break;
-        case ROLL: c.size = 760 + rnd.nextDouble() * 300; c.base = 130 + rnd.nextDouble() * 40; c.speed *= 1.5; break;
-        case WALL: c.size = 150 + rnd.nextDouble() * 60; c.base = 42; break;
-        case TAIL: c.size = 220 + rnd.nextDouble() * 80; c.base = 56; break;
-        case FUNNEL: c.size = 130 + rnd.nextDouble() * 50; c.base = 120; break;
-        case BANNER: c.size = 160 + rnd.nextDouble() * 60; c.base = 150; c.speed = 0; break;
+        case CUMULUS: c.size = 190 + rnd.nextDouble() * 230; c.base = 90 + rnd.nextDouble() * 70; break;
+        case CB: c.size = 170 + rnd.nextDouble() * 60; c.base = 80 + rnd.nextDouble() * 30; c.speed *= 0.5; break;
+        case LENTIC: c.size = 320 + rnd.nextDouble() * 160; c.base = 250 + rnd.nextDouble() * 60; c.speed = 0; break;
+        case MAMMATUS: c.size = 480 + rnd.nextDouble() * 200; c.base = 210 + rnd.nextDouble() * 60; break;
+        case SHELF: c.size = 1000 + rnd.nextDouble() * 400; c.base = 70 + rnd.nextDouble() * 20; c.speed *= 1.4; break;
+        case ROLL: c.size = 1500 + rnd.nextDouble() * 500; c.base = 120 + rnd.nextDouble() * 40; c.speed *= 1.5; break;
+        case WALL: c.size = 300 + rnd.nextDouble() * 80; c.base = 70; break;
+        case TAIL: c.size = 420 + rnd.nextDouble() * 120; c.base = 84; break;
+        case FUNNEL: c.size = 220 + rnd.nextDouble() * 80; c.base = 200; break;
+        case BANNER: c.size = 300 + rnd.nextDouble() * 100; c.base = 150; c.speed = 0; break;
         case GLORY: c.size = 2400; c.base = 96; c.speed *= 2; break;
         default: c.size = 300; c.base = 200; break;
       } add.add(c); };
@@ -163,13 +163,15 @@ public final class Weather {
     // singles by their own chance
     for (int t : new int[] { LENTIC, BANNER, GLORY, ASPERITAS }) if (w[t] > 0 && rnd.nextDouble() < Math.min(0.9, w[t])) put.accept(t, 1.0);
     if (ph == STORM || ph == BUILD) {
-      int nb = ph == BUILD ? (d >= 2 ? 1 : 0) : d >= 5 ? 4 : d >= 4 ? 3 : d >= 3 ? 2 : d >= 2 ? 2 : 1; for (int i = 0; i < nb; i++) put.accept(CB, 1.0);
+      int nb = ph == BUILD ? (d >= 2 ? 1 : 0) : d >= 4 ? 3 : d >= 2 ? 2 : 1;
+      for (int i = 0; i < nb; i++) { put.accept(CB, 1.0); Cloud cb = add.get(add.size() - 1); if (i == 0) { cb.size = 300 + 22 * d + rnd.nextDouble() * 60; cb.base = 105 + rnd.nextDouble() * 25; cb.x = (rnd.nextDouble() - 0.5) * 500; cb.speed *= 0.5; } else { cb.size = 150 + rnd.nextDouble() * 70; cb.x = (i % 2 == 0 ? 1 : -1) * (520 + rnd.nextDouble() * 400); cb.base = 70 + rnd.nextDouble() * 30; } }
       if (rnd.nextDouble() < Math.min(0.95, w[SHELF])) put.accept(SHELF, 1.0);
       if (rnd.nextDouble() < Math.min(0.95, w[ROLL])) put.accept(ROLL, 1.0);
       if (rnd.nextDouble() < Math.min(0.95, w[MAMMATUS])) put.accept(MAMMATUS, 1.0);
-      boolean wall = rnd.nextDouble() < Math.min(0.95, w[WALL]);
-      if (wall) { put.accept(WALL, 1.0); Cloud wc = add.get(add.size() - 1); wc.x = lastCb(add) != null ? lastCb(add).x + 55 : wc.x; if (rnd.nextDouble() < 0.7) { put.accept(TAIL, 1.0); Cloud tc = add.get(add.size() - 1); tc.x = wc.x - 190; } }
-      if (rnd.nextDouble() < Math.min(0.9, w[FUNNEL])) { put.accept(FUNNEL, 1.0); Cloud fc = add.get(add.size() - 1); Cloud cb = lastCb(add); if (cb != null) { fc.x = cb.x + 20; fc.size = cb.size * 0.55; } }
+      Cloud dom = firstCb(add); boolean wall = dom != null && rnd.nextDouble() < Math.min(0.95, w[WALL]);
+      if (wall) { put.accept(WALL, 1.0); Cloud wc = add.get(add.size() - 1); wc.size = dom.size * 0.95; wc.base = dom.base - 14; wc.x = dom.x + dom.size * 0.35; wc.speed = dom.speed;
+        if (rnd.nextDouble() < 0.7) { put.accept(TAIL, 1.0); Cloud tc = add.get(add.size() - 1); tc.size = dom.size * 1.3; tc.base = wc.base + 16; tc.x = wc.x - dom.size * 0.8; tc.speed = dom.speed; } }
+      if (dom != null && rnd.nextDouble() < Math.min(0.9, w[FUNNEL])) { put.accept(FUNNEL, 1.0); Cloud fc = add.get(add.size() - 1); fc.x = dom.x + dom.size * 0.1; fc.size = dom.size * 0.75; fc.base = dom.base + 6; fc.speed = dom.speed; }
     }
     if (ph == CLEAR && rnd.nextDouble() < w[MAMMATUS]) put.accept(MAMMATUS, 1.0);
     // keep the list within the shader's room: the fading old clouds are dropped first
@@ -177,6 +179,7 @@ public final class Weather {
   }
   public double windSpeed = 1;
   static boolean has(List<Cloud> l, int t) { for (Cloud c : l) if (c.type == t) return true; return false; }
+  static Cloud firstCb(List<Cloud> l) { for (Cloud c : l) if (c.type == CB) return c; return null; }
   static Cloud lastCb(List<Cloud> l) { for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).type == CB) return l.get(i); return null; }
   int pick(double[] w, int[] among) { double s = 0; for (int t : among) s += w[t]; if (s <= 0) return -1; double r = rnd.nextDouble() * s; for (int t : among) { r -= w[t]; if (r <= 0) return t; } return among[among.length - 1]; }
 
