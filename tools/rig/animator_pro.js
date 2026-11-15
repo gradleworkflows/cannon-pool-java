@@ -317,5 +317,10 @@
     setInterval(() => { if (typeof mode !== 'undefined' && mode === 'edit') stash(); }, 1500); window.addEventListener('beforeunload', stash);
     const cs = $('chSel'); if (cs) { const b = document.createElement('button'); b.id = 'pLayExp'; b.textContent = 'Export layouts'; b.title = 'Download the joint layouts (head, arm, leg positions) of every character as layouts.json'; b.style.marginLeft = '6px'; cs.insertAdjacentElement('afterend', b); b.onclick = () => { stash(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(dump())], { type: 'application/json' })); a.download = 'layouts.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }; }
   }
+
+  // ---------- never stay stuck in a drag: if the button is no longer down (released outside the window, over the dock, on another tab) the drag ends; Esc cancels any drag and returns to Edit joints
+  { const stop = () => { LD = null; swDrag = null; drag = null; };
+    cv.addEventListener('pointermove', e => { if (!(e.buttons & 1)) stop(); }, true); addEventListener('blur', stop);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { stop(); setMode('edit'); } }); }
   window.PRO = PRO; window.proPick = pickPiece; window.proUndo = undo; window.proRedo = redo; window.evalNew = evalNew;
 })();
