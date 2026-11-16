@@ -181,7 +181,8 @@ public final class Battle {
   public boolean nearWheel(Squad sq) { Crew c = sq.captain; double[] n = sq.nav.nodes.get(sq.wheelNode); return Math.abs(c.x - n[0]) < 46 && Math.abs(c.y - n[1]) < 20; }
   void toggleHelm(World S, Squad sq) {
     if (S.over) return;
-    if (sq.helm) { sq.helm = false; S.charging = false; S.charge = 0; S.say("You leave the helm: walk, W S on stairs; left button = slash; Q E R T F C = sword attacks (remap in Controls)"); return; }
+    if (sq.helm) { sq.helm = false; S.charging = false; S.charge = 0; if (S.player != null) for (Body.Gun qg : S.player.cannons) qg.queued = -1;      // leaving the helm cancels any volley still waiting for its guns to be aimed
+         S.say("You leave the helm: walk, W S on stairs; left button = slash; Q E R T F C = sword attacks (remap in Controls)"); return; }
     if (!nearWheel(sq)) { S.say("Walk to the wheel to take the helm"); return; }
     sq.helm = true; sq.captain.helmLock = true; S.say("At the helm: the ship's controls are yours");
   }
