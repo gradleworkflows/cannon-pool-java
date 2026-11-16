@@ -813,3 +813,10 @@ Gold stroke with a dark-gold edge and pale core; width follows the zoom, clamped
 
 ### Fire at will
 When the captain leaves the helm (`Squad.helm == false`) the crews fire on their own: loaded, cooled, aimed guns shoot at the nearest enemy within 3000 units, each after a random reaction that is quicker with a skilled crew (`Game.update`, `atWill`). They aim at that enemy whatever the Crew aim setting is. Leaving the helm also cancels volleys that were waiting for aim.
+
+## Gun carriages (maths, not pictures)
+- `src/cp/draw/Carriage.java` + `res/art/carriages.json`. A carriage = PARTS; a part = a material (`wood:N` from WOODS_N, `metal:iron|wrought|bronze|steel` from METAL_*.png) + SHAPES that are added (`op:add`), cut (`op:cut`) or intersected (`op:and`) with java.awt.geom.Area. Shapes: `rect` (x,y,w,h,rot,r), `poly`, `circle`, `ellipse`, `arc` (ring sector r0..r1, a0..a1 deg; 0..360 = full ring), `bar` (x0,y0,x1,y1,w,round), `dots` (rivets along a line). Every number can be an expression of `L` (barrel length), `D` (barrel thickness), the carriage's own `vars`, and sin/cos/sqrt/min/max/abs. Part options: `tint`, `ts` (texture px per unit), `grain` (deg), `edge` (dark rim width), `alpha`.
+- Local frame: origin = trunnion, x towards the muzzle, y up. `anchors` name stand points for the crew (handspike, quoin, rammer, sight): `Carriage.anchor(name, anchor, L, D)`.
+- Holes are handled (the shape is sliced into simple pieces), polygons are triangulated once per (carriage, L, D).
+- Workbench: `./build.sh CarriageBench out.png [carriage] [zoom] [file.json] [L,D]` renders the carriage with the real textures at four gun sizes (or one L,D) with the anchors marked; edit res/art/carriages.json and re-run. `./build.sh CarriageShot out.png [ship] [zoom]` shows the ship from inside.
+- In the game: seen from inside (captain below) every broadside gun gets the "truck" carriage under its barrel and the dark port squares are not drawn. Only carriage "truck" exists so far; next: crews standing at the anchors, per-gun-type carriages, recoil.

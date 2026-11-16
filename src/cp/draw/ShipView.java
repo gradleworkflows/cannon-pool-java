@@ -71,7 +71,8 @@ public final class ShipView {
       if (!cn.alive) continue;
       double[] base = b.worldOf(cn.mx, cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
       Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
-      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }
+      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }      // seen from inside there is no dark port: the carriage shows
+      
       double[] up = deckUp(b, cn, cs, sn); GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], null);
     }
     if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
@@ -90,6 +91,16 @@ public final class ShipView {
     }
     Design d = b.idz; GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose);
     GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk);
+    carriages(b, tf);
+  }
+  /** the carriages of the broadside guns, seen from inside: built from the maths shapes in res/art/carriages.json (Carriage) with the wood and metal textures; the barrel is drawn over them by the guns pass */
+  void carriages(Body b, Tf tf) {
+    if (!Carriage.has("truck")) return; double[] w0 = tf.at(0, 0), w1 = tf.at(1, 0); double flip = w1[0] - w0[0] >= 0 ? 1 : -1;
+    for (Gun cn : b.cannons) {
+      if (!cn.alive || cn.band == Design.NOBAND) continue; Data.Cannon t = Data.CANNONS[cn.type]; if (t.sideArt == null) continue;
+      double side = (Math.cos(Math.toRadians(cn.aim)) >= 0 ? 1 : -1) * flip;
+      Carriage.draw(dyn, "truck", t.len, t.wid, cn.mx, cn.my, side, 0, -1, tf, 255, null);
+    }
   }
   /** the top end of every stair that comes out on the weather deck: a slightly raised plank frame marks the opening (it is set in the shipyard with the stair) */
   void hatches(Body b, Tf tf) {

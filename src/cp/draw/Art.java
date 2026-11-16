@@ -69,6 +69,7 @@ public final class Art {
       i = 0;
       for (JsonValue j = r.get("WINDOW_TEX").child; j != null; j = j.next, i++) { Win w = new Win(); w.name = j.getString("name"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); WIN.add(w); tex("win:" + i, j.getString("file"), w.w, w.h, CLAMP); }
       if (r.has("OBJ_ART")) for (JsonValue j = r.get("OBJ_ART").child; j != null; j = j.next) { Obj o = new Obj(); o.w = j.getDouble("w"); o.h = j.getDouble("h"); o.ox = j.getDouble("ox"); o.oy = j.getDouble("oy"); OBJ.put(j.name, o); tex("obj:" + j.name, j.getString("file"), o.w, o.h, CLAMP); }
+      for (String mt : new String[] { "iron", "wrought", "bronze", "steel" }) tex("metal:" + mt, "METAL_" + mt + ".png", 256, 256, REPEAT);      // metal textures for the carriages
       for (int k = 0; k < VC_N; k++) for (String d : new String[] { "s", "o" }) tex("vc:" + d + k, "OBJ_vcurtain_" + d + String.format("%02d", k) + ".png", VC_W, VC_H, CLAMP);   // the video curtain frames (shutting, opening)
       if (r.has("GUI_ART")) for (JsonValue j = r.get("GUI_ART").child; j != null; j = j.next) tex("gui:" + j.name, j.getString("file"), j.getDouble("w"), j.getDouble("h"), j.name.startsWith("tile") ? REPEAT : CLAMP);
       try { JsonValue pj = new JsonReader().parse(text("ports/ports.json")); double pxm = pj.getDouble("pxm", 26);   // port scene art: tileable textures repeat, props do not
@@ -77,6 +78,7 @@ public final class Art {
       try { JsonValue cj = new JsonReader().parse(text("captain/captain.json"));   // the captain's painted poses (CaptainSprite)
         for (JsonValue it = cj.get("frames").child; it != null; it = it.next) tex("cap:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
       } catch (RuntimeException e) { /* no captain art in this build */ }
+      try { Carriage.load(text("carriages.json")); } catch (RuntimeException e) { /* no carriages in this build */ }
       try { JsonValue chj = new JsonReader().parse(text("chars/chars.json"));   // the crew characters baked from their rigs (CaptainSprite.drawCrew)
         for (JsonValue ch = chj.get("chars").child; ch != null; ch = ch.next) for (JsonValue it = ch.get("frames").child; it != null; it = it.next) tex("chr:" + ch.name + "/" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
       } catch (RuntimeException e) { /* no crew character art in this build */ }

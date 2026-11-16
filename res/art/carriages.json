@@ -1,0 +1,26 @@
+{ "carriages": {
+  "truck": {
+    "note": "naval truck carriage: two stepped cheeks, axletrees, four wooden trucks with iron rims, a bed with a quoin. Origin = trunnion, x to the muzzle, y up. L = barrel length, D = barrel thickness.",
+    "vars": { "H": "D*1.55", "FX": "L*0.2", "RX": "-L*0.5", "FR": "D*0.62", "RR": "D*0.42" },
+    "anchors": { "handspike": ["-L*0.66", "-D*0.7"], "quoin": ["-L*0.3", "-D*0.55"], "rammer": ["L*0.72", "0"], "sight": ["0", "D*0.8"] },
+    "parts": [
+      { "id": "rear axle", "mat": "wood:28", "tint": [160, 120, 88], "ts": 0.3, "edge": 0.5, "ops": [ { "s": "rect", "x": "RX", "y": "-H+RR", "w": "D*0.3", "h": "D*0.34" } ] },
+      { "id": "front axle", "mat": "wood:28", "tint": [160, 120, 88], "ts": 0.3, "edge": 0.5, "ops": [ { "s": "rect", "x": "FX", "y": "-H+FR", "w": "D*0.38", "h": "D*0.42" } ] },
+      { "id": "bed", "mat": "wood:29", "tint": [150, 112, 82], "ts": 0.3, "edge": 0.5, "ops": [ { "s": "bar", "x0": "RX", "y0": "-H+RR+D*0.05", "x1": "-L*0.02", "y1": "-D*0.62", "w": "D*0.34" } ] },
+      { "id": "cheek", "mat": "wood:36", "tint": [150, 108, 74], "ts": 0.22, "grain": 0, "edge": 0.55, "ops": [
+          { "s": "poly", "p": [ ["L*0.27", "-H+D*0.5"], ["L*0.27", "D*0.16"], ["-L*0.04", "D*0.16"], ["-L*0.04", "-D*0.14"], ["-L*0.22", "-D*0.14"], ["-L*0.22", "-D*0.44"], ["-L*0.42", "-D*0.44"], ["-L*0.42", "-D*0.74"], ["-L*0.62", "-D*0.74"], ["-L*0.62", "-H+D*0.62"], ["-L*0.3", "-H+D*0.5"] ] },
+          { "s": "circle", "x": 0, "y": "D*0.16", "r": "D*0.46", "op": "cut" },
+          { "s": "poly", "op": "cut", "p": [ ["L*0.17", "-D*0.8"], ["L*0.1", "-D*0.1"], ["L*0.05", "-D*0.1"], ["L*0.02", "-D*0.8"] ] } ] },
+      { "id": "cheek planks", "mat": "wood:28", "tint": [60, 40, 25], "alpha": 0.6, "ops": [ { "s": "bar", "x0": "-L*0.6", "y0": "-D*0.74", "x1": "L*0.25", "y1": "-D*0.74", "w": "D*0.06" }, { "s": "bar", "x0": "-L*0.4", "y0": "-D*0.44", "x1": "L*0.25", "y1": "-D*0.44", "w": "D*0.06" } ] },
+      { "id": "quoin", "mat": "wood:36", "tint": [190, 150, 105], "ts": 0.25, "edge": 0.4, "ops": [ { "s": "poly", "p": [ ["-L*0.36", "-D*0.78"], ["-L*0.1", "-D*0.55"], ["-L*0.1", "-D*0.78"] ] } ] },
+      { "id": "quoin handle", "mat": "metal:wrought", "edge": 0.3, "ops": [ { "s": "bar", "x0": "-L*0.36", "y0": "-D*0.7", "x1": "-L*0.44", "y1": "-D*0.7", "w": "D*0.1", "round": true } ] },
+      { "id": "straps", "mat": "metal:iron", "edge": 0.3, "ops": [
+          { "s": "rect", "x": "L*0.2", "y": "-D*0.38", "w": "D*0.2", "h": "D*1.0" }, { "s": "rect", "x": "-L*0.3", "y": "-D*0.5", "w": "D*0.16", "h": "D*0.6" },
+          { "s": "rect", "x": "-L*0.1", "y": "D*0.0", "w": "D*0.16", "h": "D*0.3" } ] },
+      { "id": "rivets", "mat": "metal:steel", "tint": [255, 255, 255], "ops": [ { "s": "dots", "x0": "L*0.2", "y0": "-D*0.0", "x1": "L*0.2", "y1": "-D*0.78", "n": 3, "r": "D*0.035" }, { "s": "dots", "x0": "-L*0.3", "y0": "-D*0.34", "x1": "-L*0.3", "y1": "-D*0.66", "n": 2, "r": "D*0.03" } ] },
+      { "id": "breeching ring", "mat": "metal:iron", "edge": 0.3, "ops": [ { "s": "arc", "x": "-L*0.62", "y": "-D*0.45", "r0": "D*0.08", "r1": "D*0.2", "a0": 0, "a1": 360 } ] },
+      { "id": "front truck", "mat": "wood:23", "tint": [150, 112, 80], "ts": 0.3, "grain": 90, "edge": 0.5, "ops": [ { "s": "circle", "x": "FX", "y": "-H+FR", "r": "FR" } ] },
+      { "id": "front rim", "mat": "metal:iron", "ops": [ { "s": "arc", "x": "FX", "y": "-H+FR", "r0": "FR*0.88", "r1": "FR", "a0": 0, "a1": 360 }, { "s": "circle", "x": "FX", "y": "-H+FR", "r": "FR*0.22" } ] },
+      { "id": "rear truck", "mat": "wood:23", "tint": [150, 112, 80], "ts": 0.3, "grain": 90, "edge": 0.5, "ops": [ { "s": "circle", "x": "RX", "y": "-H+RR", "r": "RR" } ] },
+      { "id": "rear rim", "mat": "metal:iron", "ops": [ { "s": "arc", "x": "RX", "y": "-H+RR", "r0": "RR*0.86", "r1": "RR", "a0": 0, "a1": 360 }, { "s": "circle", "x": "RX", "y": "-H+RR", "r": "RR*0.24" } ] }
+    ] } } }
