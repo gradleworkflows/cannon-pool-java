@@ -71,13 +71,13 @@ public final class ShipView {
       if (!cn.alive) continue;
       double[] base = b.worldOf(cn.mx, cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
       Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
-      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }      // seen from inside there is no dark port: the carriage shows
+      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }      // seen from inside there is no dark port: the carriage shows
       
-      double[] up = deckUp(b, cn, cs, sn); GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], null);
+      double[] up = deckUp(b, cn, cs, sn); GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], null);
     }
     if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
     if (b.squad != null) CrewDraw.drawSquad(dyn, b.squad, a);
-    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; GfxShip.cannon(dyn, base[0], base[1], cn.aim, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); }
+    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); }
   }
 
   /** the ship seen from inside while the captain is below: the hull goes dark and see-through to its decks, beams, walls, furniture, bunks and stairs */
@@ -93,12 +93,18 @@ public final class ShipView {
     GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk);
     carriages(b, tf);
   }
+  /** a gun that is being turned round shows its barrel foreshortened: the barrel's real direction is (cos phi * cos e, up sin e) seen from the side. Returns the angle to draw it at and leaves the length share in GfxShip.LEN */
+  static double shown(Gun cn) {
+    if (cn.phi <= 0) { GfxShip.LEN = 1; return cn.aim; }
+    boolean right = Math.cos(Math.toRadians(cn.aim)) >= 0; double e = Math.toRadians(right ? -cn.aim : 180 + cn.aim), s0 = right ? 1 : -1, dx = s0 * Math.cos(Math.toRadians(cn.phi)) * Math.cos(e), dy = -Math.sin(e);
+    GfxShip.LEN = Math.hypot(dx, dy); return Math.toDegrees(Math.atan2(dy, dx));
+  }
   /** the carriages of the broadside guns, seen from inside: built from the maths shapes in res/art/carriages.json (Carriage) with the wood and metal textures; the barrel is drawn over them by the guns pass */
   void carriages(Body b, Tf tf) {
     if (!Carriage.has("truck")) return; double[] w0 = tf.at(0, 0), w1 = tf.at(1, 0); double flip = w1[0] - w0[0] >= 0 ? 1 : -1;
     for (Gun cn : b.cannons) {
       if (!cn.alive || cn.band == Design.NOBAND) continue; Data.Cannon t = Data.CANNONS[cn.type]; if (t.sideArt == null) continue;
-      double side = (Math.cos(Math.toRadians(cn.aim)) >= 0 ? 1 : -1) * flip;
+      double side = (Math.cos(Math.toRadians(cn.aim)) >= 0 ? 1 : -1) * flip * Math.cos(Math.toRadians(cn.phi));      // turning round: the carriage narrows sideways to a sliver and opens out the other way
       Carriage.draw(dyn, "truck", t.len, t.wid, cn.mx, cn.my, side, 0, -1, tf, 255, null);
     }
   }

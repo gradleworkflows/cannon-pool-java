@@ -12,17 +12,19 @@ public final class GfxShip {
   static final double RAD = Math.PI / 180;
   public static final class Bnd { public double t; public double[] col; public int pass; public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; } }
 
+  /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
+  public static double LEN = 1;
   static final double[] DARK = { 24, 20, 18 }, SOCK = { 50, 50, 54 };
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
-    Cannon t = Data.CANNONS[type]; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    double ls = LEN; LEN = 1; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
     if (bnd != null) {
       double hs = Math.min(Data.portSize(t), bnd.t - 2) / 2;
       if (bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       if (bnd.pass == 1) return;
-      double L = Data.bandBarrel(t, aimDeg), w = t.wid / 2, side = dx >= 0 ? 1 : -1;
+      double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1;
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null);
       if (!artOk) poly(dr, new double[][] { { bx - dx * 3 + nx * w, by - dy * 3 + ny * w }, { bx + dx * L + nx * (w - 1), by + dy * L + ny * (w - 1) }, { bx + dx * L - nx * (w - 1), by + dy * L - ny * (w - 1) }, { bx - dx * 3 - nx * w, by - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
       if (!artOk) line(dr, bx + dx * (L - 3), by + dy * (L - 3), bx + dx * L, by + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
@@ -32,7 +34,7 @@ public final class GfxShip {
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
     if (t.forged) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
     if (t.art != null && Art.can(t.art) != null) {
-      Art.Can A = Art.can(t.art); double s = t.len / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") ? -1 : 1;
+      Art.Can A = Art.can(t.art); double s = tl / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") ? -1 : 1;
       double[] tn = team == 1 ? c(255, 205, 195) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
       boolean ok = true; for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) == null) ok = false;
       if (ok) {
@@ -52,13 +54,13 @@ public final class GfxShip {
     if (t.look == null) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
     if (t.look != null) {
       double hw = t.wid / 2;
-      double[][] prof = t.look.equals("rodman") ? new double[][] { { -12, 0.55 }, { -8, 0.9 }, { 0, 1 }, { t.len * 0.42, 0.9 }, { t.len * 0.7, 0.66 }, { t.len * 0.93, 0.6 }, { t.len, 0.74 } }
-        : t.look.equals("jaivana") ? new double[][] { { -8, 0.8 }, { 0, 1 }, { t.len * 0.5, 0.86 }, { t.len * 0.9, 0.78 }, { t.len, 0.98 } }
-        : new double[][] { { -4, 0.62 }, { 2, 0.8 }, { t.len * 0.4, 0.92 }, { t.len * 0.8, 1 }, { t.len, 1.04 } };
+      double[][] prof = t.look.equals("rodman") ? new double[][] { { -12, 0.55 }, { -8, 0.9 }, { 0, 1 }, { tl * 0.42, 0.9 }, { tl * 0.7, 0.66 }, { tl * 0.93, 0.6 }, { tl, 0.74 } }
+        : t.look.equals("jaivana") ? new double[][] { { -8, 0.8 }, { 0, 1 }, { tl * 0.5, 0.86 }, { tl * 0.9, 0.78 }, { tl, 0.98 } }
+        : new double[][] { { -4, 0.62 }, { 2, 0.8 }, { tl * 0.4, 0.92 }, { tl * 0.8, 1 }, { tl, 1.04 } };
       int pn = prof.length; double[][] poly = new double[2 * pn][];
       for (int i = 0; i < pn; i++) { double u = prof[i][0], f = prof[i][1]; poly[i] = new double[] { px + dx * u + nx * hw * f, py + dy * u + ny * hw * f }; poly[2 * pn - 1 - i] = new double[] { px + dx * u - nx * hw * f, py + dy * u - ny * hw * f }; }
       double cw = t.look.equals("mallet") ? 1.5 : 1; double tdir = dx >= 0 ? -1 : 1; double trail = t.trail;
-      if (t.look.equals("mallet")) { double L = t.len * 0.7; poly(dr, new double[][] { { bx - sx * L * 0.62, by - sy * L * 0.62 }, { bx + sx * L * 0.62, by + sy * L * 0.62 }, { bx + sx * L * 0.5 + upx * (ph0 - 4), by + sy * L * 0.5 + upy * (ph0 - 4) }, { bx - sx * L * 0.5 + upx * (ph0 - 4), by - sy * L * 0.5 + upy * (ph0 - 4) } }, rgb(c(70, 72, 80), 1), GA, tf); }
+      if (t.look.equals("mallet")) { double L = tl * 0.7; poly(dr, new double[][] { { bx - sx * L * 0.62, by - sy * L * 0.62 }, { bx + sx * L * 0.62, by + sy * L * 0.62 }, { bx + sx * L * 0.5 + upx * (ph0 - 4), by + sy * L * 0.5 + upy * (ph0 - 4) }, { bx - sx * L * 0.5 + upx * (ph0 - 4), by - sy * L * 0.5 + upy * (ph0 - 4) } }, rgb(c(70, 72, 80), 1), GA, tf); }
       if (t.look.equals("jaivana")) {
         poly(dr, new double[][] { { bx + sx * tdir * 4 + upx * 2, by + sy * tdir * 4 + upy * 2 }, { bx + sx * tdir * (trail + 30), by + sy * tdir * (trail + 30) }, { bx + sx * tdir * (trail + 30) + upx * 6, by + sy * tdir * (trail + 30) + upy * 6 }, { bx + sx * tdir * 4 + upx * 14, by + sy * tdir * 4 + upy * 14 } }, rgb(wood, 0.85), GA, tf);
         double wx = bx + upx * 37, wy = by + upy * 37; circle(dr, wx, wy, 37, rgb(wood, 0.8), GA, tf, 28); circle(dr, wx, wy, 31, rgb(wood, 0.55), GA, tf, 28); circle(dr, wx, wy, 6, rgb(barrel, 1.1), GA, tf, 10);
@@ -71,12 +73,12 @@ public final class GfxShip {
       }
       poly(dr, poly, rgb(barrel, 1), GA, tf);
       for (int i = 1; i < pn - 1; i++) { double u = prof[i][0], f = prof[i][1]; line(dr, px + dx * u + nx * hw * f, py + dy * u + ny * hw * f, px + dx * u - nx * hw * f, py + dy * u - ny * hw * f, 1.6, rgb(barrel, 0.55), GA, tf); }
-      line(dr, px + dx * (t.len - 4), py + dy * (t.len - 4), px + dx * t.len, py + dy * t.len, t.wid * prof[pn - 1][1] + 1, rgb(barrel, 1.45), GA, tf);
-      double br = hw * prof[pn - 1][1] * (1 - Math.abs(dx)) * 0.85; if (br > 0.8) circle(dr, px + dx * t.len, py + dy * t.len, br, c(18, 16, 16), GA, tf, 10);
+      line(dr, px + dx * (tl - 4), py + dy * (tl - 4), px + dx * tl, py + dy * tl, t.wid * prof[pn - 1][1] + 1, rgb(barrel, 1.45), GA, tf);
+      double br = hw * prof[pn - 1][1] * (1 - Math.abs(dx)) * 0.85; if (br > 0.8) circle(dr, px + dx * tl, py + dy * tl, br, c(18, 16, 16), GA, tf, 10);
       circle(dr, px, py, 5.5 + t.wid * 0.22 * cw, rgb(wood, 0.8), GA, tf, 10); circle(dr, px, py, 2.5, SOCK, GA, tf, 8);
       return;
     }
-    double w = t.wid / 2, back = -7, fwd = t.len;
+    double w = t.wid / 2, back = -7, fwd = tl;
     poly(dr, new double[][] { { px + dx * back + nx * w, py + dy * back + ny * w }, { px + dx * fwd + nx * (w - 1), py + dy * fwd + ny * (w - 1) }, { px + dx * fwd - nx * (w - 1), py + dy * fwd - ny * (w - 1) }, { px + dx * back - nx * w, py + dy * back - ny * w } }, rgb(barrel, 1), GA, tf);
     line(dr, px + dx * (fwd - 3), py + dy * (fwd - 3), px + dx * fwd, py + dy * fwd, t.wid + 2, rgb(barrel, 1.4), GA, tf);
     circle(dr, px, py, 5.5 + t.wid * 0.3, rgb(wood, 0.8), GA, tf, 10);

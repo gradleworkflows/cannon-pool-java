@@ -106,7 +106,7 @@ public final class Game {
 
   /** one frame. dt is already limited to 0.05 and S.t already advanced by the caller (main.js) */
   /** has the crew turned this barrel to where the mouse asked (guns without a crew follow the mouse at once) */
-  public static boolean aimed(Body.Gun c) { return !c.svc || Double.isNaN(c.want) || Math.abs(c.aim - c.want) <= AIM_TOL; }
+  public static boolean aimed(Body.Gun c) { return !c.svc || Double.isNaN(c.want) || c.phi == 0 && Math.abs(c.aim - c.want) <= AIM_TOL; }
   public static final double AIM_TOL = 0.8;
   static void shoot(Body p, Body.Gun c, double charge) {
     World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];

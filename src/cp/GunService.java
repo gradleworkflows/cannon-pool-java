@@ -129,7 +129,15 @@ public final class GunService {
       case 3: if (!all) break;
         if (j.aim) {                                                                     // turn the barrel: the team's speed, the whole team's worth only when it is all there
           Body.Gun g = j.gun; double d = g.want - g.aim, r = aimRate(g) * Math.min(1.0, (double) j.team.size() / Math.max(1, j.n)) * dt; double sp = 0; for (Crew c : j.team) sp += c.endurance(); r *= sp / j.team.size(); double sk = 0; for (Crew c : j.team) sk += c.skill; g.aimSkill = sk / j.team.size();      // the crew's skill decides how well they work the angle out
-          if (Double.isNaN(g.want) || Math.abs(d) <= r) { if (!Double.isNaN(g.want)) g.aim = g.want; j.t += dt; if (j.t > 0.6) { aims++; jobs.remove(j); for (Crew c : j.team) c.endGun(); } } else { g.aim += Math.signum(d) * r; j.t = 0; }
+          if (Double.isNaN(g.want)) { j.t += dt; if (j.t > 0.6) { aims++; jobs.remove(j); for (Crew c : j.team) c.endGun(); } break; }
+          boolean flip = Math.cos(Math.toRadians(g.want)) * Math.cos(Math.toRadians(g.aim)) < 0;        // the target is on the other side: the whole gun has to be turned round, the barrel narrows to nothing and comes back the other way
+          double turn = r * 0.5;                                                                          // swinging a whole carriage is much slower than raising a barrel
+          if (flip) { g.phi += turn; j.t = 0; if (g.phi >= 180) { g.phi = 0; g.aim = -180 - g.aim; } break; }
+          if (g.phi > 0) { g.phi = Math.max(0, g.phi - turn); j.t = 0; break; }                           // the target came back to this side: turn back
+          double step = Data.CANNONS[g.type].estep;
+          if (Math.abs(d) <= (step > 0 ? step * 0.5 : r) + 1e-9) { g.aim = g.want; j.t += dt; if (j.t > 0.6) { aims++; jobs.remove(j); for (Crew c : j.team) c.endGun(); } }
+          else if (step > 0) { g.stepAcc += r; while (g.stepAcc >= step && Math.abs(g.want - g.aim) > step * 0.5) { g.aim += Math.signum(d) * step; g.stepAcc -= step; } j.t = 0; }      // a quoin or a ratchet: the barrel jumps a notch at a time
+          else { g.aim += Math.signum(d) * r; j.t = 0; }
           break; }
         j.t += dt; if (j.t < j.actT()) break;
         if (j.refill) { Loose lo2 = sq.loose; if (j.floor) { j.gun.pile += j.n; j.gun.pileKind = j.kind; } else { lo2.rackN[j.rackI] += j.n; lo2.rackKind[j.rackI] = j.kind; } refills++; }

@@ -74,6 +74,8 @@ public final class Data {
     public String[] objs = new String[4];            // shot picture by ammo slot (objs: {0: "BallSmall"})
     public double recoil() { return tr(rec) ? rec : 1; }
     public double ph() { return tr(ph) ? ph : 9; }
+    /** how the barrel is raised in real life: 0 = a screw or a yoke (any angle), otherwise the barrel moves in steps of this many degrees (quoin notches, ratchet teeth) */
+    public double estep = 0;
     public double eMin() { return !def(emin) ? 5 : emin; }
     public double eMax() { return !def(emax) ? 90 : emax; }
     Cannon(String name, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) {
@@ -108,6 +110,9 @@ public final class Data {
     if (c.forged) return a.index >= 0 && a.index < 7 && (c.allow >> a.index & 1) != 0;
     if (a.index >= 7) return false; if (explosive(a)) return c.index == 4; if (a == AMMO[1]) return c.cal > 1.0001; return true;
   }
+  /** historic elevation range and the way each gun is raised: {min, max, step} in degrees. Ship guns stand on quoins (about 1.5 deg a notch) and rise to 15 deg at most; mortars sit at 45 deg or above; screws raise the carronade and the Jaivana continuously; the Rodman's bar clicks over a ratchet */
+  static final double[][] HIST = { { 0, 45, 0 }, { 0, 15, 1.5 }, { 0, 15, 1.5 }, { 0, 15, 0 }, { 5, 45, 5 }, { 0, 15, 1.5 }, { 45, 75, 5 }, { 0, 20, 2 }, { 45, 75, 5 }, { 45, 55, 5 }, { 0, 25, 0 }, { 0, 30, 1.5 } };
+  static { for (int i = 0; i < HIST.length && i < CANNONS.length; i++) { Cannon c = CANNONS[i]; if (c == null || c.forged) continue; c.emin = HIST[i][0]; c.emax = HIST[i][1]; c.estep = HIST[i][2]; } }
   public static boolean fwdOnly(Cannon t, boolean hasBand) { return t.fwd || ("culverin".equals(t.art) && !hasBand); }
 
   public static double portSize(Cannon t) { return t.wid + 8; }
@@ -116,7 +121,7 @@ public final class Data {
   /** world aim angle (deg, up is negative) limited to the gun's elevation range */
   public static double clampAim(double a, Cannon t) {
     boolean right = Math.cos(a * RAD) >= 0; double e0 = right ? -a : 180 + a;
-    double e = Geo.clamp(e0, t.eMin(), t.eMax());
+    double e = Geo.clamp(e0, t.eMin(), t.eMax()); if (t.estep > 0) e = Geo.clamp(Math.round((e - t.eMin()) / t.estep) * t.estep + t.eMin(), t.eMin(), t.eMax());      // a stepped gun stops at a notch
     return right ? -e : -(180 - e);
   }
 }
