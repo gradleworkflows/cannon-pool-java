@@ -254,7 +254,7 @@ public final class Menus {
     double top = 120, bot = 590, x = 340, w = 600, rh = 46;
     ui.panel(290, top - 8, 700, bot - top + 16, 255);
     ArrayList<String[]> rows = new ArrayList<>();
-    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "wx" }, { "flow" }, { "daylen" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" } };
+    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "wx" }, { "flow" }, { "daylen" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "auto" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" } };
     double total = 0; for (String[] r : def) total += r[0].equals("H") ? 34 : rh;
     double maxS = Math.max(0, total - (bot - top)); if (over(290, top, 700, bot - top)) scroll = Math.max(0, Math.min(maxS, scroll + Math.signum(wheel) * 40));
     double y = top - scroll; boolean changed = false;
@@ -271,6 +271,7 @@ public final class Menus {
           case "flow": if (btn(x, y + 2, w, h - 8, "Time passes during a battle: " + ON_OFF[st.timeFlows ? 1 : 0], st.timeFlows ? GREEN : OAK, false, 18)) { st.timeFlows = !st.timeFlows; changed = true; } break;
           case "daylen": if (btn(x, y + 2, w, h - 8, "A whole day lasts: " + (int) Settings.DAY_MINUTES[st.dayLen] + " minutes", OAK, false, 18)) { st.dayLen = (st.dayLen + 1) % Settings.DAY_MINUTES.length; changed = true; } break;
           case "pen": if (btn(x, y + 2, w, h - 8, "Realistic penetration: " + ON_OFF[st.realPen ? 1 : 0], st.realPen ? GREEN : OAK, false, 18)) { st.realPen = !st.realPen; changed = true; } break;
+          case "auto": if (btn(x, y + 2, w, h - 8, "Crew aim by themselves: " + ON_OFF[st.autoAim ? 1 : 0], st.autoAim ? GREEN : OAK, false, 18)) { st.autoAim = !st.autoAim; changed = true; } break;
           case "frac": if (btn(x, y + 2, w, h - 8, "Pre-fractured timber hulls: " + ON_OFF[st.fracture ? 1 : 0], st.fracture ? GREEN : OAK, false, 18)) { st.fracture = !st.fracture; changed = true; } break;
           case "fmin": if (pctSlider("fmin", x, y, w, h, "Minimum power to fire", st.fireMin)) changed = true; break;
           case "yz": if (slider("yz", x, y, w, h, "Zoom speed", st.yardZoom)) changed = true; break;

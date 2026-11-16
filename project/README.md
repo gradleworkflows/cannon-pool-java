@@ -802,3 +802,8 @@ Measured with `test/Prof.java` (sampling profiler on a duel: `Prof seconds shipI
 - Fire rule: a released volley waits (up to 12 s) until each gun is aimed (within 0.8 deg), then fires. Loading comes before turning barrels; at most half the crew aims, except guns with a waiting volley, which are turned first.
 - Clips (rig bench, "Plays as"): `aim0` handspike, `aim1` quoin slide, `aim2` quadrant at the muzzle (generic, role by team position); special `<gun>_aim`, `<gun>_aim1` for heavy, jaivana, mallet, rodman. Regenerate with `tools/rig/make_crew_anims.py`. Horizontal traverse is flavour only (2D side view).
 - Test: `./build.sh AimCrewTest`.
+
+### Crew aim setting (Settings > WAR > "Crew aim by themselves")
+- Off (default): crews turn barrels to the mouse, but work the angle out with an error: Gaussian, up to ~7 deg x (1 - crew skill). Re-worked when the mouse moves more than 2 deg. (`Gun.err/errFor/aimSkill`, `Game.MAX_ERR`)
+- On: crews choose the nearest living enemy and aim at it themselves, continuously; error is 40% of the above. The mouse click is just the fire order.
+- Both modes: only guns that are loaded, cooled and aimed fire; a volley waits for the rest.

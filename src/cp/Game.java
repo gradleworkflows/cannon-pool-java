@@ -53,6 +53,11 @@ public final class Game {
   /** the endless mode: waves of enemies */
   /** the campaign at sea: no enemy ever spawns */
   public static boolean PEACE;
+  /** true: crews choose targets and aim on their own; false: they aim at the mouse, with an error that shrinks with their skill */
+  public static boolean AUTO_AIM;
+  static final double MAX_ERR = 7;       // degrees of miss for the clumsiest crew when aiming at the mouse
+  /** the nearest living enemy of this ship, or null */
+  static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }
   public static void initEndless(Design mine, int[] inv, int invCap) {
     World.reset(); Combat.resetCaches(); World S = W(); S.vs = false;
     Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
@@ -123,12 +128,16 @@ public final class Game {
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       for (Body.Gun c : p.cannons) {
-        if (!c.alive) continue; double[] pv = p.cannonPos(c); double a = Math.atan2(in.aimY - pv[1], in.aimX - pv[0]) / RAD;
+        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if (AUTO_AIM && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
+        double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = ac.shell != null ? ac.shell : AMMO_ITEMS[ai0]; double[] dg0 = Ballistics.dragFor(ac, am0);
           double th = Ballistics.apexElev(al, dg0[0], am0.spd * ac.spd * VMUL * dg0[1] * 1000); a = Math.atan2(-Math.sin(th), sgn * Math.cos(th)) / RAD; }
         if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (p.facing > 0)) a = p.facing > 0 ? -89 : -91;
-        double goal = clampAim(a, CANNONS[c.type]); if (c.svc) c.want = goal; else { c.aim = goal; c.want = goal; }     // with a crew the barrel is turned by hand towards the mouse (GunService aim jobs)
+        double goal = clampAim(a, CANNONS[c.type]);
+        if (c.svc) { if (Math.abs(goal - c.errFor) > 2.0) { c.errFor = goal; c.err = (Rng.random() + Rng.random() + Rng.random() - 1.5) * 2 * MAX_ERR * (1 - c.aimSkill) * (AUTO_AIM ? 0.4 : 1); }      // the crew works the angle out: the worse they are, the further off it is (re-worked when the target moves)
+          goal = clampAim(goal + c.err, CANNONS[c.type]); }
+        if (c.svc) c.want = goal; else { c.aim = goal; c.want = goal; }     // with a crew the barrel is turned by hand towards the mouse (GunService aim jobs)
       }
       boolean down = in.mouseDown && !(in.uiHover && !S.charging);
       ArrayList<Body.Gun> armed = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) armed.add(c);

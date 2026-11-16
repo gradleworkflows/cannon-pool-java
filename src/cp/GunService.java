@@ -128,7 +128,7 @@ public final class GunService {
       case 2: if (all) { j.step = 3; j.t = 0; } break;
       case 3: if (!all) break;
         if (j.aim) {                                                                     // turn the barrel: the team's speed, the whole team's worth only when it is all there
-          Body.Gun g = j.gun; double d = g.want - g.aim, r = aimRate(g) * Math.min(1.0, (double) j.team.size() / Math.max(1, j.n)) * dt; double sp = 0; for (Crew c : j.team) sp += c.endurance(); r *= sp / j.team.size();
+          Body.Gun g = j.gun; double d = g.want - g.aim, r = aimRate(g) * Math.min(1.0, (double) j.team.size() / Math.max(1, j.n)) * dt; double sp = 0; for (Crew c : j.team) sp += c.endurance(); r *= sp / j.team.size(); double sk = 0; for (Crew c : j.team) sk += c.skill; g.aimSkill = sk / j.team.size();      // the crew's skill decides how well they work the angle out
           if (Double.isNaN(g.want) || Math.abs(d) <= r) { if (!Double.isNaN(g.want)) g.aim = g.want; j.t += dt; if (j.t > 0.6) { aims++; jobs.remove(j); for (Crew c : j.team) c.endGun(); } } else { g.aim += Math.signum(d) * r; j.t = 0; }
           break; }
         j.t += dt; if (j.t < j.actT()) break;

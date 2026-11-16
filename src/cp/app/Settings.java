@@ -22,6 +22,7 @@ public final class Settings {
   public static final String[] TOD_NAMES = { "Day", "Evening", "Morning", "Night", "Midnight", "Random" };
   // ---- realism
   public boolean realPen = true, fracture = true;
+  public boolean autoAim = false;                        // the crews pick their own targets and aim; off = they turn the barrels to the mouse, with errors by skill
   // ---- war
   public double fireMin = 0.10;                          // the power bar must reach this before a released shot fires (0..0.6)
   // ---- sensitivity (1 = as before)
@@ -61,7 +62,7 @@ public final class Settings {
   public static String keyName(int k) { if (k < 0) return "NONE"; String s = Input.Keys.toString(k); return s == null ? "KEY " + k : s.toUpperCase(Locale.ROOT); }
 
   public String toJson() {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("res", (double) res); m.put("smoothSea", smoothSea); m.put("sky", (double) sky); m.put("realPen", realPen); m.put("fracture", fracture);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("res", (double) res); m.put("smoothSea", smoothSea); m.put("sky", (double) sky); m.put("realPen", realPen); m.put("fracture", fracture); m.put("autoAim", autoAim);
     m.put("yardZoom", yardZoom); m.put("yardPan", yardPan); m.put("seaZoom", seaZoom); m.put("seaPan", seaPan); m.put("fireMin", fireMin); m.put("tod", (double) tod); m.put("wx", (double) wx); m.put("timeFlows", timeFlows); m.put("dayLen", (double) dayLen);
     Map<String, Object> k = new LinkedHashMap<>(); for (Act a : ACTS) k.put(a.id, (double) key(a.id)); m.put("keys", k); return Js.str(m);
   }
@@ -69,7 +70,7 @@ public final class Settings {
     try {
       Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return;
       res = (int) Math.max(0, Math.min(RES.length - 1, Js.n(m, "res", res))); smoothSea = m.get("smoothSea") == null ? smoothSea : Js.b(m, "smoothSea"); sky = (int) Math.max(0, Math.min(2, Js.n(m, "sky", sky)));
-      realPen = m.get("realPen") == null ? realPen : Js.b(m, "realPen"); fracture = m.get("fracture") == null ? fracture : Js.b(m, "fracture");
+      realPen = m.get("realPen") == null ? realPen : Js.b(m, "realPen"); fracture = m.get("fracture") == null ? fracture : Js.b(m, "fracture"); autoAim = m.get("autoAim") == null ? autoAim : Js.b(m, "autoAim");
       tod = (int) Math.max(0, Math.min(5, Js.n(m, "tod", tod))); wx = (int) Math.max(0, Math.min(WX_NAMES.length - 1, Js.n(m, "wx", wx))); timeFlows = m.get("timeFlows") == null ? timeFlows : Js.b(m, "timeFlows"); dayLen = (int) Math.max(0, Math.min(DAY_MINUTES.length - 1, Js.n(m, "dayLen", dayLen)));
       fireMin = Math.max(0, Math.min(0.6, Js.n(m, "fireMin", fireMin)));
       yardZoom = clamp(Js.n(m, "yardZoom", yardZoom)); yardPan = clamp(Js.n(m, "yardPan", yardPan)); seaZoom = clamp(Js.n(m, "seaZoom", seaZoom)); seaPan = clamp(Js.n(m, "seaPan", seaPan));

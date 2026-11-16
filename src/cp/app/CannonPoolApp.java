@@ -248,7 +248,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   int[] loadHold(Gallery.Entry e) { int[] h = invt.forBattle(e.cap, e.inv); if (invt.lastMoved > 0) note = invt.lastMoved + " item(s) did not fit in this ship's hold and went to the warehouse"; saveInventory(); return h; }
   /** push the options into the game: realism flags, sea shading, sensitivities, shipyard shortcut letters, window size; optionally save them */
   void applySettings(boolean save) {
-    Break.REAL_PEN = st.realPen; Fracture.ON = st.fracture; WaterGfx.SMOOTH = st.smoothSea;
+    Break.REAL_PEN = st.realPen; Fracture.ON = st.fracture; cp.Game.AUTO_AIM = st.autoAim; WaterGfx.SMOOTH = st.smoothSea;
     Battle.FIRE_MIN = st.fireMin; Cam.ZOOMK = st.seaZoom; Cam.PANK = st.seaPan; Yard.ZOOMK = st.yardZoom; Yard.PANK = st.yardPan;
     Yard.K_UNDO = st.yardChar("yUndo"); Yard.K_DUP = st.yardChar("yDup"); Yard.K_FIT = st.yardChar("yFit"); Yard.K_MULTI = st.yardChar("yMulti");
     if (st.res != appliedRes) { appliedRes = st.res; try { if (st.res == 3) Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()); else Gdx.graphics.setWindowedMode(Settings.RES[st.res][0], Settings.RES[st.res][1]); } catch (RuntimeException e) { /* headless */ } }
