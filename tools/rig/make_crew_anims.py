@@ -160,6 +160,42 @@ L.append(A("Rodman: pull the lanyard", "rodman_fire", 1.8, loop([
     K(.5, body=(-10, 3), torso=-20, head=-14, armN=10, armF=-44, tool=0, thighN=-36, bootN=30, thighF=36, bootF=-6),
     K(.6, body=(-9, 3), torso=-18, head=-12, armN=14, armF=-130, tool=0, thighN=-36, bootN=30, thighF=36, bootF=-6),
     K(.9, body=(-3, 2.6), torso=-4, head=-6, armN=-50, armF=-60, tool=0, thighN=-24, bootN=22, thighF=20, bootF=14)]), n=24))
+# ---- aiming: every role of the aiming team. aim0 = pry the tail with a handspike, aim1 = crouch and slide the quoin, aim2 = measure at the muzzle with the quadrant
+L.append(A("Aim role 1: heave the handspike", "aim0", 1.6, loop([
+    K(0, body=(-6, 4), torso=26, head=2, armN=-70, armF=-64, tool=60, thighN=-36, bootN=40, thighF=14, bootF=30),
+    K(.35, body=(-10, 5), torso=36, head=4, armN=-48, armF=-44, tool=40, thighN=-44, bootN=50, thighF=-6, bootF=40),
+    K(.55, body=(-10, 5), torso=38, head=4, armN=-46, armF=-42, tool=40, thighN=-44, bootN=50, thighF=-6, bootF=40),
+    K(.85, body=(-5, 3.6), torso=20, head=0, armN=-74, armF=-68, tool=64, thighN=-30, bootN=34, thighF=14, bootF=26)]), two=True, n=20))
+L.append(A("Aim role 2: slide the quoin", "aim1", 1.4, loop([
+    K(0, body=(4, 7), torso=34, head=8, armN=-58, armF=-42, tool=0, thighN=-40, bootN=48, thighF=14, bootF=30),
+    K(.25, body=(6, 7.6), torso=38, head=10, armN=-66, armF=-48, tool=0, thighN=-42, bootN=50, thighF=14, bootF=32),
+    K(.5, body=(3, 7), torso=33, head=8, armN=-56, armF=-40, tool=0, thighN=-40, bootN=48, thighF=14, bootF=30),
+    K(.75, body=(6, 7.6), torso=38, head=10, armN=-66, armF=-48, tool=0, thighN=-42, bootN=50, thighF=14, bootF=32)]), n=16))
+L.append(A("Aim role 3: quadrant at the muzzle", "aim2", 2.2, loop([
+    K(0, body=(2, 2.4), torso=6, head=-6, armN=-100, armF=-30, tool=0, thighN=-22, bootN=20, thighF=18, bootF=14),
+    K(.3, body=(4, 2.6), torso=10, head=-10, armN=-110, armF=-34, tool=20, thighN=-24, bootN=22, thighF=20, bootF=14),
+    K(.55, body=(4, 2.6), torso=10, head=-12, armN=-112, armF=-34, tool=20, thighN=-24, bootN=22, thighF=20, bootF=14),
+    K(.8, body=(2, 2.4), torso=6, head=-6, armN=-98, armF=-30, tool=0, thighN=-22, bootN=20, thighF=18, bootF=14)]), n=16))
+# 36-pounder ("heavy"): screw wheel or handspikes and quoin
+L.append(cyc_arms("Heavy: spin the elevating wheel", "heavy_aim", 1.4, 0, -70, -120, 6, bx=2, tool=0))
+L.append(A("Heavy: handspike under the tail", "heavy_aim1", 1.6, L[-4]["keys"] and json.loads(json.dumps(L[-4]["keys"])), two=True, n=20))
+# Jaivana: two men walk a tight circle cranking the vertical screw: the walk cycle with the arms locked on the bar
+L.append(A("Jaivana: walk the screw round", "jaivana_aim", 2.0, stride(12, -78, -74, 0.5, 0, w=0.7), two=True, n=24))
+# Mallet's mortar: crank at the rear, another taps the wedges with a mallet
+L.append(cyc_arms("Mallet: crank the elevating screw", "mallet_aim", 1.2, 0, -60, -130, 10, bx=-2, tool=0))
+L.append(A("Mallet: tap the wedges", "mallet_aim1", 1.2, loop([
+    K(0, body=(4, 6), torso=36, head=8, armN=-120, armF=-50, tool=140, thighN=-40, bootN=48, thighF=14, bootF=30),
+    K(.35, body=(5, 6.4), torso=40, head=10, armN=-60, armF=-50, tool=60, thighN=-42, bootN=50, thighF=14, bootF=32),
+    K(.5, body=(5, 6.4), torso=40, head=10, armN=-58, armF=-50, tool=56, thighN=-42, bootN=50, thighF=14, bootF=32),
+    K(.8, body=(4, 6), torso=36, head=8, armN=-118, armF=-50, tool=140, thighN=-40, bootN=48, thighF=14, bootF=30)]), n=16))
+# Rodman: two men heave the iron bar in its notched socket, click by click; others turn the traverse cranks
+L.append(A("Rodman: heave the ratchet bar", "rodman_aim", 1.8, loop([
+    K(0, body=(-4, 3), torso=22, head=0, armN=-100, armF=-96, tool=60, thighN=-30, bootN=30, thighF=18, bootF=14),
+    K(.4, body=(-10, 5), torso=34, head=2, armN=-58, armF=-54, tool=40, thighN=-46, bootN=52, thighF=-6, bootF=40),
+    K(.5, body=(-10, 5), torso=34, head=2, armN=-58, armF=-54, tool=40, thighN=-46, bootN=52, thighF=-6, bootF=40),
+    K(.58, body=(-9, 4.8), torso=32, head=2, armN=-60, armF=-56, tool=42, thighN=-44, bootN=50, thighF=-4, bootF=38),
+    K(.9, body=(-4, 3), torso=22, head=0, armN=-100, armF=-96, tool=60, thighN=-30, bootN=30, thighF=18, bootF=14)]), two=True, n=24))
+L.append(cyc_arms("Rodman: turn the traverse crank", "rodman_aim1", 1.2, 0, -60, -120, 6, bx=0, tool=0))
 out = dict(format="cannon-pool-attack-animations", version=1, note="crew jobs: first pass, tune in the rig bench. 0 = arm hanging down, -90 forward, -180 up. The held line is the tool (rammer, worm, sponge, linstock, pick, horn).", animations=L)
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anims", "crew_jobs_v1.json"); json.dump(out, open(p, "w"), indent=1)
 print(len(L), "animations", os.path.getsize(p), "bytes")

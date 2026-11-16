@@ -379,7 +379,7 @@ public final class Crew {
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;
   boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
-  public String gunKey; public double fireT; public Body.Gun fireGun;
+  public int gunRole; public String gunKey; public double fireT; public Body.Gun fireGun;
   void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
   void carryOn(int kind) { carry = true; carryKind = kind; }
   void endGun() { job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
@@ -390,12 +390,12 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT())]; break;
+      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT())]; break;
       default: idle();
     }
   }
   /** the order of the work at a gun, and how much of the loading time each step gets */
-  static final int[] SERVE = { CrewAnim.A_WORM, CrewAnim.A_SWAB, CrewAnim.A_VENT, CrewAnim.A_POWDER, CrewAnim.A_RAM, CrewAnim.A_LIFT, CrewAnim.A_WAD, CrewAnim.A_RAM, CrewAnim.A_PRICK, CrewAnim.A_PRIME, CrewAnim.A_COVER, CrewAnim.A_AIM };
+  static final int[] SERVE = { CrewAnim.A_WORM, CrewAnim.A_SWAB, CrewAnim.A_VENT, CrewAnim.A_POWDER, CrewAnim.A_RAM, CrewAnim.A_LIFT, CrewAnim.A_WAD, CrewAnim.A_RAM, CrewAnim.A_PRICK, CrewAnim.A_PRIME, CrewAnim.A_COVER, CrewAnim.A_COVER };
   static final double[] SHARE = { .09, .09, .05, .10, .13, .08, .09, .12, .05, .08, .03, .09 };
   static int serveStep(double f) { double a = 0; for (int i = 0; i < SHARE.length; i++) { a += SHARE[i]; if (f < a) return i; } return SHARE.length - 1; }
   /** the gun this man stands at has just fired: he plays the firing step (linstock, lanyard, fuse) */

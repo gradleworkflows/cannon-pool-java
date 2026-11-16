@@ -100,6 +100,13 @@ public final class Game {
   }
 
   /** one frame. dt is already limited to 0.05 and S.t already advanced by the caller (main.js) */
+  /** has the crew turned this barrel to where the mouse asked (guns without a crew follow the mouse at once) */
+  public static boolean aimed(Body.Gun c) { return !c.svc || Double.isNaN(c.want) || Math.abs(c.aim - c.want) <= AIM_TOL; }
+  public static final double AIM_TOL = 0.8;
+  static void shoot(Body p, Body.Gun c, double charge) {
+    World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
+    Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * 2);
+  }
   public static void update(double dt, Input in) {
     World S = W(); Body p = S.player;
     physicsStep(dt);
@@ -121,7 +128,7 @@ public final class Game {
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = ac.shell != null ? ac.shell : AMMO_ITEMS[ai0]; double[] dg0 = Ballistics.dragFor(ac, am0);
           double th = Ballistics.apexElev(al, dg0[0], am0.spd * ac.spd * VMUL * dg0[1] * 1000); a = Math.atan2(-Math.sin(th), sgn * Math.cos(th)) / RAD; }
         if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (p.facing > 0)) a = p.facing > 0 ? -89 : -91;
-        c.aim = clampAim(a, CANNONS[c.type]);
+        double goal = clampAim(a, CANNONS[c.type]); if (c.svc) c.want = goal; else { c.aim = goal; c.want = goal; }     // with a crew the barrel is turned by hand towards the mouse (GunService aim jobs)
       }
       boolean down = in.mouseDown && !(in.uiHover && !S.charging);
       ArrayList<Body.Gun> armed = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) armed.add(c);
@@ -139,11 +146,11 @@ public final class Game {
       } else if (S.charging) {
         S.charging = false; Ammo am = AMMO_ITEMS[S.ammo];
         Combat.fireLevel = 0.3 + 0.7 * S.charge;
-        for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.cd <= 0 && !S.gunOff[c.type]) {
-          Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
-          Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * S.charge), c.aim + (Rng.random() - 0.5) * 2);
-        }
+        for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.cd <= 0 && !S.gunOff[c.type]) { if (aimed(c)) shoot(p, c, S.charge); else { c.queued = S.charge; c.queuedT = S.t; } }     // a gun not yet turned to the mouse fires as soon as its crew has aimed it
         Combat.fireLevel = 1; S.charge = 0;
+      }
+      for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.queued >= 0) {       // volleys waiting for their guns to be aimed
+        if (!c.alive || S.t - c.queuedT > 12) { c.queued = -1; continue; } if (c.cd <= 0 && aimed(c) && !S.gunOff[c.type]) { Combat.fireLevel = 0.3 + 0.7 * c.queued; shoot(p, c, c.queued); Combat.fireLevel = 1; c.queued = -1; }
       }
     }
 

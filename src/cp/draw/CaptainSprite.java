@@ -91,7 +91,7 @@ public final class CaptainSprite {
       case CrewAnim.A_PRICK: return step(s, c, "prick", clock, 0.8, null);
       case CrewAnim.A_PRIME: return step(s, c, "prime", clock, 1.3, null);
       case CrewAnim.A_COVER: return step(s, c, "cover", clock, 0.7, null);
-      case CrewAnim.A_AIM: return step(s, c, "aim", clock, 1.4, null);
+      case CrewAnim.A_AIM: { String st = "aim" + Math.min(c.gunRole, 2), k = c.gunKey; if (k != null) { if (has(s, k + "_" + st)) return cyc(s, k + "_" + st, clock / 1.4); if (has(s, k + "_aim")) return cyc(s, k + "_aim", clock / 1.4); } return has(s, st) ? cyc(s, st, clock / 1.4) : step(s, c, "aim", clock, 1.4, null); }
       case CrewAnim.A_FIRE: return step(s, c, "fire", clock, 1.7, null);
       case CrewAnim.A_COOK: return has(s, "cook") ? cyc(s, "cook", clock / 1.6) : null;
       case CrewAnim.A_CHOP: return has(s, "chop") ? cyc(s, "chop", clock / 1.0) : null;
