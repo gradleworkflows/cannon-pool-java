@@ -11,7 +11,7 @@ import java.util.function.Function;
 /** The shipyard's state and the parts every tool shares: the design tree, undo, the view, legality of blocks, the hull tools (js: dock.js). */
 public abstract class YardBase {
   public static final int MAX_BLOCKS = 40, MAX_VERTS = 100, MAX_MOUNTS = 700, MAX_PAINT = 3000, MAX_WSTRIPS = 12, MAX_ROPES = 200, MAX_WINDOWS = 40, MAX_RAILS = 16, MAX_BANDS = 6, MAX_DECO = 100, MAX_GSEG = 20, MAX_MASTS = 10, MAX_SPECIAL = 12, MAX_BATTS = 12;
-  public static final double LIM_X = 2800, LIM_Y = 1400, GRID = 1, DZ_MIN = 0.1, DZ_MAX = 3.5, BATT_MINSZ = 12, BATT_MAXSZ = 500, BATT_PX = Dsg.BATT_PX;
+  public static final double LIM_X = 2800, LIM_Y = 1400, GRID = 1, DZ_MIN = 0.1, DZ_MAX = 5.0, BATT_MINSZ = 12, BATT_MAXSZ = 500, BATT_PX = Dsg.BATT_PX;
 
   public static final LinkedHashMap<String, double[][]> STRUCTS = new LinkedHashMap<>(), PAINT_SHAPES = new LinkedHashMap<>(), PRESETS = new LinkedHashMap<>();
   static void put(Map<String, double[][]> m, String k, double... v) { double[][] p = new double[v.length / 2][]; for (int i = 0; i < p.length; i++) p[i] = new double[] { v[2 * i], v[2 * i + 1] }; m.put(k, p); }

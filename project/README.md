@@ -804,6 +804,9 @@ Measured with `test/Prof.java` (sampling profiler on a duel: `Prof seconds shipI
 - Test: `./build.sh AimCrewTest`.
 
 ### Crew aim setting (Settings > WAR > "Crew aim by themselves")
-- Off (default): crews turn barrels to the mouse, but work the angle out with an error: Gaussian, up to ~7 deg x (1 - crew skill). Re-worked when the mouse moves more than 2 deg. (`Gun.err/errFor/aimSkill`, `Game.MAX_ERR`)
-- On: crews choose the nearest living enemy and aim at it themselves, continuously; error is 40% of the above. The mouse click is just the fire order.
+- Off: crews turn barrels to the mouse, but work the angle out with an error: Gaussian, up to ~7 deg x (1 - crew skill). Re-worked when the mouse moves more than 2 deg. (`Gun.err/errFor/aimSkill`, `Game.MAX_ERR`)
+- On (default): crews choose the nearest living enemy and aim at it themselves, continuously; error is 40% of the above. The mouse click is just the fire order.
 - Both modes: only guns that are loaded, cooled and aimed fire; a volley waits for the rest.
+
+### Aim line (gilt trim)
+Gold stroke with a dark-gold edge and pale core; width follows the zoom, clamped 1.5-3.6 px (`Battle.AIM_WMIN/WMAX`); dash length and gap grow as the view zooms out; opacity fades along the flight (faint at the gun, almost but not fully gone at the landing); zoomed far out all lines lose up to 30% opacity; the splash ring and its dot are sized from the line width. Many guns (>60): single stroke. Shipyard max zoom is now 5.0 (`YardBase.DZ_MAX`). Crew auto-aim is the default.

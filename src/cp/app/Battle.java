@@ -325,6 +325,7 @@ public final class Battle {
     drawOverlay(S);
   }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
+  static final double AIM_WMIN = 1.5, AIM_WMAX = 3.6; static final double[] AIM_GOLD = { 255, 210, 122 }, AIM_HIT = { 255, 140, 100 }, AIM_EDGE = { 150, 96, 30 }, AIM_CORE = { 255, 246, 214 };
   void drawAim(World S) {
     if (S.player == null || S.over) return;
     boolean anyReload = false; if (!S.charging) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
@@ -332,18 +333,36 @@ public final class Battle {
     if (!S.charging) L.removeIf(q -> q.ready);      // not charging: only the guns that are still reloading show their line
     if (L.isEmpty()) return;
     int stride = Math.max(1, (int) Math.ceil(L.size() / 40.0));       // a ship with hundreds of guns: fewer points per line so the drawing stays light
-    double k = clamp(Math.pow(1 / cam.z, 0.3), 0.8, 1.6);       // the lines are thin up close and grow as the view zooms out, so they stay visible
+    // gilt-trim look: a warm gold stroke with a pale highlight core. Width follows the zoom, clamped so it is not bloated up close nor a web of ropes from afar
+    double z = cam.z, w = clamp(2.8 * Math.sqrt(z), AIM_WMIN, AIM_WMAX), far = clamp((0.55 - z) / 0.35, 0, 1);
+    double dash = clamp(9 / Math.sqrt(z), 9, 46), gap = dash * 0.75;        // dashes and their spacing grow as the view zooms out, so they never blur into a solid line
+    double zoomA = 1 - 0.3 * far;                                           // zoomed far out the lines lose a little opacity so the active broadside stays the focus
+    boolean light = L.size() > 60;                                          // many guns: a single stroke per dash
+    double[] sxs = new double[256], sys = new double[256];
     for (Aim.Path q : L) {
-      double a = q.ready || !S.charging ? 215 : 85; double[] col = q.hitShip ? new double[] { 255, 120, 90 } : new double[] { 255, 226, 140 };
-      double px = 0, py = 0, run = 0; boolean has = false;
-      for (int i = 0; i < q.n; i += stride) {
-        if (i + stride >= q.n) i = q.n - 1;       // the last point always counts: the line must reach the circle
-        double sx = 640 + (q.pts[2 * i] - cam.cx) * cam.z, sy = 360 + (q.pts[2 * i + 1] - cam.cy) * cam.z;
-        if (has) { double l = Math.sqrt((sx - px) * (sx - px) + (sy - py) * (sy - py)); boolean last = i >= q.n - 1; if ((last || ((int) (run / (7 * k)) & 1) == 0) && Math.abs(sx) < 3000 && Math.abs(sy) < 3000) ui.line(px, py, sx, sy, 1.0 * k, col, a); run += l; }
-        px = sx; py = sy; has = true;
+      double base = (q.ready || !S.charging ? 235 : 100) * zoomA; double[] col = q.hitShip ? AIM_HIT : AIM_GOLD;
+      int m = 0; for (int i = 0; i < q.n; i += stride) { if (i + stride >= q.n) i = q.n - 1; if (m == sxs.length) { sxs = java.util.Arrays.copyOf(sxs, m * 2); sys = java.util.Arrays.copyOf(sys, m * 2); } sxs[m] = 640 + (q.pts[2 * i] - cam.cx) * z; sys[m] = 360 + (q.pts[2 * i + 1] - cam.cy) * z; m++; }
+      double tot = 0; for (int i = 1; i < m; i++) tot += Math.hypot(sxs[i] - sxs[i - 1], sys[i] - sys[i - 1]);
+      double run = 0, period = dash + gap;
+      for (int i = 1; i < m; i++) {
+        double x0 = sxs[i - 1], y0 = sys[i - 1], x1 = sxs[i], y1 = sys[i], l = Math.hypot(x1 - x0, y1 - y0);
+        if (l < 1e-6 || Math.abs(x1) > 3000 || Math.abs(y1) > 3000) { run += l; continue; }
+        double d = 0;                                                         // walk the segment, cutting it into dashes of the pattern
+        while (d < l) {
+          double ph = (run + d) % period, len = ph < dash ? dash - ph : period - ph; if (len < 0.5) len = 0.5; double e = Math.min(l, d + len);
+          if (ph < dash) { double a0 = d / l, a1 = e / l, u = tot > 0 ? (run + (d + e) * 0.5) / tot : 0;
+            double fade = Math.min(0.55 + 0.45 * Math.min(1, u / 0.08), 1 - 0.82 * Math.pow(Math.min(1, u), 1.4));      // faint at the gun, full along the flight, almost (not quite) gone at the landing
+            double al = Math.max(26, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
+            if (!light) ui.line(ax, ay, bx, by, w * 1.7, AIM_EDGE, al * 0.45);
+            ui.line(ax, ay, bx, by, w, col, al);
+            if (!light) ui.line(ax, ay, bx, by, w * 0.35, AIM_CORE, al * 0.9); }
+          d = e;
+        }
+        run += l;
       }
-      double ex = 640 + (q.ex - cam.cx) * cam.z, ey = 360 + (q.ey - cam.cy) * cam.z;
-      if (Math.abs(ex) < 3000 && Math.abs(ey) < 3000) { if (L.size() > 60) ui.circle(ex, ey, 2.2 * k, col, a); else { ui.ring(ex, ey, 4 * k, 1.1 * k, col, a); ui.circle(ex, ey, 1.0 * k, col, a); } }
+      double ex = 640 + (q.ex - cam.cx) * z, ey = 360 + (q.ey - cam.cy) * z, ra = Math.max(40, base * 0.55);
+      if (Math.abs(ex) < 3000 && Math.abs(ey) < 3000) { double rr = 1.5 * w + 2;        // the splash ring is proportional to the line's width
+        if (light) ui.circle(ex, ey, rr * 0.55, col, ra); else { ui.ring(ex, ey, rr, w * 0.8, col, ra); ui.circle(ex, ey, w * 0.5 + 0.6, AIM_CORE, ra); } }
     }
   }
   void drawFleet(World S) {

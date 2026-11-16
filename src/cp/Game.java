@@ -54,7 +54,7 @@ public final class Game {
   /** the campaign at sea: no enemy ever spawns */
   public static boolean PEACE;
   /** true: crews choose targets and aim on their own; false: they aim at the mouse, with an error that shrinks with their skill */
-  public static boolean AUTO_AIM;
+  public static boolean AUTO_AIM = true;
   static final double MAX_ERR = 7;       // degrees of miss for the clumsiest crew when aiming at the mouse
   /** the nearest living enemy of this ship, or null */
   static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }

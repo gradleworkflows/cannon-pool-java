@@ -22,7 +22,7 @@ public final class Settings {
   public static final String[] TOD_NAMES = { "Day", "Evening", "Morning", "Night", "Midnight", "Random" };
   // ---- realism
   public boolean realPen = true, fracture = true;
-  public boolean autoAim = false;                        // the crews pick their own targets and aim; off = they turn the barrels to the mouse, with errors by skill
+  public boolean autoAim = true;                         // the crews pick their own targets and aim; off = they turn the barrels to the mouse, with errors by skill
   // ---- war
   public double fireMin = 0.10;                          // the power bar must reach this before a released shot fires (0..0.6)
   // ---- sensitivity (1 = as before)
