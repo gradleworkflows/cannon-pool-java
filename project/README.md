@@ -810,3 +810,6 @@ Measured with `test/Prof.java` (sampling profiler on a duel: `Prof seconds shipI
 
 ### Aim line (gilt trim)
 Gold stroke with a dark-gold edge and pale core; width follows the zoom, clamped 1.5-3.6 px (`Battle.AIM_WMIN/WMAX`); dash length and gap grow as the view zooms out; opacity fades along the flight (faint at the gun, almost but not fully gone at the landing); zoomed far out all lines lose up to 30% opacity; the splash ring and its dot are sized from the line width. Many guns (>60): single stroke. Shipyard max zoom is now 5.0 (`YardBase.DZ_MAX`). Crew auto-aim is the default.
+
+### Fire at will
+When the captain leaves the helm (`Squad.helm == false`) the crews fire on their own: loaded, cooled, aimed guns shoot at the nearest enemy within 3000 units, each after a random reaction that is quicker with a skilled crew (`Game.update`, `atWill`). They aim at that enemy whatever the Crew aim setting is. Leaving the helm also cancels volleys that were waiting for aim.

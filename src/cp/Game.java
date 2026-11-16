@@ -127,8 +127,9 @@ public final class Game {
       dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
+      boolean atWill = p.squad != null && !p.squad.helm;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       for (Body.Gun c : p.cannons) {
-        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if (AUTO_AIM && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
+        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = ac.shell != null ? ac.shell : AMMO_ITEMS[ai0]; double[] dg0 = Ballistics.dragFor(ac, am0);
@@ -158,6 +159,8 @@ public final class Game {
         for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.cd <= 0 && !S.gunOff[c.type]) { if (aimed(c)) shoot(p, c, S.charge); else { c.queued = S.charge; c.queuedT = S.t; } }     // a gun not yet turned to the mouse fires as soon as its crew has aimed it
         Combat.fireLevel = 1; S.charge = 0;
       }
+      if (atWill) { Body fo = nearestFoe(S, p, p.x, p.y);       // loaded, cooled and aimed guns shoot on their own, each after a short reaction (quicker with a skilled crew)
+        if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 3000) for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.svc && c.loaded && c.cd <= 0 && !S.gunOff[c.type] && aimed(c) && Rng.random() < dt * (0.6 + 1.4 * c.aimSkill)) { Combat.fireLevel = 0.85; shoot(p, c, 0.7); Combat.fireLevel = 1; } }
       for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.queued >= 0) {       // volleys waiting for their guns to be aimed
         if (!c.alive || S.t - c.queuedT > 12) { c.queued = -1; continue; } if (c.cd <= 0 && aimed(c) && !S.gunOff[c.type]) { Combat.fireLevel = 0.3 + 0.7 * c.queued; shoot(p, c, c.queued); Combat.fireLevel = 1; c.queued = -1; }
       }
