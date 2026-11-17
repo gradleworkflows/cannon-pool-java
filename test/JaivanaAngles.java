@@ -4,7 +4,7 @@ public class JaivanaAngles {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); double z = 1.3; int W = 1500, H = 460;
     SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 200, 235); sr.view(W / 2, H / 2, 1); Batch2 b = new Batch2();
-    double[] el = { 22, 11, 0 };
+    double[] el = { 12, 4, -4 };
     for (int k = 0; k < 3; k++) { double bx = 230 + k * 500, by = 330; Data.Cannon t = Data.CANNONS[10];
       b.fill(new double[][] { { bx - 230, by }, { bx + 230, by }, { bx + 230, by + 30 }, { bx - 230, by + 30 } }, 90, 66, 44, 255);
       final double fx = bx, fy = by; GfxShip.cannon(b, bx, by, -el[k], 10, 0, (x, y) -> new double[] { fx + (x - fx) * z, fy + (y - fy) * z }, z, 0, -1, null);

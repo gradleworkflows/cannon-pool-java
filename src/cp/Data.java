@@ -94,7 +94,7 @@ public final class Data {
     { Cannon c = C(7, "Basilisk", 0.264, 0.31, 230, 120, 22, 4.20, 2.1, 4.50, 1900, 2.1, 64, 1); c.rec = 3.0; c.emin = 0; c.emax = 25; c.sideSet = true; c.side = false; c.art0 = "basilisk_c"; c.art = "basilisk"; c.ph = 42; }
     { Cannon c = C(8, "Carcass mortar", 0.632, 0.19, 140, 30, 26, 0.6, 0.85, 5.0, 1300, 1.5, 44, 2); c.rec = 2.0; c.emin = 55; c.emax = 88; c.shell = SHELL_CARCASS; c.sideSet = true; c.side = false; }
     { Cannon c = C(9, "Mallet's mortar", 0.864, 0.6, 520, 75, 44, 1.0, 0.9, 14, 7500, 1.8, 125, 3); c.rec = 3.0; c.emin = 45; c.emax = 85; c.shell = SHELL_MALLET; c.sideSet = true; c.side = false; c.look = "mallet"; c.ph = 38; c.art = "mallet"; c.art2 = "mallet_c"; c.fwd = true; c.blastName = "mallet"; }
-    { Cannon c = C(10, "Jaivana", 0.199, 0.7, 480, 91, 20, 2.0, 2.6, 10, 6500, 1.3, 262, 2); c.rec = 7.0; c.emin = 0; c.emax = 22; c.shell = SHELL_JAIVANA; c.sideSet = true; c.side = false; c.look = "jaivana"; c.ph = 60; c.trail = 93; c.art = "jaivana"; c.art2 = "jaivana_c"; }
+    { Cannon c = C(10, "Jaivana", 0.199, 0.7, 480, 91, 20, 2.0, 2.6, 10, 6500, 1.3, 262, 2); c.rec = 7.0; c.emin = -4; c.emax = 12; c.shell = SHELL_JAIVANA; c.sideSet = true; c.side = false; c.look = "jaivana"; c.ph = 60; c.trail = 93; c.art = "jaivana"; c.art2 = "jaivana_c"; }
     { Cannon c = C(11, "20-inch Rodman", 0.7, 0.75, 600, 170, 55, 2.4, 1.9, 16, 9500, 1.7, 225, 2); c.rec = 4.4; c.emin = 0; c.emax = 35; c.shell = SHELL_RODMAN; c.sideSet = true; c.side = false; c.look = "rodman"; c.ph = 80; c.trail = 50; c.art0 = "rodman_s"; c.art = "rodman"; c.art2 = "rodman_c"; c.art3 = "rodman_k"; c.blastName = "rodman"; }
   }
   /** is the shot an explosive one (a shell, a carcass, a powder keg) */
@@ -111,7 +111,7 @@ public final class Data {
     if (a.index >= 7) return false; if (explosive(a)) return c.index == 4; if (a == AMMO[1]) return c.cal > 1.0001; return true;
   }
   /** historic elevation range and the way each gun is raised: {min, max, step} in degrees. Ship guns stand on quoins (about 1.5 deg a notch) and rise to 15 deg at most; mortars sit at 45 deg or above; screws raise the carronade and the Jaivana continuously; the Rodman's bar clicks over a ratchet */
-  static final double[][] HIST = { { 0, 45, 0 }, { 0, 15, 1.5 }, { 0, 15, 1.5 }, { 0, 15, 0 }, { 5, 45, 5 }, { 0, 15, 1.5 }, { 45, 75, 5 }, { 0, 20, 2 }, { 45, 75, 5 }, { 45, 55, 5 }, { 0, 25, 0 }, { -6, 25, 0 } };
+  static final double[][] HIST = { { 0, 45, 0 }, { 0, 15, 1.5 }, { 0, 15, 1.5 }, { 0, 15, 0 }, { 5, 45, 5 }, { 0, 15, 1.5 }, { 45, 75, 5 }, { 0, 20, 2 }, { 45, 75, 5 }, { 45, 55, 5 }, { -4, 12, 0 }, { -6, 25, 0 } };
   static { for (int i = 0; i < HIST.length && i < CANNONS.length; i++) { Cannon c = CANNONS[i]; if (c == null || c.forged) continue; c.emin = HIST[i][0]; c.emax = HIST[i][1]; c.estep = HIST[i][2]; } }
   public static boolean fwdOnly(Cannon t, boolean hasBand) { return t.fwd || ("culverin".equals(t.art) && !hasBand); }
 
