@@ -29,7 +29,7 @@ public class Yard extends YardMulti {
     Map<String, Object> starter();                       // the ship to begin with when nothing was saved
   }
   public Host host;
-  final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this);
+  final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this);
   Nav navC; String navCK;
   /** the crew quarters of the design being edited (cached until the design changes) */
   Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
@@ -273,6 +273,7 @@ public class Yard extends YardMulti {
     if (host != null) { String[] got = host.takeImports(); if (got != null && got.length > 0) { Forge.imported = 0; int added = host.importPaths(gal, got); if (Forge.imported > 0) flash("Imported " + Forge.imported + " gun design(s) into the artillery forge"); thumbs.clear(); galOpen = true; galMsg = added > 0 ? "Imported " + added + " new or newer ship(s) from " + got.length + " file(s)" : "Nothing new in the " + got.length + " file(s) (already in the gallery, or not ship files)"; } }
     in.textFocus = Yui.focusId != null;
     if (fg.on) { fg.update(dt); return; }
+    if (wikiOn) { wk.enter(); wk.update(dt); return; }
     boolean overUi = Ui.in(in.mx, in.my, LX, PY, LW, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
     if (galOpen) { drag = null; Yui.menu = null; return; }
     boolean swallow = false;
@@ -303,6 +304,7 @@ public class Yard extends YardMulti {
   public void draw(Ui ui) {
     lastUi = ui;
     if (fg.on) { fg.draw(ui); return; }
+    if (wikiOn) { wk.enter(); wk.draw(ui); return; }
     if (ig.on) {
       Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r);
       if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);

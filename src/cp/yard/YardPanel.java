@@ -378,7 +378,8 @@ public abstract class YardPanel extends YardDraw {
     y.title("Cannons");
     y.hint("Click the deck or a band to place the selected type. Click a cannon to select / drag it. Ctrl+click removes. Shift+click adds more things to the selection.");
     y.head("NEW CANNON TYPE");
-    for (int i = 0; i < CANNONS.length; i++) if (CANNONS[i] != null && y.btn(CANNONS[i].name + " (" + (int) CANNONS[i].cost + ")", Yui.BTN, i == gun)) { gun = i; setTool("mount"); }
+    y.label("Chosen: " + (CANNONS[gun] != null ? CANNONS[gun].name : "-"), Yui.WHITE);
+    if (y.btn("OPEN THE GUN WIKI (choose a gun)", new double[] { 150, 62, 30 }, false)) wikiOn = true;
     rowPanel(y); y.sep();
     y.head("SELECTED CANNON");
     if (y.btn("Selected cannon: next type")) {
