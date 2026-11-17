@@ -131,6 +131,14 @@ public final class Gfx {
     dr.tex(Q, "can:" + key, col[0], col[1], col[2], alpha, new double[] { ax, ay, bx, by, tx, ty });
     return true;
   }
+  /** where the picture's visible mouth is once the picture is placed like sprite() does: {mouth x, mouth y, bore axis dx, dy} in world coordinates; null when the picture has no mouth data */
+  public static double[] spriteMouth(String key, double x, double y, double dx, double dy, boolean mirror, double s) {
+    Art.Can A = Art.can(key); if (A == null || Double.isNaN(A.vmx)) return null;
+    double m = mirror ? -1 : 1, el = Jx.hypot(A.mx - A.px, A.my - A.py), ex = m * (A.mx - A.px) / el, ey = (A.my - A.py) / el;
+    double th = Math.atan2(dy, dx) - Math.atan2(ey, ex), c = Math.cos(th), sn = Math.sin(th), ix = m * c, iy = m * sn, jx = -sn, jy = c;
+    double u = A.vmx - A.px, v = A.vmy - A.py, ax = A.vax, ay = A.vay, n = Jx.hypot(ax, ay);
+    return new double[] { x + (ix * u + jx * v) * s, y + (iy * u + jy * v) * s, (ix * ax + jx * ay) / n, (iy * ax + jy * ay) / n };
+  }
   /** a side gun's picture: trunnion (pu) on the port centre (bx,by), muzzle at length L along (dx,dy), thickness at the trunnion = wid */
   /** the gun picture's outline is cut into triangles once per shape (the corners only move by an affine map from frame to frame, which keeps a triangulation valid) */
   static final java.util.HashMap<String, Object[]> GUNTRI = new java.util.HashMap<>(); static final java.util.HashMap<String, String> CANKEY = new java.util.HashMap<>();

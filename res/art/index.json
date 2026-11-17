@@ -72,7 +72,11 @@
    "bot": 185.04109589041096,
    "bx": 119.04109589041096,
    "by": 116.93150684931506,
-   "file": "CANNON_ART_mallet.png"
+   "file": "CANNON_ART_mallet.png",
+   "vmx": 25,
+   "vmy": 18,
+   "vax": -0.42,
+   "vay": -0.91
   },
   "ring": {
    "w": 56,
@@ -132,7 +136,11 @@
    "mx": 9.896193771626297,
    "my": 47.411764705882355,
    "bot": 200.62283737024222,
-   "file": "CANNON_ART_rodman.png"
+   "file": "CANNON_ART_rodman.png",
+   "vmx": 10,
+   "vmy": 47.4,
+   "vax": -1,
+   "vay": 0
   },
   "rodman_c": {
    "w": 520,

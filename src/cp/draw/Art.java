@@ -17,7 +17,7 @@ public final class Art {
   public static void replace(String key, byte[] png, int w, int h) { Tex t = new Tex(); t.key = key; t.png = png; t.w = w; t.h = h; t.wrap = CLAMP; TEX.put(key, t); }
   /** reads an asset file (set by the application when the art folder is not a plain directory) */
   public static java.util.function.Function<String, byte[]> reader;
-  public static final class Can { public double w, h, pu, cy, th, px, py, mx, my, bot, bx = Double.NaN, by = Double.NaN; }
+  public static final class Can { public double w, h, pu, cy, th, px, py, mx, my, bot, bx = Double.NaN, by = Double.NaN, vmx = Double.NaN, vmy, vax, vay; }
   public static final class Spar { public double w, h, sc, mean; }
   public static final class Sail { public double w, h, sc; public double[] avg; }
   public static final class Trim { public String name; public double w, h, ch, len; }
@@ -52,7 +52,7 @@ public final class Art {
       JsonValue r = new JsonReader().parse(json);
       for (JsonValue j = r.get("CANNON_ART").child; j != null; j = j.next) {
         Can c = new Can(); c.w = j.getDouble("w"); c.h = j.getDouble("h"); c.pu = j.getDouble("pu", 0); c.cy = j.getDouble("cy", 0); c.th = j.getDouble("th", 1);
-        c.px = j.getDouble("px", 0); c.py = j.getDouble("py", 0); c.mx = j.getDouble("mx", 1); c.my = j.getDouble("my", 0); c.bot = j.getDouble("bot", 0); if (j.has("bx")) { c.bx = j.getDouble("bx"); c.by = j.getDouble("by"); }
+        c.px = j.getDouble("px", 0); c.py = j.getDouble("py", 0); c.mx = j.getDouble("mx", 1); c.my = j.getDouble("my", 0); c.bot = j.getDouble("bot", 0); if (j.has("bx")) { c.bx = j.getDouble("bx"); c.by = j.getDouble("by"); } if (j.has("vmx")) { c.vmx = j.getDouble("vmx"); c.vmy = j.getDouble("vmy"); c.vax = j.getDouble("vax"); c.vay = j.getDouble("vay"); }
         CAN.put(j.name, c); tex("can:" + j.name, j.getString("file"), c.w, c.h, CLAMP);
       }
       for (JsonValue j = r.get("SPAR_ART").child; j != null; j = j.next) {

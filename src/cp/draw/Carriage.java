@@ -104,11 +104,11 @@ public final class Carriage {
   static Built build(Def d, double L, double D) { return build(d, L, D, 0); }
   /** A: an animation value 0..1 the definition may use (a crane's lift) */
   /** where the bore's mouth is, relative to the carriage origin (a crane's target); set by the caller before draw() */
-  public static double TX, TY, TM, TXM, BX, BY;
+  public static double TX, TY, TM, TXM, BX, BY, BR;
   static Built build(Def d, double L, double D, double A) {
     A = Math.round(A * 100) / 100.0; double tx = Math.round(TX * 0.5) * 2, ty = Math.round(TY * 0.5) * 2; if (d.cache.size() > 400) d.cache.clear();
-    String ck = Math.round(L * 10) + ":" + Math.round(D * 10) + ":" + A + ":" + tx + ":" + ty + ":" + Math.round(TM * 0.5) + ":" + Math.round(TXM * 0.5) + ":" + Math.round(BX * 50) + ":" + Math.round(BY * 50); Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
-    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D); v.put("A", A); v.put("TX", tx); v.put("TY", ty); v.put("TM", TM); v.put("TXM", TXM); v.put("BX", BX); v.put("BY", BY);
+    String ck = Math.round(L * 10) + ":" + Math.round(D * 10) + ":" + A + ":" + tx + ":" + ty + ":" + Math.round(TM * 0.5) + ":" + Math.round(TXM * 0.5) + ":" + Math.round(BX * 50) + ":" + Math.round(BY * 50) + ":" + Math.round(BR * 4); Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
+    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D); v.put("A", A); v.put("TX", tx); v.put("TY", ty); v.put("TM", TM); v.put("TXM", TXM); v.put("BX", BX); v.put("BY", BY); v.put("BR", BR);
     JsonValue vars = d.json.get("vars"); if (vars != null) for (JsonValue c = vars.child; c != null; c = c.next) v.put(c.name, val(c, v));
     JsonValue an = d.json.get("anchors"); if (an != null) for (JsonValue c = an.child; c != null; c = c.next) b.anchors.put(c.name, new double[] { val(c.get(0), v), val(c.get(1), v) });
     for (JsonValue pj = d.json.get("parts").child; pj != null; pj = pj.next) {
