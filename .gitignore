@@ -6,3 +6,4 @@ build/
 libs/
 test/ref_game_*.json
 project/map/export/
+res/cp_gl.txt
