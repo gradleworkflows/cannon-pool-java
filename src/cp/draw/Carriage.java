@@ -132,6 +132,7 @@ public final class Carriage {
   }
 
   /** where a named point of the carriage is (handspike, quoin, muzzle, ...), local coordinates (x towards the muzzle, y up) */
+  public static double[] anchorA(String name, String anchor, double L, double D, double A) { Def d = DEFS.get(name); if (d == null) return null; return build(d, L, D, A).anchors.get(anchor); }
   public static double[] anchor(String name, String anchor, double L, double D) { Def d = DEFS.get(name); if (d == null) return null; return build(d, L, D).anchors.get(anchor); }
 
   /**

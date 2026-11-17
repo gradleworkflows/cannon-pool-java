@@ -1047,7 +1047,7 @@
    ]
   },
   "crane_mallet": {
-   "note": "jib crane that lifts the Mallet's 400 kg shell over the muzzle. A = lift 0..1 (hook down at the deck .. hook up, shell over the mortar). Origin = the gun's mount, x towards the side the crane's jib points, y up. The jib and mast never change: the shell hangs from a trolley that runs along the fixed jib (a travelling crab). Phases of A: hoist (crew haul the fall at the mast foot) 0-.25, the trolley carries the shell out over the muzzle .25-.55 (TX,TY = the bore's mouth set by the caller, BX,BY = the bore direction), the shell is pushed along the bore into the mouth, resting on the bore wall .55-.75 (the rope slants as it is pushed), the rope slackens and the tongs open, the tongs are hauled out .8-.9, the trolley runs back and the hook comes down .9-1. H uses TM (the mouth at the gun's top elevation) and J uses TXM (the mouth at its lowest elevation): the crane never grows.",
+   "note": "jib crane that lifts the Mallet's 400 kg shell over the muzzle. A = lift 0..1 (hook down at the deck .. hook up, shell over the mortar). Origin = the gun's mount, x towards the side the crane's jib points, y up. The jib and mast never change: the shell hangs from a trolley that runs along the fixed jib (a travelling crab). Phases of A: hoist (crew haul the fall at the mast foot) 0-.25, the trolley carries the shell out over the muzzle .25-.55 (TX,TY = the bore's mouth set by the caller, BX,BY = the bore direction), the shell is pushed along the bore into the mouth, resting on the bore wall .55-.75 (the rope slants as it is pushed), the rope slackens and the tongs open, the tongs are hauled out .8-.9, the trolley runs back and the hook comes down .9-1. H uses TM (the mouth at the gun's top elevation) and J uses TXM (the mouth at its lowest elevation): the crane never grows. The shell itself is the gun's own cannonball picture, drawn by the caller at the anchor 'shell' (shown while 'shellvis' > 0).",
    "vars": {
     "R": "D*0.28",
     "MX": "-L*0.7",
@@ -1065,7 +1065,7 @@
     "PX": "-BX*R*1.6*Q3*(1-Q4)",
     "PY": "-BY*R*1.6*Q3*(1-Q4)",
     "HK": "D*0.28+(TY-D*0.28)*Q1+(TOP-TY)*Q4-(TOP-D*0.28)*Q5",
-    "SR": "R*min(1,A*30)*(1-0.4*Q3)*max(0,1-Q4*1000)",
+    "SR": "max(0,1-Q4*1000)*min(1,A*30)",
     "OPEN": "R*(0.85+0.6*max(0,Q3*4-3))"
    },
    "parts": [
@@ -1225,20 +1225,6 @@
      "edge": 0.2
     },
     {
-     "id": "shell",
-     "mat": "metal:iron",
-     "ops": [
-      {
-       "s": "circle",
-       "x": "HX+PX",
-       "y": "HK+PY",
-       "r": "SR"
-      }
-     ],
-     "edge": 0.3,
-     "ts": 0.2
-    },
-    {
      "id": "sling",
      "mat": "metal:steel",
      "ops": [
@@ -1296,10 +1282,20 @@
       }
      ]
     }
-   ]
+   ],
+   "anchors": {
+    "shell": [
+     "HX+PX",
+     "HK+PY"
+    ],
+    "shellvis": [
+     "SR",
+     "0"
+    ]
+   }
   },
   "crane_rodman": {
-   "note": "derrick that lifts the Rodman's 250 kg shell. A = lift 0..1. The jib and mast never change: the shell hangs from a trolley that runs along the fixed jib (a travelling crab). Phases of A: hoist (crew haul the fall at the mast foot) 0-.25, the trolley carries the shell out over the muzzle .25-.55 (TX,TY = the bore's mouth set by the caller, BX,BY = the bore direction), the shell is pushed along the bore into the mouth, resting on the bore wall .55-.75 (the rope slants as it is pushed), the rope slackens and the tongs open, the tongs are hauled out .8-.9, the trolley runs back and the hook comes down .9-1. H uses TM (the mouth at the gun's top elevation) and J uses TXM (the mouth at its lowest elevation): the crane never grows.",
+   "note": "derrick that lifts the Rodman's 250 kg shell. A = lift 0..1. The jib and mast never change: the shell hangs from a trolley that runs along the fixed jib (a travelling crab). Phases of A: hoist (crew haul the fall at the mast foot) 0-.25, the trolley carries the shell out over the muzzle .25-.55 (TX,TY = the bore's mouth set by the caller, BX,BY = the bore direction), the shell is pushed along the bore into the mouth, resting on the bore wall .55-.75 (the rope slants as it is pushed), the rope slackens and the tongs open, the tongs are hauled out .8-.9, the trolley runs back and the hook comes down .9-1. H uses TM (the mouth at the gun's top elevation) and J uses TXM (the mouth at its lowest elevation): the crane never grows. The shell itself is the gun's own cannonball picture, drawn by the caller at the anchor 'shell' (shown while 'shellvis' > 0).",
    "vars": {
     "R": "D*0.22",
     "MX": "-L*0.55",
@@ -1317,7 +1313,7 @@
     "PX": "-BX*R*1.6*Q3*(1-Q4)",
     "PY": "-BY*R*1.6*Q3*(1-Q4)",
     "HK": "D*0.28+(TY-D*0.28)*Q1+(TOP-TY)*Q4-(TOP-D*0.28)*Q5",
-    "SR": "R*min(1,A*30)*(1-0.4*Q3)*max(0,1-Q4*1000)",
+    "SR": "max(0,1-Q4*1000)*min(1,A*30)",
     "OPEN": "R*(0.85+0.6*max(0,Q3*4-3))"
    },
    "parts": [
@@ -1476,20 +1472,6 @@
      "edge": 0.2
     },
     {
-     "id": "shell",
-     "mat": "metal:iron",
-     "ops": [
-      {
-       "s": "circle",
-       "x": "HX+PX",
-       "y": "HK+PY",
-       "r": "SR"
-      }
-     ],
-     "edge": 0.3,
-     "ts": 0.2
-    },
-    {
      "id": "sling",
      "mat": "metal:steel",
      "ops": [
@@ -1547,7 +1529,17 @@
       }
      ]
     }
-   ]
+   ],
+   "anchors": {
+    "shell": [
+     "HX+PX",
+     "HK+PY"
+    ],
+    "shellvis": [
+     "SR",
+     "0"
+    ]
+   }
   }
  }
 }
