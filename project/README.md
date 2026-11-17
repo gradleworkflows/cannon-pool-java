@@ -832,3 +832,8 @@ When the captain leaves the helm (`Squad.helm == false`) the crews fire on their
 - `CrewDraw.props` picks the tool from the step a sailor is playing (`A_RAM/WAD` rammer, `A_SWAB` sponge, `A_WORM` worm, `A_POWDER` ladle, `A_PRICK` pricker, `A_FIRE` linstock, `A_AIM` by role: handspike / quadrant, Rodman ratchet bar + crank, Mallet mallet + crank). It is drawn in the fist in place of the sword (`CrewRig.prop`, baked frames use the baked fist and angle).
 - Shell cranes: `crane_mallet` (jib crane) and `crane_rodman` (derrick), shape variable `A` = hoist 0..1. `Gun.crane` rises while a crew works a load on that gun (`GunService.update`), drawn beside the gun (`GfxShip`, `GfxShip.CRANE`). `./build.sh CraneShot out.png` shows both at 0, .5, 1.
 - The Jaivana was loaded by hand: its clip is now "lift the shot by hand" (no sling).
+
+### Crane loading sequence (Mallet, Rodman)
+- The lift step of the serve order is longer for crane guns (`Crew.SHARE_CRANE`, 30 % of the load). `GunService.update` sets `Gun.crane` = `Crew.liftPhase(job progress)`; the crane drawing (`crane_mallet`, `crane_rodman`, variable `A`) plays the real order: crew haul the fall and the shell is hoisted to muzzle height (0-.25); the jib slews it inward until it hangs in front of the bore (.25-.55); it is pushed just inside the lip and rests on the bore wall (.55-.75); the hoist rope slackens and the tongs open; the tongs are hauled out of the bore (.8-.9); the jib swings back and the hook comes down (.9-1).
+- The crane mast grows with the gun's elevation (`H` uses `TY`), and `GfxShip` passes the bore mouth (`Carriage.TX/TY`, relative to the crane's origin) to the drawing. Look at `test/CraneShot` (five phases).
+- Headless-only testing (SoftRaster renders and unit tests).

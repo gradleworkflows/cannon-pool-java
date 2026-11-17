@@ -66,7 +66,9 @@ public final class GunService {
     // hold a gun that is empty: it cannot fire until a crew has loaded it
     for (Body.Gun g : b.cannons) if (g.svc && !g.loaded && g.cd < 0.3) g.cd = 0.3;
     for (Body.Gun g : b.cannons) if (g.alive) { String k = keyOf(g); if (!"mallet".equals(k) && !"rodman".equals(k)) continue;        // the shell crane: hoisted while a crew is working a load on this gun, lowered otherwise
-      double tg = 0; for (Job j : jobs) if (j.gun == g && !j.aim && !j.refill && (j.step == 2 || j.step == 3)) tg = 1; g.crane += Math.signum(tg - g.crane) * Math.min(Math.abs(tg - g.crane), 0.6 * dt); }
+      Job w = null; for (Job j : jobs) if (j.gun == g && !j.aim && !j.refill && j.step == 3) w = j;
+      if (w != null) g.crane = Crew.liftPhase(w.t / w.actT());            // the crane works with the loading: the crew haul the fall, the jib swings the shell over the muzzle, lowers it in, the sling is hauled out
+      else if (g.crane > 0 && g.crane < 1) g.crane = Math.min(1, g.crane + 0.5 * dt); }
     for (Job j : new ArrayList<>(jobs)) stepJob(j, dt);
     T -= dt; if (T > 0) return; T = 0.4;
     aimJobs(true, true);                                                // a loaded gun with a volley waiting for it is turned first

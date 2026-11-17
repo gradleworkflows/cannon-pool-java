@@ -390,14 +390,21 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT())]; break;
+      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT(), craneGun(j.gun))]; break;
       default: idle();
     }
   }
   /** the order of the work at a gun, and how much of the loading time each step gets */
   static final int[] SERVE = { CrewAnim.A_WORM, CrewAnim.A_SWAB, CrewAnim.A_VENT, CrewAnim.A_POWDER, CrewAnim.A_RAM, CrewAnim.A_LIFT, CrewAnim.A_WAD, CrewAnim.A_RAM, CrewAnim.A_PRICK, CrewAnim.A_PRIME, CrewAnim.A_COVER, CrewAnim.A_COVER };
   static final double[] SHARE = { .09, .09, .05, .10, .13, .08, .09, .12, .05, .08, .03, .09 };
-  static int serveStep(double f) { double a = 0; for (int i = 0; i < SHARE.length; i++) { a += SHARE[i]; if (f < a) return i; } return SHARE.length - 1; }
+  /** the same order where a crane lifts the shell: the haul, swing, lowering and unslinging take much longer */
+  static final double[] SHARE_CRANE = craneShares();
+  static double[] craneShares() { double[] r = new double[SHARE.length]; double rest = 1 - SHARE[5]; for (int i = 0; i < r.length; i++) r[i] = i == 5 ? 0.30 : SHARE[i] * 0.70 / rest; return r; }
+  static boolean craneGun(Body.Gun g) { String k = GunService.keyOf(g); return "mallet".equals(k) || "rodman".equals(k); }
+  static int serveStep(double f) { return serveStep(f, false); }
+  static int serveStep(double f, boolean crane) { double[] sh = crane ? SHARE_CRANE : SHARE; double a = 0; for (int i = 0; i < sh.length; i++) { a += sh[i]; if (f < a) return i; } return sh.length - 1; }
+  /** how far the crane's lift has got (0 before the lift step, 0..1 during it, 1 after) at fraction f of the load */
+  static double liftPhase(double f) { double a = 0; for (int i = 0; i < 5; i++) a += SHARE_CRANE[i]; return Math.max(0, Math.min(1, (f - a) / SHARE_CRANE[5])); }
   /** the gun this man stands at has just fired: he plays the firing step (linstock, lanyard, fuse) */
   void fireCue(Body.Gun g) { fireGun = g; gunKey = GunService.keyOf(g); fireT = 1.8; }
   void tickCook(double dt) { if (cookCool > 0) cookCool -= dt; }
