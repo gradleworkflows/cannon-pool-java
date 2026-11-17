@@ -166,6 +166,26 @@
    "bot": 200.62283737024222,
    "file": "CANNON_ART_rodman_k.png"
   },
+  "jaivana": {
+   "w": 471,
+   "h": 66,
+   "px": 434.4,
+   "py": 34.66,
+   "mx": 3.9,
+   "my": 34.66,
+   "bot": 66,
+   "file": "CANNON_ART_jaivana.png"
+  },
+  "jaivana_c": {
+   "w": 589,
+   "h": 176,
+   "px": 314.91,
+   "py": 23.05,
+   "mx": 284.91,
+   "my": 23.05,
+   "bot": 175.7,
+   "file": "CANNON_ART_jaivana_c.png"
+  },
   "mallet_c": {
    "w": 220,
    "h": 185,
