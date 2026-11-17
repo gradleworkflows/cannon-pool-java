@@ -81,7 +81,7 @@ public final class Data {
     Cannon(String name, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) {
       this.name = name; this.dr = dr; this.mass = mass; this.hp = hp; this.len = len; this.wid = wid; this.dmg = dmg; this.spd = spd; this.reload = reload; this.cost = cost; this.cal = cal; this.space = space; this.decks = decks; }
   }
-  public static final Cannon[] CANNONS = new Cannon[12 + 16];       // 0..11 the stock guns, then the guns cast in the artillery forge (Forge.java)
+  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
     C(0, "Swivel gun", 0.193, 0.014, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
@@ -96,6 +96,7 @@ public final class Data {
     { Cannon c = C(9, "Mallet's mortar", 0.864, 0.39, 520, 75, 44, 1.0, 0.9, 14, 7500, 1.8, 125, 3); c.rec = 3.0; c.emin = 45; c.emax = 85; c.shell = SHELL_MALLET; c.sideSet = true; c.side = false; c.look = "mallet"; c.ph = 38; c.art = "mallet"; c.art2 = "mallet_c"; c.fwd = true; c.blastName = "mallet"; }
     { Cannon c = C(10, "Jaivana", 0.199, 0.64, 480, 91, 20, 2.0, 2.6, 10, 6500, 1.3, 262, 2); c.rec = 7.0; c.emin = -4; c.emax = 12; c.shell = SHELL_JAIVANA; c.sideSet = true; c.side = false; c.look = "jaivana"; c.ph = 60; c.trail = 93; c.art = "jaivana"; c.art2 = "jaivana_c"; }
     { Cannon c = C(11, "20-inch Rodman", 0.7, 0.75, 600, 170, 55, 2.4, 1.9, 16, 9500, 1.7, 225, 2); c.rec = 4.4; c.emin = 0; c.emax = 35; c.shell = SHELL_RODMAN; c.sideSet = true; c.side = false; c.look = "rodman"; c.ph = 80; c.trail = 50; c.art0 = "rodman_s"; c.art = "rodman"; c.art2 = "rodman_c"; c.art3 = "rodman_k"; c.blastName = "rodman"; }
+    { Cannon c = C(28, "Queen Elizabeth's Pocket Pistol", 0.19, 0.08, 260, 123, 12, 1.7, 2.4, 3.0, 3500, 1.1, 110, 1); c.rec = 2.0; c.emin = -2; c.emax = 12; c.estep = 2; c.sideSet = true; c.side = false; c.ph = 27; c.art0 = "pocketpistol_b"; c.art = "pocketpistol"; c.art2 = "pocketpistol_c"; }       // 1544 bronze basilisk, 24 ft, bore 4.75 in, 10-12 lb ball, trunnions at its centre of gravity; stats, weight (bronze volume estimate) and elevation are first guesses
   }
   /** is the shot an explosive one (a shell, a carcass, a powder keg) */
   public static boolean explosive(Ammo a) { return a != null && (a.blast != null || a.fire != null); }

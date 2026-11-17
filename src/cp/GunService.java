@@ -33,7 +33,7 @@ public final class GunService {
     return bd < 120 ? best : -1;
   }
   /** the special guns have their own way of being served (animation names "rodman_ram", ...) */
-  public static String keyOf(Body.Gun g) { if (g == null || g.type < 0 || g.type >= Data.CANNONS.length || Data.CANNONS[g.type] == null) return null; Data.Cannon c = Data.CANNONS[g.type]; return c.look != null ? c.look : c.name.startsWith("Basilisk") ? "basilisk" : c.name.startsWith("36-pounder") ? "heavy" : null; }
+  public static String keyOf(Body.Gun g) { if (g == null || g.type < 0 || g.type >= Data.CANNONS.length || Data.CANNONS[g.type] == null) return null; Data.Cannon c = Data.CANNONS[g.type]; return c.look != null ? c.look : c.name.startsWith("Basilisk") || c.name.startsWith("Queen Elizabeth") ? "basilisk" : c.name.startsWith("36-pounder") ? "heavy" : null; }
   public int gunNode(Body.Gun g) { int n = sq.nav.nearest(g.mx, g.my + 10, 70); return n; }
   /** the rack of the right sort within reach of a gun (or -1); mustHave: only one that holds shot of this kind */
   public int rackFor(Body.Gun g, GunCrew.Home h, int kind, boolean mustHave) {

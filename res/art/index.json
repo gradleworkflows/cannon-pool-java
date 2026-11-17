@@ -186,6 +186,36 @@
    "bot": 175.7,
    "file": "CANNON_ART_jaivana_c.png"
   },
+  "pocketpistol": {
+   "w": 761,
+   "h": 79,
+   "px": 463.5,
+   "py": 38.5,
+   "mx": 4,
+   "my": 38.5,
+   "bot": 79,
+   "file": "CANNON_ART_pocketpistol.png"
+  },
+  "pocketpistol_b": {
+   "w": 484,
+   "h": 128,
+   "px": 57.0,
+   "py": 24.1,
+   "mx": 27.0,
+   "my": 24.1,
+   "bot": 126.3,
+   "file": "CANNON_ART_pocketpistol_b.png"
+  },
+  "pocketpistol_c": {
+   "w": 484,
+   "h": 128,
+   "px": 57.0,
+   "py": 24.1,
+   "mx": 27.0,
+   "my": 24.1,
+   "bot": 126.3,
+   "file": "CANNON_ART_pocketpistol_c.png"
+  },
   "mallet_c": {
    "w": 220,
    "h": 185,
