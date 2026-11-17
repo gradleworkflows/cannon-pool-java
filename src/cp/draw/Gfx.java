@@ -123,7 +123,8 @@ public final class Gfx {
     double m = mirror ? -1 : 1, el = Jx.hypot(A.mx - A.px, A.my - A.py), ex = m * (A.mx - A.px) / el, ey = (A.my - A.py) / el;
     double th = Math.atan2(dy, dx) - Math.atan2(ey, ex) + Math.toRadians(A.lvl) * m, c = Math.cos(th), sn = Math.sin(th);      // lvl: the picture's own floor is not quite level, turned out here
     double ix = m * c, iy = m * sn, jx = -sn, jy = c;
-    x += jx * s * A.lvdy; y += jy * s * A.lvdy;      // lvdy: the picture's lowest point sits a little above the deck: moved down this many picture pixels
+    x += (ix * A.ofx + jx * (A.lvdy + A.ofy)) * s; y += (iy * A.ofx + jy * (A.lvdy + A.ofy)) * s;      // ofx, ofy: a part drawn off its place in the picture is moved by these picture pixels
+          // lvdy: the picture's lowest point sits a little above the deck: moved down this many picture pixels
     double[] P0 = pt(tf, x, y), Pi = pt(tf, x + ix * s, y + iy * s), Pj = pt(tf, x + jx * s, y + jy * s);
     double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], bx = Pj[0] - P0[0], by = Pj[1] - P0[1];
     double tx = P0[0] - ax * A.px - bx * A.py, ty = P0[1] - ay * A.px - by * A.py;

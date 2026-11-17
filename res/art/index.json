@@ -126,7 +126,9 @@
    "mx": 9.896193771626297,
    "my": 47.411764705882355,
    "bot": 200.62283737024222,
-   "file": "CANNON_ART_rodman_s.png"
+   "file": "CANNON_ART_rodman_s.png",
+   "ofx": 82,
+   "ofy": 15
   },
   "rodman": {
    "w": 520,
