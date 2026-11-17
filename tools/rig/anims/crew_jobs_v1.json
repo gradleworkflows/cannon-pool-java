@@ -2700,30 +2700,30 @@
    ]
   },
   {
-   "name": "Jaivana: heave the sling",
+   "name": "Jaivana: lift the shot by hand",
    "playsAs": "jaivana_lift",
    "twoHanded": true,
-   "duration": 1.6,
+   "duration": 1.8,
    "frames": 20,
    "ease": "smooth",
    "keys": [
     {
      "t": 0,
      "angles": {
-      "head": 0,
-      "torso": 14,
-      "armN": -120,
-      "armF": -116,
-      "thighN": -24,
-      "bootN": 22,
-      "thighF": 20,
-      "bootF": 14
+      "head": 8,
+      "torso": 46,
+      "armN": -50,
+      "armF": -46,
+      "thighN": -48,
+      "bootN": 56,
+      "thighF": -6,
+      "bootF": 44
      },
      "body": [
-      0,
-      2.4
+      4,
+      5.6
      ],
-     "swordAngle": 150,
+     "swordAngle": 140,
      "swordOffset": [
       0,
       0
@@ -2732,64 +2732,64 @@
     {
      "t": 0.3,
      "angles": {
-      "head": -4,
-      "torso": -22,
-      "armN": -60,
-      "armF": -56,
-      "thighN": -40,
-      "bootN": 50,
-      "thighF": -10,
-      "bootF": 40
+      "head": 10,
+      "torso": 58,
+      "armN": -36,
+      "armF": -32,
+      "thighN": -54,
+      "bootN": 62,
+      "thighF": -8,
+      "bootF": 48
      },
      "body": [
-      -8,
-      4.8
+      5,
+      6.4
      ],
-     "swordAngle": 130,
+     "swordAngle": 140,
      "swordOffset": [
       0,
       0
      ]
     },
     {
-     "t": 0.5,
+     "t": 0.6,
      "angles": {
-      "head": -4,
-      "torso": -24,
-      "armN": -50,
-      "armF": -46,
-      "thighN": -42,
-      "bootN": 52,
-      "thighF": -12,
-      "bootF": 42
+      "head": 4,
+      "torso": 30,
+      "armN": -62,
+      "armF": -58,
+      "thighN": -40,
+      "bootN": 46,
+      "thighF": 2,
+      "bootF": 34
      },
      "body": [
-      -9,
-      5
+      1,
+      4.4
      ],
-     "swordAngle": 130,
+     "swordAngle": 140,
      "swordOffset": [
       0,
       0
      ]
     },
     {
-     "t": 0.8,
+     "t": 0.85,
      "angles": {
       "head": -2,
       "torso": 6,
-      "armN": -110,
-      "armF": -104,
+      "armN": -84,
+      "armF": -80,
       "thighN": -26,
       "bootN": 24,
-      "thighF": 20,
+      "thighF": 18,
       "bootF": 14
      },
      "body": [
       -3,
-      2.8
+      3.2
      ],
-     "swordAngle": 150,
+     "swordAngle": 140,
      "swordOffset": [
       0,
       0
@@ -2798,20 +2798,20 @@
     {
      "t": 1,
      "angles": {
-      "head": 0,
-      "torso": 14,
-      "armN": -120,
-      "armF": -116,
-      "thighN": -24,
-      "bootN": 22,
-      "thighF": 20,
-      "bootF": 14
+      "head": 8,
+      "torso": 46,
+      "armN": -50,
+      "armF": -46,
+      "thighN": -48,
+      "bootN": 56,
+      "thighF": -6,
+      "bootF": 44
      },
      "body": [
-      0,
-      2.4
+      4,
+      5.6
      ],
-     "swordAngle": 150,
+     "swordAngle": 140,
      "swordOffset": [
       0,
       0

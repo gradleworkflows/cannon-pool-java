@@ -101,9 +101,11 @@ public final class Carriage {
     return out;
   }
 
-  static Built build(Def d, double L, double D) {
-    String ck = Math.round(L * 10) + ":" + Math.round(D * 10); Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
-    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D);
+  static Built build(Def d, double L, double D) { return build(d, L, D, 0); }
+  /** A: an animation value 0..1 the definition may use (a crane's lift) */
+  static Built build(Def d, double L, double D, double A) {
+    A = Math.round(A * 40) / 40.0; String ck = Math.round(L * 10) + ":" + Math.round(D * 10) + ":" + A; Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
+    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D); v.put("A", A);
     JsonValue vars = d.json.get("vars"); if (vars != null) for (JsonValue c = vars.child; c != null; c = c.next) v.put(c.name, val(c, v));
     JsonValue an = d.json.get("anchors"); if (an != null) for (JsonValue c = an.child; c != null; c = c.next) b.anchors.put(c.name, new double[] { val(c.get(0), v), val(c.get(1), v) });
     for (JsonValue pj = d.json.get("parts").child; pj != null; pj = pj.next) {
@@ -133,16 +135,22 @@ public final class Carriage {
    * draws the carriage with its trunnion at (px,py): the deck's 'up' is (upx,upy) in the target space, the muzzle side is side = +1 / -1.
    * tf (optional) maps the target space to the screen. alpha 0..255, tint multiplies the colours (null = none).
    */
-  public static boolean draw(Painter dr, String name, double L, double D, double px, double py, double side, double upx, double upy, Gfx.Tf tf, double alpha, double[] tint) {
-    Def d = DEFS.get(name); if (d == null) return false; Built b = build(d, L, D);
+  public static boolean draw(Painter dr, String name, double L, double D, double px, double py, double side, double upx, double upy, Gfx.Tf tf, double alpha, double[] tint) { return draw(dr, name, L, D, 0, px, py, side, upx, upy, tf, alpha, tint); }
+  public static boolean draw(Painter dr, String name, double L, double D, double A, double px, double py, double side, double upx, double upy, Gfx.Tf tf, double alpha, double[] tint) {
     double hx = -upy * side, hy = upx * side;               // the muzzle direction along the deck
+    double[] o = w(tf, px, py, 0, 0, hx, hy, upx, upy), ex = w(tf, px, py, 1, 0, hx, hy, upx, upy), ey = w(tf, px, py, 0, 1, hx, hy, upx, upy);
+    return drawAffine(dr, name, L, D, A, o[0], o[1], ex[0] - o[0], ex[1] - o[1], ey[0] - o[0], ey[1] - o[1], alpha, tint);
+  }
+  /** the general form: local (u,v) goes to (ox + exx*u + eyx*v, oy + exy*u + eyy*v). Hand tools use it: origin at the grip, x along the tool, the axes carry the scale. */
+  public static boolean drawAffine(Painter dr, String name, double L, double D, double ox, double oy, double exx, double exy, double eyx, double eyy, double alpha, double[] tint) { return drawAffine(dr, name, L, D, 0, ox, oy, exx, exy, eyx, eyy, alpha, tint); }
+  public static boolean drawAffine(Painter dr, String name, double L, double D, double A, double ox, double oy, double exx, double exy, double eyx, double eyy, double alpha, double[] tint) {
+    Def d = DEFS.get(name); if (d == null) return false; Built b = build(d, L, D, A);
     for (Piece pc : b.pieces) {
       double cg = Math.cos(Math.toRadians(pc.grain)), sg = Math.sin(Math.toRadians(pc.grain));
-      double[] o = w(tf, px, py, 0, 0, hx, hy, upx, upy), ex = w(tf, px, py, pc.ts * cg, pc.ts * sg, hx, hy, upx, upy), ey = w(tf, px, py, -pc.ts * sg, pc.ts * cg, hx, hy, upx, upy);
-      double[] m = { ex[0] - o[0], ex[1] - o[1], ey[0] - o[0], ey[1] - o[1], o[0], o[1] };
+      double[] m = { exx * pc.ts * cg + eyx * pc.ts * sg, exy * pc.ts * cg + eyy * pc.ts * sg, -exx * pc.ts * sg + eyx * pc.ts * cg, -exy * pc.ts * sg + eyy * pc.ts * cg, ox, oy };
       double r = pc.tint[0], g = pc.tint[1], bl = pc.tint[2]; if (tint != null) { r = r * tint[0] / 255; g = g * tint[1] / 255; bl = bl * tint[2] / 255; }
       for (int i = 0; i < pc.P.length; i++) {
-        double[][] q = pc.P[i], Q = new double[q.length][]; for (int k = 0; k < q.length; k++) Q[k] = w(tf, px, py, q[k][0], q[k][1], hx, hy, upx, upy);
+        double[][] q = pc.P[i], Q = new double[q.length][]; for (int k = 0; k < q.length; k++) Q[k] = new double[] { ox + exx * q[k][0] + eyx * q[k][1], oy + exy * q[k][0] + eyy * q[k][1] };
         dr.texTri(Q, pc.tri[i], pc.key, r, g, bl, alpha * pc.alpha, m);
       }
     }

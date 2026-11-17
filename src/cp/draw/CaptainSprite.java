@@ -194,7 +194,8 @@ public final class CaptainSprite {
     }
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
     picture(dr, W, f, fax, fay, sc, big, lk, lk.alpha * u, g, M);
-    if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
+    if (lk.prop != null && Carriage.has(lk.prop)) CrewRig.prop(dr, W, hand, Math.toRadians(wang), lk);
+    else if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;
   }
   /** test hook: draw a frame through the blend with a given time step */

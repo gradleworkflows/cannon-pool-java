@@ -24,6 +24,7 @@ public class AimTurnTest {
     System.out.println("alive " + alive + " jobs " + jobsSeen + " max phi " + maxPhi + " turned " + turned + " stepped " + stepGuns + " off notch " + offNotch + " out of range " + outOfRange);
     chk("guns narrow while they are turned round", maxPhi > 20); chk("guns came out facing the other way", turned > 0); chk("stepped guns stand on a notch", offNotch == 0 && stepGuns > 0); chk("every gun is inside its historic elevation range", outOfRange == 0);
     chk("clampAim: a long gun cannot rise past its limit", Math.abs(Data.clampAim(-80, Data.CANNONS[2]) + 15) < 1e-6 && Math.abs(Data.clampAim(-80, Data.CANNONS[6]) + 75) < 1e-6);
+    { boolean all = true; for (String n : new String[] { "truck", "rammer", "sponge", "worm", "ladle", "pricker", "linstock", "handspike", "quadrant", "mallet", "ratchet_bar", "crank", "crane_mallet", "crane_rodman" }) if (!Carriage.has(n)) { all = false; System.out.println("missing " + n); } chk("every carriage, tool and crane is defined", all); }
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
   }
 }

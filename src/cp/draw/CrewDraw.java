@@ -18,12 +18,34 @@ public final class CrewDraw {
       double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x, c.y), CrewRig.S(c.face, 1)));
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
+      props(c, lk);
       if (c == sq.captain ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;
       CrewRig.draw(dr, W, c.rig.cur, lk); carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);
   }
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
+  /** what a sailor holds for the step of the gun service he is playing: the tool is drawn in his fist in place of a sword */
+  static void props(Crew c, CrewRig.Look lk) {
+    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE) return;
+    String k = c.gunKey, p = null; double m = 1; double big = "basilisk".equals(k) ? 1.35 : "rodman".equals(k) || "mallet".equals(k) ? 1.5 : 1;
+    switch (a) {
+      case CrewAnim.A_RAM: case CrewAnim.A_WAD: p = "rammer"; m = 2.4 * big; break;
+      case CrewAnim.A_SWAB: p = "sponge"; m = 2.4 * big; break;
+      case CrewAnim.A_WORM: p = "worm"; m = 2.2 * big; break;
+      case CrewAnim.A_POWDER: p = "ladle"; m = 2.2 * big; break;
+      case CrewAnim.A_PRICK: p = "pricker"; m = 0.5; break;
+      case CrewAnim.A_FIRE: p = "linstock"; m = "basilisk".equals(k) || "jaivana".equals(k) ? 2.0 : 1.4; break;
+      case CrewAnim.A_AIM: { int r = Math.min(c.gunRole, 2);
+        if ("rodman".equals(k)) { if (r == 0) { p = "ratchet_bar"; m = 2.0; } else { p = "crank"; m = 0.5; } }
+        else if ("mallet".equals(k)) { if (r == 1) { p = "mallet"; m = 0.5; } else { p = "crank"; m = 0.5; } }
+        else if ("jaivana".equals(k)) { p = null; }
+        else if (r == 0) { p = "handspike"; m = 1.6; } else if (r == 2) { p = "quadrant"; m = 0.4; }
+        break; }
+      default: break;
+    }
+    if (p != null) { lk.prop = p; lk.propLen = m; }
+  }
   static void curtain(Painter dr, Squad sq, double[] F, double alpha) {
     double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
     if (AnimCfg.curtain().video) { double bx0 = 1e18, bx1 = -1e18, by0 = 1e18, by1 = -1e18; for (Design.Room q : sq.body.idz.rooms) { bx0 = Math.min(bx0, q.x0); bx1 = Math.max(bx1, q.x1); by0 = Math.min(by0, q.y0); by1 = Math.max(by1, q.y1); } video(dr, F, r, u, sq.surgery.opening, alpha, bx1 - bx0, by1 - by0); return; }

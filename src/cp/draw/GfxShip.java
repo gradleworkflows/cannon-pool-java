@@ -16,10 +16,12 @@ public final class GfxShip {
   public static double LEN = 1;
   /** seen from inside the whole barrel is shown (outside only the part that peeks out of the port): the trunnion stays at the mount, 40% of the barrel behind it */
   public static boolean FULL;
+  /** how far the shell crane of the next Mallet / Rodman is hoisted (0 hook down .. 1 over the muzzle); set by the caller, reset by cannon() */
+  public static double CRANE;
   static final double[] DARK = { 24, 20, 18 }, SOCK = { 50, 50, 54 };
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
-    double ls = LEN; LEN = 1; boolean full = FULL; FULL = false; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    double ls = LEN; LEN = 1; boolean full = FULL; FULL = false; double crane = CRANE; CRANE = 0; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
     if (bnd != null) {
@@ -50,6 +52,7 @@ public final class GfxShip {
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
+          if ((t.art.equals("mallet") || t.art.equals("rodman")) && Carriage.has("crane_" + t.art)) Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn);      // the shell crane stands beside the gun; its hook is down at the deck (0) or up over the muzzle (1)
           return;
         }
       }

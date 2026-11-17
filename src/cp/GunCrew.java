@@ -5,7 +5,7 @@ import cp.Data.*;
 /** Serving the guns: what a shot weighs, how many sailors it takes to load a gun with it and to haul it from the storage room, and how many a rack holds.
  *  Shot mass (kg): round shot  6 * cal^3  (a culverin, cal 1.0, throws ~6 kg = 13 lb; a bombard, cal 1.9, ~41 kg), heavy shot x1.5, chain x0.9, bar x0.8, powder keg 25 kg; the great shells have their own
  *  masses (below). Loading a gun: 1 sailor up to 12 kg, 2 up to 30 kg, 3 up to 80 kg, 4 above. Hauling a shot (from storage, up the stairs, or to the gun): one sailor carries up to 25 kg
- *  (two shot at once for the light ones), a team of ceil(kg / 30) (at most 8, with poles and a sling) hauls anything heavier. A rack has 10 grooves of 0.187 m: a shot that fits a groove (up to ~27 kg) is racked beside the guns; a bigger one does not fit and is kept in the shot locker (storage room) only, and is hauled from there each time. */
+ *  (two shot at once for the light ones), a team of ceil(kg / 30) (at most 8, with poles and a sling; the Jaivana's 160 kg shot was lifted and carried by hand) hauls anything heavier. A rack has 10 grooves of 0.187 m: a shot that fits a groove (up to ~27 kg) is racked beside the guns; a bigger one does not fit and is kept in the shot locker (storage room) only, and is hauled from there each time. */
 public final class GunCrew {
   private GunCrew() {}
   /** the kinds of shot a rack can hold, with the name of their picture */

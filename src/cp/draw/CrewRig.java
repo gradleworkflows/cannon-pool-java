@@ -37,7 +37,7 @@ public final class CrewRig {
   static double[] ap(double[] M, double x, double y) { return new double[] { M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] }; }
 
   /** how the figure is dressed this frame */
-  public static final class Look { public int fig; public Weapon main, off; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
+  public static final class Look { public int fig; public Weapon main, off; /** a hand tool of the gun service (res/art/carriages.json), drawn in the fist instead of the weapon, and its length in metres */ public String prop; public double propLen = 1; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
 
   /** direction on screen for an angle measured from straight down, positive toward the front */
   static double[] dir(double a) { return new double[] { Math.sin(a), Math.cos(a) }; }
@@ -113,6 +113,7 @@ public final class CrewRig {
 
   /** a weapon in a hand: slot 0 = the working hand, 1 = the other hand. Pistols are drawn by the rig, everything else from the weapon atlas, at its real length, the grip at the hand */
   static void weapon(Painter dr, double[] W, double[] hand, double ang, int slot, Look lk) {
+    if (slot == 0 && lk.prop != null && Carriage.has(lk.prop)) { prop(dr, W, hand, ang, lk); return; }      // a gun-service tool instead of the sword
     Weapon w = slot == 0 ? lk.main : lk.off; if (w == null) return;
     if (!w.family.equals("pistol")) { sprite(dr, W, hand, ang, w, lk); return; }
     double[] u = dir(ang), v = { u[1], -u[0] }; double al = lk.alpha; wk = Nav.CREW_PX / 27.0;
@@ -121,6 +122,13 @@ public final class CrewRig {
       poly(dr, W, hand, u, v, new double[][] { { -0.8, 0.4 }, { 1.2, 0.4 }, { 0.5, 2.6 }, { -1.3, 2.4 } }, 96, 62, 34, al);                              // grip
       if (lk.flash > 0.02) { double k = lk.flash; poly(dr, W, hand, u, v, new double[][] { { 5.6, -0.2 }, { 6.5 + 3 * k, -2.2 * k }, { 7 + 6 * k, -0.2 }, { 6.5 + 3 * k, 1.8 * k } }, 255, 214, 110, al * Math.min(1, k * 1.4)); }
     }
+  }
+  /** a hand tool made of maths shapes (Carriage): grip in the fist, the business end along the baked weapon direction. Crew space is about 24.6 px to the metre. */
+  static void prop(Painter dr, double[] W, double[] hand, double ang, Look lk) {
+    double ppm = Nav.CREW_PX / 1.75, L = lk.propLen * ppm, dx = Math.sin(ang), dy = Math.cos(ang), px = dy, py = -dx;     // u along the tool, v the way 'up' of the tool
+    double[] o = { W[0] * hand[0] + W[2] * hand[1] + W[4], W[1] * hand[0] + W[3] * hand[1] + W[5] };
+    double[] t = lk.alpha < 255 || lk.tr != 255 || lk.tg != 255 || lk.tb != 255 ? new double[] { lk.tr, lk.tg, lk.tb } : null;
+    Carriage.drawAffine(dr, lk.prop, L, 1.7, o[0], o[1], W[0] * dx + W[2] * dy, W[1] * dx + W[3] * dy, W[0] * px + W[2] * py, W[1] * px + W[3] * py, lk.alpha, t);
   }
   /** the weapon picture: tip down in the atlas; the grip point sits on the hand and the tip points along the weapon direction */
   static void sprite(Painter dr, double[] W, double[] hand, double ang, Weapon w, Look lk) {

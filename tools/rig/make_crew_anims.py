@@ -116,12 +116,12 @@ L.append(A("Basilisk: linstock on a long staff", "basilisk_fire", 1.8, loop([
     K(.5, body=(5, 2.8), torso=4, head=-14, armN=-108, armF=-70, tool=112, thighN=-28, bootN=22, thighF=24, bootF=12),
     K(.6, body=(-8, 3), torso=-16, head=-16, armN=-130, armF=-128, tool=150, thighN=-34, bootN=30, thighF=30, bootF=-4),
     K(.88, body=(-3, 2.6), torso=-6, head=-8, armN=-100, armF=-60, tool=165)]), n=20))
-# Jaivana: the 160 kg shot goes up on a rope sling, the team heaves; the touch hole has a long fuse, lit at arm's length from behind the carriage
-L.append(A("Jaivana: heave the sling", "jaivana_lift", 1.6, loop([
-    K(0, body=(0, 2.4), torso=14, head=0, armN=-120, armF=-116, tool=150, thighN=-24, bootN=22, thighF=20, bootF=14),
-    K(.3, body=(-8, 4.8), torso=-22, head=-4, armN=-60, armF=-56, tool=130, thighN=-40, bootN=50, thighF=-10, bootF=40),
-    K(.5, body=(-9, 5), torso=-24, head=-4, armN=-50, armF=-46, tool=130, thighN=-42, bootN=52, thighF=-12, bootF=42),
-    K(.8, body=(-3, 2.8), torso=6, head=-2, armN=-110, armF=-104, tool=150, thighN=-26, bootN=24, thighF=20, bootF=14)]), two=True, n=20))
+# Jaivana: the 160 kg shot was loaded BY HAND: the team stoops round it, grips it with both arms and lifts together, backs straight, knees bent; the touch hole has a long fuse, lit at arm's length from behind the carriage
+L.append(A("Jaivana: lift the shot by hand", "jaivana_lift", 1.8, loop([
+    K(0, body=(4, 5.6), torso=46, head=8, armN=-50, armF=-46, tool=140, thighN=-48, bootN=56, thighF=-6, bootF=44),
+    K(.3, body=(5, 6.4), torso=58, head=10, armN=-36, armF=-32, tool=140, thighN=-54, bootN=62, thighF=-8, bootF=48),
+    K(.6, body=(1, 4.4), torso=30, head=4, armN=-62, armF=-58, tool=140, thighN=-40, bootN=46, thighF=2, bootF=34),
+    K(.85, body=(-3, 3.2), torso=6, head=-2, armN=-84, armF=-80, tool=140, thighN=-26, bootN=24, thighF=18, bootF=14)]), two=True, n=20))
 L.append(A("Jaivana: shove the shot home", "jaivana_ram", 1.6, loop([
     K(0, body=(-4, 4), torso=10, armN=-84, armF=-80, tool=100, thighN=-36, bootN=44, thighF=14, bootF=34),
     K(.3, body=(14, 4.6), torso=32, head=-6, armN=-92, armF=-90, tool=90, thighN=-52, bootN=40, thighF=44, bootF=-4),
