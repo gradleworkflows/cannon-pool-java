@@ -7,7 +7,7 @@ public class CraneShot {
     int[] types = { 9, 11 }; String[] cr = { "crane_mallet", "crane_rodman" };
     for (int r = 0; r < 2; r++) for (int k = 0; k < 5; k++) { Data.Cannon t = Data.CANNONS[types[r]]; double bx = 250 + k * 460, by = 270 + r * 290;
       b.fill(new double[][] { { bx - 220, by }, { bx + 220, by }, { bx + 220, by + 30 }, { bx - 220, by + 30 } }, 90, 66, 44, 255);
-      double[] PH = { 0, .12, .4, .65, .85 }; GfxShip.CRANE = PH[k]; GfxShip.cannon(b, bx, by, r == 1 ? -30 : -60, types[r], 0, (x, y) -> new double[] { bx + (x - bx) * z, by + (y - by) * z }, z, 0, -1, null);
+      double[] PH = { 0, .12, .4, .65, .85 }; GfxShip.CRANE = PH[k]; GfxShip.cannon(b, bx, by, r == 1 ? -25 : -60, types[r], 0, (x, y) -> new double[] { bx + (x - bx) * z, by + (y - by) * z }, z, 0, -1, null);
     }
     sr.draw(b, null); ImageIO.write(sr.image(), "png", new java.io.File(a[0])); System.out.println("ok");
   }
