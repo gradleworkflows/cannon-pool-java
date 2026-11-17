@@ -60,8 +60,9 @@ public final class GfxShip {
                 double[] P0 = pt(tf, X, Y), Pi = pt(tf, X + hx * k, Y + hy * k), Pj = pt(tf, X - upx * k, Y - upy * k); double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], cx = Pj[0] - P0[0], cy = Pj[1] - P0[1], tx = P0[0] - ax * bo.ox - cx * bo.oy, ty = P0[1] - ay * bo.ox - cy * bo.oy;
                 double[] M0 = pt(tf, mox, moy); MOUTH = M0; double[] M1 = pt(tf, mox + adx, moy + ady); double ux = M1[0] - M0[0], uy = M1[1] - M0[1];         // the muzzle face: only the part of the shot in front of it shows, the rest is inside the bore
                 double[][] quad = new double[][] { { tx, ty }, { tx + ax * bo.w, ty + ay * bo.w }, { tx + ax * bo.w + cx * bo.h, ty + ay * bo.w + cy * bo.h }, { tx + cx * bo.h, ty + cy * bo.h } }, clip = new double[8][];
+                boolean cut = crane > 0.55;      // the cut only exists while the shot is being pushed in: on the way to the mouth the picture is never clipped, so a misaligned mouth can not shear it
                 int nc = 0; for (int i = 0; i < 4; i++) { double[] p0 = quad[i], p1 = quad[(i + 1) % 4]; double d0 = (p0[0] - M0[0]) * ux + (p0[1] - M0[1]) * uy, d1 = (p1[0] - M0[0]) * ux + (p1[1] - M0[1]) * uy;
-                  if (d0 >= 0) clip[nc++] = p0; if ((d0 >= 0) != (d1 >= 0)) { double f = d0 / (d0 - d1); clip[nc++] = new double[] { p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f }; } }
+                  if (!cut || d0 >= 0) clip[nc++] = p0; if (cut && (d0 >= 0) != (d1 >= 0)) { double f = d0 / (d0 - d1); clip[nc++] = new double[] { p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f }; } }
                 if (nc >= 3) dr.tex(java.util.Arrays.copyOf(clip, nc), "obj:" + t.shell.obj, tn != null ? tn[0] : 255, tn != null ? tn[1] : 255, tn != null ? tn[2] : 255, GA, new double[] { ax, ay, cx, cy, tx, ty }); } } }      // the shell crane stands beside the gun; its hook is down at the deck (0) or up over the muzzle (1)
           return;
         }
