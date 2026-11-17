@@ -233,6 +233,7 @@ public final class GdxRenderer {
         gl.setText(font, line); font.draw(sb, line, (float) (x.center ? x.x - gl.width / 2 : x.x), (float) (720 - x.y) - ly); ly += font.getLineHeight();
       }
     }
+    sb.end();
     mark(4);
     if (perf) { sb.begin(); font.getData().setScale(0.8f); font.setColor(1f, 1f, 0.4f, 1f); float ly = 0; for (String line : perfTxt.split("\n")) { font.draw(sb, line, 12, 706 - ly); ly += font.getLineHeight(); } sb.end(); }
     mark(5); perfFrame(sv); sweep();
