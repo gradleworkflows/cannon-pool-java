@@ -838,3 +838,4 @@ When the captain leaves the helm (`Squad.helm == false`) the crews fire on their
 - The crane mast grows with the gun's elevation (`H` uses `TY`), and `GfxShip` passes the bore mouth (`Carriage.TX/TY`, relative to the crane's origin) to the drawing. Look at `test/CraneShot` (five phases).
 - Headless-only testing (SoftRaster renders and unit tests).
 - Rodman elevation: -6 to +25 degrees (depression 6, the 20-inch was fired at 25 for its 8,000-yard test), raised by screw (no notches). Table: `Data.HIST[11]`.
+- The crane keeps one height: `H` is computed from `TM` (the bore mouth at the gun's top elevation, passed by `GfxShip`), not from the current mouth. The clips `mallet_lift` / `rodman_lift` (tools/rig/make_crew_anims.py, `rope_haul`) are now hand-over-hand hauling on the fall; they are not baked into the game yet, so in game the crew still use the placeholder pose, and a proper rope-hauling animation still has to be made and baked.

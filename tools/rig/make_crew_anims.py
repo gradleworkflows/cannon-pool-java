@@ -92,6 +92,15 @@ L.append(A("Fire: linstock", "fire", 1.6, loop([
     K(.85, body=(-3, 2.6), torso=-6, head=-8, armN=-100, armF=-60, tool=160, thighN=-24, bootN=22, thighF=20, bootF=14)]), n=20))
 
 # ---- the special guns: each has its own way of being served. Names are "<gun>_<step>": basilisk, jaivana, mallet, rodman.
+def rope_haul(name, plays, dur, torso=-8, bx=0, tool=0):
+    """hand over hand on the crane's fall: legs braced, body leaning back on each pull; one hand reaches up the rope while the other pulls it down to the chest"""
+    lg = dict(thighN=-30, bootN=30, thighF=18, bootF=-6)
+    pull = [(0, -40, -150, torso - 4, 1), (.25, -150, -150, torso, 0), (.5, -150, -40, torso - 4, 1), (.75, -150, -150, torso, 0)]
+    # key 0: near hand pulls down while the far hand has reached up; key .5 the other way round; the in-between keys are the regrip
+    ks = []
+    for t, a, b, tq, back in pull:
+        ks.append(K(t, body=(bx - 3 * back, 3 + (1 if back else 0)), torso=tq, head=-6, armN=a if t != .25 else -110, armF=b if t != .75 else -110, tool=tool, **lg))
+    return A(name, plays, dur, loop(ks), two=True)
 def cyc_arms(name, plays, dur, base, lo, hi, torso, bx=0, two=True, tool=90, legs=None):
     """a winch crank: the hands go round; arms swing between lo and hi twice per loop"""
     lg = legs or dict(thighN=-26, bootN=24, thighF=22, bootF=10)
@@ -134,7 +143,7 @@ L.append(A("Jaivana: light the long fuse", "jaivana_fire", 2.0, loop([
     K(.6, body=(-10, 3), torso=-14, head=-12, armN=-60, armF=-60, tool=150, thighN=-36, bootN=30, thighF=32, bootF=-6),
     K(.9, body=(-4, 2.6), torso=-4, head=-6, armN=-70, armF=-50, tool=165)]), n=24))
 # Mallet's mortar: a hoist lifts the shell, the crew guides it down the bore, then everybody takes cover behind the carriage
-L.append(cyc_arms("Mallet: crank the hoist", "mallet_lift", 1.2, 0, -50, -150, -4, bx=-2, tool=140))
+L.append(rope_haul("Mallet: haul the fall hand over hand", "mallet_lift", 1.6, torso=-10, bx=-2))
 L.append(A("Mallet: guide the shell down", "mallet_load", 1.8, loop([
     K(0, body=(2, 2.4), torso=-8, head=-6, armN=-150, armF=-146, tool=170, thighN=-14, bootN=12, thighF=10, bootF=12),
     K(.3, body=(4, 2.6), torso=-4, head=-8, armN=-136, armF=-132, tool=170, thighN=-14, bootN=12, thighF=10, bootF=12),
@@ -148,7 +157,7 @@ L.append(A("Mallet: light the fuse and duck", "mallet_fire", 2.0, loop([
     K(.85, body=(-12, 9), torso=46, head=20, armN=-174, armF=-172, tool=165, thighN=-64, bootN=102, thighF=-52, bootF=98),
     K(.95, body=(-3, 3), torso=10, armN=-80, armF=-40, tool=165)]), n=24))
 # Rodman: a crane with a hand winch lifts the 250 kg shot; the ramming staves are manned by several; a friction primer is fired by a lanyard from behind
-L.append(cyc_arms("Rodman: crank the crane", "rodman_lift", 1.4, 0, -40, -130, 8, bx=2, tool=120))
+L.append(rope_haul("Rodman: haul the fall hand over hand", "rodman_lift", 1.6, torso=-8, bx=2))
 L.append(A("Rodman: ram with the long staves", "rodman_ram", 2.0, loop([
     K(0, body=(-4, 2.6), torso=2, armN=-84, armF=-80, tool=100, thighN=-26, bootN=22, thighF=20, bootF=14),
     K(.3, body=(10, 3.4), torso=24, head=-5, armN=-92, armF=-90, tool=90, thighN=-40, bootN=28, thighF=30, bootF=4),

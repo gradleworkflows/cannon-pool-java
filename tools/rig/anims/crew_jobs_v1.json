@@ -3082,30 +3082,30 @@
    ]
   },
   {
-   "name": "Mallet: crank the hoist",
+   "name": "Mallet: haul the fall hand over hand",
    "playsAs": "mallet_lift",
    "twoHanded": true,
-   "duration": 1.2,
+   "duration": 1.6,
    "frames": 16,
    "ease": "smooth",
    "keys": [
     {
      "t": 0,
      "angles": {
-      "head": -2,
-      "torso": -4,
-      "armN": -50,
+      "head": -6,
+      "torso": -14,
+      "armN": -40,
       "armF": -150,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      -2,
-      3
+      -5,
+      4
      ],
-     "swordAngle": 140,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3114,20 +3114,20 @@
     {
      "t": 0.25,
      "angles": {
-      "head": -2,
-      "torso": -1,
-      "armN": -150,
-      "armF": -50,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "head": -6,
+      "torso": -10,
+      "armN": -110,
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
       -2,
-      4
+      3
      ],
-     "swordAngle": 140,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3136,20 +3136,20 @@
     {
      "t": 0.5,
      "angles": {
-      "head": -2,
-      "torso": -4,
-      "armN": -50,
-      "armF": -150,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "head": -6,
+      "torso": -14,
+      "armN": -150,
+      "armF": -40,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      -2,
-      3
+      -5,
+      4
      ],
-     "swordAngle": 140,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3158,20 +3158,20 @@
     {
      "t": 0.75,
      "angles": {
-      "head": -2,
-      "torso": -1,
+      "head": -6,
+      "torso": -10,
       "armN": -150,
-      "armF": -50,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "armF": -110,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
       -2,
-      4
+      3
      ],
-     "swordAngle": 140,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3180,20 +3180,20 @@
     {
      "t": 1,
      "angles": {
-      "head": -2,
-      "torso": -4,
-      "armN": -50,
+      "head": -6,
+      "torso": -14,
+      "armN": -40,
       "armF": -150,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      -2,
-      3
+      -5,
+      4
      ],
-     "swordAngle": 140,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3486,30 +3486,30 @@
    ]
   },
   {
-   "name": "Rodman: crank the crane",
+   "name": "Rodman: haul the fall hand over hand",
    "playsAs": "rodman_lift",
    "twoHanded": true,
-   "duration": 1.4,
+   "duration": 1.6,
    "frames": 16,
    "ease": "smooth",
    "keys": [
     {
      "t": 0,
      "angles": {
-      "head": -2,
-      "torso": 8,
+      "head": -6,
+      "torso": -12,
       "armN": -40,
-      "armF": -130,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      2,
-      3
+      -1,
+      4
      ],
-     "swordAngle": 120,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3518,20 +3518,20 @@
     {
      "t": 0.25,
      "angles": {
-      "head": -2,
-      "torso": 11,
-      "armN": -130,
-      "armF": -40,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "head": -6,
+      "torso": -8,
+      "armN": -110,
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
       2,
-      4
+      3
      ],
-     "swordAngle": 120,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3540,20 +3540,20 @@
     {
      "t": 0.5,
      "angles": {
-      "head": -2,
-      "torso": 8,
-      "armN": -40,
-      "armF": -130,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "head": -6,
+      "torso": -12,
+      "armN": -150,
+      "armF": -40,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      2,
-      3
+      -1,
+      4
      ],
-     "swordAngle": 120,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3562,20 +3562,20 @@
     {
      "t": 0.75,
      "angles": {
-      "head": -2,
-      "torso": 11,
-      "armN": -130,
-      "armF": -40,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "head": -6,
+      "torso": -8,
+      "armN": -150,
+      "armF": -110,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
       2,
-      4
+      3
      ],
-     "swordAngle": 120,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0
@@ -3584,20 +3584,20 @@
     {
      "t": 1,
      "angles": {
-      "head": -2,
-      "torso": 8,
+      "head": -6,
+      "torso": -12,
       "armN": -40,
-      "armF": -130,
-      "thighN": -26,
-      "bootN": 24,
-      "thighF": 22,
-      "bootF": 10
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
      },
      "body": [
-      2,
-      3
+      -1,
+      4
      ],
-     "swordAngle": 120,
+     "swordAngle": 0,
      "swordOffset": [
       0,
       0

@@ -1047,9 +1047,9 @@
    ]
   },
   "crane_mallet": {
-   "note": "jib crane that lifts the Mallet's 400 kg shell over the muzzle. A = lift 0..1 (hook down at the deck .. hook up, shell over the mortar). Origin = the gun's mount, x towards the side the crane's jib points, y up. Phases of A: hoist (crew haul the fall) 0-.25, jib swings the shell over the muzzle (TX,TY = the bore's mouth, set by the caller) .25-.55, lowering into the bore .55-.75, shell in, sling hauled out of the bore .8-.9, jib back and hook down .9-1. Real sequence: the shell is hoisted to muzzle height first, the jib slews it inward until it hangs in front of the bore, it is pushed just inside the lip and rests on the bore wall (lowering), the hoist rope slackens and the tongs open, then the tongs are hauled out and the jib swings back.",
+   "note": "jib crane that lifts the Mallet's 400 kg shell over the muzzle. A = lift 0..1 (hook down at the deck .. hook up, shell over the mortar). Origin = the gun's mount, x towards the side the crane's jib points, y up. Phases of A: hoist (crew haul the fall) 0-.25, jib swings the shell over the muzzle (TX,TY = the bore's mouth, set by the caller) .25-.55, lowering into the bore .55-.75, shell in, sling hauled out of the bore .8-.9, jib back and hook down .9-1. Real sequence: the shell is hoisted to muzzle height first, the jib slews it inward until it hangs in front of the bore, it is pushed just inside the lip and rests on the bore wall (lowering), the hoist rope slackens and the tongs open, then the tongs are hauled out and the jib swings back. H uses TM (the bore mouth's highest position at the gun's top elevation), never the current mouth: the crane keeps one height.",
    "vars": {
-    "H": "max(L*1.05,(TY+L*0.25)/0.92)",
+    "H": "max(L*1.05,(TM+L*0.25)/0.92)",
     "J": "L*1.15",
     "MX": "-L*0.7",
     "JY": "H*0.92",
@@ -1283,9 +1283,9 @@
    ]
   },
   "crane_rodman": {
-   "note": "derrick that lifts the Rodman's 250 kg shell. A = lift 0..1. Phases of A: hoist (crew haul the fall) 0-.25, jib swings the shell over the muzzle (TX,TY = the bore's mouth, set by the caller) .25-.55, lowering into the bore .55-.75, shell in, sling hauled out of the bore .8-.9, jib back and hook down .9-1. Real sequence: the shell is hoisted to muzzle height first, the jib slews it inward until it hangs in front of the bore, it is pushed just inside the lip and rests on the bore wall (lowering), the hoist rope slackens and the tongs open, then the tongs are hauled out and the jib swings back.",
+   "note": "derrick that lifts the Rodman's 250 kg shell. A = lift 0..1. Phases of A: hoist (crew haul the fall) 0-.25, jib swings the shell over the muzzle (TX,TY = the bore's mouth, set by the caller) .25-.55, lowering into the bore .55-.75, shell in, sling hauled out of the bore .8-.9, jib back and hook down .9-1. Real sequence: the shell is hoisted to muzzle height first, the jib slews it inward until it hangs in front of the bore, it is pushed just inside the lip and rests on the bore wall (lowering), the hoist rope slackens and the tongs open, then the tongs are hauled out and the jib swings back. H uses TM (the bore mouth's highest position at the gun's top elevation), never the current mouth: the crane keeps one height.",
    "vars": {
-    "H": "max(L*0.95,(TY+L*0.4)/1.02)",
+    "H": "max(L*0.95,(TM+L*0.4)/1.02)",
     "J": "L*1.25",
     "MX": "-L*0.55",
     "JY": "H*1.02",

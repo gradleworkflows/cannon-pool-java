@@ -52,7 +52,7 @@ public final class GfxShip {
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
-          if ((t.art.equals("mallet") || t.art.equals("rodman")) && Carriage.has("crane_" + t.art)) { double sd = dx >= 0 ? 1 : -1, mx = wx + dx * tl - bx, my = wy + dy * tl - by; Carriage.TX = (mx * -upy + my * upx) * sd; Carriage.TY = mx * upx + my * upy; Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn); }      // the shell crane stands beside the gun; its hook is down at the deck (0) or up over the muzzle (1)
+          if ((t.art.equals("mallet") || t.art.equals("rodman")) && Carriage.has("crane_" + t.art)) { double sd = dx >= 0 ? 1 : -1, mx = wx + dx * tl - bx, my = wy + dy * tl - by; Carriage.TX = (mx * -upy + my * upx) * sd; Carriage.TY = mx * upx + my * upy; Carriage.TM = ph0 + tl * Math.sin(Math.toRadians(Math.max(t.eMax(), 0))); Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn); }      // the shell crane stands beside the gun; its hook is down at the deck (0) or up over the muzzle (1)
           return;
         }
       }
