@@ -1,27 +1,27 @@
 {
- "note": "shrunk to 35 %; muzzle to the RIGHT; barrel 24 ft long (stretched so it pokes out 2x the carriage length); flip and index when adding the gun",
+ "note": "shrunk to 35 %; muzzle to the RIGHT; barrel 24 ft long; trunnions over the barrel centre of gravity (about 39 % from the breech); back layer = far cheek, bolster, wedges (drawn before the barrel), front layer = near cheek, straps, wheel (after). Flip and index when adding the gun.",
  "barrel": {
   "size": [
    761,
    79
   ],
   "pivot": [
-   154.0,
+   297.5,
    38.5
   ]
  },
  "carriage": {
   "size": [
-   283,
+   484,
    128
   ],
   "pivot": [
-   220.5,
+   427.0,
    24.1
   ],
   "floor_y": 126.3,
   "wheel_centre": [
-   232.7,
+   434.0,
    77.3
   ]
  }
