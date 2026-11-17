@@ -121,8 +121,9 @@ public final class Gfx {
   public static boolean sprite(Painter dr, String key, double x, double y, double dx, double dy, boolean mirror, double s, Tf tf, double alpha, double[] tint) {
     Art.Can A = Art.can(key); if (A == null) return false;
     double m = mirror ? -1 : 1, el = Jx.hypot(A.mx - A.px, A.my - A.py), ex = m * (A.mx - A.px) / el, ey = (A.my - A.py) / el;
-    double th = Math.atan2(dy, dx) - Math.atan2(ey, ex), c = Math.cos(th), sn = Math.sin(th);
+    double th = Math.atan2(dy, dx) - Math.atan2(ey, ex) + Math.toRadians(A.lvl) * m, c = Math.cos(th), sn = Math.sin(th);      // lvl: the picture's own floor is not quite level, turned out here
     double ix = m * c, iy = m * sn, jx = -sn, jy = c;
+    x += jx * s * A.lvdy; y += jy * s * A.lvdy;      // lvdy: the picture's lowest point sits a little above the deck: moved down this many picture pixels
     double[] P0 = pt(tf, x, y), Pi = pt(tf, x + ix * s, y + iy * s), Pj = pt(tf, x + jx * s, y + jy * s);
     double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], bx = Pj[0] - P0[0], by = Pj[1] - P0[1];
     double tx = P0[0] - ax * A.px - bx * A.py, ty = P0[1] - ay * A.px - by * A.py;

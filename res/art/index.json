@@ -150,7 +150,9 @@
    "mx": 9.896193771626297,
    "my": 47.411764705882355,
    "bot": 200.62283737024222,
-   "file": "CANNON_ART_rodman_c.png"
+   "file": "CANNON_ART_rodman_c.png",
+   "lvl": 1.35,
+   "lvdy": 4.7
   },
   "rodman_k": {
    "w": 520,
