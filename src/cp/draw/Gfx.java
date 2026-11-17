@@ -144,15 +144,19 @@ public final class Gfx {
     com.badlogic.gdx.utils.ShortArray sa = new com.badlogic.gdx.math.EarClippingTriangulator().computeTriangles(f, 0, m * 2); int[] t = new int[sa.size]; for (int i = 0; i < t.length; i++) t[i] = sa.items[i];
     GUNTRI.put(key, new Object[] { sig, t }); return t;
   }
-  public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint) {
+  public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint) { return gunArt(dr, key, bx, by, dx, dy, L, wid, tf, alpha, tint, false); }
+  /** full: the whole picture of the barrel, breech and all (L = its whole length, the trunnion at (bx,by) with 40% of the barrel behind it); otherwise only the part from the pivot out, with a rounded end where the hull hides the rest */
+  public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint, boolean full) {
     Art.Can A = Art.can(key); if (A == null || !(A.pu > 0)) return false;
     double side = dx >= 0 ? 1 : -1, nx = -dy * side, ny = dx * side, sa = Math.max(0.01, L) / (A.w - A.pu), sp = wid / A.th;
+    if (full) { sa = Math.max(0.01, L) / A.w; bx = bx - dx * 0.4 * L + dx * A.pu * sa; by = by - dy * 0.4 * L + dy * A.pu * sa; }
     double[] P0 = pt(tf, bx, by), Pi = pt(tf, bx + dx * sa, by + dy * sa), Pj = pt(tf, bx + nx * sp, by + ny * sp);
     double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], cx = Pj[0] - P0[0], cy = Pj[1] - P0[1];
     double tx = P0[0] - ax * A.pu - cx * A.cy, ty = P0[1] - ay * A.pu - cy * A.cy;
     double dp = Math.min(0.5 * wid / sa, A.pu), u0 = Math.max(0, A.pu - dp - 1 / sa);
     double[] col = tint != null ? new double[] { Math.round(tint[0]), Math.round(tint[1]), Math.round(tint[2]) } : WHITE;
     double hb = 0.62 * A.th, ue = u0 + dp;
+    if (full) { double[][] R = new double[4][]; double[][] cr = { { 0, 0 }, { A.w, 0 }, { A.w, A.h }, { 0, A.h } }; for (int k = 0; k < 4; k++) R[k] = new double[] { tx + ax * cr[k][0] + cx * cr[k][1], ty + ay * cr[k][0] + cy * cr[k][1] }; dr.texTri(R, new int[] { 0, 1, 2, 0, 2, 3 }, canKey(key), col[0], col[1], col[2], alpha, new double[] { ax, ay, cx, cy, tx, ty }); return true; }
     ArrayList<double[]> poly = new ArrayList<>(); poly.add(new double[] { A.w, 0 }); poly.add(new double[] { A.w, A.h }); poly.add(new double[] { ue, A.h }); poly.add(new double[] { ue, A.cy + hb });
     for (int k = 0; k <= 12; k++) { double a = Math.PI / 2 - Math.PI * k / 12; poly.add(new double[] { ue - dp * Math.cos(a), A.cy + hb * Math.sin(a) }); }
     poly.add(new double[] { ue, 0 });
