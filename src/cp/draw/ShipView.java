@@ -77,7 +77,8 @@ public final class ShipView {
     }
     if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
     if (b.squad != null) CrewDraw.drawSquad(dyn, b.squad, a);
-    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); }
+    boolean inside = b.squad != null && b.squad.showInside;
+    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; double sh = shown(cn); GfxShip.FULL = inside; GfxShip.cannon(dyn, base[0], base[1], sh, cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); }
   }
 
   /** the ship seen from inside while the captain is below: the hull goes dark and see-through to its decks, beams, walls, furniture, bunks and stairs */

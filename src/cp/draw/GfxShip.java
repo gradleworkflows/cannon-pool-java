@@ -14,20 +14,23 @@ public final class GfxShip {
 
   /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
   public static double LEN = 1;
+  /** seen from inside the whole barrel is shown (outside only the part that peeks out of the port): the trunnion stays at the mount, 40% of the barrel behind it */
+  public static boolean FULL;
   static final double[] DARK = { 24, 20, 18 }, SOCK = { 50, 50, 54 };
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
-    double ls = LEN; LEN = 1; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    double ls = LEN; LEN = 1; boolean full = FULL; FULL = false; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
     if (bnd != null) {
       double hs = Math.min(Data.portSize(t), bnd.t - 2) / 2;
       if (bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       if (bnd.pass == 1) return;
-      double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1;
-      boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null);
-      if (!artOk) poly(dr, new double[][] { { bx - dx * 3 + nx * w, by - dy * 3 + ny * w }, { bx + dx * L + nx * (w - 1), by + dy * L + ny * (w - 1) }, { bx + dx * L - nx * (w - 1), by + dy * L - ny * (w - 1) }, { bx - dx * 3 - nx * w, by - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
-      if (!artOk) line(dr, bx + dx * (L - 3), by + dy * (L - 3), bx + dx * L, by + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
+      double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
+      if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
+      boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, gx, gy, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null);
+      if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
+      if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       circle(dr, bx - side * 0, by, 1.5, SOCK, GA, tf, 6);
       return;
     }
