@@ -49,7 +49,7 @@ for cx in (112,150):
     cl=pm([(cx-5,127),(cx+5,127),(cx+5,117),(cx-5,117)]); paint(cl,ironc(48)); disc(cx,119.5,1.2,(20,20,20)); disc(cx-0.4,119.1,0.5,(140,136,128))
 disc(98,131,6.2,(30,29,29)); disc(98,131,5.0,ironc(70)[int(131*SS),int(98*SS)],None); disc(98,131,2.0,(26,25,25)); disc(97.3,130.3,0.8,(150,146,138))
 # 4. the rear: one cheap plain wooden plank, angled, nothing else
-pl=pm([(146,127),(146,119.5),(190,109),(190,116.5)])
+pl=pm([(190,127),(190,115),(146,104),(146,116)])
 paint(pl,oak(4,0.95,True,0.5))
 e_=pl&~ndi.binary_erosion(pl,iterations=int(0.7*SS)); img[e_]*=0.6
 # 5. the beech quoins on the bearing and the iron elevating screw on the box
