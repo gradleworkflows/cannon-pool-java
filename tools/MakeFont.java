@@ -1,6 +1,6 @@
 import java.awt.*; import java.awt.image.*; import java.io.*; import java.util.*;
 /** bakes fonts into a libGDX bitmap font (no runtime dependency). The first font wins; a letter it lacks comes from the next one, scaled to the same capital height.
- *  java tools/MakeFont.java res/font/ui 48 tools/TidalWraith-Regular.ttf tools/LibreBaskerville-Regular.ttf */
+ *  java tools/MakeFont.java res/font/ui 48 tools/TidalWraithPolished.ttf */
 public class MakeFont { public static void main(String[] a) throws Exception {
   String out = a[0]; float px = Float.parseFloat(a[1]); int W = 1024, pad = 3;
   ArrayList<Font> fonts = new ArrayList<>(); for (int i = 2; i < a.length; i++) fonts.add(Font.createFont(Font.TRUETYPE_FONT, new File(a[i])).deriveFont(px));
