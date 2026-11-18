@@ -46,17 +46,22 @@ public final class YardWiki {
     page(ui); list(ui);
   }
   static String shortName(Data.Cannon t) { return t.name.startsWith("Queen Elizabeth") ? "Pocket Pistol" : t.name; }
-  /** every gun as a plank along the floor, two rows; the picked one is lit */
+  int first;       // the first gun plank showing in the row on the floor
+  /** every gun as a plank along the floor in one row (arrows or the wheel slide it), so the carpet stays in view; the picked one is lit */
   void list(Ui ui) {
     YIn in = y.in; ArrayList<Integer> ids = new ArrayList<>();
     for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "MORTARS", "GREAT GUNS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
-    int n = ids.size(), per = (n + 1) / 2; double gap = 6, w = (1280 - 2 * 36 - (per - 1) * gap) / per, h = 32;
-    for (int k = 0; k < n; k++) {
-      int i = ids.get(k), row = k / per, col = k % per; double x = 36 + col * (w + gap), yy = 640 + row * (h + 4);
+    int n = ids.size(), vis = 7; double gap = 6, x0 = 76, w = (1280 - 2 * x0 - (vis - 1) * gap) / vis, h = 32, yy = 630;
+    if (Ui.in(in.mx, in.my, 0, yy - 10, 1280, h + 20) && in.wheel != 0) { first += (int) Math.signum(in.wheel); in.wheel = 0; }
+    first = Math.max(0, Math.min(n - vis, first));
+    if (btn(ui, 30, yy, 38, h, "<", OAK, false, 16) && first > 0) first--; if (btn(ui, 1212, yy, 38, h, ">", OAK, false, 16) && first < n - vis) first++;
+    for (int k = 0; k < vis; k++) {
+      int i = ids.get(first + k); double x = x0 + k * (w + gap);
       boolean hot = Ui.in(in.mx, in.my, x, yy, w, h); ui.plate(x, yy, w, h, OAK, i == shown, hot, hot && in.down); if (hot && in.pressed) shown = i;
       String nm = known(i) ? shortName(Data.CANNONS[i]) : "?"; double sz = Ui.fitSize(nm, 12, w - 30); ui.text(x + w / 2, yy + (h - sz) / 2 - 1, sz, nm, Ui.CREAM, true);
       if (i == y.gun) ui.text(x + w - 12, yy + h - 12, 10, "*", Yui.HEAD, true);
     }
+    ui.text(640, yy + h + 4, 10, (first + 1) + "-" + (first + vis) + " of " + n + "   (arrows or the mouse wheel show the rest)", DIM, true);
   }
 
   /** the gun's pictures put together (carriage, barrel, covers) with their pivots on one point; scaled to fit the box */
@@ -68,8 +73,8 @@ public final class YardWiki {
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
     double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - y1 * sc;
     double gx0 = ox + x0 * sc, gx1 = ox + x1 * sc, gy0 = oy + y0 * sc, gy1 = oy + y1 * sc, cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
-    for (int i = 0; i < 22; i++) { double f = (i + 1) / 22.0; glow(ui, cx, cy, (gx1 - gx0) * 0.78 * f + 30, Math.max(90, (gy1 - gy0) * 1.5) * f + 20, new double[] { 255, 226, 170 }, 8.5 * (1.15 - f * 0.5)); }   // a warm light behind it, many thin layers so it fades smoothly
-    glow(ui, cx, gy1 - 2, (gx1 - gx0) * 0.55, 18, new double[] { 255, 214, 150 }, 46); glow(ui, cx, gy1 - 1, (gx1 - gx0) * 0.46, 9, new double[] { 20, 8, 2 }, 150);   // lit floor of the platform and the shadow where it stands
+    for (int i = 0; i < 22; i++) { double f = (i + 1) / 22.0; double ry = Math.max(90, (gy1 - gy0) * 1.5) * f + 20; glow(ui, cx, gy1 - 10 - ry, (gx1 - gx0) * 0.78 * f + 30, ry, new double[] { 255, 226, 170 }, 8.5 * (1.15 - f * 0.5)); }   // a warm light behind it, many thin layers so it fades smoothly
+    glow(ui, cx, gy1 - 1, (gx1 - gx0) * 0.46, 6, new double[] { 30, 4, 2 }, 120);   // the shadow where it stands; the light stops above the red carpet so the carpet keeps its colour
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
   }
   static void glow(Ui ui, double cx, double cy, double rx, double ry, double[] c, double a) {
@@ -98,6 +103,6 @@ public final class YardWiki {
     double ty = yy + 6 * 22 + 8;
     if (real != null) { ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 6; String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2]; for (String l : Yui.wrap(para, IW - 40, 12.5)) { if (ty + 14 > IY + IH - 4) break; ui.text(x0, ty, 12.5, l, Yui.HINT, false); ty += 17; } }
     boolean usable = known(shown);
-    if (btn(ui, 934 - 135, 584, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
+    if (btn(ui, 934 - 135, 580, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
   }
 }
