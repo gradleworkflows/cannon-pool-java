@@ -16,7 +16,7 @@ public final class YardWiki {
     { "Jaivana", "with its carriage", "The great gun of Jaigarh: a barrel about 6.15 m (20 ft 2 in) long on two huge wheels with a long trail, raised by a screw." },
     { "20-inch Rodman", "with its carriage", "A 20-inch smoothbore cast hollow, on an iron barbette carriage. Its barrel is raised by a bar over a ratchet, from -6 to +25 degrees." },
     { "Queen Elizabeth's Pocket Pistol", "(6 for the barrel, about 1.5 for the carriage: estimated)", "A 24 ft (7.3 m) bronze basilisk cast in 1544 by Jan Tolhuys of Utrecht, bore 4.75 in (121 mm). It threw a 10 to 12 lb ball with 15 to 18 lb of powder and was tested at 1,200 to 2,000 yards. Its original carriage is lost: this is a Tudor siege carriage of oak cheeks, an iron-strapped wheel and a long trail on the ground, raised with wooden wedges under the breech." },
-    { "Mallet's mortar", "(42 long tons)", "A giant mortar: an 11 ft barrel lying in a sloped cast-iron bed." } };
+    { "Mallet's mortar", "(42 long tons)", "A giant mortar: an 11 ft barrel of wrought-iron rings, lying in a riveted cast-iron bed on a heavy oak timber base." } };
   /** the real gun's figures, by game gun name: era, calibre, shot weight, muzzle speed, muzzle energy, longest range, impact speed, impact energy (from the user's table; "~" = estimated). The game's own numbers above are tuned for play, these are the history. */
   static final String[][] BALL = {
     { "Jaivana", "1720", "280 mm (11 in)", "50 kg (110 lb)", "~450 m/s (est.)", "5.06 MJ", "~4,100 m", "142.5 m/s", "0.51 MJ" },
