@@ -48,17 +48,10 @@ img[pm([(94,120),(166,120),(166,121.6),(94,121.6)])]=(122,118,112); img[pm([(94,
 for cx in (112,150):
     cl=pm([(cx-5,127),(cx+5,127),(cx+5,117),(cx-5,117)]); paint(cl,ironc(48)); disc(cx,119.5,1.2,(20,20,20)); disc(cx-0.4,119.1,0.5,(140,136,128))
 disc(98,131,6.2,(30,29,29)); disc(98,131,5.0,ironc(70)[int(131*SS),int(98*SS)],None); disc(98,131,2.0,(26,25,25)); disc(97.3,130.3,0.8,(150,146,138))
-# 4. the rear timber: one plain plank pointing toward the viewer (z depth), angled; end face + top face
-topf=pm([(158,113),(188,113),(178,104),(148,104)])
-paint(topf,oak(4,0.95,True,0.5)*1.05)
-endf=pm([(158,113),(188,113),(188,127),(158,127)])
-paint(endf,oak(6,1.0)*0.9+np.array([30,20,6]))
-sy=(yy/SS); sx_=(xx/SS)
-for r_ in (3.0,5.5,8.0,10.5):                       # end-grain rings
-    rr=((sx_-173)/14.0)**2+((sy-121)/(r_*1.2))**2
-    img[endf&(abs(np.sqrt(rr)-1)<0.05)]*=0.82
-for m_ in (topf,endf):
-    e_=m_&~ndi.binary_erosion(m_,iterations=int(0.8*SS)); img[e_]*=0.55
+# 4. the rear: one cheap plain wooden plank, angled, nothing else
+pl=pm([(146,127),(146,119.5),(190,109),(190,116.5)])
+paint(pl,oak(4,0.95,True,0.5))
+e_=pl&~ndi.binary_erosion(pl,iterations=int(0.7*SS)); img[e_]*=0.6
 # 5. the beech quoins on the bearing and the iron elevating screw on the box
 def beech(m):
     n=ndi.gaussian_filter(rng.normal(size=(h,w)),(0.5,14)); n=(n-n.mean())/n.std(); paint(m,np.dstack([158+n*10,116+n*9,74+n*7]))
