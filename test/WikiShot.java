@@ -27,7 +27,7 @@ public class WikiShot {
     y.wikiOn = true; frame(); frame(); shot("wiki_default");
     for (int i = 0; i < a.length - 1; i++) { y.wk.shown = Integer.parseInt(a[i + 1]); frame(); shot("wiki_" + a[i + 1]); }
     // choose a gun from the wiki: the button at the bottom right
-    y.wk.shown = 10; frame(); click(876, 572); frame();
+    y.wk.shown = 10; frame(); click(934, 604); frame();
     check("the wiki closed and gun 10 is chosen", !y.wikiOn && y.gun == 10); System.out.println("fails " + fails);
   }
 }

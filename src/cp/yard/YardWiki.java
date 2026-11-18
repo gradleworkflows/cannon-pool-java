@@ -37,8 +37,8 @@ public final class YardWiki {
   }
 
   // the hall picture (res/art/GUI_wiki_bg.jpg): a framed display on the left, the panelled wall and the dais on the right, the floor below
-  static final double FX = 56, FY = 194, FW = 358, FH = 300;          // inside the left frame: the gun's picture
-  static final double IX = 520, IY = 150, IW = 640, IH = 340;         // the plaque on the wall: name, specs, history
+  static final double FX = 604, FY = 150, FW = 640, FH = 372;         // above the platform: the gun stands on its red top (ground line at FY + FH)
+  static final double IX = 64, IY = 118, IW = 530, IH = 362;          // the plaque on the left wall: name, specs, history
   public void draw(Ui ui) {
     ui.rect(0, 0, 1280, 720, BG, 255); ui.image("wiki_bg", 0, 0, 1280, 720, 255);
     ui.heading(640, 44, 32, "GUN WIKI", Yui.TITLE, true);
@@ -52,7 +52,7 @@ public final class YardWiki {
     for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "MORTARS", "GREAT GUNS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
     int n = ids.size(), per = (n + 1) / 2; double gap = 6, w = (1280 - 2 * 36 - (per - 1) * gap) / per, h = 32;
     for (int k = 0; k < n; k++) {
-      int i = ids.get(k), row = k / per, col = k % per; double x = 36 + col * (w + gap), yy = 622 + row * (h + 6);
+      int i = ids.get(k), row = k / per, col = k % per; double x = 36 + col * (w + gap), yy = 640 + row * (h + 4);
       boolean hot = Ui.in(in.mx, in.my, x, yy, w, h); ui.plate(x, yy, w, h, OAK, i == shown, hot, hot && in.down); if (hot && in.pressed) shown = i;
       String nm = known(i) ? shortName(Data.CANNONS[i]) : "?"; double sz = Ui.fitSize(nm, 12, w - 30); ui.text(x + w / 2, yy + (h - sz) / 2 - 1, sz, nm, Ui.CREAM, true);
       if (i == y.gun) ui.text(x + w - 12, yy + h - 12, 10, "*", Yui.HEAD, true);
@@ -66,7 +66,7 @@ public final class YardWiki {
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
-    double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 30) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + (bh - (y1 - y0) * sc) / 2 - y0 * sc;
+    double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - y1 * sc;
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
   }
   static double anchorX(Data.Cannon t, String k, Art.Can A) { return k.equals(t.art) && !Double.isNaN(A.bx) ? A.bx : A.px; }
@@ -76,14 +76,14 @@ public final class YardWiki {
     YIn in = y.in; if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) { shown = y.gun; }
     Data.Cannon t = Data.CANNONS[shown]; if (t == null) return;
     picture(ui, t, FX, FY, FW, FH);
-    ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 168); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
+    ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 214); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
     ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown), Yui.HEAD, true);
     ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
     String[] real = null; for (String[] r : REAL) if (r[0].equals(t.name)) real = r;
-    double yy = IY + 72, c2 = IX + IW * 0.6, x0 = IX + 18;
-    String mount = t.sideSet && !t.side ? "Deck only (too big for a port)" : "Gun port or deck";
+    double yy = IY + 72, c2 = IX + IW * 0.56, x0 = IX + 18;
+    String mount = t.sideSet && !t.side ? "Deck only" : "Gun port or deck";
     String ammo = t.shell != null ? t.shell.name + " only" : (t.forged ? "Rated by its maker" : "Standard shot");
-    String elev = t.eMin() == t.eMax() ? String.format(Locale.ROOT, "fixed at %.0f deg", t.eMin()) : String.format(Locale.ROOT, "%.0f to %.0f deg%s", t.eMin(), t.eMax(), t.estep > 0 ? ", steps of " + (int) t.estep : ", any angle");
+    String elev = t.eMin() == t.eMax() ? String.format(Locale.ROOT, "fixed at %.0f deg", t.eMin()) : String.format(Locale.ROOT, "%.0f to %.0f deg%s", t.eMin(), t.eMax(), t.estep > 0 ? ", by " + (int) t.estep : ", any angle");
     String[][] left = { { "Mounting", mount }, { "Ammunition", ammo }, { "Elevation", elev }, { "Size", String.format(Locale.ROOT, "%.0f x %.0f px", t.len, t.wid) }, { "Deck space", String.format(Locale.ROOT, "%.0f%s", t.space, t.decks > 1 ? ", " + (int) t.decks + " decks high" : "") } };
     String[][] right = { { "Weight", tons(t.mass * 100) }, { "Power", String.format(Locale.ROOT, "x%.2f", t.dmg) }, { "Shot speed", String.format(Locale.ROOT, "x%.2f", t.spd) },
       { "Reload", String.format(Locale.ROOT, "%.1f", t.reload) }, { "Strength", String.format(Locale.ROOT, "%.0f", t.hp) }, { "Recoil", String.format(Locale.ROOT, "x%.1f", t.recoil()) } };
@@ -93,6 +93,6 @@ public final class YardWiki {
     double ty = yy + 6 * 22 + 8;
     if (real != null) { ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 6; String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2]; for (String l : Yui.wrap(para, IW - 40, 12.5)) { if (ty + 14 > IY + IH - 4) break; ui.text(x0, ty, 12.5, l, Yui.HINT, false); ty += 17; } }
     boolean usable = known(shown);
-    if (btn(ui, 876 - 135, 552, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
+    if (btn(ui, 934 - 135, 584, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
   }
 }
