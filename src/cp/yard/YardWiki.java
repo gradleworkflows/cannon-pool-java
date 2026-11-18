@@ -71,7 +71,7 @@ public final class YardWiki {
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
-    double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - y1 * sc;
+    double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - 4 - y1 * sc;
     double gx0 = ox + x0 * sc, gx1 = ox + x1 * sc, gy0 = oy + y0 * sc, gy1 = oy + y1 * sc, cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
     for (int i = 0; i < 22; i++) { double f = (i + 1) / 22.0; double ry = Math.max(90, (gy1 - gy0) * 1.5) * f + 20; glow(ui, cx, gy1 - 10 - ry, (gx1 - gx0) * 0.78 * f + 30, ry, new double[] { 255, 226, 170 }, 8.5 * (1.15 - f * 0.5)); }   // a warm light behind it, many thin layers so it fades smoothly
     glow(ui, cx, gy1 - 1, (gx1 - gx0) * 0.46, 6, new double[] { 30, 4, 2 }, 120);   // the shadow where it stands; the light stops above the red carpet so the carpet keeps its colour
