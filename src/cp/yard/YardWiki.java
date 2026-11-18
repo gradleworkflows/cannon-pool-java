@@ -13,16 +13,18 @@ public final class YardWiki {
   static final double[] BG = { 12, 7, 3 }, OAK = Yui.BTN, DIM = { 200, 186, 150 };
   /** facts the game's own numbers do not carry: real weights (with the carriage) and a line of history, by gun name */
   static final String[][] REAL = {
-    { "Jaivana", "70 tons with its carriage", "The great gun of Jaigarh: a barrel about 6.15 m (20 ft 2 in) long on two huge wheels with a long trail, raised by a screw." },
-    { "20-inch Rodman", "82 tons with its carriage", "A 20-inch smoothbore cast hollow, on an iron barbette carriage. Its barrel is raised by a bar over a ratchet, from -6 to +25 degrees." },
-    { "Queen Elizabeth's Pocket Pistol", "about 7.5 tons: 6 for the barrel, 1.5 for the carriage (estimate)", "A 24 ft (7.3 m) bronze basilisk cast in 1544 by Jan Tolhuys of Utrecht, bore 4.75 in (121 mm). It threw a 10 to 12 lb ball with 15 to 18 lb of powder and was tested at 1,200 to 2,000 yards. Its original carriage is lost: this is a Tudor siege carriage of oak cheeks, an iron-strapped wheel and a long trail on the ground, raised with wooden wedges under the breech." },
-    { "Mallet's mortar", "42 long tons (43 t)", "A giant mortar: an 11 ft barrel lying in a sloped cast-iron bed." } };
+    { "Jaivana", "with its carriage", "The great gun of Jaigarh: a barrel about 6.15 m (20 ft 2 in) long on two huge wheels with a long trail, raised by a screw." },
+    { "20-inch Rodman", "with its carriage", "A 20-inch smoothbore cast hollow, on an iron barbette carriage. Its barrel is raised by a bar over a ratchet, from -6 to +25 degrees." },
+    { "Queen Elizabeth's Pocket Pistol", "(6 for the barrel, about 1.5 for the carriage: estimated)", "A 24 ft (7.3 m) bronze basilisk cast in 1544 by Jan Tolhuys of Utrecht, bore 4.75 in (121 mm). It threw a 10 to 12 lb ball with 15 to 18 lb of powder and was tested at 1,200 to 2,000 yards. Its original carriage is lost: this is a Tudor siege carriage of oak cheeks, an iron-strapped wheel and a long trail on the ground, raised with wooden wedges under the breech." },
+    { "Mallet's mortar", "(42 long tons)", "A giant mortar: an 11 ft barrel lying in a sloped cast-iron bed." } };
   public YardWiki(Yard y) { this.y = y; }
 
   public void enter() { if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) shown = y.gun; }
   static String category(Data.Cannon t, int i) {
     if (t.forged) return "FORGED GUNS"; if (t.eMin() >= 45) return "MORTARS"; if (i == 7 || i == 9 || i == 10 || i == 11 || i == 28) return "GREAT GUNS"; return "POUNDERS AND LIGHT GUNS";
   }
+  /** the game weighs a gun in units of 100 tons (the culverin, 2.5 tons, is 0.025) */
+  static String tons(double tn) { return tn >= 0.2 ? (Math.abs(tn - Math.rint(tn)) < 0.05 ? String.format(Locale.ROOT, "%.0f tons", tn) : String.format(Locale.ROOT, "%.1f tons", tn)) : String.format(Locale.ROOT, "%.0f kg", tn * 1000); }
   boolean known(int i) { return true; }       // later: the historical guns are hidden until their plans are found
 
   public void update(double dt) {
@@ -83,7 +85,7 @@ public final class YardWiki {
     String ammo = t.shell != null ? t.shell.name + " only" : (t.forged ? "Rated by its maker" : "Standard shot");
     String elev = t.eMin() == t.eMax() ? String.format(Locale.ROOT, "fixed at %.0f deg", t.eMin()) : String.format(Locale.ROOT, "%.0f to %.0f deg, %s", t.eMin(), t.eMax(), t.estep > 0 ? "in steps of " + t.estep + " deg" : "any angle");
     String[][] left = { { "Mounting", mount }, { "Ammunition", ammo }, { "Elevation", elev }, { "Size", String.format(Locale.ROOT, "%.0f long, %.0f wide (px)", t.len, t.wid) }, { "Deck space", String.format(Locale.ROOT, "%.0f%s", t.space, t.decks > 1 ? ", " + (int) t.decks + " decks high" : "") } };
-    String[][] right = { { "Weight", real != null ? real[1] + String.format(Locale.ROOT, "  (game %.0f)", t.mass * 1000) : String.format(Locale.ROOT, "%.0f (culverin 25)", t.mass * 1000) }, { "Power", String.format(Locale.ROOT, "x%.2f", t.dmg) }, { "Shot speed", String.format(Locale.ROOT, "x%.2f", t.spd) },
+    String[][] right = { { "Weight", tons(t.mass * 100) + (real != null ? "  " + real[1] : "") }, { "Power", String.format(Locale.ROOT, "x%.2f", t.dmg) }, { "Shot speed", String.format(Locale.ROOT, "x%.2f", t.spd) },
       { "Reload", String.format(Locale.ROOT, "%.1f", t.reload) }, { "Strength", String.format(Locale.ROOT, "%.0f", t.hp) }, { "Recoil", String.format(Locale.ROOT, "x%.1f", t.recoil()) } };
     for (int i = 0; i < left.length; i++) { ui.text(PX + 8, yy + i * 22, 13, left[i][0], DIM, false); ui.text(PX + 108, yy + i * 22, 13, left[i][1], Ui.CREAM, false); }
     for (int i = 0; i < right.length; i++) { ui.text(c2, yy + i * 22, 13, right[i][0], DIM, false); ui.text(c2 + 96, yy + i * 22, 13, right[i][1], Ui.CREAM, false); }

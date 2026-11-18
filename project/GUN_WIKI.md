@@ -12,3 +12,8 @@ One button opens a menu that is both the gun wiki and the way to choose a gun ty
 Open questions: where the button lives (shipyard cannon tool, port foundry, or both); per-port vs global reputation; whether specs show what a captain would know or the game's exact stats.
 
 New stock guns go in slots after the forge range (28+) so saved ships that use forged guns (slots 12-27) are not changed.
+
+## Gun weights (game mass = real tons / 100)
+The game's own scale already was one mass unit = 100 tons (the forge buys the real metal: a culverin of 2.5 t is 0.025; structural load `gunWeight = mass * 1000` is in quintals). Every gun is now on it:
+swivel 0.1 t, culverin 2.5, long gun 3.5, carronade 2, bombard 9 (unchanged, no real figure), 36-pounder 4, mortar 3.6, carcass mortar 1.3, Basilisk (Mons Meg picture) 8, Mallet's mortar 43, Jaivana 70, Rodman 82, Pocket Pistol 7.5 (6 t barrel + about 1.5 t carriage, estimated).
+The wiki prints the weight in tons (kg under 200 kg).
