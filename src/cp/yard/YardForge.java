@@ -63,7 +63,7 @@ public final class YardForge {
   // ---- drawing
   public void draw(Ui ui) {
     YIn in = y.in; ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255); ui.rect(0, 0, 1280, 720, BG, 232);
-    ui.text(24, 14, 26, "ARTILLERY FORGE", Yui.TITLE, false);
+    ui.heading(640, 6, 30, "ARTILLERY FORGE", Yui.TITLE, true);
     ui.text(300, 22, 13, Roster.R.dateLabel() + "   -   gold: " + Shop.gold() + (Shop.INFINITE ? " (testing)" : ""), DIM, false);
     if (btn(ui, 1120, 12, 144, 32, "BACK TO SHIPYARD", Yui.GREEN, false, 12)) { on = false; return; }
     if (Forge.TEST_TOOLS && btn(ui, 812, 12, 150, 32, "EXPORT DESIGNS", OAK, false, 12)) { if (y.host == null) say("Not available here."); else { ArrayList<Forge.Gun> one = new ArrayList<>(); if (sel != null) one.add(sel); else one.addAll(Forge.GUNS); String where = one.isEmpty() ? null : y.host.exportText(sel != null ? sel.name.replaceAll("[^A-Za-z0-9_-]+", "_") + ".json" : "all_guns.json", Forge.exportText(one)); say(one.isEmpty() ? "No designs to export." : where == null ? "Could not write the file." : "Exported " + one.size() + " design(s) to " + where + (sel != null ? "" : "")); } }

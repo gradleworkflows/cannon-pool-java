@@ -33,13 +33,13 @@ public final class Yui {
 
   public void space(double h) { cur += h; }
   public void sep() { if (vis(6)) { ui.rect(px + 8, y0() + 3, pw - 16, 1, Ui.BRASS_LO, 255); ui.rect(px + 8, y0() + 4, pw - 16, 1, Ui.BRASS, 120); } cur += 8; }
-  public void title(String s) { if (vis(16)) ui.text(px + 7, y0(), 15, s, TITLE, false); cur += 19; }
+  public void title(String s) { if (vis(16)) ui.heading(px + 7, y0(), 15, s, TITLE, false); cur += 19; }
   public void head(String s) { cur += 4; if (vis(14)) ui.text(px + 7, y0(), 12, s, HEAD, false); cur += 15; }
   public void label(String s, double[] col) { if (vis(14)) ui.text(px + 7, y0(), 11, s, col, false); cur += 14; }
   public static List<String> wrap(String s, double width, double size) {
-    ArrayList<String> out = new ArrayList<>(); int per = Math.max(8, (int) (width / (size * CW)));
+    ArrayList<String> out = new ArrayList<>();
     for (String para : s.split("\n", -1)) {
-      String line = ""; for (String w : para.split(" ")) { if (line.isEmpty()) line = w; else if (line.length() + 1 + w.length() <= per) line += " " + w; else { out.add(line); line = w; } } out.add(line);
+      String line = ""; for (String w : para.split(" ")) { if (line.isEmpty()) line = w; else if (cp.app.Ui.textWidth(line + " " + w, size) <= width) line += " " + w; else { out.add(line); line = w; } } out.add(line);
     }
     return out;
   }

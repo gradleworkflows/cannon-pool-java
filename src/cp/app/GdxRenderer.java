@@ -70,7 +70,7 @@ public final class GdxRenderer {
     new VertexAttribute(VertexAttributes.Usage.Generic, 1, "a_mix"));
   final Matrix4 proj = new Matrix4(), model = new Matrix4(), comb = new Matrix4();
   FrameBuffer fbo; int fw, fh; Mesh quad;
-  SpriteBatch sb; BitmapFont font; double fontK = 1; final GlyphLayout gl = new GlyphLayout(); int frameNo;
+  SpriteBatch sb; BitmapFont font, titleFont; double fontK = 1; final GlyphLayout gl = new GlyphLayout(); int frameNo;
   public int drawCalls;                      // statistics of the last frame
 
   public GdxRenderer(String artDir) {
@@ -90,6 +90,8 @@ public final class GdxRenderer {
       com.badlogic.gdx.graphics.Texture ft = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/ui.png"), true); ft.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
       font = new BitmapFont(Gdx.files.internal("font/ui.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(ft), false); fontK = 15 * 1.25 / 48; } else font = new BitmapFont();
     font.setUseIntegerPositions(false);
+    if (Gdx.files.internal("font/title.fnt").exists()) { com.badlogic.gdx.graphics.Texture tt = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/title.png"), true); tt.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
+      titleFont = new BitmapFont(Gdx.files.internal("font/title.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(tt), false); titleFont.setUseIntegerPositions(false); } else titleFont = font;
     quad = new Mesh(true, 4, 0, new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"), new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
     quad.setVertices(new float[] { -1, -1, 0, 1, 1, -1, 1, 1, 1, 1, 1, 0, -1, 1, 0, 0 });   // v runs top-down (the water shader wants y = 0 at the top)
     report();
@@ -228,9 +230,10 @@ public final class GdxRenderer {
     proj.setToOrtho(0, 1280, 720, 0, -1, 1); draw(ui.rects, sh, null, 1);
     sb.getProjectionMatrix().setToOrtho2D(0, 0, 1280, 720); sb.begin();
     for (Ui.Text x : ui.texts) {
-      font.getData().setScale((float) (x.size / 15.0 * fontK)); font.setColor((float) (x.col[0] / 255), (float) (x.col[1] / 255), (float) (x.col[2] / 255), 1);
+      BitmapFont f = x.head ? titleFont : font;
+      f.getData().setScale((float) (x.size / 15.0 * fontK)); f.setColor((float) (x.col[0] / 255), (float) (x.col[1] / 255), (float) (x.col[2] / 255), 1);
       float ly = 0; for (String line : x.s.split("\n")) {
-        gl.setText(font, line); font.draw(sb, line, (float) (x.center ? x.x - gl.width / 2 : x.x), (float) (720 - x.y) - ly); ly += font.getLineHeight();
+        gl.setText(f, line); f.draw(sb, line, (float) (x.center ? x.x - gl.width / 2 : x.x), (float) (720 - x.y) - ly); ly += f.getLineHeight();
       }
     }
     sb.end();
@@ -241,6 +244,6 @@ public final class GdxRenderer {
 
   public void dispose() {
     for (Texture t : tex.values()) t.dispose(); for (Cached c : meshes.values()) if (c.mesh != null) c.mesh.dispose();
-    if (fbo != null) fbo.dispose(); sh.dispose(); wsh.dispose(); sb.dispose(); font.dispose(); quad.dispose();
+    if (fbo != null) fbo.dispose(); sh.dispose(); wsh.dispose(); sb.dispose(); font.dispose(); if (titleFont != font) titleFont.dispose(); quad.dispose();
   }
 }

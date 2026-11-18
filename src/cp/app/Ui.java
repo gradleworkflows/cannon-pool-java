@@ -5,7 +5,7 @@ import java.util.*;
 
 /** Flat screen-space drawing for the HUD and the buttons: rectangles go into a Batch2 (screen px, y down), text is a list the renderer draws with its own font. */
 public final class Ui {
-  public static final class Text { public double x, y, size; public String s; public double[] col; public boolean center; }
+  public static final class Text { public double x, y, size; public String s; public double[] col; public boolean center, head; }
   public final Batch2 rects = new Batch2(); public final ArrayList<Text> texts = new ArrayList<>();
   public void clear() { rects.clear(); texts.clear(); panelsDrawn.clear(); platesDrawn.clear(); }
   public void rect(double x, double y, double w, double h, double[] fill, double a) { rects.fill(new double[][] { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } }, fill[0], fill[1], fill[2], a); }
@@ -14,6 +14,10 @@ public final class Ui {
     if (col[0] * 0.3 + col[1] * 0.59 + col[2] * 0.11 > 120) { Text sh = new Text(); sh.x = x + 1; sh.y = y + 1; sh.size = size; sh.s = s; sh.col = SHADOW; sh.center = center; texts.add(sh); }   // light text on wood gets a dark edge
     Text t = new Text(); t.x = x; t.y = y; t.size = size; t.s = s; t.col = col; t.center = center; texts.add(t); }
 
+  /** a heading: set in the title font (res/font/title.fnt) and centred or left-aligned like text() */
+  public void heading(double x, double y, double size, String s, double[] col, boolean center) {
+    Text sh = new Text(); sh.x = x + 1; sh.y = y + 1; sh.size = size; sh.s = s; sh.col = SHADOW; sh.center = center; sh.head = true; texts.add(sh);
+    Text t = new Text(); t.x = x; t.y = y; t.size = size; t.s = s; t.col = col; t.center = center; t.head = true; texts.add(t); }
   // ---- the wooden-and-brass skin (look: wood panels, brass corner brackets, plank buttons)
   public static final double[] SHADOW = { 18, 9, 3 }, EDGE = { 22, 13, 6 }, BRASS = { 178, 134, 58 }, BRASS_HI = { 236, 200, 116 }, BRASS_LO = { 84, 56, 20 }, CREAM = { 240, 230, 190 };
   static double[][] quad(double x, double y, double w, double h) { return new double[][] { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } }; }
@@ -130,14 +134,17 @@ public final class Ui {
     partT(X, Y, X + PCW, Y + PCH, x, y, cw, ch, t); partT(X + PW - PCW, Y, X + PW, Y + PCH, x + w - cw, y, cw, ch, t);
     partT(X, Y + PH - PCH, X + PCW, Y + PH, x, y + h - ch, cw, ch, t); partT(X + PW - PCW, Y + PH - PCH, X + PW, Y + PH, x + w - cw, y + h - ch, cw, ch, t); }
   // ---- text measuring: the advances of the baked font (res/font/ui.fnt), at size * 1.25 / 48 per unit; a rough average when the file cannot be read
-  static int[] ADV; 
-  static void loadAdv() {
-    if (ADV != null) return; int[] a = new int[256];
-    try (java.io.InputStream in = Ui.class.getResourceAsStream("/font/ui.fnt")) {
+  static int[] ADV, ADVH;
+  static void loadAdv() { if (ADV == null) ADV = readAdv("/font/ui.fnt"); if (ADVH == null) ADVH = readAdv("/font/title.fnt"); }
+  static int[] readAdv(String file) {
+    int[] a = new int[256];
+    try (java.io.InputStream in = Ui.class.getResourceAsStream(file)) {
       if (in == null) throw new java.io.IOException("no font file");
       for (String l : new String(in.readAllBytes(), "UTF-8").split("\n")) if (l.startsWith("char ")) { int id = -1, ad = 0; for (String p : l.trim().split("\\s+")) { if (p.startsWith("id=")) id = Integer.parseInt(p.substring(3)); else if (p.startsWith("xadvance=")) ad = Integer.parseInt(p.substring(9)); } if (id >= 0 && id < 256) a[id] = ad; }
     } catch (Exception e) { for (int i = 0; i < 256; i++) a[i] = i >= 'A' && i <= 'Z' ? 29 : i == ' ' ? 13 : 20; }
-    ADV = a; }
+    return a; }
+  /** the width of a heading in the title font */
+  public static double headWidth(String s, double size) { loadAdv(); double w = 0; for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); w += c < 256 ? (ADVH[c] > 0 ? ADVH[c] : 20) : 24; } return w * size * 1.25 / 48.0; }
   /** the width of a line of text in screen units */
   public static double textWidth(String s, double size) { loadAdv(); double w = 0; for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); w += c < 256 ? (ADV[c] > 0 ? ADV[c] : 20) : 24; } return w * size * 1.25 / 48.0; }
   /** the largest size (not above `size`, not below 8) at which the line fits in `room` */

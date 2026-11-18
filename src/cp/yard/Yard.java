@@ -381,7 +381,7 @@ public class Yard extends YardMulti {
   final HashMap<Object, Design> thumbs = new HashMap<>();
   void drawGallery(Ui ui) {
     ui.rect(0, 0, 1280, 720, new double[] { 12, 7, 3 }, 238);
-    ui.text(24, 16, 24, "SHIP GALLERY", Yui.TITLE, false);
+    ui.heading(640, 8, 30, "SHIP GALLERY", Yui.TITLE, true);
     yg = new Yui(ui); yg.in = in; yg.hover = true;
     galName = galField(24 + 220, 14, 200, galName);
     double bx = 24 + 440; String[][] bs = { { "Save current ship" }, { "Export (file)" }, { "Close" } };
