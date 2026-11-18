@@ -1,5 +1,5 @@
 # draws res/art/CANNON_ART_mallet_c.png: the timber bed of Mallet's mortar after the 1857 engraving (run from res/art: python3 ../../tools/mallet_bed.py; needs WOODS_10.jpg, METAL_iron.png, CANNON_ART_mallet.png)
-# parts: the body (heavy timber, ring bolts), the ramp plank on its front, the iron cylinder bearing with its end cap and clamps, the rear beam box that runs through and sticks out, the beech quoins and the elevating screw
+# parts: the body (heavy timber, ring bolts), the ramp plank on its front, the iron cylinder bearing with its end cap and clamps, a plain wooden log across the back, the beech quoins and the elevating screw
 from PIL import Image, ImageDraw
 import numpy as np, scipy.ndimage as ndi
 W,H=220,185; SS=4; w,h=W*SS,H*SS
@@ -48,24 +48,27 @@ img[pm([(94,120),(166,120),(166,121.6),(94,121.6)])]=(122,118,112); img[pm([(94,
 for cx in (112,150):
     cl=pm([(cx-5,127),(cx+5,127),(cx+5,117),(cx-5,117)]); paint(cl,ironc(48)); disc(cx,119.5,1.2,(20,20,20)); disc(cx-0.4,119.1,0.5,(140,136,128))
 disc(98,131,6.2,(30,29,29)); disc(98,131,5.0,ironc(70)[int(131*SS),int(98*SS)],None); disc(98,131,2.0,(26,25,25)); disc(97.3,130.3,0.8,(150,146,138))
-# 4. the rear beam box: a square timber running through the bed and sticking out behind, an iron ring on its side
-box=pm([(166,102),(217,102),(217,141),(166,141)]); paint(box,oak(3,0.66,False,0.45))
-for yb_ in (115,128): img[pm([(166,yb_),(217,yb_),(217,yb_+0.8),(166,yb_+0.8)])&box]*=0.4
-img[pm([(166,102),(217,102),(217,103.6),(166,103.6)])]=(176,138,92)
-bi=ndi.binary_erosion(box,iterations=int(1.2*SS)); img[box&~bi]*=0.45
-for sx in (172,210):
-    s_=box&(abs(xx-sx*SS)<=1.8*SS); img[s_]=(48,46,46); disc(sx,108,1.4,(26,25,25),box); disc(sx,135,1.4,(26,25,25),box)
-disc(196,118,1.5,(24,23,23)); ring(196,123,4.6,1.5,(34,32,32))
+# 4. the rear timber: one plain plank pointing toward the viewer (z depth), angled; end face + top face
+topf=pm([(158,113),(188,113),(178,104),(148,104)])
+paint(topf,oak(4,0.95,True,0.5)*1.05)
+endf=pm([(158,113),(188,113),(188,127),(158,127)])
+paint(endf,oak(6,1.0)*0.9+np.array([30,20,6]))
+sy=(yy/SS); sx_=(xx/SS)
+for r_ in (3.0,5.5,8.0,10.5):                       # end-grain rings
+    rr=((sx_-173)/14.0)**2+((sy-121)/(r_*1.2))**2
+    img[endf&(abs(np.sqrt(rr)-1)<0.05)]*=0.82
+for m_ in (topf,endf):
+    e_=m_&~ndi.binary_erosion(m_,iterations=int(0.8*SS)); img[e_]*=0.55
 # 5. the beech quoins on the bearing and the iron elevating screw on the box
 def beech(m):
     n=ndi.gaussian_filter(rng.normal(size=(h,w)),(0.5,14)); n=(n-n.mean())/n.std(); paint(m,np.dstack([158+n*10,116+n*9,74+n*7]))
 q1=pm([(122,120),(146,120),(146,113.5),(122,117.5)]); beech(q1); q2=pm([(124,117),(146,113.2),(146,108),(124,112.5)]); beech(q2)
 for q in (q1,q2):
     e=q&~ndi.binary_erosion(q,iterations=int(0.9*SS)); img[e]*=0.5
-blk=pm([(180,102),(200,102),(198,94),(182,94)]); paint(blk,ironc(50))
-seg((190,94),(190,74),2.4,(46,44,44)); 
-for k in range(9): seg((187.8,92-k*1.9),(192.2,93-k*1.9),0.55,(14,13,13))
-seg((183,73),(198,70),1.6,(40,38,38)); seg((183,73),(181.5,71),1.8,(60,57,56))
+blk=pm([(104,127),(120,127),(118,121),(106,121)]); paint(blk,ironc(50))
+seg((112,121),(112,103),2.4,(46,44,44)); 
+for k in range(8): seg((109.8,119-k*1.9),(114.2,120-k*1.9),0.55,(14,13,13))
+seg((105,102),(120,100),1.6,(40,38,38)); seg((105,102),(103.5,100),1.8,(60,57,56))
 res=Image.fromarray(np.dstack([np.clip(img,0,255),alpha*255]).astype(np.uint8),'RGBA').resize((W,H),Image.LANCZOS)
 res.save('CANNON_ART_mallet_c.png')
 bar=Image.open('CANNON_ART_mallet.png').convert('RGBA'); pre=Image.new('RGBA',(W,H),(70,70,78,255)); pre.alpha_composite(bar); pre.alpha_composite(res)
