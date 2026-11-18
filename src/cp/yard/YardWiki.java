@@ -17,6 +17,15 @@ public final class YardWiki {
     { "20-inch Rodman", "with its carriage", "A 20-inch smoothbore cast hollow, on an iron barbette carriage. Its barrel is raised by a bar over a ratchet, from -6 to +25 degrees." },
     { "Queen Elizabeth's Pocket Pistol", "(6 for the barrel, about 1.5 for the carriage: estimated)", "A 24 ft (7.3 m) bronze basilisk cast in 1544 by Jan Tolhuys of Utrecht, bore 4.75 in (121 mm). It threw a 10 to 12 lb ball with 15 to 18 lb of powder and was tested at 1,200 to 2,000 yards. Its original carriage is lost: this is a Tudor siege carriage of oak cheeks, an iron-strapped wheel and a long trail on the ground, raised with wooden wedges under the breech." },
     { "Mallet's mortar", "(42 long tons)", "A giant mortar: an 11 ft barrel lying in a sloped cast-iron bed." } };
+  /** the real gun's figures, by game gun name: era, calibre, shot weight, muzzle speed, muzzle energy, longest range, impact speed, impact energy (from the user's table; "~" = estimated). The game's own numbers above are tuned for play, these are the history. */
+  static final String[][] BALL = {
+    { "Jaivana", "1720", "280 mm (11 in)", "50 kg (110 lb)", "~450 m/s (est.)", "5.06 MJ", "~4,100 m", "142.5 m/s", "0.51 MJ" },
+    { "Mallet's mortar", "1857", "914 mm (36 in)", "1,067 kg (2,352 lb)", "191.1 m/s", "19.48 MJ", "2,523 m", "135.8 m/s", "9.83 MJ" },
+    { "Mortar", "1850s-1860s", "330 mm (13 in) seacoast, explosive shell", "90.7 kg (200 lb)", "331.3 m/s", "4.98 MJ", "3,872 m", "147.5 m/s", "0.99 MJ" },
+    { "Queen Elizabeth's Pocket Pistol", "1544", "121 mm (4.75 in)", "4.54 kg (10 lb)", "~480 m/s (est.)", "0.52 MJ", "1,829 m", "151.6 m/s", "0.05 MJ" },
+    { "Basilisk", "1449 (Mons Meg)", "510 mm (20 in)", "175 kg (386 lb)", "315 m/s", "8.68 MJ", "3,284 m (45 deg)", "134.7 m/s", "1.59 MJ" },
+    { "20-inch Rodman", "1864", "508 mm (20 in)", "490 kg (1,080 lb)", "518 m/s (1,700 fps)", "65.74 MJ", "7,315 m (25 deg)", "211.6 m/s", "10.97 MJ" },
+    { "Carcass mortar", "1700s-1800s", "254 mm (10 in), incendiary", "40 kg (88 lb)", "244.1 m/s", "1.19 MJ", "~2,500 m", "121.6 m/s", "0.30 MJ" } };
   public YardWiki(Yard y) { this.y = y; }
 
   public void enter() { if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) shown = y.gun; }
@@ -38,7 +47,7 @@ public final class YardWiki {
 
   // the hall picture (res/art/GUI_wiki_bg.jpg): a framed display on the left, the panelled wall and the dais on the right, the floor below
   static final double FX = 604, FY = 150, FW = 640, FH = 372;         // above the platform: the gun stands on its red top (ground line at FY + FH)
-  static final double IX = 64, IY = 118, IW = 530, IH = 362;          // the plaque on the left wall: name, specs, history
+  static final double IX = 64, IY = 118, IW = 530, IH = 486;          // the plaque on the left wall: name, specs, history
   public void draw(Ui ui) {
     ui.rect(0, 0, 1280, 720, BG, 255); ui.image("wiki_bg", 0, 0, 1280, 720, 255);
     ui.heading(640, 44, 32, "GUN WIKI", Yui.TITLE, true);
@@ -90,10 +99,10 @@ public final class YardWiki {
     ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown), Yui.HEAD, true);
     ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
     String[] real = null; for (String[] r : REAL) if (r[0].equals(t.name)) real = r;
-    double yy = IY + 72, c2 = IX + IW * 0.56, x0 = IX + 18;
+    double yy = IY + 72, c2 = IX + IW * 0.62, x0 = IX + 18;
     String mount = t.sideSet && !t.side ? "Deck only" : "Gun port or deck";
     String ammo = t.shell != null ? t.shell.name + " only" : (t.forged ? "Rated by its maker" : "Standard shot");
-    String elev = t.eMin() == t.eMax() ? String.format(Locale.ROOT, "fixed at %.0f deg", t.eMin()) : String.format(Locale.ROOT, "%.0f to %.0f deg%s", t.eMin(), t.eMax(), t.estep > 0 ? ", by " + (int) t.estep : ", any angle");
+    String elev = t.eMin() == t.eMax() ? String.format(Locale.ROOT, "fixed at %.0f deg", t.eMin()) : String.format(Locale.ROOT, "%.0f to %.0f deg%s", t.eMin(), t.eMax(), t.estep > 0 ? ", by " + (int) t.estep : ", free");
     String[][] left = { { "Mounting", mount }, { "Ammunition", ammo }, { "Elevation", elev }, { "Size", String.format(Locale.ROOT, "%.0f x %.0f px", t.len, t.wid) }, { "Deck space", String.format(Locale.ROOT, "%.0f%s", t.space, t.decks > 1 ? ", " + (int) t.decks + " decks high" : "") } };
     String[][] right = { { "Weight", tons(t.mass * 100) }, { "Power", String.format(Locale.ROOT, "x%.2f", t.dmg) }, { "Shot speed", String.format(Locale.ROOT, "x%.2f", t.spd) },
       { "Reload", String.format(Locale.ROOT, "%.1f", t.reload) }, { "Strength", String.format(Locale.ROOT, "%.0f", t.hp) }, { "Recoil", String.format(Locale.ROOT, "x%.1f", t.recoil()) } };
@@ -101,6 +110,15 @@ public final class YardWiki {
     for (int i = 0; i < left.length; i++) { ui.text(x0, yy + i * 22, 12.5, left[i][0], DIM, false); ui.text(x0 + lw + 14, yy + i * 22, 12.5, Ui.clip(left[i][1], 12.5, c2 - 14 - (x0 + lw + 14)), Ui.CREAM, false); }
     for (int i = 0; i < right.length; i++) { ui.text(c2, yy + i * 22, 12.5, right[i][0], DIM, false); ui.text(c2 + rw + 14, yy + i * 22, 12.5, right[i][1], Ui.CREAM, false); }
     double ty = yy + 6 * 22 + 8;
+    String[] rb = null; for (String[] r : BALL) if (r[0].equals(t.name)) rb = r;
+    if (rb != null) {
+      ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ui.text(x0, ty + 2, 10.5, "THE REAL GUN", Yui.HEAD, false); ty += 22;
+      String[][] a = { { "Era", rb[1] }, { "Calibre", rb[2] }, { "Shot", rb[3] }, { "Muzzle speed", rb[4] }, { "Longest range", rb[6] } }, b = { { "Muzzle energy", rb[5] }, { "Impact speed", rb[7] }, { "Impact energy", rb[8] } };
+      double c3 = IX + IW * 0.57, aw = 0, bw = 0; for (String[] r : a) aw = Math.max(aw, Ui.textWidth(r[0], 12)); for (String[] r : b) bw = Math.max(bw, Ui.textWidth(r[0], 12));
+      for (int i = 0; i < 5; i++) { ui.text(x0, ty + i * 20, 12, a[i][0], DIM, false); ui.text(x0 + aw + 12, ty + i * 20, 12, Ui.clip(a[i][1], 12, c3 - 12 - (x0 + aw + 12)), Ui.CREAM, false);
+        if (i < 3) { ui.text(c3, ty + i * 20, 12, b[i][0], DIM, false); ui.text(c3 + bw + 12, ty + i * 20, 12, Ui.clip(b[i][1], 12, IX + IW - 14 - (c3 + bw + 12)), Ui.CREAM, false); } }
+      ty += 5 * 20 + 8;
+    }
     if (real != null) { ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 6; String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2]; for (String l : Yui.wrap(para, IW - 40, 12.5)) { if (ty + 14 > IY + IH - 4) break; ui.text(x0, ty, 12.5, l, Yui.HINT, false); ty += 17; } }
     boolean usable = known(shown);
     if (btn(ui, 934 - 135, 580, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
