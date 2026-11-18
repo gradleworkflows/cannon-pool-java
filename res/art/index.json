@@ -1381,6 +1381,7 @@
   }
  },
  "GUI_ART": {
+  "wiki_bg": { "w": 1280, "h": 720, "file": "GUI_wiki_bg.jpg" },
   "map_chart": {
    "w": 1000,
    "h": 667,
