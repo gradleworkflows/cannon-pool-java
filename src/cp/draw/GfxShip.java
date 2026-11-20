@@ -40,12 +40,13 @@ public final class GfxShip {
     double e = SCREW; double[] top = pic("mallet", wx, wy, dx, dy, mr, s, 152, 117), bot = pic("mallet_c", px, py, lx, ly, mr, s, 152, 152);
     double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
     double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 150, 106, 70 };
-    double[] bw = pic("mallet_c", px, py, lx, ly, mr, s, 134, 152); double ox = bw[0] - bot[0], oy = bw[1] - bot[1];                         // the quoin sits between the screw and the hinge
-    double rx = -ox / Math.max(1e-6, Math.hypot(ox, oy)), ry = -oy / Math.max(1e-6, Math.hypot(ox, oy)), slide = e * s * 16;               // drawn out to the rear while the screw lifts
-    double qa = 1 - e; double qtx = top[0] + ox + rx * slide, qty = top[1] + oy + ry * slide, qbx = bw[0] + rx * slide, qby = bw[1] + ry * slide, hw = s * 6;
-    if (qa > 0.02) { double bxn = ox / Math.max(1e-6, Math.hypot(ox, oy)), byn = oy / Math.max(1e-6, Math.hypot(ox, oy));
-      poly(dr, new double[][] { { qbx - bxn * hw, qby - byn * hw }, { qbx + bxn * hw, qby + byn * hw }, { qtx + bxn * hw * 0.35, qty + byn * hw * 0.35 }, { qtx - bxn * hw * 0.35, qty - byn * hw * 0.35 } }, rgb(wood, 1), Math.round(GA * qa), tf);       // the wedge
-      line(dr, qbx - bxn * hw, qby - byn * hw, qtx - bxn * hw * 0.35, qty - byn * hw * 0.35, s * 0.9, rgb(wood, 0.55), Math.round(GA * qa), tf); }
+    // the quoin: a long beech plank leaning from the rear of the bed up under the breech; a longer or shorter one was fitted for each angle, and it is drawn out while the screw lifts the breech
+    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 184, 151), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110); double qx = q1[0] - q0[0], qy = q1[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql;
+    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 5.5;
+    poly(dr, new double[][] { { q0[0] - qnx * hw, q0[1] - qny * hw }, { q0[0] + qnx * hw, q0[1] + qny * hw }, { q1[0] + qnx * hw, q1[1] + qny * hw }, { q1[0] - qnx * hw, q1[1] - qny * hw } }, rgb(wood, 1), GA, tf);
+    line(dr, q0[0] + qnx * hw * 0.9, q0[1] + qny * hw * 0.9, q1[0] + qnx * hw * 0.9, q1[1] + qny * hw * 0.9, s * 1.2, rgb(wood, 1.25), GA, tf); line(dr, q0[0] - qnx * hw, q0[1] - qny * hw, q1[0] - qnx * hw, q1[1] - qny * hw, s * 1.2, rgb(wood, 0.5), GA, tf);
+    for (int i = -1; i <= 1; i++) line(dr, q0[0] + qnx * hw * 0.45 * i, q0[1] + qny * hw * 0.45 * i, q1[0] + qnx * hw * 0.45 * i, q1[1] + qny * hw * 0.45 * i, s * 0.5, rgb(wood, 0.7), GA, tf);
+    circle(dr, q0[0] + qx * s * 5, q0[1] + qy * s * 5, s * 1.4, rgb(iron, 0.9), GA, tf, 8);
     double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;     // the bed's top face, so the plate lies on it and does not dig in
     double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 9;
         double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;
@@ -57,12 +58,12 @@ public final class GfxShip {
     line(dr, bot[0] + Nx * nh - tx * s * 7, bot[1] + Ny * nh - ty * s * 7, bot[0] + Nx * nh + tx * s * 7, bot[1] + Ny * nh + ty * s * 7, s * 2, rgb(bed, 2.3), GA, tf);
     for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + Nx * nh * 0.5 + tx * s * 4.5 * i, bot[1] + Ny * nh * 0.5 + ty * s * 4.5 * i, s * 1.2, rgb(bolt, 1), GA, tf, 8);
     double sx0 = bot[0] + Nx * nh, sy0 = bot[1] + Ny * nh; ax = top[0] - sx0; ay = top[1] - sy0; len = Math.hypot(ax, ay); ax /= len; ay /= len; nx = -ay; ny = ax;
-    double f = 0.12 + 0.88 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f;                                                  // locked: the screw is run down, clear of the barrel
+    double f = 0.8 + 0.2 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f;                                                  // locked: the screw is run down a little, clear of the barrel, but it stays bolted on the bed
     // the shaft: a round bar shaded as a cylinder, with a square thread cut in it that runs round as it turns
     double sl = lenS;
     line(dr, sx0, sy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, sx0 + nx * sw * 0.2, sy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, sx0 + nx * sw * 0.45, sy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
-    double pitch = s * 3.4; for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < sl; d += pitch) { double qx = sx0 + ax * d, qy = sy0 + ay * d;
-      line(dr, qx - nx * sw, qy - ny * sw, qx + nx * sw + ax * pitch * 0.45, qy + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, qx - nx * sw + ax * s * 1.1, qy - ny * sw + ay * s * 1.1, qx + nx * sw + ax * (pitch * 0.45 + s * 1.1), qy + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
+    double pitch = s * 3.4; for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < sl; d += pitch) { double pxx = sx0 + ax * d, pyy = sy0 + ay * d;
+      line(dr, pxx - nx * sw, pyy - ny * sw, pxx + nx * sw + ax * pitch * 0.45, pyy + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, pxx - nx * sw + ax * s * 1.1, pyy - ny * sw + ay * s * 1.1, pxx + nx * sw + ax * (pitch * 0.45 + s * 1.1), pyy + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
     // the head: a square collar with socket holes for the spanner, then a cup bearing against the lug
     double hh = s * 8, hx = cx - ax * hh * 0.5, hy2 = cy - ay * hh * 0.5; if (sl < hh) { hx = sx0 + ax * sl * 0.5; hy2 = sy0 + ay * sl * 0.5; }
     line(dr, hx - ax * hh * 0.5, hy2 - ay * hh * 0.5, hx + ax * hh * 0.5, hy2 + ay * hh * 0.5, sw * 3.2, rgb(bed, 1.7), GA, tf);
