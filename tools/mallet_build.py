@@ -10,6 +10,7 @@ SS = 4
 W, H = 192, 216
 SRC = (768, 864)                                  # the cropped source (781x879) resampled to the 4x working size
 U = 'wip/user/'
+FLIP = True
 WOOD = np.array(Image.open('WOODS_10.jpg').convert('RGB')).astype(float)
 
 
@@ -57,7 +58,9 @@ def load(name):
     al = np.array(Image.fromarray(a[..., 3]).resize(SRC, Image.LANCZOS)).astype(float) / 255.0
     lnr = np.array(Image.fromarray((ln * 255).astype(np.uint8)).resize(SRC, Image.BOX)).astype(float) / 255.0 > 0.25
     ir = np.array(Image.fromarray((iron0 * 255).astype(np.uint8)).resize(SRC, Image.BOX)).astype(float) / 255.0 > 0.4
-    return rgb, al, lnr, ir
+    if FLIP:                                        # the game's Mallet art faces left (the user drew it facing right): mirror so the light still comes from the upper left
+        rgb, al, lnr, ir = rgb[:, ::-1], al[:, ::-1], lnr[:, ::-1], ir[:, ::-1]
+    return np.ascontiguousarray(rgb), np.ascontiguousarray(al), np.ascontiguousarray(lnr), np.ascontiguousarray(ir)
 
 
 def build(layers, wood_names=('carriage', 'hinge')):
