@@ -50,45 +50,47 @@ public final class GfxShip {
   public static double SCREW; static final HashMap<String, double[]> SCR = new HashMap<>();
   public static double screwStep(String key, boolean turning) { double[] v = SCR.computeIfAbsent(key, k -> new double[] { 0, System.nanoTime() }); long n = System.nanoTime(); double dt = Math.min(0.1, (n - (long) v[1]) / 1e9); v[1] = n;
     v[0] = clamp(v[0] + (turning ? 1 : -1) * dt / 0.7, 0, 1); return v[0]; }
-  /** Mallet's elevating screw, as the crews worked it: the iron screw on the bed plate beside the quoins lifts a lug under the breech flange, the tapered beech quoin is drawn out or driven in under the breech, then the screw is run down so the breech sits on the wood (the cylinder under the barrel is the breechpiece, not the screw) */
+  /** the Mallet's quoin: a long beech plank cut to fit, its foot flush on the rear post's top face and its head going in under the breech (drawn before the barrel, so the barrel covers the head); it leans over more the higher the elevation, and it is drawn out while the screw lifts */
+  static void malletQuoin(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
+    double e = SCREW; double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 168, 112); q1[0] += dx * s * 7; q1[1] += dy * s * 7;      // the plane is taken a little inside the barrel
+    double th = Math.toRadians(28.5 + (clamp(Math.abs(aimDeg), 40, 50) - 40) * 1.55); double[] qd = pic("mallet_c", px, py, lx, ly, mr, s, 183 - 100 * Math.sin(th), 142 - 100 * Math.cos(th));
+    double qx = qd[0] - q0[0], qy = qd[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql; double[] hit = cutHit(q0, qx, qy, q1, -dy, dx); if (hit != null) q1 = hit;
+    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double hw = s * 6;
+    double[] f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);
+    cutPiece(dr, "quoin", tf, q0, q1, -qy * hw, qx * hw, f0, f1, new double[] { 0, 0 }, new double[] { -dy, dx });
+  }
+  /** Mallet's elevating screw: bolted for good on the bed beside the quoin, its foot running down into the carriage; it turns while the crew work the spanner, and the spanner stays in its socket, hanging lower the further the screw has been turned */
   static void malletScrew(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
     double e = SCREW; double[] top = pic("mallet", wx, wy, dx, dy, mr, s, 152, 117), bot = pic("mallet_c", px, py, lx, ly, mr, s, 152, 152);
-    double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
-    double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 150, 106, 70 };
-    // the quoin: a long beech plank, cut to fit: its foot flush on the post's top face, its head flush under the breech flange; a longer or shorter one for each angle, drawn out while the screw lifts
-    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110);
-    double th = Math.toRadians(31 + (clamp(Math.abs(aimDeg), 40, 50) - 40) * 1.5); double[] qd = pic("mallet_c", px, py, lx, ly, mr, s, 183 - 100 * Math.sin(th), 142 - 100 * Math.cos(th));        // the higher the barrel is raised, the more the quoin leans over to meet it
-    double qx = qd[0] - q0[0], qy = qd[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql; double[] hit = cutHit(q0, qx, qy, q1, -dy, dx); if (hit != null) { q1 = hit; }
-    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 6;
-    double[] f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);                  // the post's top face
-    cutPiece(dr, "quoin", tf, q0, q1, qnx * hw, qny * hw, f0, f1, new double[] { 0, 0 }, new double[] { -dy, dx });                          // head cut: square to the barrel's axis (the flange face)
-    double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;     // the bed's top face, so the plate lies on it and does not dig in
-    double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 9;
-        double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;
-    // the iron bed plate under the nut, riveted down beside the quoins
-    double[] b0 = { bot[0] - tx * s * 17, bot[1] - ty * s * 17 }, b1 = { bot[0] + tx * s * 17, bot[1] + ty * s * 17 };
-    line(dr, b0[0], b0[1], b1[0], b1[1], s * 3.2, rgb(bed, 1), GA, tf); for (int i = -2; i <= 2; i += 4) circle(dr, bot[0] + tx * s * 7.5 * i, bot[1] + ty * s * 7.5 * i, s * 1.5, rgb(bolt, 1), GA, tf, 8);
-    // the nut: a cast housing round the screw, with two bolts
-    poly(dr, new double[][] { { bot[0] - tx * s * 8, bot[1] - ty * s * 8 }, { bot[0] + tx * s * 8, bot[1] + ty * s * 8 }, { bot[0] + Nx * nh + tx * s * 6, bot[1] + Ny * nh + ty * s * 6 }, { bot[0] + Nx * nh - tx * s * 6, bot[1] + Ny * nh - ty * s * 6 } }, rgb(bed, 1.5), GA, tf);
-    line(dr, bot[0] + Nx * nh - tx * s * 7, bot[1] + Ny * nh - ty * s * 7, bot[0] + Nx * nh + tx * s * 7, bot[1] + Ny * nh + ty * s * 7, s * 2, rgb(bed, 2.3), GA, tf);
-    for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + Nx * nh * 0.5 + tx * s * 4.5 * i, bot[1] + Ny * nh * 0.5 + ty * s * 4.5 * i, s * 1.2, rgb(bolt, 1), GA, tf, 8);
-    double sx0 = bot[0] + Nx * nh, sy0 = bot[1] + Ny * nh; ax = top[0] - sx0; ay = top[1] - sy0; len = Math.hypot(ax, ay); ax /= len; ay /= len; nx = -ay; ny = ax;
-    double f = 0.8 + 0.2 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f;                                                  // locked: the screw is run down a little, clear of the barrel, but it stays bolted on the bed
-    // the shaft: a round bar shaded as a cylinder, with a square thread cut in it that runs round as it turns
-    double sl = lenS;
-    line(dr, sx0, sy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, sx0 + nx * sw * 0.2, sy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, sx0 + nx * sw * 0.45, sy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
-    double pitch = s * 3.4; for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < sl; d += pitch) { double pxx = sx0 + ax * d, pyy = sy0 + ay * d;
-      line(dr, pxx - nx * sw, pyy - ny * sw, pxx + nx * sw + ax * pitch * 0.45, pyy + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, pxx - nx * sw + ax * s * 1.1, pyy - ny * sw + ay * s * 1.1, pxx + nx * sw + ax * (pitch * 0.45 + s * 1.1), pyy + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
-    // the head: a square collar with socket holes for the spanner, then a cup bearing against the lug
-    double hh = s * 8, hx = cx - ax * hh * 0.5, hy2 = cy - ay * hh * 0.5; if (sl < hh) { hx = sx0 + ax * sl * 0.5; hy2 = sy0 + ay * sl * 0.5; }
+    double el = clamp(Math.abs(aimDeg), 40, 50), turns = (50 - el) / 10, spin = (System.nanoTime() / 1e9) * 9 * e;                                  // turns: 0 at 50 degrees, 1 at 40; the thread also runs round while they work it
+    double ph = turns * 14 + spin;
+    double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, bed = { 46, 44, 48 }, bolt = { 150, 150, 158 };
+    double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;
+    double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 6;
+    double sx0 = bot[0] + Nx * nh, sy0 = bot[1] + Ny * nh; double ax = top[0] - sx0, ay = top[1] - sy0, len = Math.hypot(ax, ay); ax /= len; ay /= len; double nx = -ay, ny = ax;
+    double f = 0.8 + 0.2 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f, sw = s * 4.2;
+    // the shaft goes on down through the plate into the carriage: it is drawn from deep inside, and the collar and plate are drawn over its foot
+    double dx0 = sx0 - ax * s * 8, dy0 = sy0 - ay * s * 8;
+    line(dr, dx0, dy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, dx0 + nx * sw * 0.2, dy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, dx0 + nx * sw * 0.45, dy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
+    double pitch = s * 3.4, tot = Math.hypot(cx - dx0, cy - dy0); for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < tot; d += pitch) { double u0 = dx0 + ax * d, v0 = dy0 + ay * d;
+      line(dr, u0 - nx * sw, v0 - ny * sw, u0 + nx * sw + ax * pitch * 0.45, v0 + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, u0 - nx * sw + ax * s * 1.1, v0 - ny * sw + ay * s * 1.1, u0 + nx * sw + ax * (pitch * 0.45 + s * 1.1), v0 + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
+    // the bed plate with its collar (a flared boss the screw runs into), riveted down; the part of the shaft under it is hidden
+    line(dr, bot[0] - tx * s * 17, bot[1] - ty * s * 17, bot[0] + tx * s * 17, bot[1] + ty * s * 17, s * 3.2, rgb(bed, 1), GA, tf);
+    for (int i = -2; i <= 2; i += 4) circle(dr, bot[0] + tx * s * 7.5 * i, bot[1] + ty * s * 7.5 * i, s * 1.5, rgb(bolt, 1), GA, tf, 8);
+    poly(dr, new double[][] { { bot[0] - tx * s * 9, bot[1] - ty * s * 9 }, { bot[0] + tx * s * 9, bot[1] + ty * s * 9 }, { sx0 + tx * s * 5.5, sy0 + ty * s * 5.5 }, { sx0 - tx * s * 5.5, sy0 - ty * s * 5.5 } }, rgb(bed, 1.5), GA, tf);
+    line(dr, sx0 - tx * s * 6.5, sy0 - ty * s * 6.5, sx0 + tx * s * 6.5, sy0 + ty * s * 6.5, s * 1.6, rgb(bed, 2.4), GA, tf);
+    for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + Nx * nh * 0.45 + tx * s * 6.3 * i, bot[1] + Ny * nh * 0.45 + ty * s * 6.3 * i, s * 1.1, rgb(bolt, 1), GA, tf, 8);
+    // the head: a square collar with socket holes, then a cup bearing against the lug
+    double hh = s * 8, hx = cx - ax * hh * 0.5, hy2 = cy - ay * hh * 0.5;
     line(dr, hx - ax * hh * 0.5, hy2 - ay * hh * 0.5, hx + ax * hh * 0.5, hy2 + ay * hh * 0.5, sw * 3.2, rgb(bed, 1.7), GA, tf);
     line(dr, hx - ax * hh * 0.5 + nx * sw * 1.4, hy2 - ay * hh * 0.5 + ny * sw * 1.4, hx + ax * hh * 0.5 + nx * sw * 1.4, hy2 + ay * hh * 0.5 + ny * sw * 1.4, s * 1.1, rgb(lite, 0.9), GA, tf);
-    double sp = Math.sin(ph); for (int i = -1; i <= 1; i += 2) circle(dr, hx + ax * hh * 0.18 * i + nx * sw * 0.9 * Math.cos(ph + i), hy2 + ay * hh * 0.18 * i + ny * sw * 0.9 * Math.cos(ph + i), s * 1.1, rgb(dark, 0.6), GA, tf, 8);
+    for (int i = -1; i <= 1; i += 2) circle(dr, hx + ax * hh * 0.18 * i + nx * sw * 0.9 * Math.cos(ph + i), hy2 + ay * hh * 0.18 * i + ny * sw * 0.9 * Math.cos(ph + i), s * 1.1, rgb(dark, 0.6), GA, tf, 8);
     circle(dr, cx, cy, sw * 1.7, rgb(bed, 1.9), GA, tf, 10); circle(dr, cx, cy, sw * 0.8, rgb(dark, 1.0), GA, tf, 8);
-    // the long iron spanner, put in a socket and swung round while the crew crank (it is taken out when the quoin is in)
-    if (e > 0.25) { double al = Math.min(1, (e - 0.25) / 0.3), L2 = s * 42 * al, cs = Math.cos(ph), tl2 = L2 * cs, lift = L2 * 0.12 * Math.sin(ph);
-      double ex = hx + nx * tl2 - ay * 0 + 0, ey = hy2 + ny * tl2 + lift; double sx1 = hx - nx * tl2 * 0.18, sy1 = hy2 - ny * tl2 * 0.18;
-      line(dr, sx1, sy1, ex, ey, s * 2.2, rgb(bed, 2.6), GA, tf); line(dr, sx1, sy1 - s * 0.5, ex, ey - s * 0.5, s * 0.7, rgb(lite, 0.9), GA, tf); circle(dr, ex, ey, s * 2.4, rgb(bed, 2.2), GA, tf, 8); }
+    // the long iron spanner stays in its socket and hangs lower the more the screw has been turned; while it is worked it swings a little
+    double L2 = s * 46, drop = Math.toRadians(6 + turns * 52 + 7 * Math.sin(spin * 1.3) * e), sgn = (nx * (mr ? -1 : 1)) >= 0 ? 1 : -1;
+    double lx0 = Math.cos(drop) * (mr ? -1 : 1), ly0 = Math.sin(drop);                                                                                // away from the barrel, downwards
+    double sx1 = hx, sy1 = hy2, ex = sx1 + lx0 * L2, ey = sy1 + ly0 * L2;
+    line(dr, sx1, sy1, ex, ey, s * 2.2, rgb(bed, 2.6), GA, tf); line(dr, sx1, sy1 - s * 0.5, ex, ey - s * 0.5, s * 0.7, rgb(lite, 0.9), GA, tf); circle(dr, ex, ey, s * 2.4, rgb(bed, 2.2), GA, tf, 8);
   }
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
@@ -137,6 +139,7 @@ public final class GfxShip {
         double ox = Double.isNaN(A.bx) ? 0 : mm * s * (A.px - A.bx), oy = Double.isNaN(A.bx) ? 0 : s * (A.py - A.by);
         double wx = px + ox * cf - oy * sf, wy = py + ox * sf + oy * cf;
         if (crane > 0.55 && (t.art.equals("mallet") || t.art.equals("rodman")) && !NOCRANE && Carriage.has("crane_" + t.art)) craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, 1);   // going into the muzzle the shell is behind the barrel
+        if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletQuoin(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletScrew(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
