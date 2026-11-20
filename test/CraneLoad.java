@@ -23,12 +23,12 @@ public class CraneLoad {
       GfxShip.cannon(b, bx, by, -48, 9, 0, (x, y) -> new double[] { x, y }, 1, 0, -1, null);
       if (A < 0.035) { double hx = bx - L * 1.03, R = 15; double[][] c1 = new double[24][], c2 = new double[24][]; for (int i = 0; i < 24; i++) { double q = i * Math.PI / 12; c1[i] = new double[] { hx + R * Math.cos(q), by - R + R * Math.sin(q) }; c2[i] = new double[] { hx - R * 0.25 + R * 0.6 * Math.cos(q), by - R * 1.25 + R * 0.6 * Math.sin(q) }; } b.fill(c1, 38, 38, 42, 255); b.fill(c2, 78, 78, 86, 255); }
       // acts of the three crew over the clip
-      rig.act = t < 3.5 ? CrewAnim.A_GRAB : CrewAnim.A_IDLE; if (t > 17 && t < 20) rig.act = CrewAnim.A_GRAB;
-      boolean lift = t >= 4 && t < 10, lower = t >= 18 && t < 26; win.act = (lift || lower) ? CrewAnim.A_AIM : CrewAnim.A_IDLE; win.prop = "crank"; win.propLen = 0.5;
-      boolean run = (t >= 10 && t < 15) || (t >= 21 && t < 26); rop.act = run ? CrewAnim.A_HAUL : CrewAnim.A_IDLE;
+      rig.act = t < 3.5 ? CrewAnim.A_SLING : CrewAnim.A_IDLE; if (t > 17 && t < 20) rig.act = CrewAnim.A_SLING;
+      boolean lift = t >= 4 && t < 10, lower = t >= 18 && t < 26; win.act = (lift || lower) ? CrewAnim.A_CRANK : CrewAnim.A_IDLE; win.prop = "crank"; win.propLen = 0.5;
+      boolean run = (t >= 10 && t < 15) || (t >= 21 && t < 26); rop.act = run ? CrewAnim.A_PULL : CrewAnim.A_IDLE;
       for (P p : new P[] { rig, win, rop }) {
         p.clock += dt; if (p.act == CrewAnim.A_HAUL) p.ph += dt * 5; CrewAnim.target(p.act, sty, null, 0, p.ph, 0.5, p.clock, tgt); CrewAnim.step(p.st, tgt, dt, 10);
-        double[] M = CrewRig.mul(CrewRig.T(p.x, by), CrewRig.S(p.face * K, K)); CrewRig.Look lk = new CrewRig.Look(); lk.fig = p.fig; lk.alpha = 255; lk.prop = p.act == CrewAnim.A_AIM ? p.prop : null; lk.propLen = p.propLen;
+        double[] M = CrewRig.mul(CrewRig.T(p.x, by), CrewRig.S(p.face * K, K)); CrewRig.Look lk = new CrewRig.Look(); lk.fig = p.fig; lk.alpha = 255; lk.prop = p.act == CrewAnim.A_CRANK ? p.prop : null; lk.propLen = p.propLen;
         CrewRig.draw(b, M, p.st.cur, lk);
       }
       SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 200, 235); sr.view(bx - L * 0.55, by - 58, z); sr.draw(b, null);

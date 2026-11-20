@@ -15,7 +15,8 @@ public final class CrewAnim {
   /** the old four weapon states, kept as shortcuts */
   public static final int BARE = 0, SWORD = 1, SWORD_PISTOL = 2, PISTOL = 3;
   public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18, A_COOK = 19, A_CHOP = 20,
-    A_WORM = 21, A_SWAB = 22, A_VENT = 23, A_POWDER = 24, A_RAM = 25, A_WAD = 26, A_PRICK = 27, A_PRIME = 28, A_COVER = 29, A_AIM = 30, A_HOLD = 31, A_LIFT = 32;   // the gun steps and holding a shot (placeholder poses until the rig bench frames are baked)
+    A_WORM = 21, A_SWAB = 22, A_VENT = 23, A_POWDER = 24, A_RAM = 25, A_WAD = 26, A_PRICK = 27, A_PRIME = 28, A_COVER = 29, A_AIM = 30, A_HOLD = 31, A_LIFT = 32,
+    A_SLING = 33, A_CRANK = 34, A_PULL = 35;   // the shell crane: hook the shell on its sling, crank the winch, haul the traverse line (placeholder poses, polish in the rig bench)   // the gun steps and holding a shot (placeholder poses until the rig bench frames are baked)
   static final double D = Math.PI / 180;
 
   /** one attack: how long, when it lands (fraction), melee (0) or shot (1), the ranges it suits (px at the 27 px sailor scale), damage, and the pose keyframes {t, joints, degrees} */
@@ -236,6 +237,12 @@ public final class CrewAnim {
         double w = Math.sin(clock * 3); deg(o, .02, .05, 52 + 4 * w, 8, 55, 14, 55, 14, 44, 70, 36, 64); break; }
       case A_WORM: case A_SWAB: case A_VENT: case A_POWDER: case A_RAM: case A_WAD: case A_PRICK: case A_PRIME: case A_COVER: case A_AIM: case A_LOAD: {   // ram the shot home: both arms push along the bore
         double w = Math.sin(clock * 5.5); deg(o, .03 + .02 * w, .02, 16 + 5 * w, 4, 78 + 12 * w, 18, 74 + 12 * w, 22, -14, 24, 24, 30); break; }
+      case A_SLING: {   // reaching up to the crane hook and fitting the sling to the shell: both arms high, the head back, the hands fiddling
+        double w = Math.sin(clock * 3.2), w2 = Math.cos(clock * 2.6); deg(o, .01, .0, 3, -10, 138 + 8 * w, 22 + 10 * w2, 126 - 8 * w, 30 - 10 * w2, -6, 6, 8, 8); break; }
+      case A_CRANK: {   // turning the winch handle: the hands go round in front of the chest, the body rocks with each turn (the crank is the prop in his fist)
+        double q = clock * 3.4, w = Math.sin(q), c2 = Math.cos(q); deg(o, .02 * c2, .01, 12 + 4 * w, 4, 62 + 30 * w, 38 + 26 * c2, 58 - 30 * w, 42 - 26 * c2, -12, 12, 10, 16); break; }
+      case A_PULL: {   // hauling a rope hand over hand: leaning back, one arm reaches out while the other pulls in, the feet braced
+        double q = clock * 2.2, w = Math.sin(q), c2 = Math.cos(q); deg(o, .03 * w, .02, -14 + 5 * c2, -4, 72 + 34 * w, 20 + 40 * Math.max(0, -w), 72 - 34 * w, 20 + 40 * Math.max(0, w), -20, 14, 22, 20); break; }
       case A_FIRE: {   // linstock held out at arm's length, the other arm shielding the face, head turned away
         deg(o, -.02, .01, -4, -12, 120, 12, 88, 8, -20, 12, 22, 40); break; }
       case A_COOK: {   // stirring a pot at the stove: one hand on the ladle going round, the other holding the rim (placeholder)

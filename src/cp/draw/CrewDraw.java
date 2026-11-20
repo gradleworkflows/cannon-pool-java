@@ -15,7 +15,7 @@ public final class CrewDraw {
     if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null) all.add(sq.captain);
     for (int pass = 0; pass < 2; pass++) for (Crew c : all) {
       if ((c.dead() ? 0 : 1) != pass || !c.visible() || !c.rig.init) continue;
-      double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x, c.y), CrewRig.S(c.face, 1)));
+      double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX, c.y), CrewRig.S(c.face, 1)));
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
@@ -27,7 +27,7 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   /** what a sailor holds for the step of the gun service he is playing: the tool is drawn in his fist in place of a sword */
   static void props(Crew c, CrewRig.Look lk) {
-    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE) return;
+    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE && a != CrewAnim.A_CRANK) return;
     String k = c.gunKey, p = null; double m = 1; double big = "basilisk".equals(k) ? 1.35 : "rodman".equals(k) || "mallet".equals(k) ? 1.5 : 1;
     switch (a) {
       case CrewAnim.A_RAM: case CrewAnim.A_WAD: p = "rammer"; m = 2.4 * big; break;
@@ -36,6 +36,7 @@ public final class CrewDraw {
       case CrewAnim.A_POWDER: p = "ladle"; m = 2.2 * big; break;
       case CrewAnim.A_PRICK: p = "pricker"; m = 0.5; break;
       case CrewAnim.A_FIRE: p = "linstock"; m = "basilisk".equals(k) || "jaivana".equals(k) ? 2.0 : 1.4; break;
+      case CrewAnim.A_CRANK: p = "crank"; m = 0.5; break;
       case CrewAnim.A_AIM: { int r = Math.min(c.gunRole, 2);
         if ("rodman".equals(k)) { if (r == 0) { p = "ratchet_bar"; m = 2.0; } else { p = "crank"; m = 0.5; } }
         else if ("mallet".equals(k)) { if (r == 1) { p = "mallet"; m = 0.5; } else { p = "crank"; m = 0.5; } }

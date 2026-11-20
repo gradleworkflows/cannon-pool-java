@@ -12,7 +12,7 @@ public final class Crew {
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
   public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
-  public double x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
+  public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
   public final CrewAnim.State rig = new CrewAnim.State(); public final double[] J = new double[CrewAnim.N];
   public boolean onTop, climbing, jumping;
   /** stamina 0..1 (hard labour tires; rest brings it back); the burning place this sailor is dealing with */
@@ -382,7 +382,7 @@ public final class Crew {
   public int gunRole; public String gunKey; public double fireT; public Body.Gun fireGun;
   void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
   void carryOn(int kind) { carry = true; carryKind = kind; }
-  void endGun() { job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
+  void endGun() { stX = 0; job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
   void gunWork(double dt) {
     GunService.Job j = job; if (j == null || j.dead) { endGun(); return; }
     if (moving()) { follow(dt, !carry); if (carry) act = j.team.size() > 1 ? CrewAnim.A_HAUL : CrewAnim.A_CARRY; return; }
@@ -390,9 +390,21 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } act = SERVE[serveStep(j.t / j.actT(), craneGun(j.gun))]; break;
+      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
       default: idle();
     }
+  }
+  /** the shell crane: three men work it. Duties by how far the lift has got (p): 0 = sling the shell on the hook (at the start, and unslinging at the end), 1 = crank the winch (hoisting, then lowering into the muzzle),
+   *  2 = haul the traverse line (the trolley runs out over the muzzle, then back). With fewer than three men a man takes several duties. Each man stands at the place of his duty (ship pixels from the gun). */
+  void craneWork(GunService.Job j) {
+    Body.Gun g = j.gun; double p = liftPhase(j.t / j.actT()), tl = Data.CANNONS[g.type].len, sd = Math.cos(Math.toRadians(g.aim)) >= 0 ? 1 : -1;
+    int duty = p < 0.04 || (p >= 0.75 && p < 0.9) ? 0 : (p < 0.25 || (p >= 0.55 && p < 0.75)) ? 1 : 2, n = Math.max(1, j.team.size());
+    boolean mine = duty % n == gunRole % n; 
+    double[] at = { 0.93, 2.0, 1.58 };                                  // where the duties are done, behind the breech (crane side) in gun lengths
+    int d = mine ? duty : gunRole % 3;
+    double want = g.mx - sd * tl * at[d] - x; stX += (want - stX) * 0.18;
+    face = d == 0 ? (int) -sd : (int) sd;
+    act = !mine ? CrewAnim.A_IDLE : duty == 0 ? CrewAnim.A_SLING : duty == 1 ? CrewAnim.A_CRANK : CrewAnim.A_PULL;
   }
   /** the order of the work at a gun, and how much of the loading time each step gets */
   static final int[] SERVE = { CrewAnim.A_WORM, CrewAnim.A_SWAB, CrewAnim.A_VENT, CrewAnim.A_POWDER, CrewAnim.A_RAM, CrewAnim.A_LIFT, CrewAnim.A_WAD, CrewAnim.A_RAM, CrewAnim.A_PRICK, CrewAnim.A_PRIME, CrewAnim.A_COVER, CrewAnim.A_COVER };
