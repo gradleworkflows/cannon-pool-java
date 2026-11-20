@@ -18,6 +18,7 @@ public final class GfxShip {
   public static boolean FULL;
   /** how far the shell crane of the next Mallet / Rodman is hoisted (0 hook down .. 1 over the muzzle); set by the caller, reset by cannon() */
   public static double CRANE;
+  public static String CKEY = "";       // which gun's crane is drawn (its hook swings on its own)
   /** tests: leave the crane out */
   public static boolean NOCRANE;
   /** debug: the muzzle point of the last crane gun drawn (screen) */
@@ -26,7 +27,7 @@ public final class GfxShip {
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
     double sd = dx >= 0 ? 1 : -1; double[] vm = Gfx.spriteMouth(t.art, wx, wy, dx, dy, mr, s); double mox = vm != null ? vm[0] : wx + dx * tl, moy = vm != null ? vm[1] : wy + dy * tl, adx = vm != null ? vm[2] : dx, ady = vm != null ? vm[3] : dy, kv = vm != null ? Jx.hypot(mox - wx, moy - wy) / tl : 1; double mx = mox - bx, my = moy - by; Carriage.TX = (mx * -upy + my * upx) * sd; Carriage.TY = mx * upx + my * upy; Carriage.TM = ph0 + kv * tl * Math.sin(Math.toRadians(Math.max(t.eMax(), 0))); Carriage.TXM = ((wx - bx) * -upy + (wy - by) * upx) * sd + kv * tl * Math.cos(Math.toRadians(Math.max(t.eMin(), 0))); Carriage.BX = (adx * -upy + ady * upx) * sd; Carriage.BY = adx * upx + ady * upy; { double[] bl0 = t.shell != null ? Combat.BALL_LOOK.get(t.shell.obj) : null; Carriage.BR = bl0 != null ? Math.min(bl0[1] * (t.cal != 0 ? t.cal : 1) * ls, t.wid * ls * (t.art.equals("mallet") ? 0.37 : 0.34)) : t.wid * 0.25; }
-    if (mode != 1) Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn);
+    if (mode != 1) { double[] tr = Carriage.anchorA("crane_" + t.art, "trolley", tl, t.wid, crane); Carriage.SW = 0; if (tr != null) Carriage.SW = Carriage.swayStep(CKEY + t.art, tr[0], tr[1], crane > 0.57 && crane < 0.82 ? 1 : 0); } if (mode != 1) Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn);
     if (mode == 2) return;
     double[] sa = Carriage.anchorA("crane_" + t.art, "shell", tl, t.wid, crane), sv = Carriage.anchorA("crane_" + t.art, "shellvis", tl, t.wid, crane);
             if (sa != null && sv != null && sv[0] > 0.5 && t.shell != null) { double[] bl = Combat.BALL_LOOK.get(t.shell.obj); Art.Obj bo = Art.OBJ.get(t.shell.obj);      // the real cannonball picture hangs in the sling

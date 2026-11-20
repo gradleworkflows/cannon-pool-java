@@ -18,7 +18,7 @@ public class CraneLoad {
     P rig = new P(), win = new P(), rop = new P(); rig.fig = 1; win.fig = 3; rop.fig = 5; rig.x = bx - L * 0.93; win.x = bx - L * 1.25 - L * 0.75; rop.x = bx - L * 1.25 - L * 0.33; rig.face = -1; win.face = 1; rop.face = 1;
     double dt = 1.0 / fps; double[] tgt = new double[CrewAnim.N]; int n = 0;
     for (double t = 0; t < T; t += dt, n++) {
-      double A = A(t); GfxShip.CRANE = A; Batch2 b = new Batch2();
+      double A = A(t); GfxShip.CRANE = A; Carriage.NOW = t; Batch2 b = new Batch2();
       b.fill(new double[][] { { 0, by }, { 1200, by }, { 1200, by + 40 }, { 0, by + 40 } }, 96, 70, 46, 255);
       GfxShip.cannon(b, bx, by, -48, 9, 0, (x, y) -> new double[] { x, y }, 1, 0, -1, null);
       if (A < 0.035) { double hx = bx - L * 1.03, R = 15; double[][] c1 = new double[24][], c2 = new double[24][]; for (int i = 0; i < 24; i++) { double q = i * Math.PI / 12; c1[i] = new double[] { hx + R * Math.cos(q), by - R + R * Math.sin(q) }; c2[i] = new double[] { hx - R * 0.25 + R * 0.6 * Math.cos(q), by - R * 1.25 + R * 0.6 * Math.sin(q) }; } b.fill(c1, 38, 38, 42, 255); b.fill(c2, 78, 78, 86, 255); }

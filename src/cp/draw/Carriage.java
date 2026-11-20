@@ -71,6 +71,9 @@ public final class Carriage {
         double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < 1e-9) return new Area(); double nx = -dy / l * w / 2, ny = dx / l * w / 2;
         Path2D.Double p = new Path2D.Double(); p.moveTo(x0 + nx, y0 + ny); p.lineTo(x1 + nx, y1 + ny); p.lineTo(x1 - nx, y1 - ny); p.lineTo(x0 - nx, y0 - ny); p.closePath(); Area a = new Area(p);
         if (round) { a.add(new Area(new Ellipse2D.Double(x0 - w / 2, y0 - w / 2, w, w))); a.add(new Area(new Ellipse2D.Double(x1 - w / 2, y1 - w / 2, w, w))); } return a; }
+      case "rope": { double x0 = num(s, "x0", v, 0), y0 = num(s, "y0", v, 0), x1 = num(s, "x1", v, 1), y1 = num(s, "y1", v, 0), w = num(s, "w", v, 1), sag = num(s, "sag", v, 0); int n = (int) Math.max(4, num(s, "n", v, 10));      // a rope that hangs in a curve: sag = how far the middle drops below the chord
+        Path2D.Double p = new Path2D.Double(); for (int i = 0; i <= n; i++) { double u = (double) i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - sag * 4 * u * (1 - u); if (i == 0) p.moveTo(x, y); else p.lineTo(x, y); }
+        return new Area(new BasicStroke((float) Math.max(w, 0.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(p)); }
       case "dots": { double x0 = num(s, "x0", v, 0), y0 = num(s, "y0", v, 0), x1 = num(s, "x1", v, 1), y1 = num(s, "y1", v, 0), r = num(s, "r", v, 0.5); int n = (int) Math.max(1, num(s, "n", v, 3)); Area a = new Area();
         for (int i = 0; i < n; i++) { double t2 = n == 1 ? 0.5 : (double) i / (n - 1), x = x0 + (x1 - x0) * t2, y = y0 + (y1 - y0) * t2; a.add(new Area(new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r))); } return a; }
       default: throw new IllegalArgumentException("unknown shape " + t);
@@ -105,10 +108,23 @@ public final class Carriage {
   /** A: an animation value 0..1 the definition may use (a crane's lift) */
   /** where the bore's mouth is, relative to the carriage origin (a crane's target); set by the caller before draw() */
   public static double TX, TY, TM, TXM, BX, BY, BR;
+  /** the hanging load's sideways swing (a crane's hook): a damped pendulum driven by the trolley, stepped by swayStep(); NOW = the clock in seconds (negative: the real clock) */
+  public static double SW, NOW = -1;
+  static final HashMap<String, double[]> SWAY = new HashMap<>();
+  /** advances the pendulum of the hook that hangs `len` below a trolley at x = tx; held (0..1) = the load rests on something (swing dies away). Returns the sideways offset of the hook, in the crane's units */
+  public static double swayStep(String key, double tx, double len, double held) {
+    double now = NOW >= 0 ? NOW : System.nanoTime() * 1e-9; double[] st = SWAY.get(key);
+    if (st == null) { st = new double[] { 0, 0, now, tx, 0 }; SWAY.put(key, st); }
+    double dt = now - st[2]; if (dt <= 1e-4) return st[0]; if (dt > 0.25) { st[0] = st[1] = 0; st[2] = now; st[3] = tx; st[4] = 0; return 0; }
+    len = Math.max(len, 12); double g = 686, w0 = Math.sqrt(g / len), zeta = 0.10 + 2.5 * held; double vT = (tx - st[3]) / dt, aT = (vT - st[4]) / dt;
+    int n = (int) Math.ceil(dt / 0.01); double h = dt / n;
+    for (int i = 0; i < n; i++) { double acc = -w0 * w0 * st[0] - 2 * zeta * w0 * st[1] - aT; st[1] += acc * h; st[0] += st[1] * h; }
+    double lim = 0.3 * len; st[0] = Math.max(-lim, Math.min(lim, st[0])); st[2] = now; st[3] = tx; st[4] = vT; return st[0];
+  }
   static Built build(Def d, double L, double D, double A) {
     A = Math.round(A * 100) / 100.0; double tx = Math.round(TX * 0.5) * 2, ty = Math.round(TY * 0.5) * 2; if (d.cache.size() > 400) d.cache.clear();
-    String ck = Math.round(L * 10) + ":" + Math.round(D * 10) + ":" + A + ":" + tx + ":" + ty + ":" + Math.round(TM * 0.5) + ":" + Math.round(TXM * 0.5) + ":" + Math.round(BX * 50) + ":" + Math.round(BY * 50) + ":" + Math.round(BR * 4); Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
-    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D); v.put("A", A); v.put("TX", tx); v.put("TY", ty); v.put("TM", TM); v.put("TXM", TXM); v.put("BX", BX); v.put("BY", BY); v.put("BR", BR);
+    String ck = Math.round(SW * 2) + "/" + Math.round(L * 10) + ":" + Math.round(D * 10) + ":" + A + ":" + tx + ":" + ty + ":" + Math.round(TM * 0.5) + ":" + Math.round(TXM * 0.5) + ":" + Math.round(BX * 50) + ":" + Math.round(BY * 50) + ":" + Math.round(BR * 4); Built b = d.cache.get(ck); if (b != null) return b; b = new Built();
+    HashMap<String, Double> v = new HashMap<>(); v.put("L", L); v.put("D", D); v.put("A", A); v.put("TX", tx); v.put("TY", ty); v.put("TM", TM); v.put("TXM", TXM); v.put("BX", BX); v.put("BY", BY); v.put("BR", BR); v.put("SW", SW);
     JsonValue vars = d.json.get("vars"); if (vars != null) for (JsonValue c = vars.child; c != null; c = c.next) v.put(c.name, val(c, v));
     JsonValue an = d.json.get("anchors"); if (an != null) for (JsonValue c = an.child; c != null; c = c.next) b.anchors.put(c.name, new double[] { val(c.get(0), v), val(c.get(1), v) });
     for (JsonValue pj = d.json.get("parts").child; pj != null; pj = pj.next) {
