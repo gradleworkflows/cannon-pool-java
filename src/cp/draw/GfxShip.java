@@ -50,14 +50,30 @@ public final class GfxShip {
   public static double SCREW; static final HashMap<String, double[]> SCR = new HashMap<>();
   public static double screwStep(String key, boolean turning) { double[] v = SCR.computeIfAbsent(key, k -> new double[] { 0, System.nanoTime() }); long n = System.nanoTime(); double dt = Math.min(0.1, (n - (long) v[1]) / 1e9); v[1] = n;
     v[0] = clamp(v[0] + (turning ? 1 : -1) * dt / 0.7, 0, 1); return v[0]; }
-  /** the Mallet's quoin: a long beech plank cut to fit, its foot flush on the rear post's top face and its head going in under the breech (drawn before the barrel, so the barrel covers the head); it leans over more the higher the elevation, and it is drawn out while the screw lifts */
+  /** a painted picture stretched over the parallelogram o, o+u, o+v (u along the grain) and drawn only inside the polygon P: any wedge or block can be cut from one texture this way */
+  static void texQuad(Painter dr, String key, Tf tf, double[] o, double[] u, double[] v, double[][] P, double alpha, double k) {
+    Art.Can A = Art.can(key); if (A == null) return; double[] P0 = pt(tf, o[0], o[1]), Pa = pt(tf, o[0] + u[0] / A.w, o[1] + u[1] / A.w), Pb = pt(tf, o[0] + v[0] / A.h, o[1] + v[1] / A.h);
+    double[][] S = new double[P.length][]; for (int i = 0; i < P.length; i++) S[i] = pt(tf, P[i][0], P[i][1]);
+    dr.tex(S, "can:" + key, 255 * k, 255 * k, 255 * k, alpha, new double[] { Pa[0] - P0[0], Pa[1] - P0[1], Pb[0] - P0[0], Pb[1] - P0[1], P0[0], P0[1] });
+  }
+  /** the Mallet's quoins: one matched pair of tapered beech wedges (seen from the side: a block with a diagonal seam) on the rear of the bed under the breech flange. The top wedge slides in and out in depth (z), so from the side only the stack's height changes: it rises to meet the barrel at each angle; while the screw lifts, the top wedge is drawn out toward the viewer. Drawn before the barrel, which sits on its flat top */
   static void malletQuoin(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
-    double e = SCREW; double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 168, 112); q1[0] += dx * s * 7; q1[1] += dy * s * 7;      // the plane is taken a little inside the barrel
-    double th = Math.toRadians(28.5 + (clamp(Math.abs(aimDeg), 40, 50) - 40) * 1.55); double[] qd = pic("mallet_c", px, py, lx, ly, mr, s, 183 - 100 * Math.sin(th), 142 - 100 * Math.cos(th));
-    double qx = qd[0] - q0[0], qy = qd[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql; double[] hit = cutHit(q0, qx, qy, q1, -dy, dx); if (hit != null) q1 = hit;
-    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double hw = s * 6;
-    double[] f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);
-    cutPiece(dr, "quoin", tf, q0, q1, -qy * hw, qx * hw, f0, f1, new double[] { 0, 0 }, new double[] { -dy, dx });
+    double e = SCREW; double[] C = pic("mallet", wx, wy, dx, dy, mr, s, 136, 131), b0 = pic("mallet_c", px, py, lx, ly, mr, s, 150, 153), b1 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 148);
+    double tx = b1[0] - b0[0], ty = b1[1] - b0[1], tn = Math.hypot(tx, ty); tx /= tn; ty /= tn; double nx = ty, ny = -tx; if (ny > 0) { nx = -nx; ny = -ny; }                    // along the bed (toward the rear) and up from it
+    double along = (C[0] - b0[0]) * tx + (C[1] - b0[1]) * ty, up = (C[0] - b0[0]) * nx + (C[1] - b0[1]) * ny, W = s * 20, h = Math.max(s * 6, up);
+    double ox = b0[0] + tx * (along - W * 0.5), oy = b0[1] + ty * (along - W * 0.5);                                                                  // the stack's foot, centred under the contact
+    double[] O = { ox - nx * s * 3, oy - ny * s * 3 };                                                                                                  // sunk a little into the bed's top so there is no gap
+    double hh = h + s * 3, s0 = hh * 0.12, s1 = hh * 0.88; double[] U = { tx * W, ty * W }, V = { nx * hh, ny * hh };
+    double[][] bot = { O, { O[0] + U[0], O[1] + U[1] }, { O[0] + U[0] + nx * s1, O[1] + U[1] + ny * s1 }, { O[0] + nx * s0, O[1] + ny * s0 } };
+    double dz = e * s * 5;                                                                                                                              // the top wedge comes out toward the viewer while the screw lifts: larger and a little lower
+    double zx = -nx * dz, zy = -ny * dz; double[] O2 = { O[0] + zx, O[1] + zy };
+    double[][] top = { { O2[0] + nx * s0, O2[1] + ny * s0 }, { O2[0] + U[0] + nx * s1, O2[1] + U[1] + ny * s1 }, { O2[0] + U[0] + nx * hh, O2[1] + U[1] + ny * hh }, { O2[0] + nx * hh, O2[1] + ny * hh } };
+    texQuad(dr, "quoin", tf, O, U, new double[] { nx * s * 18, ny * s * 18 }, bot, GA, 1.3);
+    texQuad(dr, "quoin", tf, O2, U, new double[] { nx * s * 18, ny * s * 18 }, top, GA, 1.55);
+    double[] seam = { 30, 20, 16 };
+    line(dr, O[0] + nx * s0, O[1] + ny * s0, O[0] + U[0] + nx * s1, O[1] + U[1] + ny * s1, s * 1.1, rgb(seam, 1), GA, tf);                                   // the seam between the two wedges
+    line(dr, O[0], O[1], O[0] + U[0], O[1] + U[1], s * 0.8, rgb(seam, 1), GA, tf); line(dr, O[0] + U[0], O[1] + U[1], O[0] + U[0] + nx * s1, O[1] + U[1] + ny * s1, s * 0.8, rgb(seam, 1), GA, tf);
+    line(dr, O2[0] + nx * hh, O2[1] + ny * hh, O2[0] + U[0] + nx * hh, O2[1] + U[1] + ny * hh, s * 0.8, rgb(seam, 1), GA, tf); line(dr, O2[0] + nx * s0, O2[1] + ny * s0, O2[0] + nx * hh, O2[1] + ny * hh, s * 0.8, rgb(seam, 1), GA, tf);
   }
   /** Mallet's elevating screw: bolted for good on the bed beside the quoin, its foot running down into the carriage; it turns while the crew work the spanner, and the spanner stays in its socket, hanging lower the further the screw has been turned */
   static void malletScrew(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
