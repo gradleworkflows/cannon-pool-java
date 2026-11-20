@@ -390,9 +390,17 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.aim) { act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
+      case 3: if (j.aim) { if ("mallet".equals(GunService.keyOf(j.gun))) { malletAim(j); break; } act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
       default: idle();
     }
+  }
+  /** setting the Mallet's elevation by hand, the way it was done: the men on the spanner (roles 0 and 2) stand by the screw at the rear and work it round until the barrel is at the angle, then the man with the mallet (role 1), who has waited at the quoin, drives the quoin in (in z) under the lifted breech while the spanner men ease the screw down; each time the gun is set for fire */
+  void malletAim(GunService.Job j) {
+    Body.Gun g = j.gun; double tl = Data.CANNONS[g.type].len, sd = Math.cos(Math.toRadians(g.aim)) >= 0 ? 1 : -1; int r = Math.min(gunRole, 2);
+    boolean turning = !Double.isNaN(g.want) && Math.abs(g.aim - g.want) > Game.AIM_TOL * 0.75;
+    double[] at = { 1.02, 0.80, 1.12 };                                                                                                                    // gun lengths behind the mount: the spanner men at the screw's lever, the mallet man at the quoin
+    double want = g.mx - sd * tl * at[r] - x; stX += (want - stX) * 0.18; face = (int) sd;
+    act = r == 1 ? (turning ? CrewAnim.A_IDLE : CrewAnim.A_AIM) : (turning ? CrewAnim.A_AIM : CrewAnim.A_IDLE);
   }
   /** the shell crane: three men work it. Duties by how far the lift has got (p): 0 = sling the shell on the hook (at the start, and unslinging at the end), 1 = crank the winch (hoisting, then lowering into the muzzle),
    *  2 = haul the topping-lift tail (the boom luffs out over the muzzle, then back); the rigger also trips the hook's latch. With fewer than three men a man takes several duties. Each man stands at the place of his duty (ship pixels from the gun). */
