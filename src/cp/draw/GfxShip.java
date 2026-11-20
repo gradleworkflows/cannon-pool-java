@@ -31,6 +31,21 @@ public final class GfxShip {
     x += (ix * A.ofx + jx * (A.lvdy + A.ofy)) * s; y += (iy * A.ofx + jy * (A.lvdy + A.ofy)) * s;
     double a = u - A.px, b = v - A.py; return new double[] { x + (ix * a + jx * b) * s, y + (iy * a + jy * b) * s };
   }
+  /** cut a painted plank (picture `key`, its grain along the picture's width) at precise angles: the plank runs from c0 to c1 with half width (hx, hy) across; the foot is cut along the line f0-f1, the head square to the direction h (given as the face's tangent) */
+  static void cutPiece(Painter dr, String key, Tf tf, double[] c0, double[] c1, double hx, double hy, double[] f0, double[] f1, double[] unused, double[] h) {
+    Art.Can A = Art.can(key); if (A == null) return; double ux = c1[0] - c0[0], uy = c1[1] - c0[1];
+    double[][] ln = { { c0[0] + hx, c0[1] + hy }, { c0[0] - hx, c0[1] - hy } }; double[][] E = new double[2][];                                    // the two long edges, each from the foot cut to the head cut
+    double[][] Q = new double[4][];
+    for (int k = 0; k < 2; k++) { double[] o = ln[k]; double[] a = cutHit(o, ux, uy, f0, f1[0] - f0[0], f1[1] - f0[1]), b = cutHit(o, ux, uy, c1, h[0], h[1]); if (a == null || b == null) return; E[k] = a; Q[k == 0 ? 0 : 3] = a; Q[k == 0 ? 1 : 2] = b; }
+    double[] P0 = pt(tf, E[0][0], E[0][1]), Pa = pt(tf, E[0][0] + ux / A.w, E[0][1] + uy / A.w), Pb = pt(tf, E[0][0] - 2 * hx / A.h, E[0][1] - 2 * hy / A.h);                // one texel along the grain / across it
+    double ax = Pa[0] - P0[0], ay = Pa[1] - P0[1], bx = Pb[0] - P0[0], by = Pb[1] - P0[1];
+    double[][] S = new double[4][]; for (int i = 0; i < 4; i++) S[i] = pt(tf, Q[i][0], Q[i][1]);
+    // texel (u,v) = P0 + a*u + b*v; the edge 0 lies at v = 0 and edge 1 at v = A.h
+    ((Painter) dr).tex(S, "can:" + key, 255, 255, 255, GA, new double[] { ax, ay, bx, by, P0[0] - ax * 0 - bx * 0, P0[1] });
+  }
+  /** where the line o + t*(ux, uy) meets the line through p with direction (qx, qy) */
+  static double[] cutHit(double[] o, double ux, double uy, double[] p, double qx, double qy) {
+    double det = ux * qy - uy * qx; if (Math.abs(det) < 1e-9) return null; double t = ((p[0] - o[0]) * qy - (p[1] - o[1]) * qx) / det; return new double[] { o[0] + ux * t, o[1] + uy * t }; }
   /** how far each Mallet's elevating screw is engaged (0 locked: a wedge under the breech and the screw run down, 1 lifting): set by the caller per gun, eased here */
   public static double SCREW; static final HashMap<String, double[]> SCR = new HashMap<>();
   public static double screwStep(String key, boolean turning) { double[] v = SCR.computeIfAbsent(key, k -> new double[] { 0, System.nanoTime() }); long n = System.nanoTime(); double dt = Math.min(0.1, (n - (long) v[1]) / 1e9); v[1] = n;
@@ -40,13 +55,11 @@ public final class GfxShip {
     double e = SCREW; double[] top = pic("mallet", wx, wy, dx, dy, mr, s, 152, 117), bot = pic("mallet_c", px, py, lx, ly, mr, s, 152, 152);
     double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
     double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 150, 106, 70 };
-    // the quoin: a long beech plank leaning from the rear of the bed up under the breech; a longer or shorter one was fitted for each angle, and it is drawn out while the screw lifts the breech
+    // the quoin: a long beech plank, cut to fit: its foot flush on the post's top face, its head flush under the breech flange; a longer or shorter one for each angle, drawn out while the screw lifts
     double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110); double qx = q1[0] - q0[0], qy = q1[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql;
-    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 5.5;
-    poly(dr, new double[][] { { q0[0] - qnx * hw, q0[1] - qny * hw }, { q0[0] + qnx * hw, q0[1] + qny * hw }, { q1[0] + qnx * hw, q1[1] + qny * hw }, { q1[0] - qnx * hw, q1[1] - qny * hw } }, rgb(wood, 1), GA, tf);
-    line(dr, q0[0] + qnx * hw * 0.9, q0[1] + qny * hw * 0.9, q1[0] + qnx * hw * 0.9, q1[1] + qny * hw * 0.9, s * 1.2, rgb(wood, 1.25), GA, tf); line(dr, q0[0] - qnx * hw, q0[1] - qny * hw, q1[0] - qnx * hw, q1[1] - qny * hw, s * 1.2, rgb(wood, 0.5), GA, tf);
-    for (int i = -1; i <= 1; i++) line(dr, q0[0] + qnx * hw * 0.45 * i, q0[1] + qny * hw * 0.45 * i, q1[0] + qnx * hw * 0.45 * i, q1[1] + qny * hw * 0.45 * i, s * 0.5, rgb(wood, 0.7), GA, tf);
-    circle(dr, q0[0] + qx * s * 5, q0[1] + qy * s * 5, s * 1.4, rgb(iron, 0.9), GA, tf, 8);
+    double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 6;
+    double[] f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);                  // the post's top face
+    cutPiece(dr, "quoin", tf, q0, q1, qnx * hw, qny * hw, f0, f1, new double[] { 0, 0 }, new double[] { -dy, dx });                          // head cut: square to the barrel's axis (the flange face)
     double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;     // the bed's top face, so the plate lies on it and does not dig in
     double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 9;
         double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;

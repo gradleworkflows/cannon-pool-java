@@ -245,6 +245,16 @@
    "my": 2.3720263591433275,
    "bot": 200,
    "file": "CANNON_ART_basilisk_c.png"
+  },
+  "quoin": {
+   "w": 160,
+   "h": 36,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 36,
+   "file": "CANNON_ART_quoin.png"
   }
  },
  "SPAR_ART": {
@@ -1381,7 +1391,11 @@
   }
  },
  "GUI_ART": {
-  "wiki_bg": { "w": 1280, "h": 720, "file": "GUI_wiki_bg.jpg" },
+  "wiki_bg": {
+   "w": 1280,
+   "h": 720,
+   "file": "GUI_wiki_bg.jpg"
+  },
   "map_chart": {
    "w": 1000,
    "h": 667,
