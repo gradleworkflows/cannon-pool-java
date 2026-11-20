@@ -1672,6 +1672,92 @@
       }
      ],
      "edge": 0.05
+    },
+    {
+     "id": "pegs",
+     "mat": "metal:iron",
+     "ops": [
+      {
+       "s": "circle",
+       "x": "BPX",
+       "y": "BPY",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "BPX",
+       "y": "BPY",
+       "r": "L*0.016"
+      },
+      {
+       "s": "circle",
+       "x": "PPX",
+       "y": "PPY",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "PPX",
+       "y": "PPY",
+       "r": "L*0.016"
+      },
+      {
+       "s": "circle",
+       "x": "MX",
+       "y": "H-L*0.035",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "MX",
+       "y": "H-L*0.035",
+       "r": "L*0.016"
+      },
+      {
+       "s": "circle",
+       "x": "WX",
+       "y": "WY+L*0.05",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "WX",
+       "y": "WY+L*0.05",
+       "r": "L*0.016"
+      }
+     ],
+     "edge": 0.5
+    },
+    {
+     "id": "mv_pegs",
+     "mat": "metal:iron",
+     "ops": [
+      {
+       "s": "circle",
+       "x": "TPX",
+       "y": "TPY",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "TPX",
+       "y": "TPY",
+       "r": "L*0.016"
+      },
+      {
+       "s": "circle",
+       "x": "MBX",
+       "y": "MBY",
+       "r": "L*0.034"
+      },
+      {
+       "s": "circle",
+       "x": "MBX",
+       "y": "MBY",
+       "r": "L*0.016"
+      }
+     ],
+     "edge": 0.5
     }
    ],
    "anchors": {
