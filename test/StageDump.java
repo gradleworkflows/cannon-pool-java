@@ -9,6 +9,6 @@ public class StageDump {
     double[] bl = Combat.BALL_LOOK.get("BallMallet"); sb.append("\"ballk\":" + (Carriage.BR / bl[1] * bl[0]) + ",\"shapes\":" + Carriage.dumpJson("crane_mallet", L, D, 0, skip) + ",\"path\":[");
     for (int i = 0; i <= 50; i++) { double A = i / 50.0; double[] p = Carriage.anchorA("crane_mallet", "trolleyp", L, D, A), h = Carriage.anchorA("crane_mallet", "hookp", L, D, A), s = Carriage.anchorA("crane_mallet", "shell", L, D, A), v = Carriage.anchorA("crane_mallet", "shellvis", L, D, A);
       if (i > 0) sb.append(','); sb.append(String.format(java.util.Locale.ROOT, "{\"A\":%.2f,\"tx\":%.2f,\"ty\":%.2f,\"hx\":%.2f,\"hy\":%.2f,\"sx\":%.2f,\"sy\":%.2f,\"vis\":%.2f}", A, p[0], p[1], h[0], h[1], s[0], s[1], v[0])); }
-    sb.append("]}"); java.nio.file.Files.write(java.nio.file.Paths.get(a[0]), sb.toString().getBytes()); System.out.println("ok " + sb.length());
+    sb.append("],\"fixed\":{"); String[] nm = { "pivot", "apex", "lanyardhand", "luffhand", "winch" }; for (int i = 0; i < nm.length; i++) { double[] q = Carriage.anchorA("crane_mallet", nm[i], L, D, 0); if (i > 0) sb.append(','); sb.append(String.format(java.util.Locale.ROOT, "\"%s\":[%.2f,%.2f]", nm[i], q[0], q[1])); } sb.append("}}"); java.nio.file.Files.write(java.nio.file.Paths.get(a[0]), sb.toString().getBytes()); System.out.println("ok " + sb.length());
   }
 }

@@ -152,7 +152,7 @@ public final class Carriage {
   /** the parts of a definition as flat-coloured polygons for the stage editor (tools/stage): JSON [{id, color:[r,g,b], rings:[[[x,y]...]]}], without the parts named in skip */
   public static String dumpJson(String name, double L, double D, double A, java.util.Set<String> skip) {
     Def d = DEFS.get(name); if (d == null) return "[]"; Built b = build(d, L, D, A); StringBuilder sb = new StringBuilder("[");
-    for (Piece p : b.pieces) { if (skip.contains(p.id)) continue; double[] base = p.key.startsWith("metal:steel") ? new double[] { 150, 156, 168 } : p.key.startsWith("metal") ? new double[] { 88, 88, 96 } : new double[] { 255, 255, 255 };
+    for (Piece p : b.pieces) { if (skip.contains(p.id) || p.id.startsWith("mv_")) continue; double[] base = p.key.startsWith("metal:steel") ? new double[] { 150, 156, 168 } : p.key.startsWith("metal") ? new double[] { 88, 88, 96 } : new double[] { 255, 255, 255 };
       if (sb.length() > 1) sb.append(','); sb.append("{\"id\":\"").append(p.id).append("\",\"color\":[").append(Math.round(base[0] * p.tint[0] / 255)).append(',').append(Math.round(base[1] * p.tint[1] / 255)).append(',').append(Math.round(base[2] * p.tint[2] / 255)).append("],\"rings\":[");
       for (int i = 0; i < p.P.length; i++) { if (i > 0) sb.append(','); sb.append('['); for (int k = 0; k < p.P[i].length; k++) { if (k > 0) sb.append(','); sb.append('[').append(Math.round(p.P[i][k][0] * 100) / 100.0).append(',').append(Math.round(p.P[i][k][1] * 100) / 100.0).append(']'); } sb.append(']'); }
       sb.append("]}"); }

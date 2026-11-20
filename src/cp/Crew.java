@@ -395,7 +395,7 @@ public final class Crew {
     }
   }
   /** the shell crane: three men work it. Duties by how far the lift has got (p): 0 = sling the shell on the hook (at the start, and unslinging at the end), 1 = crank the winch (hoisting, then lowering into the muzzle),
-   *  2 = haul the traverse line (the trolley runs out over the muzzle, then back). With fewer than three men a man takes several duties. Each man stands at the place of his duty (ship pixels from the gun). */
+   *  2 = haul the topping-lift tail (the boom luffs out over the muzzle, then back); the rigger also trips the hook's latch. With fewer than three men a man takes several duties. Each man stands at the place of his duty (ship pixels from the gun). */
   void craneWork(GunService.Job j) {
     Body.Gun g = j.gun; double p = liftPhase(j.t / j.actT()), tl = Data.CANNONS[g.type].len, sd = Math.cos(Math.toRadians(g.aim)) >= 0 ? 1 : -1;
     int duty = p < 0.04 || (p >= 0.75 && p < 0.9) ? 0 : (p < 0.25 || (p >= 0.55 && p < 0.75)) ? 1 : 2, n = Math.max(1, j.team.size());

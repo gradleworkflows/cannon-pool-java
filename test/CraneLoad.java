@@ -14,7 +14,7 @@ public class CraneLoad {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); CrewRig.load(); new java.io.File(a[0]).mkdirs(); int fps = a.length > 1 ? Integer.parseInt(a[1]) : 15;
     CrewAnim.Style sty = CrewAnim.legacy(0); Data.Cannon t9 = Data.CANNONS[9];
-    double L = t9.len > 0 ? 75 : 75, bx = 420, by = 300, z = 2.6; int W = 760, H = 430; double T = 27;
+    double L = 75, bx = 420, by = 300, z = 2.0; int W = 760, H = 520; double T = 27;
     P rig = new P(), win = new P(), rop = new P(); rig.fig = 1; win.fig = 3; rop.fig = 5; rig.x = bx - L * 0.93; win.x = bx - L * 1.25 - L * 0.75; rop.x = bx - L * 1.25 - L * 0.33; rig.face = -1; win.face = 1; rop.face = 1;
     double dt = 1.0 / fps; double[] tgt = new double[CrewAnim.N]; int n = 0;
     for (double t = 0; t < T; t += dt, n++) {
@@ -33,7 +33,7 @@ public class CraneLoad {
         double[] M = CrewRig.mul(CrewRig.T(p.x, by), CrewRig.S(p.face, 1)); CrewRig.Look lk = new CrewRig.Look(); lk.alpha = 255; lk.main = null;
         if (!CaptainSprite.drawFrame(b, M, lk, ids.get(p.fig % ids.size()), fr)) System.out.println("missing " + fr);
       }
-      SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 200, 235); sr.view(bx - L * 0.55, by - 58, z); sr.draw(b, null);
+      SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 200, 235); sr.view(bx - L * 0.7, by - 105, z); sr.draw(b, null);
       ImageIO.write(sr.image(), "png", new java.io.File(String.format("%s/f%04d.png", a[0], n)));
     }
     System.out.println("frames " + n);

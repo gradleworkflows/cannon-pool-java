@@ -56,7 +56,7 @@ const S = { scene: null, t: 0, playing: false, loop: true, speed: 1, sel: null, 
 const FPS = 60;
 const $ = id => document.getElementById(id);
 const ROOT = new URL('../../', location.href).href;
-const CH = { point: { key: ['x', 'y'], hang: ['len', 'blend', 'x', 'y'], attach: ['ox', 'oy'], hand: [] }, rope: ['len', 'pin'], image: ['x', 'y', 'rot', 'alpha', 'z'], imageF: ['ox', 'oy', 'rot', 'alpha', 'z'], actor: ['x', 'y', 'face'], shape: ['z'] };
+const CH = { point: { key: ['x', 'y'], hang: ['len', 'blend', 'x', 'y'], attach: ['ox', 'oy'], hand: [] }, rope: ['len', 'pin'], image: ['x', 'y', 'rot', 'alpha', 'z'], imageF: ['ox', 'oy', 'rot', 'alpha', 'z'], actor: ['x', 'y', 'face'], shape: ['z'], bar: ['z'] };
 const DEF = { x: 0, y: 0, ox: 0, oy: 0, len: null, blend: 0, pin: 1, rot: 0, alpha: 1, z: 0, face: 1 };
 const HOLD = { pin: 1, alpha: 0, z: 1, face: 1, blend: 0 };           // channels that step instead of glide
 function chansOf(n) { if (n.type === 'point') return CH.point[n.mode] || []; if (n.type === 'image') return n.follow ? CH.imageF : CH.image; return CH[n.type] || []; }
@@ -145,7 +145,7 @@ function toW(px, py) { const v = S.view; return [(px - cv.width / 2) / v.z + v.x
 function resize() {
   const w = $('stagewrap'); cv.width = w.clientWidth; cv.height = w.clientHeight; const tw = $('tlwrap'); tlc.width = tw.clientWidth; tlc.height = Math.max(tw.clientHeight - 2, tlRows().length * 18 + 30); draw(); drawTL();
 }
-function order(t) { return S.scene.nodes.map((n, i) => [n, i + (n.type !== 'point' && n.type !== 'rope' ? val(n, 'z', t) * 1000 : (n.type === 'rope' ? val(n, 'z', t) * 1000 : 0))]).sort((a, b) => a[1] - b[1]).map(a => a[0]); }
+function order(t) { return S.scene.nodes.map((n, i) => [n, i + (n.type !== 'point' ? val(n, 'z', t) * 1000 : (n.type === 'rope' ? val(n, 'z', t) * 1000 : 0))]).sort((a, b) => a[1] - b[1]).map(a => a[0]); }
 function draw() {
   if (!S.scene) return; const t = S.t, fr = frameAt(t), sc = S.scene, W = cv.width, H = cv.height, z = S.view.z; cx.clearRect(0, 0, W, H);
   cx.fillStyle = sc.sky || '#8fc4ea'; cx.fillRect(0, 0, W, H);
@@ -154,6 +154,7 @@ function draw() {
   for (const n of order(t)) {
     if (n.type === 'shape') { for (const p of n.polys) { cx.fillStyle = `rgb(${p.color})`; cx.beginPath(); for (const r of p.rings) { r.forEach((q, i) => { const s = toS(q[0], q[1]); i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]); }); cx.closePath(); } cx.fill('evenodd'); } }
     else if (n.type === 'rope') { const r = fr.rp[n.id]; if (!r) continue; cx.strokeStyle = n.color || '#c9b58a'; cx.lineWidth = Math.max(1, (n.w || 1.2) * z); cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.beginPath(); r.x.forEach((x, i) => { const s = toS(x, r.y[i]); i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]); }); cx.stroke(); }
+    else if (n.type === 'bar') { const a = fr.pos[n.a], b = fr.pos[n.b]; if (!a || !b) continue; const sa = toS(a[0], a[1]), sb = toS(b[0], b[1]); cx.strokeStyle = n.color || '#966c48'; cx.lineWidth = Math.max(1, (n.w || 4) * z); cx.lineCap = 'butt'; cx.beginPath(); cx.moveTo(sa[0], sa[1]); cx.lineTo(sb[0], sb[1]); cx.stroke(); }
     else if (n.type === 'image') drawImage(n, t, fr);
     else if (n.type === 'actor') drawActor(n, t);
   }
@@ -209,7 +210,7 @@ addEventListener('mousemove', e => {
 addEventListener('mouseup', () => { drag = null; });
 
 // ------------------------------------------------------------------ list + inspector
-const ICON = { shape: '▱', point: '●', rope: '∿', image: '▣', actor: '☺' };
+const ICON = { bar: '▬', shape: '▱', point: '●', rope: '∿', image: '▣', actor: '☺' };
 function select(id) { S.sel = id; S.selKey = null; renderList(); inspector(true); draw(); drawTL(); }
 function renderList() {
   const L = $('list'); L.innerHTML = '<div class="add"></div>';
@@ -245,6 +246,10 @@ function inspector(force) {
     n.draw = n.draw || {}; I.appendChild(F('look', selectOf(['', 'circle', 'box'], n.draw.shape, v => { n.draw.shape = v; n.draw.size = n.draw.size || 4; touch(); })));
     if (n.draw.shape) { I.appendChild(F('size', numIn(n.draw.size || 4, v => { n.draw.size = v; touch(); }, 0.5))); I.appendChild(F('color', txtIn(n.draw.color || '#555', v => { n.draw.color = v; touch(); }))); }
     const sm = document.createElement('small'); sm.textContent = { key: 'Moves where you key it.', hang: 'Hangs from its parent on a rope of keyed length and swings. Set blend = 1 to hold it at the keyed x, y (let it go by keying blend = 0).', attach: 'Follows its parent at a keyed offset.', hand: "Rides an actor's hand." }[n.mode]; I.appendChild(sm);
+  }
+  if (n.type === 'bar') {
+    const po = S.scene.nodes.filter(x => x.type === 'point').map(x => x.id); I.appendChild(F('from', selectOf(['', ...po], n.a, v => { n.a = v; touch(); }))); I.appendChild(F('to', selectOf(['', ...po], n.b, v => { n.b = v; touch(); })));
+    I.appendChild(F('width', numIn(n.w || 4, v => { n.w = v; touch(); }, 0.5))); I.appendChild(F('color', txtIn(n.color || '#966c48', v => { n.color = v; touch(); })));
   }
   if (n.type === 'rope') {
     I.appendChild(F('from', selectOf(['', ...S.scene.nodes.filter(x => x.type === 'point').map(x => x.id)], n.a, v => { n.a = v; touch(); })));
