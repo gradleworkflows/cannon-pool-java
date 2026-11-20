@@ -100,7 +100,7 @@ public final class Dsg {
     int cap = ammoCapacity(d)[3]; boolean mor = false, car = false, rod = false, jai = false, mal = false;
     for (Object o : L(d.get("mounts"))) { Cannon cg = CANNONS[(int) n(O(o), "type")]; if (cg == null) continue; Ammo sh = cg.shell; if (sh == SHELL_MORTAR) mor = true; if (sh == SHELL_CARCASS) car = true; if (sh == SHELL_RODMAN) rod = true; if (sh == SHELL_JAIVANA) jai = true; if (sh == SHELL_MALLET) mal = true; }
     double[] w = { 0.45, 0.25, 0.15, 0.15, mor ? 0.25 : 0, car ? 0.25 : 0, 0.06, rod ? 0.3 : 0, jai ? 0.3 : 0, mal ? 0.3 : 0 }; double tw = 0; for (double v : w) tw += v;
-    int[] r = new int[10]; for (int i = 0; i < 10; i++) r[i] = (int) Math.max(w[i] > 0 && i >= 4 ? 2 : 0, Math.floor((cap * w[i] / tw) / AMMO_META[i][0]));
+    int[] r = new int[Data.AMMO_ITEMS.length]; for (int i = 0; i < r.length; i++) { double wi = i < w.length ? w[i] : 0; r[i] = (int) Math.max(wi > 0 && i >= 4 ? 2 : 0, Math.floor((cap * wi / tw) / AMMO_META[i][0])); }
     return r;
   }
 

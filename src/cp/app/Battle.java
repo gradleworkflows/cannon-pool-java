@@ -73,12 +73,13 @@ public final class Battle {
     for (int k = 0; k < 3; k++) { double by = OP_Y + 34 + k * 34; boolean on = k == 2 && p != null && p.squad != null && p.squad.alarm; ui.plate(OP_X + 10, by, OP_W - 20, 28, k == 2 ? new double[] { 138, 58, 47 } : new double[] { 43, 95, 143 }, on, false, false); ui.text(OP_X + OP_W / 2, by + 7, 12, k == 2 && on ? "STAND DOWN" : OP_BTN[k], Ui.CREAM, true); }
   }
   public final CrewScreen crewScr = new CrewScreen(); public boolean crewOpen; boolean pressNow, openedNow;
-  List<Integer> holdTypes() { ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < 10; i++) if (World.S.inv[i] > 0) l.add(i); return l; }
+  List<Integer> holdTypes() { ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < World.S.inv.length; i++) if (World.S.inv[i] > 0) l.add(i); return l; }
   // ---- the ship's hold: a full-screen inventory (paused). Ammunition now; food, spices, goods and crew get their own tabs later.
   static final double HS_X = 230, HS_Y = 120, HS_W = 1010, HS_H = 500, HC_W = 480, HC_H = 64, HC_G = 12, CL_X = 540, CL_Y = 640, CL_W = 200, CL_H = 44;
   static final String[] HOLD_TABS = { "AMMUNITION", "GOODS", "CONSUMABLES", "HANDHELD ARMS", "HEAVY ARMAMENT", "EXPERIMENTAL", "EXOTIC" };
   static final String[] HOLD_NOTES = { "", "Trade goods and cargo will be kept here.", "Food, spices and every other consumable will be kept here.", "Swords, pistols and muskets to gear up the crew will be kept here (once crew exist).", "Spare cannons and any heavy armament you can place at the shipyard will be kept here.", "Prototype and test equipment will be kept here.", "Rare and unusual finds will be kept here." };
-  public int holdTab;
+  public int holdTab, holdOff;      // holdOff: first card shown (the wheel pages through the kinds when more than ten are carried)
+  static final int HOLD_PAGE = 10; InputState holdIn;
   double[] holdCard(int k) { return new double[] { HS_X + 20 + (k % 2) * (HC_W + HC_G + 6), HS_Y + 56 + (k / 2) * (HC_H + HC_G) }; }
   void holdTap(double x, double y) {
     World S = World.S;
@@ -86,13 +87,13 @@ public final class Battle {
     for (int k = 0; k < HOLD_TABS.length; k++) if (Ui.in(x, y, 40, HS_Y + k * 52, 170, 44)) { holdTab = k; return; }
     if (holdTab != 0) return;
     List<Integer> L = holdTypes();
-    for (int k = 0; k < L.size(); k++) { double[] c = holdCard(k); if (Ui.in(x, y, c[0], c[1], HC_W, HC_H)) { S.ammo = L.get(k); S.hbDirty = true; return; } }
+    for (int k = holdOff; k < L.size() && k < holdOff + HOLD_PAGE; k++) { double[] c = holdCard(k - holdOff); if (Ui.in(x, y, c[0], c[1], HC_W, HC_H)) { S.ammo = L.get(k); S.hbDirty = true; return; } }
   }
   void drawHold(World S) { ui.grey = true; try { drawHold0(S); } finally { ui.grey = false; } }
   void drawHold0(World S) {
     ui.image("bg_hold", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 120);
     ui.panel(40, 20, 1200, 84, 240); ui.text(640, 28, 28, "SHIP'S HOLD", GOLD, true);
-    double used = 0; for (int i = 0; i < 10; i++) used += S.inv[i] * AMMO_META[i][0];
+    double used = 0; for (int i = 0; i < S.inv.length; i++) used += S.inv[i] * AMMO_META[i][0];
     ui.text(640, 66, 13, String.format(Locale.ROOT, "space used %.0f of %d units      -      the battle is paused while you look", used, S.invCap), Ui.CREAM, true);
     ui.gauge(340, 86, 600, 10, S.invCap > 0 ? Math.min(1, used / S.invCap) : 0, used > S.invCap * 0.9 ? new double[] { 190, 70, 50 } : new double[] { 200, 150, 60 }, new double[] { 20, 12, 6 }, Ui.BRASS, 1);
     for (int k = 0; k < HOLD_TABS.length; k++) {
@@ -103,8 +104,9 @@ public final class Battle {
     if (holdTab != 0) { ui.text(HS_X + HS_W / 2, HS_Y + 200, 18, "Nothing here yet.", new double[] { 255, 224, 150 }, true); ui.text(HS_X + HS_W / 2, HS_Y + 232, 14, HOLD_NOTES[holdTab], Ui.CREAM, true); ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true); return; }
     List<Integer> L = holdTypes();
     if (L.isEmpty()) ui.text(HS_X + HS_W / 2, HS_Y + 200, 20, "The hold is empty.", new double[] { 255, 170, 150 }, true);
-    for (int k = 0; k < L.size(); k++) {
-      int t = L.get(k); double[] c = holdCard(k); int sl = invt.slotOf(t);
+    if (L.size() > HOLD_PAGE) { holdOff = (int) Math.max(0, Math.min(L.size() - HOLD_PAGE, holdOff + Math.signum(holdIn.wheel) * 2)); holdOff -= holdOff % 2; ui.text(HS_X + HS_W / 2, HS_Y + HS_H - 18, 12, "wheel: more kinds  (" + (holdOff + 1) + "-" + Math.min(L.size(), holdOff + HOLD_PAGE) + " of " + L.size() + ")", new double[] { 220, 205, 160 }, true); } else holdOff = 0;
+    for (int k = holdOff; k < L.size() && k < holdOff + HOLD_PAGE; k++) {
+      int t = L.get(k); double[] c = holdCard(k - holdOff); int sl = invt.slotOf(t);
       ui.plate(c[0], c[1], HC_W, HC_H, new double[] { 43, 95, 143 }, t == S.ammo, false, false); ui.ammo(t, c[0] + 32, c[1] + HC_H / 2, 46);
       ui.text(c[0] + 56, c[1] + 10, 17, AMMO_ITEMS[t].name, Ui.CREAM, false); ui.text(c[0] + 56, c[1] + 36, 12, String.format(Locale.ROOT, "%.1f units%s", S.inv[t] * AMMO_META[t][0], sl >= 0 ? "      key " + ((sl + 1) % 10) : ""), new double[] { 220, 205, 160 }, false);
       ui.text(c[0] + HC_W - 120, c[1] + 18, 24, "x" + S.inv[t], new double[] { 255, 224, 150 }, false);
@@ -288,7 +290,7 @@ public final class Battle {
   static List<String> Yui_wrap(String s, double w, double size) { return cp.yard.Yui.wrap(s, w, size); }
   void drawUi(InputState in) {
     World S = World.S; ui.clear(); Body p = S.player; double y0 = 8;
-    if (holdOpen) { drawHold(S); return; }
+    if (holdOpen) { holdIn = in; drawHold(S); return; }
     if (crewOpen) { ui.grey = true; try { if (crewScr.frame(ui, in.cx, in.cy, in.mouse, pressNow, Math.signum(in.wheel))) crewOpen = false; } finally { ui.grey = false; } return; }
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
     ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);

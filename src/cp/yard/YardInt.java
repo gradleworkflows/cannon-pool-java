@@ -721,7 +721,7 @@ final class YardInt {
     int g = u.grid(nm, 1, cur); if (g >= 0) { if (r == null) y.flash("Select a battery first (click it)"); else { y.pushUndo(y.snap()); r.put("kind", Design.STORE_TYPES[g][0]); y.refresh(true); } }
     u.hint("* required");
     if (r != null) { double m2 = (Js.n(r.get("x1"), 0) - Js.n(r.get("x0"), 0)) * (Js.n(r.get("y1"), 0) - Js.n(r.get("y0"), 0)) / (Data.PX_PER_M * Data.PX_PER_M); StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "This store: %.1f m2 (26 px = 1 m). Filled with one kind alone it holds:\n", m2));
-      for (int i = 0; i < 10; i++) sb.append(Shop.AMMO_NAMES_PUB[i]).append(' ').append(Data.packCount(i, m2)).append(i % 2 == 1 ? "\n" : "    "); u.hint(sb.toString()); }
+      for (int i = 0; i < Data.AMMO_ITEMS.length; i++) sb.append(Shop.AMMO_NAMES_PUB[i]).append(' ').append(Data.packCount(i, m2)).append(i % 2 == 1 ? "\n" : "    "); u.hint(sb.toString()); }
     u.hint("Count = area x 0.906 / (pi r2) for balls (hexagonal packing); chain and bar shot from their shape. All the stores share one pool: the hold is filled with a mix.");
   }
   /** the rooms mode: which rooms the ship has, and which are still missing */

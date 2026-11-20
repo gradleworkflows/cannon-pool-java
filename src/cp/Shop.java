@@ -12,8 +12,9 @@ public final class Shop {
   public static boolean INFINITE = true;
   public static Market market = Market.PORT;
   public static final int AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
-  public static final String[] AMMO_NAMES_PUB = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" };
-  static final String[] AMMO_NAMES = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" };
+  public static final String[] AMMO_NAMES_PUB = names();
+  static String[] names() { String[] n = new String[Data.AMMO_ITEMS.length]; String[] f = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" }; for (int i = 0; i < n.length; i++) n[i] = i < f.length ? f[i] : Data.AMMO_ITEMS[i].name; return n; }
+  static final String[] AMMO_NAMES = AMMO_NAMES_PUB;
 
   /** one line of the shop */
   public static final class Item {
@@ -35,7 +36,7 @@ public final class Shop {
     if (tab == AMMO) for (int i = 0; i < Data.AMMO_ITEMS.length; i++) {
       Data.Ammo a = Data.AMMO_ITEMS[i]; Item it = new Item(tab, String.valueOf(i), AMMO_NAMES[i], Math.round(2 + Data.AMMO_META[i][1] * 2.5)); it.type = i;
       it.line1 = String.format(Locale.ROOT, "damage %.0f   speed x%.2f   reload x%.1f", a.dmg, a.spd, a.reload); it.line2 = String.format(Locale.ROOT, "hull x%.1f   against cannons x%.1f   takes %.1f hold units", a.hull, a.can, Data.AMMO_META[i][0]);
-      it.line3 = (a.blast != null ? "explodes (radius " + (int) a.blast[0] + ")   " : "") + (a.fire != null ? "sets fires" : ""); l.add(it);
+      it.line3 = (a.blast != null ? "explodes (radius " + (int) a.blast[0] + ")   " : "") + (a.fire != null ? "sets fires   " : "") + (a.pellets > 0 ? a.pellets + " pellets" + (a.fuse > 0 ? ", bursts in the air" : "") + "   " : "") + (a.smoke > 0 ? (a.smoke == 2 || a.smoke == 2.5 ? "gas cloud   " : "smoke   ") : "") + (a.light > 0 ? "flare" : ""); l.add(it);
     }
     if (tab == ARMS) for (Weapon w : Weapon.all()) {
       if (w.prop) continue; double avg = (w.dmin + w.dmax) / 2; double base = w.family.equals("pistol") ? 90 : Math.round(10 + 2.4 * avg * w.speed * (1 + 0.25 * w.lenM) + (w.hands == 2 ? 14 : 0));

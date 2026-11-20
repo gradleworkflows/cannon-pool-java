@@ -307,24 +307,28 @@ public final class Menus {
     return false;
   }
   // ---- hold & warehouse
+  int hOff;
   void hold() {
     title("Hold & warehouse", "the hold goes to sea with your ship and keeps what is left after a battle; the rest waits in the warehouse");
     Inventory inv = host.inventory(); List<String> names = host.shipNames(); int sh = teamA.isEmpty() ? 0 : teamA.get(Math.min(you, teamA.size() - 1)), cap = host.holdCap(sh);
     ui.panel(240, 120, 800, 470, 255);
     ui.text(640, 136, 15, "Ship: " + (sh < names.size() ? names.get(sh) : "?") + String.format(Locale.ROOT, "     hold space used %.0f of %d units", inv.used(), cap), Ui.BRASS_HI, true);
     ui.text(430, 160, 13, "WAREHOUSE", SUB, true); ui.text(880, 160, 13, "HOLD", SUB, true); ui.text(650, 160, 13, "drag: share of each kind kept in the hold", SUB, true);
-    String[] nm = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" };
-    for (int i = 0; i < Inventory.N; i++) {
-      double y = 182 + i * 38, sx = 480, sw = 340, sh2 = 30; int tot = inv.warehouse[i] + inv.hold[i];
-      ui.text(262, y + 8, 15, nm[i], Ui.CREAM, false); ui.text(400, y + 8, 15, String.valueOf(inv.warehouse[i]), new double[] { 255, 224, 150 }, false);
+    ArrayList<Integer> own = new ArrayList<>(); for (int i = 0; i < Inventory.N; i++) if (inv.warehouse[i] + inv.hold[i] > 0) own.add(i);
+    final int ROWS = 11; if (own.size() > ROWS) hOff = (int) Math.max(0, Math.min(own.size() - ROWS, hOff + Math.signum(wheel))); else hOff = 0;
+    if (own.size() > ROWS) ui.text(650, 574, 12, "wheel: more kinds (" + (hOff + 1) + "-" + Math.min(own.size(), hOff + ROWS) + " of " + own.size() + ")", SUB, true);
+    for (int r = 0; r < ROWS && hOff + r < own.size(); r++) {
+      int i = own.get(hOff + r); String nm = cp.Data.AMMO_ITEMS[i].name;
+      double y = 182 + r * 34, sx = 480, sw = 340, sh2 = 28; int tot = inv.warehouse[i] + inv.hold[i];
+      ui.text(262, y + 6, 14, nm, Ui.CREAM, false); ui.text(400, y + 6, 15, String.valueOf(inv.warehouse[i]), new double[] { 255, 224, 150 }, false);
       double f = tot == 0 ? 0 : inv.hold[i] / (double) tot; String id = "h" + i; boolean hot = tot > 0 && over(sx, y, sw, sh2), act = id.equals(activeSlider);
       ui.inset(sx, y, sw, sh2, act);
       if (tot > 0) { ui.rect(sx + 3, y + 3, Math.max(0, (sw - 6) * (1 - f)), sh2 - 6, new double[] { 60, 96, 140 }, 150); ui.rect(sx + 3 + (sw - 6) * (1 - f), y + 3, Math.max(0, (sw - 6) * f), sh2 - 6, new double[] { 170, 112, 40 }, 150); }
       ui.plate(sx + 2 + (sw - 14) * f, y, 10, sh2, OAK, act, hot, act);
-      ui.text(sx + sw / 2, y + 6, 14, tot == 0 ? "none" : Math.round((1 - f) * 100) + "% warehouse   -   " + Math.round(f * 100) + "% hold", Ui.CREAM, true);
+      ui.text(sx + sw / 2, y + 5, 14, Math.round((1 - f) * 100) + "% warehouse   -   " + Math.round(f * 100) + "% hold", Ui.CREAM, true);
       if (hot && pressed) activeSlider = id;
       if (act && down && tot > 0) { double p = Math.max(0, Math.min(1, (mx - sx - 6) / (sw - 12))); int want = (int) Math.round(p * tot); if (want != inv.hold[i]) inv.move(i, want - inv.hold[i], cap); }
-      ui.text(850, y + 8, 15, String.valueOf(inv.hold[i]), new double[] { 255, 224, 150 }, false);
+      ui.text(850, y + 6, 15, String.valueOf(inv.hold[i]), new double[] { 255, 224, 150 }, false);
     }
     if (btn(250, 600, 230, 48, "Free restock (until the shop)", OAK, false, 14)) { inv.restock(); host.settingsChanged(); }
     if (btn(500, 600, 230, 48, "Done", GREEN, false, 20)) { host.settingsChanged(); go(home()); }

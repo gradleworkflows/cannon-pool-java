@@ -425,8 +425,19 @@ public final class Combat {
       if (go) { it.remove(); explode(m.x, m.y, mineAm); S.fx(m.x, m.y, 1.8, 0.7, "255;190;90"); S.splash(m.x, 12, 7); }
     }
   }
+  /** throw `n` pellets of `am.pel` from (x, y) around the direction of (vx, vy), spread over am.cone degrees, a little slower or faster each */
+  public static void scatter(List<Ball> out, double x, double y, double vx, double vy, Ammo am, int team, double dmul, double rShot, double k, int n) {
+    double sp = Jx.hypot(vx, vy), a0 = Math.atan2(vy, vx); double[] look = BALL_LOOK.get("BallSmall"); double r = Math.max(3, rShot * 0.4);
+    for (int i = 0; i < n; i++) {
+      Ball p = new Ball(); double a = a0 + (Rng.random() - 0.5) * am.cone * RAD, v = sp * (0.8 + 0.25 * Rng.random());
+      p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k * 2.5;
+      p.gated = true; p.ox = x; p.v0 = v; p.ev = Math.atan2(-p.vy, Math.abs(p.vx)); p.roll = 0; p.spin = 0; p.a0 = Rng.random() * 360; p.last = v; out.add(p);
+    }
+  }
   public static void explode(double x, double y, Ammo am) {
     World S = W(); S.fx(x, y, am.blast[0] / 55, 0.4, "255;170;60");
+    if (am.smoke > 0) { String col = am.smoke >= 3 ? "165;165;165" : "175;195;70"; S.fx(x, y - 6, am.blast[0] / 35, 4.5, col); S.fx(x + 14, y - 14, am.blast[0] / 45, 6.5, col); }
+    if (am.light > 0) S.fx(x, y, 3.2, am.light >= 2 ? 8 : 3.5, "255;248;200");
     if (Math.abs(y - S.surfaceY(x)) < 140) S.splash(x, 9, 5);
     double R = am.blast[0] + 60;
     for (Body b : new ArrayList<>(S.bodies)) {
@@ -698,7 +709,8 @@ public final class Combat {
     ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL; ball.r = r0 * cal; ball.k = dg[0];
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.barrelSpin(aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
-    S.balls.add(ball);
+    if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
+    else S.balls.add(ball);
     c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c);
     S.muzzles.add(new double[] { pv[0] + Math.cos(ar) * (ml + 2), pv[1] + Math.sin(ar) * (ml + 2), ar, c.type, (Jx.tr(ct.ph) ? ct.ph : 14) + ml * Math.max(0, -Math.sin(ar)) });
   }

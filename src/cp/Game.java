@@ -19,7 +19,7 @@ public final class Game {
   public static void initDuel(Design mine, int[] inv, int invCap, Design enemyMirrored, double dist) {
     World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.vsDist = dist; S.camZ = clamp(1000 / (dist + 500), 0.025, 1); S.grace = true; S.spawnT = 0;
     Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
-    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0; S.vsFoes = null; S.vsAllies = null;
+    S.inv = Arrays.copyOf(inv, Data.AMMO_ITEMS.length); S.invCap = invCap; p.battT = 0; S.vsFoes = null; S.vsAllies = null;
     spawnEnemy(enemyMirrored);
     S.vsEnemy = S.bodies.get(S.bodies.size() - 1);
   }
@@ -38,7 +38,7 @@ public final class Game {
     double sh = 400 - (Double) you[2]; for (Object[] o : plan) o[2] = (Double) o[2] + sh;
     Slot ys = (Slot) you[0];
     Body p = Body.make(ys.design, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; p.label = ys.name; S.player = p; S.bodies.add(p);
-    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0; S.vsFoes = new ArrayList<>(); S.vsAllies = new ArrayList<>();
+    S.inv = Arrays.copyOf(inv, Data.AMMO_ITEMS.length); S.invCap = invCap; p.battT = 0; S.vsFoes = new ArrayList<>(); S.vsAllies = new ArrayList<>();
     double lo = 1e9, hi = -1e9;
     for (Object[] o : plan) {
       Slot e = (Slot) o[0]; double ox = (Double) o[2]; lo = Math.min(lo, ox + (Double) o[3]); hi = Math.max(hi, ox + (Double) o[4]);
@@ -61,7 +61,7 @@ public final class Game {
   public static void initEndless(Design mine, int[] inv, int invCap) {
     World.reset(); Combat.resetCaches(); World S = W(); S.vs = false;
     Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
-    S.inv = inv.clone(); S.invCap = invCap; p.battT = 0;
+    S.inv = Arrays.copyOf(inv, Data.AMMO_ITEMS.length); S.invCap = invCap; p.battT = 0;
   }
   /** a harbour: just your ship floating on the real sea (no enemy, no captain on the wheel: he walks the quay) */
   public static void initPort(Design mine) {
@@ -233,8 +233,13 @@ public final class Game {
     for (int bi = 0; bi < S.bodies.size(); bi++) { Combat.updateFires(S.bodies.get(bi), dt); Lightning.update(S.bodies.get(bi), dt, S.weather.rnd); }
 
     // --- projectiles ---
+    ArrayList<Combat.Ball> born = new ArrayList<>();
     for (Combat.Ball ball : S.balls) {
-      ball.age += dt; double bx = ball.x, by = ball.y, speedNow = Jx.hypot(ball.vx, ball.vy);
+      ball.age += dt;
+      if (ball.ammo.fuse > 0 && !ball.hit && !ball.splashed && ball.age >= ball.ammo.fuse) {          // airburst: a shrapnel or segment shell opens over the target, a light ball flares
+        if (ball.ammo.pellets > 0) Combat.scatter(born, ball.x, ball.y, ball.vx, ball.vy, ball.ammo, ball.team, ball.dmul, ball.r, ball.k, Math.min(ball.ammo.pellets, Math.max(0, Combat.MAX_BALLS - S.balls.size() - born.size())));
+        if (ball.ammo.blast != null) Combat.explode(ball.x, ball.y, ball.ammo); ball.dead = true; continue;
+      } double bx = ball.x, by = ball.y, speedNow = Jx.hypot(ball.vx, ball.vy);
       if (!ball.hit) {
         double x0 = Double.isNaN(ball.px) ? bx : ball.px, y0 = Double.isNaN(ball.py) ? by : ball.py;
         int ns = (int) Math.max(1, Math.min(14, Math.ceil(Jx.hypot(bx - x0, by - y0) / Math.max(6, ball.r))));
@@ -275,6 +280,7 @@ public final class Game {
       if (ball.tw > WATER_LIFE || (!ball.hit && ((!ball.splashed && ball.age > (S.vs ? 22 : 9)) || (ball.splashed && ball.tw == 0 && ball.age > (S.vs ? 22 : 9)))) || ball.hitT > 40 || (S.balls.size() > 700 && ball.hit && ball.hitT > 6) || Math.abs(bx - p.x) > 3000 + 1500 / S.camZ + (S.vs ? 1.6 * (S.vsSpan != 0 ? S.vsSpan : S.vsDist) : 0) + 4000) ball.dead = true;
     }
     crewBalls(dt);
+    S.balls.addAll(born);
     S.balls.removeIf(b -> b.dead);
 
     // --- effects ---

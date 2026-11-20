@@ -36,6 +36,9 @@ public final class Data {
     public double[] blast;          // {r, dmg, push} or null
     public double[] fire;           // {life, frac, spread, every} or null
     public int index = -1;
+    public int mask = 0xFF;                 // which gun classes (C_SM, C_BO, C_MO, C_GI) may fire it (guns added after the first thirteen; the older ones keep their own rules)
+    public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
+    public double rad = 0.06, kg = 5.4, area = 0.013, val = 2; public boolean ball = true;           // as a body in the hold: radius m, mass kg, stack area m2, price weight
     Ammo(String name, String obj, double spd, double dmg, double hull, double can, double reload) { this.name = name; this.obj = obj; this.spd = spd; this.dmg = dmg; this.hull = hull; this.can = can; this.reload = reload; }
   }
   public static final Ammo SHELL_MORTAR = new Ammo("Mortar bomb", "BallShell", 1.0, 20, 1.0, 1.0, 1.0), SHELL_RODMAN = new Ammo("Rodman shot", "BallRodman", 1.0, 170, 1.6, 1.2, 1.0),
@@ -43,31 +46,82 @@ public final class Data {
     SHELL_CARCASS = new Ammo("Carcass shell", "BallShell", 1.0, 10, 0.5, 0.5, 1.0), AMMO_BAR = new Ammo("Bar shot", "BallBar", 0.95, 13, 0.4, 2.2, 1.4);
   public static final Ammo[] AMMO = { new Ammo("Round shot", "BallRound", 1.00, 22, 1.0, 1.0, 1.0), new Ammo("Heavy shot", "BallHeavy", 0.80, 40, 1.3, 1.0, 2.2),
     new Ammo("Chain shot", "BallChain", 1.05, 12, 0.4, 3.5, 1.3), new Ammo("Powder keg", "BallBarrel", 0.75, 15, 1.0, 1.0, 3.0) };
+  public static final int C_SM = 1, C_BO = 2, C_MO = 4, C_GI = 8;                     // gun classes: field / naval smoothbores, bombards, mortars, giant smoothbores
+  /** the shots added after the first ten (index 10 up). Order and indices are kept for saved games: only ever append */
+  static final ArrayList<Ammo> LATER = new ArrayList<>();
+  static Ammo A(String name, String obj, double spd, double dmg, double hull, double can, double reload, int mask, double rad, double kg, double area, double val) {
+    Ammo a = new Ammo(name, obj, spd, dmg, hull, can, reload); a.mask = mask; a.rad = rad; a.kg = kg; a.area = area; a.val = val; LATER.add(a); return a; }
+  /** scatter shot: `n` pellets of `pd` damage in a cone; fuse > 0 makes it burst in the air */
+  static Ammo S(Ammo a, int n, double cone, double fuse, double pd) { a.pellets = n; a.cone = cone; a.fuse = fuse; a.ball = false; a.pel = new Ammo(a.name + " pellet", "BallSmall", 1, pd, 0.5, 0.5, 1); return a; }
+  static {
+    A("Stone ball", "BallHeavy", 0.70, 30, 1.2, 0.8, 1.6, C_BO | C_GI, 0.15, 60, 0.07, 3);
+    A("Chilled iron shot", "BallHeavy", 1.0, 38, 1.6, 1.5, 1.8, C_SM | C_GI, 0.09, 19, 0.028, 6);
+    A("Steel-capped bolt", "BallHeavy", 1.0, 40, 1.8, 1.6, 2.0, C_SM | C_GI, 0.09, 22, 0.030, 8);
+    A("Whitworth bolt", "BallRound", 1.25, 34, 1.5, 1.5, 1.6, C_SM, 0.05, 12, 0.018, 7);
+    A("Sabot shot", "BallRound", 1.35, 20, 1.1, 1.0, 1.4, C_SM | C_GI, 0.05, 6, 0.014, 5);
+    A("Studded shell", "BallShell", 1.0, 28, 1.0, 1.0, 1.6, C_SM | C_GI, 0.07, 14, 0.022, 6).blast = new double[] { 120, 55, 1.6 };
+    A("Expanding-cup shell", "BallShell", 1.05, 30, 1.0, 1.0, 1.6, C_SM | C_GI, 0.07, 15, 0.022, 6).blast = new double[] { 125, 58, 1.7 };
+    A("Hotchkiss shell", "BallShell", 1.02, 28, 1.0, 1.0, 1.6, C_SM | C_GI, 0.07, 14, 0.022, 6).blast = new double[] { 115, 52, 1.5 };
+    A("Schenkl shell", "BallShell", 1.0, 26, 1.0, 1.0, 1.6, C_SM | C_GI, 0.07, 14, 0.022, 6).blast = new double[] { 120, 54, 1.6 };
+    A("James projectile", "BallShell", 0.95, 27, 1.0, 1.0, 1.6, C_SM | C_GI, 0.07, 14, 0.022, 6).blast = new double[] { 110, 50, 1.5 };
+    A("Winged shot", "BallHeavy", 0.9, 26, 1.0, 1.0, 1.4, C_SM | C_BO, 0.08, 14, 0.026, 3);
+    A("Fin arrow", "BallRound", 1.3, 14, 0.9, 0.9, 1.2, C_SM, 0.04, 4, 0.012, 3);
+    S(A("Canister", "BallSmall", 0.95, 8, 0.5, 0.5, 1.0, C_SM | C_BO | C_GI, 0.07, 9, 0.026, 3), 18, 11, 0, 8);
+    S(A("Double canister", "BallSmall", 0.9, 9, 0.5, 0.5, 1.3, C_SM | C_BO | C_GI, 0.09, 16, 0.034, 4), 28, 13, 0, 9);
+    S(A("Quilted grapeshot", "BallRound", 0.92, 16, 0.6, 0.6, 1.1, C_SM | C_BO, 0.08, 12, 0.030, 3), 9, 7, 0, 16);
+    S(A("Caffin grapeshot", "BallRound", 0.92, 17, 0.6, 0.6, 1.1, C_SM | C_BO, 0.08, 13, 0.030, 3), 9, 6, 0, 17);
+    S(A("Shrapnel shell", "BallShell", 1.0, 10, 0.5, 0.5, 1.5, C_SM | C_BO | C_MO | C_GI, 0.075, 12, 0.024, 6), 22, 26, 1.1, 9);
+    S(A("Diaphragm shrapnel", "BallShell", 1.0, 10, 0.5, 0.5, 1.5, C_SM | C_BO | C_MO | C_GI, 0.075, 13, 0.024, 7), 24, 24, 1.1, 9);
+    { Ammo a = S(A("Segment shell", "BallShell", 1.0, 14, 0.7, 0.7, 1.6, C_SM | C_GI, 0.075, 18, 0.026, 8), 18, 22, 1.0, 12); a.blast = new double[] { 70, 30, 1.0 }; }
+    { Ammo a = S(A("Langrage", "BallSmall", 0.9, 7, 0.4, 0.4, 1.0, C_SM | C_BO, 0.07, 8, 0.024, 1), 14, 20, 0, 7); a.mast = 1.4; a.rope = 2.0; }
+    S(A("Buck-and-ball canister", "BallSmall", 0.9, 8, 0.5, 0.5, 1.1, C_SM | C_BO, 0.08, 10, 0.028, 3), 40, 17, 0, 6);
+    { Ammo a = A("Sliding bar shot", "BallBar", 0.95, 13, 0.4, 2.2, 1.5, C_SM | C_BO, 0.30, 12, 0.050, 3); a.mast = 2.3; a.rope = 2.3; a.ball = false; }
+    { Ammo a = A("Star shot", "BallChain", 1.0, 11, 0.35, 3.0, 1.4, C_SM | C_BO, 0.07, 9, 0.024, 3); a.rope = 3.0; a.mast = 1.4; a.ball = false; }
+    { Ammo a = A("Angel shot", "BallChain", 1.05, 12, 0.4, 3.2, 1.3, C_SM | C_BO, 0.07, 8, 0.022, 3); a.mast = 1.7; a.rope = 2.2; a.ball = false; }
+    { Ammo a = A("Dismantling shot", "BallChain", 1.0, 12, 0.4, 3.4, 1.4, C_SM | C_BO, 0.08, 10, 0.026, 3); a.rope = 3.4; a.mast = 1.2; a.ball = false; }
+    A("Common shell", "BallShell", 1.0, 30, 1.0, 1.0, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 14, 0.024, 5).blast = new double[] { 150, 65, 2.0 };
+    A("Blind shell", "BallShell", 1.0, 36, 1.2, 1.1, 1.4, C_SM | C_BO | C_MO | C_GI, 0.075, 14, 0.024, 3);
+    { Ammo a = A("Hot shot", "BallHeavy", 0.95, 30, 1.0, 1.0, 2.4, C_SM | C_BO | C_GI, 0.065, 12, 0.026, 5); a.fire = new double[] { 12, 0.5, 60, 2.0 }; }
+    { Ammo a = A("Molten iron shell", "BallShell", 1.0, 30, 1.0, 1.0, 2.4, C_SM | C_GI, 0.075, 18, 0.026, 8); a.blast = new double[] { 90, 40, 1.2 }; a.fire = new double[] { 14, 0.6, 70, 2.2 }; }
+    { Ammo a = A("Greek fire shell", "BallShell", 0.95, 22, 0.7, 0.7, 2.2, C_SM | C_BO | C_MO | C_GI, 0.075, 16, 0.026, 8); a.blast = new double[] { 100, 35, 1.3 }; a.fire = new double[] { 22, 0.8, 110, 3.0 }; }
+    { Ammo a = A("Stinkpot shell", "BallShell", 0.9, 8, 0.3, 0.3, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 12, 0.024, 3); a.blast = new double[] { 80, 8, 0.5 }; a.smoke = 2; }
+    { Ammo a = A("Quicklime shell", "BallShell", 0.9, 8, 0.3, 0.3, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 12, 0.024, 4); a.blast = new double[] { 90, 12, 0.5 }; a.smoke = 2.5; }
+    { Ammo a = A("Light ball", "BallShell", 0.85, 5, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 40, 2, 0.1 }; a.light = 1; a.fuse = 1.3; }
+    { Ammo a = A("Parachute light ball", "BallShell", 0.85, 5, 0.2, 0.2, 1.5, C_BO | C_MO | C_GI, 0.09, 14, 0.030, 3); a.blast = new double[] { 40, 2, 0.1 }; a.light = 2; a.fuse = 1.6; }
+    { Ammo a = A("Smoke ball", "BallShell", 0.85, 4, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 50, 2, 0.1 }; a.smoke = 3; a.fuse = 1.0; }
+    { Ammo a = A("Dynamite shell", "BallShell", 0.9, 60, 1.2, 1.2, 2.4, C_MO | C_GI, 0.12, 120, 0.060, 14); a.blast = new double[] { 260, 200, 4.5 }; }
+    A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);
+  }
   public static final Ammo[] AMMO_ITEMS;
   static {
     SHELL_MORTAR.blast = new double[] { 170, 70, 2.2 }; SHELL_MALLET.blast = new double[] { 300, 140, 4.0 }; AMMO[3].blast = new double[] { 130, 45, 1.6 };
     SHELL_CARCASS.fire = new double[] { 16, 0.55, 80, 2.2 }; AMMO_BAR.mast = 1.8; AMMO_BAR.rope = 1.8;
-    AMMO_ITEMS = new Ammo[] { AMMO[0], AMMO[1], AMMO[2], AMMO[3], SHELL_MORTAR, SHELL_CARCASS, AMMO_BAR, SHELL_RODMAN, SHELL_JAIVANA, SHELL_MALLET };
+    Ammo[] first = { AMMO[0], AMMO[1], AMMO[2], AMMO[3], SHELL_MORTAR, SHELL_CARCASS, AMMO_BAR, SHELL_RODMAN, SHELL_JAIVANA, SHELL_MALLET }; AMMO_ITEMS = new Ammo[first.length + LATER.size()]; System.arraycopy(first, 0, AMMO_ITEMS, 0, first.length); for (int i = 0; i < LATER.size(); i++) AMMO_ITEMS[first.length + i] = LATER.get(i);
+    AMMO[0].mask = C_SM | C_BO; AMMO[1].mask = C_SM | C_BO | C_GI; AMMO[2].mask = C_SM | C_BO; AMMO_BAR.mask = C_SM | C_BO; SHELL_MORTAR.mask = C_MO; SHELL_CARCASS.mask = C_MO | C_BO;
     for (int i = 0; i < AMMO_ITEMS.length; i++) AMMO_ITEMS[i].index = i;
   }
   /** {size, val} of each ammo item (AMMO_META) */
   /** the projectiles as solid bodies: {radius m (bar: its length), mass kg, 2D stack area per piece m2 (circle = pi r2 / 0.906: hexagonal packing leaves 9.4% empty; chain and bar from their shape), loose-shot threat 0..1}.
    *  Same order as AMMO_ITEMS (the powder keg is not in the table: its old size of 3 round shots is kept). */
-  public static final double[][] SHOT_PHYS = { { 0.06, 5.4, 0.013 }, { 0.09, 19.0, 0.028 }, { 0.07, 8.0, 0.022 }, { 0.12, 20.0, 0.039 }, { 0.165, 90.0, 0.094 }, { 0.127, 45.0, 0.056 }, { 0.30, 11.0, 0.045 }, { 0.254, 450.0, 0.224 }, { 0.14, 165.0, 0.068 }, { 0.457, 1330.0, 0.724 } };
+  static final double[][] SHOT_PHYS0 = { { 0.06, 5.4, 0.013 }, { 0.09, 19.0, 0.028 }, { 0.07, 8.0, 0.022 }, { 0.12, 20.0, 0.039 }, { 0.165, 90.0, 0.094 }, { 0.127, 45.0, 0.056 }, { 0.30, 11.0, 0.045 }, { 0.254, 450.0, 0.224 }, { 0.14, 165.0, 0.068 }, { 0.457, 1330.0, 0.724 } };
+  public static final double[][] SHOT_PHYS = new double[AMMO_ITEMS.length][]; static { for (int i = 0; i < SHOT_PHYS.length; i++) SHOT_PHYS[i] = i < SHOT_PHYS0.length ? SHOT_PHYS0[i] : new double[] { AMMO_ITEMS[i].rad, AMMO_ITEMS[i].kg, AMMO_ITEMS[i].area }; }
   /** metres of a ship pixel: 26 px = 1 m */
   public static final double PX_PER_M = 26;
   /** the space one round shot takes (m2); the ammo "unit" of the game is one round shot */
   public static final double UNIT_M2 = SHOT_PHYS[0][2];
   /** how many pieces of item `i` a floor of `areaM2` holds: floor(area x 0.906 / (pi r2)) for balls, area / stack area for the irregular ones */
-  public static int packCount(int i, double areaM2) { double[] p = SHOT_PHYS[i]; boolean ball = i == 0 || i == 1 || i == 4 || i == 5 || i == 7 || i == 8 || i == 9; return (int) Math.floor((ball ? areaM2 * 0.906 / (Math.PI * p[0] * p[0]) : areaM2 / p[2]) + 1e-9); }
+  public static int packCount(int i, double areaM2) { double[] p = SHOT_PHYS[i]; boolean ball = i < 10 ? (i == 0 || i == 1 || i == 4 || i == 5 || i == 7 || i == 8 || i == 9) : AMMO_ITEMS[i].ball; return (int) Math.floor((ball ? areaM2 * 0.906 / (Math.PI * p[0] * p[0]) : areaM2 / p[2]) + 1e-9); }
   /** {size, val} of each ammo item: size in units (1 unit = the stack area of a round shot), taken from SHOT_PHYS */
-  public static final double[][] AMMO_META = { { 1, 1 }, { Math.round(SHOT_PHYS[1][2] / UNIT_M2 * 10) / 10.0, 3 }, { Math.round(SHOT_PHYS[2][2] / UNIT_M2 * 10) / 10.0, 2 }, { 3, 4 }, { Math.round(SHOT_PHYS[4][2] / UNIT_M2 * 10) / 10.0, 6 }, { Math.round(SHOT_PHYS[5][2] / UNIT_M2 * 10) / 10.0, 7 }, { Math.round(SHOT_PHYS[6][2] / UNIT_M2 * 10) / 10.0, 2 }, { Math.round(SHOT_PHYS[7][2] / UNIT_M2 * 10) / 10.0, 9 }, { Math.round(SHOT_PHYS[8][2] / UNIT_M2 * 10) / 10.0, 8 }, { Math.round(SHOT_PHYS[9][2] / UNIT_M2 * 10) / 10.0, 10 } };
-  public static final String[] AMMO_AB = { "ROUND", "HEAVY", "CHAIN", "KEG", "MORTAR", "CARCASS", "BAR", "RODMAN", "JAIVANA", "MALLET" };
+  static final double[][] AMMO_META0 = { { 1, 1 }, { Math.round(SHOT_PHYS[1][2] / UNIT_M2 * 10) / 10.0, 3 }, { Math.round(SHOT_PHYS[2][2] / UNIT_M2 * 10) / 10.0, 2 }, { 3, 4 }, { Math.round(SHOT_PHYS[4][2] / UNIT_M2 * 10) / 10.0, 6 }, { Math.round(SHOT_PHYS[5][2] / UNIT_M2 * 10) / 10.0, 7 }, { Math.round(SHOT_PHYS[6][2] / UNIT_M2 * 10) / 10.0, 2 }, { Math.round(SHOT_PHYS[7][2] / UNIT_M2 * 10) / 10.0, 9 }, { Math.round(SHOT_PHYS[8][2] / UNIT_M2 * 10) / 10.0, 8 }, { Math.round(SHOT_PHYS[9][2] / UNIT_M2 * 10) / 10.0, 10 } };
+  public static final double[][] AMMO_META = new double[AMMO_ITEMS.length][]; static { for (int i = 0; i < AMMO_META.length; i++) AMMO_META[i] = i < AMMO_META0.length ? AMMO_META0[i] : new double[] { Math.max(0.1, Math.round(SHOT_PHYS[i][2] / UNIT_M2 * 10) / 10.0), AMMO_ITEMS[i].val }; }
+  static final String[] AMMO_AB0 = { "ROUND", "HEAVY", "CHAIN", "KEG", "MORTAR", "CARCASS", "BAR", "RODMAN", "JAIVANA", "MALLET" };
+  public static final String[] AMMO_AB = new String[AMMO_ITEMS.length]; static { for (int i = 0; i < AMMO_AB.length; i++) AMMO_AB[i] = i < AMMO_AB0.length ? AMMO_AB0[i] : AMMO_ITEMS[i].name.toUpperCase(); }
 
   /** a gun type. Numbers the JS leaves out are NaN. */
   public static final class Cannon {
     public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;
+    public int cls = 0; public boolean limited = false;   // gun class for the later shots (C_SM, C_BO, C_MO, C_GI; 0 = a stock gun with its own rules); limited: the bore caps the shot mass
     public boolean sideSet = false, side = true, fwd = false, forged = false; public int index;
     public int allow = 0x7F;                         // forged guns: bit i = the gun is rated for AMMO_ITEMS[i] (the player chose)
     public double ratio, burst, bang = 1, bore, foul = 1, wind = 0.1, pk;   // forged guns: per-shot burst chance, size of the blast if it bursts, bore (px), how fouling the powder is, windage, peak pressure
@@ -81,7 +135,7 @@ public final class Data {
     Cannon(String name, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) {
       this.name = name; this.dr = dr; this.mass = mass; this.hp = hp; this.len = len; this.wid = wid; this.dmg = dmg; this.spd = spd; this.reload = reload; this.cost = cost; this.cal = cal; this.space = space; this.decks = decks; }
   }
-  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
+  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
     C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
@@ -98,6 +152,35 @@ public final class Data {
     { Cannon c = C(11, "20-inch Rodman", 0.7, 0.82, 600, 170, 55, 2.4, 1.9, 16, 9500, 1.7, 225, 2); c.rec = 4.4; c.emin = 0; c.emax = 35; c.shell = SHELL_RODMAN; c.sideSet = true; c.side = false; c.look = "rodman"; c.ph = 80; c.trail = 50; c.art0 = "rodman_s"; c.art = "rodman"; c.art2 = "rodman_c"; c.art3 = "rodman_k"; c.blastName = "rodman"; }
     { Cannon c = C(28, "Queen Elizabeth's Pocket Pistol", 0.19, 0.075, 260, 123, 12, 1.7, 2.4, 3.0, 3500, 1.1, 110, 1); c.rec = 2.0; c.emin = -2; c.emax = 12; c.estep = 2; c.sideSet = true; c.side = false; c.ph = 27; c.art0 = "pocketpistol_b"; c.art = "pocketpistol"; c.art2 = "pocketpistol_c"; }       // 1544 bronze basilisk, 24 ft, bore 4.75 in, 10-12 lb ball, trunnions at its centre of gravity; stats, weight (6 t barrel + about 1.5 t of oak carriage, on the Rodman scale: 82 t = 0.75) and elevation are first guesses
   }
+  /** the 1868 Perm Tsar Cannon is a late-1800s gun; set to false to take it out of the game */
+  public static final boolean PERM_TSAR = true;
+  static {
+    { Cannon c = C(29, "Tsar Cannon", 0.2, 0.393, 534, 133, 55, 2.61, 0.7, 14.6, 10262, 1.9, 177, 3); c.cls = C_BO; c.rec = 2.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1586, 890 mm, 39312 kg, ball 800 kg
+    { Cannon c = C(30, "Pumhart von Steyr", 0.2, 0.08, 492, 64, 55, 2.55, 0.5, 20, 3670, 1.9, 52, 3); c.cls = C_BO; c.rec = 1.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1410, 820 mm, 8000 kg, ball 690 kg
+    { Cannon c = C(31, "Basilic", 0.2, 0.17, 447, 204, 55, 2.46, 0.7, 19.7, 5032, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1453, 745 mm, 17000 kg, ball 544 kg
+    { Cannon c = C(32, "Faule Mette", 0.2, 0.088, 441, 76, 55, 2.27, 0.91, 20, 2773, 1.9, 55, 3); c.cls = C_BO; c.rec = 1.3; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1411, 735 mm, 8750 kg, ball 341 kg
+    { Cannon c = C(33, "Malik-i-Maidan", 0.2, 0.55, 420, 111, 52, 2.22, 0.7, 14.6, 11900, 1.9, 240, 3); c.cls = C_BO; c.rec = 2.7; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1549, 700 mm, 55000 kg, ball 300 kg
+    { Cannon c = C(34, "Dulle Griet", 0.2, 0.123, 396, 124, 49, 2.27, 0.77, 19.5, 3470, 1.9, 69, 3); c.cls = C_BO; c.rec = 1.4; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1430, 660 mm, 12250 kg, ball 340 kg
+    { Cannon c = C(35, "Thanjavur Cannon", 0.2, 0.2, 381, 197, 47, 2.22, 0.7, 14.6, 4900, 1.9, 100, 3); c.cls = C_BO; c.rec = 1.6; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1620, 635 mm, 20000 kg, ball 300 kg
+    { Cannon c = C(36, "Dardanelles Gun", 0.2, 0.171, 381, 129, 47, 2.23, 0.74, 16.9, 4333, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1464, 635 mm, 17069 kg, ball 306.6 kg
+    { Cannon c = C(37, "Mortier monstre", 0.2, 0.077, 366, 37, 45, 2.42, 0.54, 14.6, 3050, 1.9, 51, 3); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1832, 610 mm, 7750 kg, ball 500 kg
+    { Cannon c = C(38, "Galeazzesca Vittoriosa", 0.2, 0.087, 318, 84, 39, 2.08, 0.7, 16.9, 2367, 1.76, 54, 2); c.cls = C_BO; c.rec = 1.3; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1471, 530 mm, 8700 kg, ball 209 kg
+    { Cannon c = C(39, "Faule Grete", 0.2, 0.043, 312, 59, 39, 2.0, 0.7, 19.5, 1370, 1.74, 40, 2); c.cls = C_BO; c.rec = 1.1; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1409, 520 mm, 4300 kg, ball 170 kg
+    { Cannon c = C(40, "Grose Bochse", 0.2, 0.07, 312, 79, 39, 2.07, 0.7, 20, 2000, 1.74, 48, 2); c.cls = C_BO; c.rec = 1.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1408, 520 mm, 7000 kg, ball 200 kg
+    { Cannon c = C(41, "Mons Meg", 0.2, 0.066, 312, 101, 39, 2.01, 0.94, 18.8, 1845, 1.74, 46, 2); c.cls = C_BO; c.rec = 1.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1449, 520 mm, 6600 kg, ball 175 kg
+    { Cannon c = C(42, "Knights Hospitaller Bombard", 0.2, 0.033, 306, 96, 38, 2.17, 0.7, 16.9, 1445, 1.72, 40, 2); c.cls = C_BO; c.rec = 1.1; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1480, 510 mm, 3325 kg, ball 260 kg
+    { Cannon c = C(43, "20-inch Dahlgren", 0.2, 0.454, 304, 154, 38, 2.42, 1.9, 7.9, 10541, 1.72, 201, 2); c.cls = C_GI; c.rec = 2.4; c.emin = 0; c.emax = 30; c.estep = 0; c.sideArt = "gun_long"; }   // 1864, 508 mm, 45359 kg, ball 490 kg
+    if (PERM_TSAR) { Cannon c = C(44, "20-inch Perm Tsar Cannon", 0.2, 0.45, 304, 114, 38, 2.39, 1.88, 7.9, 10365, 1.72, 200, 2); c.cls = C_GI; c.rec = 2.4; c.emin = 0; c.emax = 30; c.estep = 0; c.sideArt = "gun_long"; }   // 1868, 508 mm, 45000 kg, ball 455 kg
+    { Cannon c = C(45, "Roaring Meg", 0.2, 0.03, 234, 27, 29, 1.75, 0.7, 10.5, 900, 1.48, 40, 2); c.cls = C_MO; c.rec = 1.1; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1646, 390 mm, 800 kg, ball 90 kg
+    { Cannon c = C(46, "Dal Madal Kaman", 0.2, 0.125, 171, 94, 21, 1.44, 0.7, 12.8, 2620, 1.27, 70, 1); c.cls = C_BO; c.rec = 1.4; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1565, 286 mm, 12500 kg, ball 40 kg
+    { Cannon c = C(47, "Kanone Greif", 0.2, 0.09, 168, 116, 21, 1.71, 1.6, 11.7, 2040, 1.26, 56, 1); c.cls = C_SM; c.rec = 1.3; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1524, 280 mm, 9000 kg, ball 80 kg
+    { Cannon c = C(48, "Zamzama", 0.2, 0.045, 144, 107, 18, 1.44, 1.99, 9.3, 1020, 1.18, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1757, 240 mm, 4500 kg, ball 40 kg
+    { Cannon c = C(49, "68-pounder", 0.2, 0.048, 123, 76, 15, 1.34, 2.2, 5.0, 1057, 1.11, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long";  }   // 1841, 206.2 mm, 4826 kg, ball 30.84 kg
+    { Cannon c = C(50, "Jahan Kosha Cannon", 0.2, 0.075, 120, 133, 11, 0.97, 1.6, 11.7, 1536, 1.0, 50, 1); c.cls = C_SM; c.rec = 1.2; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1637, 152 mm, 7500 kg, ball 12 kg
+    { Cannon c = C(51, "Sebastopol Mortar", 0.2, 0.067, 252, 37, 31, 2.38, 0.7, 14.6, 2690, 1.54, 46, 2); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1868, 420 mm, 6700 kg, ball 450 kg
+    for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
+    CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
+  }
   /** is the shot an explosive one (a shell, a carcass, a powder keg) */
   public static boolean explosive(Ammo a) { return a != null && (a.blast != null || a.fire != null); }
   /** may this gun fire this shot at all? Stock guns: explosives only from the bombard (the mortars have their own shells), heavy shot only from guns larger than a culverin.
@@ -109,6 +192,7 @@ public final class Data {
     if (a == AMMO[KEG]) return false;               // nobody shoots a powder keg from a gun: it is thrown overboard as a mine
     if (c.shell != null) return a == c.shell;
     if (c.forged) return a.index >= 0 && a.index < 7 && (c.allow >> a.index & 1) != 0;
+    if (c.cls != 0 && (a.index >= 10 || !c.limited)) { if (a.index < 0 || (a.index >= 7 && a.index < 10)) return false; return (a.mask & c.cls) != 0 && (!c.limited || a.kg <= c.cal * c.cal * c.cal * 10); }      // the later guns and shots go by class; the shot's mass must fit the bore of the older guns
     if (a.index >= 7) return false; if (explosive(a)) return c.index == 4; if (a == AMMO[1]) return c.cal > 1.0001; return true;
   }
   /** historic elevation range and the way each gun is raised: {min, max, step} in degrees. Ship guns stand on quoins (about 1.5 deg a notch) and rise to 15 deg at most; mortars sit at 45 deg or above; screws raise the carronade and the Jaivana continuously; the Rodman's bar clicks over a ratchet */
