@@ -1482,6 +1482,14 @@
     "trolley": [
      "HX",
      "JY-HY"
+    ],
+    "trolleyp": [
+     "HX",
+     "JY"
+    ],
+    "hookp": [
+     "HXH",
+     "HY"
     ]
    }
   },

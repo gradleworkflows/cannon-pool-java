@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cannon Pool Stage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#1b1d21;--panel:#23262c;--line:#363a42;--ink:#e6e2d8;--dim:#9a978d;--acc:#e0a24a;--key:#f2efe6;--lin:#5cc8e6;--hold:#f08a4b;--sel:#ffd34d}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:12px/1.35 system-ui,Segoe UI,sans-serif}
+#app{display:grid;grid-template-rows:auto 1fr 230px;grid-template-columns:210px 1fr 270px;height:100%}
+header{grid-column:1/4;display:flex;gap:8px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{color:var(--acc);letter-spacing:.04em}
+button,select,input{background:#2d3138;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px 7px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#1b1d21}
+input[type=number]{width:70px}input[type=text]{width:100%}
+#list{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:6px}
+#list .row{display:flex;gap:4px;align-items:center;padding:3px 5px;border-radius:4px;cursor:pointer}
+#list .row.sel{background:#3a3f48;outline:1px solid var(--acc)}#list .row i{font-style:normal;color:var(--dim);width:16px;text-align:center}
+#list .row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .add{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+#stagewrap{position:relative;overflow:hidden;background:#12141a}
+canvas{display:block}#stage{width:100%;height:100%}
+#hint{position:absolute;left:8px;bottom:6px;color:var(--dim);pointer-events:none}
+#insp{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:8px}
+#insp h4{margin:8px 0 4px;color:var(--acc);font-weight:600}#insp .f{display:grid;grid-template-columns:78px 1fr auto;gap:4px;align-items:center;margin:3px 0}
+#insp .f label{color:var(--dim)}#insp small{color:var(--dim)}
+#tlwrap{grid-column:1/4;background:var(--panel);border-top:1px solid var(--line);position:relative;overflow:auto}
+#tl{width:100%}
+.sw{width:22px;height:18px;padding:0}
+</style></head><body>
+<div id="app">
+<header>
+ <b>CANNON POOL STAGE</b>
+ <button id="bPlay">▶ Play</button><button id="bStart">⏮</button><button id="bPrev">◀</button><button id="bNext">▶|</button>
+ <span id="tNow" style="min-width:90px;font-variant-numeric:tabular-nums">0.00 s</span>
+ <label><input type="checkbox" id="cLoop" checked> loop</label>
+ <label>speed <select id="sSpeed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+ <label>length <input type="number" id="nDur" min="1" max="120" step="0.5" style="width:60px"> s</label>
+ <button id="bKey" title="K">◆ Key all channels</button>
+ <label><input type="checkbox" id="cHandles" checked> handles</label>
+ <label><input type="checkbox" id="cPhys" checked> physics</label>
+ <span style="flex:1"></span>
+ <input id="tName" type="text" value="mallet_crane" style="width:140px"><button id="bSave">Save</button>
+ <select id="sLoad"><option value="">Load…</option></select><button id="bFile">Open file…</button><input id="fFile" type="file" accept=".json" hidden>
+ <button id="bPng">PNG</button><span id="tMsg" style="color:var(--dim);min-width:120px"></span>
+</header>
+<div id="list"></div>
+<div id="stagewrap"><canvas id="stage"></canvas><div id="hint">wheel = zoom · right/middle drag = pan · drag a point / rope belly / actor to key it at the current time · space = play · K = key · Del = delete key</div></div>
+<div id="insp"></div>
+<div id="tlwrap"><canvas id="tl"></canvas></div>
+</div>
+<script>
+'use strict';
+// ------------------------------------------------------------------ model
+// World units are game pixels at the gun's scale; origin = the gun's mount on the deck, x right, y up.
+// node types: shape (static polygons) | point (key | hang | attach | hand) | rope | image | actor.
+// Every animated value is a channel: a sorted list of keys {t, v, e} (e = smooth | linear | hold).
+const S = { scene: null, t: 0, playing: false, loop: true, speed: 1, sel: null, selKey: null, view: { x: -40, y: 70, z: 3 }, baked: null, chars: null, imgs: {}, dirty: true };
+const FPS = 60;
+const $ = id => document.getElementById(id);
+const ROOT = new URL('../../', location.href).href;
+const CH = { point: { key: ['x', 'y'], hang: ['len', 'blend', 'x', 'y'], attach: ['ox', 'oy'], hand: [] }, rope: ['len', 'pin'], image: ['x', 'y', 'rot', 'alpha', 'z'], imageF: ['ox', 'oy', 'rot', 'alpha', 'z'], actor: ['x', 'y', 'face'], shape: ['z'] };
+const DEF = { x: 0, y: 0, ox: 0, oy: 0, len: null, blend: 0, pin: 1, rot: 0, alpha: 1, z: 0, face: 1 };
+const HOLD = { pin: 1, alpha: 0, z: 1, face: 1, blend: 0 };           // channels that step instead of glide
+function chansOf(n) { if (n.type === 'point') return CH.point[n.mode] || []; if (n.type === 'image') return n.follow ? CH.imageF : CH.image; return CH[n.type] || []; }
+function node(id) { return S.scene.nodes.find(n => n.id === id); }
+function ease(e, u) { return e === 'linear' ? u : e === 'hold' ? 0 : u * u * (3 - 2 * u); }
+function val(n, c, t, def) {
+  const ch = n.ch && n.ch[c]; if (!ch || !ch.length) return def !== undefined ? def : DEF[c];
+  if (t <= ch[0].t) return ch[0].v; const l = ch[ch.length - 1]; if (t >= l.t) return l.v;
+  for (let i = 0; i < ch.length - 1; i++) if (t < ch[i + 1].t) { const a = ch[i], b = ch[i + 1]; return a.v + (b.v - a.v) * ease(a.e || 'smooth', (t - a.t) / (b.t - a.t)); }
+  return l.v;
+}
+function setKey(n, c, t, v, e) {
+  n.ch = n.ch || {}; const ch = n.ch[c] = n.ch[c] || []; t = Math.max(0, Math.round(t * 100) / 100);
+  const k = ch.find(k => Math.abs(k.t - t) < 0.5 / FPS); if (k) { k.v = v; if (e) k.e = e; return k; }
+  const nk = { t, v, e: e || (HOLD[c] !== undefined && c !== 'blend' ? 'hold' : 'smooth') }; if (c === 'blend') nk.e = 'hold'; ch.push(nk); ch.sort((a, b) => a.t - b.t); return nk;
+}
+function uid(p) { let i = 1; while (node(p + i)) i++; return p + i; }
+
+// ------------------------------------------------------------------ assets
+function img(src) { if (!S.imgs[src]) { const im = new Image(); im.onload = () => draw(); im.src = new URL(src, ROOT).href; S.imgs[src] = im; } return S.imgs[src]; }
+async function loadChars() {
+  try { const r = await fetch(ROOT + 'res/art/chars/chars.json'); const d = await r.json(); S.chars = d; }
+  catch (e) { msg('chars.json not reachable (serve the repo: python3 tools/stage/serve.py)'); }
+}
+function charIds() { return S.chars ? Object.keys(S.chars.chars) : []; }
+function clipNames() { return S.chars ? Object.keys(S.chars.counts).filter(k => !/^t_/.test(k)).sort() : []; }
+function actorFrame(n, t) {            // the baked frame an actor shows at time t: {key, meta}
+  if (!S.chars) return null; const ck = (n.clips || []).filter(k => k.t <= t).pop() || { name: 'idle', cycle: 1.2, t: 0 };
+  let name = ck.name, cnt = S.chars.counts[name]; if (!cnt) { name = 'idle'; cnt = S.chars.counts.idle || 1; }
+  const idx = ck.name === 'idle' || cnt <= 1 ? 0 : Math.floor((((t - ck.t) / (ck.cycle || 1.2)) % 1) * cnt);
+  const ch = S.chars.chars[n.char]; if (!ch) return null; const key = name + '_' + String(Math.min(cnt - 1, Math.max(0, idx))).padStart(2, '0'); const m = ch.frames[key]; return m ? { key, m, ch } : null;
+}
+function handOf(n, t) {                // world position of an actor's hand
+  const x = val(n, 'x', t), y = val(n, 'y', t), f = val(n, 'face', t) >= 0 ? 1 : -1, fr = actorFrame(n, t); if (!fr) return [x, y + 20];
+  const s = (n.height || 30) / fr.ch.height; return [x + f * (fr.m.hx - fr.m.ax) * s, y + (fr.m.ay - fr.m.hy) * s];
+}
+
+// ------------------------------------------------------------------ physics bake: the whole clip is simulated from t = 0 at 60 Hz, so scrubbing is exact
+function bake() {
+  const sc = S.scene, N = Math.ceil(sc.duration * FPS) + 1, dt = 1 / FPS, g = sc.gravity || 900, phys = $('cPhys').checked;
+  const pts = sc.nodes.filter(n => n.type === 'point'), ropes = sc.nodes.filter(n => n.type === 'rope'), actors = sc.nodes.filter(n => n.type === 'actor');
+  const hs = {}, rs = {}, frames = [], P = {};
+  for (let f = 0; f < N; f++) {
+    const t = f * dt; const pos = {};
+    for (let pass = 0; pass < 4; pass++) for (const n of pts) {
+      if (pos[n.id]) continue; const par = n.parent && pts.find(p => p.id === n.parent);
+      if (n.mode === 'key') { pos[n.id] = [val(n, 'x', t), val(n, 'y', t)]; continue; }
+      if (n.mode === 'hand') { const a = actors.find(a => a.id === n.actor); pos[n.id] = a ? handOf(a, t) : [0, 0]; continue; }
+      if (!par) { pos[n.id] = [val(n, 'x', t), val(n, 'y', t)]; continue; }
+      const pp = pos[par.id]; if (!pp) continue;
+      if (n.mode === 'attach') { pos[n.id] = [pp[0] + val(n, 'ox', t), pp[1] + val(n, 'oy', t)]; continue; }
+      if (n.mode === 'hang') {
+        let h = hs[n.id]; const len = Math.max(1, val(n, 'len', t, 40)), bl = val(n, 'blend', t) > 0.5;
+        if (!h) h = hs[n.id] = bl ? { x: val(n, 'x', t), y: val(n, 'y', t), px: val(n, 'x', t), py: val(n, 'y', t) } : { x: pp[0], y: pp[1] - len, px: pp[0], py: pp[1] - len };
+        if (bl || !phys) { h.px = h.x; h.py = h.y; h.x = bl ? val(n, 'x', t) : pp[0]; h.y = bl ? val(n, 'y', t) : pp[1] - len; if (bl) { const k = 0.6; h.px = h.x - (h.x - h.px) * k; h.py = h.y - (h.y - h.py) * k; } }
+        else for (let s = 0; s < 3; s++) { const hh = dt / 3, vx = (h.x - h.px) * 0.996, vy = (h.y - h.py) * 0.996; h.px = h.x; h.py = h.y; h.x += vx; h.y += vy - g * hh * hh; const dx = h.x - pp[0], dy = h.y - pp[1], d = Math.hypot(dx, dy); if (d > len) { h.x = pp[0] + dx / d * len; h.y = pp[1] + dy / d * len; } }
+        pos[n.id] = [h.x, h.y];
+      }
+    }
+    for (const n of pts) if (!pos[n.id]) pos[n.id] = [0, 0];
+    const rp = {};
+    for (const r of ropes) {
+      const a = pos[r.a], b = r.b && pos[r.b]; if (!a) continue; const pin = val(r, 'pin', t) > 0.5 && b, seg = r.seg || 16;
+      let len = val(r, 'len', t, null); if (len == null) { const bn = r.b && pts.find(p => p.id === r.b); len = bn && bn.mode === 'hang' && bn.parent === r.a ? val(bn, 'len', t, 40) : (b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 40); }
+      len = Math.max(1, len); const rest = len / seg; let s = rs[r.id];
+      if (!s) { s = rs[r.id] = { x: [], y: [], px: [], py: [] }; for (let i = 0; i <= seg; i++) { const u = i / seg, ex = b ? b[0] : a[0], ey = b ? b[1] : a[1] - len; s.x.push(a[0] + (ex - a[0]) * u); s.y.push(a[1] + (ey - a[1]) * u); s.px.push(s.x[i]); s.py.push(s.y[i]); } }
+      for (let i = 0; i <= seg; i++) { const vx = (s.x[i] - s.px[i]) * 0.985, vy = (s.y[i] - s.py[i]) * 0.985; s.px[i] = s.x[i]; s.py[i] = s.y[i]; if (phys) { s.x[i] += vx; s.y[i] += vy - g * dt * dt; } }
+      for (let it = 0; it < 18; it++) {
+        s.x[0] = a[0]; s.y[0] = a[1]; if (pin) { s.x[seg] = b[0]; s.y[seg] = b[1]; }
+        for (let i = 0; i < seg; i++) { let dx = s.x[i + 1] - s.x[i], dy = s.y[i + 1] - s.y[i]; const d = Math.hypot(dx, dy) || 1e-6; if (d <= rest && phys) continue; const k = (d - rest) / d; const w0 = i === 0 ? 0 : 0.5, w1 = i + 1 === seg && pin ? 0 : (i === 0 ? 1 : 0.5); const ww = w0 + w1 || 1; s.x[i] += dx * k * w0 / ww; s.y[i] += dy * k * w0 / ww; s.x[i + 1] -= dx * k * w1 / ww; s.y[i + 1] -= dy * k * w1 / ww; }
+      }
+      s.x[0] = a[0]; s.y[0] = a[1]; if (pin) { s.x[seg] = b[0]; s.y[seg] = b[1]; }
+      rp[r.id] = { x: s.x.slice(), y: s.y.slice(), len, chord: b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0, pin: !!pin };
+    }
+    frames.push({ pos, rp });
+  }
+  S.baked = frames; S.dirty = false;
+}
+function frameAt(t) { if (S.dirty || !S.baked) bake(); return S.baked[Math.max(0, Math.min(S.baked.length - 1, Math.round(t * FPS)))]; }
+function touch() { S.dirty = true; draw(); drawTL(); inspector(false); }
+
+// ------------------------------------------------------------------ drawing
+const cv = $('stage'), cx = cv.getContext('2d'), tlc = $('tl'), tx = tlc.getContext('2d');
+function toS(x, y) { const v = S.view; return [cv.width / 2 + (x - v.x) * v.z, cv.height / 2 - (y - v.y) * v.z]; }
+function toW(px, py) { const v = S.view; return [(px - cv.width / 2) / v.z + v.x, -(py - cv.height / 2) / v.z + v.y]; }
+function resize() {
+  const w = $('stagewrap'); cv.width = w.clientWidth; cv.height = w.clientHeight; const tw = $('tlwrap'); tlc.width = tw.clientWidth; tlc.height = Math.max(tw.clientHeight - 2, tlRows().length * 18 + 30); draw(); drawTL();
+}
+function order(t) { return S.scene.nodes.map((n, i) => [n, i + (n.type !== 'point' && n.type !== 'rope' ? val(n, 'z', t) * 1000 : (n.type === 'rope' ? val(n, 'z', t) * 1000 : 0))]).sort((a, b) => a[1] - b[1]).map(a => a[0]); }
+function draw() {
+  if (!S.scene) return; const t = S.t, fr = frameAt(t), sc = S.scene, W = cv.width, H = cv.height, z = S.view.z; cx.clearRect(0, 0, W, H);
+  cx.fillStyle = sc.sky || '#8fc4ea'; cx.fillRect(0, 0, W, H);
+  const d0 = toS(0, 0)[1]; cx.fillStyle = '#5f4630'; cx.fillRect(0, d0, W, H - d0);
+  if ($('cHandles').checked) { cx.strokeStyle = 'rgba(0,0,0,.12)'; cx.lineWidth = 1; for (let gx = -400; gx <= 400; gx += 25) { const a = toS(gx, -40), b = toS(gx, 260); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); } }
+  for (const n of order(t)) {
+    if (n.type === 'shape') { for (const p of n.polys) { cx.fillStyle = `rgb(${p.color})`; cx.beginPath(); for (const r of p.rings) { r.forEach((q, i) => { const s = toS(q[0], q[1]); i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]); }); cx.closePath(); } cx.fill('evenodd'); } }
+    else if (n.type === 'rope') { const r = fr.rp[n.id]; if (!r) continue; cx.strokeStyle = n.color || '#c9b58a'; cx.lineWidth = Math.max(1, (n.w || 1.2) * z); cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.beginPath(); r.x.forEach((x, i) => { const s = toS(x, r.y[i]); i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]); }); cx.stroke(); }
+    else if (n.type === 'image') drawImage(n, t, fr);
+    else if (n.type === 'actor') drawActor(n, t);
+  }
+  for (const n of S.scene.nodes) if (n.type === 'point') { const p = fr.pos[n.id]; if (!p) continue; const s = toS(p[0], p[1]), dr = n.draw; if (dr && dr.size) { cx.fillStyle = dr.color || '#444'; if (dr.shape === 'box') cx.fillRect(s[0] - dr.size * z / 2, s[1] - dr.size * z / 3, dr.size * z, dr.size * z * 0.66); else { cx.beginPath(); cx.arc(s[0], s[1], dr.size * z / 2, 0, 7); cx.fill(); } } }
+  if ($('cHandles').checked) {
+    for (const n of S.scene.nodes) { const hp = handles(n, fr); for (const h of hp) { const s = toS(h.x, h.y); cx.beginPath(); cx.arc(s[0], s[1], 5, 0, 7); cx.fillStyle = S.sel === n.id ? '#ffd34d' : 'rgba(255,255,255,.75)'; cx.strokeStyle = '#000'; cx.lineWidth = 1; cx.fill(); cx.stroke(); if (S.sel === n.id) { cx.fillStyle = '#000'; cx.font = '10px sans-serif'; cx.fillText(n.id, s[0] + 7, s[1] - 6); } } }
+  }
+}
+function drawImage(n, t, fr) {
+  const im = img(n.src); if (!im.complete || !im.naturalWidth) return; const al = val(n, 'alpha', t); if (al <= 0.01) return;
+  let x, y; if (n.follow) { const p = fr.pos[n.follow]; if (!p) return; x = p[0] + val(n, 'ox', t); y = p[1] + val(n, 'oy', t); } else { x = val(n, 'x', t); y = val(n, 'y', t); }
+  const s = toS(x, y), k = (n.scale || 1) * S.view.z; cx.save(); cx.globalAlpha = al; cx.translate(s[0], s[1]); cx.rotate(-val(n, 'rot', t) * Math.PI / 180); cx.scale(n.flip ? -k : k, k); cx.drawImage(im, -(n.ax || 0), -(n.ay || 0)); cx.restore();
+}
+function drawActor(n, t) {
+  const f = actorFrame(n, t); if (!f) return; const im = img('res/art/' + f.m.file); if (!im.complete || !im.naturalWidth) return;
+  const x = val(n, 'x', t), y = val(n, 'y', t), fc = val(n, 'face', t) >= 0 ? 1 : -1, s = toS(x, y), k = (n.height || 30) / f.ch.height * S.view.z;
+  cx.save(); cx.translate(s[0], s[1]); cx.scale(fc * k, k); cx.drawImage(im, -f.m.ax, -f.m.ay); cx.restore();
+}
+function handles(n, fr) {                // draggable spots of a node at the current time
+  const t = S.t; if (n.type === 'point') { const p = fr.pos[n.id]; return p ? [{ x: p[0], y: p[1], n, kind: 'point' }] : []; }
+  if (n.type === 'rope') { const r = fr.rp[n.id]; if (!r) return []; const m = r.x.length >> 1; return [{ x: r.x[m], y: r.y[m], n, kind: 'rope' }]; }
+  if (n.type === 'image') { let x, y; if (n.follow) { const p = fr.pos[n.follow]; if (!p) return []; x = p[0] + val(n, 'ox', t); y = p[1] + val(n, 'oy', t); } else { x = val(n, 'x', t); y = val(n, 'y', t); } return [{ x, y, n, kind: 'image' }]; }
+  if (n.type === 'actor') return [{ x: val(n, 'x', t), y: val(n, 'y', t) + (n.height || 30) / 2, n, kind: 'actor' }];
+  return [];
+}
+
+// ------------------------------------------------------------------ stage mouse
+let drag = null;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); const v = S.view, r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, w0 = toW(mx, my); v.z = Math.max(0.5, Math.min(30, v.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); const w1 = toW(mx, my); v.x += w0[0] - w1[0]; v.y += w0[1] - w1[1]; draw(); }, { passive: false });
+cv.addEventListener('mousedown', e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (e.button !== 0) { drag = { pan: true, mx, my, vx: S.view.x, vy: S.view.y }; return; }
+  const fr = frameAt(S.t); let best = null, bd = 12;
+  for (const n of S.scene.nodes) for (const h of handles(n, fr)) { const s = toS(h.x, h.y), d = Math.hypot(s[0] - mx, s[1] - my); if (d < bd) { bd = d; best = h; } }
+  if (best) { select(best.n.id); drag = { h: best }; } else drag = { pan: true, mx, my, vx: S.view.x, vy: S.view.y };
+});
+addEventListener('mousemove', e => {
+  if (!drag) return; const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (drag.pan) { S.view.x = drag.vx - (mx - drag.mx) / S.view.z; S.view.y = drag.vy + (my - drag.my) / S.view.z; draw(); return; }
+  const w = toW(mx, my), n = drag.h.n, t = S.t, fr = frameAt(t);
+  if (n.type === 'point') {
+    if (n.mode === 'key' || (n.mode === 'hang' && val(n, 'blend', t) > 0.5)) { setKey(n, 'x', t, w[0]); setKey(n, 'y', t, w[1]); }
+    else if (n.mode === 'attach') { const p = fr.pos[n.parent]; if (p) { setKey(n, 'ox', t, w[0] - p[0]); setKey(n, 'oy', t, w[1] - p[1]); } }
+    else if (n.mode === 'hang') { const p = fr.pos[n.parent]; if (p) setKey(n, 'len', t, Math.max(2, Math.hypot(w[0] - p[0], w[1] - p[1]))); }
+  } else if (n.type === 'rope') {                                   // pull the belly down to let the rope out, up to take it in
+    const a = fr.pos[n.a], b = n.b && fr.pos[n.b]; if (a && b) { const c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dep = Math.max(0, (a[1] + b[1]) / 2 - w[1]); setKey(n, 'len', t, c + 8 * dep * dep / (3 * c)); }
+    else if (a) setKey(n, 'len', t, Math.max(2, Math.hypot(w[0] - a[0], w[1] - a[1])));
+  } else if (n.type === 'image') { if (n.follow) { const p = fr.pos[n.follow]; if (p) { setKey(n, 'ox', t, w[0] - p[0]); setKey(n, 'oy', t, w[1] - p[1]); } } else { setKey(n, 'x', t, w[0]); setKey(n, 'y', t, w[1]); } }
+  else if (n.type === 'actor') { setKey(n, 'x', t, w[0]); }
+  touch();
+});
+addEventListener('mouseup', () => { drag = null; });
+
+// ------------------------------------------------------------------ list + inspector
+const ICON = { shape: '▱', point: '●', rope: '∿', image: '▣', actor: '☺' };
+function select(id) { S.sel = id; S.selKey = null; renderList(); inspector(true); draw(); drawTL(); }
+function renderList() {
+  const L = $('list'); L.innerHTML = '<div class="add"></div>';
+  const add = L.firstChild; [['point', '+Point'], ['rope', '+Rope'], ['image', '+Image'], ['actor', '+Actor']].forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => addNode(k); add.appendChild(b); });
+  S.scene.nodes.forEach((n, i) => { const d = document.createElement('div'); d.className = 'row' + (S.sel === n.id ? ' sel' : ''); d.innerHTML = `<i>${ICON[n.type]}</i><span>${n.id}</span>`; d.onclick = () => select(n.id); L.appendChild(d); });
+  const mv = document.createElement('div'); mv.className = 'add'; [['▲', -1], ['▼', 1], ['✖', 0]].forEach(([l, dlt]) => { const b = document.createElement('button'); b.textContent = l; b.title = dlt ? 'layer order' : 'delete node'; b.onclick = () => { const ns = S.scene.nodes, i = ns.findIndex(n => n.id === S.sel); if (i < 0) return; if (!dlt) { if (!confirm('Delete ' + S.sel + '?')) return; ns.splice(i, 1); S.sel = null; } else if (ns[i + dlt]) [ns[i], ns[i + dlt]] = [ns[i + dlt], ns[i]]; renderList(); touch(); }; mv.appendChild(b); }); L.appendChild(mv);
+}
+function addNode(k) {
+  const ns = S.scene.nodes, n = { type: k, id: uid(k), ch: {} };
+  if (k === 'point') { n.mode = 'key'; n.draw = { shape: 'circle', size: 4, color: '#555' }; n.ch.x = [{ t: 0, v: 0, e: 'smooth' }]; n.ch.y = [{ t: 0, v: 60, e: 'smooth' }]; }
+  if (k === 'rope') { const ps = ns.filter(x => x.type === 'point'); n.a = ps[0] && ps[0].id; n.b = ps[1] && ps[1].id; n.w = 1.2; n.color = '#c9b58a'; n.seg = 16; }
+  if (k === 'image') { n.src = 'res/art/OBJ_ball_mallet.png'; n.ax = 21; n.ay = 26; n.scale = 0.68; n.ch.x = [{ t: 0, v: 0, e: 'smooth' }]; n.ch.y = [{ t: 0, v: 60, e: 'smooth' }]; }
+  if (k === 'actor') { n.char = charIds()[0] || 'ch0'; n.height = 30; n.clips = [{ t: 0, name: 'idle', cycle: 1.2 }]; n.ch.x = [{ t: 0, v: -60, e: 'smooth' }]; n.ch.y = [{ t: 0, v: 0, e: 'smooth' }]; n.ch.face = [{ t: 0, v: 1, e: 'hold' }]; }
+  ns.push(n); select(n.id); touch();
+}
+function F(label, el, extra) { const d = document.createElement('div'); d.className = 'f'; const l = document.createElement('label'); l.textContent = label; d.appendChild(l); d.appendChild(el); if (extra) d.appendChild(extra); return d; }
+function selectOf(opts, cur, fn) { const s = document.createElement('select'); opts.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o || '—'; s.appendChild(op); }); s.value = cur || ''; s.onchange = () => fn(s.value); return s; }
+function numIn(cur, fn, step) { const i = document.createElement('input'); i.type = 'number'; i.step = step || 0.5; i.value = Math.round(cur * 100) / 100; i.onchange = () => fn(parseFloat(i.value)); return i; }
+function txtIn(cur, fn) { const i = document.createElement('input'); i.type = 'text'; i.value = cur == null ? '' : cur; i.onchange = () => fn(i.value); return i; }
+function rename(n, nid) { nid = nid.replace(/[^A-Za-z0-9_]/g, '_'); if (!nid || node(nid)) return; const old = n.id; S.scene.nodes.forEach(m => { ['parent', 'a', 'b', 'follow', 'actor'].forEach(k => { if (m[k] === old) m[k] = nid; }); }); n.id = nid; S.sel = nid; renderList(); touch(); }
+let lastInsp = '';
+function inspector(force) {
+  const n = node(S.sel), I = $('insp'); const sig = n ? n.id + n.type + (n.mode || '') + (n.follow || '') + S.t.toFixed(2) + JSON.stringify(S.selKey) : '';
+  if (!force && sig === lastInsp) return; lastInsp = sig; if (document.activeElement && I.contains(document.activeElement) && !force) return;
+  I.innerHTML = ''; if (!n) { I.innerHTML = '<small>Select something on the stage or in the list.</small>'; return; }
+  const h = document.createElement('h4'); h.textContent = n.type.toUpperCase(); I.appendChild(h);
+  I.appendChild(F('name', txtIn(n.id, v => rename(n, v))));
+  const pts = S.scene.nodes.filter(x => x.type === 'point' && x !== n).map(x => x.id);
+  if (n.type === 'point') {
+    I.appendChild(F('mode', selectOf(['key', 'hang', 'attach', 'hand'], n.mode, v => { n.mode = v; renderList(); touch(); inspector(true); })));
+    if (n.mode === 'hang' || n.mode === 'attach') I.appendChild(F('parent', selectOf(['', ...pts], n.parent, v => { n.parent = v; touch(); })));
+    if (n.mode === 'hand') I.appendChild(F('actor', selectOf(S.scene.nodes.filter(x => x.type === 'actor').map(x => x.id), n.actor, v => { n.actor = v; touch(); })));
+    n.draw = n.draw || {}; I.appendChild(F('look', selectOf(['', 'circle', 'box'], n.draw.shape, v => { n.draw.shape = v; n.draw.size = n.draw.size || 4; touch(); })));
+    if (n.draw.shape) { I.appendChild(F('size', numIn(n.draw.size || 4, v => { n.draw.size = v; touch(); }, 0.5))); I.appendChild(F('color', txtIn(n.draw.color || '#555', v => { n.draw.color = v; touch(); }))); }
+    const sm = document.createElement('small'); sm.textContent = { key: 'Moves where you key it.', hang: 'Hangs from its parent on a rope of keyed length and swings. Set blend = 1 to hold it at the keyed x, y (let it go by keying blend = 0).', attach: 'Follows its parent at a keyed offset.', hand: "Rides an actor's hand." }[n.mode]; I.appendChild(sm);
+  }
+  if (n.type === 'rope') {
+    I.appendChild(F('from', selectOf(['', ...S.scene.nodes.filter(x => x.type === 'point').map(x => x.id)], n.a, v => { n.a = v; touch(); })));
+    I.appendChild(F('to', selectOf(['', ...S.scene.nodes.filter(x => x.type === 'point').map(x => x.id)], n.b, v => { n.b = v; touch(); })));
+    I.appendChild(F('width', numIn(n.w || 1.2, v => { n.w = v; touch(); }, 0.1))); I.appendChild(F('segments', numIn(n.seg || 16, v => { n.seg = Math.max(4, Math.min(60, v | 0)); touch(); }, 1))); I.appendChild(F('color', txtIn(n.color || '#c9b58a', v => { n.color = v; touch(); })));
+    const sm = document.createElement('small'); sm.textContent = 'len = rope length (key it, or drag the belly handle). pin 1 = fastened to "to", 0 = the end is let go and falls. No len key = taut.'; I.appendChild(sm);
+  }
+  if (n.type === 'image') {
+    I.appendChild(F('file', txtIn(n.src, v => { n.src = v; touch(); }))); I.appendChild(F('anchor x', numIn(n.ax || 0, v => { n.ax = v; touch(); }))); I.appendChild(F('anchor y', numIn(n.ay || 0, v => { n.ay = v; touch(); })));
+    I.appendChild(F('scale', numIn(n.scale || 1, v => { n.scale = v; touch(); }, 0.01)));
+    const fl = document.createElement('input'); fl.type = 'checkbox'; fl.checked = !!n.flip; fl.onchange = () => { n.flip = fl.checked; touch(); }; I.appendChild(F('mirror', fl));
+    I.appendChild(F('follow', selectOf(['', ...S.scene.nodes.filter(x => x.type === 'point').map(x => x.id)], n.follow, v => { n.follow = v; renderList(); touch(); inspector(true); })));
+  }
+  if (n.type === 'actor') {
+    I.appendChild(F('character', selectOf(charIds(), n.char, v => { n.char = v; touch(); }))); I.appendChild(F('height', numIn(n.height || 30, v => { n.height = v; touch(); })));
+    const h2 = document.createElement('h4'); h2.textContent = 'ANIMATION CLIPS'; I.appendChild(h2); n.clips = n.clips || [];
+    n.clips.forEach((c, i) => { const d = document.createElement('div'); d.className = 'f'; d.style.gridTemplateColumns = '40px 1fr 54px 22px'; const l = document.createElement('label'); l.textContent = c.t.toFixed(1) + 's'; d.appendChild(l); d.appendChild(selectOf(clipNames(), c.name, v => { c.name = v; touch(); })); d.appendChild(numIn(c.cycle || 1.2, v => { c.cycle = v; touch(); }, 0.1)); const x = document.createElement('button'); x.textContent = '×'; x.onclick = () => { n.clips.splice(i, 1); touch(); inspector(true); }; d.appendChild(x); I.appendChild(d); });
+    const b = document.createElement('button'); b.textContent = '+ clip change at ' + S.t.toFixed(2) + ' s'; b.onclick = () => { const ex = n.clips.find(c => Math.abs(c.t - S.t) < 0.02); if (!ex) n.clips.push({ t: Math.round(S.t * 100) / 100, name: 'idle', cycle: 1.2 }); n.clips.sort((a, b) => a.t - b.t); touch(); inspector(true); }; I.appendChild(b);
+    const sm = document.createElement('small'); sm.textContent = ' second number = seconds per loop of the clip'; I.appendChild(sm);
+  }
+  const cs = chansOf(n); if (cs.length) {
+    const h3 = document.createElement('h4'); h3.textContent = 'VALUES AT ' + S.t.toFixed(2) + ' s'; I.appendChild(h3);
+    cs.forEach(c => { let v = val(n, c, S.t, null); if (v == null && c === 'len') { const r = frameAt(S.t).rp[n.id]; v = r ? r.len : 40; } const kb = document.createElement('button'); kb.textContent = '◆'; kb.title = 'key this value here'; kb.onclick = () => { setKey(n, c, S.t, parseFloat(inp.value)); touch(); }; const inp = numIn(v == null ? 0 : v, x => { setKey(n, c, S.t, x); touch(); }, c === 'alpha' || c === 'blend' ? 0.1 : 0.5); I.appendChild(F(c, inp, kb)); });
+  }
+  if (S.selKey && S.selKey.n === n.id) { const k = n.ch[S.selKey.c][S.selKey.i]; if (k) { const h4 = document.createElement('h4'); h4.textContent = 'KEY ' + S.selKey.c; I.appendChild(h4); I.appendChild(F('time', numIn(k.t, v => { k.t = Math.max(0, v); n.ch[S.selKey.c].sort((a, b) => a.t - b.t); S.selKey.i = n.ch[S.selKey.c].indexOf(k); touch(); }, 0.05))); I.appendChild(F('value', numIn(k.v, v => { k.v = v; touch(); }))); I.appendChild(F('ease', selectOf(['smooth', 'linear', 'hold'], k.e || 'smooth', v => { k.e = v; touch(); }))); } }
+}
+
+// ------------------------------------------------------------------ timeline (dope sheet)
+const LBL = 150, RH = 18, TOP = 22;
+function tlRows() {
+  const rows = []; for (const n of S.scene ? S.scene.nodes : []) { const cs = chansOf(n); cs.forEach(c => { const has = n.ch && n.ch[c] && n.ch[c].length; if (has || n.id === S.sel) rows.push({ n, c }); }); if (n.type === 'actor' && (n.clips || []).length) rows.push({ n, c: '@clips' }); }
+  return rows;
+}
+function tlX(t) { return LBL + t / S.scene.duration * (tlc.width - LBL - 12); }
+function tlT(x) { return Math.max(0, Math.min(S.scene.duration, (x - LBL) / (tlc.width - LBL - 12) * S.scene.duration)); }
+function drawTL() {
+  if (!S.scene) return; const rows = tlRows(), need = rows.length * RH + TOP + 8; if (tlc.height !== Math.max(need, $('tlwrap').clientHeight - 2)) { tlc.height = Math.max(need, $('tlwrap').clientHeight - 2); }
+  const W = tlc.width, H = tlc.height; tx.clearRect(0, 0, W, H); tx.fillStyle = '#1e2025'; tx.fillRect(0, 0, W, H); tx.font = '11px system-ui'; tx.textBaseline = 'middle';
+  const D = S.scene.duration; tx.fillStyle = '#2a2d34'; tx.fillRect(0, 0, W, TOP); const step = D > 40 ? 5 : D > 15 ? 2 : 1;
+  for (let s = 0; s <= D + 1e-6; s += step) { const x = tlX(s); tx.strokeStyle = '#363a42'; tx.beginPath(); tx.moveTo(x, TOP); tx.lineTo(x, H); tx.stroke(); tx.fillStyle = '#9a978d'; tx.fillText(s + 's', x + 3, 11); }
+  rows.forEach((r, i) => {
+    const y = TOP + i * RH; if (r.n.id === S.sel) { tx.fillStyle = 'rgba(224,162,74,.10)'; tx.fillRect(0, y, W, RH); }
+    tx.fillStyle = r.n.id === S.sel ? '#e0a24a' : '#9a978d'; tx.fillText(r.n.id + '.' + (r.c === '@clips' ? 'clips' : r.c), 6, y + RH / 2);
+    if (r.c === '@clips') { (r.n.clips || []).forEach(c => { const x = tlX(c.t); tx.fillStyle = '#7bd88f'; tx.fillRect(x - 3, y + 4, 6, RH - 8); tx.fillStyle = '#cfe'; tx.fillText(c.name, x + 6, y + RH / 2); }); return; }
+    const ch = (r.n.ch && r.n.ch[r.c]) || []; ch.forEach((k, ki) => { const x = tlX(k.t), yy = y + RH / 2, sel = S.selKey && S.selKey.n === r.n.id && S.selKey.c === r.c && S.selKey.i === ki; tx.fillStyle = sel ? '#ffd34d' : (k.e === 'hold' ? '#f08a4b' : k.e === 'linear' ? '#5cc8e6' : '#f2efe6'); tx.beginPath(); tx.moveTo(x, yy - 5); tx.lineTo(x + 5, yy); tx.lineTo(x, yy + 5); tx.lineTo(x - 5, yy); tx.closePath(); tx.fill(); });
+  });
+  const x = tlX(S.t); tx.strokeStyle = '#ff5a4d'; tx.lineWidth = 1.5; tx.beginPath(); tx.moveTo(x, 0); tx.lineTo(x, H); tx.stroke(); tx.lineWidth = 1; tx.fillStyle = '#ff5a4d'; tx.fillRect(x - 3, 0, 6, 6);
+}
+let tdrag = null;
+tlc.addEventListener('contextmenu', e => { e.preventDefault(); const k = tlHit(e); if (k) { const c = S.scene.nodes.find(n => n.id === k.n).ch[k.c][k.i]; c.e = c.e === 'smooth' || !c.e ? 'linear' : c.e === 'linear' ? 'hold' : 'smooth'; touch(); } });
+function tlHit(e) {
+  const r = tlc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, rows = tlRows(), i = Math.floor((y - TOP) / RH); if (i < 0 || i >= rows.length) return null; const row = rows[i];
+  if (row.c === '@clips') { const ci = (row.n.clips || []).findIndex(c => Math.abs(tlX(c.t) - x) < 6); return ci >= 0 ? { n: row.n.id, c: '@clips', i: ci } : { row, x }; }
+  const ch = (row.n.ch && row.n.ch[row.c]) || []; const ki = ch.findIndex(k => Math.abs(tlX(k.t) - x) < 6); return ki >= 0 ? { n: row.n.id, c: row.c, i: ki } : { row, x };
+}
+tlc.addEventListener('mousedown', e => {
+  if (e.button !== 0) return; const r = tlc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (y < TOP) { tdrag = { scrub: true }; setT(tlT(x)); return; }
+  const h = tlHit(e); if (!h) return; if (h.row) { select(h.row.n.id); if (h.row.c !== '@clips') { /* click on empty cell: scrub there */ setT(tlT(x)); } return; }
+  select(h.n); if (h.c === '@clips') { tdrag = { clip: node(h.n).clips[h.i] }; return; } S.selKey = h; tdrag = { key: h }; inspector(true); drawTL();
+});
+tlc.addEventListener('dblclick', e => { const h = tlHit(e); if (h && h.row && h.row.c !== '@clips') { const n = h.row.n, c = h.row.c, t = tlT(h.x); let v = val(n, c, t, null); if (v == null) v = c === 'len' ? (frameAt(t).rp[n.id] || { len: 40 }).len : 0; setKey(n, c, t, v); touch(); } });
+addEventListener('mousemove', e => {
+  if (!tdrag) return; const r = tlc.getBoundingClientRect(), x = e.clientX - r.left; if (tdrag.scrub) setT(tlT(x));
+  else if (tdrag.key) { const k = tdrag.key, ch = node(k.n).ch[k.c], key = ch[k.i]; key.t = Math.round(tlT(x) * 100) / 100; ch.sort((a, b) => a.t - b.t); k.i = ch.indexOf(key); S.dirty = true; draw(); drawTL(); }
+  else if (tdrag.clip) { tdrag.clip.t = Math.round(tlT(x) * 100) / 100; S.dirty = true; draw(); drawTL(); }
+});
+addEventListener('mouseup', () => { if (tdrag && (tdrag.key || tdrag.clip)) { touch(); inspector(true); } tdrag = null; });
+
+// ------------------------------------------------------------------ transport
+function setT(t) { S.t = Math.max(0, Math.min(S.scene.duration, t)); $('tNow').textContent = S.t.toFixed(2) + ' s'; draw(); drawTL(); inspector(false); }
+let last = 0;
+function tick(ts) { if (S.playing) { const dt = (ts - last) / 1000 * S.speed; let t = S.t + dt; if (t >= S.scene.duration) { if (S.loop) t = 0; else { t = S.scene.duration; S.playing = false; $('bPlay').textContent = '▶ Play'; $('bPlay').classList.remove('on'); } } setT(t); } last = ts; requestAnimationFrame(tick); }
+function play(on) { S.playing = on === undefined ? !S.playing : on; $('bPlay').textContent = S.playing ? '⏸ Pause' : '▶ Play'; $('bPlay').classList.toggle('on', S.playing); }
+$('bPlay').onclick = () => play(); $('bStart').onclick = () => setT(0); $('bPrev').onclick = () => setT(S.t - 1 / FPS * 3); $('bNext').onclick = () => setT(S.t + 1 / FPS * 3);
+$('cLoop').onchange = e => S.loop = e.target.checked; $('sSpeed').onchange = e => S.speed = parseFloat(e.target.value); $('cHandles').onchange = draw; $('cPhys').onchange = () => touch();
+$('nDur').onchange = e => { S.scene.duration = Math.max(1, parseFloat(e.target.value) || 10); touch(); resize(); };
+$('bKey').onclick = keyAll; function keyAll() { const n = node(S.sel); if (!n) return; chansOf(n).forEach(c => { let v = val(n, c, S.t, null); if (v == null) v = c === 'len' ? (frameAt(S.t).rp[n.id] || { len: 40 }).len : 0; setKey(n, c, S.t, v); }); touch(); }
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); play(); } else if (e.key === 'k' || e.key === 'K') keyAll();
+  else if (e.key === 'ArrowLeft') setT(S.t - 1 / FPS * (e.shiftKey ? 10 : 1)); else if (e.key === 'ArrowRight') setT(S.t + 1 / FPS * (e.shiftKey ? 10 : 1));
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && S.selKey) { const n = node(S.selKey.n); if (n) { n.ch[S.selKey.c].splice(S.selKey.i, 1); S.selKey = null; touch(); inspector(true); } }
+});
+
+// ------------------------------------------------------------------ files
+function msg(s) { $('tMsg').textContent = s; clearTimeout(msg.t); msg.t = setTimeout(() => $('tMsg').textContent = '', 4000); }
+async function listScenes() { try { const r = await fetch('/api/list'); if (!r.ok) throw 0; const l = await r.json(); const s = $('sLoad'); s.innerHTML = '<option value="">Load…</option>'; l.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; s.appendChild(o); }); } catch (e) { } }
+$('sLoad').onchange = async e => { if (!e.target.value) return; const r = await fetch('/api/load?name=' + encodeURIComponent(e.target.value)); setScene(await r.json()); $('tName').value = e.target.value; };
+$('bSave').onclick = async () => {
+  const name = $('tName').value.replace(/[^A-Za-z0-9_\-]/g, '_') || 'scene', body = JSON.stringify(clean(S.scene), null, 1);
+  try { const r = await fetch('/api/save?name=' + encodeURIComponent(name), { method: 'POST', body }); if (!r.ok) throw 0; msg('saved tools/stage/scenes/' + name + '.json'); listScenes(); }
+  catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' })); a.download = name + '.json'; a.click(); msg('downloaded (run serve.py to save in the repo)'); }
+};
+$('bFile').onclick = () => $('fFile').click(); $('fFile').onchange = async e => { const f = e.target.files[0]; if (f) setScene(JSON.parse(await f.text())); };
+$('bPng').onclick = () => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'stage_' + S.t.toFixed(2) + '.png'; a.click(); };
+function clean(sc) { return sc; }
+function setScene(sc) { S.scene = sc; S.sel = null; S.selKey = null; S.t = 0; S.dirty = true; $('nDur').value = sc.duration; renderList(); resize(); setT(0); inspector(true); }
+async function boot() {
+  await loadChars(); listScenes(); let sc = null;
+  try { const r = await fetch('/api/load?name=mallet_crane'); if (r.ok) sc = await r.json(); } catch (e) { }
+  if (!sc) { try { const r = await fetch('scenes/mallet_crane.json'); if (r.ok) sc = await r.json(); } catch (e) { } }
+  if (!sc) sc = { format: 'cannon-pool-stage', version: 1, duration: 10, gravity: 900, nodes: [] };
+  setScene(sc); requestAnimationFrame(tick);
+}
+addEventListener('resize', resize); boot();
+window.STAGE = S; window.stageSetT = setT; window.stageBake = bake;
+</script></body></html>

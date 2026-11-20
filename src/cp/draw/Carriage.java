@@ -15,7 +15,7 @@ import java.util.*;
  */
 public final class Carriage {
   /** one finished piece of the carriage: polygons, their triangles, and how its texture lies */
-  static final class Piece { double[][][] P; int[][] tri; String key; double[] tint; double ts, grain; double alpha = 1; }
+  static final class Piece { String id; double[][][] P; int[][] tri; String key; double[] tint; double ts, grain; double alpha = 1; }
   static final class Built { ArrayList<Piece> pieces = new ArrayList<>(); HashMap<String, double[]> anchors = new HashMap<>(); }
   static final class Def { String name; JsonValue json; HashMap<String, Built> cache = new HashMap<>(); }
   static final HashMap<String, Def> DEFS = new HashMap<>();
@@ -128,7 +128,7 @@ public final class Carriage {
     JsonValue vars = d.json.get("vars"); if (vars != null) for (JsonValue c = vars.child; c != null; c = c.next) v.put(c.name, val(c, v));
     JsonValue an = d.json.get("anchors"); if (an != null) for (JsonValue c = an.child; c != null; c = c.next) b.anchors.put(c.name, new double[] { val(c.get(0), v), val(c.get(1), v) });
     for (JsonValue pj = d.json.get("parts").child; pj != null; pj = pj.next) {
-      Area a = new Area();
+      int firstPiece = b.pieces.size(); Area a = new Area();
       for (JsonValue sj = pj.get("ops").child; sj != null; sj = sj.next) { Area s = shape(sj, v); String op = sj.getString("op", "add"); if (op.equals("cut")) a.subtract(s); else if (op.equals("and")) a.intersect(s); else a.add(s); }
       if (a.isEmpty()) continue;
       String mat = pj.getString("mat", "wood:0"); double[] tint = pj.has("tint") ? new double[] { pj.get("tint").getDouble(0), pj.get("tint").getDouble(1), pj.get("tint").getDouble(2) } : new double[] { 255, 255, 255 };
@@ -137,6 +137,7 @@ public final class Carriage {
         Area grown = new Area(new BasicStroke((float) (edge * 2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND).createStrokedShape(a)); grown.add(a);
         b.pieces.add(piece(grown, mat, new double[] { tint[0] * 0.28, tint[1] * 0.28, tint[2] * 0.3 }, ts, grain, alpha)); }
       b.pieces.add(piece(a, mat, tint, ts, grain, alpha));
+      for (int pi = firstPiece; pi < b.pieces.size(); pi++) b.pieces.get(pi).id = pj.getString("id", "");
     }
     d.cache.put(ck, b); return b;
   }
@@ -148,6 +149,15 @@ public final class Carriage {
   }
 
   /** where a named point of the carriage is (handspike, quoin, muzzle, ...), local coordinates (x towards the muzzle, y up) */
+  /** the parts of a definition as flat-coloured polygons for the stage editor (tools/stage): JSON [{id, color:[r,g,b], rings:[[[x,y]...]]}], without the parts named in skip */
+  public static String dumpJson(String name, double L, double D, double A, java.util.Set<String> skip) {
+    Def d = DEFS.get(name); if (d == null) return "[]"; Built b = build(d, L, D, A); StringBuilder sb = new StringBuilder("[");
+    for (Piece p : b.pieces) { if (skip.contains(p.id)) continue; double[] base = p.key.startsWith("metal:steel") ? new double[] { 150, 156, 168 } : p.key.startsWith("metal") ? new double[] { 88, 88, 96 } : new double[] { 255, 255, 255 };
+      if (sb.length() > 1) sb.append(','); sb.append("{\"id\":\"").append(p.id).append("\",\"color\":[").append(Math.round(base[0] * p.tint[0] / 255)).append(',').append(Math.round(base[1] * p.tint[1] / 255)).append(',').append(Math.round(base[2] * p.tint[2] / 255)).append("],\"rings\":[");
+      for (int i = 0; i < p.P.length; i++) { if (i > 0) sb.append(','); sb.append('['); for (int k = 0; k < p.P[i].length; k++) { if (k > 0) sb.append(','); sb.append('[').append(Math.round(p.P[i][k][0] * 100) / 100.0).append(',').append(Math.round(p.P[i][k][1] * 100) / 100.0).append(']'); } sb.append(']'); }
+      sb.append("]}"); }
+    return sb.append(']').toString();
+  }
   public static double[] anchorA(String name, String anchor, double L, double D, double A) { Def d = DEFS.get(name); if (d == null) return null; return build(d, L, D, A).anchors.get(anchor); }
   public static double[] anchor(String name, String anchor, double L, double D) { Def d = DEFS.get(name); if (d == null) return null; return build(d, L, D).anchors.get(anchor); }
 
