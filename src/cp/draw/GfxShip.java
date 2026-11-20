@@ -91,7 +91,7 @@ public final class GfxShip {
     double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;
     double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 6;
     double sx0 = bot[0] + Nx * nh, sy0 = bot[1] + Ny * nh; double ax = top[0] - sx0, ay = top[1] - sy0, len = Math.hypot(ax, ay); ax /= len; ay /= len; double nx = -ay, ny = ax;
-    double f = 0.8 + 0.2 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f, sw = s * 4.2;
+    double f = 1.0, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f, sw = s * 4.2;
     // the shaft goes on down through the plate into the carriage: it is drawn from deep inside, and the collar and plate are drawn over its foot
     double dx0 = sx0 - ax * s * 8, dy0 = sy0 - ay * s * 8;
     line(dr, dx0, dy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, dx0 + nx * sw * 0.2, dy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, dx0 + nx * sw * 0.45, dy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
@@ -133,6 +133,7 @@ public final class GfxShip {
   }
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
+    if (type == 9 && SCREW > 0) aimDeg -= Math.signum(aimDeg) * 2.4 * SCREW;                                                                              // the screw lifts the breech a little (the angle drops) while it works; the quoin then takes the weight
     double ls = LEN; LEN = 1; boolean full = FULL; FULL = false; double crane = CRANE; CRANE = 0; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
