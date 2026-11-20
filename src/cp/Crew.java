@@ -400,7 +400,7 @@ public final class Crew {
     Body.Gun g = j.gun; double p = liftPhase(j.t / j.actT()), tl = Data.CANNONS[g.type].len, sd = Math.cos(Math.toRadians(g.aim)) >= 0 ? 1 : -1;
     int duty = p < 0.04 || (p >= 0.75 && p < 0.9) ? 0 : (p < 0.25 || (p >= 0.55 && p < 0.75)) ? 1 : 2, n = Math.max(1, j.team.size());
     boolean mine = duty % n == gunRole % n; 
-    double[] at = { 0.93, 2.0, 1.58 };                                  // where the duties are done, behind the breech (crane side) in gun lengths
+    double[] at = { 0.93, 1.95, 2.3 };                                  // where the duties are done, behind the breech (crane side) in gun lengths
     int d = mine ? duty : gunRole % 3;
     double want = g.mx - sd * tl * at[d] - x; stX += (want - stX) * 0.18;
     face = d == 0 ? (int) -sd : (int) sd;

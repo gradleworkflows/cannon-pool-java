@@ -1047,19 +1047,20 @@
    ]
   },
   "crane_mallet": {
-   "note": "the Mallet's shell derrick after the 1857 engraving, standing on its own sill frame on the deck (no ground anchors): an A-frame of two legs lashed at the apex, a long boom pivoted at the foot of the frame and luffed by a topping lift from the apex (its tail is hauled by a crewman) so that its tip runs from over the shell on the deck to over the muzzle; the shell hangs from the tip on the lifting fall (the winch wheel at the rear) by one releasing hook whose latch is tripped by a lanyard. A = lift 0..1: hoist 0-.25, luff the boom out over the muzzle .25-.55, lower the shell down the bore .55-.75, trip the hook .75-.8, haul the hook up .8-.9, luff back .9-.97, lower the hook to the deck .97-1. The shell is the gun's own cannonball picture, drawn by the caller at the anchor 'shell' (shown while 'shellvis' > 0). Parts named mv_* move.",
+   "note": "the Mallet's shell derrick, after the user's drawing and the 1857 engraving, standing on a wide sill slab on the deck (no ground anchors; a strut and backstays run to the sill's far end). An A-frame; a long boom hinged at the foot of the frame beside a short post, luffed by a purchase from the apex to a block on the boom whose tail runs through the post-top pulley down to a crewman; the lifting fall runs from the winch (at the rear) to the boom's foot, along the boom and over the tip pulley to one releasing hook whose latch is tripped by a lanyard. The tip runs from over the shell on the deck to over the muzzle. A = lift 0..1: hoist 0-.25, luff the boom out over the muzzle .25-.55, lower the shell down the bore .55-.75, trip the hook .75-.8, haul the hook up .8-.9, luff back .9-.97, lower the hook to the deck .97-1. The shell is the gun's own cannonball picture, drawn by the caller at the anchor 'shell' (shown while 'shellvis' > 0). Parts named mv_* move.",
    "vars": {
     "R": "BR",
     "MX": "-L*1.25",
-    "BPY": "L*0.3",
+    "BPX": "MX-L*0.3",
+    "BPY": "L*0.12",
     "XR": "TXM+R*1.2",
     "YR": "TM+R+L*0.33",
-    "LB": "sqrt((XR-MX)*(XR-MX)+(YR-BPY)*(YR-BPY))",
+    "LB": "sqrt((XR-BPX)*(XR-BPX)+(YR-BPY)*(YR-BPY))",
     "C0": "0.2",
     "S0": "0.9798",
     "TXS": "TX+BX*R*1.5",
     "TYS": "TY+BY*R*1.5",
-    "C1": "min(0.96,(TXS-MX)/LB)",
+    "C1": "min(0.96,(TXS-BPX)/LB)",
     "S1": "sqrt(1-C1*C1)",
     "H": "BPY+LB*S0+L*0.2",
     "SH": "L*0.045",
@@ -1081,10 +1082,17 @@
     "DX": "C0+(C1-C0)*UU",
     "DY": "S0+(S1-S0)*UU",
     "DN": "sqrt(DX*DX+DY*DY)",
-    "TPX": "MX+LB*DX/DN",
+    "TPX": "BPX+LB*DX/DN",
     "TPY": "BPY+LB*DY/DN",
     "TPY1": "BPY+LB*S1",
     "TOP": "TPY1-L*0.15-R-L*0.12",
+    "MBX": "BPX+(TPX-BPX)*0.6",
+    "MBY": "BPY+(TPY-BPY)*0.6",
+    "PPX": "BPX-L*0.09",
+    "PPY": "H*0.58",
+    "WX": "MX-L*0.6",
+    "WY": "L*0.22",
+    "SEX": "MX-L*0.82",
     "PX": "-BX*R*2.9*Q3*(1-Q4)",
     "PY": "-BY*R*2.9*Q3*(1-Q4)",
     "HK": "D*0.28+(TYS-D*0.28)*Q1+(TOP-TYS)*Q4-(TOP-D*0.28)*Q5b",
@@ -1094,7 +1102,7 @@
     "LAT": "min(1,q4*4)",
     "LHX": "-L*0.98",
     "LHY": "L*0.2",
-    "RMX": "MX-L*0.25",
+    "RMX": "MX-L*0.9",
     "RMY": "L*0.2",
     "LDL": "sqrt((HXH-LHX)*(HXH-LHX)+(HY-LHY)*(HY-LHY))",
     "LSAG": "max(0,min(LDL*0.12,(HY+LHY)/2-L*0.02))"
@@ -1105,11 +1113,25 @@
      "mat": "wood:36",
      "ops": [
       {
-       "s": "rect",
-       "x": "MX",
-       "y": "L*0.04",
-       "w": "L*1.0",
-       "h": "L*0.08"
+       "s": "poly",
+       "p": [
+        [
+         "MX-L*0.85",
+         "0"
+        ],
+        [
+         "MX+L*0.5",
+         "0"
+        ],
+        [
+         "MX+L*0.4",
+         "L*0.09"
+        ],
+        [
+         "MX-L*0.78",
+         "L*0.09"
+        ]
+       ]
       }
      ],
      "tint": [
@@ -1127,18 +1149,18 @@
       {
        "s": "bar",
        "x0": "MX+L*0.3",
-       "y0": "0",
+       "y0": "L*0.09",
        "x1": "MX",
        "y1": "H",
-       "w": "L*0.075"
+       "w": "L*0.09"
       },
       {
        "s": "bar",
        "x0": "MX-L*0.3",
-       "y0": "0",
+       "y0": "L*0.09",
        "x1": "MX",
        "y1": "H",
-       "w": "L*0.075"
+       "w": "L*0.09"
       },
       {
        "s": "bar",
@@ -1171,17 +1193,59 @@
      "ops": [
       {
        "s": "bar",
-       "x0": "MX-L*0.42",
-       "y0": "L*0.07",
-       "x1": "MX-L*0.42",
-       "y1": "L*0.2",
+       "x0": "PPX",
+       "y0": "L*0.09",
+       "x1": "PPX",
+       "y1": "PPY",
+       "w": "L*0.055"
+      }
+     ],
+     "tint": [
+      150,
+      108,
+      74
+     ],
+     "ts": 0.25,
+     "edge": 0.45
+    },
+    {
+     "id": "strut",
+     "mat": "wood:36",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "PPX",
+       "y0": "PPY",
+       "x1": "SEX",
+       "y1": "L*0.09",
+       "w": "L*0.065"
+      }
+     ],
+     "tint": [
+      150,
+      108,
+      74
+     ],
+     "ts": 0.25,
+     "edge": 0.45
+    },
+    {
+     "id": "winchpost",
+     "mat": "wood:36",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "WX",
+       "y0": "L*0.09",
+       "x1": "WX",
+       "y1": "WY",
        "w": "L*0.05"
       },
       {
        "s": "rect",
-       "x": "MX-L*0.42",
-       "y": "L*0.13",
-       "w": "L*0.16",
+       "x": "WX",
+       "y": "WY",
+       "w": "L*0.15",
        "h": "L*0.1"
       }
      ],
@@ -1199,62 +1263,104 @@
      "ops": [
       {
        "s": "rect",
-       "x": "MX-L*0.47",
-       "y": "L*0.04",
-       "w": "L*0.07",
-       "h": "L*0.09"
-      },
-      {
-       "s": "rect",
-       "x": "MX+L*0.47",
-       "y": "L*0.04",
-       "w": "L*0.07",
-       "h": "L*0.09"
-      },
-      {
-       "s": "rect",
        "x": "MX-L*0.3",
-       "y": "L*0.1",
-       "w": "L*0.09",
+       "y": "L*0.11",
+       "w": "L*0.1",
        "h": "L*0.05"
       },
       {
        "s": "rect",
        "x": "MX+L*0.3",
-       "y": "L*0.1",
-       "w": "L*0.09",
+       "y": "L*0.11",
+       "w": "L*0.1",
        "h": "L*0.05"
       },
       {
        "s": "rect",
        "x": "MX",
        "y": "H",
-       "w": "L*0.13",
+       "w": "L*0.15",
        "h": "L*0.05"
       },
       {
        "s": "circle",
-       "x": "MX",
+       "x": "BPX",
        "y": "BPY",
        "r": "L*0.045"
+      },
+      {
+       "s": "circle",
+       "x": "PPX",
+       "y": "PPY",
+       "r": "L*0.03"
+      },
+      {
+       "s": "circle",
+       "x": "MX",
+       "y": "H-L*0.035",
+       "r": "L*0.03"
+      },
+      {
+       "s": "rect",
+       "x": "PPX",
+       "y": "L*0.11",
+       "w": "L*0.08",
+       "h": "L*0.04"
+      },
+      {
+       "s": "rect",
+       "x": "MX-L*0.8",
+       "y": "L*0.1",
+       "w": "L*0.08",
+       "h": "L*0.04"
       }
      ],
      "edge": 0.25
     },
     {
-     "id": "stay",
+     "id": "stay1",
      "mat": "metal:steel",
      "ops": [
       {
        "s": "bar",
        "x0": "MX",
-       "y0": "H",
-       "x1": "MX-L*0.62",
-       "y1": "L*0.02",
-       "w": "L*0.012"
+       "y0": "H-L*0.035",
+       "x1": "MX-L*0.8099999999999999",
+       "y1": "L*0.09",
+       "w": "L*0.011"
       }
      ],
-     "edge": 0.35
+     "edge": 0.15
+    },
+    {
+     "id": "stay2",
+     "mat": "metal:steel",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "MX",
+       "y0": "H-L*0.035",
+       "x1": "MX-L*0.84",
+       "y1": "L*0.09",
+       "w": "L*0.011"
+      }
+     ],
+     "edge": 0.15
+    },
+    {
+     "id": "stay3",
+     "mat": "metal:steel",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "MX",
+       "y0": "H-L*0.035",
+       "x1": "MX-L*0.87",
+       "y1": "L*0.09",
+       "w": "L*0.011"
+      }
+     ],
+     "edge": 0.15
     },
     {
      "id": "wheel",
@@ -1262,7 +1368,7 @@
      "ops": [
       {
        "s": "arc",
-       "x": "MX-L*0.42",
+       "x": "WX",
        "y": "L*0.2",
        "r0": "L*0.088",
        "r1": "L*0.1",
@@ -1271,39 +1377,39 @@
       },
       {
        "s": "bar",
-       "x0": "MX-L*0.52",
+       "x0": "WX-L*0.1",
        "y0": "L*0.2",
-       "x1": "MX-L*0.32",
+       "x1": "WX+L*0.1",
        "y1": "L*0.2",
        "w": "L*0.012"
       },
       {
        "s": "bar",
-       "x0": "MX-L*0.47",
+       "x0": "WX-L*0.05",
        "y0": "L*0.2+L*0.0866",
-       "x1": "MX-L*0.37",
+       "x1": "WX+L*0.05",
        "y1": "L*0.2-L*0.0866",
        "w": "L*0.012"
       },
       {
        "s": "bar",
-       "x0": "MX-L*0.47",
+       "x0": "WX-L*0.05",
        "y0": "L*0.2-L*0.0866",
-       "x1": "MX-L*0.37",
+       "x1": "WX+L*0.05",
        "y1": "L*0.2+L*0.0866",
        "w": "L*0.012"
       },
       {
        "s": "bar",
-       "x0": "MX-L*0.32",
+       "x0": "WX+L*0.1",
        "y0": "L*0.2",
-       "x1": "MX-L*0.3",
+       "x1": "WX+L*0.12",
        "y1": "L*0.29",
        "w": "L*0.014"
       },
       {
        "s": "circle",
-       "x": "MX-L*0.42",
+       "x": "WX",
        "y": "L*0.2",
        "r": "L*0.018"
       }
@@ -1316,7 +1422,7 @@
      "ops": [
       {
        "s": "bar",
-       "x0": "MX",
+       "x0": "BPX",
        "y0": "BPY",
        "x1": "TPX",
        "y1": "TPY",
@@ -1354,64 +1460,95 @@
      "edge": 0.25
     },
     {
-     "id": "mv_apex",
+     "id": "mv_mid",
      "mat": "metal:iron",
      "ops": [
       {
-       "s": "rect",
-       "x": "MX",
-       "y": "H-L*0.1",
-       "w": "L*0.05",
-       "h": "L*0.07",
-       "r": "L*0.01"
+       "s": "circle",
+       "x": "MBX",
+       "y": "MBY",
+       "r": "L*0.034"
       },
       {
-       "s": "circle",
-       "x": "MX",
-       "y": "H-L*0.1",
-       "r": "L*0.016"
+       "s": "arc",
+       "x": "MBX",
+       "y": "MBY",
+       "r0": "L*0.022",
+       "r1": "L*0.04",
+       "a0": 0,
+       "a1": 360
       }
      ],
-     "edge": 0.2
+     "edge": 0.25
     },
     {
-     "id": "mv_topping",
+     "id": "mv_purch1",
      "mat": "metal:steel",
      "ops": [
       {
        "s": "bar",
-       "x0": "MX",
-       "y0": "H-L*0.1",
-       "x1": "TPX",
-       "y1": "TPY",
-       "w": "L*0.011"
+       "x0": "MX+L*-0.012",
+       "y0": "H-L*0.035",
+       "x1": "MBX+L*-0.012",
+       "y1": "MBY",
+       "w": "L*0.007"
       }
      ],
-     "edge": 0.1
+     "edge": 0.08
     },
     {
-     "id": "mv_topping2",
+     "id": "mv_purch2",
      "mat": "metal:steel",
      "ops": [
       {
        "s": "bar",
-       "x0": "MX+L*0.02",
-       "y0": "H-L*0.1",
-       "x1": "MX+(TPX-MX)*0.62",
-       "y1": "BPY+(TPY-BPY)*0.62",
+       "x0": "MX+L*0.0",
+       "y0": "H-L*0.035",
+       "x1": "MBX+L*0.0",
+       "y1": "MBY",
+       "w": "L*0.007"
+      }
+     ],
+     "edge": 0.08
+    },
+    {
+     "id": "mv_purch3",
+     "mat": "metal:steel",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "MX+L*0.012",
+       "y0": "H-L*0.035",
+       "x1": "MBX+L*0.012",
+       "y1": "MBY",
+       "w": "L*0.007"
+      }
+     ],
+     "edge": 0.08
+    },
+    {
+     "id": "mv_tail1",
+     "mat": "metal:steel",
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "MBX",
+       "y0": "MBY",
+       "x1": "PPX",
+       "y1": "PPY",
        "w": "L*0.009"
       }
      ],
      "edge": 0.1
     },
     {
-     "id": "mv_luff",
+     "id": "mv_tail2",
      "mat": "metal:steel",
      "ops": [
       {
        "s": "bar",
-       "x0": "MX",
-       "y0": "H-L*0.1",
+       "x0": "PPX",
+       "y0": "PPY",
        "x1": "RMX",
        "y1": "RMY",
        "w": "L*0.009"
@@ -1425,9 +1562,9 @@
      "ops": [
       {
        "s": "bar",
-       "x0": "MX-L*0.42",
-       "y0": "L*0.29",
-       "x1": "MX",
+       "x0": "WX",
+       "y0": "WY+L*0.05",
+       "x1": "BPX",
        "y1": "BPY+L*0.045",
        "w": "L*0.01"
       }
@@ -1440,7 +1577,7 @@
      "ops": [
       {
        "s": "bar",
-       "x0": "MX",
+       "x0": "BPX",
        "y0": "BPY+L*0.045",
        "x1": "TPX",
        "y1": "TPY+L*0.045",
@@ -1559,12 +1696,20 @@
      "HY"
     ],
     "pivot": [
-     "MX",
+     "BPX",
      "BPY"
     ],
     "apex": [
      "MX",
-     "H-L*0.1"
+     "H-L*0.035"
+    ],
+    "post": [
+     "PPX",
+     "PPY"
+    ],
+    "winch": [
+     "WX",
+     "WY+L*0.05"
     ],
     "lanyardhand": [
      "LHX",
@@ -1573,10 +1718,6 @@
     "luffhand": [
      "RMX",
      "RMY"
-    ],
-    "winch": [
-     "MX-L*0.42",
-     "L*0.29"
     ]
    }
   },
