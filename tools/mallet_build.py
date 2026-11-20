@@ -20,7 +20,13 @@ def load(name):
     al0 = a[..., 3] > 127
     rgb0 = a[..., :3].astype(float)
     wood = name.startswith('carriage')
-    ln = rgb0.mean(2) < (46 if wood else 17)
+    lum0 = rgb0.mean(2)
+    iron0 = np.zeros(lum0.shape, bool)
+    if wood:                                        # grey fills (eye plates, the top ring) are iron; real pen lines are near black
+        iron0 = (np.abs(rgb0[..., 0] - rgb0[..., 1]) < 10) & (np.abs(rgb0[..., 1] - rgb0[..., 2]) < 10) & (lum0 > 24) & (lum0 < 75) & al0
+        iron0 = ndi.binary_opening(iron0, iterations=2)
+        iron0 = ndi.binary_dilation(iron0, iterations=3) & al0 & (lum0 < 75)
+    ln = lum0 < (24 if wood else 17)
     ln &= al0
     ln = ndi.binary_dilation(ln, iterations=1) & al0 if wood else ln
     ln_all = ndi.binary_dilation(ln, iterations=3) & al0      # also swallow the anti-aliased fringe of every pen line
@@ -31,13 +37,24 @@ def load(name):
             area = (lab[sl] == i + 1).sum()
             if ((100 < cx < 360 and 700 < cy < 830) or (25 < cx < 100 and 490 < cy < 575)) and area < 6000:
                 ln[lab == i + 1] = False
+    if wood:                                        # the hanging rings are drawn as black circles: make those lines iron, and thicker so they read at game size
+        lab2, n2 = ndi.label(ln)
+        rl = np.zeros_like(ln)
+        for i, sl in enumerate(ndi.find_objects(lab2)):
+            ys, xs = sl; cy = (ys.start + ys.stop) / 2; cx = (xs.start + xs.stop) / 2
+            if ((30 < cx < 100 and 765 < cy < 850) or (600 < cx < 680 and 765 < cy < 850)) and (lab2[sl] == i + 1).sum() < 3000:
+                rl |= lab2 == i + 1
+        iron0 = iron0 | (ndi.binary_dilation(rl, iterations=2) & al0)
+        ln = ln & ~iron0
+        ln_all = ln_all | iron0
     solid = al0 & ~ln_all
     _, (iy, ix) = ndi.distance_transform_edt(~solid, return_indices=True)
     rgb0 = rgb0[iy, ix]                             # lines (and everything outside) take the colour of the nearest region
     rgb = np.array(Image.fromarray(rgb0.astype(np.uint8)).resize(SRC, Image.LANCZOS)).astype(float)
     al = np.array(Image.fromarray(a[..., 3]).resize(SRC, Image.LANCZOS)).astype(float) / 255.0
     lnr = np.array(Image.fromarray((ln * 255).astype(np.uint8)).resize(SRC, Image.BOX)).astype(float) / 255.0 > 0.25
-    return rgb, al, lnr
+    ir = np.array(Image.fromarray((iron0 * 255).astype(np.uint8)).resize(SRC, Image.BOX)).astype(float) / 255.0 > 0.4
+    return rgb, al, lnr, ir
 
 
 def build(layers, wood_names=('carriage', 'hinge')):
@@ -54,8 +71,8 @@ def light_layer(names, light_cfg):
     # draw the parts in order (later = on top); each part is a (rgb, alpha, lines, is_wood)
     parts = []
     for nm in names:
-        rgb, al, ln = load(nm + '.png')
-        parts.append((nm, rgb, al > 0.5, ln, nm == 'carriage'))
+        rgb, al, ln, ir = load(nm + '.png')
+        parts.append((nm, rgb, al > 0.5, ln, nm == 'carriage', ir))
     return f, parts
 
 
@@ -149,7 +166,7 @@ def barrel_height(rgb, mask, ln):
 def render(names, out, is_wood_layer=False, cap=30.0):
     f, parts = light_layer(names, None)
     Hp, Wp = H * SS, W * SS
-    for nm, rgb, mask, ln, isw in parts:
+    for nm, rgb, mask, ln, isw, ir in parts:
         full = np.zeros((Hp, Wp), bool); fr = np.zeros((Hp, Wp, 3)); fl = np.zeros((Hp, Wp), bool)
         hh, ww = mask.shape
         full[:hh, :ww] = mask; fr[:hh, :ww] = rgb; fl[:hh, :ww] = ln
@@ -165,7 +182,13 @@ def render(names, out, is_wood_layer=False, cap=30.0):
             yi = (f.Y * SS * 0.45).astype(int) % 256; xi = (f.X * SS * 0.45).astype(int) % 256
             g = WOOD[yi, xi] / 128.0
             alb = np.clip(WOOD[yi, xi] / 255.0 * 0.82, 0, 1)
-            f.put(full, hg + 1.0 * (g.mean(2) - 1.0), alb, rough=0.9, metal=0.0)
+            f.put(full & ~np.pad(ir, ((0, Hp - ir.shape[0]), (0, Wp - ir.shape[1]))), hg + 1.0 * (g.mean(2) - 1.0), alb, rough=0.9, metal=0.0)
+            irf = np.roll(np.pad(ir, ((0, Hp - ir.shape[0]), (0, Wp - ir.shape[1]))), shift, 0)
+            if irf.any():                                   # grabbable iron rings and eye plates, standing a little proud of the wood
+                dti = ndi.distance_transform_edt(irf) / SS
+                Ri = 2.0
+                hi = hg + 1.5 + np.sqrt(np.clip(1 - (1 - np.clip(dti, 0, Ri) / Ri) ** 2, 0, 1)) * Ri
+                f.put(irf, hi, np.array([88, 88, 96]) / 255.0, rough=0.4, metal=0.9)
         else:
             c = np.clip(fr / 255.0 * 1.3 + 0.02, 0, 1)
             f.put(full, hg, c, rough=0.55, metal=0.85)
