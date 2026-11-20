@@ -66,11 +66,12 @@ public final class GfxShip {
     double hw = s * 13; double[] Lv = { ny0(pxn, pyn)[0] * s * 10, ny0(pxn, pyn)[1] * s * 10 };                                                           // the lower quoin lifts the plank foot off the post by 10 picture pixels
     double[] Fl = { f0[0] + Lv[0], f0[1] + Lv[1] }, Fr = { f0[0] + Lv[0] + nx * hw, f0[1] + Lv[1] + ny * hw };
     double len = (R[0] - Fl[0]) * dx + (R[1] - Fl[1]) * dy; if (len < s * 6) return;                                                                      // the head is flat against the base plate (a plane square to the axis)
+    len *= 1 - 0.35 * e;                                                                                                                                   // slid out it is shorter: its head leaves the base plate, driven in it fills the gap and lifts the barrel
     double[] Hl = { Fl[0] + dx * len, Fl[1] + dy * len }, Hr = { Fr[0] + dx * len, Fr[1] + dy * len };
     double[] Pr = cutHit(Fr, dx, dy, f0, pxn, pyn); double[] seam = { 30, 20, 16 };                                                                       // under the far corner: where it meets the post's top line
     if (Pr != null) { double[][] W = { f0, Pr, Fr, Fl }; texQuad(dr, "quoin", tf, f0, new double[] { pxn * hw, pyn * hw }, new double[] { Lv[0] * 1.8, Lv[1] * 1.8 }, W, GA, 1.6);
       for (int i = 0; i < 4; i++) line(dr, W[i][0], W[i][1], W[(i + 1) % 4][0], W[(i + 1) % 4][1], s * 1.0, rgb(seam, 1), GA, tf); }
-    double z = 1 + 0.14 * e, mx = (Fl[0] + Fr[0] + Hl[0] + Hr[0]) / 4, my = (Fl[1] + Fr[1] + Hl[1] + Hr[1]) / 4;                                           // pulled out in z: larger
+    double z = 1 + 0.05 * e, mx = (Fl[0] + Fr[0] + Hl[0] + Hr[0]) / 4, my = (Fl[1] + Fr[1] + Hl[1] + Hr[1]) / 4;                                           // pulled out in z: larger
     double[][] Q = { Fl, Fr, Hr, Hl }; for (double[] q : Q) { q[0] = mx + (q[0] - mx) * z; q[1] = my + (q[1] - my) * z; }
     double[] blk = { 0, 0, 0 }; double inn = 1 - e;                                                                                                       // inn: 1 driven all the way in (z), 0 pulled out toward the viewer
     texQuad(dr, "quoin", tf, Q[0], new double[] { dx * len * z, dy * len * z }, new double[] { Q[1][0] - Q[0][0], Q[1][1] - Q[0][1] }, Q, GA, 0.8 + 0.5 * e);                                                                                                               // darker the further it is driven in under the barrel
