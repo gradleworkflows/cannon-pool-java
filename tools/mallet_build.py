@@ -45,6 +45,9 @@ def load(name):
             if ((30 < cx < 100 and 765 < cy < 850) or (600 < cx < 680 and 765 < cy < 850)) and (lab2[sl] == i + 1).sum() < 3000:
                 rl |= lab2 == i + 1
         iron0 = iron0 | (ndi.binary_dilation(rl, iterations=2) & al0)
+        yy0, xx0 = np.mgrid[0:lum0.shape[0], 0:lum0.shape[1]]
+        topring = (xx0 >= 90) & (xx0 < 124) & (yy0 >= 533) & (yy0 < 564) & al0 & ((rgb0[..., 0] - rgb0[..., 2]) < 30)   # the small ring hanging at the top of the plank (grey body + its black outline)
+        iron0 = iron0 | topring
         ln = ln & ~iron0
         ln_all = ln_all | iron0
     solid = al0 & ~ln_all
