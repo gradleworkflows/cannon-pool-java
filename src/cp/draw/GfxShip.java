@@ -41,7 +41,7 @@ public final class GfxShip {
     double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
     double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 150, 106, 70 };
     // the quoin: a long beech plank leaning from the rear of the bed up under the breech; a longer or shorter one was fitted for each angle, and it is drawn out while the screw lifts the breech
-    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 184, 151), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110); double qx = q1[0] - q0[0], qy = q1[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql;
+    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110); double qx = q1[0] - q0[0], qy = q1[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql;
     double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 5.5;
     poly(dr, new double[][] { { q0[0] - qnx * hw, q0[1] - qny * hw }, { q0[0] + qnx * hw, q0[1] + qny * hw }, { q1[0] + qnx * hw, q1[1] + qny * hw }, { q1[0] - qnx * hw, q1[1] - qny * hw } }, rgb(wood, 1), GA, tf);
     line(dr, q0[0] + qnx * hw * 0.9, q0[1] + qny * hw * 0.9, q1[0] + qnx * hw * 0.9, q1[1] + qny * hw * 0.9, s * 1.2, rgb(wood, 1.25), GA, tf); line(dr, q0[0] - qnx * hw, q0[1] - qny * hw, q1[0] - qnx * hw, q1[1] - qny * hw, s * 1.2, rgb(wood, 0.5), GA, tf);
