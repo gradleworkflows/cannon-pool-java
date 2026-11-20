@@ -46,17 +46,20 @@ public final class GfxShip {
     if (qa > 0.02) { double bxn = ox / Math.max(1e-6, Math.hypot(ox, oy)), byn = oy / Math.max(1e-6, Math.hypot(ox, oy));
       poly(dr, new double[][] { { qbx - bxn * hw, qby - byn * hw }, { qbx + bxn * hw, qby + byn * hw }, { qtx + bxn * hw * 0.35, qty + byn * hw * 0.35 }, { qtx - bxn * hw * 0.35, qty - byn * hw * 0.35 } }, rgb(wood, 1), Math.round(GA * qa), tf);       // the wedge
       line(dr, qbx - bxn * hw, qby - byn * hw, qtx - bxn * hw * 0.35, qty - byn * hw * 0.35, s * 0.9, rgb(wood, 0.55), Math.round(GA * qa), tf); }
-    double f = 0.12 + 0.88 * e, cx = bot[0] + ax * len * f, cy = bot[1] + ay * len * f; double lenS = len * f;                                // locked: the screw is run down, clear of the barrel
-    double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;
+    double[] t1 = pic("mallet_c", px, py, lx, ly, mr, s, 140, 154), t2 = pic("mallet_c", px, py, lx, ly, mr, s, 158, 152); double tx = t2[0] - t1[0], ty = t2[1] - t1[1], tn2 = Math.hypot(tx, ty); tx /= tn2; ty /= tn2;     // the bed's top face, so the plate lies on it and does not dig in
+    double Nx = -ty, Ny = tx; if (Nx * (top[0] - bot[0]) + Ny * (top[1] - bot[1]) < 0) { Nx = -Nx; Ny = -Ny; } double nh = s * 9;
+        double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;
     // the iron bed plate under the nut, riveted down beside the quoins
-    double[] b0 = { bot[0] - ny * 0 - nx * s * 17, bot[1] - nx * 0 - ny * s * 17 }, b1 = { bot[0] + nx * s * 17, bot[1] + ny * s * 17 };
-    line(dr, b0[0], b0[1], b1[0], b1[1], s * 3.2, rgb(bed, 1), GA, tf); for (int i = -2; i <= 2; i += 4) circle(dr, bot[0] + nx * s * 7.5 * i, bot[1] + ny * s * 7.5 * i, s * 1.5, rgb(bolt, 1), GA, tf, 8);
+    double[] b0 = { bot[0] - tx * s * 17, bot[1] - ty * s * 17 }, b1 = { bot[0] + tx * s * 17, bot[1] + ty * s * 17 };
+    line(dr, b0[0], b0[1], b1[0], b1[1], s * 3.2, rgb(bed, 1), GA, tf); for (int i = -2; i <= 2; i += 4) circle(dr, bot[0] + tx * s * 7.5 * i, bot[1] + ty * s * 7.5 * i, s * 1.5, rgb(bolt, 1), GA, tf, 8);
     // the nut: a cast housing round the screw, with two bolts
-    double nh = s * 9; poly(dr, new double[][] { { bot[0] - nx * s * 8, bot[1] - ny * s * 8 }, { bot[0] + nx * s * 8, bot[1] + ny * s * 8 }, { bot[0] + ax * nh + nx * s * 6, bot[1] + ay * nh + ny * s * 6 }, { bot[0] + ax * nh - nx * s * 6, bot[1] + ay * nh - ny * s * 6 } }, rgb(bed, 1.5), GA, tf);
-    line(dr, bot[0] + ax * nh - nx * s * 7, bot[1] + ay * nh - ny * s * 7, bot[0] + ax * nh + nx * s * 7, bot[1] + ay * nh + ny * s * 7, s * 2, rgb(bed, 2.3), GA, tf);
-    for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + ax * nh * 0.5 + nx * s * 4.5 * i, bot[1] + ay * nh * 0.5 + ny * s * 4.5 * i, s * 1.2, rgb(bolt, 1), GA, tf, 8);
+    poly(dr, new double[][] { { bot[0] - tx * s * 8, bot[1] - ty * s * 8 }, { bot[0] + tx * s * 8, bot[1] + ty * s * 8 }, { bot[0] + Nx * nh + tx * s * 6, bot[1] + Ny * nh + ty * s * 6 }, { bot[0] + Nx * nh - tx * s * 6, bot[1] + Ny * nh - ty * s * 6 } }, rgb(bed, 1.5), GA, tf);
+    line(dr, bot[0] + Nx * nh - tx * s * 7, bot[1] + Ny * nh - ty * s * 7, bot[0] + Nx * nh + tx * s * 7, bot[1] + Ny * nh + ty * s * 7, s * 2, rgb(bed, 2.3), GA, tf);
+    for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + Nx * nh * 0.5 + tx * s * 4.5 * i, bot[1] + Ny * nh * 0.5 + ty * s * 4.5 * i, s * 1.2, rgb(bolt, 1), GA, tf, 8);
+    double sx0 = bot[0] + Nx * nh, sy0 = bot[1] + Ny * nh; ax = top[0] - sx0; ay = top[1] - sy0; len = Math.hypot(ax, ay); ax /= len; ay /= len; nx = -ay; ny = ax;
+    double f = 0.12 + 0.88 * e, cx = sx0 + ax * len * f, cy = sy0 + ay * len * f, lenS = len * f;                                                  // locked: the screw is run down, clear of the barrel
     // the shaft: a round bar shaded as a cylinder, with a square thread cut in it that runs round as it turns
-    double sx0 = bot[0] + ax * nh, sy0 = bot[1] + ay * nh; double sl = Math.max(0, lenS - nh);
+    double sl = lenS;
     line(dr, sx0, sy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, sx0 + nx * sw * 0.2, sy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, sx0 + nx * sw * 0.45, sy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
     double pitch = s * 3.4; for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < sl; d += pitch) { double qx = sx0 + ax * d, qy = sy0 + ay * d;
       line(dr, qx - nx * sw, qy - ny * sw, qx + nx * sw + ax * pitch * 0.45, qy + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, qx - nx * sw + ax * s * 1.1, qy - ny * sw + ay * s * 1.1, qx + nx * sw + ax * (pitch * 0.45 + s * 1.1), qy + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
