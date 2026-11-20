@@ -47,12 +47,29 @@ public final class GfxShip {
       poly(dr, new double[][] { { qbx - bxn * hw, qby - byn * hw }, { qbx + bxn * hw, qby + byn * hw }, { qtx + bxn * hw * 0.35, qty + byn * hw * 0.35 }, { qtx - bxn * hw * 0.35, qty - byn * hw * 0.35 } }, rgb(wood, 1), Math.round(GA * qa), tf);       // the wedge
       line(dr, qbx - bxn * hw, qby - byn * hw, qtx - bxn * hw * 0.35, qty - byn * hw * 0.35, s * 0.9, rgb(wood, 0.55), Math.round(GA * qa), tf); }
     double f = 0.12 + 0.88 * e, cx = bot[0] + ax * len * f, cy = bot[1] + ay * len * f; double lenS = len * f;                                // locked: the screw is run down, clear of the barrel
-    line(dr, bot[0], bot[1], cx, cy, w * 2, rgb(iron, 1), GA, tf);
-    for (double d = s * 2 + ((ph * s * 0.9) % (s * 3.2)); d < lenS - s; d += s * 3.2) line(dr, bot[0] + ax * d - nx * w, bot[1] + ay * d - ny * w, bot[0] + ax * (d + s * 1.2) + nx * w, bot[1] + ay * (d + s * 1.2) + ny * w, s * 1.3, rgb(lite, 1), GA, tf);
-    line(dr, bot[0] - nx * w * 2.6, bot[1] - ny * w * 2.6, bot[0] + nx * w * 2.6, bot[1] + ny * w * 2.6, s * 4, rgb(dark, 1.6), GA, tf);       // the nut block on the iron bed plate
-    double hl = s * 14 * Math.cos(ph), hy = s * 8; double hx0 = bot[0] + ax * Math.min(hy, lenS * 0.8), hy0 = bot[1] + ay * Math.min(hy, lenS * 0.8);
-    line(dr, hx0 - nx * hl, hy0 - ny * hl, hx0 + nx * hl, hy0 + ny * hl, s * 1.8, rgb(dark, 2.2), GA, tf); circle(dr, hx0 + nx * hl, hy0 + ny * hl, s * 2.2, rgb(dark, 1.4), GA, tf, 8); circle(dr, hx0 - nx * hl, hy0 - ny * hl, s * 2.2, rgb(dark, 1.4), GA, tf, 8);
-    circle(dr, cx, cy, w * 1.3, rgb(iron, 0.8), GA, tf, 8);
+    double[] bed = { 46, 44, 48 }, bolt = { 150, 150, 158 }; double sw = s * 4.2;
+    // the iron bed plate under the nut, riveted down beside the quoins
+    double[] b0 = { bot[0] - ny * 0 - nx * s * 17, bot[1] - nx * 0 - ny * s * 17 }, b1 = { bot[0] + nx * s * 17, bot[1] + ny * s * 17 };
+    line(dr, b0[0], b0[1], b1[0], b1[1], s * 3.2, rgb(bed, 1), GA, tf); for (int i = -2; i <= 2; i += 4) circle(dr, bot[0] + nx * s * 7.5 * i, bot[1] + ny * s * 7.5 * i, s * 1.5, rgb(bolt, 1), GA, tf, 8);
+    // the nut: a cast housing round the screw, with two bolts
+    double nh = s * 9; poly(dr, new double[][] { { bot[0] - nx * s * 8, bot[1] - ny * s * 8 }, { bot[0] + nx * s * 8, bot[1] + ny * s * 8 }, { bot[0] + ax * nh + nx * s * 6, bot[1] + ay * nh + ny * s * 6 }, { bot[0] + ax * nh - nx * s * 6, bot[1] + ay * nh - ny * s * 6 } }, rgb(bed, 1.5), GA, tf);
+    line(dr, bot[0] + ax * nh - nx * s * 7, bot[1] + ay * nh - ny * s * 7, bot[0] + ax * nh + nx * s * 7, bot[1] + ay * nh + ny * s * 7, s * 2, rgb(bed, 2.3), GA, tf);
+    for (int i = -1; i <= 1; i += 2) circle(dr, bot[0] + ax * nh * 0.5 + nx * s * 4.5 * i, bot[1] + ay * nh * 0.5 + ny * s * 4.5 * i, s * 1.2, rgb(bolt, 1), GA, tf, 8);
+    // the shaft: a round bar shaded as a cylinder, with a square thread cut in it that runs round as it turns
+    double sx0 = bot[0] + ax * nh, sy0 = bot[1] + ay * nh; double sl = Math.max(0, lenS - nh);
+    line(dr, sx0, sy0, cx, cy, sw * 2, rgb(iron, 0.7), GA, tf); line(dr, sx0 + nx * sw * 0.2, sy0 + ny * sw * 0.2, cx + nx * sw * 0.2, cy + ny * sw * 0.2, sw * 1.2, rgb(iron, 1.15), GA, tf); line(dr, sx0 + nx * sw * 0.45, sy0 + ny * sw * 0.45, cx + nx * sw * 0.45, cy + ny * sw * 0.45, sw * 0.35, rgb(lite, 1), GA, tf);
+    double pitch = s * 3.4; for (double d = ((ph * s * 0.9) % pitch + pitch) % pitch; d < sl; d += pitch) { double qx = sx0 + ax * d, qy = sy0 + ay * d;
+      line(dr, qx - nx * sw, qy - ny * sw, qx + nx * sw + ax * pitch * 0.45, qy + ny * sw + ay * pitch * 0.45, s * 1.1, rgb(dark, 1.3), GA, tf); line(dr, qx - nx * sw + ax * s * 1.1, qy - ny * sw + ay * s * 1.1, qx + nx * sw + ax * (pitch * 0.45 + s * 1.1), qy + ny * sw + ay * (pitch * 0.45 + s * 1.1), s * 0.8, rgb(lite, 0.95), GA, tf); }
+    // the head: a square collar with socket holes for the spanner, then a cup bearing against the lug
+    double hh = s * 8, hx = cx - ax * hh * 0.5, hy2 = cy - ay * hh * 0.5; if (sl < hh) { hx = sx0 + ax * sl * 0.5; hy2 = sy0 + ay * sl * 0.5; }
+    line(dr, hx - ax * hh * 0.5, hy2 - ay * hh * 0.5, hx + ax * hh * 0.5, hy2 + ay * hh * 0.5, sw * 3.2, rgb(bed, 1.7), GA, tf);
+    line(dr, hx - ax * hh * 0.5 + nx * sw * 1.4, hy2 - ay * hh * 0.5 + ny * sw * 1.4, hx + ax * hh * 0.5 + nx * sw * 1.4, hy2 + ay * hh * 0.5 + ny * sw * 1.4, s * 1.1, rgb(lite, 0.9), GA, tf);
+    double sp = Math.sin(ph); for (int i = -1; i <= 1; i += 2) circle(dr, hx + ax * hh * 0.18 * i + nx * sw * 0.9 * Math.cos(ph + i), hy2 + ay * hh * 0.18 * i + ny * sw * 0.9 * Math.cos(ph + i), s * 1.1, rgb(dark, 0.6), GA, tf, 8);
+    circle(dr, cx, cy, sw * 1.7, rgb(bed, 1.9), GA, tf, 10); circle(dr, cx, cy, sw * 0.8, rgb(dark, 1.0), GA, tf, 8);
+    // the long iron spanner, put in a socket and swung round while the crew crank (it is taken out when the quoin is in)
+    if (e > 0.25) { double al = Math.min(1, (e - 0.25) / 0.3), L2 = s * 42 * al, cs = Math.cos(ph), tl2 = L2 * cs, lift = L2 * 0.12 * Math.sin(ph);
+      double ex = hx + nx * tl2 - ay * 0 + 0, ey = hy2 + ny * tl2 + lift; double sx1 = hx - nx * tl2 * 0.18, sy1 = hy2 - ny * tl2 * 0.18;
+      line(dr, sx1, sy1, ex, ey, s * 2.2, rgb(bed, 2.6), GA, tf); line(dr, sx1, sy1 - s * 0.5, ex, ey - s * 0.5, s * 0.7, rgb(lite, 0.9), GA, tf); circle(dr, ex, ey, s * 2.4, rgb(bed, 2.2), GA, tf, 8); }
   }
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
