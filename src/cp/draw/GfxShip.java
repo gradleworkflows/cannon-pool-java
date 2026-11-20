@@ -31,9 +31,9 @@ public final class GfxShip {
     x += (ix * A.ofx + jx * (A.lvdy + A.ofy)) * s; y += (iy * A.ofx + jy * (A.lvdy + A.ofy)) * s;
     double a = u - A.px, b = v - A.py; return new double[] { x + (ix * a + jx * b) * s, y + (iy * a + jy * b) * s };
   }
-  /** Mallet's elevating screw: a gigantic threaded rod from a nut on the bed up to the lug under the breech; it turns while the barrel is raised (the nose peeking under the breech is its top) */
+  /** Mallet's elevating screw: a gigantic threaded rod from a nut on the bed up to the lug under the breech; it turns while the barrel is raised (it stands on the iron bed plate beside the quoins and lifts a lug under the breech flange; the cylinder under the barrel is the breechpiece, not the screw) */
   static void malletScrew(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
-    double[] top = pic("mallet", wx, wy, dx, dy, mr, s, 128, 150), bot = pic("mallet_c", px, py, lx, ly, mr, s, 112, 159);
+    double[] top = pic("mallet", wx, wy, dx, dy, mr, s, 152, 117), bot = pic("mallet_c", px, py, lx, ly, mr, s, 152, 152);
     double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
     double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 };
     line(dr, bot[0], bot[1], top[0], top[1], w * 2, rgb(iron, 1), GA, tf);
