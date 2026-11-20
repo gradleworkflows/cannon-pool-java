@@ -57,20 +57,22 @@ public final class GfxShip {
     dr.tex(S, "can:" + key, 255 * k, 255 * k, 255 * k, alpha, new double[] { Pa[0] - P0[0], Pa[1] - P0[1], Pb[0] - P0[0], Pb[1] - P0[1], P0[0], P0[1] });
   }
   /** the Mallet's quoins, as the user drew them: the upper quoin is a short plank standing parallel to the barrel's axis just behind the breech, its head flat against the end of the breech base plate, and it slides in depth (z), so from the side it is only drawn larger while it is pulled toward the viewer; the lower quoin is the small wedge under its foot on the rear post's top face, which makes up the difference between the post and the plank. Drawn before the barrel */
+  /** the up normal (away from the bed) for a direction along the post's top */
+  static double[] ny0(double tx, double ty) { return tx >= 0 ? new double[] { ty, -tx } : new double[] { -ty, tx }; }
   static void malletQuoin(Painter dr, double px, double py, double wx, double wy, double dx, double dy, double lx, double ly, boolean mr, double s, Tf tf, double aimDeg) {
     double e = SCREW; double[] R = pic("mallet", wx, wy, dx, dy, mr, s, 174, 114), f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);
     double pxn = f1[0] - f0[0], pyn = f1[1] - f0[1], pl = Math.hypot(pxn, pyn); pxn /= pl; pyn /= pl;                                                      // along the post's top face
     double nx = -dy, ny = dx; if (nx * pxn + ny * pyn < 0) { nx = -nx; ny = -ny; }                                                                      // across the plank (square to the barrel's axis), toward the rear
-    double hw = s * 13; double[] Fl = f0, Fr = { f0[0] + nx * hw, f0[1] + ny * hw };                                                                       // the plank's foot: its near corner on the post, the other corner stands on the lower quoin
+    double hw = s * 13; double[] Lv = { ny0(pxn, pyn)[0] * s * 10, ny0(pxn, pyn)[1] * s * 10 };                                                           // the lower quoin lifts the plank foot off the post by 10 picture pixels
+    double[] Fl = { f0[0] + Lv[0], f0[1] + Lv[1] }, Fr = { f0[0] + Lv[0] + nx * hw, f0[1] + Lv[1] + ny * hw };
     double len = (R[0] - Fl[0]) * dx + (R[1] - Fl[1]) * dy; if (len < s * 6) return;                                                                      // the head is flat against the base plate (a plane square to the axis)
     double[] Hl = { Fl[0] + dx * len, Fl[1] + dy * len }, Hr = { Fr[0] + dx * len, Fr[1] + dy * len };
-    double[] Pr = cutHit(Fr, dx, dy, f0, pxn, pyn);                                                                                                     // under the far corner: where it meets the post's top line
-    double[] seam = { 30, 20, 16 };
-    if (Pr != null) { texQuad(dr, "quoin", tf, Fl, new double[] { pxn * hw, pyn * hw }, new double[] { nx * s * 6, ny * s * 6 }, new double[][] { Fl, Fr, Pr }, GA, 1.0);
-      line(dr, Fr[0], Fr[1], Pr[0], Pr[1], s * 0.9, rgb(seam, 1), GA, tf); line(dr, Fl[0], Fl[1], Pr[0], Pr[1], s * 0.9, rgb(seam, 1), GA, tf); }
+    double[] Pr = cutHit(Fr, dx, dy, f0, pxn, pyn); double[] seam = { 30, 20, 16 };                                                                       // under the far corner: where it meets the post's top line
+    if (Pr != null) { double[][] W = { f0, Pr, Fr, Fl }; texQuad(dr, "quoin", tf, f0, new double[] { pxn * hw, pyn * hw }, new double[] { Lv[0] * 1.8, Lv[1] * 1.8 }, W, GA, 1.6);
+      for (int i = 0; i < 4; i++) line(dr, W[i][0], W[i][1], W[(i + 1) % 4][0], W[(i + 1) % 4][1], s * 1.0, rgb(seam, 1), GA, tf); }
     double z = 1 + 0.14 * e, mx = (Fl[0] + Fr[0] + Hl[0] + Hr[0]) / 4, my = (Fl[1] + Fr[1] + Hl[1] + Hr[1]) / 4;                                           // pulled out in z: larger
     double[][] Q = { Fl, Fr, Hr, Hl }; for (double[] q : Q) { q[0] = mx + (q[0] - mx) * z; q[1] = my + (q[1] - my) * z; }
-    texQuad(dr, "quoin", tf, Q[0], new double[] { dx * len * z, dy * len * z }, new double[] { Q[1][0] - Q[0][0], Q[1][1] - Q[0][1] }, Q, GA, 1.25);
+    texQuad(dr, "quoin", tf, Q[0], new double[] { dx * len * z, dy * len * z }, new double[] { Q[1][0] - Q[0][0], Q[1][1] - Q[0][1] }, Q, GA, 0.8 + 0.5 * e);                                                                                                               // darker the further it is driven in under the barrel
     line(dr, Q[0][0], Q[0][1], Q[3][0], Q[3][1], s * 0.9, rgb(seam, 1), GA, tf); line(dr, Q[1][0], Q[1][1], Q[2][0], Q[2][1], s * 0.9, rgb(seam, 1), GA, tf); line(dr, Q[0][0], Q[0][1], Q[1][0], Q[1][1], s * 0.9, rgb(seam, 1), GA, tf); line(dr, Q[3][0], Q[3][1], Q[2][0], Q[2][1], s * 0.9, rgb(seam, 1), GA, tf);
   }
   /** Mallet's elevating screw: bolted for good on the bed beside the quoin, its foot running down into the carriage; it turns while the crew work the spanner, and the spanner stays in its socket, hanging lower the further the screw has been turned */
