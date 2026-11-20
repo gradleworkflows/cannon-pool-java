@@ -56,7 +56,9 @@ public final class GfxShip {
     double ax = top[0] - bot[0], ay = top[1] - bot[1], len = Jx.hypot(ax, ay); if (len < 1e-6) return; ax /= len; ay /= len; double nx = -ay, ny = ax, w = s * 5, ph = aimDeg * 0.35;
     double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 150, 106, 70 };
     // the quoin: a long beech plank, cut to fit: its foot flush on the post's top face, its head flush under the breech flange; a longer or shorter one for each angle, drawn out while the screw lifts
-    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110); double qx = q1[0] - q0[0], qy = q1[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql;
+    double[] q0 = pic("mallet_c", px, py, lx, ly, mr, s, 183, 142), q1 = pic("mallet", wx, wy, dx, dy, mr, s, 172, 110);
+    double th = Math.toRadians(31 + (clamp(Math.abs(aimDeg), 40, 50) - 40) * 1.5); double[] qd = pic("mallet_c", px, py, lx, ly, mr, s, 183 - 100 * Math.sin(th), 142 - 100 * Math.cos(th));        // the higher the barrel is raised, the more the quoin leans over to meet it
+    double qx = qd[0] - q0[0], qy = qd[1] - q0[1], ql = Math.hypot(qx, qy); qx /= ql; qy /= ql; double[] hit = cutHit(q0, qx, qy, q1, -dy, dx); if (hit != null) { q1 = hit; }
     double slide = e * s * 14; q1[0] -= qx * slide; q1[1] -= qy * slide; double qnx = -qy, qny = qx, hw = s * 6;
     double[] f0 = pic("mallet_c", px, py, lx, ly, mr, s, 176, 143), f1 = pic("mallet_c", px, py, lx, ly, mr, s, 188, 137);                  // the post's top face
     cutPiece(dr, "quoin", tf, q0, q1, qnx * hw, qny * hw, f0, f1, new double[] { 0, 0 }, new double[] { -dy, dx });                          // head cut: square to the barrel's axis (the flange face)
