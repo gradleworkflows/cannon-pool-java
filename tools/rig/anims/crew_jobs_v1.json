@@ -5088,6 +5088,344 @@
      ]
     }
    ]
+  },
+  {
+   "name": "Crane: sling the shell on the hook",
+   "playsAs": "crane_sling",
+   "twoHanded": false,
+   "duration": 1.8,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -14,
+      "torso": -4,
+      "armN": -160,
+      "armF": -150,
+      "thighN": -8,
+      "bootN": 8,
+      "thighF": 6,
+      "bootF": 8
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.3,
+     "angles": {
+      "head": -18,
+      "torso": -8,
+      "armN": -172,
+      "armF": -156,
+      "thighN": -8,
+      "bootN": 8,
+      "thighF": 6,
+      "bootF": 8
+     },
+     "body": [
+      1,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.6,
+     "angles": {
+      "head": -14,
+      "torso": -4,
+      "armN": -152,
+      "armF": -168,
+      "thighN": -10,
+      "bootN": 10,
+      "thighF": 8,
+      "bootF": 8
+     },
+     "body": [
+      1,
+      2.6
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -14,
+      "torso": -4,
+      "armN": -160,
+      "armF": -150,
+      "thighN": -8,
+      "bootN": 8,
+      "thighF": 6,
+      "bootF": 8
+     },
+     "body": [
+      0,
+      2.4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Crane: crank the winch",
+   "playsAs": "crane_crank",
+   "twoHanded": false,
+   "duration": 1.2,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -2,
+      "torso": 10,
+      "armN": -70,
+      "armF": -110,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -2,
+      "torso": 13,
+      "armN": -110,
+      "armF": -70,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -2,
+      "torso": 10,
+      "armN": -70,
+      "armF": -110,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -2,
+      "torso": 13,
+      "armN": -110,
+      "armF": -70,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -2,
+      "torso": 10,
+      "armN": -70,
+      "armF": -110,
+      "thighN": -26,
+      "bootN": 24,
+      "thighF": 22,
+      "bootF": 10
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Crane: haul the traverse line",
+   "playsAs": "crane_pull",
+   "twoHanded": false,
+   "duration": 1.8,
+   "frames": 16,
+   "ease": "smooth",
+   "keys": [
+    {
+     "t": 0,
+     "angles": {
+      "head": -6,
+      "torso": -18,
+      "armN": -40,
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
+     },
+     "body": [
+      -5,
+      4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.25,
+     "angles": {
+      "head": -6,
+      "torso": -14,
+      "armN": -110,
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.5,
+     "angles": {
+      "head": -6,
+      "torso": -18,
+      "armN": -150,
+      "armF": -40,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
+     },
+     "body": [
+      -5,
+      4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.75,
+     "angles": {
+      "head": -6,
+      "torso": -14,
+      "armN": -150,
+      "armF": -110,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
+     },
+     "body": [
+      -2,
+      3
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "angles": {
+      "head": -6,
+      "torso": -18,
+      "armN": -40,
+      "armF": -150,
+      "thighN": -30,
+      "bootN": 30,
+      "thighF": 18,
+      "bootF": -6
+     },
+     "body": [
+      -5,
+      4
+     ],
+     "swordAngle": 0,
+     "swordOffset": [
+      0,
+      0
+     ]
+    }
+   ]
   }
  ]
 }

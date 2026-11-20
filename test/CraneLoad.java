@@ -26,10 +26,12 @@ public class CraneLoad {
       rig.act = t < 3.5 ? CrewAnim.A_SLING : CrewAnim.A_IDLE; if (t > 17 && t < 20) rig.act = CrewAnim.A_SLING;
       boolean lift = t >= 4 && t < 10, lower = t >= 18 && t < 26; win.act = (lift || lower) ? CrewAnim.A_CRANK : CrewAnim.A_IDLE; win.prop = "crank"; win.propLen = 0.5;
       boolean run = (t >= 10 && t < 15) || (t >= 21 && t < 26); rop.act = run ? CrewAnim.A_PULL : CrewAnim.A_IDLE;
-      for (P p : new P[] { rig, win, rop }) {
-        p.clock += dt; if (p.act == CrewAnim.A_HAUL) p.ph += dt * 5; CrewAnim.target(p.act, sty, null, 0, p.ph, 0.5, p.clock, tgt); CrewAnim.step(p.st, tgt, dt, 10);
-        double[] M = CrewRig.mul(CrewRig.T(p.x, by), CrewRig.S(p.face * K, K)); CrewRig.Look lk = new CrewRig.Look(); lk.fig = p.fig; lk.alpha = 255; lk.prop = p.act == CrewAnim.A_CRANK ? p.prop : null; lk.propLen = p.propLen;
-        CrewRig.draw(b, M, p.st.cur, lk);
+      java.util.List<String> ids = new java.util.ArrayList<>(CaptainSprite.charIds());
+      for (P p : new P[] { rig, win, rop }) {    // the painted crew characters, with the baked crane clips (tools/rig/anims/crane_v1.json)
+        p.clock += dt; String nm = p.act == CrewAnim.A_SLING ? "crane_sling" : p.act == CrewAnim.A_CRANK ? "crane_crank" : p.act == CrewAnim.A_PULL ? "crane_pull" : null; double dur = p.act == CrewAnim.A_CRANK ? 1.2 : 1.8;
+        String fr = nm == null ? "idle_00" : String.format("%s_%02d", nm, (int) (p.clock / dur * 16) % 16);
+        double[] M = CrewRig.mul(CrewRig.T(p.x, by), CrewRig.S(p.face, 1)); CrewRig.Look lk = new CrewRig.Look(); lk.alpha = 255; lk.main = null;
+        if (!CaptainSprite.drawFrame(b, M, lk, ids.get(p.fig % ids.size()), fr)) System.out.println("missing " + fr);
       }
       SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 200, 235); sr.view(bx - L * 0.55, by - 58, z); sr.draw(b, null);
       ImageIO.write(sr.image(), "png", new java.io.File(String.format("%s/f%04d.png", a[0], n)));

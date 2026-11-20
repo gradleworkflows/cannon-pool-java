@@ -205,6 +205,17 @@ L.append(A("Rodman: heave the ratchet bar", "rodman_aim", 1.8, loop([
     K(.58, body=(-9, 4.8), torso=32, head=2, armN=-60, armF=-56, tool=42, thighN=-44, bootN=50, thighF=-4, bootF=38),
     K(.9, body=(-4, 3), torso=22, head=0, armN=-100, armF=-96, tool=60, thighN=-30, bootN=30, thighF=18, bootF=14)]), two=True, n=24))
 L.append(cyc_arms("Rodman: turn the traverse crank", "rodman_aim1", 1.2, 0, -60, -120, 6, bx=0, tool=0))
+# The shell crane (Mallet's mortar, Rodman): three men work it, see Crew.craneWork. Duties: sling the shell on the hook, crank the winch, haul the traverse line.
+CRANE = []
+CRANE.append(A("Crane: sling the shell on the hook", "crane_sling", 1.8, loop([
+    K(0, body=(0, 2.4), torso=-4, head=-14, armN=-160, armF=-150, tool=0, thighN=-8, bootN=8, thighF=6, bootF=8),
+    K(.3, body=(1, 2.4), torso=-8, head=-18, armN=-172, armF=-156, tool=0, thighN=-8, bootN=8, thighF=6, bootF=8),
+    K(.6, body=(1, 2.6), torso=-4, head=-14, armN=-152, armF=-168, tool=0, thighN=-10, bootN=10, thighF=8, bootF=8)]), two=True, n=16))
+CRANE.append(cyc_arms("Crane: crank the winch", "crane_crank", 1.2, 0, -70, -110, 10, bx=-2, tool=0))
+CRANE.append(rope_haul("Crane: haul the traverse line", "crane_pull", 1.8, torso=-14, bx=-2))
+for a_ in CRANE: a_["twoHanded"] = False      # plain names (crane_sling ...), no t_ prefix: nothing is held but the line
+L.extend(CRANE)
 out = dict(format="cannon-pool-attack-animations", version=1, note="crew jobs: first pass, tune in the rig bench. 0 = arm hanging down, -90 forward, -180 up. The held line is the tool (rammer, worm, sponge, linstock, pick, horn).", animations=L)
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anims", "crew_jobs_v1.json"); json.dump(out, open(p, "w"), indent=1)
+json.dump(dict(out, animations=CRANE), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "anims", "crane_v1.json"), "w"), indent=1)
 print(len(L), "animations", os.path.getsize(p), "bytes")
