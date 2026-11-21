@@ -101,6 +101,7 @@ public final class Game {
   static void physicsStep(double dt) {
     World S = W();
     for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+    for (Combat.Ball b : S.balls) if (b.rig != null && b.rig.drawer() == b) b.rig.step(dt);       // joined shots: keep the parts together
     for (Combat.Lost l : S.lost) { l.vy += PXG * dt; l.x += l.vx * dt; l.y += l.vy * dt; }
   }
 
@@ -279,6 +280,7 @@ public final class Game {
       if (ball.hit) ball.hitT += dt;       // a ball that has struck something is not removed for that: it drops off the hull, falls into the sea and is gone WATER_LIFE seconds after it went under (a knockout-style countdown)
       if (ball.tw > WATER_LIFE || (!ball.hit && ((!ball.splashed && ball.age > (S.vs ? 22 : 9)) || (ball.splashed && ball.tw == 0 && ball.age > (S.vs ? 22 : 9)))) || ball.hitT > 40 || (S.balls.size() > 700 && ball.hit && ball.hitT > 6) || Math.abs(bx - p.x) > 3000 + 1500 / S.camZ + (S.vs ? 1.6 * (S.vsSpan != 0 ? S.vsSpan : S.vsDist) : 0) + 4000) ball.dead = true;
     }
+    Combat.linkedHits();
     crewBalls(dt);
     S.balls.addAll(born);
     S.balls.removeIf(b -> b.dead);

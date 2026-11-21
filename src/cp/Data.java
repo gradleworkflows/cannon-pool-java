@@ -40,7 +40,8 @@ public final class Data {
     public String mat = "iron";             // what the shot is made of (iron, stone): sets the friction against the bore
     public String skin = null;              // the picture of this shot when it has one of its own (Art object 'Am_...'); the physics still goes by `obj`
     public int gun = -1;                    // >= 0: only this one gun may fire it (a shot made for a single historic gun)
-    public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel; public String[] pelSkins;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
+    public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel; public String[] pelSkins; public int rig = 0;       // rig: the shot is several bodies joined (1 chain, 2 sliding bar, 3 scissor star); see Linked
+        // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
     public double rad = 0.06, kg = 5.4, area = 0.013, val = 2; public boolean ball = true;           // as a body in the hold: radius m, mass kg, stack area m2, price weight
     Ammo(String name, String obj, double spd, double dmg, double hull, double can, double reload) { this.name = name; this.obj = obj; this.spd = spd; this.dmg = dmg; this.hull = hull; this.can = can; this.reload = reload; }
   }
@@ -80,10 +81,10 @@ public final class Data {
     { Ammo a = S(A("Segment shell", "BallShell", 1.0, 14, 0.7, 0.7, 1.6, C_SM | C_GI, 0.075, 18, 0.026, 8), 18, 22, 1.0, 12); a.blast = new double[] { 70, 30, 1.0 }; }
     { Ammo a = S(A("Langrage", "BallSmall", 0.9, 7, 0.4, 0.4, 1.0, C_SM | C_BO, 0.07, 8, 0.024, 1), 14, 20, 0, 7); a.mast = 1.4; a.rope = 2.0; }
     S(A("Buck-and-ball canister", "BallSmall", 0.9, 8, 0.5, 0.5, 1.1, C_SM | C_BO, 0.08, 10, 0.028, 3), 40, 17, 0, 6);
-    { Ammo a = A("Sliding bar shot", "BallBar", 0.95, 13, 0.4, 2.2, 1.5, C_SM | C_BO, 0.30, 12, 0.050, 3); a.mast = 2.3; a.rope = 2.3; a.ball = false; }
-    { Ammo a = A("Star shot", "BallChain", 1.0, 11, 0.35, 3.0, 1.4, C_SM | C_BO, 0.07, 9, 0.024, 3); a.rope = 3.0; a.mast = 1.4; a.ball = false; }
-    { Ammo a = A("Angel shot", "BallChain", 1.05, 12, 0.4, 3.2, 1.3, C_SM | C_BO, 0.07, 8, 0.022, 3); a.mast = 1.7; a.rope = 2.2; a.ball = false; }
-    { Ammo a = A("Dismantling shot", "BallChain", 1.0, 12, 0.4, 3.4, 1.4, C_SM | C_BO, 0.08, 10, 0.026, 3); a.rope = 3.4; a.mast = 1.2; a.ball = false; }
+    { Ammo a = A("Sliding bar shot", "BallBar", 0.95, 13, 0.4, 2.2, 1.5, C_SM | C_BO, 0.30, 12, 0.050, 3); a.mast = 2.3; a.rope = 2.3; a.ball = false; a.rig = 2; }
+    { Ammo a = A("Star shot", "BallChain", 1.0, 11, 0.35, 3.0, 1.4, C_SM | C_BO, 0.07, 9, 0.024, 3); a.rope = 3.0; a.mast = 1.4; a.ball = false; a.rig = 3; }
+    { Ammo a = A("Angel shot", "BallChain", 1.05, 12, 0.4, 3.2, 1.3, C_SM | C_BO, 0.07, 8, 0.022, 3); a.mast = 1.7; a.rope = 2.2; a.ball = false; a.rig = 1; }
+    { Ammo a = A("Dismantling shot", "BallChain", 1.0, 12, 0.4, 3.4, 1.4, C_SM | C_BO, 0.08, 10, 0.026, 3); a.rope = 3.4; a.mast = 1.2; a.ball = false; a.rig = 1; }
     A("Common shell", "BallShell", 1.0, 30, 1.0, 1.0, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 14, 0.024, 5).blast = new double[] { 150, 65, 2.0 };
     A("Blind shell", "BallShell", 1.0, 36, 1.2, 1.1, 1.4, C_SM | C_BO | C_MO | C_GI, 0.075, 14, 0.024, 3);
     { Ammo a = A("Hot shot", "BallHeavy", 0.95, 30, 1.0, 1.0, 2.4, C_SM | C_BO | C_GI, 0.065, 12, 0.026, 5); a.fire = new double[] { 12, 0.5, 60, 2.0 }; }

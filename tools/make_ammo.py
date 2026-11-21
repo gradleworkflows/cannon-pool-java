@@ -7,7 +7,7 @@ from relief import lit, noise, blur, rng
 S = 4; OUT = os.path.join(os.path.dirname(__file__), '..', 'res', 'art')
 IRON=(58,54,52); STEEL=(108,113,124); STONE=(150,140,124); LEAD=(112,116,128); COPPER=(180,106,64); BRASS=(192,154,74); WOOD=(152,106,62); CANVAS=(198,178,134)
 TIN=(150,152,158); CLAY=(176,98,62); WHITE=(226,224,214); RED=(172,40,36); TAR=(40,34,30); ROPE=(168,140,90); PAPER=(228,214,176); DARK=(36,36,40)
-CAN = {'round': (43, 44), 'heavy': (60, 60), 'small': (44, 43), 'shell': (52, 54), 'chain': (72, 25), 'bar': (72, 26)}
+CAN = {'half': (14, 24), 'linkf': (13, 9), 'linke': (13, 5), 'spike': (13, 25), 'rod': (84, 9), 'blade': (76, 9), 'hub': (11, 11), 'round': (43, 44), 'heavy': (60, 60), 'small': (44, 43), 'shell': (52, 54), 'chain': (72, 25), 'bar': (72, 26)}
 
 class Sp:
     def __init__(s, kind):
@@ -256,6 +256,28 @@ def dismantling():
         for sg in (-1, 1): s.poly([(x - 2.8, 12.5 + sg * 1.5), (x + 2.8, 12.5 + sg * 1.5), (x, 12.5 + sg * 11.5)], (108, 106, 112), 3.6); s.box(x - 3.3, 12.5 + sg * 1.5 - 1, x + 3.3, 12.5 + sg * 1.5 + 1, (84, 82, 86), 3)    # a forged spike on a collar
     weather(s, 0.8, pit=0.4); return s.image(spec=0.35, amb=0.42)
 
+# ---- the parts of the linked shots (chain, sliding bar, scissor star): they fly as separate bodies, so each part has its own small sprite; origin = the joint ----
+def part_half():
+    s = Sp('half'); dome(s, 12.5, 12, 10.5, -1); s.rev(11, 13.5, 12, lambda x: 2.6, (104, 100, 102), rough=0.5); weather(s, 0.8, pit=0.4); return s.image(spec=0.35, amb=0.42)
+def part_linkf():
+    s = Sp('linkf'); link(s, 6.5, 4.5, 11.5, 7.0, (88, 84, 84)); return s.image(spec=0.3, amb=0.45)
+def part_linke():
+    s = Sp('linke'); s.line([(1.5, 2.5), (11.5, 2.5)], (84, 80, 80), 3.0, 3.4); s.sphere(1.8, 2.5, 1.6, (96, 92, 92), add=True); s.sphere(11.2, 2.5, 1.6, (96, 92, 92), add=True); return s.image(spec=0.3, amb=0.45)
+def part_spike():
+    s = Sp('spike')
+    for sg in (-1, 1): s.poly([(3.5, 12.5 + sg * 1.5), (9.5, 12.5 + sg * 1.5), (6.5, 12.5 + sg * 11.5)], (108, 106, 112), 3.6)
+    s.box(3, 11.5, 10, 13.5, (84, 82, 86), 3); return s.image(spec=0.35, amb=0.42)
+def part_rod():
+    s = Sp('rod'); s.line([(4, 4.5), (80, 4.5)], (88, 86, 90), 3.2, 4, rough=0.6)
+    for x in (4, 80): s.box(x - 2.2, 1.7, x + 2.2, 7.3, (98, 96, 100), 5, rad=0.8)
+    weather(s, 0.8, pit=0.35); return s.image(spec=0.35, amb=0.42)
+def part_blade():
+    s = Sp('blade'); s.line([(6, 4.5), (70, 4.5)], (94, 90, 92), 3.2, 4, rough=0.7); s.sphere(6, 4.5, 3.9, FE); s.sphere(70, 4.5, 3.9, FE); s.sphere(38, 4.5, 1.6, (120, 116, 118), add=True)
+    weather(s, 0.8, pit=0.35); return s.image(spec=0.35, amb=0.42)
+def part_hub():
+    s = Sp('hub'); s.sphere(5.5, 5.5, 4.6, (112, 108, 110), rough=0.5); s.sphere(5.5, 5.5, 1.8, (150, 146, 148), add=True); return s.image(spec=0.5, amb=0.4)
+RIGPIC = {'RigHalf': (part_half, 12.5, 12), 'RigLinkF': (part_linkf, 6.5, 4.5), 'RigLinkE': (part_linke, 6.5, 2.5), 'RigSpike': (part_spike, 6.5, 12.5), 'RigRod': (part_rod, 42, 4.5), 'RigBlade': (part_blade, 38, 4.5), 'RigHub': (part_hub, 5.5, 5.5)}
+
 def common_shell():
     s = shell_sphere(); s.rev(23, 29, 8, lambda x: 3.4, WOOD); s.sphere(26, 8, 3.4, (184, 142, 90)); return s.image()
 def blind_shell():
@@ -388,6 +410,8 @@ if __name__ == '__main__':
     for name, fn in PIC.items():
         im = fn(); k = [kk for kk, v in CAN.items() if v == im.size][0]; sl = slug(name); f = f'OBJ_am_{sl}.png'
         im.save(os.path.join(OUT, f), optimize=True); idx['OBJ_ART']['Am_' + sl] = dict(w=im.width, h=im.height, ox=im.width / 2, oy=im.height / 2, file=f); rows.append((name, im))
+    for name, (fn, ox, oy) in RIGPIC.items():
+        im = fn(); f = f'OBJ_am_{name}.png'; im.save(os.path.join(OUT, f), optimize=True); idx['OBJ_ART']['Am_' + name] = dict(w=im.width, h=im.height, ox=ox, oy=oy, file=f)
     for name, fn in PEL.items():
         for i in range(PEL_N):
             im = fn(i); f = f'OBJ_am_{slug(name)}_p{i}.png'; im.save(os.path.join(OUT, f), optimize=True); idx['OBJ_ART'][f'Am_{slug(name)}_p{i}'] = dict(w=im.width, h=im.height, ox=im.width / 2, oy=im.height / 2, file=f); prow.append((name, im))

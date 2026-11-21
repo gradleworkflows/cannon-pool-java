@@ -43,6 +43,7 @@ public final class SceneView {
     S.muzzles.clear(); for (double[] sh : S.seaHits) Fx.splash(sh[0], sh[1], sh[2], sh[3], sh[4], (int) sh[5], sh[6]);
     S.seaHits.clear(); for (double[] fl : S.flames) Fx.burn(fl[0], fl[1], fl[2], fl[3]); S.flames.clear(); Fx.step(dt); Fx.draw(top, add); if (sky) lights.draw(add, dt, Lights.dark(hour));
     for (Combat.Ball ball : S.balls) {
+      if (ball.rig != null) { if (ball.rig.drawer() == ball) drawLinked(ball.rig, shots); continue; }
       double[] look = Combat.BALL_LOOK.get(ball.obj); String pic = ball.skin != null && Art.OBJ.get(ball.skin) != null ? ball.skin : ball.obj; Art.Obj o = Art.OBJ.get(pic); if (look == null || o == null) continue;
       if (ball.spin != 0 && !ball.hit) ball.drawAng = ball.a0 + ball.age * ball.spin;
       double s = ball.r / look[1] * look[0], th = ball.drawAng * Math.PI / 180, cs = Math.cos(th) * s, sn = Math.sin(th) * s;
@@ -61,6 +62,27 @@ public final class SceneView {
       double hw = bo.w * s / 2, hh = bo.h * s / 2;
       puffs.tex(new double[][] { { e.x - hw, e.y - hh }, { e.x + hw, e.y - hh }, { e.x + hw, e.y + hh }, { e.x - hw, e.y + hh } }, "obj:Boom", col[0], col[1], col[2], al, new double[] { s, 0, 0, s, e.x - hw, e.y - hh });
     }
+  }
+  /** a part of a joined shot: its picture "Am_<key>" with the joint at (x, y), turned by th, PX world px per picture px */
+  public static void part(Batch2 shots, String key, double x, double y, double th, double sc) {
+    Art.Obj o = Art.OBJ.get("Am_" + key); if (o == null) return; double cs = Math.cos(th) * sc, sn = Math.sin(th) * sc;
+    shots.tex(new double[][] { { x + corner(cs, sn, -o.ox, -o.oy, 0), y + corner(cs, sn, -o.ox, -o.oy, 1) }, { x + corner(cs, sn, o.w - o.ox, -o.oy, 0), y + corner(cs, sn, o.w - o.ox, -o.oy, 1) },
+      { x + corner(cs, sn, o.w - o.ox, o.h - o.oy, 0), y + corner(cs, sn, o.w - o.ox, o.h - o.oy, 1) }, { x + corner(cs, sn, -o.ox, o.h - o.oy, 0), y + corner(cs, sn, -o.ox, o.h - o.oy, 1) } },
+      "obj:Am_" + key, 255, 255, 255, 255, new double[] { cs, sn, -sn, cs, x - (cs * o.ox - sn * o.oy), y - (sn * o.ox + cs * o.oy) });
+  }
+  public static void drawLinked(Linked k, Batch2 shots) { drawLinked(k, shots, 1, 0, 0); }
+  /** z, ox, oy: draw at another scale and place (the tests lay several moments side by side) */
+  public static void drawLinked(Linked k, Batch2 shots, double z, double ox, double oy) {
+    double sc = Linked.PX * z; Combat.Ball a = k.n[0], b = k.n[1];
+    if (k.kind == Linked.SCISSOR) {
+      for (int bl = 0; bl < 2; bl++) { Combat.Ball t1 = k.n[1 + bl * 2], t2 = k.n[2 + bl * 2]; part(shots, "RigBlade", (t1.x + t2.x) / 2 * z + ox, (t1.y + t2.y) / 2 * z + oy, Math.atan2(t2.y - t1.y, t2.x - t1.x), sc); }
+      part(shots, "RigHub", k.n[0].x * z + ox, k.n[0].y * z + oy, 0, sc); return;
+    }
+    double th = Math.atan2(b.y - a.y, b.x - a.x);
+    if (k.kind == Linked.SLIDE) part(shots, "RigRod", (a.x + b.x) / 2 * z + ox, (a.y + b.y) / 2 * z + oy, th, sc);
+    else for (int i = 0; i + 1 < k.cn; i++) { double mx = (k.cx[i] + k.cx[i + 1]) / 2 * z + ox, my = (k.cy[i] + k.cy[i + 1]) / 2 * z + oy, ang = Math.atan2(k.cy[i + 1] - k.cy[i], k.cx[i + 1] - k.cx[i]);
+      if (k.spiked && i % 2 == 1) part(shots, "RigSpike", mx, my, ang, sc); part(shots, i % 2 == 0 ? "RigLinkF" : "RigLinkE", mx, my, ang, sc); }
+    part(shots, "RigHalf", a.x * z + ox, a.y * z + oy, th, sc); part(shots, "RigHalf", b.x * z + ox, b.y * z + oy, th + Math.PI, sc);
   }
   static double corner(double cs, double sn, double u, double v, int axis) { return axis == 0 ? cs * u - sn * v : sn * u + cs * v; }
   static double[] parseColor(String s) { String[] p = s.split(";"); return new double[] { Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2]) }; }

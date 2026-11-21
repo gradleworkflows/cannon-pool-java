@@ -15,7 +15,7 @@ public final class Combat {
   public static final class Pic { public String key; public double x, y, dx, dy, s; public boolean used; }
   public static final class DebPiece { public double[][] pts; public String mat; public int wood = Integer.MIN_VALUE, tex = Integer.MIN_VALUE, cl = Integer.MIN_VALUE, grp = Integer.MIN_VALUE; public double[] tint; public ArrayList<double[][]> torn; public Pic pic; }
   /** a shot in flight (replaces the GDevelop Physics2 object): y points down */
-  public static final class Ball { public String skin;
+  public static final class Ball { public String skin; public Linked rig;
     public double x, y, vx, vy, mass, r, k, dmul, spin, a0, ang, last, age, trailT, px = Double.NaN, py = Double.NaN, sx = Double.NaN, sy = Double.NaN; public int team; public Ammo ammo; public String obj; public boolean gated; public double ox, ev, v0, roll, ex0, ey0, skipR; public Body skipBody;      // gated: shot by a gun (launch x, elevation, speed and the roll of the ship are kept for the mast hit chance)
     public double drawAng, tw, hitT; public int skips; public boolean hit, dead, splashed, crewDone; public HashSet<Object> seen = new HashSet<>(); public HashSet<Object> torn; public HashSet<Body.RopeRt> ropeRoll;
   }
@@ -546,6 +546,20 @@ public final class Combat {
     for (Blk bl : in) { if (n >= 140 || Math.abs(bl.gy - ly) > reach) break; double cost = bl.hp * CLEAVE_HP; if (budget < cost) break; budget -= cost; destroyBlock(b, bl, null); n++; }
     if (n > 0) { W().fx(fxp[0], fxp[1], 1.6, 0.6, "255;200;110"); W().splash(fxp[0], 6, 4); if (b.player) W().say("The hull is split open!"); b.linkCheck = true; }
   }
+  /** the chain, the bar and the blades of a joined shot sweep the air between their parts: along each of them test the same hit as for a ball (the first part still free to hit does the testing) */
+  public static void linkedHits() {
+    World S = W();
+    for (Ball ball : S.balls) {
+      Linked k = ball.rig; if (k == null || k.sampler() != ball || ball.splashed) continue; double r0 = ball.r;
+      done:
+      for (double[] sg : k.segments()) {
+        double len = Jx.hypot(sg[2] - sg[0], sg[3] - sg[1]); int ns = (int) Math.max(1, Math.ceil(len / 3)); ball.r = sg[4];
+        for (int q = 0; q <= ns; q++) { ball.sx = sg[0] + (sg[2] - sg[0]) * q / ns; ball.sy = sg[1] + (sg[3] - sg[1]) * q / ns;
+          for (Body b : S.bodies) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) break done; } }
+      }
+      ball.r = r0; ball.sx = ball.sy = Double.NaN;
+    }
+  }
   public static boolean ballHitsBody(Ball ball, Body b) {
     World S = W(); double bx = !Double.isNaN(ball.sx) ? ball.sx : ball.x, by = !Double.isNaN(ball.sx) ? ball.sy : ball.y, r = ball.r;
     double reach = (b.rad != 0 ? b.rad : 200) + 90; if (Math.abs(b.x - bx) > reach || Math.abs(b.y - by) > reach + 80) return false;
@@ -710,6 +724,7 @@ public final class Combat {
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
+    else if (am.rig > 0 && S.balls.size() + 5 < MAX_BALLS) Linked.launch(S.balls, ball, am);       // chain, sliding bar, scissor star: several joined bodies
     else S.balls.add(ball);
     c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c);
     S.muzzles.add(new double[] { pv[0] + Math.cos(ar) * (ml + 2), pv[1] + Math.sin(ar) * (ml + 2), ar, c.type, (Jx.tr(ct.ph) ? ct.ph : 14) + ml * Math.max(0, -Math.sin(ar)) });
