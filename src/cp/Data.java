@@ -97,6 +97,8 @@ public final class Data {
     A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);
     // the Tsar Cannon's shot: it was built to throw about 800 kg of stone grapeshot (the old Russian "drobovik", hence the "Russian shotgun"); only the Tsar Cannon takes it
     { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; pelPhys(a, 2500); a.mat = "stone"; a.pel.mat = "stone"; }
+    // the Pumhart von Steyr's own ball: a dressed stone about 800 mm across, 690 kg (Vienna Museum of Military History); only that gun can take it
+    { Ammo a = A("Pumhart stone ball", "BallHeavy", 0.70, 90, 1.4, 0.9, 2.2, C_BO, 0.40, 690, 0.50, 14); a.gun = 30; a.mat = "stone"; }
     // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
   }
@@ -136,6 +138,7 @@ public final class Data {
   public static final class Cannon {
     public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;
+    public double ballKg = 0;                         // the real mass of the gun's ordinary ball in kg (0 = worked out from the calibre): the crew lifts and carries that
     public String metal = "cast iron";               // what the barrel is made of (bronze, cast iron, wrought iron, steel): friction against the shot decides how it spins on leaving
     public int cls = 0; public boolean limited = false;   // gun class for the later shots (C_SM, C_BO, C_MO, C_GI; 0 = a stock gun with its own rules); limited: the bore caps the shot mass
     public boolean sideSet = false, side = true, fwd = false, forged = false; public int index;
@@ -201,6 +204,8 @@ public final class Data {
     for (int i : new int[] { 0, 1, 7, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
+    { double[][] kg = { { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 340 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+      for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
   }

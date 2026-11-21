@@ -15,7 +15,7 @@ public final class GunCrew {
   public static final double LIGHT = 12, MID = 30, HEAVY = 80, CARRY = 25, TEAM_EACH = 30; public static final int MAX_TEAM = 8, RACK_SLOTS = 10;
   public static double shotKg(Cannon ct, Ammo am) {
     if (am == Data.SHELL_MALLET) return 400; if (am == Data.SHELL_RODMAN) return 250; if (am == Data.SHELL_JAIVANA) return 160; if (am == Data.SHELL_MORTAR) return 90; if (am == Data.SHELL_CARCASS) return 40;
-    if (am == Data.AMMO_BAR) return 0.8 * 6 * Math.pow(ct.cal, 3); double k = 6 * Math.pow(ct.cal, 3);
+    if (am.gun >= 0 && am.ball && am.kg > 0) return am.kg; if (am == Data.AMMO_BAR) return 0.8 * 6 * Math.pow(ct.cal, 3); double k = ct.ballKg > 0 ? ct.ballKg : 6 * Math.pow(ct.cal, 3);
     if (am.name.startsWith("Heavy")) return 1.5 * k; if (am.name.startsWith("Chain")) return 0.9 * k; if (am.name.startsWith("Powder")) return 25; return k;
   }
   /** sailors needed at the gun to load and run it out with a shot of this mass */

@@ -20,6 +20,10 @@ public class OrdnanceTest {
       if (ci >= 28) System.out.println(String.format("%-28s accepts %d of %d", c.name, ok, Data.AMMO_ITEMS.length));
     }
     bt = new Battle(Design.from(sa.get("design")), inv, sa.getInt("invCap"), Design.from(sb.get("mirror")), 1000, "A", "B"); for (int f = 0; f < 30; f++) bt.frame(1 / 60.0, in); S = World.S; p = S.player; g = p.cannons.get(0);
+    // the Pumhart's own 690 kg stone ball: only that gun fires it; the crew lifts the real weights (8 men to carry 690 kg, four to load it), also for other historic guns
+    { Data.Ammo pb = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Pumhart stone ball")) pb = a; int who = 0; for (Data.Cannon c : Data.CANNONS) if (c != null && Data.accepts(c, pb)) who++;
+      double kg = GunCrew.shotKg(Data.CANNONS[30], pb), mm = GunCrew.shotKg(Data.CANNONS[41], Data.AMMO_ITEMS[0]);
+      System.out.println(pb != null && who == 1 && kg == 690 && GunCrew.haulTeam(kg) == 8 && GunCrew.serveCrew(kg) == 4 && mm == 175 ? "ok   Pumhart ball: its gun only, 690 kg, 8 haul it, 4 load it (Mons Meg ball " + mm + " kg)" : "FAIL pumhart ball " + who + " " + kg + " " + mm); }
     // the Tsar Cannon's own shot: only the Tsar takes the stone grapeshot, every gun takes the blank
     { int gs = -1, bl = -1; for (int i = 0; i < Data.AMMO_ITEMS.length; i++) { if (Data.AMMO_ITEMS[i].name.equals("Stone grapeshot")) gs = i; if (Data.AMMO_ITEMS[i].name.equals("Blank charge")) bl = i; }
       int who = 0, blanks = 0, guns2 = 0; for (Data.Cannon c : Data.CANNONS) { if (c == null || c.forged) continue; guns2++; if (Data.accepts(c, Data.AMMO_ITEMS[gs])) who++; if (Data.accepts(c, Data.AMMO_ITEMS[bl])) blanks++; }
