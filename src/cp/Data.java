@@ -135,8 +135,8 @@ public final class Data {
   public static final String[] AMMO_AB = new String[AMMO_ITEMS.length]; static { for (int i = 0; i < AMMO_AB.length; i++) AMMO_AB[i] = i < AMMO_AB0.length ? AMMO_AB0[i] : AMMO_ITEMS[i].name.toUpperCase(); }
 
   /** a gun type. Numbers the JS leaves out are NaN. */
-  /** which crane a gun's loading uses: the Mallet and the Rodman have their own; any other gun whose ordinary ball is more than a team of eight can carry (GunCrew.MAX_TEAM x TEAM_EACH) is loaded with the same kind of shell crane; null = the crew lifts the shot by hand */
-  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art) || "rodman".equals(t.art)) return t.art; return t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "derrick" : null; }
+  /** which crane a gun's loading uses: the Mallet has its own; the Rodman and any other gun whose ordinary ball is more than a team of eight can carry (GunCrew.MAX_TEAM x TEAM_EACH) is loaded with the lighter copy of the Mallet crane; null = the crew lifts the shot by hand */
+  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art)) return "mallet"; return "rodman".equals(t.art) || t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "derrick" : null; }
   public static final class Cannon {
     public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;

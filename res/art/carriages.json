@@ -2113,7 +2113,7 @@
    }
   },
   "crane_derrick": {
-   "note": "the shell crane of every gun whose ball is too heavy for a team of eight: the Mallet crane mechanism (A-frame, luffing boom hung from a post, topping lift, fall to a winch, releasing hook): the boom luffs out over the muzzle and the hook lowers the shell in. ",
+   "note": "the lighter copy of the Mallet crane (same mechanism: A-frame on a sill, luffing boom hung from a post, topping lift, fall to a winch, releasing hook) used by every gun that has a crane except the Mallet: slimmer timbers, one stay, a single purchase.",
    "vars": {
     "R": "BR",
     "MX": "-L*1.25",
@@ -2218,7 +2218,7 @@
        "y0": "L*0.09",
        "x1": "MX",
        "y1": "H",
-       "w": "L*0.09"
+       "w": "L*0.0648"
       },
       {
        "s": "bar",
@@ -2226,7 +2226,7 @@
        "y0": "L*0.09",
        "x1": "MX",
        "y1": "H",
-       "w": "L*0.09"
+       "w": "L*0.0648"
       },
       {
        "s": "bar",
@@ -2234,7 +2234,7 @@
        "y0": "H*0.3",
        "x1": "MX-L*0.2",
        "y1": "H*0.3",
-       "w": "L*0.04"
+       "w": "L*0.0288"
       },
       {
        "s": "bar",
@@ -2242,7 +2242,7 @@
        "y0": "H*0.62",
        "x1": "MX-L*0.1",
        "y1": "H*0.62",
-       "w": "L*0.035"
+       "w": "L*0.0252"
       }
      ],
      "tint": [
@@ -2263,7 +2263,7 @@
        "y0": "L*0.05",
        "x1": "PPX",
        "y1": "PPY",
-       "w": "L*0.055"
+       "w": "L*0.0396"
       }
      ],
      "tint": [
@@ -2284,7 +2284,7 @@
        "y0": "PPY",
        "x1": "SEX",
        "y1": "L*0.09",
-       "w": "L*0.065"
+       "w": "L*0.0468"
       }
      ],
      "tint": [
@@ -2305,7 +2305,7 @@
        "y0": "L*0.09",
        "x1": "WX",
        "y1": "WY",
-       "w": "L*0.05"
+       "w": "L*0.036"
       },
       {
        "s": "rect",
@@ -2399,36 +2399,6 @@
      "edge": 0.15
     },
     {
-     "id": "stay2",
-     "mat": "metal:steel",
-     "ops": [
-      {
-       "s": "bar",
-       "x0": "MX",
-       "y0": "H-L*0.035",
-       "x1": "MX-L*0.84",
-       "y1": "L*0.09",
-       "w": "L*0.011"
-      }
-     ],
-     "edge": 0.15
-    },
-    {
-     "id": "stay3",
-     "mat": "metal:steel",
-     "ops": [
-      {
-       "s": "bar",
-       "x0": "MX",
-       "y0": "H-L*0.035",
-       "x1": "MX-L*0.87",
-       "y1": "L*0.09",
-       "w": "L*0.011"
-      }
-     ],
-     "edge": 0.15
-    },
-    {
      "id": "wheel",
      "mat": "metal:iron",
      "ops": [
@@ -2492,7 +2462,7 @@
        "y0": "BPY",
        "x1": "TPX",
        "y1": "TPY",
-       "w": "L*0.075"
+       "w": "L*0.054"
       }
      ],
      "tint": [
@@ -2548,21 +2518,6 @@
      "edge": 0.25
     },
     {
-     "id": "mv_purch1",
-     "mat": "metal:steel",
-     "ops": [
-      {
-       "s": "bar",
-       "x0": "MX+L*-0.012",
-       "y0": "H-L*0.035",
-       "x1": "MBX+L*-0.012",
-       "y1": "MBY",
-       "w": "L*0.007"
-      }
-     ],
-     "edge": 0.08
-    },
-    {
      "id": "mv_purch2",
      "mat": "metal:steel",
      "ops": [
@@ -2571,21 +2526,6 @@
        "x0": "MX+L*0.0",
        "y0": "H-L*0.035",
        "x1": "MBX+L*0.0",
-       "y1": "MBY",
-       "w": "L*0.007"
-      }
-     ],
-     "edge": 0.08
-    },
-    {
-     "id": "mv_purch3",
-     "mat": "metal:steel",
-     "ops": [
-      {
-       "s": "bar",
-       "x0": "MX+L*0.012",
-       "y0": "H-L*0.035",
-       "x1": "MBX+L*0.012",
        "y1": "MBY",
        "w": "L*0.007"
       }
