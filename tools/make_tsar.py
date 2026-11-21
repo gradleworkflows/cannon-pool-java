@@ -117,6 +117,19 @@ def wheel_t(S, cx, cy, R):
     S.A = np.maximum(S.A, np.clip(blur(hub, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(hub, 1.6) * 46) - blur(Lh, 0.8) * 8 * hub
     S.shape(lambda d: d.ellipse([cx - 36 * k, cy - 36 * k, cx + 36 * k, cy + 36 * k], fill=1), 56, 1.5)
 
+def solid_wheel(S, cx, cy, R):
+    """The small rear wheel is a solid disc: rim, a recessed face with a ring of rivets, and a big hub cap."""
+    e = lambda r: [cx - r, cy - r, cx + r, cy + r]
+    S.shape(lambda d: d.ellipse(e(R), fill=1), 24, 2.0, solid=True)
+    S.shape(lambda d: d.ellipse(e(R), outline=1, width=max(3, int(R * 0.1))), 14, 1.4, 'plus')                 # rim band
+    S.shape(lambda d: d.ellipse(e(R * 0.8), outline=1, width=2), 6, 0.8, 'cut')                                    # step down to the face
+    S.shape(lambda d: d.ellipse(e(R * 0.72), fill=1), 8, 2.0, 'cut')                                               # the face sits lower than the rim
+    for i in range(12):
+        a = 2 * np.pi * i / 12; px, py = cx + np.cos(a) * R * 0.88, cy + np.sin(a) * R * 0.88; z = max(1.5, R * 0.03)
+        S.shape(lambda d: d.ellipse([px - z, py - z, px + z, py + z], fill=1), 8, 0.7, 'plus')                    # rivets on the rim
+    S.shape(lambda d: d.ellipse(e(R * 0.38), fill=1), 36, 2.0, solid=True); S.shape(lambda d: d.ellipse(e(R * 0.28), fill=1), 14, 1.4, 'plus')
+    S.shape(lambda d: d.ellipse(e(R * 0.12), fill=1), 14, 1.0, 'plus')
+
 def iron(S, tint=1.0, rust=0.0):
     H, A = S.H, np.clip(S.A, 0, 1); n = noise(*H.shape, 4) * 0.5 + noise(*H.shape, 14) * 0.5
     base = np.array([84, 88, 98], np.float32)[None, None, :] * (0.85 + 0.3 * n[..., None]) * tint
@@ -129,7 +142,7 @@ def carriage(far):
     k = bigR / 134.5; TP = os.path.join(HERE, 'tpl', 'tsar_carriage_outline.png'); ox_, oy_ = bigc[0] - 188 * k, bigc[1] - 267 * k + 2; mk = template_mark(TP, k, ox_, oy_)
     if mk: smc = (mk[0], mk[1]); smR = bigc[1] + bigR - mk[1]                         # the rear wheel's centre is marked on the template; it stands on the same ground line
     if far:
-        wheel_t(S, smc[0], smc[1], smR); return iron(S, 0.75), meta
+        solid_wheel(S, smc[0], smc[1], smR); return iron(S, 0.75), meta
     # carriage ornament from the user's line template (mirrored so the muzzle looks left); the wheel is drawn apart from it
     from scipy import ndimage as ndi
     k = bigR / 134.5; ytop = P(0, 236)[1]
