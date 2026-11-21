@@ -31,7 +31,7 @@ def hook(S, cx, cy, w=17, h=34):
     return o, eye, sh
 
 def barrel():
-    W, Hh = 420, 250; cy = 128; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
+    W, Hh = 420, 270; cy = 146; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
     r = np.where(ok, rad(np.clip(u, 0, LEN)), 0); dy = np.arange(Hh)[:, None] - cy; R = r[None, :]
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
     tz = (u < U(345))[None, :] & ok[None, :]; pitch = 13 * SK                                      # the muzzle end ring: a straight edge, with notches engraved in it (not cut out)
@@ -47,13 +47,22 @@ def barrel():
         yy = cy - R_BODY + 8 + k * (2 * R_BODY - 16) / 8; nm = S.mask(lambda d: d.rectangle([X(0.012), yy - 2.5, X(U(345) - 0.004), yy + 2.5], fill=1)); H = H - blur(nm, 0.8) * 6 * (R > 0.5)
         gm = S.mask(lambda d: d.line([(X(0.012), yy), (X(U(345) - 0.004), yy)], fill=1, width=1)); H = H - blur(gm, 0.45) * 16 * (R > 0.5)      # a very thin, deep groove down the middle of each notch
     # the hooks (the small rectangles with a square in them): near the muzzle on the body, two on the thick ring (one near the top), one on the collar, and a small ring edge on the top line
-    marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar'), (U(292), -R_BODY + 15, 'top')]
+    marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(112), -11 * SK, 'collar')]
     hookm = np.zeros((Hh, W), np.float32)
     for uu, off, _ in marks:
         o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.2) * 6 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 9)           # the back plate, like a coat hook's
         H = H - blur(np.roll(np.roll(eye, 5, 0), 3, 1), 1.3) * 6 * (1 - blur(eye, 0.7)) * blur(o, 0.8); H = H + blur(eye, 0.6) * 15      # the peg stands out toward the viewer (its square end), with its shadow on the plate
         hookm = np.maximum(hookm, blur(o, 0.8))
-    A = np.clip(inside, 0, 1)
+    # the hooks on the top line are seen more from the side: a short stem standing out of the barrel and a long curved arm, like a coat hook in profile
+    tops = Sculpt(W, Hh)
+    for uu, rt in ((U(292), R_BODY), (U(174), R_RING)):
+        xc = X(uu) + 6; yt = cy - rt
+        tops.shape(lambda d: d.rounded_rectangle([xc - 11, yt - 3, xc + 6, yt + 9], 2, fill=1), 14, 0.8, 'plus')                         # the base plate, fixed to the barrel
+        tops.shape(lambda d: d.rectangle([xc - 2.5, yt - 12, xc + 2.5, yt + 2], fill=1), 18, 0.7, 'plus')                                  # the stem
+        tops.shape(lambda d: d.ellipse([xc - 6.5, yt - 40, xc + 6.5, yt - 8], outline=1, width=4), 20, 0.7, 'plus')                       # the arc curls toward the viewer (in z depth): seen almost edge-on it is a long, narrow loop
+    lm = np.clip(tops.A, 0, 1); tm = np.clip(blur((tops.H > 1.5).astype(np.float32), 0.6) * 1.4, 0, 1)
+    H = np.maximum(H, tops.H + np.where(tops.H > 1.5, cyl.max() * 0.0 + 0, 0) + 40 * (tm > 0.3)) if False else H + tops.H * 2.0 * (tm > 0.2)
+    A = np.clip(np.maximum(inside, tm), 0, 1)
     n1 = noise(Hh, W, 6) * 0.6 + noise(Hh, W, 20) * 0.4; H = H + (noise(Hh, W, 3) - 0.5) * 1.4 * (inside > 0.5)
     hoopm = np.clip(hm, 0, 1)
     dark = np.array([58, 60, 66], np.float32); light = np.array([92, 95, 102], np.float32); steel = np.array([84, 88, 96], np.float32)     # wrought iron: blue-grey, hammer-scaled, no rust
