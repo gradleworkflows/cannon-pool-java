@@ -110,13 +110,20 @@ SLAB_TOP = PY + 84; SLAB_BOT = SLAB_TOP + 46; SX1, SX2 = PX - 235, PX + 265
 def front():
     S = Sculpt(CW, CH); I = Sculpt(CW, CH)
     wood(S, [SX1, SLAB_TOP, SX2, SLAB_BOT], 1.4, 2, 20)                                               # the slab
-    for xx in (SX1 + 40, SX2 - 40):                                                                    # the slots (mortises) above the feet
-        S.shape(lambda d: d.rectangle([xx - 5, SLAB_TOP + 11, xx + 5, SLAB_BOT - 11], fill=1), 10, 0.8, 'cut')
+    wood(S, [SX1 + 8, SLAB_TOP - 14, PX + 70, SLAB_TOP + 1], 1.0, 1, 10)                              # the raised cradle under the body, stepping down beside the cone as in the sketch
+    iron = np.zeros((CH, CW), np.float32)
+    for xx in (SX1 + 42, SX2 - 42):                                                                    # the grey slots are metal: a flat strap hook that anchors the side of the frame to the plank behind it
+        m = S.mask(lambda d: d.rounded_rectangle([xx - 8, SLAB_TOP + 7, xx + 8, SLAB_BOT - 5], 2, fill=1))
+        S.H = np.where(m > 0.5, S.H + 7, S.H); S.A = np.maximum(S.A, m); iron = np.maximum(iron, m)
+        cap = S.mask(lambda d: d.rounded_rectangle([xx - 11, SLAB_TOP + 2, xx + 11, SLAB_TOP + 12], 3, fill=1))     # the bent head of the hook over the slab edge
+        S.H = np.where(cap > 0.5, S.H + 11, S.H); iron = np.maximum(iron, cap)
+        eye = S.mask(lambda d: d.rectangle([xx - 3, SLAB_TOP + 15, xx + 3, SLAB_TOP + 25], fill=1)); S.H = np.where(eye > 0.5, S.H - 9, S.H)
+        for yy in (SLAB_TOP + 30, SLAB_BOT - 9): S.shape(lambda d: d.ellipse([xx - 3, yy - 3, xx + 3, yy + 3], fill=1), 4, 0.8, 'plus')   # rivets
     wood(S, [SX1 + 22, SLAB_BOT, SX1 + 82, GROUND], 1.0, 1, 14); wood(S, [SX2 - 82, SLAB_BOT, SX2 - 22, GROUND], 1.0, 1, 14)    # the feet
     wood(S, [PX + 178, SLAB_TOP - 70, PX + 258, SLAB_TOP + 2], 1.0, 1, 16)                              # the rear block, higher than the slab, up against the end of the chamber
     Rp = Sculpt(CW, CH); twisted(Rp, [PX + 170, SLAB_TOP - 80, PX + 266, SLAB_TOP - 4], 5, 15)           # the rope round the block
     S.H = np.where(Rp.A > 0.3, Rp.H + 18, S.H); S.A = np.maximum(S.A, Rp.A)
-    img = colour(S, np.zeros((CH, CW), np.float32), (Rp.A > 0.3).astype(np.float32))
+    img = colour(S, iron, (Rp.A > 0.3).astype(np.float32))
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
