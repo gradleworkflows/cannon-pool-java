@@ -52,10 +52,10 @@ def barrel():
     A = np.clip(np.maximum(inside, blur(lug, 0.6)), 0, 1)
     n1 = noise(Hh, W, 6) * 0.6 + noise(Hh, W, 20) * 0.4; H = H + (noise(Hh, W, 3) - 0.5) * 1.4 * (inside > 0.5)
     hoopm = np.clip(hm, 0, 1)
-    dark = np.array([40, 38, 40], np.float32); rust = np.array([112, 66, 38], np.float32); steel = np.array([70, 72, 78], np.float32)
-    rustw = np.clip((n1 - 0.45) * 2.4, 0, 1)[..., None] * 0.7
-    base = (dark * (0.8 + 0.5 * n1[..., None])) * (1 - rustw) + rust * rustw
-    base = base * (1 - 0.35 * hoopm[None, :, None]) + steel * 0.35 * hoopm[None, :, None]
+    dark = np.array([58, 60, 66], np.float32); light = np.array([92, 95, 102], np.float32); steel = np.array([84, 88, 96], np.float32)     # wrought iron: blue-grey, hammer-scaled, no rust
+    t = np.clip((n1 - 0.3) * 1.6, 0, 1)[..., None]
+    base = dark * (1 - t) + light * t
+    base = base * (1 - 0.3 * hoopm[None, :, None]) + steel * 0.3 * hoopm[None, :, None]
     img = lit(H, base, A, spec=0.16, amb=0.42, k=1.1)
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 90))
 
