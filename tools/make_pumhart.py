@@ -33,6 +33,10 @@ def barrel():
     W, Hh = 420, 240; cy = 118; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
     r = np.where(ok, rad(np.clip(u, 0, LEN)), 0); dy = np.arange(Hh)[:, None] - cy; R = r[None, :]
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
+    # the muzzle end is toothed: beyond the flange a comb of short bars (the 'dents' of the sketch), a gap between each, all the way round the rim
+    pitch = 13 * SK; thick = 7.5 * SK; tz = (u < U(345))[None, :] & ok[None, :]
+    pos = np.mod(dy + 4.5 * pitch, pitch); tooth = (pos < thick) & (np.abs(dy) < R_BODY - 2)
+    inside = np.where(tz, inside * tooth, inside)
     cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda uu: x0 + uu * PPM
     H = cyl.copy()
     hm = np.zeros(W)
@@ -41,9 +45,7 @@ def barrel():
     for a, b, hh in ((0.0, U_FL, 3.5), (U_FL, U_FL + 0.0, 0), (U_BODY, U_RING, 2.0)):                       # flange and the thick ring are plain bands with a bevel at each end
         m = ((u >= a) & (u < b)).astype(np.float32); H += blur(m[None, :] * np.ones((Hh, 1), np.float32), 1.0) * hh * (R > 0.5)
     for ux in (U_RING, U_BODY, U_FL, U_CONE): H += np.exp(-(((u - ux) / 0.012) ** 2))[None, :] * 2.5 * (R > 0.5)       # a bead where each part meets the next
-    # the dentil row on the muzzle lip: short bars round the rim
-    for k in range(9):
-        yy = cy - R_BODY + 8 + k * (2 * R_BODY - 16) / 8; S.shape(lambda d: d.rectangle([X(0.003), yy - 3, X(0.1), yy + 3], fill=1), 4, 0.6, 'cut')
+    H = H + (blur(np.where(tz, tooth, 0).astype(np.float32), 0.9) * 4.0 * (R > 0.5))
     # the hooks (the small rectangles with a square in them): near the muzzle on the body, two on the thick ring (one near the top), one on the collar, and a small ring edge on the top line
     marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar')]
     for uu, off, _ in marks:
