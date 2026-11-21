@@ -113,26 +113,24 @@ def woodp(S, pts, grain=1, h=18):
 
 # the user's second carriage sketch: a level timber frame, thick under the barrel body and stepping down by a slope to a thinner rear part; a low foot flush with each end; a metal strap hook on each
 # end (they hold the side of the frame to the plank behind it, out of view); the rear block on the thin part against the chamber, with a thick rope bound round it
-SX1, SX2 = PX - 335, PX + 120
-TOP_HI = PY + 8; TOP_LO = TOP_HI + 26; SLAB_BOT = TOP_HI + 96; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 112, PX - 72      # the barrel (breech pivot, 25 deg) rests on the shoulder of the thick part
+SX1, SX2 = PX - 320, PX + 120
+TOP_HI = PY - 3; TOP_LO = TOP_HI + 43; SLAB_BOT = TOP_HI + 96; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 135, PX - 85      # the barrel (breech pivot, 25 deg) rests on the shoulder of the thick part
 BX1 = PX + 30
 def front():
     S = Sculpt(CW, CH)
     woodp(S, [(SX1, TOP_HI), (ST1, TOP_HI), (ST2, TOP_LO), (SX2, TOP_LO), (SX2, SLAB_BOT), (SX1, SLAB_BOT)], 1.4, 20)                      # the frame
     woodp(S, [(SX1, SLAB_BOT), (SX1 + 55, SLAB_BOT), (SX1 + 55, GROUND), (SX1, GROUND)], 1.0, 14); woodp(S, [(SX2 - 55, SLAB_BOT), (SX2, SLAB_BOT), (SX2, GROUND), (SX2 - 55, GROUND)], 1.0, 14)   # the feet
-    woodp(S, [(BX1, TOP_LO - 62), (SX2, TOP_LO - 62), (SX2, TOP_LO), (BX1, TOP_LO)], 1.0, 16)                                                # the rear block
+    woodp(S, [(BX1, TOP_LO - 43), (SX2, TOP_LO - 43), (SX2, TOP_LO), (BX1, TOP_LO)], 1.0, 16)                                                # the rear block
     iron = np.zeros((CH, CW), np.float32)
-    def strap_hook(xc, y1, y2, w):
-        m = S.mask(lambda d: d.rounded_rectangle([xc - w / 2, y1, xc + w / 2, y2], 2, fill=1)); S.H = np.where(m > 0.5, S.H + 7, S.H); S.A = np.maximum(S.A, m); mm = m.copy()
-        cap = S.mask(lambda d: d.rounded_rectangle([xc - w / 2 - 3, y1 - 5, xc + w / 2 + 3, y1 + 5], 3, fill=1)); S.H = np.where(cap > 0.5, S.H + 11, S.H); S.A = np.maximum(S.A, cap)
-        eye = S.mask(lambda d: d.rectangle([xc - 2.5, y1 + 8, xc + 2.5, y1 + 16], fill=1)); S.H = np.where(eye > 0.5, S.H - 9, S.H)
-        for yy in (y2 - 7,): S.shape(lambda d: d.ellipse([xc - 3, yy - 3, xc + 3, yy + 3], fill=1), 4, 0.8, 'plus')
-        return np.maximum(mm, cap)
-    iron = np.maximum(iron, strap_hook(SX1 + 38, TOP_HI + 40, TOP_HI + 84, 15))                                                              # left end, on the thick part
-    iron = np.maximum(iron, strap_hook(SX2 - 30, TOP_LO + 14, TOP_LO + 40, 12))                                                              # right end, on the thin part
-    img = colour(S, iron, None); bt = TOP_LO - 62
+    def bar(xc, y1, y2, w):
+        m = S.mask(lambda d: d.rectangle([xc - w / 2, y1, xc + w / 2, y2], fill=1)); S.H = np.where(m > 0.5, S.H + 6, S.H); S.A = np.maximum(S.A, m)
+        for yy in (y1 + 5, y2 - 5): S.shape(lambda d: d.ellipse([xc - 2, yy - 2, xc + 2, yy + 2], fill=1), 3, 0.7, 'plus')
+        return m
+    iron = np.maximum(iron, bar(SX1 + 28, TOP_HI + 40, TOP_HI + 83, 10))                                                                       # plain flat metal bars on the side of the frame, nothing more
+    iron = np.maximum(iron, bar(SX2 - 25, TOP_LO + 11, TOP_LO + 35, 9))
+    img = colour(S, iron, None); bt = TOP_LO - 43
     tex = Image.open(os.path.join(OUT, 'ROPE_TEX.jpg')).convert('RGB')                                                                    # the ships' own rope texture, as on the shrouds
-    def rope_seg(x1, y1, x2, y2, th=11):
+    def rope_seg(x1, y1, x2, y2, th=12):
         L = int(max(abs(x2 - x1), abs(y2 - y1))) + th; t = tex.resize((int(tex.width * th / tex.height), th)); st = Image.new('RGB', (L, th))
         for xx in range(0, L, t.width): st.paste(t, (xx, 0))
         al = np.sin(np.linspace(0.12, np.pi - 0.12, th))[:, None] * np.ones((1, L)); st = st.convert('RGBA'); st.putalpha(Image.fromarray((np.clip(al * 1.6, 0, 1) * 255).astype(np.uint8)))
@@ -141,9 +139,8 @@ def front():
         if vert: st = st.rotate(90, expand=True); sh = sh.rotate(90, expand=True)
         px_, py_ = int(min(x1, x2) - (th / 2 if vert else 0)), int(min(y1, y2) - (0 if vert else th / 2))
         img.alpha_composite(sh, (px_ + 2, py_ + 2)); img.alpha_composite(st, (px_, py_))
-    r = 7
+    r = 5
     rope_seg(BX1 - r, TOP_LO - 2, BX1 - r, bt - r); rope_seg(SX2 + r, TOP_LO - 2, SX2 + r, bt - r); rope_seg(BX1 - r - 5, bt - r, SX2 + r + 5, bt - r)           # up the side, across the top, down the other side
-    for xx in (BX1 + 20, SX2 - 20): rope_seg(xx, TOP_LO - 1, xx, bt - r)                                                                       # and two wraps over the face
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
