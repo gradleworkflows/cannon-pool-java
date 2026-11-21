@@ -420,7 +420,7 @@ public final class Crew {
   /** the same order where a crane lifts the shell: the haul, swing, lowering and unslinging take much longer */
   static final double[] SHARE_CRANE = craneShares();
   static double[] craneShares() { double[] r = new double[SHARE.length]; double rest = 1 - SHARE[5]; for (int i = 0; i < r.length; i++) r[i] = i == 5 ? 0.30 : SHARE[i] * 0.70 / rest; return r; }
-  static boolean craneGun(Body.Gun g) { String k = GunService.keyOf(g); return "mallet".equals(k) || "rodman".equals(k); }
+  static boolean craneGun(Body.Gun g) { return g != null && g.type >= 0 && g.type < Data.CANNONS.length && Data.CANNONS[g.type] != null && Data.craneKey(Data.CANNONS[g.type]) != null; }
   static int serveStep(double f) { return serveStep(f, false); }
   static int serveStep(double f, boolean crane) { double[] sh = crane ? SHARE_CRANE : SHARE; double a = 0; for (int i = 0; i < sh.length; i++) { a += sh[i]; if (f < a) return i; } return sh.length - 1; }
   /** how far the crane's lift has got (0 before the lift step, 0..1 during it, 1 after) at fraction f of the load */

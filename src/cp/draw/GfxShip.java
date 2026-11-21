@@ -118,9 +118,9 @@ public final class GfxShip {
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
     double sd = dx >= 0 ? 1 : -1; double[] vm = Gfx.spriteMouth(t.art, wx, wy, dx, dy, mr, s); double mox = vm != null ? vm[0] : wx + dx * tl, moy = vm != null ? vm[1] : wy + dy * tl, adx = vm != null ? vm[2] : dx, ady = vm != null ? vm[3] : dy, kv = vm != null ? Jx.hypot(mox - wx, moy - wy) / tl : 1; double mx = mox - bx, my = moy - by; Carriage.TX = (mx * -upy + my * upx) * sd; Carriage.TY = mx * upx + my * upy; Carriage.TM = ph0 + kv * tl * Math.sin(Math.toRadians(Math.max(t.eMax(), 0))); Carriage.TXM = ((wx - bx) * -upy + (wy - by) * upx) * sd + kv * tl * Math.cos(Math.toRadians(Math.max(t.eMin(), 0))); Carriage.BX = (adx * -upy + ady * upx) * sd; Carriage.BY = adx * upx + ady * upy; { double[] bl0 = t.shell != null ? Combat.BALL_LOOK.get(t.shell.obj) : null; Carriage.BR = bl0 != null ? Math.min(bl0[1] * (t.cal != 0 ? t.cal : 1) * ls, t.wid * ls * (t.art.equals("mallet") ? 0.37 : 0.34)) : t.wid * 0.25; }
-    if (mode != 1) { double[] tr = Carriage.anchorA("crane_" + t.art, "trolley", tl, t.wid, crane); Carriage.SW = 0; if (tr != null) Carriage.SW = Carriage.swayStep(CKEY + t.art, tr[0], tr[1], crane > 0.57 && crane < 0.82 ? 1 : 0); } if (mode != 1) Carriage.draw(dr, "crane_" + t.art, tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn);
+    if (mode != 1) { double[] tr = Carriage.anchorA("crane_" + Data.craneKey(t), "trolley", tl, t.wid, crane); Carriage.SW = 0; if (tr != null) Carriage.SW = Carriage.swayStep(CKEY + t.art, tr[0], tr[1], crane > 0.57 && crane < 0.82 ? 1 : 0); } if (mode != 1) Carriage.draw(dr, "crane_" + Data.craneKey(t), tl, t.wid, crane, bx, by, dx >= 0 ? 1 : -1, upx, upy, tf, GA, tn);
     if (mode == 2) return;
-    double[] sa = Carriage.anchorA("crane_" + t.art, "shell", tl, t.wid, crane), sv = Carriage.anchorA("crane_" + t.art, "shellvis", tl, t.wid, crane);
+    double[] sa = Carriage.anchorA("crane_" + Data.craneKey(t), "shell", tl, t.wid, crane), sv = Carriage.anchorA("crane_" + Data.craneKey(t), "shellvis", tl, t.wid, crane);
             if (sa != null && sv != null && sv[0] > 0.5 && t.shell != null) { double[] bl = Combat.BALL_LOOK.get(t.shell.obj); Art.Obj bo = Art.OBJ.get(t.shell.obj);      // the real cannonball picture hangs in the sling
               if (bl != null && bo != null) { double rb = Carriage.BR, k = rb / bl[1] * bl[0], hx = -upy * sd, hy = upx * sd, X = bx + hx * sa[0] + upx * sa[1], Y = by + hy * sa[0] + upy * sa[1];
                 double[] P0 = pt(tf, X, Y), Pi = pt(tf, X + hx * k, Y + hy * k), Pj = pt(tf, X - upx * k, Y - upy * k); double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], cx = Pj[0] - P0[0], cy = Pj[1] - P0[1], tx = P0[0] - ax * bo.ox - cx * bo.oy, ty = P0[1] - ay * bo.ox - cy * bo.oy;
@@ -162,13 +162,13 @@ public final class GfxShip {
         if (t.art0 != null) Gfx.sprite(dr, t.art0, px, py, lx, ly, mr, s, tf, GA, tn);
         double ox = Double.isNaN(A.bx) ? 0 : mm * s * (A.px - A.bx), oy = Double.isNaN(A.bx) ? 0 : s * (A.py - A.by);
         double wx = px + ox * cf - oy * sf, wy = py + ox * sf + oy * cf;
-        if (crane > 0.55 && (t.art.equals("mallet") || t.art.equals("rodman")) && !NOCRANE && Carriage.has("crane_" + t.art)) craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, 1);   // going into the muzzle the shell is behind the barrel
+        if (crane > 0.55 && Data.craneKey(t) != null && !NOCRANE && Carriage.has("crane_" + Data.craneKey(t))) craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, 1);   // going into the muzzle the shell is behind the barrel
         if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletQuoin(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletScrew(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
-          if ((t.art.equals("mallet") || t.art.equals("rodman")) && !NOCRANE && Carriage.has("crane_" + t.art)) { boolean behind = crane > 0.55; craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, behind ? 2 : 0); }
+          if (Data.craneKey(t) != null && !NOCRANE && Carriage.has("crane_" + Data.craneKey(t))) { boolean behind = crane > 0.55; craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, behind ? 2 : 0); }
           return;
         }
       }
