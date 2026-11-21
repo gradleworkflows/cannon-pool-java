@@ -98,11 +98,11 @@ def iron(S, tint=1.0, rust=0.0):
     return lit(H, base, A, spec=0.20, amb=0.40, k=1.2)
 
 def carriage(far):
-    W, Hh = 860, 470; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smR = 70 * Q; smc = (P(1100, 0)[0], bigc[1] + bigR - smR)   # rear wheel stands on the same ground line
+    W, Hh = 860, 470; YB = 205 + (505 * 0 + (P(0, 505)[1] + 225 * Q - 70 * Q - Y0)) / Q - 0; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smR = 70 * Q; smc = (P(1100, 0)[0], bigc[1] + bigR - smR)   # rear wheel stands on the same ground line
     meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
     if far:
         wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
-    poly = [P(425, 236), P(880, 236), P(886, 300), P(1068, 306), P(1145, 358), P(1262, 402), P(1262, 590), P(1180, 628), P(1100, 575), P(1026, 513), P(949, 494), P(820, 513), P(425, 513)]
+    poly = [P(425, 236), P(880, 236), P(886, 300), P(1068, 306), P(1145, 358), P(1262, 402), P(1262, YB + 6), P(1190, YB + 22), P(1110, YB - 4), P(1040, 540), P(1026, 513), P(949, 494), P(820, 513), P(425, 513)]
     S.shape(lambda d: d.polygon(poly, fill=1), 22, 2.5, solid=True)
     S.shape(lambda d: d.polygon(poly, outline=1, width=int(14 * Q) + 2), 8, 1.6, 'plus')                                   # raised border all round
     # acanthus frieze along the top of the cheek, scroll curls with leaf clusters
