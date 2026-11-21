@@ -57,47 +57,92 @@ def barrel():
             ya, yb = (cy - rr - 17, cy - rr + 8) if top else (cy + rr - 8, cy + rr + 17)
             m = mask_of(lambda d: d.rectangle([xa, ya, xb, yb], fill=1), W, Hh); m2 = mask_of(lambda d: d.rectangle([xa + 10, ya + 6, xb - 10, yb - 6], fill=1), W, Hh)
             lugm = np.maximum(lugm, m); lug = np.maximum(lug, blur(m, 2) * 34 - blur(m2, 2) * 22)
-    # a flat bracket on the side face too, as in the photographs
-    for c in (1.45, 3.55):
-        m = mask_of(lambda d: d.rectangle([int(x0 + c * PPM) - 26, cy - 8, int(x0 + c * PPM) + 26, cy + 14], fill=1), W, Hh); rel += blur(m, 2) * 9
-    # pseudo inscription bands, ring studs and the horseman panel
-    def text_band(ux1, ux2, yy, hgt=9):
-        d = 0; xx = ux1
-        while xx < ux2:
-            w = rng.integers(5, 12); m = mask_of(lambda dd: dd.rectangle([int(x0 + xx * PPM), yy, int(x0 + xx * PPM) + w, yy + hgt], fill=1), W, Hh); 
-            nonlocal_rel[0] += blur(m, 0.8) * 3.5; xx += (w + rng.integers(3, 7)) / PPM
-    nonlocal_rel = [rel]
-    text_band(0.85, 1.35, cy - 40); text_band(0.85, 1.35, cy + 28); text_band(3.5, 4.3, cy - 44); text_band(3.5, 4.3, cy + 30)
-    rel = nonlocal_rel[0]
-    for ux in np.arange(0.52, 0.70, 0.045):                                  # studs on the muzzle moulding
-        for yy in (-60, -40, -20, 0, 20, 40, 60):
-            m = mask_of(lambda d: d.ellipse([int(x0 + ux * PPM) - 3, cy + yy - 3, int(x0 + ux * PPM) + 3, cy + yy + 3], fill=1), W, Hh); rel += blur(m, 1) * 4
-    # panel: raised frame with the Tsar on horseback
-    px1, px2, py1, py2 = int(x0 + 2.05 * PPM), int(x0 + 3.05 * PPM), cy - 50, cy + 50
-    fr = mask_of(lambda d: d.rounded_rectangle([px1, py1, px2, py2], 10, fill=1), W, Hh); fr2 = mask_of(lambda d: d.rounded_rectangle([px1 + 7, py1 + 7, px2 - 7, py2 - 7], 6, fill=1), W, Hh)
-    rel += blur(fr, 1.2) * 7 - blur(fr2, 1.2) * 4.5
-    cxm = (px1 + px2) // 2
+    # ---- the ornament is drawn flat (x along the barrel, s round it) and then wrapped on the cylinder, so it narrows towards the edges like the real thing
+    VN = 290; c0 = VN // 2; F = np.zeros((VN, W), np.float32)
+    def fl(fn, h, rad=0.8):
+        nonlocal F
+        F += blur(mask_of(fn, W, VN), rad) * h
+    def X(ux): return x0 + ux * PPM
+    def rope(ux1, ux2, h=3.2, step=7, slant=7):                              # twisted rope moulding
+        for xx in np.arange(X(ux1), X(ux2), 5):
+            for yy in range(0, VN, step * 2):
+                fl(lambda d: d.line([(xx, yy), (xx + slant, yy + step)], fill=1, width=3), h, 0.7)
+    def beads(ux, r=3.4, h=5, step=11):
+        for yy in range(5, VN, step): fl(lambda d: d.ellipse([X(ux) - r, yy - r, X(ux) + r, yy + r], fill=1), h, 0.8)
+    def leaves(ux1, ux2, n=2, h=4.5, ln=26, wd=8, step=22, off=0):         # rows of pointed leaves
+        for k in range(n):
+            xx = X(ux1) + k * (X(ux2) - X(ux1)) / max(1, n - 1) if n > 1 else X(ux1)
+            for yy in range(off, VN, step):
+                fl(lambda d: d.polygon([(xx, yy), (xx + ln * 0.45, yy - wd), (xx + ln, yy), (xx + ln * 0.45, yy + wd)], fill=1), h, 0.8)
+                fl(lambda d: d.line([(xx + 2, yy), (xx + ln - 3, yy)], fill=1, width=1), -h * 0.7, 0.5)
+    def rosette(cx, cy, r, h=5):
+        fl(lambda d: d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=1, width=2), h, 0.8)
+        for i in range(8):
+            a = 2 * np.pi * i / 8; fl(lambda d: d.ellipse([cx + np.cos(a) * r * 0.55 - r * 0.28, cy + np.sin(a) * r * 0.55 - r * 0.2, cx + np.cos(a) * r * 0.55 + r * 0.28, cy + np.sin(a) * r * 0.55 + r * 0.2], fill=1), h * 0.9, 0.7)
+        fl(lambda d: d.ellipse([cx - r * 0.22, cy - r * 0.22, cx + r * 0.22, cy + r * 0.22], fill=1), h * 1.2, 0.7)
+    def scroll(cx, cy, r, turns=1.6, sgn=1, h=4):                           # a spiral curl
+        pts = [(cx + np.cos(a * sgn) * r * (1 - a / (2 * np.pi * turns) * 0.85), cy + np.sin(a * sgn) * r * (1 - a / (2 * np.pi * turns) * 0.85)) for a in np.linspace(0, 2 * np.pi * turns, 40)]
+        fl(lambda d: d.line(pts, fill=1, width=3), h, 0.7)
+    def arabesque(ux1, ux2, step=46):                                      # medallions joined by S-scrolls
+        k = 0
+        for xx in np.arange(X(ux1), X(ux2), step):
+            for yy in range(14 + (step // 2 if k % 2 else 0), VN, step):
+                rosette(xx, yy, 13); scroll(xx + 24, yy - 9, 9, 1.5, 1); scroll(xx + 24, yy + 9, 9, 1.5, -1)
+            k += 1
+    def lattice(ux1, ux2, s1, s2, step=11, h=2.6):                          # diamond lattice inside a panel
+        x1, x2 = X(ux1), X(ux2)
+        for k in range(-60, 120):
+            fl(lambda d: d.line([(x1, c0 + s1 + k * step * 0.7 - 30), (x2, c0 + s1 + k * step * 0.7 - 30 + (x2 - x1))], fill=1, width=1), h, 0.6)
+            fl(lambda d: d.line([(x1, c0 + s1 + k * step * 0.7 - 30 + (x2 - x1)), (x2, c0 + s1 + k * step * 0.7 - 30)], fill=1, width=1), h, 0.6)
+    def frame(ux1, ux2, s1, s2, h=7, w=7, rad=10):
+        fr = mask_of(lambda d: d.rounded_rectangle([X(ux1), c0 + s1, X(ux2), c0 + s2], rad, fill=1), W, VN); fr2 = mask_of(lambda d: d.rounded_rectangle([X(ux1) + w, c0 + s1 + w, X(ux2) - w, c0 + s2 - w], max(2, rad - 4), fill=1), W, VN)
+        return fr, fr2
+    def cartouche(ux1, ux2, s1, s2, fill_lattice=True):
+        nonlocal F
+        fr, fr2 = frame(ux1, ux2, s1, s2); F += blur(fr, 1.0) * 6 - blur(fr2, 1.0) * 3.5
+        if fill_lattice:
+            L0 = F.copy(); F *= 0; lattice(ux1, ux2, s1, s2); lat = F.copy(); F = L0 + lat * blur(fr2, 1.0)
+    def glyphs(ux1, ux2, s, hgt=11):                                       # lines of cast lettering
+        xx = X(ux1); end = X(ux2)
+        while xx < end:
+            g = rng.integers(0, 5); w = int(rng.integers(5, 10)); y1, y2 = c0 + s, c0 + s + hgt
+            def gl(d, xx=xx, g=g, w=w, y1=y1, y2=y2):
+                if g == 0: d.line([(xx, y1), (xx, y2)], fill=1, width=2); d.line([(xx, y1 + 2), (xx + w, y1 + 2)], fill=1, width=2)
+                elif g == 1: d.arc([xx, y1, xx + w, y2], 90, 270, fill=1, width=2); d.line([(xx + w // 2, y1), (xx + w // 2, y2)], fill=1, width=2)
+                elif g == 2: d.line([(xx, y2), (xx + w // 2, y1), (xx + w, y2)], fill=1, width=2); d.line([(xx + 2, y2 - 4), (xx + w - 2, y2 - 4)], fill=1, width=1)
+                elif g == 3: d.ellipse([xx, y1, xx + w, y2], outline=1, width=2)
+                else: d.line([(xx, y1), (xx + w, y2)], fill=1, width=2); d.line([(xx + w, y1), (xx, y2)], fill=1, width=2)
+            fl(gl, 3.8, 0.6); xx += w + rng.integers(3, 6) + (10 if rng.random() < 0.12 else 0)
+    # muzzle: rope on the lip, beads, a leaf frieze on the moulding, then a palmette band
+    rope(0.06, 0.30); beads(0.45); leaves(0.53, 0.53, 1, 4.5, 24, 9, 24); leaves(0.60, 0.60, 1, 4.5, 24, 9, 24, 12)
+    for ub in (0.33, 0.36): fl(lambda d: d.rectangle([X(ub), 0, X(ub) + 3, VN], fill=1), 3.5, 0.8)
+    for ux in (0.74, 1.62, 2.72, 3.92, 4.35, 4.66): fl(lambda d: d.rectangle([X(ux) - 5, 0, X(ux) + 5, VN], fill=1), 3.5, 0.9); beads(ux, 2.6, 4, 9)
+    arabesque(0.84, 1.5)
+    cartouche(1.7, 2.0, -100, 100); cartouche(3.12, 3.45, -100, 100); cartouche(3.55, 3.85, -100, 100)
+    # the main panel: a frame, the Tsar on horseback, and lettering above and below
+    cartouche(2.05, 3.05, -62, 62, False)
+    cxm = int((X(2.05) + X(3.05)) // 2)
     def horse(d):
-        d.ellipse([cxm - 34, cy - 4, cxm + 26, cy + 20], fill=1)                         # body
-        d.polygon([(cxm + 16, cy - 2), (cxm + 40, cy - 24), (cxm + 50, cy - 18), (cxm + 34, cy + 10)], fill=1)  # neck
-        d.polygon([(cxm + 46, cy - 26), (cxm + 62, cy - 14), (cxm + 54, cy - 10), (cxm + 42, cy - 18)], fill=1)  # head
-        for lx, ang in ((-28, -4), (-14, 3), (10, -2), (22, 5)):                         # legs
-            d.line([(cxm + lx, cy + 14), (cxm + lx + ang, cy + 38)], fill=1, width=6)
-        d.line([(cxm - 34, cy + 4), (cxm - 48, cy + 26)], fill=1, width=5)               # tail
-        d.polygon([(cxm - 10, cy - 4), (cxm + 4, cy - 4), (cxm + 2, cy - 34), (cxm - 8, cy - 34)], fill=1)       # rider
-        d.ellipse([cxm - 10, cy - 46, cxm + 4, cy - 32], fill=1)                          # head
-        d.polygon([(cxm - 11, cy - 44), (cxm - 6, cy - 54), (cxm - 1, cy - 47), (cxm + 4, cy - 54), (cxm + 5, cy - 44)], fill=1)  # crown
-        d.line([(cxm - 2, cy - 30), (cxm + 22, cy - 40)], fill=1, width=3)                # sceptre
-    hm = mask_of(horse, W, Hh); rel += blur(hm, 1.0) * 10
-    # scrolls on the belts and around the muzzle
-    for ux, a in ((0.36, 1), (4.84, 1)):
-        for k in range(-3, 4):
-            yy = cy + k * 24; m = mask_of(lambda d: d.ellipse([int(x0 + ux * PPM) - 5, yy - 7, int(x0 + ux * PPM) + 5, yy + 7], outline=1, width=2), W, Hh); rel += blur(m, 0.8) * 4
-    # long fine leaf bands between belts
-    for (ua, ub) in ((1.7, 2.0), (3.15, 3.45), (4.45, 4.55)):
-        for xx in np.arange(ua, ub, 0.035):
-            for yy in (-70, -50, 50, 70):
-                m = mask_of(lambda d: d.ellipse([int(x0 + xx * PPM) - 3, cy + yy - 6, int(x0 + xx * PPM) + 3, cy + yy + 6], fill=1), W, Hh); rel += blur(m, 0.8) * 3
+        cy = c0 + 14
+        d.ellipse([cxm - 34, cy - 4, cxm + 26, cy + 20], fill=1)
+        d.polygon([(cxm + 16, cy - 2), (cxm + 40, cy - 24), (cxm + 50, cy - 18), (cxm + 34, cy + 10)], fill=1)
+        d.polygon([(cxm + 46, cy - 26), (cxm + 62, cy - 14), (cxm + 54, cy - 10), (cxm + 42, cy - 18)], fill=1)
+        for lx, ang in ((-28, -4), (-14, 3), (10, -2), (22, 5)): d.line([(cxm + lx, cy + 14), (cxm + lx + ang, cy + 34)], fill=1, width=6)
+        d.line([(cxm - 34, cy + 4), (cxm - 48, cy + 24)], fill=1, width=5)
+        d.polygon([(cxm - 10, cy - 4), (cxm + 4, cy - 4), (cxm + 2, cy - 32), (cxm - 8, cy - 32)], fill=1)
+        d.ellipse([cxm - 10, cy - 44, cxm + 4, cy - 30], fill=1)
+        d.polygon([(cxm - 11, cy - 42), (cxm - 6, cy - 52), (cxm - 1, cy - 45), (cxm + 4, cy - 52), (cxm + 5, cy - 42)], fill=1)
+        d.line([(cxm - 2, cy - 28), (cxm + 22, cy - 38)], fill=1, width=3)
+    fl(horse, 8, 0.9)
+    glyphs(2.2, 2.9, -56, 9); glyphs(2.2, 2.9, 46, 9)
+    # breech: wreath of leaves round the cap and a fine ring
+    leaves(4.78, 4.78, 1, 4, 26, 9, 22); leaves(4.92, 4.92, 1, 4, 22, 8, 22, 11); beads(5.04, 2.6, 4, 9)
+    # wrap the flat ornament round the barrel: pixel (y, x) -> s = R * asin(dy / R)
+    Rr = np.maximum(R, 1)
+    sidx = Rr * np.arcsin(np.clip(dy / Rr, -1, 1)) + c0
+    from scipy.ndimage import map_coordinates
+    xi = np.broadcast_to(np.arange(W)[None, :], (Hh, W)).astype(np.float32)
+    rel += map_coordinates(F, [np.clip(sidx, 0, VN - 1), xi], order=1, mode='nearest') * np.clip(np.cos(np.arcsin(np.clip(dy / Rr, -1, 1))) ** 0.6, 0, 1)
     rel *= (inside > 0.5)
     H = cyl + rel + lug
     alpha = np.maximum(inside, np.clip(lugm, 0, 1)); alpha = np.clip(alpha, 0, 1)
