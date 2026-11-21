@@ -203,21 +203,6 @@ def fin_arrow():
         s.poly([(4, 22), (15, 22), (12, 22 + sgn * 11), (2.5, 22 + sgn * 9.5)], WOOD, 1.1)                                                              # the wooden fins
     grain(s, 2, 15, (166, 118, 70), (118, 82, 48), seed=1.0, freq=2.8); s.rev(14, 17.5, 22, lambda x: 3.8, BRASS, rough=0.4); s.dent([(7, 22), (14, 22)], 0.4, 0.8); return s.image(spec=0.4)
 
-def can(s, x0, x1, cy, r, col=TIN, lid=(118, 120, 126)):
-    s.rev(x0, x1, cy, lambda x: r, col, colfn=lambda x: lid if (x < x0 + 2.2 or x > x1 - 2.2) else col); s.rev(x0 - 1, x0 + 1.2, cy, lambda x: r + 1, lid); s.rev(x1 - 1.2, x1 + 1, cy, lambda x: r + 1, lid)
-    s.dent([(x0 + 3, cy - r * 0.2), (x1 - 3, cy - r * 0.2)], 0.5, 0.8)
-def canister():
-    s = Sp('small'); can(s, 5, 39, 21.5, 14.5); return s.image(spec=0.45)
-def double_canister():
-    s = Sp('small'); can(s, 2, 22, 21.5, 12.5); can(s, 22, 42, 21.5, 12.5, (140, 142, 148)); s.rev(20, 24, 21.5, lambda x: 13.8, COPPER); return s.image(spec=0.4)
-def quilted():
-    s = Sp('round'); s.sphere(21.5, 22, 19, CANVAS)
-    for k in range(-5, 6):
-        s.dent([(21.5 + k * 7 - 20, 2), (21.5 + k * 7 + 20, 42)], 1.0, 4); s.dent([(21.5 + k * 7 + 20, 2), (21.5 + k * 7 - 20, 42)], 1.0, 4)
-    s.sphere(21.5, 4, 3, ROPE); s.rev(19, 24, 6, lambda x: 2, ROPE); return s.image()
-def caffin():
-    s = Sp('round'); s.sphere(11, 22, 6.5, IRON); s.sphere(32, 22, 6.5, IRON); s.sphere(21.5, 12.5, 6.5, IRON); s.sphere(21.5, 32, 6.5, IRON); s.sphere(21.5, 22, 6.5, IRON)
-    s.box(3, 3, 40, 8, (84, 84, 90), 8, rad=2); s.box(3, 36, 40, 41, (84, 84, 90), 8, rad=2); s.rev(20, 23, 22, lambda x: 2, STEEL); s.line([(21.5, 4), (21.5, 40)], STEEL, 2.4, 3); return s.image()
 def shell_sphere(fuse=None, band=None, plug=False):
     s = Sp('shell'); iron_ball(s, 26, 28, 23.5)
     s.dent([(26 - 23, 28), (26 + 23, 28)], 0.6, 1.2)
@@ -234,16 +219,6 @@ def segment():
     for a in range(0, 180, 30):
         t = np.radians(a); s.dent([(26 + np.cos(t) * 24, 28 + np.sin(t) * 24), (26 - np.cos(t) * 24, 28 - np.sin(t) * 24)], 1.0, 4)
     fuse_stub(s, 31, 9, BRASS, -60, 8); return s.image()
-def langrage():
-    s = Sp('small'); s.rev(6, 36, 22, lambda x: 12.5 * (0.93 + 0.07 * np.sin((x - 6) / 30 * 3.14)), CANVAS)
-    s.rev(5, 8, 22, lambda x: 9.5, ROPE); s.rev(34, 37, 22, lambda x: 9.5, ROPE)
-    for i in range(26):
-        x, y = rng.uniform(8, 38), rng.uniform(11, 33); a = rng.uniform(0, 6.28); s.line([(x, y), (x + np.cos(a) * 4.5, y + np.sin(a) * 4.5)], (88, 84, 84), 0.9, 2)
-    s.rev(36, 41, 22, lambda x: 1.2 + (41 - x) * 0.4, (88, 84, 84)); return s.image()
-def buck_ball():
-    s = Sp('small'); can(s, 3, 30, 21.5, 13.2)
-    for cx, cy in ((35, 14), (36, 25), (31, 30), (38, 19.5)): s.sphere(cx, cy, 5.0, LEAD)
-    return s.image(spec=0.4)
 def link(s, x, y, w=7, h=4.2, col=(76, 72, 72), vertical=False):
     im = Image.new('F', (s.W, s.Hh), 0); d = ImageDraw.Draw(im)
     bb = [(x - w / 2) * S, (y - h / 2) * S, (x + w / 2) * S, (y + h / 2) * S] if not vertical else [(x - h / 2) * S, (y - w / 2) * S, (x + h / 2) * S, (y + w / 2) * S]
@@ -317,6 +292,47 @@ def blank():
     for xx in (11, 41): s.rev(xx - 1.5, xx + 1.5, 27, lambda x: 7.5, ROPE)
     s.dent([(10, 24), (42, 24)], 0.7, 1.4); s.dent([(10, 31), (42, 31)], 0.7, 1.4); s.line([(6, 27), (10, 27)], ROPE, 2.4, 2); s.line([(42, 27), (46, 27)], ROPE, 2.4, 2); return s.image(spec=0.05, amb=0.55)
 
+
+def tin_can(s, x0, x1, cy, r, col=(150, 152, 158), lid=(108, 110, 116), rust=0.5):
+    """a sheet-tin can on its side: lapped seam along the top, rolled rims at both ends, scuffs and rust"""
+    s.rev(x0, x1, cy, lambda x: r, col, rough=0.5); s.rev(x0 - 0.8, x0 + 1.6, cy, lambda x: r + 0.9, lid, rough=0.4); s.rev(x1 - 1.6, x1 + 0.8, cy, lambda x: r + 0.9, lid, rough=0.4)
+    s.dent([(x0 + 2, cy - r * 0.55), (x1 - 2, cy - r * 0.55)], 0.5, 0.9)
+    for xx in np.arange(x0 + 3, x1 - 2, 3.6): s.sphere(xx, cy - r * 0.55, 0.7, (200, 202, 208), add=True)                                                    # the rivets of the seam
+    weather(s, rust, x0=x0, x1=x1, pit=0.25)
+def spill(s, pts, col, r, rough=0.9):
+    for (x, y) in pts: s.sphere(x, y, r, col, rough=rough)
+def canister():
+    s = Sp('small'); tin_can(s, 3, 27, 21.5, 13.0); s.rev(2, 4, 21.5, lambda x: 12, WOOD)
+    spill(s, [(33, 14.5), (33, 22), (33, 29.5), (38.5, 18), (38.5, 26), (30, 18), (30, 25.5)][::-1], (58, 54, 52), 4.7); return s.image(spec=0.4, amb=0.45)
+def double_canister():
+    s = Sp('small'); tin_can(s, 2, 15, 21.5, 12.2, (140, 142, 148)); tin_can(s, 15, 28, 21.5, 12.2, (156, 158, 164)); s.rev(14, 16.4, 21.5, lambda x: 13.2, COPPER, rough=0.5); s.rev(1, 3, 21.5, lambda x: 11.4, WOOD)
+    spill(s, [(36, 21.5), (35, 14), (35, 29), (40, 17.5), (40, 25.5)], (58, 54, 52), 4.3); return s.image(spec=0.4, amb=0.45)
+def quilted():
+    s = Sp('round'); s.box(8, 36, 35, 41, (60, 56, 56), 7, rad=1.0)                                                                                          # the iron plate under the shot
+    for ti, y in enumerate((29.5, 20, 10.5)):
+        for x in (12.5, 21.5, 30.5): s.sphere(x + (ti % 2) * 0.0, y, 5.4, CANVAS, rough=0.6)                                                                  # nine balls in three tiers, each bulging in its canvas
+    s.C = s.C * (1 + 0.14 * (np.sin(s.xx / S * 2.6) * np.sin(s.yy / S * 2.6))[..., None] * (s.A > 0.5)[..., None])
+    for k in range(-5, 6): s.dent([(21.5 + k * 6 - 14, 5), (21.5 + k * 6 + 14, 36)], 0.6, 1.4); s.dent([(21.5 + k * 6 + 14, 5), (21.5 + k * 6 - 14, 36)], 0.6, 1.4)   # the cord net of the quilting
+    s.box(8, 3, 35, 7, (60, 56, 56), 7, rad=1.0); s.sphere(21.5, 2.6, 2.0, ROPE); s.tint(blur(((fbm(s, (5, 12)) > 0.62) & (s.A > 0.5)).astype(np.float32), 1.6 * S), (116, 100, 70), 0.35)
+    return s.image(spec=0.1, amb=0.55)
+def caffin():
+    s = Sp('round'); IR = (60, 56, 56); s.line([(21.5, 4), (21.5, 40)], (86, 84, 88), 2.6, 3)
+    for cx, cy in ((11.5, 22), (31.5, 22), (21.5, 12.5), (21.5, 31.5), (21.5, 22)): s.sphere(cx, cy, 6.6, IR)
+    s.box(3, 3, 40, 8, (84, 84, 90), 8, rad=2); s.box(3, 36, 40, 41, (84, 84, 90), 8, rad=2)
+    for x in (8, 21.5, 35): s.sphere(x, 5.5, 1.0, (150, 152, 158), add=True); s.sphere(x, 38.5, 1.0, (150, 152, 158), add=True)                              # rivets
+    s.rev(18.5, 24.5, 1.8, lambda x: 0, IR); s.sphere(21.5, 2.2, 2.4, (92, 90, 94)); weather(s, 0.9, pit=0.45); return s.image(spec=0.3, amb=0.45)
+def langrage():
+    s = Sp('small'); s.rev(5, 35, 22, lambda x: 12.0 * (0.94 + 0.06 * np.sin((x - 5) / 30 * 3.14)), CANVAS, rough=0.7)
+    s.C = s.C * (1 + 0.14 * (np.sin(s.xx / S * 2.8) * np.sin(s.yy / S * 2.8))[..., None] * (s.A > 0.5)[..., None])                                              # the weave of the bag
+    for xx in (7, 15, 23, 31): s.rev(xx - 0.9, xx + 0.9, 22, lambda x: 12.4, ROPE, rough=0.5)
+    g = np.random.default_rng(8)
+    for i in range(7): x, y = g.uniform(9, 33), g.uniform(12, 32); a = g.uniform(-0.9, 0.9) + (0 if i % 2 else 3.14); s.line([(x, y), (x + np.cos(a) * 3, y + np.sin(a) * 3)], (84, 80, 80), 1.3, 2)   # the scrap shows through the cloth
+    for i, (y, a) in enumerate(((15, -0.35), (21, 0.05), (27, 0.4), (18, 0.2))): s.line([(36, y), (36 + np.cos(a) * 7, y + np.sin(a) * 7)], (86, 82, 82), 1.4, 3); s.sphere(36 + np.cos(a) * 7, y + np.sin(a) * 7, 1.3, (104, 100, 98))      # nails and bolts poking out of the mouth
+    s.tint(blur(((fbm(s, (4, 9)) > 0.64) & (s.A > 0.5)).astype(np.float32), 1.5 * S), (120, 104, 74), 0.4); s.rev(2, 5, 22, lambda x: 11, (150, 152, 158)); return s.image(spec=0.1, amb=0.55)
+def buck_ball():
+    s = Sp('small'); tin_can(s, 3, 27, 21.5, 12.6, (156, 158, 164))
+    for cx, cy, r, c in ((35.5, 21.5, 6.4, (120, 122, 132)), (32, 13.5, 3.4, (112, 114, 124)), (32, 29.5, 3.4, (112, 114, 124)), (40, 14.5, 3.0, (118, 120, 130)), (40, 28.5, 3.0, (118, 120, 130))): s.sphere(cx, cy, r, c, rough=0.4)   # a musket ball and its buckshot
+    return s.image(spec=0.4, amb=0.5)
 
 # ---- single pellets of the multiple shots: 4 variations each, one picked at random per pellet in flight (the shot's own picture stays the whole bundle) ----
 def pel_ball(col, seed, r0=10.0):
