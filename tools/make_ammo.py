@@ -136,44 +136,73 @@ def stone_grape():
         s.C = np.where((upd & (m_ > 0.02))[..., None], col, s.C); s.A = np.maximum(s.A, m_)
         for _ in range(2): a = g.uniform(0, 6.28); s.dent([(x + np.cos(a) * r * 0.2, y + np.sin(a) * r * 0.2), (x + np.cos(a + 0.5) * r * 0.8, y + np.sin(a + 0.5) * r * 0.8)], 0.5, 1.4)
     return s.image(spec=0.12)
+def weather(s, amt=1.0, rust=(104, 70, 48), x0=0, x1=999, pit=0.5):
+    """cast-iron weathering: close pitting in the height field, patchy rust and a little uneven tone, over the part of the sprite between x0 and x1 (final px)"""
+    inside = ((s.A > 0.5) & (s.xx >= x0 * S) & (s.xx <= x1 * S)).astype(np.float32); s.H = s.H - noise(s.Hh, s.W, int(1.1 * S)) * pit * S * inside
+    s.tint(blur(((fbm(s, (6, 14)) > 0.66) * inside).astype(np.float32), 1.6 * S), rust, 0.32 * amt); s.C = s.C * (1 + (fbm(s, (3, 8))[..., None] - 0.5) * 0.18 * inside[..., None])
+def grain(s, x0, x1, base, dark, seed=1, freq=2.4):
+    """wood grain along x: streaks that wander with the noise, on the covered pixels between x0 and x1 (final px)"""
+    m = ((s.A > 0.5) & (s.xx >= x0 * S) & (s.xx <= x1 * S)).astype(np.float32)[..., None]; t = 0.5 + 0.5 * np.sin(s.yy / S * freq + fbm(s, (3, 10)) * 7 + seed)
+    col = np.array(base, np.float32) * (1 - t[..., None]) + np.array(dark, np.float32) * t[..., None]; s.C = s.C * (1 - m) + col * m * (0.92 + 0.16 * noise(s.Hh, s.W, S)[..., None])
+def studs(s, x, rows, cy, R, col=(176, 178, 182), r=2.5, phase=0.0, n=8):
+    """a ring of round-headed studs seen from the side: the stud at angle a sits at height R*sin(a) and is squeezed by cos(a)"""
+    for k in range(n):
+        a = phase + k * 2 * np.pi / n; c = np.cos(a)
+        if c > -0.1: s.sphere(x, cy + R * np.sin(a), r * (0.55 + 0.45 * c), col, rough=0.5, stretch=0.55 + 0.45 * c)
+def fuze_nose(s, x, cy, r=2.3, col=BRASS): s.sphere(x, cy, r, col, rough=0.4); s.dent([(x - r * .6, cy), (x + r * .6, cy)], 0.5, 0.7)
+def rifling(s, x0, x1, cy, R, n=6, col=None, slope=3.0, w=0.9):
+    """diagonal groove marks of the rifling pressed into a soft driving band"""
+    for k in range(n): x = x0 + (x1 - x0) * (k + 0.5) / n; s.dent([(x - slope, cy - R * 0.86), (x + slope, cy + R * 0.86)], w, 1.3)
 def capped_bolt():
-    s = Sp('heavy'); xn = 40; s.rev(5, 56, 30, ogive(11.5, 5, 56, 38, 0.55), IRON, colfn=lambda x: STEEL if x > 41 else IRON)
-    s.dent([(41, 20), (41, 40)], 1.4, 3); s.dent([(6, 30), (40, 30)], 0.8, 1.0); return s.image(spec=0.35)
+    s = Sp('heavy'); f = ogive(11.5, 4, 57, 42, 0.5); s.rev(4, 57, 30, f, (74, 70, 70), colfn=lambda x: (118, 126, 140) if x > 42.5 else (74, 70, 70), rough=0.7)
+    s.rev(9, 16, 30, lambda x: 12.1, COPPER, rough=0.5); rifling(s, 9, 16, 30, 12.1, 4, slope=2.0)                                                     # the copper driving band
+    s.dent([(42.5, 18.5), (42.5, 41.5)], 1.2, 3.0); s.dent([(41.2, 19), (41.2, 41)], 0.5, 1.0)                                                       # the joint of the steel cap
+    s.dent([(18, 30), (41, 30)], 0.7, 0.8); weather(s, 0.8, x0=17, x1=42.5, pit=0.6); weather(s, 0.15, x0=43, x1=60, pit=0.1); return s.image(spec=0.5, amb=0.4)
 def whitworth():
-    s = Sp('round'); xn = 31; f = ogive(5.4, 3, 41, 29, 0.7); s.rev(3, 41, 22, f, STEEL, rough=0.5)
-    for dy in (-3.2, 0, 3.2): s.dent([(4, 22 + dy), (30, 22 + dy)], 0.6, 1.4)                                  # the hexagon's edges
-    s.dent([(30, 17), (30, 27)], 0.8, 1.2); return s.image(spec=0.45)
+    s = Sp('round'); f = ogive(5.6, 3, 42, 28, 0.8); s.rev(3, 42, 22, f, (116, 122, 134), rough=0.5); m = (s.A > 0.5) & (s.xx < 38 * S)
+    for k, (lo, hi, fac) in enumerate(((-6, -2.8, 0.78), (-2.8, 2.8, 1.12), (2.8, 6, 0.88))):                                                   # the six-sided section: three facets of different brightness
+        st = ((s.yy >= (22 + lo) * S) & (s.yy < (22 + hi) * S) & m)[..., None]; s.C = np.where(st, s.C * fac, s.C)
+    for dy in (-2.8, 2.8): s.dent([(3.5, 22 + dy), (30, 22 + dy)], 0.5, 1.6)
+    s.dent([(28.5, 16.5), (28.5, 27.5)], 0.6, 1.0); s.sphere(40.4, 22, 1.2, (168, 174, 186), rough=0.3); return s.image(spec=0.7, amb=0.35)
 def sabot():
-    s = Sp('round'); s.rev(3, 19, 22, lambda x: 12 if x > 4 else 10, WOOD, colfn=lambda x: (110, 76, 44) if 14 < x < 17 else WOOD)
-    s.dent([(6, 14), (6, 30)], 0.7, 1); s.sphere(28, 22, 14, IRON); s.dent([(18, 22 - 12), (18, 22 + 12)], 1.2, 2.5); return s.image()
+    s = Sp('round'); s.sphere(29, 22, 13.5, IRON); weather(s, 0.7, x0=15, x1=44)
+    s.rev(3, 20, 22, lambda x: 12.4 if x > 4 else 10.5, WOOD, rough=0.5); grain(s, 3, 20, (156, 108, 62), (112, 76, 44), seed=2.0, freq=1.8)                     # the wooden sabot block behind the ball
+    for xx in (9, 15): s.rev(xx - 1.1, xx + 1.1, 22, lambda x: 13.0, (150, 152, 158), rough=0.4); s.sphere(xx, 22 - 11.4, 0.8, (210, 212, 216), add=True); s.sphere(xx, 22 + 11.4, 0.8, (210, 212, 216), add=True)   # two tin straps with their tacks
+    s.dent([(19.6, 10.5), (19.6, 33.5)], 0.8, 2.0); return s.image(spec=0.3, amb=0.5)
 def studded():
-    s = Sp('shell'); shell_body(s, 27, 4, 49, 11.5, 0.38)
-    for x in (10, 18, 26): 
-        for yy in (27 - 8.5, 27, 27 + 8.5): s.sphere(x, yy, 1.8, (150, 152, 158), add=True) if False else s.sphere(x, yy, 1.8, (150, 152, 158))
-    return s.image()
+    s = Sp('shell'); shell_body(s, 27, 4, 49, 11.5, 0.38, col=(66, 62, 62)); studs(s, 12, 0, 27, 11.2, phase=0.0); studs(s, 22, 0, 27, 11.2, phase=np.pi / 8)                # two rings of zinc studs, staggered
+    fuze_nose(s, 49.5, 27, 2.0, (96, 92, 90)); s.dent([(4.8, 16.5), (4.8, 37.5)], 0.8, 1.4); weather(s, 0.9, x0=4, x1=49, pit=0.55); return s.image(spec=0.3, amb=0.4)
 def exp_cup():
-    s = Sp('shell'); xn = shell_body(s, 27, 4, 49, 10.5, 0.42, colfn=lambda x: COPPER if x < 17 else IRON)
-    s.rev(3, 16, 27, lambda x: 12.6 - (x - 3) * 0.08, COPPER); s.dent([(16.5, 15), (16.5, 39)], 1.2, 2); return s.image(spec=0.3)
+    s = Sp('shell'); shell_body(s, 27, 4, 49, 10.2, 0.42, col=(66, 62, 62), colfn=lambda x: (66, 62, 62))
+    s.rev(3, 17, 27, lambda x: 12.9 - (x - 3) * 0.17 if x < 11 else 11.5 - (x - 11) * 0.15, COPPER, rough=0.5); s.rev(2.5, 5.5, 27, lambda x: 13.3, (206, 130, 80), rough=0.4)       # a flaring copper cup that the powder gas spreads into the rifling
+    s.dent([(11.5, 15), (11.5, 39)], 0.8, 1.8); s.tint(blur(((fbm(s, (4, 9)) > 0.62) & (s.xx < 17 * S)).astype(np.float32), 1.5 * S), (86, 140, 110), 0.5)
+    fuze_nose(s, 49.5, 27, 1.9, (96, 92, 90)); weather(s, 0.8, x0=17, x1=49); return s.image(spec=0.45, amb=0.4)
 def hotchkiss():
-    s = Sp('shell'); shell_body(s, 27, 4, 49, 11, 0.40)
-    s.rev(11, 19, 27, lambda x: 12.2, LEAD); s.rev(3, 10, 27, lambda x: 11.3, BRASS); s.dent([(10.5, 16), (10.5, 38)], 1, 2); return s.image(spec=0.3)
+    s = Sp('shell'); shell_body(s, 27, 4, 49, 11, 0.40, col=(66, 62, 62)); s.rev(4, 9, 27, lambda x: 11.2, (60, 58, 60))                                      # the iron cap behind the lead
+    s.rev(9.5, 19.5, 27, lambda x: 12.0 - (x - 9.5) * 0.05, (126, 130, 142), rough=0.45); rifling(s, 9.5, 19.5, 27, 12, 4, slope=2.2)                    # the soft lead ring, rifling-marked
+    s.dent([(9.2, 14.5), (9.2, 39.5)], 0.9, 2.2); s.dent([(19.8, 14.5), (19.8, 39.5)], 0.9, 2.0); fuze_nose(s, 49.5, 27, 1.9, (96, 92, 90)); weather(s, 0.8, x0=20, x1=49); weather(s, 0.5, x0=4, x1=9); return s.image(spec=0.35, amb=0.4)
 def schenkl():
-    s = Sp('shell'); shell_body(s, 27, 4, 49, 11, 0.40)
-    s.rev(3, 17, 27, lambda x: 11.8, (190, 154, 106), colfn=lambda x: (156, 120, 78) if 8 < x < 10 else (190, 154, 106)); s.dent([(17.5, 15), (17.5, 39)], 1.2, 2); return s.image()
+    s = Sp('shell'); shell_body(s, 27, 4, 49, 11, 0.40, col=(66, 62, 62)); s.rev(3, 17.5, 27, lambda x: 11.9 + (0.5 if x < 5 else 0), (192, 160, 112), rough=0.6)
+    for xx in np.arange(5.5, 17, 2.2): s.dent([(xx, 16), (xx + 0.4, 38)], 0.5, 0.7)                                                                     # the glued layers of the papier-mache sabot
+    s.C = s.C * (1 + 0.12 * (fbm(s, (2, 5))[..., None] - 0.5) * (s.xx < 17.5 * S)[..., None]); s.rev(15.8, 17.8, 27, lambda x: 12.1, (92, 88, 88)); s.dent([(18, 14.8), (18, 39.2)], 0.8, 1.6)
+    fuze_nose(s, 49.5, 27, 1.9, (96, 92, 90)); weather(s, 0.8, x0=18, x1=49); return s.image(spec=0.15, amb=0.5)
 def james():
-    s = Sp('shell'); shell_body(s, 27, 4, 49, 11.5, 0.38, col=LEAD)
-    for x in (12, 20, 28): s.rev(x - 1.2, x + 1.2, 27, lambda xx: 12.6, (88, 92, 102))
-    return s.image(spec=0.3)
+    s = Sp('shell'); shell_body(s, 27, 4, 49, 11.5, 0.38, col=(128, 132, 142)); m = (s.A > 0.5)
+    for k in range(-5, 6): s.dent([(10 + k * 2.2, 16), (30 + k * 2.2, 38)], 0.45, 0.9)                                                                   # shallow spiral flutes in the lead coat
+    for xx in (11, 24): s.rev(xx - 1.0, xx + 1.0, 27, lambda x: 12.3, (104, 108, 120), rough=0.4)
+    s.tint(blur(((fbm(s, (5, 12)) > 0.62) & m).astype(np.float32), 1.5 * S), (176, 178, 184), 0.25); fuze_nose(s, 49.5, 27, 2.0, (150, 152, 160)); return s.image(spec=0.3, amb=0.5)
 def winged():
-    s = Sp('heavy'); s.sphere(30, 30, 17, IRON)
+    s = Sp('heavy'); s.sphere(30, 30, 16.5, (66, 62, 62)); weather(s, 0.8, pit=0.5)
     for a in (45, 135, 225, 315):
-        c, sn = np.cos(np.radians(a)), np.sin(np.radians(a)); p = [(30 + c * 14, 30 + sn * 14), (30 + c * 29 - sn * 5, 30 + sn * 29 + c * 5), (30 + c * 29 + sn * 5, 30 + sn * 29 - c * 5)]
-        s.poly(p, (86, 82, 80), 1.4)
-    s.sphere(30, 30, 17, IRON); return s.image()
+        c, sn = np.cos(np.radians(a)), np.sin(np.radians(a)); p = [(30 + c * 13, 30 + sn * 13), (30 + c * 28.5 - sn * 5.2, 30 + sn * 28.5 + c * 5.2), (30 + c * 28.5 + sn * 5.2, 30 + sn * 28.5 - c * 5.2)]
+        s.poly(p, (96, 92, 92), 1.6); s.line([(30 + c * 14, 30 + sn * 14), (30 + c * 27.5, 30 + sn * 27.5)], (118, 114, 114), 0.9, 2); s.sphere(30 + c * 17, 30 + sn * 17, 1.0, (150, 146, 146), add=True)    # a riveted iron vane with a stiffening rib
+    s.sphere(30, 30, 16.5, (66, 62, 62)); weather(s, 0.8, x0=12, x1=48, pit=0.5); return s.image(spec=0.3, amb=0.4)
 def fin_arrow():
-    s = Sp('round'); s.rev(4, 42, 22, lambda x: 2.4 if x < 33 else max(0.3, 4.4 * (1 - ((x - 33) / 9.5) ** 1.8) ** 0.6), STEEL, rough=0.5)
-    for sgn in (-1, 1): s.poly([(4, 22), (14, 22), (11, 22 + sgn * 11), (3, 22 + sgn * 9)], WOOD, 1.0)
-    s.rev(2, 8, 22, lambda x: 2.8, BRASS); return s.image(spec=0.4)
+    s = Sp('round'); s.rev(5, 42, 22, lambda x: 2.1 if x < 33 else max(0.3, 4.2 * (1 - ((x - 33) / 9.5) ** 1.8) ** 0.6), (116, 122, 134), rough=0.5)
+    for sgn in (-1, 1):
+        s.poly([(4, 22), (15, 22), (12, 22 + sgn * 11), (2.5, 22 + sgn * 9.5)], WOOD, 1.1)                                                              # the wooden fins
+    grain(s, 2, 15, (166, 118, 70), (118, 82, 48), seed=1.0, freq=2.8); s.rev(14, 17.5, 22, lambda x: 3.8, BRASS, rough=0.4); s.dent([(7, 22), (14, 22)], 0.4, 0.8); return s.image(spec=0.4)
+
 def can(s, x0, x1, cy, r, col=TIN, lid=(118, 120, 126)):
     s.rev(x0, x1, cy, lambda x: r, col, colfn=lambda x: lid if (x < x0 + 2.2 or x > x1 - 2.2) else col); s.rev(x0 - 1, x0 + 1.2, cy, lambda x: r + 1, lid); s.rev(x1 - 1.2, x1 + 1, cy, lambda x: r + 1, lid)
     s.dent([(x0 + 3, cy - r * 0.2), (x1 - 3, cy - r * 0.2)], 0.5, 0.8)
