@@ -103,18 +103,19 @@ def wheel_t(S, cx, cy, R):
     S.add(((rr <= R) & (rr > R - 6)).astype(np.float32), 10, 1.0, 'plus'); S.add(((rr <= R * 0.877) & (rr > R * 0.877 - 4)).astype(np.float32), 14, 1.0, 'plus')
     S.add(((rr < R * 95 / 134.5 + 2) & (rr > R * 95 / 134.5 - 2)).astype(np.float32), 14, 1.0, 'plus')                     # the hoop that ties the spokes
     rot = lambda a, deg: affine_transform(a.astype(np.float32), (lambda t: np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]))(np.radians(deg)), offset=None, order=1) if False else a
+    SC = 1.13                                                                                 # the inner assembly (hub + spokes) is enlarged until every spoke tip meets the rim
     def turn(a, deg):
-        t = np.radians(deg); M = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]); c = np.array([cy, cx])
+        t = np.radians(deg); M = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]) / SC; c = np.array([cy, cx])
         return affine_transform(a.astype(np.float32), M, offset=c - M @ c, order=1)
     for name, angs in (('tsar_spoke1.png', (0, 90, 180, 270)), ('tsar_spokeZ.png', (0, 90, 180, 270))):
         Ls = lay(name); ring = (np.abs(rr - R * 95 / 134.5) <= 2.2 * k) | (np.abs(rr - R * 118.5 / 134.5) <= 2.2 * k)
-        body = ndi.binary_fill_holes(ndi.binary_closing(Ls & ~ring, structure=np.ones((3, 3)), iterations=4)) & (rr > R * 0.27) & (rr < R * 0.9)
+        body = ndi.binary_fill_holes(ndi.binary_closing(Ls & ~ring, structure=np.ones((3, 3)), iterations=4)) & (rr > R * 0.2) & (rr < R * 0.95)
         for a in angs:
             m, ln = turn(body, a), turn(Ls, a)
             S.A = np.maximum(S.A, np.clip(blur(m, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(m, 2.2) * 34) - blur(ln, 0.8) * 7 * (m > 0.5)
-    hub = (rr <= 38 * k).astype(np.float32); Lh = lay('tsar_hub.png').astype(np.float32)
+    hub = (rr <= 38 * k * SC).astype(np.float32); Lh = turn(lay('tsar_hub.png'), 0)
     S.A = np.maximum(S.A, np.clip(blur(hub, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(hub, 1.6) * 46) - blur(Lh, 0.8) * 8 * hub
-    S.shape(lambda d: d.ellipse([cx - 32 * k, cy - 32 * k, cx + 32 * k, cy + 32 * k], fill=1), 56, 1.5)
+    S.shape(lambda d: d.ellipse([cx - 36 * k, cy - 36 * k, cx + 36 * k, cy + 36 * k], fill=1), 56, 1.5)
 
 def iron(S, tint=1.0, rust=0.0):
     H, A = S.H, np.clip(S.A, 0, 1); n = noise(*H.shape, 4) * 0.5 + noise(*H.shape, 14) * 0.5
