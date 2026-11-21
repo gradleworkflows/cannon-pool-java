@@ -5,7 +5,7 @@ import numpy as np, json, os, sys
 from PIL import Image
 from relief import *
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
-PPM = 150; LEN = 2.5; PIV = 0.56           # px per metre, barrel length (m), pivot at this fraction of the length from the muzzle
+PPM = 150; LEN = 2.5; PIV = 0.92           # px per metre, barrel length (m), pivot at this fraction of the length from the muzzle
 K = LEN / 305.0                            # metres per pixel of the user's sketch (the barrel is 305 px long there, muzzle at its right end)
 SK = PPM * K                               # sprite pixels per sketch pixel (1.23)
 def U(xs): return (357 - xs) * K           # sketch x -> metres from the muzzle (the sprite is mirrored: muzzle on the left)
@@ -75,7 +75,7 @@ def barrel():
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 90))
 
 # ---------------------------------------------------------------- the reconstructed bed
-CW, CH = 720, 310; PX, PY = 330, 105; TOPC = 75      # TOPC: the cheek top is this far below the pivot
+CW, CH = 520, 280; PX, PY = 360, 105; TOPC = 75      # TOPC: the cheek top is this far below the pivot
 def wood(S, box, grain=1, planks=1, h=14):
     x1, y1, x2, y2 = box; m = S.shape(lambda d: d.rectangle([x1, y1, x2, y2], fill=1), h, 2.2, solid=True)
     ph = (y2 - y1) / planks
@@ -91,7 +91,7 @@ def colour(S, iron_mask, rope_mask=None, tint=1.0):
     H = S.H; A = np.clip(S.A, 0, 1); n = noise(*H.shape, 5) * 0.5 + noise(*H.shape, 17) * 0.5
     wd = np.array([138, 96, 58], np.float32)[None, None, :] * (0.78 + 0.4 * n[..., None]) * tint
     fe = np.array([54, 54, 60], np.float32)[None, None, :] * (0.8 + 0.5 * n[..., None]) * tint
-    rp = np.array([160, 132, 86], np.float32)[None, None, :] * (0.8 + 0.4 * n[..., None]) * tint
+    rp = np.array([206, 178, 118], np.float32)[None, None, :] * (0.8 + 0.4 * n[..., None]) * tint
     b = np.where(iron_mask[..., None] > 0.5, fe, wd)
     if rope_mask is not None: b = np.where(rope_mask[..., None] > 0.5, rp, b)
     return lit(H, b, A, spec=0.12, amb=0.42, k=1.0)
@@ -113,13 +113,14 @@ def woodp(S, pts, grain=1, h=18):
 
 # the user's second carriage sketch: a level timber frame, thick under the barrel body and stepping down by a slope to a thinner rear part; a low foot flush with each end; a metal strap hook on each
 # end (they hold the side of the frame to the plank behind it, out of view); the rear block on the thin part against the chamber, with a thick rope bound round it
-SX1, SX2 = PX - 235, PX + 265
-TOP_HI = PY + 70; TOP_LO = TOP_HI + 47; SLAB_BOT = TOP_HI + 93; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 5, PX + 50
+SX1, SX2 = PX - 335, PX + 120
+TOP_HI = PY + 34; TOP_LO = TOP_HI + 30; SLAB_BOT = TOP_HI + 96; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 125, PX - 80      # the barrel (breech pivot, 25 deg) rests on the shoulder of the thick part
+BX1 = PX + 30
 def front():
     S = Sculpt(CW, CH)
     woodp(S, [(SX1, TOP_HI), (ST1, TOP_HI), (ST2, TOP_LO), (SX2, TOP_LO), (SX2, SLAB_BOT), (SX1, SLAB_BOT)], 1.4, 20)                      # the frame
     woodp(S, [(SX1, SLAB_BOT), (SX1 + 55, SLAB_BOT), (SX1 + 55, GROUND), (SX1, GROUND)], 1.0, 14); woodp(S, [(SX2 - 55, SLAB_BOT), (SX2, SLAB_BOT), (SX2, GROUND), (SX2 - 55, GROUND)], 1.0, 14)   # the feet
-    woodp(S, [(PX + 171, TOP_HI), (SX2, TOP_HI), (SX2, TOP_LO), (PX + 171, TOP_LO)], 1.0, 16)                                                # the rear block
+    woodp(S, [(BX1, TOP_LO - 48), (SX2, TOP_LO - 48), (SX2, TOP_LO), (BX1, TOP_LO)], 1.0, 16)                                                # the rear block
     iron = np.zeros((CH, CW), np.float32)
     def strap_hook(xc, y1, y2, w):
         m = S.mask(lambda d: d.rounded_rectangle([xc - w / 2, y1, xc + w / 2, y2], 2, fill=1)); S.H = np.where(m > 0.5, S.H + 7, S.H); S.A = np.maximum(S.A, m); mm = m.copy()
@@ -127,10 +128,13 @@ def front():
         eye = S.mask(lambda d: d.rectangle([xc - 2.5, y1 + 8, xc + 2.5, y1 + 16], fill=1)); S.H = np.where(eye > 0.5, S.H - 9, S.H)
         for yy in (y2 - 7,): S.shape(lambda d: d.ellipse([xc - 3, yy - 3, xc + 3, yy + 3], fill=1), 4, 0.8, 'plus')
         return np.maximum(mm, cap)
-    iron = np.maximum(iron, strap_hook(SX1 + 38, TOP_HI + 36, TOP_HI + 80, 15))                                                              # left end, on the thick part
-    iron = np.maximum(iron, strap_hook(SX2 - 36, TOP_LO + 10, TOP_LO + 34, 12))                                                              # right end, on the thin part
-    Rp = Sculpt(CW, CH); twisted(Rp, [PX + 163, TOP_HI - 10, SX2 + 4, TOP_LO + 4], 5, 17)                                                     # the rope bound round the block
-    S.H = np.where(Rp.A > 0.3, Rp.H + 18, S.H); S.A = np.maximum(S.A, Rp.A)
+    iron = np.maximum(iron, strap_hook(SX1 + 38, TOP_HI + 40, TOP_HI + 84, 15))                                                              # left end, on the thick part
+    iron = np.maximum(iron, strap_hook(SX2 - 30, TOP_LO + 14, TOP_LO + 40, 12))                                                              # right end, on the thin part
+    Rp = Sculpt(CW, CH); bt = TOP_LO - 48
+    Rp.shape(lambda d: (d.line([(BX1 - 3, TOP_LO - 2), (BX1 - 3, bt - 3), (SX2 + 3, bt - 3), (SX2 + 3, TOP_LO - 2)], fill=1, width=10, joint='curve')), 16, 1.6, solid=True)       # the rope laid over the top and down both ends
+    for xx in (BX1 + 22, SX2 - 22): Rp.shape(lambda d: d.rectangle([xx - 5, bt - 4, xx + 5, TOP_LO], fill=1), 16, 1.6, solid=True)                                          # and two wraps round the block
+    for yy in np.arange(bt - 2, TOP_LO - 2, 6): Rp.shape(lambda d: d.line([(BX1 + 18, yy), (BX1 + 26, yy + 3)], fill=1, width=1), 3, 0.5, 'cut'); Rp.shape(lambda d: d.line([(SX2 - 26, yy), (SX2 - 18, yy + 3)], fill=1, width=1), 3, 0.5, 'cut')
+    S.H = np.where(Rp.A > 0.3, S.H + 6 + Rp.H * 0.3, S.H); S.A = np.maximum(S.A, Rp.A)
     img = colour(S, iron, (Rp.A > 0.3).astype(np.float32))
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
