@@ -27,6 +27,9 @@ public class OrdnanceTest {
       System.out.println(blanks > 0 ? "ok   blank charge taken by " + blanks + " of " + guns2 + " guns" : "FAIL blank");
       g.type = 29; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, gs, 700, 10); System.out.println(S.balls.size() == Data.AMMO_ITEMS[gs].pellets ? "ok   grapeshot throws " + S.balls.size() + " stones" : "FAIL grapeshot stones " + S.balls.size());
       g.type = 29; S.balls.clear(); g.cd = 0; Combat.fire(p, g, bl, 700, 10); for (int f = 0; f < 30; f++) bt.frame(1 / 60.0, in); System.out.println("ok   blank charge fired and burst (no exception)"); }
+    // drag belongs to the shot: the round shot is the reference, a heavy shot feels less, bar and pellets feel more
+    { double rs = Ballistics.dragMul(Data.AMMO_ITEMS[0]), hv = Ballistics.dragMul(Data.AMMO_ITEMS[7]), bar = Ballistics.dragMul(Data.AMMO_ITEMS[6]); Data.Ammo gs = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Stone grapeshot")) gs = a; Data.Ammo cn = Data.AMMO_ITEMS[22];
+      System.out.println(Math.abs(rs - 1) < 1e-9 && hv < 1 && bar > 1 && Ballistics.dragMul(gs.pel) > Ballistics.dragMul(Data.AMMO_ITEMS[0]) * 0.9 ? String.format("ok   drag by shot: round %.2f, Rodman %.2f, bar %.2f, canister pellet %.2f, stone %.2f", rs, hv, bar, Ballistics.dragMul(cn.pel), Ballistics.dragMul(gs.pel)) : "FAIL drag " + rs + " " + hv + " " + bar); }
     // scatter: a canister makes a handful of pellets, a shrapnel shell none until its fuse
     g.type = 2; Data.Ammo can = Data.AMMO_ITEMS[22]; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, 22, 700, 10);
     int n = S.balls.size(); System.out.println(n == can.pellets ? "ok   canister throws " + n + " pellets" : "FAIL canister pellets " + n);

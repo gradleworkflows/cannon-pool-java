@@ -32,6 +32,13 @@ public final class Ballistics {
     double v = (lo + hi) / 2; DK0.put(key, v); return v;
   }
 
+  /** drag is a property of the shot, in every gun: the air slows a body in proportion to its cross-section over its mass, so a light, wide shot (bar, chain, pellets) is slowed hard and a heavy, dense one (a big stone, a Rodman shot) hardly at all.
+   *  bc = mass / (pi r2) in kg per m2; the round shot (5.4 kg, 60 mm radius) is the reference and takes the gun's own drag unchanged. */
+  public static final double BC_REF = 5.4 / (Math.PI * 0.06 * 0.06);
+  public static double bc(Ammo a) { double rad = a.rad, kg = a.kg; if (a.index >= 0 && a.index < SHOT_PHYS.length) { rad = SHOT_PHYS[a.index][0]; kg = SHOT_PHYS[a.index][1]; } return kg / (Math.PI * rad * rad); }
+  /** how many times the round shot's drag this shot feels (0.25 to 5) */
+  public static double dragMul(Ammo a) { return a == null ? 1 : clamp(BC_REF / bc(a), 0.25, 5); }
+
   private static final HashMap<String, double[]> DF = new HashMap<>();
   /** {k: drag per px, boost: muzzle speed multiplier} for one gun firing one kind of shot */
   public static double[] dragFor(Cannon ct, Ammo am) {
@@ -39,7 +46,7 @@ public final class Ballistics {
     double r = ct.dr == 0 ? 1 : ct.dr, base = a.spd * ct.spd * VMUL * 1000;
     if (r >= 1) o = new double[] { 0, 1 };
     else { double boost = clamp(1 / Math.sqrt(r), 1, Math.max(1, VCAP / base)), vref = base * boost; o = new double[] { dragK0(r) * (DRAG_VREF * DRAG_VREF) / (vref * vref), boost }; }
-    DF.put(key, o); return o;
+    o[0] *= dragMul(a); DF.put(key, o); return o;
   }
 
   /** a shot's height error at the target: >= 0 means it passes at or above `up` */

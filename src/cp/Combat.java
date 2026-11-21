@@ -430,7 +430,7 @@ public final class Combat {
     double sp = Jx.hypot(vx, vy), a0 = Math.atan2(vy, vx); double[] look = BALL_LOOK.get("BallSmall"); double r = Math.max(3, rShot * 0.4);
     for (int i = 0; i < n; i++) {
       Ball p = new Ball(); double a = a0 + (Rng.random() - 0.5) * am.cone * RAD, v = sp * (0.8 + 0.25 * Rng.random());
-      p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k * 2.5;
+      p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k / Ballistics.dragMul(am) * Ballistics.dragMul(am.pel);       // the gun's drag, with the pellet's own mass and size
       p.gated = true; p.ox = x; p.v0 = v; p.ev = Math.atan2(-p.vy, Math.abs(p.vx)); p.roll = 0; p.spin = 0; p.a0 = Rng.random() * 360; p.last = v; out.add(p);
     }
   }

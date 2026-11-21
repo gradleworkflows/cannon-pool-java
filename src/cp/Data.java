@@ -53,7 +53,9 @@ public final class Data {
   static Ammo A(String name, String obj, double spd, double dmg, double hull, double can, double reload, int mask, double rad, double kg, double area, double val) {
     Ammo a = new Ammo(name, obj, spd, dmg, hull, can, reload); a.mask = mask; a.rad = rad; a.kg = kg; a.area = area; a.val = val; LATER.add(a); return a; }
   /** scatter shot: `n` pellets of `pd` damage in a cone; fuse > 0 makes it burst in the air */
-  static Ammo S(Ammo a, int n, double cone, double fuse, double pd) { a.pellets = n; a.cone = cone; a.fuse = fuse; a.ball = false; a.pel = new Ammo(a.name + " pellet", "BallSmall", 1, pd, 0.5, 0.5, 1); return a; }
+  static Ammo S(Ammo a, int n, double cone, double fuse, double pd) { a.pellets = n; a.cone = cone; a.fuse = fuse; a.ball = false; a.pel = new Ammo(a.name + " pellet", "BallSmall", 1, pd, 0.5, 0.5, 1); pelPhys(a, 7200); return a; }
+  /** the pellets' own size from the load's mass and the density of what they are made of (iron 7200 kg/m3, stone 2500) */
+  static void pelPhys(Ammo a, double rho) { a.pel.kg = a.kg / a.pellets; a.pel.rad = Math.cbrt(3 * a.pel.kg / (4 * Math.PI * rho)); }
   static {
     A("Stone ball", "BallHeavy", 0.70, 30, 1.2, 0.8, 1.6, C_BO | C_GI, 0.15, 60, 0.07, 3);
     A("Chilled iron shot", "BallHeavy", 1.0, 38, 1.6, 1.5, 1.8, C_SM | C_GI, 0.09, 19, 0.028, 6);
@@ -93,7 +95,7 @@ public final class Data {
     { Ammo a = A("Dynamite shell", "BallShell", 0.9, 60, 1.2, 1.2, 2.4, C_MO | C_GI, 0.12, 120, 0.060, 14); a.blast = new double[] { 260, 200, 4.5 }; }
     A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);
     // the Tsar Cannon's shot: it was built to throw about 800 kg of stone grapeshot (the old Russian "drobovik", hence the "Russian shotgun"); only the Tsar Cannon takes it
-    { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; }
+    { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; pelPhys(a, 2500); }
     // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
   }
