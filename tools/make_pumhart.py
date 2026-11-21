@@ -47,7 +47,7 @@ def barrel():
         yy = cy - R_BODY + 8 + k * (2 * R_BODY - 16) / 8; nm = S.mask(lambda d: d.rectangle([X(0.012), yy - 2.5, X(U(345) - 0.004), yy + 2.5], fill=1)); H = H - blur(nm, 0.8) * 6 * (R > 0.5)
         gm = S.mask(lambda d: d.line([(X(0.012), yy), (X(U(345) - 0.004), yy)], fill=1, width=1)); H = H - blur(gm, 0.45) * 16 * (R > 0.5)      # a very thin, deep groove down the middle of each notch
     # the hooks (the small rectangles with a square in them): near the muzzle on the body, two on the thick ring (one near the top), one on the collar, and a small ring edge on the top line
-    marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(112), -11 * SK, 'collar')]
+    marks = [(U(313), -7 * SK, 'body'), (U(174.5), -4 * SK, 'ring'), (U(114), -13.5 * SK, 'collar')]      # positions from the user's red marks
     hookm = np.zeros((Hh, W), np.float32)
     for uu, off, _ in marks:
         o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.2) * 6 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 9)           # the back plate, like a coat hook's
@@ -55,12 +55,12 @@ def barrel():
         hookm = np.maximum(hookm, blur(o, 0.8))
     # the hooks on the top line are seen more from the side: a short stem standing out of the barrel and a long curved arm, like a coat hook in profile
     tops = Sculpt(W, Hh)
-    for uu, rt in ((U(292), R_BODY), (U(174), R_RING)):
-        xc = X(uu) + 6; yt = cy - rt
+    for uu, rt in ((U(297.5), R_BODY), (U(175), R_RING)):
+        xc = X(uu); yt = cy - rt
         tops.shape(lambda d: d.rounded_rectangle([xc - 11, yt - 3, xc + 6, yt + 9], 2, fill=1), 14, 0.8, 'plus')                         # the base plate, fixed to the barrel
-        tops.shape(lambda d: d.rectangle([xc - 16, yt - 10, xc + 16, yt - 4], fill=1), 18, 0.5, 'plus')                                  # a rectangular staple standing out in z depth is seen edge-on: a thin bar, with a stub at each end where it is fixed to the barrel
-        tops.shape(lambda d: d.rectangle([xc - 16, yt - 10, xc - 11, yt + 3], fill=1), 18, 0.5, 'plus'); tops.shape(lambda d: d.rectangle([xc + 11, yt - 10, xc + 16, yt + 3], fill=1), 18, 0.5, 'plus')
-        sh = tops.mask(lambda d: d.rectangle([xc - 12, yt - 3, xc + 14, yt + 5], fill=1)); H = H - blur(sh, 1.6) * 7 * (inside > 0.5)         # its shadow on the barrel under the bar
+        tops.shape(lambda d: d.rectangle([xc - 9, yt - 11, xc + 9, yt - 6], fill=1), 18, 0.5, 'plus')                                  # a rectangular staple standing out in z depth is seen edge-on: a thin bar, with a stub at each end where it is fixed to the barrel
+        tops.shape(lambda d: d.rectangle([xc - 9, yt - 11, xc - 5, yt + 2], fill=1), 18, 0.5, 'plus'); tops.shape(lambda d: d.rectangle([xc + 5, yt - 11, xc + 9, yt + 2], fill=1), 18, 0.5, 'plus')
+        sh = tops.mask(lambda d: d.rectangle([xc - 6, yt - 5, xc + 8, yt + 3], fill=1)); H = H - blur(sh, 1.6) * 7 * (inside > 0.5)         # its shadow on the barrel under the bar
     lm = np.clip(tops.A, 0, 1); tm = np.clip(blur((tops.H > 1.5).astype(np.float32), 0.6) * 1.4, 0, 1)
     H = np.maximum(H, tops.H + np.where(tops.H > 1.5, cyl.max() * 0.0 + 0, 0) + 40 * (tm > 0.3)) if False else H + tops.H * 2.0 * (tm > 0.2)
     A = np.clip(np.maximum(inside, tm), 0, 1)
