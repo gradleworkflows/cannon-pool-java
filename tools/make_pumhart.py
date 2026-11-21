@@ -58,8 +58,9 @@ def barrel():
     for uu, rt in ((U(292), R_BODY), (U(174), R_RING)):
         xc = X(uu) + 6; yt = cy - rt
         tops.shape(lambda d: d.rounded_rectangle([xc - 11, yt - 3, xc + 6, yt + 9], 2, fill=1), 14, 0.8, 'plus')                         # the base plate, fixed to the barrel
-        tops.shape(lambda d: d.rectangle([xc - 15, yt - 18, xc + 15, yt + 8], outline=1, width=5), 18, 0.6, 'plus')                       # a rectangular staple, both ends fixed to the barrel, standing out in z depth: seen from the side and a little above it is a rectangle with a square opening
-        hole = tops.mask(lambda d: d.rectangle([xc - 10, yt - 13, xc + 10, yt + 3], fill=1)); H = H - blur(hole, 1.0) * 6 * (inside > 0.5)       # the opening shows the barrel, in shadow
+        tops.shape(lambda d: d.rectangle([xc - 16, yt - 10, xc + 16, yt - 4], fill=1), 18, 0.5, 'plus')                                  # a rectangular staple standing out in z depth is seen edge-on: a thin bar, with a stub at each end where it is fixed to the barrel
+        tops.shape(lambda d: d.rectangle([xc - 16, yt - 10, xc - 11, yt + 3], fill=1), 18, 0.5, 'plus'); tops.shape(lambda d: d.rectangle([xc + 11, yt - 10, xc + 16, yt + 3], fill=1), 18, 0.5, 'plus')
+        sh = tops.mask(lambda d: d.rectangle([xc - 12, yt - 3, xc + 14, yt + 5], fill=1)); H = H - blur(sh, 1.6) * 7 * (inside > 0.5)         # its shadow on the barrel under the bar
     lm = np.clip(tops.A, 0, 1); tm = np.clip(blur((tops.H > 1.5).astype(np.float32), 0.6) * 1.4, 0, 1)
     H = np.maximum(H, tops.H + np.where(tops.H > 1.5, cyl.max() * 0.0 + 0, 0) + 40 * (tm > 0.3)) if False else H + tops.H * 2.0 * (tm > 0.2)
     A = np.clip(np.maximum(inside, tm), 0, 1)
