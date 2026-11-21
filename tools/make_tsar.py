@@ -130,12 +130,12 @@ def barrel():
     # breech: wreath of leaves round the cap and a fine ring
     leaves(4.78, 4.78, 1, 4, 26, 9, 22); leaves(4.92, 4.92, 1, 4, 22, 8, 22, 11); beads(5.04, 2.6, 4, 9)
     # the cast brackets: rectangular loops standing out of both sides of the barrel (the near side shows here, in the middle of the face)
-    for c in (0.98, 1.6, 3.5, 4.15):
-        xa, xb = X(c) - 26, X(c) + 26
-        o = mask_of(lambda d: d.rounded_rectangle([xa, c0 - 19, xb, c0 + 19], 4, fill=1), W, VN); i = mask_of(lambda d: d.rounded_rectangle([xa + 11, c0 - 9, xb - 11, c0 + 9], 2, fill=1), W, VN)
-        sh = mask_of(lambda d: d.rounded_rectangle([xa - 1, c0 - 24, xb + 1, c0 + 22], 5, fill=1), W, VN)
-        F = np.maximum(F - blur(sh, 3) * 3, F * 0) if False else F
-        F = F * (1 - blur(o, 1.5)) + blur(o, 1.5) * 22 - blur(i, 1.2) * 17
+    for c in (0.98, 1.6, 3.5, 4.15):                                        # a hook stands out toward the viewer, so from the side it is only a short bar with its shadow
+        xa, xb = X(c) - 22, X(c) + 22
+        o = mask_of(lambda d: d.rounded_rectangle([xa, c0 - 4, xb, c0 + 4], 2, fill=1), W, VN)
+        sh = mask_of(lambda d: d.rounded_rectangle([xa + 2, c0 + 2, xb + 2, c0 + 12], 3, fill=1), W, VN)
+        F = F - blur(sh, 2.5) * 6 * (1 - blur(o, 1))
+        F = F * (1 - blur(o, 0.9)) + blur(o, 0.9) * 20
     # wrap the flat ornament round the barrel: pixel (y, x) -> s = R * asin(dy / R)
     Rr = np.maximum(R, 1)
     sidx = Rr * np.arcsin(np.clip(dy / Rr, -1, 1)) + c0
