@@ -78,10 +78,6 @@ def wheel(S, cx, cy, R, petals=8, hub=0.27):
     S.A = np.maximum(S.A, np.clip(blur(rim, 0.7) * 1.4, 0, 1)); S.add(rim, 20, 1.6)
     S.add(S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 6, cy - R + 6, cx + R - 6, cy + R - 6], fill=0))), 10, 1.0, 'plus')                  # outer lip
     S.add(S.mask(lambda d: (d.ellipse([cx - R * 0.84, cy - R * 0.84, cx + R * 0.84, cy + R * 0.84], fill=1), d.ellipse([cx - R * 0.80, cy - R * 0.80, cx + R * 0.80, cy + R * 0.80], fill=0))), 14, 1.0, 'plus')  # inner lip
-    for n_, rr_, sz_ in ((16, 0.92, 0.035), (8, 0.82, 0.045)):                               # the two rim bands carry a repeating motif (outer: 16, inner: 8)
-        for i in range(n_):
-            a_ = 2 * np.pi * (i + 0.5) / n_; px_, py_ = cx + np.cos(a_) * R * rr_, cy + np.sin(a_) * R * rr_; z_ = R * sz_
-            S.shape(lambda d: d.ellipse([px_ - z_, py_ - z_, px_ + z_, py_ + z_], fill=1), 9, 1.0, 'plus'); S.shape(lambda d: d.ellipse([px_ - z_ * .4, py_ - z_ * .4, px_ + z_ * .4, py_ + z_ * .4], fill=1), 6, 0.6, 'cut')
     for i in range(petals):                                                              # leaf-shaped spokes, bulbous, with a midrib and veins
         a = 2 * np.pi * i / petals + 0.2; ca, sa = np.cos(a), np.sin(a); nx, ny = -sa, ca
         def pt(rr, ww): return (cx + ca * rr + nx * ww, cy + sa * rr + ny * ww)
@@ -96,6 +92,30 @@ def wheel(S, cx, cy, R, petals=8, hub=0.27):
     S.shape(lambda d: d.ellipse([cx - R * hub * 0.5, cy - R * hub * 0.5, cx + R * hub * 0.5, cy + R * hub * 0.5], fill=1), 62, 1.5)
     S.shape(lambda d: d.rectangle([cx - 2, cy - R * hub * 0.35, cx + 2, cy + R * hub * 0.35], fill=1), 10, 0.5, 'cut')
 
+def wheel_t(S, cx, cy, R):
+    """The big wheel from the user's template: hub, hoop and rim as in the drawing; spoke type 1 (numbers 1-4) pointing up and its copies every 90 degrees, spoke type Z between them."""
+    from scipy import ndimage as ndi
+    from scipy.ndimage import affine_transform
+    k = R / 134.5; ox, oy = cx - (645 - 457) * k, cy - 267 * k; size = (S.w, S.h); yy, xx = np.mgrid[:S.h, :S.w]; rr = np.hypot(xx - cx, yy - cy)
+    T = lambda n: os.path.join(HERE, 'tpl', n)
+    lay = lambda n: line_template(T(n), size, k, ox, oy)[0]
+    rim = (rr <= R) & (rr > R * 118 / 134.5); S.A = np.maximum(S.A, np.clip(blur(rim.astype(np.float32), 0.7) * 1.4, 0, 1)); S.add(rim.astype(np.float32), 20, 1.6)
+    S.add(((rr <= R) & (rr > R - 6)).astype(np.float32), 10, 1.0, 'plus'); S.add(((rr <= R * 0.877) & (rr > R * 0.877 - 4)).astype(np.float32), 14, 1.0, 'plus')
+    S.add(((rr < R * 95 / 134.5 + 2) & (rr > R * 95 / 134.5 - 2)).astype(np.float32), 14, 1.0, 'plus')                     # the hoop that ties the spokes
+    rot = lambda a, deg: affine_transform(a.astype(np.float32), (lambda t: np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]))(np.radians(deg)), offset=None, order=1) if False else a
+    def turn(a, deg):
+        t = np.radians(deg); M = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]); c = np.array([cy, cx])
+        return affine_transform(a.astype(np.float32), M, offset=c - M @ c, order=1)
+    for name, angs in (('tsar_spoke1.png', (0, 90, 180, 270)), ('tsar_spokeZ.png', (0, 90, 180, 270))):
+        Ls = lay(name); ring = (np.abs(rr - R * 95 / 134.5) <= 2.2 * k) | (np.abs(rr - R * 118.5 / 134.5) <= 2.2 * k)
+        body = ndi.binary_fill_holes(ndi.binary_closing(Ls & ~ring, structure=np.ones((3, 3)), iterations=4)) & (rr > R * 0.27) & (rr < R * 0.9)
+        for a in angs:
+            m, ln = turn(body, a), turn(Ls, a)
+            S.A = np.maximum(S.A, np.clip(blur(m, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(m, 2.2) * 34) - blur(ln, 0.8) * 7 * (m > 0.5)
+    hub = (rr <= 38 * k).astype(np.float32); Lh = lay('tsar_hub.png').astype(np.float32)
+    S.A = np.maximum(S.A, np.clip(blur(hub, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(hub, 1.6) * 46) - blur(Lh, 0.8) * 8 * hub
+    S.shape(lambda d: d.ellipse([cx - 25 * k, cy - 25 * k, cx + 25 * k, cy + 25 * k], fill=1), 56, 1.5)
+
 def iron(S, tint=1.0, rust=0.0):
     H, A = S.H, np.clip(S.A, 0, 1); n = noise(*H.shape, 4) * 0.5 + noise(*H.shape, 14) * 0.5
     base = np.array([84, 88, 98], np.float32)[None, None, :] * (0.85 + 0.3 * n[..., None]) * tint
@@ -105,13 +125,13 @@ def iron(S, tint=1.0, rust=0.0):
 def carriage(far):
     W, Hh = 860, 470; SM = 98; YB = 205 + (P(0, 505)[1] + 225 * Q - SM * Q - Y0) / Q; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smR = SM * Q; smc = (P(1135, 0)[0], bigc[1] + bigR - smR)   # rear wheel stands on the same ground line
     meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
-    k = bigR / 126.0; TP = os.path.join(HERE, 'tpl', 'tsar_carriage_outline.png'); ox_, oy_ = bigc[0] - 186 * k, bigc[1] - 270 * k + 26; mk = template_mark(TP, k, ox_, oy_)
+    k = bigR / 134.5; TP = os.path.join(HERE, 'tpl', 'tsar_carriage_outline.png'); ox_, oy_ = bigc[0] - 188 * k, bigc[1] - 267 * k + 2; mk = template_mark(TP, k, ox_, oy_)
     if mk: smc = (mk[0], mk[1]); smR = bigc[1] + bigR - mk[1]                         # the rear wheel's centre is marked on the template; it stands on the same ground line
     if far:
         wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
     # carriage ornament from the user's line template (mirrored so the muzzle looks left); the wheel is drawn apart from it
     from scipy import ndimage as ndi
-    k = bigR / 126.0; ytop = P(0, 236)[1]
+    k = bigR / 134.5; ytop = P(0, 236)[1]
     Lc, Fc = line_template(TP, (W, Hh), k, ox_, oy_); mk = template_mark(TP, k, ox_, oy_)
     yy0, xx0 = np.mgrid[:Hh, :W]; disc0 = ((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 1.07) ** 2
     lab, nl = ndi.label(Fc & ~disc0); sizes = ndi.sum(Fc, lab, range(1, nl + 1)); big = 1 + int(np.argmax(sizes))
@@ -127,7 +147,7 @@ def carriage(far):
     disc = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR - 3, bigc[1] - bigR - 3, bigc[0] + bigR + 3, bigc[1] + bigR + 3], fill=1)))
     base = plate.astype(np.float32) * 22
     S.H = np.where(disc > 0.5, np.minimum(S.H, base + 0), S.H)
-    Wh = Sculpt(W, Hh); wheel(Wh, bigc[0], bigc[1], bigR, 8, 0.2)
+    Wh = Sculpt(W, Hh); wheel_t(Wh, bigc[0], bigc[1], bigR)
     WM = np.clip(Wh.A, 0, 1); WI = np.asarray(Wh.mask(lambda d: d.ellipse([bigc[0] - bigR * 0.8, bigc[1] - bigR * 0.8, bigc[0] + bigR * 0.8, bigc[1] + bigR * 0.8], fill=1)))
     cheek = plate.astype(np.float32)
     cimg = np.asarray(iron(S, 1.0, 0.1)).astype(np.float32); wimg = np.asarray(iron(Wh, 1.05, 0.05)).astype(np.float32)
