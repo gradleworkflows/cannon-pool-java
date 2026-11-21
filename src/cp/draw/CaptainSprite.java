@@ -82,6 +82,7 @@ public final class CaptainSprite {
       case CrewAnim.A_HOLD: return step(s, c, "hold", clock, 2.4, "grab");
       case CrewAnim.A_LIFT: return step(s, c, "lift", clock, 1.0, "grab");
       case CrewAnim.A_SLING: return step(s, c, "crane_sling", clock, 1.8, "grab");      // the shell crane's three duties (baked from tools/rig/anims/crane_v1.json)
+      case CrewAnim.A_SHOVEL: return step(s, c, "shovel", clock, 1.3, null);        // shovelling the Tsar's stones in (procedural until a clip is baked)
       case CrewAnim.A_CRANK: return step(s, c, "crane_crank", clock, 1.2, "load");
       case CrewAnim.A_PULL: return step(s, c, "crane_pull", clock, 1.8, "haul");
       case CrewAnim.A_WORM: return step(s, c, "worm", clock, 1.4, "load");

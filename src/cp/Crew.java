@@ -390,7 +390,7 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.aim) { if ("mallet".equals(GunService.keyOf(j.gun))) { malletAim(j); break; } act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
+      case 3: if (j.aim) { if ("mallet".equals(GunService.keyOf(j.gun))) { malletAim(j); break; } act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } if (si == 5 && Data.CANNONS[j.gun.type].byHand) { stX *= Math.max(0, 1 - 4 * dt); act = CrewAnim.A_SHOVEL; break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
       default: idle();
     }
   }

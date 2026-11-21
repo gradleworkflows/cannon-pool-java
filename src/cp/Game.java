@@ -109,7 +109,7 @@ public final class Game {
   public static boolean aimed(Body.Gun c) { return !c.svc || Double.isNaN(c.want) || c.phi == 0 && Math.abs(c.aim - c.want) <= AIM_TOL; }
   public static final double AIM_TOL = 0.8;
   static void shoot(Body p, Body.Gun c, double charge) {
-    World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
+    World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = Data.shotFor(ct, ai);
     Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * 2);
   }
   public static void update(double dt, Input in) {
@@ -132,7 +132,7 @@ public final class Game {
         if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
-          int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = ac.shell != null ? ac.shell : AMMO_ITEMS[ai0]; double[] dg0 = Ballistics.dragFor(ac, am0);
+          int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = Data.shotFor(ac, ai0); double[] dg0 = Ballistics.dragFor(ac, am0);
           double th = Ballistics.apexElev(al, dg0[0], am0.spd * ac.spd * VMUL * dg0[1] * 1000); a = Math.atan2(-Math.sin(th), sgn * Math.cos(th)) / RAD; }
         if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (p.facing > 0)) a = p.facing > 0 ? -89 : -91;
         double goal = clampAim(a, CANNONS[c.type]);

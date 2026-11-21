@@ -54,7 +54,7 @@ public final class Shop {
     if (tab == HEAVY) for (int i = 0; i < Data.CANNONS.length; i++) {
       Data.Cannon c = Data.CANNONS[i]; if (c == null || c.forged) continue; Item it = new Item(tab, String.valueOf(i), c.name, Math.max(10, Math.round(c.cost))); it.type = i;
       it.line1 = String.format(Locale.ROOT, "damage x%.2f   shot speed x%.2f   reload %.1f s", c.dmg, c.spd, c.reload); it.line2 = String.format(Locale.ROOT, "barrel %.0f x %.0f   strength %.0f   takes %.0f deck space%s", c.len, c.wid, c.hp, c.space, c.decks > 1 ? " over " + (int) c.decks + " decks" : "");
-      it.line3 = c.shell != null ? "fires only " + c.shell.name.toLowerCase() : "kept in the warehouse until the shipyard mounts it"; l.add(it);
+      it.line3 = c.shell != null ? (c.alt != null ? "fires " + c.shell.name.toLowerCase() + " and " + c.alt.name.toLowerCase() : "fires only " + c.shell.name.toLowerCase()) : "kept in the warehouse until the shipyard mounts it"; l.add(it);
     }
     if (tab == CONSUMABLES) {
       Item it = new Item(tab, "ration", "Rations: hard tack and salt meat", 2);

@@ -35,7 +35,7 @@ public final class Aim {
   public static Path trace(World S, Body p, Body.Gun c, double power) { return trace(S, p, c, power, step, null); }
   public static Path trace(World S, Body p, Body.Gun c, double power, double DT, List<Foe> foes) {
     DT = Math.max(1.0 / 240, Math.min(0.05, DT)); int every = Math.max(1, (int) Math.round(0.05 / DT)), maxN = (int) (30 / DT);
-    Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am = ct.shell != null ? ct.shell : AMMO_ITEMS[ai];
+    Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am = Data.shotFor(ct, ai);
     if (!Data.accepts(ct, am)) return null;
     double[] dg = Ballistics.dragFor(ct, am), pv = p.cannonPos(c); double ar = c.aim * RAD, ml = c.band != Design.NOBAND ? bandBarrel(ct, c.aim) : ct.len, rb = ballRadius(ct, am, ai);
     double speed = am.spd * ct.spd * VMUL * dg[1] * (300 + 700 * power), k = dg[0];

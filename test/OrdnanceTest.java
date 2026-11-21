@@ -24,6 +24,11 @@ public class OrdnanceTest {
     { Data.Ammo pb = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Pumhart stone ball")) pb = a; int who = 0; for (Data.Cannon c : Data.CANNONS) if (c != null && Data.accepts(c, pb)) who++;
       double kg = GunCrew.shotKg(Data.CANNONS[30], pb), mm = GunCrew.shotKg(Data.CANNONS[41], Data.AMMO_ITEMS[0]);
       System.out.println(pb != null && who == 1 && kg == 690 && GunCrew.haulTeam(kg) == 8 && GunCrew.serveCrew(kg) == 4 && mm == 175 ? "ok   Pumhart ball: its gun only, 690 kg, 8 haul it, 4 load it (Mons Meg ball " + mm + " kg)" : "FAIL pumhart ball " + who + " " + kg + " " + mm); }
+    // the 20-inch Rodman Columbiad fires round shot and its shell; the Tsar's stones are carried in by hand (no crane, a team of at most the heavy-shot size); the Pumhart and other heavy balls take the crane
+    { Data.Cannon rc = Data.CANNONS[11], ts = Data.CANNONS[29]; boolean ok = Data.accepts(rc, Data.AMMO[0]) && Data.accepts(rc, Data.SHELL_RODMAN) && !Data.accepts(rc, Data.AMMO[1]) && Data.shotFor(rc, 0) == Data.AMMO[0] && Data.shotFor(rc, 7) == Data.SHELL_RODMAN;
+      ok &= Data.craneKey(ts) == null && "derrick".equals(Data.craneKey(Data.CANNONS[30])) && "rodman".equals(Data.craneKey(rc)) && "mallet".equals(Data.craneKey(Data.CANNONS[9])) && Data.craneKey(Data.CANNONS[41]) == null;
+      Data.Ammo gs = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Stone grapeshot")) gs = a; ok &= GunCrew.shotKg(ts, gs) <= 120 && GunCrew.shotKg(rc, Data.AMMO[0]) == 490;
+      System.out.println(ok ? "ok   Columbiad: round shot and shell; Tsar stones by hand, heavy balls on the crane" : "FAIL columbiad/tsar/crane rules"); }
     // the Tsar Cannon's own shot: only the Tsar takes the stone grapeshot, every gun takes the blank
     { int gs = -1, bl = -1; for (int i = 0; i < Data.AMMO_ITEMS.length; i++) { if (Data.AMMO_ITEMS[i].name.equals("Stone grapeshot")) gs = i; if (Data.AMMO_ITEMS[i].name.equals("Blank charge")) bl = i; }
       int who = 0, blanks = 0, guns2 = 0; for (Data.Cannon c : Data.CANNONS) { if (c == null || c.forged) continue; guns2++; if (Data.accepts(c, Data.AMMO_ITEMS[gs])) who++; if (Data.accepts(c, Data.AMMO_ITEMS[bl])) blanks++; }

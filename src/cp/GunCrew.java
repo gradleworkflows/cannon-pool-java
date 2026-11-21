@@ -13,7 +13,9 @@ public final class GunCrew {
   public static final Kind[] KINDS = { new Kind("round", "BallRound"), new Kind("heavy", "BallHeavy"), new Kind("chain", "BallChain"), new Kind("keg", "BallBarrel"), new Kind("bar", "BallBar"),
     new Kind("shell", "BallShell"), new Kind("rodman", "BallRodman"), new Kind("jaivana", "BallJaivana"), new Kind("mallet", "BallMallet") };
   public static final double LIGHT = 12, MID = 30, HEAVY = 80, CARRY = 25, TEAM_EACH = 30; public static final int MAX_TEAM = 8, RACK_SLOTS = 10;
-  public static double shotKg(Cannon ct, Ammo am) {
+  /** the mass the crew has to deal with at once: a hand-loaded gun's heap of small stones is carried and shovelled by a team in baskets, so it counts as no more than a heavy shot */
+  public static double shotKg(Cannon ct, Ammo am) { double k = shotKg0(ct, am); return ct.byHand ? Math.min(k, 120) : k; }
+  static double shotKg0(Cannon ct, Ammo am) {
     if (am == Data.SHELL_MALLET) return 400; if (am == Data.SHELL_RODMAN) return 250; if (am == Data.SHELL_JAIVANA) return 160; if (am == Data.SHELL_MORTAR) return 90; if (am == Data.SHELL_CARCASS) return 40;
     if (am.gun >= 0 && am.ball && am.kg > 0) return am.kg; if (am == Data.AMMO_BAR) return 0.8 * 6 * Math.pow(ct.cal, 3); double k = ct.ballKg > 0 ? ct.ballKg : 6 * Math.pow(ct.cal, 3);
     if (am.name.startsWith("Heavy")) return 1.5 * k; if (am.name.startsWith("Chain")) return 0.9 * k; if (am.name.startsWith("Powder")) return 25; return k;

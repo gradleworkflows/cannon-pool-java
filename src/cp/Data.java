@@ -136,10 +136,11 @@ public final class Data {
 
   /** a gun type. Numbers the JS leaves out are NaN. */
   /** which crane a gun's loading uses: the Mallet and the Rodman (a massive gun) have their own; any other gun whose ordinary ball is more than a team of eight can carry (GunCrew.MAX_TEAM x TEAM_EACH) is loaded with the lighter copy of the Mallet crane; null = the crew lifts the shot by hand */
-  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art) || "rodman".equals(t.art)) return t.art; return t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "derrick" : null; }
+  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art) || "rodman".equals(t.art)) return t.art; if (t.byHand) return null; return t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "derrick" : null; }
   public static final class Cannon {
-    public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
+    public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell, alt;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;
+    public boolean byHand = false;                    // its heavy load is many small stones, shovelled and carried in by hand (never hoisted by a crane)
     public double ballKg = 0;                         // the real mass of the gun's ordinary ball in kg (0 = worked out from the calibre): the crew lifts and carries that
     public String metal = "cast iron";               // what the barrel is made of (bronze, cast iron, wrought iron, steel): friction against the shot decides how it spins on leaving
     public int cls = 0; public boolean limited = false;   // gun class for the later shots (C_SM, C_BO, C_MO, C_GI; 0 = a stock gun with its own rules); limited: the bore caps the shot mass
@@ -170,7 +171,7 @@ public final class Data {
     { Cannon c = C(8, "Carcass mortar", 0.632, 0.013, 140, 30, 26, 0.6, 0.85, 5.0, 1300, 1.5, 44, 2); c.rec = 2.0; c.emin = 55; c.emax = 88; c.shell = SHELL_CARCASS; c.sideSet = true; c.side = false; }
     { Cannon c = C(9, "Mallet's mortar", 0.864, 0.43, 520, 75, 44, 1.0, 0.9, 14, 7500, 1.8, 125, 3); c.rec = 3.0; c.emin = 45; c.emax = 85; c.shell = SHELL_MALLET; c.sideSet = true; c.side = false; c.look = "mallet"; c.ph = 29.6; c.art = "mallet"; c.art2 = "mallet_c"; c.fwd = true; c.blastName = "mallet"; }
     { Cannon c = C(10, "Jaivana", 0.199, 0.7, 480, 91, 20, 2.0, 2.6, 10, 6500, 1.3, 262, 2); c.rec = 7.0; c.emin = -4; c.emax = 12; c.shell = SHELL_JAIVANA; c.sideSet = true; c.side = false; c.look = "jaivana"; c.ph = 60; c.trail = 93; c.art = "jaivana"; c.art2 = "jaivana_c"; }
-    { Cannon c = C(11, "20-inch Rodman", 0.7, 0.82, 600, 170, 55, 2.4, 1.9, 16, 9500, 1.7, 225, 2); c.rec = 4.4; c.emin = 0; c.emax = 35; c.shell = SHELL_RODMAN; c.sideSet = true; c.side = false; c.look = "rodman"; c.ph = 80; c.trail = 50; c.art0 = "rodman_s"; c.art = "rodman"; c.art2 = "rodman_c"; c.art3 = "rodman_k"; c.blastName = "rodman"; }
+    { Cannon c = C(11, "20-inch Rodman Columbiad", 0.7, 0.82, 600, 170, 55, 2.4, 1.9, 16, 9500, 1.7, 225, 2); c.rec = 4.4; c.emin = 0; c.emax = 35; c.shell = SHELL_RODMAN; c.alt = AMMO[0]; c.sideSet = true; c.side = false; c.look = "rodman"; c.ph = 80; c.trail = 50; c.art0 = "rodman_s"; c.art = "rodman"; c.art2 = "rodman_c"; c.art3 = "rodman_k"; c.blastName = "rodman"; }
     { Cannon c = C(28, "Queen Elizabeth's Pocket Pistol", 0.19, 0.075, 260, 123, 12, 1.7, 2.4, 3.0, 3500, 1.1, 110, 1); c.rec = 2.0; c.emin = -2; c.emax = 12; c.estep = 2; c.sideSet = true; c.side = false; c.ph = 27; c.art0 = "pocketpistol_b"; c.art = "pocketpistol"; c.art2 = "pocketpistol_c"; }       // 1544 bronze basilisk, 24 ft, bore 4.75 in, 10-12 lb ball, trunnions at its centre of gravity; stats, weight (6 t barrel + about 1.5 t of oak carriage, on the Rodman scale: 82 t = 0.75) and elevation are first guesses
   }
   /** the 1868 Perm Tsar Cannon is a late-1800s gun; set to false to take it out of the game */
@@ -206,7 +207,8 @@ public final class Data {
     for (int i : new int[] { 0, 1, 7, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
-    { double[][] kg = { { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 340 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+    CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
+    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 340 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
@@ -218,10 +220,13 @@ public final class Data {
   /** the blast of a powder keg thrown overboard as a mine: {radius, damage, push} (a keg holds about 30 kg of powder) */
   public static final double[] MINE_BLAST = { 95, 150, 2.4 };
   public static final int KEG = 3;
+  /** the shot a gun actually fires when `sel` is selected: a gun with one fixed shell fires it, except that a gun that also takes one ordinary shot (the Columbiad: round shot and shells) fires that when it is the one selected */
+  public static Ammo shotFor(Cannon c, int sel) { return shotFor(c, sel >= 0 && sel < AMMO_ITEMS.length ? AMMO_ITEMS[sel] : AMMO_ITEMS[0]); }
+  public static Ammo shotFor(Cannon c, Ammo a) { if (c.shell == null) return a; return c.alt != null && a == c.alt ? a : c.shell; }
   public static boolean accepts(Cannon c, Ammo a) {
     if (a == AMMO[KEG]) return false;               // nobody shoots a powder keg from a gun: it is thrown overboard as a mine
     if (a.gun >= 0) return c.index == a.gun;          // a shot made for one gun
-    if (c.shell != null) return a == c.shell;
+    if (c.shell != null) return a == c.shell || (c.alt != null && a == c.alt);
     if (c.forged) return a.index >= 0 && a.index < 7 && (c.allow >> a.index & 1) != 0;
     if (c.cls != 0 && (a.index >= 10 || !c.limited)) { if (a.index < 0 || (a.index >= 7 && a.index < 10)) return false; return (a.mask & c.cls) != 0 && (!c.limited || a.kg <= c.cal * c.cal * c.cal * 10); }      // the later guns and shots go by class; the shot's mass must fit the bore of the older guns
     if (a.index >= 7) return false; if (explosive(a)) return c.index == 4; if (a == AMMO[1]) return c.cal > 1.0001; return true;
