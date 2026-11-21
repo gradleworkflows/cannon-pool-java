@@ -129,7 +129,7 @@ def carriage(far):
     k = bigR / 134.5; TP = os.path.join(HERE, 'tpl', 'tsar_carriage_outline.png'); ox_, oy_ = bigc[0] - 188 * k, bigc[1] - 267 * k + 2; mk = template_mark(TP, k, ox_, oy_)
     if mk: smc = (mk[0], mk[1]); smR = bigc[1] + bigR - mk[1]                         # the rear wheel's centre is marked on the template; it stands on the same ground line
     if far:
-        wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
+        wheel_t(S, smc[0], smc[1], smR); return iron(S, 0.75), meta
     # carriage ornament from the user's line template (mirrored so the muzzle looks left); the wheel is drawn apart from it
     from scipy import ndimage as ndi
     k = bigR / 134.5; ytop = P(0, 236)[1]
