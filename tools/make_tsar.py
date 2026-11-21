@@ -137,23 +137,23 @@ def carriage(far):
         ln = 62 * Q * (1 - abs(a) * 0.3); tip = (fc[0] + np.sin(a) * ln, fc[1] - 14 - np.cos(a) * ln); w2 = 9 * Q
         S.shape(lambda d: d.polygon([(fc[0] - 4, fc[1] - 10), (fc[0] + np.sin(a) * ln * .5 - np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 - np.sin(a) * w2), tip, (fc[0] + np.sin(a) * ln * .5 + np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 + np.sin(a) * w2), (fc[0] + 4, fc[1] - 10)], fill=1), 44, 1.6, solid=True)
     lion_head(S, P(425, 0)[0], P(0, 360)[1])
-    wheel(S, bigc[0], bigc[1], bigR, 8, 0.2)
-    WM = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR, bigc[1] - bigR, bigc[0] + bigR, bigc[1] + bigR], fill=1)))
-    WI = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR * 0.8, bigc[1] - bigR * 0.8, bigc[0] + bigR * 0.8, bigc[1] + bigR * 0.8], fill=1)))
-    sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.6                       # wheel casts onto the cheek
-    rec = WI * (S.H < 29) * (np.clip(S.A, 0, 1)) * 0.5                                      # recessed gaps between spokes sit deep
-    cheek = np.asarray(S.mask(lambda d: d.polygon(poly, fill=1))) * (1 - WM)
-    top = np.zeros_like(cheek); top[:] = 0
+    # keep the two ornament sets apart: the cheek behind the wheel is left plain, the wheel is its own sculpt with its own lighting
+    disc = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR - 3, bigc[1] - bigR - 3, bigc[0] + bigR + 3, bigc[1] + bigR + 3], fill=1)))
+    base = S.mask(lambda d: d.polygon(poly, fill=1)) * 22
+    S.H = np.where(disc > 0.5, np.minimum(S.H, base + 0), S.H)
+    Wh = Sculpt(W, Hh); wheel(Wh, bigc[0], bigc[1], bigR, 8, 0.2)
+    WM = np.clip(Wh.A, 0, 1); WI = np.asarray(Wh.mask(lambda d: d.ellipse([bigc[0] - bigR * 0.8, bigc[1] - bigR * 0.8, bigc[0] + bigR * 0.8, bigc[1] + bigR * 0.8], fill=1)))
+    cheek = np.asarray(S.mask(lambda d: d.polygon(poly, fill=1)))
+    cimg = np.asarray(iron(S, 1.0, 0.1)).astype(np.float32); wimg = np.asarray(iron(Wh, 1.05, 0.05)).astype(np.float32)
+    sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.6
+    gap = WI * (1 - WM) * 0.55                                                              # cheek seen deep behind the spokes
+    cimg[..., :3] *= (1 - np.maximum(sh, gap))[..., None]
     yy = np.arange(Hh)[:, None] * np.ones((1, W)); ytop = P(0, 236)[1]
-    band = np.clip((ytop - yy) / 26.0, 0, 1)[...] * (yy < ytop) * (1 - np.clip((ytop - yy) / 26.0, 0, 1))  # contact shadow over the barrel above the cheek
-    img = iron(S, 1.0, 0.1); a = np.asarray(img).astype(np.float32)
-    a[..., :3] = np.clip(a[..., :3] * ((1 - np.maximum(sh, rec))[..., None] * (1 + 0.15 * WM[..., None])), 0, 255)
-    # z-depth: soft shadow of the cheek's top edge and of the wheel falls on the barrel behind (drawn as a translucent dark layer, only where nothing else is)
-    sd = blur(cheek, 6); edge = np.clip(np.roll(sd, -10, 0) - sd, 0, 1) * 0
     cast = blur(np.roll(cheek, -14, 0), 5) * (1 - np.clip(S.A, 0, 1)) * (yy < ytop) * 0.55
-    a[..., :3] = a[..., :3] * (1 - a[..., 3:4] / 255.0) * 0 + a[..., :3]
-    aa = a[..., 3] / 255.0
-    outa = np.maximum(aa, cast); a[..., 3] = outa * 255; a[..., :3] = a[..., :3] * aa[..., None] / np.maximum(outa, 1e-3)[..., None] * 1.0
+    ca = cimg[..., 3] / 255.0; ca2 = np.maximum(ca, cast); cimg[..., :3] = cimg[..., :3] * ca[..., None] / np.maximum(ca2, 1e-3)[..., None]
+    wa = wimg[..., 3:4] / 255.0 * (WM > 0.02)[..., None]
+    out = cimg.copy(); out[..., :3] = wimg[..., :3] * wa + cimg[..., :3] * (1 - wa); out[..., 3] = np.maximum(ca2, wa[..., 0]) * 255
+    a = out
     return Image.fromarray(a.astype(np.uint8), 'RGBA'), meta
 
 if __name__ == '__main__':
