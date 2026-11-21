@@ -285,6 +285,36 @@
    "my": 70.0,
    "bot": 466.72544080604536,
    "file": "CANNON_ART_tsar_b.png"
+  },
+  "pumhart": {
+   "w": 420,
+   "h": 240,
+   "px": 257.5,
+   "py": 118.0,
+   "mx": 10.0,
+   "my": 118.0,
+   "bot": 188.0,
+   "file": "CANNON_ART_pumhart.png"
+  },
+  "pumhart_c": {
+   "w": 720,
+   "h": 330,
+   "px": 330.0,
+   "py": 95.0,
+   "mx": 130.0,
+   "my": 95.0,
+   "bot": 296.0,
+   "file": "CANNON_ART_pumhart_c.png"
+  },
+  "pumhart_b": {
+   "w": 720,
+   "h": 330,
+   "px": 330.0,
+   "py": 95.0,
+   "mx": 130.0,
+   "my": 95.0,
+   "bot": 296.0,
+   "file": "CANNON_ART_pumhart_b.png"
   }
  },
  "SPAR_ART": {
