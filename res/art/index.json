@@ -267,21 +267,21 @@
    "file": "CANNON_ART_tsar.png"
   },
   "tsar_c": {
-   "w": 640,
+   "w": 720,
    "h": 400,
-   "px": 310.0,
+   "px": 370.0,
    "py": 100.0,
-   "mx": 110.0,
+   "mx": 170.0,
    "my": 100.0,
    "bot": 379.0,
    "file": "CANNON_ART_tsar_c.png"
   },
   "tsar_b": {
-   "w": 640,
+   "w": 720,
    "h": 400,
-   "px": 310.0,
+   "px": 370.0,
    "py": 100.0,
-   "mx": 110.0,
+   "mx": 170.0,
    "my": 100.0,
    "bot": 379.0,
    "file": "CANNON_ART_tsar_b.png"

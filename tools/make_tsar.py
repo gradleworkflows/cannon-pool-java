@@ -1,28 +1,12 @@
 """Draws the Tsar Cannon (1586, Moscow Kremlin) and its ornate 1835 cast-iron carriage: res/art/CANNON_ART_tsar(.png, _b, _c) and their index.json entries.
 Bronze with verdigris, eight cast brackets, muzzle ring and belts, a relief panel of Tsar Fyodor on horseback; the carriage has the lion's head, scroll borders and spoked wheels.
 Height-field relief lit from the upper left, 150 px per metre (the game scales it)."""
-import numpy as np, json, os
-from PIL import Image, ImageDraw, ImageFilter
-rng = np.random.default_rng(1586)
+import numpy as np, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image, ImageDraw
+from relief import *
 PPM = 150
-OUT = os.path.join(os.path.dirname(__file__), '..', 'res', 'art')
-
-from scipy.ndimage import gaussian_filter
-def blur(a, r): return gaussian_filter(np.asarray(a, np.float32), r)
-def noise(h, w, sc, amp=1.0):
-    n = rng.random((h // sc + 2, w // sc + 2)).astype(np.float32)
-    return np.asarray(Image.fromarray(n, 'F').resize((w, h), Image.BICUBIC)) * amp
-def mask_of(draw_fn, w, h):
-    im = Image.new('F', (w, h), 0); d = ImageDraw.Draw(im); draw_fn(d); return np.asarray(im)
-def lit(H, base, alpha, spec=0.14, amb=0.42, k=1.0):
-    gy, gx = np.gradient(H)
-    nx, ny, nz = -gx * k, -gy * k, np.ones_like(H); l = np.sqrt(nx * nx + ny * ny + nz * nz); nx /= l; ny /= l; nz /= l
-    L = np.array([-0.5, -0.62, 0.62]); L /= np.linalg.norm(L)
-    d = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1)
-    hv = L + np.array([0, 0, 1.0]); hv /= np.linalg.norm(hv); s = np.clip(nx * hv[0] + ny * hv[1] + nz * hv[2], 0, 1) ** 24 * spec
-    I = (amb + (1 - amb) * 1.15 * d)[..., None]
-    rgb = np.clip(base * I + 255 * s[..., None], 0, 255)
-    out = np.dstack([rgb, alpha * 255]).astype(np.uint8); return Image.fromarray(out, 'RGBA')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'res', 'art')
 
 # ---------------------------------------------------------------- barrel
 def barrel():
@@ -165,7 +149,7 @@ def iron(H, alpha, tint=1.0, rust=0.0):
     return lit(H, base, alpha, spec=0.20, amb=0.40, k=1.2)
 
 def carriage(far):
-    W, Hh = 640, 400; X0, Y0 = 310, 100
+    W, Hh = 720, 400; X0, Y0 = 370, 100
     H = np.zeros((Hh, W), np.float32); A = np.zeros((Hh, W), np.float32); WM = np.zeros((Hh, W), np.float32)
     def add(m, h, rad=2.5, sub=False, plus=False):
         nonlocal H, A
@@ -235,33 +219,38 @@ def carriage(far):
     # twisted-rope inner frame and a bead row on the lip
     rp = mask_of(lambda d: [d.line([(xx, Y0 + 62), (xx + 6, Y0 + 70)], fill=1, width=3) for xx in range(int(X0 - 205), int(X0 + 205), 7)], W, Hh); add(rp, 6, 0.6, plus=True)
     bd = mask_of(lambda d: [d.ellipse([xx - 3, Y0 + 176 - 3, xx + 3, Y0 + 176 + 3], fill=1) for xx in range(int(X0 - 190), int(X0 + 190), 12)], W, Hh); add(bd, 7, 0.6, plus=True)
-    # the lion's head, boldly: curled mane, ears, brow, round eyes, flat nose, snarling mouth with teeth
-    lx, ly = X0 - 112, Y0 + 122
-    disc = mask_of(lambda d: d.ellipse([lx - 66, ly - 66, lx + 66, ly + 66], fill=1), W, Hh); add(disc, 8, 3)                 # a low boss behind the head
-    for i, a in enumerate(np.linspace(0, 2 * np.pi, 20, endpoint=False)):                                                     # mane: ringlets
-        cx2, cy2 = lx + np.cos(a) * 52, ly + np.sin(a) * 52
-        rl = mask_of(lambda d: d.ellipse([cx2 - 14, cy2 - 14, cx2 + 14, cy2 + 14], fill=1), W, Hh); add(rl, 18, 2.2)
-        rc = mask_of(lambda d: d.arc([cx2 - 8, cy2 - 8, cx2 + 8, cy2 + 8], 0, 300, fill=1, width=2), W, Hh); add(rc, 6, 0.7)
-    for a in np.linspace(0.15, 2 * np.pi + 0.15, 14, endpoint=False):                                                         # inner ring of locks
-        cx2, cy2 = lx + np.cos(a) * 36, ly + np.sin(a) * 36
-        rl = mask_of(lambda d: d.ellipse([cx2 - 9, cy2 - 9, cx2 + 9, cy2 + 9], fill=1), W, Hh); add(rl, 26, 1.6)
-    for ex in (-1, 1):
-        ear = mask_of(lambda d: d.ellipse([lx + ex * 30 - 9, ly - 40 - 9, lx + ex * 30 + 9, ly - 40 + 9], fill=1), W, Hh); add(ear, 34, 1.6)
-    face = mask_of(lambda d: d.ellipse([lx - 30, ly - 34, lx + 30, ly + 32], fill=1), W, Hh); add(face, 40, 3)
-    sn = mask_of(lambda d: d.rounded_rectangle([lx - 20, ly + 2, lx + 20, ly + 28], 12, fill=1), W, Hh); add(sn, 46, 2)           # muzzle
-    for ex in (-1, 1):
-        br = mask_of(lambda d: d.polygon([(lx + ex * 4, ly - 6), (lx + ex * 26, ly - 16), (lx + ex * 28, ly - 8), (lx + ex * 6, ly - 1)], fill=1), W, Hh); add(br, 52, 1.2)    # heavy brow
-        ey = mask_of(lambda d: d.ellipse([lx + ex * 15 - 5, ly - 9, lx + ex * 15 + 5, ly + 1], fill=1), W, Hh); add(ey, 44, 0.8, True)
-        pp = mask_of(lambda d: d.ellipse([lx + ex * 15 - 1.5, ly - 6, lx + ex * 15 + 1.5, ly - 2], fill=1), W, Hh); add(pp, 52, 0.4)
-    nb = mask_of(lambda d: d.polygon([(lx - 4, ly - 14), (lx + 4, ly - 14), (lx + 9, ly + 4), (lx - 9, ly + 4)], fill=1), W, Hh); add(nb, 52, 1.2)    # bridge
-    nz = mask_of(lambda d: d.polygon([(lx - 12, ly + 2), (lx + 12, ly + 2), (lx + 7, ly + 11), (lx - 7, ly + 11)], fill=1), W, Hh); add(nz, 58, 1.0)
-    mo = mask_of(lambda d: d.polygon([(lx - 15, ly + 15), (lx + 15, ly + 15), (lx + 10, ly + 27), (lx - 10, ly + 27)], fill=1), W, Hh); add(mo, 22, 0.8, True)
-    for tx in (-10, -4, 4, 10):
-        tm = mask_of(lambda d: d.polygon([(lx + tx - 2.5, ly + 15), (lx + tx + 2.5, ly + 15), (lx + tx, ly + 24)], fill=1), W, Hh); add(tm, 40, 0.5)
-    tg = mask_of(lambda d: d.ellipse([lx - 6, ly + 21, lx + 6, ly + 28], fill=1), W, Hh); add(tg, 34, 0.7)
-    for ex in (-1, 1):
-        for yy in (8, 14):
-            wk = mask_of(lambda d: d.ellipse([lx + ex * 14 - 1.5, ly + yy - 1.5, lx + ex * 14 + 1.5, ly + yy + 1.5], fill=1), W, Hh); add(wk, 54, 0.4, True)   # whisker pits
+    # the lion's head juts out of the front end of the carriage, seen here in profile: mane behind, brow, nose, open mouth with teeth, beard locks
+    FXe = X0 - 215; ly = Y0 + 112; H0, A0 = H, A; H = np.zeros_like(H); A = np.zeros_like(A)         # drawn on its own layer, then enlarged
+    def blob(m, h, rad=2.5): add(m, h, rad)
+    mane = mask_of(lambda d: d.ellipse([FXe - 20, ly - 58, FXe + 62, ly + 58], fill=1), W, Hh); solid(mane); blob(mane, 14, 4)
+    for a in np.linspace(-1.9, 1.9, 13):                                                    # ringlets of the mane round the back of the head
+        cx2, cy2 = FXe + 18 + np.cos(a + np.pi) * -1 * 0 + np.cos(a) * 44 - 22, ly + np.sin(a) * 50
+        rl = mask_of(lambda d: d.ellipse([cx2 - 13, cy2 - 13, cx2 + 13, cy2 + 13], fill=1), W, Hh); solid(rl); blob(rl, 28, 1.8)
+        rc = mask_of(lambda d: d.arc([cx2 - 7, cy2 - 7, cx2 + 7, cy2 + 7], 0, 300, fill=1, width=2), W, Hh); add(rc, 5, 0.6, plus=True)
+    head = mask_of(lambda d: d.polygon([(FXe + 6, ly - 40), (FXe - 14, ly - 36), (FXe - 36, ly - 24), (FXe - 46, ly - 14), (FXe - 78, ly - 2), (FXe - 82, ly + 8), (FXe - 76, ly + 14), (FXe - 66, ly + 17),
+                                         (FXe - 70, ly + 24), (FXe - 62, ly + 32), (FXe - 40, ly + 38), (FXe - 22, ly + 38), (FXe + 8, ly + 34)], fill=1), W, Hh)
+    solid(head); blob(head, 44, 3.2)
+    mouth = mask_of(lambda d: d.polygon([(FXe - 74, ly + 15), (FXe - 36, ly + 12), (FXe - 30, ly + 22), (FXe - 60, ly + 30)], fill=1), W, Hh); add(mouth, 14, 1.0, True)
+    for tx, ty in ((-70, 15), (-62, 14), (-54, 13), (-46, 12)):
+        tm = mask_of(lambda d: d.polygon([(FXe + tx - 3, ly + ty), (FXe + tx + 3, ly + ty), (FXe + tx, ly + ty + 10)], fill=1), W, Hh); add(tm, 52, 0.5)
+    for tx, ty in ((-64, 28), (-54, 26), (-44, 24)):
+        tm = mask_of(lambda d: d.polygon([(FXe + tx - 3, ly + ty), (FXe + tx + 3, ly + ty), (FXe + tx, ly + ty - 8)], fill=1), W, Hh); add(tm, 52, 0.5)
+    tg = mask_of(lambda d: d.ellipse([FXe - 52, ly + 20, FXe - 30, ly + 30], fill=1), W, Hh); add(tg, 36, 0.8)
+    br = mask_of(lambda d: d.polygon([(FXe - 12, ly - 22), (FXe - 40, ly - 18), (FXe - 46, ly - 10), (FXe - 20, ly - 12)], fill=1), W, Hh); add(br, 62, 1.0)           # heavy brow
+    ey = mask_of(lambda d: d.ellipse([FXe - 34, ly - 12, FXe - 22, ly - 2], fill=1), W, Hh); add(ey, 14, 0.6, True)
+    pu = mask_of(lambda d: d.ellipse([FXe - 30, ly - 10, FXe - 26, ly - 5], fill=1), W, Hh); add(pu, 60, 0.4)
+    ns = mask_of(lambda d: d.ellipse([FXe - 86, ly - 6, FXe - 70, ly + 8], fill=1), W, Hh); add(ns, 62, 1.0)
+    for i in range(3):                                                                         # wrinkles on the nose bridge, whisker pits
+        wr = mask_of(lambda d: d.line([(FXe - 52 + i * 5, ly - 12 + i * 3), (FXe - 62 + i * 5, ly - 4 + i * 3)], fill=1, width=2), W, Hh); add(wr, 4, 0.5, True)
+    for k2 in range(5):
+        wk = mask_of(lambda d: d.ellipse([FXe - 56 + k2 * 6 - 1.5, ly + 6 - 1.5 - (k2 % 2) * 3, FXe - 56 + k2 * 6 + 1.5, ly + 6 + 1.5 - (k2 % 2) * 3], fill=1), W, Hh); add(wk, 5, 0.4, True)
+    ear = mask_of(lambda d: d.ellipse([FXe - 6, ly - 52, FXe + 12, ly - 36], fill=1), W, Hh); solid(ear); add(ear, 50, 1.5)
+    for i in range(6):                                                                         # beard locks under the chin
+        bm = mask_of(lambda d: d.ellipse([FXe - 52 + i * 11 - 6, ly + 36 - 4 + (i % 2) * 4, FXe - 52 + i * 11 + 6, ly + 36 + 12 + (i % 2) * 4], fill=1), W, Hh); solid(bm); add(bm, 38, 1.4)
+    from scipy.ndimage import affine_transform
+    K = 1.4
+    def grow(a, mul=1.0): return affine_transform(a, [1 / K, 1 / K], offset=[ly - ly / K, FXe - FXe / K], order=1, mode='constant') * mul
+    H = np.maximum(H0, grow(H, 1.0)); A = np.maximum(A0, np.clip(grow(A), 0, 1))
     # rear foot / trail knob
     foot = mask_of(lambda d: d.polygon([(X0 + 200, Y0 + 150), (X0 + 245, Y0 + 205), (X0 + 245, Y0 + 279), (X0 + 190, Y0 + 279), (X0 + 190, Y0 + 205)], fill=1), W, Hh); solid(foot); add(foot, 14)
     # trunnion cradle lip on top of the cheek
