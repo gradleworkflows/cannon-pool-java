@@ -136,7 +136,7 @@ public final class Data {
 
   /** a gun type. Numbers the JS leaves out are NaN. */
   /** which crane a gun's loading uses: the Mallet and the Rodman have their own; any other gun whose ordinary ball is more than a team of eight can carry (GunCrew.MAX_TEAM x TEAM_EACH) is loaded with the same kind of shell crane; null = the crew lifts the shot by hand */
-  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art) || "rodman".equals(t.art)) return t.art; return t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "rodman" : null; }
+  public static String craneKey(Cannon t) { if (t == null) return null; if ("mallet".equals(t.art) || "rodman".equals(t.art)) return t.art; return t.ballKg > GunCrew.MAX_TEAM * GunCrew.TEAM_EACH ? "derrick" : null; }
   public static final class Cannon {
     public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;
