@@ -298,22 +298,22 @@
   },
   "pumhart_c": {
    "w": 720,
-   "h": 380,
+   "h": 300,
    "px": 330.0,
    "py": 105.0,
    "mx": 130.0,
    "my": 105.0,
-   "bot": 340.0,
+   "bot": 262.0,
    "file": "CANNON_ART_pumhart_c.png"
   },
   "pumhart_b": {
    "w": 720,
-   "h": 380,
+   "h": 300,
    "px": 330.0,
    "py": 105.0,
    "mx": 130.0,
    "my": 105.0,
-   "bot": 340.0,
+   "bot": 262.0,
    "file": "CANNON_ART_pumhart_b.png"
   }
  },

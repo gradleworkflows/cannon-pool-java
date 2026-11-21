@@ -75,7 +75,7 @@ def barrel():
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 90))
 
 # ---------------------------------------------------------------- the reconstructed bed
-CW, CH = 720, 380; PX, PY = 330, 105; GROUND = 340; TOPC = 75      # TOPC: the cheek top is this far below the pivot
+CW, CH = 720, 300; PX, PY = 330, 105; GROUND = 262; TOPC = 75      # TOPC: the cheek top is this far below the pivot
 def wood(S, box, grain=1, planks=1, h=14):
     x1, y1, x2, y2 = box; m = S.shape(lambda d: d.rectangle([x1, y1, x2, y2], fill=1), h, 2.2, solid=True)
     ph = (y2 - y1) / planks
@@ -96,41 +96,33 @@ def colour(S, iron_mask, rope_mask=None, tint=1.0):
     if rope_mask is not None: b = np.where(rope_mask[..., None] > 0.5, rp, b)
     return lit(H, b, A, spec=0.12, amb=0.42, k=1.0)
 
+def twisted(S, box, turns=4, wid=14):
+    """a thick twisted rope bound round a block: horizontal bands with the lay of the strands cut across each"""
+    x1, y1, x2, y2 = box
+    for i in range(turns):
+        yy = y1 + i * (y2 - y1 - wid) / max(1, turns - 1)
+        S.shape(lambda d: d.rounded_rectangle([x1, yy, x2, yy + wid], wid // 2, fill=1), 18, 2.2, solid=True)
+        for xx in np.arange(x1 + 4, x2 - 6, 6): S.shape(lambda d: d.line([(xx, yy + 2), (xx + 4, yy + wid - 2)], fill=1, width=1), 3, 0.5, 'cut')
+
+# the user's sketch: one long, thick timber slab under the barrel (the barrel's own angle in the sketch is the elevation, the bed itself stands level), a low foot under each end with a
+# slot cut in the slab above it, a heavy block at the rear end against the chamber, and a thick rope bound round that block
+SLAB_TOP = PY + 84; SLAB_BOT = SLAB_TOP + 46; SX1, SX2 = PX - 235, PX + 265
 def front():
     S = Sculpt(CW, CH); I = Sculpt(CW, CH)
-    wood(S, [PX - 215, GROUND - 38, PX + 275, GROUND], 1, 1, 16)                                    # the sleeper under the near cheek
-    for xx in (PX - 205, PX + 255): S.shape(lambda d: d.rectangle([xx, GROUND - 38, xx + 10, GROUND], fill=1), 4, 0.8, 'cut')
-    wood(S, [PX - 190, PY + TOPC, PX + 235, GROUND - 38], 1.3, 3, 20)                                 # the near cheek: three planks
-    for xx in (PX - 160, PX - 20, PX + 120, PX + 215): strap(I, xx, PY + TOPC, GROUND - 38)         # iron straps holding the planks
-    I.shape(lambda d: d.rectangle([PX - 190, PY + TOPC, PX + 235, PY + TOPC + 10], fill=1), 18, 1.0, solid=True)    # an iron cap along the top edge
-    for xx in np.arange(PX - 180, PX + 230, 24): I.shape(lambda d: d.ellipse([xx - 3, PY + TOPC + 2, xx + 3, PY + TOPC + 8], fill=1), 24, 0.6, 'plus')
-    # a coil of the recoil rope falls over the rear end of the cheek
-    Rp = Sculpt(CW, CH)
-    for i, yy in enumerate(np.arange(PY + 56, GROUND - 46, 15)):
-        Rp.shape(lambda d: d.ellipse([PX + 218, yy, PX + 262, yy + 18], fill=1), 18, 2.4, solid=True)
-        for t in range(6): xx = PX + 222 + t * 7; Rp.shape(lambda d: d.line([(xx, yy + 3), (xx + 5, yy + 15)], fill=1, width=1), 3, 0.5, 'cut')
-    S.H = np.maximum(S.H, I.H + 20 * (I.A > 0.3)); S.A = np.maximum(S.A, I.A)
+    wood(S, [SX1, SLAB_TOP, SX2, SLAB_BOT], 1.4, 2, 20)                                               # the slab
+    for xx in (SX1 + 40, SX2 - 40):                                                                    # the slots (mortises) above the feet
+        S.shape(lambda d: d.rectangle([xx - 5, SLAB_TOP + 11, xx + 5, SLAB_BOT - 11], fill=1), 10, 0.8, 'cut')
+    wood(S, [SX1 + 22, SLAB_BOT, SX1 + 82, GROUND], 1.0, 1, 14); wood(S, [SX2 - 82, SLAB_BOT, SX2 - 22, GROUND], 1.0, 1, 14)    # the feet
+    wood(S, [PX + 178, SLAB_TOP - 70, PX + 258, SLAB_TOP + 2], 1.0, 1, 16)                              # the rear block, higher than the slab, up against the end of the chamber
+    Rp = Sculpt(CW, CH); twisted(Rp, [PX + 170, SLAB_TOP - 80, PX + 266, SLAB_TOP - 4], 5, 15)           # the rope round the block
     S.H = np.where(Rp.A > 0.3, Rp.H + 18, S.H); S.A = np.maximum(S.A, Rp.A)
-    ironm = (I.A > 0.3) & (Rp.A < 0.3); rope = (Rp.A > 0.3)
-    img = colour(S, ironm.astype(np.float32), rope.astype(np.float32))
-    a = np.asarray(img).astype(np.float32)
-    sh = blur(np.roll(np.clip(S.A, 0, 1), 10, 0), 6) * (1 - np.clip(S.A, 0, 1)) * 0.0
-    return Image.fromarray(a.astype(np.uint8), 'RGBA'), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - PIV * LEN * PPM * 0 - 200), my=float(PY), bot=float(GROUND))
+    img = colour(S, np.zeros((CH, CW), np.float32), (Rp.A > 0.3).astype(np.float32))
+    return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
-    S = Sculpt(CW, CH); I = Sculpt(CW, CH)
-    wood(S, [PX - 205, GROUND - 52, PX + 262, GROUND - 14], 1, 1, 12)                              # the far sleeper, a little higher up in the picture
-    wood(S, [PX - 180, PY + TOPC - 16, PX + 250, GROUND - 52], 1.2, 3, 16)                                  # the far cheek, seen above the near one
-    wood(S, [PX + 232, PY - 12, PX + 282, GROUND - 40], 1.2, 1, 16)                                  # the rear stop: a heavy baulk standing behind the breech
-    for yy in (PY + 8, PY + 70): strap(I, PX + 257, PY - 10, PY + 56) if yy == PY + 8 else None
-    Rp = Sculpt(CW, CH)
-    for i in range(4):                                                                              # the thick twisted recoil rope laid over the rear stop
-        y0 = PY - 6 + i * 16; Rp.shape(lambda d: d.ellipse([PX + 190, y0, PX + 300, y0 + 20], fill=1), 18, 2.6, solid=True)
-        for t in range(14): xx = PX + 196 + t * 7.5; Rp.shape(lambda d: d.line([(xx, y0 + 3), (xx + 5, y0 + 17)], fill=1, width=1), 3, 0.5, 'cut')
-    S.H = np.maximum(S.H, I.H + 20 * (I.A > 0.3)); S.A = np.maximum(S.A, I.A)
-    S.H = np.where(Rp.A > 0.3, Rp.H + 18, S.H); S.A = np.maximum(S.A, Rp.A)
-    img = colour(S, ((I.A > 0.3) & (Rp.A < 0.3)).astype(np.float32), (Rp.A > 0.3).astype(np.float32), 0.8)
-    return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
+    S = Sculpt(CW, CH)
+    wood(S, [SX1 + 36, SLAB_BOT - 6, SX1 + 90, GROUND - 6], 1.0, 1, 10); wood(S, [SX2 - 90, SLAB_BOT - 6, SX2 - 36, GROUND - 6], 1.0, 1, 10)       # the far feet, a little higher in the picture
+    return colour(S, np.zeros((CH, CW), np.float32), None, 0.75), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 if __name__ == '__main__':
     parts = {'pumhart': barrel(), 'pumhart_c': front(), 'pumhart_b': behind()}
