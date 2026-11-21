@@ -13,7 +13,7 @@ class Sp:
     def __init__(s, kind):
         s.kind = kind; w, h = CAN[kind]; s.w, s.h = w, h; s.W, s.Hh = w * S, h * S
         s.H = np.zeros((s.Hh, s.W), np.float32); s.A = np.zeros((s.Hh, s.W), np.float32); s.C = np.zeros((s.Hh, s.W, 3), np.float32)
-        s.yy, s.xx = np.mgrid[0:s.Hh, 0:s.W].astype(np.float32); s.glow = np.zeros((s.Hh, s.W), np.float32)
+        s.yy, s.xx = np.mgrid[0:s.Hh, 0:s.W].astype(np.float32); s.glow = np.zeros((s.Hh, s.W), np.float32); s.emit = None; s.emw = None
     def put(s, mask, hgt, col, rough=1.0, add=False):
         """mask 0..1 (coverage), hgt = height field value (hi-res px), col = (r,g,b) or array"""
         m = np.clip(mask, 0, 1); upd = m > 0.02
@@ -54,6 +54,7 @@ class Sp:
         im = lit(s.H, s.C, s.A, spec=spec, amb=amb, k=k * 0.9, ao=0.0, ss=1); a = np.asarray(im).astype(np.float32)
         if s.glow.any():
             g = np.clip(s.glow, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - g) + np.array([255, 150, 50], np.float32) * g
+        if s.emit is not None: w_ = s.emw[..., None]; a[..., :3] = a[..., :3] * (1 - w_) + s.emit * w_
         # downsample with premultiplied alpha
         al = a[..., 3:4] / 255.0; pm = a[..., :3] * al; f = lambda x: x.reshape(s.h, S, s.w, S, x.shape[-1]).mean(axis=(1, 3))
         P = f(pm); Al = f(al); rgb = P / np.maximum(Al, 1e-3)
@@ -72,19 +73,69 @@ def shell_body(s, cy=27, x0=4, x1=49, r=11.5, nose=0.40, col=IRON, colfn=None):
     xn = x1 - (x1 - x0) * nose; s.rev(x0, x1, cy, ogive(r, x0, x1, xn), col, colfn=colfn); return xn
 
 # ----------------------------------------------------------------------------------------------------------- the pictures
+def fbm(s, scales=(3, 6, 12, 24), w=(1, .8, .6, .4)):
+    t = sum(noise(s.Hh, s.W, int(sc * S)) * ww for sc, ww in zip(scales, w)); t = t - t.min(); return t / t.max()
+def wob_sphere(s, cx, cy, r, col, wob=0.03, seed=3, rough=1.0):
+    """a sphere that is a little out of round (the radius wobbles with the angle), for the dressed stones"""
+    g = np.random.default_rng(seed); cx, cy, r = cx * S, cy * S, r * S; dx, dy = s.xx - cx, s.yy - cy; th = np.arctan2(dy, dx); d = np.sqrt(dx * dx + dy * dy)
+    rr = r * (1 + sum(wob * g.uniform(0.4, 1) * np.sin(k * th + g.uniform(0, 6.28)) / k ** 0.5 for k in (2, 3, 4, 5, 7)))
+    s.put(np.clip(rr - d + 0.5, 0, 1), np.sqrt(np.clip(rr * rr - d * d, 0, None)), col, rough); return rr, d
+def stone_surface(s, rr, d, tones, fine=1.0, facets=14, chips=3, strokes=0, seed=5):
+    """the skin of a dressed stone: facets of slightly different height and tone (the mason's cuts), a pecked fine pitting, mineral flecks, a few fresh chips and old stains"""
+    from scipy.ndimage import distance_transform_edt
+    g = np.random.default_rng(seed); inside = (s.A > 0.5).astype(np.float32)
+    seeds = np.stack([g.uniform(0, s.W, facets), g.uniform(0, s.Hh, facets)], 1)
+    dist = np.stack([(s.xx - sx) ** 2 + (s.yy - sy) ** 2 for sx, sy in seeds]); idn = dist.argmin(0)
+    tone = np.array([g.uniform(0, 1) for _ in range(facets)], np.float32)[idn]; hoff = np.array([g.uniform(-1, 1) for _ in range(facets)], np.float32)[idn]
+    s.H = s.H + hoff * 0.9 * S * inside
+    f1 = fbm(s); c = np.zeros_like(s.C); t = np.clip(0.5 * tone + 0.5 * f1 + (fbm(s, (2, 4)) - 0.5) * 0.35, 0, 1)
+    for i in range(3): c[..., i] = tones[0][i] * (1 - t) + tones[1][i] * t
+    s.C = np.where(inside[..., None] > 0, c * (0.9 + 0.2 * noise(s.Hh, s.W, S)[..., None]), s.C)
+    peck = noise(s.Hh, s.W, int(1.5 * S)) ; s.H = s.H - peck * 0.9 * S * fine * inside; s.H = s.H + fbm(s, (4, 9)) * 1.6 * S * inside
+    fl = g.random((s.Hh, s.W)); dark = (fl > 0.9965) & (inside > 0); light = (fl < 0.0035) & (inside > 0)
+    dd = blur(dark.astype(np.float32), 0.9 * S / 2) * 6; ll = blur(light.astype(np.float32), 0.9 * S / 2) * 6
+    s.C = s.C * (1 - np.clip(dd, 0, 0.8)[..., None]) + np.array([40, 38, 36], np.float32) * np.clip(dd, 0, 0.8)[..., None]; s.C = s.C * (1 - np.clip(ll, 0, 0.8)[..., None]) + np.array([236, 232, 222], np.float32) * np.clip(ll, 0, 0.8)[..., None]
+    for _ in range(chips):                                          # a fresh chip: a shallow scoop with a paler floor
+        cx, cy = rr.shape[1] / 2 + g.uniform(-0.6, 0.6) * rr.mean() * 0.7, rr.shape[0] / 2 + g.uniform(-0.6, 0.6) * rr.mean() * 0.7
+        m = s.disc_mask(cx / S, cy / S, g.uniform(1.6, 3.4)) * (d < rr * 0.9); s.H = s.H - blur(m, 1.2 * S) * 2.4 * S; s.C = s.C * (1 - m[..., None] * 0.7) + np.array([206, 198, 182], np.float32) * m[..., None] * 0.7
+    for _ in range(strokes):                                         # chisel strokes
+        x, y = g.uniform(0.15, 0.85) * s.W, g.uniform(0.15, 0.85) * s.Hh; a = g.uniform(0.2, 0.9)
+        if d[int(y), int(x)] < rr[int(y), int(x)] * 0.85: s.dent([(x / S, y / S), (x / S + 5 * np.cos(a), y / S + 5 * np.sin(a))], 0.7, 2.2)
+    stain = (fbm(s, (10, 20)) > 0.72).astype(np.float32) * inside; s.tint(blur(stain, S), (110, 100, 84), 0.35)
 def stone_ball(big=False):
-    s = Sp('heavy'); s.sphere(30, 30, 28 if not big else 28.5, STONE)
-    n = noise(s.Hh, s.W, 4 * S) * 5 * S; s.H = s.H + n * (s.A > 0.5) * 0.5
-    n2 = noise(s.Hh, s.W, 9 * S); s.tint((n2 > 0.62).astype(np.float32) * s.A, (116, 106, 94), 0.6); s.tint((n2 < 0.18).astype(np.float32) * s.A, (170, 160, 142), 0.5)
-    if big:
-        for i in range(60):                                          # chisel marks of the dressing
-            x, y = rng.uniform(8, 52), rng.uniform(8, 52)
-            if (x - 30) ** 2 + (y - 30) ** 2 < 25 ** 2: s.dent([(x, y), (x + 4, y + 1.2)], 0.8, 3)
-    else:
-        for i in range(10): x, y = rng.uniform(10, 50), rng.uniform(10, 50); s.dent([(x, y), (x + rng.uniform(-3, 3), y + rng.uniform(-3, 3))], 1.0, 2.0)
+    s = Sp('heavy'); rr, d = wob_sphere(s, 30, 30, 28.2 if big else 27.6, (170, 160, 140), wob=0.012 if big else 0.03, seed=11 if big else 4)
+    if big: stone_surface(s, rr, d, ((190, 176, 146), (150, 138, 112)), fine=1.2, facets=22, chips=2, strokes=70, seed=2)
+    else: stone_surface(s, rr, d, ((158, 154, 148), (112, 108, 104)), fine=0.9, facets=16, chips=4, strokes=14, seed=9)
     return s
 def chilled():
-    s = Sp('heavy'); s.sphere(30, 30, 28, DARK, rough=0.35); s.dent([(8, 30), (52, 30)], 1.2, 2); return s.image(spec=0.55, amb=0.34)
+    s = Sp('heavy'); s.sphere(30, 30, 27.8, (46, 48, 56), rough=0.18)
+    inside = (s.A > 0.5).astype(np.float32); s.H = s.H - noise(s.Hh, s.W, int(1.2 * S)) * 0.35 * S * inside                       # the chill: a hard, close-grained skin
+    s.tint(blur(((fbm(s, (14, 30)) > 0.62) * inside).astype(np.float32), 2 * S), (66, 62, 64), 0.35)                              # a faint bloom of oxide
+    seam = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(seam).line([(2 * S, 30 * S), (58 * S, 30 * S)], fill=1, width=max(1, int(0.9 * S))); m = blur(np.asarray(seam), 0.7 * S / 2)
+    s.H = s.H + m * 1.1 * S * inside; s.sphere(41, 12, 2.4, (70, 72, 80), add=True)                                              # the mould seam round the equator and the scar of the casting gate
+    return s.image(spec=0.7, amb=0.3, k=1.0)
+def hot_shot():
+    s = Sp('heavy'); s.sphere(30, 30, 27.8, (60, 30, 24), rough=0.5); inside = (s.A > 0.5).astype(np.float32)
+    dx, dy = (s.xx - 30 * S) / (27.8 * S), (s.yy - 30 * S) / (27.8 * S); r = np.sqrt(dx * dx + dy * dy)
+    n1 = fbm(s, (3, 7, 14), (1, .8, .6)); T = np.clip(1.08 - 0.62 * r ** 1.6 + (n1 - 0.5) * 0.7 - 0.12 * (dx + dy), 0, 1)                      # hottest towards the middle and the lit side
+    scale = fbm(s, (2, 5, 10), (1, .7, .5)); sc = np.clip((scale - 0.60) * 7, 0, 1) * np.clip(r * 1.3 - 0.15, 0, 1); T = T * (1 - 0.85 * sc)         # black scale crusts the cooler edge
+    ramp = np.array([(34, 20, 20), (120, 22, 14), (214, 54, 18), (250, 130, 30), (255, 206, 96), (255, 244, 200)], np.float32); k = np.clip(T, 0, 0.999) * 5; i0 = k.astype(int); fr = (k - i0)[..., None]
+    E = ramp[i0] * (1 - fr) + ramp[np.minimum(i0 + 1, 5)] * fr; s.emit = E; s.emw = (0.86 * inside * (1 - 0.7 * sc)).astype(np.float32); s.C = np.where(sc[..., None] > 0.3, np.array([48, 34, 32], np.float32), s.C)
+    s.H = s.H + sc * 1.5 * S * inside; return s.image(spec=0.06, amb=0.6)
+def stone_grape():
+    from scipy.ndimage import distance_transform_edt
+    s = Sp('heavy'); g = np.random.default_rng(21); pos = [(17, 41, 9.5), (41, 43, 10.5), (29, 29, 11.5), (13, 22, 8.5), (45, 21, 9), (29, 10, 8), (52, 33, 6.5), (8, 52, 5.5), (27, 51, 6)]
+    tones = [((166, 156, 138), (122, 114, 100)), ((150, 142, 128), (104, 98, 90)), ((176, 160, 132), (132, 118, 96)), ((140, 138, 134), (98, 96, 94))]
+    for i, (x, y, r) in enumerate(pos):                                    # rounded field stones, not true balls: each a lumpy cobble with its own tone and a few cracks
+        th = np.linspace(0, 2 * np.pi, 9, endpoint=False) + g.uniform(0, 1); rad = r * g.uniform(0.82, 1.12, 9); pts = [(x + np.cos(t) * q, y + np.sin(t) * q * g.uniform(0.85, 1.1)) for t, q in zip(th, rad)]
+        im = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(im).polygon([(a * S, b * S) for a, b in pts], fill=1); m = np.asarray(im)
+        m2 = blur(m, 1.6 * S); edt = distance_transform_edt(m > 0.5).astype(np.float32); hh = np.minimum(edt * 1.0, r * 0.95 * S) ** 0.62 * (r * S) ** 0.38 * 1.05 + blur(m, 3 * S) * 3 * S
+        m_ = np.clip(blur(m, 0.7 * S / 2) * 1.3, 0, 1); upd = m_ >= s.A - 0.01
+        s.H = np.where(upd & (m_ > 0.02), hh * m_, s.H); t0, t1 = tones[i % 4]; f1 = noise(s.Hh, s.W, 5 * S)[..., None]
+        col = (np.array(t0, np.float32) * (1 - f1) + np.array(t1, np.float32) * f1) * (0.9 + 0.2 * noise(s.Hh, s.W, S)[..., None])
+        s.C = np.where((upd & (m_ > 0.02))[..., None], col, s.C); s.A = np.maximum(s.A, m_)
+        for _ in range(2): a = g.uniform(0, 6.28); s.dent([(x + np.cos(a) * r * 0.2, y + np.sin(a) * r * 0.2), (x + np.cos(a + 0.5) * r * 0.8, y + np.sin(a + 0.5) * r * 0.8)], 0.5, 1.4)
+    return s.image(spec=0.12)
 def capped_bolt():
     s = Sp('heavy'); xn = 40; s.rev(5, 56, 30, ogive(11.5, 5, 56, 38, 0.55), IRON, colfn=lambda x: STEEL if x > 41 else IRON)
     s.dent([(41, 20), (41, 40)], 1.4, 3); s.dent([(6, 30), (40, 30)], 0.8, 1.0); return s.image(spec=0.35)
@@ -192,9 +243,6 @@ def common_shell():
     s = shell_sphere(); s.rev(23, 29, 8, lambda x: 3.4, WOOD); s.sphere(26, 8, 3.4, (184, 142, 90)); return s.image()
 def blind_shell():
     s = shell_sphere(); s.sphere(26, 7, 3.6, (84, 80, 78)); s.dent([(23, 7), (29, 7)], 0.8, 1.2); return s.image()
-def hot_shot():
-    s = Sp('heavy'); s.sphere(30, 30, 28, (150, 40, 24)); r = np.sqrt((s.xx - 30 * S) ** 2 + (s.yy - 30 * S) ** 2) / (28 * S); s.glow = np.clip(0.9 - r * 0.45, 0, 1) * s.A
-    n = noise(s.Hh, s.W, 6 * S); s.glow = np.clip(s.glow + (n - 0.5) * 0.25, 0, 1) * (s.A > 0.2); im = s.image(spec=0.1, amb=0.55); return im
 def molten_shell():
     s = shell_sphere(); g = np.zeros((s.Hh, s.W), np.float32)
     for k in range(5):
@@ -235,22 +283,17 @@ def message():
     s = Sp('shell'); s.rev(6, 42, 27, lambda x: 12, BRASS, colfn=lambda x: (170, 130, 56) if 10 < x < 12 or 36 < x < 38 else BRASS)
     s.rev(40, 48, 27, lambda x: 9 * (1 - ((x - 40) / 8) ** 2) ** 0.5 + 1, (212, 176, 90)); s.line([(8, 20), (8, 34)], PAPER, 3, 2); s.rev(2, 7, 27, lambda x: 8, PAPER, colfn=lambda x: PAPER)
     s.dent([(6, 27), (6, 27)], 1, 1); return s.image(spec=0.4)
-def stone_grape():
-    s = Sp('heavy'); pos = [(18, 40, 10), (40, 42, 11), (30, 28, 11.5), (14, 22, 9), (44, 22, 9), (28, 11, 8.5), (51, 33, 6.5)]
-    for x, y, r in pos:
-        s.sphere(x, y, r, STONE, stretch=rng.uniform(0.85, 1.15)); s.H = s.H + noise(s.Hh, s.W, 3 * S) * 2.5 * S * 0.3 * (s.A > 0.5)
-    n2 = noise(s.Hh, s.W, 9 * S); s.tint((n2 > 0.6).astype(np.float32) * s.A, (116, 106, 94), 0.6); return s.image()
 def blank():
     s = Sp('shell'); s.rev(8, 44, 27, lambda x: 14 * np.sin((x - 8) / 36 * 3.14) ** 0.35 * (0.96 + 0.04 * np.sin(x)), (222, 208, 170), colfn=lambda x: (222, 208, 170))
     for xx in (11, 41): s.rev(xx - 1.5, xx + 1.5, 27, lambda x: 7.5, ROPE)
     s.dent([(10, 24), (42, 24)], 0.7, 1.4); s.dent([(10, 31), (42, 31)], 0.7, 1.4); s.line([(6, 27), (10, 27)], ROPE, 2.4, 2); s.line([(42, 27), (46, 27)], ROPE, 2.4, 2); return s.image(spec=0.05, amb=0.55)
 
-PIC = {'Stone ball': lambda: stone_ball().image(), 'Chilled iron shot': chilled, 'Steel-capped bolt': capped_bolt, 'Whitworth bolt': whitworth, 'Sabot shot': sabot, 'Studded shell': studded, 'Expanding-cup shell': exp_cup,
+PIC = {'Stone ball': lambda: stone_ball().image(spec=0.12, amb=0.4), 'Chilled iron shot': chilled, 'Steel-capped bolt': capped_bolt, 'Whitworth bolt': whitworth, 'Sabot shot': sabot, 'Studded shell': studded, 'Expanding-cup shell': exp_cup,
   'Hotchkiss shell': hotchkiss, 'Schenkl shell': schenkl, 'James projectile': james, 'Winged shot': winged, 'Fin arrow': fin_arrow, 'Canister': canister, 'Double canister': double_canister, 'Quilted grapeshot': quilted,
   'Caffin grapeshot': caffin, 'Shrapnel shell': shrapnel, 'Diaphragm shrapnel': diaphragm, 'Segment shell': segment, 'Langrage': langrage, 'Buck-and-ball canister': buck_ball, 'Sliding bar shot': sliding_bar,
   'Star shot': star_shot, 'Angel shot': angel, 'Dismantling shot': dismantling, 'Common shell': common_shell, 'Blind shell': blind_shell, 'Hot shot': hot_shot, 'Molten iron shell': molten_shell, 'Greek fire shell': greek_fire,
   'Stinkpot shell': stinkpot, 'Quicklime shell': quicklime, 'Light ball': light_ball, 'Parachute light ball': parachute, 'Smoke ball': smoke_ball, 'Dynamite shell': dynamite, 'Message shell': message,
-  'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(), 'Blank charge': blank}
+  'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42), 'Blank charge': blank}
 def slug(n): return ''.join(ch for ch in n.title() if ch.isalnum())
 if __name__ == '__main__':
     idx = json.load(open(os.path.join(OUT, 'index.json'))); rows = []
