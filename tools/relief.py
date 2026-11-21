@@ -132,3 +132,21 @@ def montage(paths, out, bg=(125, 155, 175), scale=1.0, colors=96):
     sheet = Image.new('RGBA', (W, Hh), bg + (255,)); y = 0
     for i in ims: sheet.alpha_composite(i, (0, y)); y += i.height
     sheet = sheet.convert('RGB'); sheet = sheet.resize((int(W * scale), int(Hh * scale)), Image.LANCZOS).quantize(colors); sheet.save(out, optimize=True)
+
+
+def line_template(path, size, k, ox, oy, flip=True, thr=100):
+    """Load a line-art template (black lines in the alpha channel), mirror it, scale by k and put its top-left corner at (ox, oy) on a canvas of size (w, h).
+    Returns (lines, filled): the line pixels, and every area that lines enclose (an ornament's body), both as bool arrays on the canvas."""
+    from PIL import Image
+    from scipy import ndimage as ndi
+    w, h = size; im = Image.open(path).convert('RGBA'); a = (np.asarray(im)[..., 3] > thr)
+    if im.getextrema()[3][1] == 0 or a.mean() > 0.5: a = np.asarray(im.convert('L')) < 128
+    t = Image.fromarray((a * 255).astype(np.uint8))
+    if flip: t = t.transpose(Image.FLIP_LEFT_RIGHT)
+    t = np.asarray(t.resize((int(t.width * k), int(t.height * k)), Image.LANCZOS)) > 90
+    L = np.zeros((h, w), bool); x0, y0 = int(ox), int(oy)
+    sx0, sy0 = max(0, -x0), max(0, -y0); dx0, dy0 = max(0, x0), max(0, y0)
+    ww, hh = min(t.shape[1] - sx0, w - dx0), min(t.shape[0] - sy0, h - dy0)
+    if ww > 0 and hh > 0: L[dy0:dy0 + hh, dx0:dx0 + ww] = t[sy0:sy0 + hh, sx0:sx0 + ww]
+    lab, _ = ndi.label(~L); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
+    return L, (~np.isin(lab, edge)) & ~L

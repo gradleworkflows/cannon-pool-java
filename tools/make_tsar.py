@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from relief import *
 PPM = 150
+HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'res', 'art')
 
 # ---------------------------------------------------------------- barrel
@@ -77,6 +78,10 @@ def wheel(S, cx, cy, R, petals=8, hub=0.27):
     S.A = np.maximum(S.A, np.clip(blur(rim, 0.7) * 1.4, 0, 1)); S.add(rim, 20, 1.6)
     S.add(S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 6, cy - R + 6, cx + R - 6, cy + R - 6], fill=0))), 10, 1.0, 'plus')                  # outer lip
     S.add(S.mask(lambda d: (d.ellipse([cx - R * 0.84, cy - R * 0.84, cx + R * 0.84, cy + R * 0.84], fill=1), d.ellipse([cx - R * 0.80, cy - R * 0.80, cx + R * 0.80, cy + R * 0.80], fill=0))), 14, 1.0, 'plus')  # inner lip
+    for n_, rr_, sz_ in ((16, 0.92, 0.035), (8, 0.82, 0.045)):                               # the two rim bands carry a repeating motif (outer: 16, inner: 8)
+        for i in range(n_):
+            a_ = 2 * np.pi * (i + 0.5) / n_; px_, py_ = cx + np.cos(a_) * R * rr_, cy + np.sin(a_) * R * rr_; z_ = R * sz_
+            S.shape(lambda d: d.ellipse([px_ - z_, py_ - z_, px_ + z_, py_ + z_], fill=1), 9, 1.0, 'plus'); S.shape(lambda d: d.ellipse([px_ - z_ * .4, py_ - z_ * .4, px_ + z_ * .4, py_ + z_ * .4], fill=1), 6, 0.6, 'cut')
     for i in range(petals):                                                              # leaf-shaped spokes, bulbous, with a midrib and veins
         a = 2 * np.pi * i / petals + 0.2; ca, sa = np.cos(a), np.sin(a); nx, ny = -sa, ca
         def pt(rr, ww): return (cx + ca * rr + nx * ww, cy + sa * rr + ny * ww)
@@ -102,48 +107,25 @@ def carriage(far):
     meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
     if far:
         wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
-    poly = [P(425, 236), P(880, 236), P(886, 300), P(1068, 306), P(1145, 358), P(1262, 402), P(1262, YB + 34), P(1195, YB + 44), P(1120, YB + 26), P(1040, 540), P(1026, 513), P(949, 494), P(820, 513), P(425, 513)]
-    S.shape(lambda d: d.polygon(poly, fill=1), 22, 2.5, solid=True)
-    S.shape(lambda d: d.polygon(poly, outline=1, width=int(14 * Q) + 2), 8, 1.6, 'plus')                                   # raised border all round
-    # acanthus frieze along the top of the cheek, scroll curls with leaf clusters
-    T = Flat(W, Hh); T.mode = 'plus'
-    for xb in range(480, 880, 95):
-        cx, cy = P(xb, 272 + (xb - 425) * 0.06); T.acanthus(cx, cy, 2.1, 1, 8); T.scroll(cx + 46, cy + 8, 15, 1.7, -1, 7, 4)
-    S.H += T.H
-    # big scrolls and leaf clusters in the middle of the cheek
-    U = Flat(W, Hh); U.mode = 'plus'
-    for (xb, yb, rr) in ((770, 395, 58), (845, 330, 30), (700, 440, 30)):
-        cx, cy = P(xb, yb); U.scroll(cx, cy, rr * Q, 2.1, 1, 7, 5); U.acanthus(cx + rr * Q * 0.9, cy - rr * Q * 0.6, 2.2, 1, 8); U.acanthus(cx - rr * Q * 0.8, cy + rr * Q * 0.7, 1.9, 1, 8)
-    S.H += U.H
-    # the lion and the serpent (the heraldic lion fighting a serpent, as on the side of the cheek)
-    ls = S.layer(); lc = P(1010, 385)
-    ls.shape(lambda d: d.line([P(890, 470), P(895, 420), P(910, 372), P(940, 340), P(985, 334), P(1000, 346)], fill=1, width=int(26 * Q)), 22, 2.2)          # serpent body
-    ls.shape(lambda d: d.ellipse([P(990, 326)[0], P(990, 326)[1], P(1020, 348)[0], P(1020, 348)[1]], fill=1), 26, 1.6)                                          # serpent head
-    ls.shape(lambda d: d.ellipse([lc[0] - 46 * Q, lc[1] - 30 * Q, lc[0] + 50 * Q, lc[1] + 34 * Q], fill=1), 32, 3.0)                                              # lion's body
-    ls.shape(lambda d: d.polygon([P(1040, 392), P(1068, 360), P(1090, 350), P(1090, 372), P(1072, 400), P(1050, 432)], fill=1), 24, 2.0)                       # haunch and hind leg
-    ls.shape(lambda d: d.line([P(1040, 436), P(1062, 478), P(1070, 490)], fill=1, width=int(22 * Q)), 26, 1.6)
-    ls.shape(lambda d: d.line([P(1085, 398), P(1120, 360), P(1130, 330), P(1100, 322)], fill=1, width=int(13 * Q) + 1), 24, 1.4)                                  # tail
-    for fx, fy in ((970, 400), (960, 430)): ls.shape(lambda d: d.line([P(990, 392), P(fx, fy)], fill=1, width=int(21 * Q)), 28, 1.6)                            # forelegs
-    hc = P(965, 352); ls.shape(lambda d: d.ellipse([hc[0] - 22 * Q, hc[1] - 22 * Q, hc[0] + 22 * Q, hc[1] + 22 * Q], fill=1), 32, 2.0)
-    for a in np.linspace(0, 2 * np.pi, 12, endpoint=False): ls.shape(lambda d: d.ellipse([hc[0] + np.cos(a) * 24 * Q - 6 * Q, hc[1] + np.sin(a) * 24 * Q - 6 * Q, hc[0] + np.cos(a) * 24 * Q + 6 * Q, hc[1] + np.sin(a) * 24 * Q + 6 * Q], fill=1), 28, 1.0)
-    S.H += ls.H * 0.0; S.H = np.maximum(S.H, ls.H + 14)
-    # rear end: acanthus clusters, the iron ring and its boss
-    for xb, yb in ((1150, 468), (1210, 470), (1150, 575), (1215, 570)): cx, cy = P(xb, yb); U2 = Flat(W, Hh); U2.mode = 'plus'; U2.acanthus(cx, cy, 2.3, 1, 9); S.H += U2.H
-    rc = P(1166, 524); S.shape(lambda d: d.ellipse([rc[0] - 20 * Q * 1.4, rc[1] - 20 * Q * 1.4, rc[0] + 20 * Q * 1.4, rc[1] + 20 * Q * 1.4], outline=1, width=int(9 * Q) + 2), 34, 1.6, solid=True)
-    S.shape(lambda d: d.ellipse([rc[0] - 7, rc[1] - 40, rc[0] + 7, rc[1] - 26], fill=1), 40, 1.2)
-    # palmette finial standing on the cheek under the barrel
-    fc = P(595, 236); S.shape(lambda d: d.rounded_rectangle([P(520, 236)[0], fc[1] - 18, P(670, 236)[0], fc[1] + 6], 4, fill=1), 36, 1.5, solid=True)
-    for i, a in enumerate(np.linspace(-1.2, 1.2, 7)):
-        ln = 62 * Q * (1 - abs(a) * 0.3); tip = (fc[0] + np.sin(a) * ln, fc[1] - 14 - np.cos(a) * ln); w2 = 9 * Q
-        S.shape(lambda d: d.polygon([(fc[0] - 4, fc[1] - 10), (fc[0] + np.sin(a) * ln * .5 - np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 - np.sin(a) * w2), tip, (fc[0] + np.sin(a) * ln * .5 + np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 + np.sin(a) * w2), (fc[0] + 4, fc[1] - 10)], fill=1), 44, 1.6, solid=True)
+    # carriage ornament from the user's line template (mirrored so the muzzle looks left); the wheel is drawn apart from it
+    from scipy import ndimage as ndi
+    k = bigR / 126.0; ytop = P(0, 236)[1]
+    Lc, Fc = line_template(os.path.join(HERE, 'tpl', 'tsar_carriage_ornament.png'), (W, Hh), k, bigc[0] - 186 * k, bigc[1] - 270 * k + 26)
+    yy0, xx0 = np.mgrid[:Hh, :W]; disc0 = ((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 1.02) ** 2
+    orn = Fc & ~disc0; grv = Lc & ~disc0 & ndi.binary_dilation(orn, iterations=2)
+    plate = ndi.binary_fill_holes(ndi.binary_closing(orn, structure=np.ones((3, 3)), iterations=int(30 * k / 1.35))) | (((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 0.97) ** 2)
+    pf = plate.astype(np.float32); of = orn.astype(np.float32)
+    S.A = np.maximum(S.A, np.clip(blur(np.maximum(pf, of), 0.8) * 1.4, 0, 1))
+    S.H = S.H + blur(pf, 1.5) * 22 + blur(pf - ndi.binary_erosion(plate, iterations=int(10 * Q) + 3), 1.4) * 8 + blur(of, 1.1) * 16 - blur(grv.astype(np.float32), 0.8) * 7
+    poly = None
     lion_head(S, P(425, 0)[0], P(0, 360)[1])
     # keep the two ornament sets apart: the cheek behind the wheel is left plain, the wheel is its own sculpt with its own lighting
     disc = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR - 3, bigc[1] - bigR - 3, bigc[0] + bigR + 3, bigc[1] + bigR + 3], fill=1)))
-    base = S.mask(lambda d: d.polygon(poly, fill=1)) * 22
+    base = plate.astype(np.float32) * 22
     S.H = np.where(disc > 0.5, np.minimum(S.H, base + 0), S.H)
     Wh = Sculpt(W, Hh); wheel(Wh, bigc[0], bigc[1], bigR, 8, 0.2)
     WM = np.clip(Wh.A, 0, 1); WI = np.asarray(Wh.mask(lambda d: d.ellipse([bigc[0] - bigR * 0.8, bigc[1] - bigR * 0.8, bigc[0] + bigR * 0.8, bigc[1] + bigR * 0.8], fill=1)))
-    cheek = np.asarray(S.mask(lambda d: d.polygon(poly, fill=1)))
+    cheek = plate.astype(np.float32)
     cimg = np.asarray(iron(S, 1.0, 0.1)).astype(np.float32); wimg = np.asarray(iron(Wh, 1.05, 0.05)).astype(np.float32)
     sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.6
     gap = WI * (1 - WM) * 0.55                                                              # cheek seen deep behind the spokes
