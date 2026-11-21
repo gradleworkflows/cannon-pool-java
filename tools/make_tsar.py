@@ -48,15 +48,7 @@ def barrel():
     rel = np.zeros((Hh, W), np.float32)
     def box(x1, y1, x2, y2, h, rad=3):
         m = mask_of(lambda d: d.rectangle([x1, y1, x2, y2], fill=h), W, Hh); return blur(m, rad)
-    # eight brackets: four pairs, top and bottom of the barrel (the silhouette ones); two more flat ones on the side
-    lug = np.zeros((Hh, W), np.float32); lugm = np.zeros((Hh, W), np.float32)
-    for c in (1.05, 2.15, 3.25, 4.15):
-        xa = int(x0 + c * PPM) - 24; xb = xa + 48
-        for top in (True, False):
-            rr = float(r[min(W - 1, (xa + xb) // 2)]); 
-            ya, yb = (cy - rr - 17, cy - rr + 8) if top else (cy + rr - 8, cy + rr + 17)
-            m = mask_of(lambda d: d.rectangle([xa, ya, xb, yb], fill=1), W, Hh); m2 = mask_of(lambda d: d.rectangle([xa + 10, ya + 6, xb - 10, yb - 6], fill=1), W, Hh)
-            lugm = np.maximum(lugm, m); lug = np.maximum(lug, blur(m, 2) * 34 - blur(m2, 2) * 22)
+    lug = np.zeros((Hh, W), np.float32); lugm = np.zeros((Hh, W), np.float32)      # (the eight brackets sit on the sides of the barrel: four pairs, the near four are drawn in the flat ornament below)
     # ---- the ornament is drawn flat (x along the barrel, s round it) and then wrapped on the cylinder, so it narrows towards the edges like the real thing
     VN = 290; c0 = VN // 2; F = np.zeros((VN, W), np.float32)
     def fl(fn, h, rad=0.8):
@@ -137,6 +129,13 @@ def barrel():
     glyphs(2.2, 2.9, -56, 9); glyphs(2.2, 2.9, 46, 9)
     # breech: wreath of leaves round the cap and a fine ring
     leaves(4.78, 4.78, 1, 4, 26, 9, 22); leaves(4.92, 4.92, 1, 4, 22, 8, 22, 11); beads(5.04, 2.6, 4, 9)
+    # the cast brackets: rectangular loops standing out of both sides of the barrel (the near side shows here, in the middle of the face)
+    for c in (0.98, 1.6, 3.5, 4.15):
+        xa, xb = X(c) - 26, X(c) + 26
+        o = mask_of(lambda d: d.rounded_rectangle([xa, c0 - 19, xb, c0 + 19], 4, fill=1), W, VN); i = mask_of(lambda d: d.rounded_rectangle([xa + 11, c0 - 9, xb - 11, c0 + 9], 2, fill=1), W, VN)
+        sh = mask_of(lambda d: d.rounded_rectangle([xa - 1, c0 - 24, xb + 1, c0 + 22], 5, fill=1), W, VN)
+        F = np.maximum(F - blur(sh, 3) * 3, F * 0) if False else F
+        F = F * (1 - blur(o, 1.5)) + blur(o, 1.5) * 22 - blur(i, 1.2) * 17
     # wrap the flat ornament round the barrel: pixel (y, x) -> s = R * asin(dy / R)
     Rr = np.maximum(R, 1)
     sidx = Rr * np.arcsin(np.clip(dy / Rr, -1, 1)) + c0
