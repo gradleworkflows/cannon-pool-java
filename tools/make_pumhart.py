@@ -141,17 +141,17 @@ def front():
         path.append(P[-1]); path = np.array(path); seg = np.linalg.norm(np.diff(path, axis=0), axis=1); arc = np.concatenate([[0], np.cumsum(seg)])
         tex_a = np.asarray(tex.resize((int(tex.width * th / tex.height), th)), np.float32); tw = tex_a.shape[1]
         L = np.arange(0, arc[-1], 0.4); cx = np.interp(L, arc, path[:, 0]); cy = np.interp(L, arc, path[:, 1]); tx = np.gradient(cx); ty = np.gradient(cy); n = np.hypot(tx, ty) + 1e-9; nx, ny = -ty / n, tx / n
-        arr = np.asarray(img).astype(np.float32); sh = np.zeros(arr.shape[:2], np.float32)
+        arr = np.zeros((CH, CW, 4), np.float32); sh = np.zeros(arr.shape[:2], np.float32)
         for k in range(len(L)):
             for j in range(th):
                 o = j - th / 2 + 0.5; x = int(round(cx[k] + nx[k] * o)); y = int(round(cy[k] + ny[k] * o)); e = np.sin((j + 0.5) / th * np.pi) ** 0.5
                 if 0 <= x < CW and 0 <= y < CH:
                     col = tex_a[j, int(L[k]) % tw]; arr[y, x, :3] = col; arr[y, x, 3] = 255
                     if 0 <= y + 2 < CH and 0 <= x + 2 < CW: sh[y + 2, x + 2] = max(sh[y + 2, x + 2], e)
-        base = np.asarray(img).astype(np.float32); m = (arr[..., 3] > 0) & (np.abs(arr[..., :3] - base[..., :3]).sum(-1) > 0) | (arr[..., 3] > base[..., 3])
-        out = arr.copy(); dark = (sh > 0) & ~m & (base[..., 3] > 0); out[dark, :3] = out[dark, :3] * 0.62
+        out = arr.copy(); dark = (sh > 0) & (arr[..., 3] == 0); out[dark] = (0, 0, 0, 80)                                                       # a soft shadow beside the rope
         return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
-    img = rope_path([(BX1 - 5.5, TOP_LO), (BX1 - 5.5, bt - 5.5), (SX2 + 5.5, bt - 5.5), (SX2 + 5.5, TOP_LO)])                           # the rope goes round the block, outside it, touching but not over it (its far stretch is behind the block)
+    rp = rope_path([(BX1 - 5.5, TOP_LO + 16), (BX1 - 5.5, bt - 5.5), (SX2 + 5.5, bt - 5.5), (SX2 + 5.5, TOP_LO + 16), (BX1 - 5.5, TOP_LO + 16)], rc=6)      # round the block and on under it: the lower stretch runs below the carriage, so the frame is drawn over it
+    img = Image.alpha_composite(rp, img)
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
