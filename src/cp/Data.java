@@ -135,7 +135,7 @@ public final class Data {
     Cannon(String name, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) {
       this.name = name; this.dr = dr; this.mass = mass; this.hp = hp; this.len = len; this.wid = wid; this.dmg = dmg; this.spd = spd; this.reload = reload; this.cost = cost; this.cal = cal; this.space = space; this.decks = decks; }
   }
-  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
+  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 3];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
     C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
@@ -160,7 +160,7 @@ public final class Data {
     { Cannon c = C(31, "Basilic", 0.2, 0.17, 447, 204, 55, 2.46, 0.7, 19.7, 5032, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1453, 745 mm, 17000 kg, ball 544 kg
     { Cannon c = C(32, "Faule Mette", 0.2, 0.088, 441, 76, 55, 2.27, 0.91, 20, 2773, 1.9, 55, 3); c.cls = C_BO; c.rec = 1.3; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1411, 735 mm, 8750 kg, ball 341 kg
     { Cannon c = C(33, "Malik-i-Maidan", 0.2, 0.55, 420, 111, 52, 2.22, 0.7, 14.6, 11900, 1.9, 240, 3); c.cls = C_BO; c.rec = 2.7; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1549, 700 mm, 55000 kg, ball 300 kg
-    { Cannon c = C(34, "Dulle Griet", 0.2, 0.123, 396, 124, 49, 2.27, 0.77, 19.5, 3470, 1.9, 69, 3); c.cls = C_BO; c.rec = 1.4; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1430, 660 mm, 12250 kg, ball 340 kg
+    { Cannon c = C(34, "Dulle Griet", 0.2, 0.164, 396, 124, 49, 2.27, 0.77, 19.5, 3470, 1.9, 69, 3); c.cls = C_BO; c.rec = 1.4; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1430, 660 mm, 16400 kg, ball 340 kg
     { Cannon c = C(35, "Thanjavur Cannon", 0.2, 0.2, 381, 197, 47, 2.22, 0.7, 14.6, 4900, 1.9, 100, 3); c.cls = C_BO; c.rec = 1.6; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1620, 635 mm, 20000 kg, ball 300 kg
     { Cannon c = C(36, "Dardanelles Gun", 0.2, 0.171, 381, 129, 47, 2.23, 0.74, 16.9, 4333, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1464, 635 mm, 17069 kg, ball 306.6 kg
     { Cannon c = C(37, "Mortier monstre", 0.2, 0.077, 366, 37, 45, 2.42, 0.54, 14.6, 3050, 1.9, 51, 3); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1832, 610 mm, 7750 kg, ball 500 kg
@@ -178,6 +178,9 @@ public final class Data {
     { Cannon c = C(49, "68-pounder", 0.2, 0.048, 123, 76, 15, 1.34, 2.2, 5.0, 1057, 1.11, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long";  }   // 1841, 206.2 mm, 4826 kg, ball 30.84 kg
     { Cannon c = C(50, "Jahan Kosha Cannon", 0.2, 0.075, 120, 133, 11, 0.97, 1.6, 11.7, 1536, 1.0, 50, 1); c.cls = C_SM; c.rec = 1.2; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1637, 152 mm, 7500 kg, ball 12 kg
     { Cannon c = C(51, "Sebastopol Mortar", 0.2, 0.067, 252, 37, 31, 2.38, 0.7, 14.6, 2690, 1.54, 46, 2); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1868, 420 mm, 6700 kg, ball 450 kg
+    { Cannon c = C(52, "Paixhans Gun", 0.2, 0.034, 132, 71, 16, 1.33, 2.2, 4.3, 900, 1.14, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1823, 220 mm, 3400 kg, shot 30 kg
+    { Cannon c = C(53, "12-Pounder Napoleon", 0.2, 0.03, 120, 41, 10, 0.67, 2.2, 4.3, 900, 0.93, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1857, 117 mm, 557 kg, shot 5.6 kg
+    { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
     for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
   }
