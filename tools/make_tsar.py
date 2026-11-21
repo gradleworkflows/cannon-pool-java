@@ -98,11 +98,11 @@ def iron(S, tint=1.0, rust=0.0):
     return lit(H, base, A, spec=0.20, amb=0.40, k=1.2)
 
 def carriage(far):
-    W, Hh = 860, 470; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smc = P(1060, 590); smR = 62 * Q
+    W, Hh = 860, 470; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smc = P(1100, 612); smR = 58 * Q
     meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
     if far:
         wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
-    poly = [P(425, 236), P(880, 258), P(1050, 318), P(1262, 418), P(1262, 604), P(1052, 612), P(962, 506), P(860, 500), P(425, 500)]
+    poly = [P(425, 236), P(880, 236), P(886, 300), P(1068, 306), P(1145, 358), P(1262, 402), P(1262, 560), P(1160, 600), P(1100, 560), P(1026, 513), P(949, 494), P(820, 513), P(425, 513)]
     S.shape(lambda d: d.polygon(poly, fill=1), 22, 2.5, solid=True)
     S.shape(lambda d: d.polygon(poly, outline=1, width=int(14 * Q) + 2), 8, 1.6, 'plus')                                   # raised border all round
     # acanthus frieze along the top of the cheek, scroll curls with leaf clusters
@@ -139,8 +139,21 @@ def carriage(far):
     lion_head(S, P(425, 0)[0], P(0, 360)[1])
     wheel(S, bigc[0], bigc[1], bigR, 8, 0.2)
     WM = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR, bigc[1] - bigR, bigc[0] + bigR, bigc[1] + bigR], fill=1)))
-    sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.55
-    img = iron(S, 1.0, 0.1); a = np.asarray(img).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * ((1 - sh)[..., None] * (1 + 0.15 * WM[..., None])), 0, 255)
+    WI = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR * 0.8, bigc[1] - bigR * 0.8, bigc[0] + bigR * 0.8, bigc[1] + bigR * 0.8], fill=1)))
+    sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.6                       # wheel casts onto the cheek
+    rec = WI * (S.H < 29) * (np.clip(S.A, 0, 1)) * 0.5                                      # recessed gaps between spokes sit deep
+    cheek = np.asarray(S.mask(lambda d: d.polygon(poly, fill=1))) * (1 - WM)
+    top = np.zeros_like(cheek); top[:] = 0
+    yy = np.arange(Hh)[:, None] * np.ones((1, W)); ytop = P(0, 236)[1]
+    band = np.clip((ytop - yy) / 26.0, 0, 1)[...] * (yy < ytop) * (1 - np.clip((ytop - yy) / 26.0, 0, 1))  # contact shadow over the barrel above the cheek
+    img = iron(S, 1.0, 0.1); a = np.asarray(img).astype(np.float32)
+    a[..., :3] = np.clip(a[..., :3] * ((1 - np.maximum(sh, rec))[..., None] * (1 + 0.15 * WM[..., None])), 0, 255)
+    # z-depth: soft shadow of the cheek's top edge and of the wheel falls on the barrel behind (drawn as a translucent dark layer, only where nothing else is)
+    sd = blur(cheek, 6); edge = np.clip(np.roll(sd, -10, 0) - sd, 0, 1) * 0
+    cast = blur(np.roll(cheek, -14, 0), 5) * (1 - np.clip(S.A, 0, 1)) * (yy < ytop) * 0.55
+    a[..., :3] = a[..., :3] * (1 - a[..., 3:4] / 255.0) * 0 + a[..., :3]
+    aa = a[..., 3] / 255.0
+    outa = np.maximum(aa, cast); a[..., 3] = outa * 255; a[..., :3] = a[..., :3] * aa[..., None] / np.maximum(outa, 1e-3)[..., None] * 1.0
     return Image.fromarray(a.astype(np.uint8), 'RGBA'), meta
 
 if __name__ == '__main__':
