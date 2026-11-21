@@ -141,6 +141,7 @@ def line_template(path, size, k, ox, oy, flip=True, thr=100):
     from scipy import ndimage as ndi
     w, h = size; im = Image.open(path).convert('RGBA'); a = (np.asarray(im)[..., 3] > thr)
     if im.getextrema()[3][1] == 0 or a.mean() > 0.5: a = np.asarray(im.convert('L')) < 128
+    c = np.asarray(im); a = a & ~((c[..., 0] > 150) & (c[..., 1] < 90) & (c[..., 2] < 90))        # red strokes are marks, not lines
     t = Image.fromarray((a * 255).astype(np.uint8))
     if flip: t = t.transpose(Image.FLIP_LEFT_RIGHT)
     t = np.asarray(t.resize((int(t.width * k), int(t.height * k)), Image.LANCZOS)) > 90
@@ -150,3 +151,13 @@ def line_template(path, size, k, ox, oy, flip=True, thr=100):
     if ww > 0 and hh > 0: L[dy0:dy0 + hh, dx0:dx0 + ww] = t[sy0:sy0 + hh, sx0:sx0 + ww]
     lab, _ = ndi.label(~L); edge = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])
     return L, (~np.isin(lab, edge)) & ~L
+
+
+def template_mark(path, k, ox, oy, flip=True):
+    """Centre of the red marker strokes of a line template, in canvas coordinates (same transform as line_template), or None."""
+    from PIL import Image
+    c = np.asarray(Image.open(path).convert('RGBA')); m = (c[..., 3] > 100) & (c[..., 0] > 150) & (c[..., 1] < 90) & (c[..., 2] < 90)
+    if not m.any(): return None
+    ys, xs = np.nonzero(m); x, y = xs.mean(), ys.mean()
+    if flip: x = c.shape[1] - 1 - x
+    return ox + x * k, oy + y * k

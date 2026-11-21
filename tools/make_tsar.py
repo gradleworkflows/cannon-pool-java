@@ -105,15 +105,19 @@ def iron(S, tint=1.0, rust=0.0):
 def carriage(far):
     W, Hh = 860, 470; SM = 98; YB = 205 + (P(0, 505)[1] + 225 * Q - SM * Q - Y0) / Q; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smR = SM * Q; smc = (P(1135, 0)[0], bigc[1] + bigR - smR)   # rear wheel stands on the same ground line
     meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
+    k = bigR / 126.0; TP = os.path.join(HERE, 'tpl', 'tsar_carriage_outline.png'); ox_, oy_ = bigc[0] - 186 * k, bigc[1] - 270 * k + 26; mk = template_mark(TP, k, ox_, oy_)
+    if mk: smc = (mk[0], mk[1]); smR = bigc[1] + bigR - mk[1]                         # the rear wheel's centre is marked on the template; it stands on the same ground line
     if far:
         wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
     # carriage ornament from the user's line template (mirrored so the muzzle looks left); the wheel is drawn apart from it
     from scipy import ndimage as ndi
     k = bigR / 126.0; ytop = P(0, 236)[1]
-    Lc, Fc = line_template(os.path.join(HERE, 'tpl', 'tsar_carriage_ornament.png'), (W, Hh), k, bigc[0] - 186 * k, bigc[1] - 270 * k + 26)
-    yy0, xx0 = np.mgrid[:Hh, :W]; disc0 = ((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 1.02) ** 2
-    orn = Fc & ~disc0; grv = Lc & ~disc0 & ndi.binary_dilation(orn, iterations=2)
-    plate = ndi.binary_fill_holes(ndi.binary_closing(orn, structure=np.ones((3, 3)), iterations=int(30 * k / 1.35))) | (((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 0.97) ** 2)
+    Lc, Fc = line_template(TP, (W, Hh), k, ox_, oy_); mk = template_mark(TP, k, ox_, oy_)
+    yy0, xx0 = np.mgrid[:Hh, :W]; disc0 = ((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 1.07) ** 2
+    lab, nl = ndi.label(Fc & ~disc0); sizes = ndi.sum(Fc, lab, range(1, nl + 1)); big = 1 + int(np.argmax(sizes))
+    inner = lab == big                                                                      # the plain plate between the border line and the ornaments
+    orn = (Fc & ~disc0) & ~inner; grv = Lc & ~disc0
+    plate = ndi.binary_fill_holes(Lc | Fc) & ~disc0 | (((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 0.97) ** 2)
     pf = plate.astype(np.float32); of = orn.astype(np.float32)
     S.A = np.maximum(S.A, np.clip(blur(np.maximum(pf, of), 0.8) * 1.4, 0, 1))
     S.H = S.H + blur(pf, 1.5) * 22 + blur(pf - ndi.binary_erosion(plate, iterations=int(10 * Q) + 3), 1.4) * 8 + blur(of, 1.1) * 16 - blur(grv.astype(np.float32), 0.8) * 7
