@@ -114,7 +114,7 @@ def wheel_t(S, cx, cy, R):
             S.A = np.maximum(S.A, np.clip(blur(m, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(m, 2.2) * 34) - blur(ln, 0.8) * 7 * (m > 0.5)
     hub = (rr <= 38 * k).astype(np.float32); Lh = lay('tsar_hub.png').astype(np.float32)
     S.A = np.maximum(S.A, np.clip(blur(hub, 0.7) * 1.4, 0, 1)); S.H = np.maximum(S.H, blur(hub, 1.6) * 46) - blur(Lh, 0.8) * 8 * hub
-    S.shape(lambda d: d.ellipse([cx - 25 * k, cy - 25 * k, cx + 25 * k, cy + 25 * k], fill=1), 56, 1.5)
+    S.shape(lambda d: d.ellipse([cx - 32 * k, cy - 32 * k, cx + 32 * k, cy + 32 * k], fill=1), 56, 1.5)
 
 def iron(S, tint=1.0, rust=0.0):
     H, A = S.H, np.clip(S.A, 0, 1); n = noise(*H.shape, 4) * 0.5 + noise(*H.shape, 14) * 0.5
@@ -137,7 +137,7 @@ def carriage(far):
     lab, nl = ndi.label(Fc & ~disc0); sizes = ndi.sum(Fc, lab, range(1, nl + 1)); big = 1 + int(np.argmax(sizes))
     inner = lab == big                                                                      # the plain plate between the border line and the ornaments
     orn = (Fc & ~disc0) & ~inner; grv = Lc & ~disc0
-    plate = ndi.binary_fill_holes(Lc | Fc) & ~disc0 | (((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 0.97) ** 2)
+    plate = ndi.binary_fill_holes(Lc | Fc) | (((xx0 - bigc[0]) ** 2 + (yy0 - bigc[1]) ** 2) < (bigR * 1.0) ** 2)
     pf = plate.astype(np.float32); of = orn.astype(np.float32)
     S.A = np.maximum(S.A, np.clip(blur(np.maximum(pf, of), 0.8) * 1.4, 0, 1))
     S.H = S.H + blur(pf, 1.5) * 22 + blur(pf - ndi.binary_erosion(plate, iterations=int(10 * Q) + 3), 1.4) * 8 + blur(of, 1.1) * 16 - blur(grv.astype(np.float32), 0.8) * 7
