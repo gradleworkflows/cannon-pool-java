@@ -1,5 +1,5 @@
 """Height-field relief painter for the gun sprites: draw masks, add them as relief, light them from the upper left and get an RGBA sprite.
-Lighting is done at 2x on a smoothed height field, with a cavity darkening (ambient occlusion), a cast shadow from raised edges and a soft specular, then averaged down, so fine engraving keeps its edges without jagged stairs."""
+Lighting: a height field lit from the upper left with a soft specular (options: supersampling, cavity darkening, cast shadows)."""
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, zoom
@@ -10,33 +10,38 @@ def noise(h, w, sc, amp=1.0):
     return np.asarray(Image.fromarray(n, 'F').resize((w, h), Image.BICUBIC)) * amp
 def mask_of(draw_fn, w, h):
     im = Image.new('F', (w, h), 0); d = ImageDraw.Draw(im); draw_fn(d); return np.asarray(im)
-def lit(H, base, alpha, spec=0.14, amb=0.42, k=1.0, ao=0.05, shadow=0.10):
-    h, w = H.shape; H2 = zoom(H, 2, order=3); A2 = np.clip(zoom(alpha, 2, order=1), 0, 1); B2 = zoom(base, (2, 2, 1), order=1)
+def lit(H, base, alpha, spec=0.14, amb=0.42, k=1.0, ao=0.0, shadow=0.0, ss=1):
+    """light a height field from the upper left. ss=2 lights at double size and averages down (smoother edges, but softer highlights: the default 1 keeps the crisp look);
+    ao darkens hollows, shadow darkens behind raised edges (both off by default)"""
+    h, w = H.shape; f = ss
+    H2 = zoom(H, f, order=3) if f > 1 else H; A2 = np.clip(zoom(alpha, f, order=1), 0, 1) if f > 1 else np.clip(alpha, 0, 1); B2 = zoom(base, (f, f, 1), order=1) if f > 1 else base
     gy, gx = np.gradient(H2)
-    nx, ny, nz = -gx * k * 2, -gy * k * 2, np.ones_like(H2); l = np.sqrt(nx * nx + ny * ny + nz * nz); nx /= l; ny /= l; nz /= l
+    nx, ny, nz = -gx * k * f, -gy * k * f, np.ones_like(H2); l = np.sqrt(nx * nx + ny * ny + nz * nz); nx /= l; ny /= l; nz /= l
     L = np.array([-0.5, -0.62, 0.62]); L /= np.linalg.norm(L)
     d = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1)
     hv = L + np.array([0, 0, 1.0]); hv /= np.linalg.norm(hv); sp = np.clip(nx * hv[0] + ny * hv[1] + nz * hv[2], 0, 1) ** 24 * spec
-    cav = np.clip((gaussian_filter(H2, 8) - H2) * ao, 0, 0.5)                               # hollows are darker
-    cast = np.clip((np.roll(np.roll(H2, 4, 0), 4, 1) - H2 - 3) * shadow, 0, 0.45)           # a raised edge to the upper left throws a shadow
-    I = (amb + (1 - amb) * 1.15 * d)[..., None] * (1 - cav - cast)[..., None]
+    I = (amb + (1 - amb) * 1.15 * d)[..., None]
+    if ao: I = I * (1 - np.clip((gaussian_filter(H2, 8) - H2) * ao, 0, 0.5))[..., None]
+    if shadow: I = I * (1 - np.clip((np.roll(np.roll(H2, 4, 0), 4, 1) - H2 - 3) * shadow, 0, 0.45))[..., None]
     rgb = np.clip(B2 * I + 255 * sp[..., None], 0, 255)
-    out = np.dstack([rgb, A2 * 255]).reshape(h, 2, w, 2, 4).mean(axis=(1, 3))
-    out[..., :3] = np.where(out[..., 3:4] > 0, np.dstack([ (rgb * A2[..., None]).reshape(h, 2, w, 2, 3).sum(axis=(1, 3)) / np.maximum(A2.reshape(h, 2, w, 2).sum(axis=(1, 3)), 1e-3)[..., None] ]), 0)
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+    if f == 1: return Image.fromarray(np.dstack([rgb, A2 * 255]).astype(np.uint8), 'RGBA')
+    wa = A2.reshape(h, f, w, f).sum(axis=(1, 3)); col = (rgb * A2[..., None]).reshape(h, f, w, f, 3).sum(axis=(1, 3)) / np.maximum(wa, 1e-3)[..., None]
+    return Image.fromarray(np.dstack([col, A2.reshape(h, f, w, f).mean(axis=(1, 3)) * 255]).astype(np.uint8), 'RGBA')
 
 # ------------------------------------------------------------------ sculpting: relief layers, ornaments, wrapping on a cylinder
 class Sculpt:
     """A relief canvas: H (height in px) and A (alpha). draw(fn) gives a mask from PIL drawing calls; add() raises or cuts it; layer() sculpts on a scratch layer that can be enlarged and stamped back."""
+    mode = 'max'                                                     # how shapes combine by default: 'max' (a shape sits at its height) or 'plus' (heights add up)
     def __init__(self, w, h): self.w, self.h = w, h; self.H = np.zeros((h, w), np.float32); self.A = np.zeros((h, w), np.float32)
     def mask(self, fn): return mask_of(fn, self.w, self.h)
     def solid(self, m): self.A = np.maximum(self.A, np.clip(blur(m, 0.7) * 1.4, 0, 1))
-    def add(self, m, h, rad=2.5, mode='max'):                       # mode: max (a raised shape), plus (engraving on top of what is there), cut (a hollow)
+    def add(self, m, h, rad=2.5, mode=None):
+        mode = mode or self.mode                       # mode: max (a raised shape), plus (engraving on top of what is there), cut (a hollow)
         b = blur(m, rad)
         if mode == 'cut': self.H -= b * h
         elif mode == 'plus': self.H = self.H + b * h
         else: self.H = np.maximum(self.H, b * h)
-    def shape(self, fn, h, rad=2.5, mode='max', solid=False):
+    def shape(self, fn, h, rad=2.5, mode=None, solid=False):
         m = self.mask(fn)
         if solid: self.solid(m)
         self.add(m, h, rad, mode); return m
@@ -48,6 +53,7 @@ class Sculpt:
         self.H = np.maximum(self.H, g(L.H) * hmul); self.A = np.maximum(self.A, np.clip(g(L.A), 0, 1))
 
 class Flat(Sculpt):
+    mode = 'plus'
     """Ornament for a cylinder: draw flat (x along the axis, y round the surface, row c0 = the side facing the viewer), then wrap(R) onto a barrel of radius profile R(x)."""
     def __init__(self, w, vn=290): super().__init__(w, vn); self.c0 = vn // 2
     def line(self, pts, h, wid=3, rad=0.7): return self.shape(lambda d: d.line(pts, fill=1, width=wid), h, rad)
