@@ -15,7 +15,7 @@ U_FL, U_BODY, U_RING, U_CONE, U_COLL, U_CH = U(332), U(212), U(165), U(135), U(1
 
 def rad(u):
     r = np.full_like(u, R_BODY, dtype=float)
-    r = np.where(u < U_FL, R_BODY + 2.5, r)                                                       # the muzzle flange
+    r = np.where(u < U_FL, R_BODY, r)                                                       # the muzzle flange
     r = np.where((u >= U_BODY) & (u < U_RING), R_RING, r)                                            # the thick ring
     c = np.clip((u - U_RING) / (U_CONE - U_RING), 0, 1); r = np.where((u >= U_RING) & (u < U_CONE), R_RING + (R_CONE - R_RING) * c, r)     # the cone
     r = np.where((u >= U_CONE) & (u < U_COLL), R_COLLAR, r); r = np.where(u >= U_COLL, R_CH, r)    # the collar, then the chamber
