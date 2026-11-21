@@ -89,8 +89,16 @@ public final class Ballistics {
 
   /** dry sliding friction of a shot on a bore, by the barrel's metal and the shot's material (rough textbook values) */
   public static double friction(String metal, String mat) {
-    boolean stone = "stone".equals(mat);
-    switch (metal) { case "bronze": return stone ? 0.50 : 0.28; case "wrought iron": return stone ? 0.65 : 0.45; case "steel": return stone ? 0.55 : 0.38; default: return stone ? 0.60 : 0.42; }
+    int m = "bronze".equals(metal) ? 0 : "wrought iron".equals(metal) ? 2 : "steel".equals(metal) ? 3 : 1;             // bronze, cast iron, wrought iron, steel
+    double[] row;
+    switch (mat == null ? "iron" : mat) {
+      case "stone": row = new double[] { 0.50, 0.60, 0.65, 0.55 }; break;      // rough rock on metal grips hardest
+      case "steel": row = new double[] { 0.27, 0.36, 0.40, 0.33 }; break;
+      case "lead": row = new double[] { 0.22, 0.30, 0.32, 0.28 }; break;       // soft lead smears and slides
+      case "copper": row = new double[] { 0.25, 0.30, 0.32, 0.27 }; break;
+      case "wood": row = new double[] { 0.22, 0.25, 0.26, 0.24 }; break;       // a wooden sabot or a wad
+      default: row = new double[] { 0.28, 0.42, 0.45, 0.38 }; }                // iron
+    return row[m];
   }
   /** the spin a shot has on leaving the barrel (degrees per second, + = clockwise on screen when it flies right). It rubs the bore: pressed on the lower wall by its weight (topspin, most when the barrel is level) or bounced up
    *  against the upper wall by the gas (backspin), so the sign is mostly down-the-bore-roll with a random bounce. Size = friction x looseness of the fit x muzzle speed / ball radius, the same for every gun and every shot. */

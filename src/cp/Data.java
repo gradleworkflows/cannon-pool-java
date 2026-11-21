@@ -100,6 +100,13 @@ public final class Data {
     // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
   }
+  /** what each later shot is made of (friction against the bore; iron is the default): the studs, rings and cups of the shells, the sabot, the lead of the buck-and-ball, the steel of the bolts */
+  static void shotMat(String name, String m) { for (Ammo a : LATER) if (a.name.equals(name)) { a.mat = m; if (a.pel != null) a.pel.mat = m; } }
+  static {
+    for (String n : new String[] { "Steel-capped bolt", "Whitworth bolt", "Fin arrow" }) shotMat(n, "steel");
+    for (String n : new String[] { "Studded shell", "Hotchkiss shell", "James projectile", "Buck-and-ball canister", "Quilted grapeshot", "Caffin grapeshot" }) shotMat(n, "lead");
+    shotMat("Expanding-cup shell", "copper"); shotMat("Sabot shot", "wood"); shotMat("Schenkl shell", "wood"); shotMat("Blank charge", "wood");
+  }
   public static final Ammo[] AMMO_ITEMS;
   static {
     SHELL_MORTAR.blast = new double[] { 170, 70, 2.2 }; SHELL_MALLET.blast = new double[] { 300, 140, 4.0 }; AMMO[3].blast = new double[] { 130, 45, 1.6 };

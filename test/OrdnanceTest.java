@@ -35,7 +35,9 @@ public class OrdnanceTest {
       for (int i = 0; i < N; i++) { mb += Math.abs(Ballistics.exitSpin(Data.CANNONS[1], round, 600, 6, 0)); mi += Math.abs(Ballistics.exitSpin(Data.CANNONS[2], round, 600, 6, 0)); ms += Math.abs(Ballistics.exitSpin(Data.CANNONS[1], stone, 600, 6, 0)); }
       System.out.println(mb < mi && mi < ms * 1.2 && ms > mb ? String.format("ok   exit spin (deg/s): iron on bronze %.0f, iron on cast iron %.0f, stone on bronze %.0f", mb / N, mi / N, ms / N) : String.format("FAIL spin %.0f %.0f %.0f", mb / N, mi / N, ms / N));
       double big = 0, small = 0; for (int i = 0; i < N; i++) { big += Math.abs(Ballistics.exitSpin(Data.CANNONS[29], round, 600, 40, 0)); small += Math.abs(Ballistics.exitSpin(Data.CANNONS[29], round, 600, 6, 0)); }
-      System.out.println(big < small ? "ok   a bigger ball spins slower" : "FAIL size"); }
+      System.out.println(big < small ? "ok   a bigger ball spins slower" : "FAIL size");
+      boolean ord = true; String[] mats = { "wood", "lead", "copper", "steel", "iron", "stone" }; double prev = 0; StringBuilder fs = new StringBuilder(); for (String mt : mats) { double f = Ballistics.friction("cast iron", mt); fs.append(mt).append(" ").append(f).append("  "); if (f < prev - 1e-9) ord = false; prev = f; }
+      System.out.println(ord ? "ok   friction on cast iron by shot material: " + fs : "FAIL friction order " + fs); }
     // scatter: a canister makes a handful of pellets, a shrapnel shell none until its fuse
     g.type = 2; Data.Ammo can = Data.AMMO_ITEMS[22]; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, 22, 700, 10);
     int n = S.balls.size(); System.out.println(n == can.pellets ? "ok   canister throws " + n + " pellets" : "FAIL canister pellets " + n);
