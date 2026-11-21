@@ -167,10 +167,11 @@ def iron(H, alpha, tint=1.0, rust=0.0):
 def carriage(far):
     W, Hh = 640, 400; X0, Y0 = 310, 100
     H = np.zeros((Hh, W), np.float32); A = np.zeros((Hh, W), np.float32); WM = np.zeros((Hh, W), np.float32)
-    def add(m, h, rad=2.5, sub=False):
+    def add(m, h, rad=2.5, sub=False, plus=False):
         nonlocal H, A
         b = blur(m, rad)
         if sub: H -= b * h
+        elif plus: H = H + b * h
         else: H = np.maximum(H, b * h)
     def solid(m): 
         nonlocal A
@@ -184,12 +185,15 @@ def carriage(far):
         wsolid(rim); add(rim, 30); add(tire, 8)
         for i in range(nsp):
             a = 2 * np.pi * i / nsp + 0.17
-            sp = mask_of(lambda d: d.line([(cx + np.cos(a) * 20, cy + np.sin(a) * 20), (cx + np.cos(a) * (R - 12), cy + np.sin(a) * (R - 12))], fill=1, width=int(R * 0.09)), W, Hh)
+            cv = [(cx + np.cos(a + 0.2 * np.sin(np.pi * t)) * (20 + (R - 32) * t), cy + np.sin(a + 0.2 * np.sin(np.pi * t)) * (20 + (R - 32) * t)) for t in np.linspace(0, 1, 16)]
+            sp = mask_of(lambda d: d.line(cv, fill=1, width=int(R * 0.09)), W, Hh)
             wsolid(sp); add(sp, 26, 2)
             # ornamental curl on every spoke
             cm = mask_of(lambda d: d.line([(cx + np.cos(a) * R * 0.42, cy + np.sin(a) * R * 0.42), (cx + np.cos(a + 0.35) * R * 0.62, cy + np.sin(a + 0.35) * R * 0.62), (cx + np.cos(a + 0.1) * R * 0.78, cy + np.sin(a + 0.1) * R * 0.78)], fill=1, width=3), W, Hh)
             add(cm, 5, 1)
         hub = mask_of(lambda d: d.ellipse([cx - R * 0.24, cy - R * 0.24, cx + R * 0.24, cy + R * 0.24], fill=1), W, Hh); wsolid(hub); add(hub, 40)
+        for i in range(12):
+            a = 2 * np.pi * i / 12; pm = mask_of(lambda d: d.ellipse([cx + np.cos(a) * R * 0.2 - R * 0.07, cy + np.sin(a) * R * 0.2 - R * 0.05, cx + np.cos(a) * R * 0.2 + R * 0.07, cy + np.sin(a) * R * 0.2 + R * 0.05], fill=1), W, Hh); add(pm, 46, 1.2)
         boss = mask_of(lambda d: d.ellipse([cx - R * 0.13, cy - R * 0.13, cx + R * 0.13, cy + R * 0.13], fill=1), W, Hh); add(boss, 50, 2)
         for i in range(8):
             a = 2 * np.pi * i / 8; bm = mask_of(lambda d: d.ellipse([cx + np.cos(a) * R * 0.19 - 3, cy + np.sin(a) * R * 0.19 - 3, cx + np.cos(a) * R * 0.19 + 3, cy + np.sin(a) * R * 0.19 + 3], fill=1), W, Hh); add(bm, 6, 1)
@@ -204,31 +208,60 @@ def carriage(far):
         pts.append((X0 - 215, Y0 + 150)); d.polygon(pts, fill=1)
     ch = mask_of(cheek_poly, W, Hh); solid(ch); add(ch, 20)
     bord = mask_of(lambda d: d.rounded_rectangle([X0 - 195, Y0 + 72, X0 + 195, Y0 + 168], 14, outline=1, width=7), W, Hh); add(bord, 9, 1.4)
-    # scroll curls along the border
-    for k in range(-4, 5):
-        cx = X0 + k * 44; 
-        for yy, sg in ((Y0 + 92, 1), (Y0 + 150, -1)):
-            m = mask_of(lambda d: d.arc([cx - 13, yy - 13, cx + 13, yy + 13], 20 if sg > 0 else 200, 340 if sg > 0 else 520), W, Hh); add(m, 7, 1.0)
-    # the lion's head: mane rays, face, eyes, nose, open mouth
-    lx, ly = X0 - 120, Y0 + 114
-    mane = mask_of(lambda d: [d.polygon([(lx + np.cos(a) * 30, ly + np.sin(a) * 30), (lx + np.cos(a + 0.11) * 60, ly + np.sin(a + 0.11) * 60), (lx + np.cos(a + 0.22) * 30, ly + np.sin(a + 0.22) * 30)], fill=1) for a in np.linspace(0, 2 * np.pi, 26, endpoint=False)], W, Hh)
-    add(mane, 11, 1.2)
-    face = mask_of(lambda d: d.ellipse([lx - 32, ly - 34, lx + 32, ly + 34], fill=1), W, Hh); add(face, 20, 3)
-    brow = mask_of(lambda d: d.line([(lx - 26, ly - 14), (lx - 6, ly - 8), (lx - 4, ly - 14)], fill=1, width=6), W, Hh); add(brow, 8, 1.2); add(brow[:, ::-1] if False else mask_of(lambda d: d.line([(lx + 26, ly - 14), (lx + 6, ly - 8), (lx + 4, ly - 14)], fill=1, width=6), W, Hh), 8, 1.2)
-    for ex in (-15, 15):
-        em = mask_of(lambda d: d.ellipse([lx + ex - 4, ly - 8, lx + ex + 4, ly - 1], fill=1), W, Hh); add(em, 9, 0.8, True)
-    nose = mask_of(lambda d: d.polygon([(lx - 11, ly - 4), (lx + 11, ly - 4), (lx + 8, ly + 12), (lx - 8, ly + 12)], fill=1), W, Hh); add(nose, 12, 1.4)
-    nost = mask_of(lambda d: [d.ellipse([lx - 8, ly + 6, lx - 3, ly + 11], fill=1), d.ellipse([lx + 3, ly + 6, lx + 8, ly + 11], fill=1)], W, Hh); add(nost, 7, 0.7, True)
-    mouth = mask_of(lambda d: d.polygon([(lx - 18, ly + 16), (lx + 18, ly + 16), (lx + 12, ly + 30), (lx - 12, ly + 30)], fill=1), W, Hh); add(mouth, 12, 1, True)
-    for tx in (-11, -4, 4, 11):
-        tm = mask_of(lambda d: d.polygon([(lx + tx - 2, ly + 16), (lx + tx + 2, ly + 16), (lx + tx, ly + 25)], fill=1), W, Hh); add(tm, 9, 0.6)
-    # floral scrolls either side of the lion
-    for sx in (1, -1):
-        for j in range(3):
-            cx2 = X0 + 80 + sx * 0 + j * 34 + (60 if sx < 0 else 0)
-    for cx2 in (X0 + 70, X0 + 150):
-        m = mask_of(lambda d: d.ellipse([cx2 - 22, Y0 + 100, cx2 + 22, Y0 + 138], outline=1, width=5), W, Hh); add(m, 8, 1)
-        m2 = mask_of(lambda d: d.ellipse([cx2 - 8, Y0 + 112, cx2 + 8, Y0 + 128], fill=1), W, Hh); add(m2, 12, 1.4)
+    # engraved ground: a field of interlaced scrolls (spiral curls with leaves) between the frame and the lion, as on the 1835 carriage
+    FX1, FX2, FY1, FY2 = X0 - 190, X0 + 190, Y0 + 76, Y0 + 166
+    fld = mask_of(lambda d: d.rounded_rectangle([FX1, FY1, FX2, FY2], 12, fill=1), W, Hh)
+    G = np.zeros((Hh, W), np.float32)
+    def spiral(cx, cy, r, sgn, turns=2.1, wid=4):
+        pts = [(cx + np.cos(a * sgn) * r * (1 - a / (2 * np.pi * turns) * 0.9), cy + np.sin(a * sgn) * r * (1 - a / (2 * np.pi * turns) * 0.9)) for a in np.linspace(0, 2 * np.pi * turns, 50)]
+        return mask_of(lambda d: d.line(pts, fill=1, width=wid), W, Hh)
+    def leaf(cx, cy, ang, ln=14, wd=5):
+        ca, sa = np.cos(ang), np.sin(ang)
+        pts = [(cx, cy), (cx + ca * ln * 0.5 - sa * wd, cy + sa * ln * 0.5 + ca * wd), (cx + ca * ln, cy + sa * ln), (cx + ca * ln * 0.5 + sa * wd, cy + sa * ln * 0.5 - ca * wd)]
+        return mask_of(lambda d: d.polygon(pts, fill=1), W, Hh)
+    k = 0
+    for gx in range(int(FX1 + 24), int(FX2 - 10), 46):
+        for gy in range(int(FY1 + 22), int(FY2 - 8), 44):
+            sg = 1 if (k + (gy // 44)) % 2 == 0 else -1
+            G = np.maximum(G, blur(spiral(gx, gy, 17, sg), 0.8))
+            G = np.maximum(G, blur(leaf(gx + 14 * sg, gy - 16, -0.7 * sg, 15, 5), 0.7)); G = np.maximum(G, blur(leaf(gx - 12 * sg, gy + 15, 2.4 * sg, 13, 4.5), 0.7))
+            em = mask_of(lambda d: d.ellipse([gx - 3, gy - 3, gx + 3, gy + 3], fill=1), W, Hh); G = np.maximum(G, blur(em, 0.8))
+        k += 1
+    # stems joining the curls
+    for gx in range(int(FX1 + 24), int(FX2 - 40), 46):
+        for gy in range(int(FY1 + 22), int(FY2 - 8), 44):
+            m = mask_of(lambda d: d.arc([gx + 4, gy - 14, gx + 50, gy + 14], 200, 340, fill=1, width=3), W, Hh); G = np.maximum(G, blur(m, 0.8))
+    H = H + blur(G * fld, 0.5) * 8
+    # twisted-rope inner frame and a bead row on the lip
+    rp = mask_of(lambda d: [d.line([(xx, Y0 + 62), (xx + 6, Y0 + 70)], fill=1, width=3) for xx in range(int(X0 - 205), int(X0 + 205), 7)], W, Hh); add(rp, 6, 0.6, plus=True)
+    bd = mask_of(lambda d: [d.ellipse([xx - 3, Y0 + 176 - 3, xx + 3, Y0 + 176 + 3], fill=1) for xx in range(int(X0 - 190), int(X0 + 190), 12)], W, Hh); add(bd, 7, 0.6, plus=True)
+    # the lion's head, boldly: curled mane, ears, brow, round eyes, flat nose, snarling mouth with teeth
+    lx, ly = X0 - 112, Y0 + 122
+    disc = mask_of(lambda d: d.ellipse([lx - 66, ly - 66, lx + 66, ly + 66], fill=1), W, Hh); add(disc, 8, 3)                 # a low boss behind the head
+    for i, a in enumerate(np.linspace(0, 2 * np.pi, 20, endpoint=False)):                                                     # mane: ringlets
+        cx2, cy2 = lx + np.cos(a) * 52, ly + np.sin(a) * 52
+        rl = mask_of(lambda d: d.ellipse([cx2 - 14, cy2 - 14, cx2 + 14, cy2 + 14], fill=1), W, Hh); add(rl, 18, 2.2)
+        rc = mask_of(lambda d: d.arc([cx2 - 8, cy2 - 8, cx2 + 8, cy2 + 8], 0, 300, fill=1, width=2), W, Hh); add(rc, 6, 0.7)
+    for a in np.linspace(0.15, 2 * np.pi + 0.15, 14, endpoint=False):                                                         # inner ring of locks
+        cx2, cy2 = lx + np.cos(a) * 36, ly + np.sin(a) * 36
+        rl = mask_of(lambda d: d.ellipse([cx2 - 9, cy2 - 9, cx2 + 9, cy2 + 9], fill=1), W, Hh); add(rl, 26, 1.6)
+    for ex in (-1, 1):
+        ear = mask_of(lambda d: d.ellipse([lx + ex * 30 - 9, ly - 40 - 9, lx + ex * 30 + 9, ly - 40 + 9], fill=1), W, Hh); add(ear, 34, 1.6)
+    face = mask_of(lambda d: d.ellipse([lx - 30, ly - 34, lx + 30, ly + 32], fill=1), W, Hh); add(face, 40, 3)
+    sn = mask_of(lambda d: d.rounded_rectangle([lx - 20, ly + 2, lx + 20, ly + 28], 12, fill=1), W, Hh); add(sn, 46, 2)           # muzzle
+    for ex in (-1, 1):
+        br = mask_of(lambda d: d.polygon([(lx + ex * 4, ly - 6), (lx + ex * 26, ly - 16), (lx + ex * 28, ly - 8), (lx + ex * 6, ly - 1)], fill=1), W, Hh); add(br, 52, 1.2)    # heavy brow
+        ey = mask_of(lambda d: d.ellipse([lx + ex * 15 - 5, ly - 9, lx + ex * 15 + 5, ly + 1], fill=1), W, Hh); add(ey, 44, 0.8, True)
+        pp = mask_of(lambda d: d.ellipse([lx + ex * 15 - 1.5, ly - 6, lx + ex * 15 + 1.5, ly - 2], fill=1), W, Hh); add(pp, 52, 0.4)
+    nb = mask_of(lambda d: d.polygon([(lx - 4, ly - 14), (lx + 4, ly - 14), (lx + 9, ly + 4), (lx - 9, ly + 4)], fill=1), W, Hh); add(nb, 52, 1.2)    # bridge
+    nz = mask_of(lambda d: d.polygon([(lx - 12, ly + 2), (lx + 12, ly + 2), (lx + 7, ly + 11), (lx - 7, ly + 11)], fill=1), W, Hh); add(nz, 58, 1.0)
+    mo = mask_of(lambda d: d.polygon([(lx - 15, ly + 15), (lx + 15, ly + 15), (lx + 10, ly + 27), (lx - 10, ly + 27)], fill=1), W, Hh); add(mo, 22, 0.8, True)
+    for tx in (-10, -4, 4, 10):
+        tm = mask_of(lambda d: d.polygon([(lx + tx - 2.5, ly + 15), (lx + tx + 2.5, ly + 15), (lx + tx, ly + 24)], fill=1), W, Hh); add(tm, 40, 0.5)
+    tg = mask_of(lambda d: d.ellipse([lx - 6, ly + 21, lx + 6, ly + 28], fill=1), W, Hh); add(tg, 34, 0.7)
+    for ex in (-1, 1):
+        for yy in (8, 14):
+            wk = mask_of(lambda d: d.ellipse([lx + ex * 14 - 1.5, ly + yy - 1.5, lx + ex * 14 + 1.5, ly + yy + 1.5], fill=1), W, Hh); add(wk, 54, 0.4, True)   # whisker pits
     # rear foot / trail knob
     foot = mask_of(lambda d: d.polygon([(X0 + 200, Y0 + 150), (X0 + 245, Y0 + 205), (X0 + 245, Y0 + 279), (X0 + 190, Y0 + 279), (X0 + 190, Y0 + 205)], fill=1), W, Hh); solid(foot); add(foot, 14)
     # trunnion cradle lip on top of the cheek
