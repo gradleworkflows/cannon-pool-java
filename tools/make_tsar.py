@@ -75,7 +75,6 @@ def lion(S, FXe, ly):
     S.stamp(L, FXe, ly, 1.4)
 
 def wheel(S, cx, cy, R, n):
-    S.solid(S.mask(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1)))
     rim = S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 15, cy - R + 15, cx + R - 15, cy + R - 15], fill=0)))
     tire = S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 7, cy - R + 7, cx + R - 7, cy + R - 7], fill=0)))
     S.A = np.maximum(S.A, np.clip(blur(rim, 0.7) * 1.4, 0, 1)); S.add(rim, 30); S.add(tire, 8)
