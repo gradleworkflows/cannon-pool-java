@@ -130,17 +130,28 @@ def front():
     iron = np.maximum(iron, bar(SX2 - 25, TOP_LO + 11, TOP_LO + 35, 9))
     img = colour(S, iron, None); bt = TOP_LO - 43
     tex = Image.open(os.path.join(OUT, 'ROPE_TEX.jpg')).convert('RGB')                                                                    # the ships' own rope texture, as on the shrouds
-    def rope_seg(x1, y1, x2, y2, th=12):
-        L = int(max(abs(x2 - x1), abs(y2 - y1))) + th; t = tex.resize((int(tex.width * th / tex.height), th)); st = Image.new('RGB', (L, th))
-        for xx in range(0, L, t.width): st.paste(t, (xx, 0))
-        al = np.sin(np.linspace(0.12, np.pi - 0.12, th))[:, None] * np.ones((1, L)); st = st.convert('RGBA'); st.putalpha(Image.fromarray((np.clip(al * 1.6, 0, 1) * 255).astype(np.uint8)))
-        sh = Image.new('RGBA', st.size, (0, 0, 0, 0)); sh.putalpha(Image.fromarray((al * 90).astype(np.uint8)))
-        vert = abs(y2 - y1) > abs(x2 - x1)
-        if vert: st = st.rotate(90, expand=True); sh = sh.rotate(90, expand=True)
-        px_, py_ = int(min(x1, x2) - (th / 2 if vert else 0)), int(min(y1, y2) - (0 if vert else th / 2))
-        img.alpha_composite(sh, (px_ + 2, py_ + 2)); img.alpha_composite(st, (px_, py_))
-    r = 5
-    rope_seg(BX1 - r, TOP_LO - 2, BX1 - r, bt - r); rope_seg(SX2 + r, TOP_LO - 2, SX2 + r, bt - r); rope_seg(BX1 - r - 5, bt - r, SX2 + r + 5, bt - r)           # up the side, across the top, down the other side
+    def rope_path(pts, th=11, rc=8):
+        """one continuous rope: the texture runs along the path and bends round the corners (no cut and paste of straight pieces)"""
+        P = [np.array(q, float) for q in pts]; path = [P[0]]
+        for i in range(1, len(P) - 1):                                                                                                           # round each corner
+            a_, b_, c_ = P[i - 1], P[i], P[i + 1]; u = (a_ - b_) / np.linalg.norm(a_ - b_); v = (c_ - b_) / np.linalg.norm(c_ - b_); p1 = b_ + u * rc; p2 = b_ + v * rc
+            path.append(p1)
+            for tt in np.linspace(0, 1, 10)[1:-1]: path.append((1 - tt) ** 2 * p1 + 2 * tt * (1 - tt) * b_ + tt * tt * p2)
+            path.append(p2)
+        path.append(P[-1]); path = np.array(path); seg = np.linalg.norm(np.diff(path, axis=0), axis=1); arc = np.concatenate([[0], np.cumsum(seg)])
+        tex_a = np.asarray(tex.resize((int(tex.width * th / tex.height), th)), np.float32); tw = tex_a.shape[1]
+        L = np.arange(0, arc[-1], 0.4); cx = np.interp(L, arc, path[:, 0]); cy = np.interp(L, arc, path[:, 1]); tx = np.gradient(cx); ty = np.gradient(cy); n = np.hypot(tx, ty) + 1e-9; nx, ny = -ty / n, tx / n
+        arr = np.asarray(img).astype(np.float32); sh = np.zeros(arr.shape[:2], np.float32)
+        for k in range(len(L)):
+            for j in range(th):
+                o = j - th / 2 + 0.5; x = int(round(cx[k] + nx[k] * o)); y = int(round(cy[k] + ny[k] * o)); e = np.sin((j + 0.5) / th * np.pi) ** 0.5
+                if 0 <= x < CW and 0 <= y < CH:
+                    col = tex_a[j, int(L[k]) % tw]; arr[y, x, :3] = col; arr[y, x, 3] = 255
+                    if 0 <= y + 2 < CH and 0 <= x + 2 < CW: sh[y + 2, x + 2] = max(sh[y + 2, x + 2], e)
+        base = np.asarray(img).astype(np.float32); m = (arr[..., 3] > 0) & (np.abs(arr[..., :3] - base[..., :3]).sum(-1) > 0) | (arr[..., 3] > base[..., 3])
+        out = arr.copy(); dark = (sh > 0) & ~m & (base[..., 3] > 0); out[dark, :3] = out[dark, :3] * 0.62
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+    img = rope_path([(BX1 + 6, TOP_LO - 1), (BX1 + 6, bt + 6), (SX2 - 6, bt + 6), (SX2 - 6, TOP_LO - 1)])                                  # up one side, over the top, down the other side, lying on the block
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
