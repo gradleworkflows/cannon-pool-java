@@ -1448,6 +1448,286 @@
    "ox": 44.5,
    "oy": 254.0,
    "file": "OBJ_furn_bar_rack_iron.png"
+  },
+  "Am_StoneBall": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_StoneBall.png"
+  },
+  "Am_ChilledIronShot": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_ChilledIronShot.png"
+  },
+  "Am_SteelCappedBolt": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_SteelCappedBolt.png"
+  },
+  "Am_WhitworthBolt": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_am_WhitworthBolt.png"
+  },
+  "Am_SabotShot": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_am_SabotShot.png"
+  },
+  "Am_StuddedShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_StuddedShell.png"
+  },
+  "Am_ExpandingCupShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_ExpandingCupShell.png"
+  },
+  "Am_HotchkissShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_HotchkissShell.png"
+  },
+  "Am_SchenklShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_SchenklShell.png"
+  },
+  "Am_JamesProjectile": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_JamesProjectile.png"
+  },
+  "Am_WingedShot": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_WingedShot.png"
+  },
+  "Am_FinArrow": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_am_FinArrow.png"
+  },
+  "Am_Canister": {
+   "w": 44,
+   "h": 43,
+   "ox": 22.0,
+   "oy": 21.5,
+   "file": "OBJ_am_Canister.png"
+  },
+  "Am_DoubleCanister": {
+   "w": 44,
+   "h": 43,
+   "ox": 22.0,
+   "oy": 21.5,
+   "file": "OBJ_am_DoubleCanister.png"
+  },
+  "Am_QuiltedGrapeshot": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_am_QuiltedGrapeshot.png"
+  },
+  "Am_CaffinGrapeshot": {
+   "w": 43,
+   "h": 44,
+   "ox": 21.5,
+   "oy": 22.0,
+   "file": "OBJ_am_CaffinGrapeshot.png"
+  },
+  "Am_ShrapnelShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_ShrapnelShell.png"
+  },
+  "Am_DiaphragmShrapnel": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_DiaphragmShrapnel.png"
+  },
+  "Am_SegmentShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_SegmentShell.png"
+  },
+  "Am_Langrage": {
+   "w": 44,
+   "h": 43,
+   "ox": 22.0,
+   "oy": 21.5,
+   "file": "OBJ_am_Langrage.png"
+  },
+  "Am_BuckAndBallCanister": {
+   "w": 44,
+   "h": 43,
+   "ox": 22.0,
+   "oy": 21.5,
+   "file": "OBJ_am_BuckAndBallCanister.png"
+  },
+  "Am_SlidingBarShot": {
+   "w": 72,
+   "h": 26,
+   "ox": 36.0,
+   "oy": 13.0,
+   "file": "OBJ_am_SlidingBarShot.png"
+  },
+  "Am_StarShot": {
+   "w": 72,
+   "h": 25,
+   "ox": 36.0,
+   "oy": 12.5,
+   "file": "OBJ_am_StarShot.png"
+  },
+  "Am_AngelShot": {
+   "w": 72,
+   "h": 25,
+   "ox": 36.0,
+   "oy": 12.5,
+   "file": "OBJ_am_AngelShot.png"
+  },
+  "Am_DismantlingShot": {
+   "w": 72,
+   "h": 25,
+   "ox": 36.0,
+   "oy": 12.5,
+   "file": "OBJ_am_DismantlingShot.png"
+  },
+  "Am_CommonShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_CommonShell.png"
+  },
+  "Am_BlindShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_BlindShell.png"
+  },
+  "Am_HotShot": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_HotShot.png"
+  },
+  "Am_MoltenIronShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_MoltenIronShell.png"
+  },
+  "Am_GreekFireShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_GreekFireShell.png"
+  },
+  "Am_StinkpotShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_StinkpotShell.png"
+  },
+  "Am_QuicklimeShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_QuicklimeShell.png"
+  },
+  "Am_LightBall": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_LightBall.png"
+  },
+  "Am_ParachuteLightBall": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_ParachuteLightBall.png"
+  },
+  "Am_SmokeBall": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_SmokeBall.png"
+  },
+  "Am_DynamiteShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_DynamiteShell.png"
+  },
+  "Am_MessageShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_MessageShell.png"
+  },
+  "Am_StoneGrapeshot": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_StoneGrapeshot.png"
+  },
+  "Am_PumhartStoneBall": {
+   "w": 60,
+   "h": 60,
+   "ox": 30.0,
+   "oy": 30.0,
+   "file": "OBJ_am_PumhartStoneBall.png"
+  },
+  "Am_BlankCharge": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_BlankCharge.png"
   }
  },
  "GUI_ART": {

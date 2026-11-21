@@ -15,11 +15,11 @@ public final class Combat {
   public static final class Pic { public String key; public double x, y, dx, dy, s; public boolean used; }
   public static final class DebPiece { public double[][] pts; public String mat; public int wood = Integer.MIN_VALUE, tex = Integer.MIN_VALUE, cl = Integer.MIN_VALUE, grp = Integer.MIN_VALUE; public double[] tint; public ArrayList<double[][]> torn; public Pic pic; }
   /** a shot in flight (replaces the GDevelop Physics2 object): y points down */
-  public static final class Ball {
+  public static final class Ball { public String skin;
     public double x, y, vx, vy, mass, r, k, dmul, spin, a0, ang, last, age, trailT, px = Double.NaN, py = Double.NaN, sx = Double.NaN, sy = Double.NaN; public int team; public Ammo ammo; public String obj; public boolean gated; public double ox, ev, v0, roll, ex0, ey0, skipR; public Body skipBody;      // gated: shot by a gun (launch x, elevation, speed and the roll of the ship are kept for the mast hit chance)
     public double drawAng, tw, hitT; public int skips; public boolean hit, dead, splashed, crewDone; public HashSet<Object> seen = new HashSet<>(); public HashSet<Object> torn; public HashSet<Body.RopeRt> ropeRoll;
   }
-  public static final class Lost { public double x, y, vx, vy, t, tw; public boolean splashed, done; public String obj; }
+  public static final class Lost { public double x, y, vx, vy, t, tw; public boolean splashed, done; public String obj, skin; }
   public static final HashMap<String, double[]> BALL_LOOK = new HashMap<>();        // {k, r, spin}
   static final HashMap<String, Double> BALL_DENS = new HashMap<>();
   static { Object[][] L = { { "BallRound", .5, 11., 0., 12. }, { "BallSmall", .5, 11., 0., 12. }, { "BallHeavy", .5, 15., 0., 16. }, { "BallChain", .5, 9., 520., 8. }, { "BallChain4", .5, 15., 380., 8. }, { "BallBar", .5, 10., 460., 10. },
@@ -672,7 +672,7 @@ public final class Combat {
       int i = pickLoss(frac); if (i < 0) continue;
       S.inv[i]--; S.hbDirty = true; S.say("Lost overboard: " + AMMO_ITEMS[i].name);
       double side = (bt.x0 + bt.x1) / 2 < b.cx ? bt.x0 : bt.x1; double[] w = b.worldOf(side, bt.y1);
-      Lost l = new Lost(); l.obj = AMMO_ITEMS[i].obj; l.x = w[0]; l.y = w[1]; l.vx = (side == bt.x0 ? -1 : 1) * 70 * (b.facing != 0 ? b.facing : 1); l.vy = -30; S.lost.add(l);
+      Lost l = new Lost(); l.obj = AMMO_ITEMS[i].obj; l.skin = AMMO_ITEMS[i].skin; l.x = w[0]; l.y = w[1]; l.vx = (side == bt.x0 ? -1 : 1) * 70 * (b.facing != 0 ? b.facing : 1); l.vy = -30; S.lost.add(l);
     }
   }
   public static void updateLost(double dt) {
@@ -699,7 +699,7 @@ public final class Combat {
     if (ct.shell == null || am != ct.shell) c.lastAmmo = ammoIdx;
     if (ct.forged && misfire(b, c, ct, am, ammoIdx)) return;
     String oname = ct.objs[ammoIdx < ct.objs.length ? ammoIdx : 0] != null ? ct.objs[ammoIdx < ct.objs.length ? ammoIdx : 0] : am.obj; double[] look = BALL_LOOK.get(oname);
-    Ball ball = new Ball(); ball.obj = oname; ball.x = pv[0] + Math.cos(ar) * (ml + 6); ball.y = pv[1] + Math.sin(ar) * (ml + 6);
+    Ball ball = new Ball(); ball.obj = oname; ball.skin = am.skin; ball.x = pv[0] + Math.cos(ar) * (ml + 6); ball.y = pv[1] + Math.sin(ar) * (ml + 6);
     double r0 = look[1]; double cal = ct.cal != 0 ? ct.cal : 1; ball.vx = Math.cos(ar) * speed; ball.vy = Math.sin(ar) * speed;
     ball.mass = ballMass(oname, r0 * cal);
     double[] dg = Ballistics.dragFor(ct, am); double rec = Jx.tr(ct.rec) ? ct.rec : 1;

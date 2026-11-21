@@ -182,7 +182,7 @@ public final class Ui {
   /** a plank button. role = the colour the caller asked for (the blue default becomes plain oak); on = selected, hot = under the mouse, down = pressed */
   /** the picture of a shot (its in-game sprite), fitted into a square of the given size and centred on (cx, cy) */
   public void ammo(int type, double cx, double cy, double size) {
-    String key = "obj:" + cp.Data.AMMO_ITEMS[type].obj; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) { circle(cx, cy, size / 3, new double[] { 170, 176, 184 }, 255); return; }
+    String key = "obj:" + cp.Data.AMMO_ITEMS[type].obj; { String sk = cp.Data.AMMO_ITEMS[type].skin; if (sk != null && cp.draw.Art.tex("obj:" + sk) != null) key = "obj:" + sk; } cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) { circle(cx, cy, size / 3, new double[] { 170, 176, 184 }, 255); return; }
     double k = size / Math.max(T.w, T.h), w = T.w * k, h = T.h * k; rects.tex(quad(cx - w / 2, cy - h / 2, w, h), key, 255, 255, 255, 255, new double[] { k, 0, 0, k, cx - w / 2, cy - h / 2 }); }
   public boolean grey;                       // the hold screen: panels and planks use the grey weathered wood
   public void plate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {

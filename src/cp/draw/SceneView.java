@@ -43,12 +43,12 @@ public final class SceneView {
     S.muzzles.clear(); for (double[] sh : S.seaHits) Fx.splash(sh[0], sh[1], sh[2], sh[3], sh[4], (int) sh[5], sh[6]);
     S.seaHits.clear(); for (double[] fl : S.flames) Fx.burn(fl[0], fl[1], fl[2], fl[3]); S.flames.clear(); Fx.step(dt); Fx.draw(top, add); if (sky) lights.draw(add, dt, Lights.dark(hour));
     for (Combat.Ball ball : S.balls) {
-      double[] look = Combat.BALL_LOOK.get(ball.obj); Art.Obj o = Art.OBJ.get(ball.obj); if (look == null || o == null) continue;
+      double[] look = Combat.BALL_LOOK.get(ball.obj); String pic = ball.skin != null && Art.OBJ.get(ball.skin) != null ? ball.skin : ball.obj; Art.Obj o = Art.OBJ.get(pic); if (look == null || o == null) continue;
       if (ball.spin != 0 && !ball.hit) ball.drawAng = ball.a0 + ball.age * ball.spin;
       double s = ball.r / look[1] * look[0], th = ball.drawAng * Math.PI / 180, cs = Math.cos(th) * s, sn = Math.sin(th) * s;
       shots.tex(new double[][] { { ball.x + corner(cs, sn, -o.ox, -o.oy, 0), ball.y + corner(cs, sn, -o.ox, -o.oy, 1) }, { ball.x + corner(cs, sn, o.w - o.ox, -o.oy, 0), ball.y + corner(cs, sn, o.w - o.ox, -o.oy, 1) },
         { ball.x + corner(cs, sn, o.w - o.ox, o.h - o.oy, 0), ball.y + corner(cs, sn, o.w - o.ox, o.h - o.oy, 1) }, { ball.x + corner(cs, sn, -o.ox, o.h - o.oy, 0), ball.y + corner(cs, sn, -o.ox, o.h - o.oy, 1) } },
-        "obj:" + ball.obj, ball.tw > 0 ? 150 : 255, ball.tw > 0 ? 185 : 255, ball.tw > 0 ? 215 : 255, Math.round(255 * Math.min(1, Math.max(0, (10 - ball.tw) / 2))), new double[] { cs, sn, -sn, cs, ball.x - (cs * o.ox - sn * o.oy), ball.y - (sn * o.ox + cs * o.oy) });
+        "obj:" + pic, ball.tw > 0 ? 150 : 255, ball.tw > 0 ? 185 : 255, ball.tw > 0 ? 215 : 255, Math.round(255 * Math.min(1, Math.max(0, (10 - ball.tw) / 2))), new double[] { cs, sn, -sn, cs, ball.x - (cs * o.ox - sn * o.oy), ball.y - (sn * o.ox + cs * o.oy) });
     }
     { double[] look = Combat.BALL_LOOK.get("BallBarrel"); Art.Obj o = Art.OBJ.get("BallBarrel");
       if (look != null && o != null) for (World.Mine m : S.mines) { double s = 11 / look[1] * look[0], cs = Math.cos(m.rot) * s, sn = Math.sin(m.rot) * s;
