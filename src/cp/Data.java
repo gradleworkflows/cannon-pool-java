@@ -155,7 +155,7 @@ public final class Data {
   /** the 1868 Perm Tsar Cannon is a late-1800s gun; set to false to take it out of the game */
   public static final boolean PERM_TSAR = true;
   static {
-    { Cannon c = C(29, "Tsar Cannon", 0.2, 0.393, 534, 133, 55, 2.61, 0.7, 14.6, 10262, 1.9, 177, 3); c.cls = C_BO; c.rec = 2.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1586, 890 mm, 39312 kg, ball 800 kg
+    { Cannon c = C(29, "Tsar Cannon", 0.2, 0.393, 534, 96, 36, 2.61, 0.7, 14.6, 10262, 1.9, 177, 3); c.cls = C_BO; c.rec = 2.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideSet = true; c.side = false; c.ph = 46; c.art0 = "tsar_b"; c.art = "tsar"; c.art2 = "tsar_c"; }   // 1586, 890 mm, 39312 kg, ball 800 kg
     { Cannon c = C(30, "Pumhart von Steyr", 0.2, 0.08, 492, 64, 55, 2.55, 0.5, 20, 3670, 1.9, 52, 3); c.cls = C_BO; c.rec = 1.2; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1410, 820 mm, 8000 kg, ball 690 kg
     { Cannon c = C(31, "Basilic", 0.2, 0.17, 447, 204, 55, 2.46, 0.7, 19.7, 5032, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1453, 745 mm, 17000 kg, ball 544 kg
     { Cannon c = C(32, "Faule Mette", 0.2, 0.088, 441, 76, 55, 2.27, 0.91, 20, 2773, 1.9, 55, 3); c.cls = C_BO; c.rec = 1.3; c.emin = 5; c.emax = 45; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1411, 735 mm, 8750 kg, ball 341 kg

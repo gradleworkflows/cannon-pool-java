@@ -255,6 +255,36 @@
    "my": 0,
    "bot": 36,
    "file": "CANNON_ART_quoin.png"
+  },
+  "tsar": {
+   "w": 830,
+   "h": 230,
+   "px": 584.72,
+   "py": 112.0,
+   "mx": 8.0,
+   "my": 112.0,
+   "bot": 217.0,
+   "file": "CANNON_ART_tsar.png"
+  },
+  "tsar_c": {
+   "w": 640,
+   "h": 400,
+   "px": 310.0,
+   "py": 100.0,
+   "mx": 110.0,
+   "my": 100.0,
+   "bot": 379.0,
+   "file": "CANNON_ART_tsar_c.png"
+  },
+  "tsar_b": {
+   "w": 640,
+   "h": 400,
+   "px": 310.0,
+   "py": 100.0,
+   "mx": 110.0,
+   "my": 100.0,
+   "bot": 379.0,
+   "file": "CANNON_ART_tsar_b.png"
   }
  },
  "SPAR_ART": {
