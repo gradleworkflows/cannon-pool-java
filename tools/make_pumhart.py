@@ -114,7 +114,7 @@ def woodp(S, pts, grain=1, h=18):
 # the user's second carriage sketch: a level timber frame, thick under the barrel body and stepping down by a slope to a thinner rear part; a low foot flush with each end; a metal strap hook on each
 # end (they hold the side of the frame to the plank behind it, out of view); the rear block on the thin part against the chamber, with a thick rope bound round it
 SX1, SX2 = PX - 320, PX + 120
-TOP_HI = PY - 3; TOP_LO = TOP_HI + 43; SLAB_BOT = TOP_HI + 96; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 135, PX - 85      # the barrel (breech pivot, 25 deg) rests on the shoulder of the thick part
+TOP_HI = PY - 15; TOP_LO = TOP_HI + 43; SLAB_BOT = TOP_HI + 96; GROUND = SLAB_BOT + 32; ST1, ST2 = PX - 135, PX - 85      # the barrel (breech pivot, 25 deg) rests on the shoulder of the thick part
 BX1 = PX + 30
 def front():
     S = Sculpt(CW, CH)
