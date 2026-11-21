@@ -24,7 +24,7 @@ def rad(u):
 
 HOOPS = [U(217 + i * 7.6) for i in range(16)]                                                       # the narrow hoops on the body (sketch lines)
 
-def hook(S, cx, cy, w=12, h=26):
+def hook(S, cx, cy, w=17, h=34):
     """a hook seen from the side: a flat plate with a square eye, standing out of the barrel, with a shadow below it"""
     o = S.mask(lambda d: d.rounded_rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], 2, fill=1)); eye = S.mask(lambda d: d.rectangle([cx - 2.5, cy - h / 2 + 3, cx + 2.5, cy - h / 2 + 8.5], fill=1))
     sh = S.mask(lambda d: d.rounded_rectangle([cx - w / 2 + 2, cy - h / 2 + 3, cx + w / 2 + 3, cy + h / 2 + 4], 2, fill=1))
@@ -47,20 +47,18 @@ def barrel():
         yy = cy - R_BODY + 8 + k * (2 * R_BODY - 16) / 8; nm = S.mask(lambda d: d.rectangle([X(0.012), yy - 2.5, X(U(345) - 0.004), yy + 2.5], fill=1)); H = H - blur(nm, 0.8) * 6 * (R > 0.5)
         gm = S.mask(lambda d: d.line([(X(0.012), yy), (X(U(345) - 0.004), yy)], fill=1, width=1)); H = H - blur(gm, 0.45) * 16 * (R > 0.5)      # a very thin, deep groove down the middle of each notch
     # the hooks (the small rectangles with a square in them): near the muzzle on the body, two on the thick ring (one near the top), one on the collar, and a small ring edge on the top line
-    marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar')]
+    marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar'), (U(292), -R_BODY + 15, 'top')]
+    hookm = np.zeros((Hh, W), np.float32)
     for uu, off, _ in marks:
-        o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.0) * 6 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 11) - blur(eye, 0.6) * 9
-    xl = X(U(292)); yt = cy - R_BODY                                                                  # the lifting lug on the top line: a block fixed to the barrel and a ring through it
-    base = S.mask(lambda d: d.rounded_rectangle([xl - 19, yt - 12, xl + 19, yt + 10], 4, fill=1)); ring = S.mask(lambda d: d.ellipse([xl - 18, yt - 38, xl + 18, yt - 6], outline=1, width=6))
-    hole = S.mask(lambda d: d.ellipse([xl - 10, yt - 31, xl + 10, yt - 12], fill=1)); lug = np.maximum(base, ring)
-    H = np.where(lug > 0.3, cyl * 0 + R_BODY * 0.9 + 6 + 0 * H, H) if False else np.maximum(H, blur(lug, 0.7) * (R_BODY * 0.98 + 10)) - blur(hole * (1 - base), 0.5) * 0
-    A = np.clip(np.maximum(inside, np.clip(blur(lug, 0.6) * 1.4, 0, 1)), 0, 1)
+        o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.2) * 9 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 16) - blur(eye, 0.6) * 13; hookm = np.maximum(hookm, blur(o, 0.8))
+    A = np.clip(inside, 0, 1)
     n1 = noise(Hh, W, 6) * 0.6 + noise(Hh, W, 20) * 0.4; H = H + (noise(Hh, W, 3) - 0.5) * 1.4 * (inside > 0.5)
     hoopm = np.clip(hm, 0, 1)
     dark = np.array([58, 60, 66], np.float32); light = np.array([92, 95, 102], np.float32); steel = np.array([84, 88, 96], np.float32)     # wrought iron: blue-grey, hammer-scaled, no rust
     t = np.clip((n1 - 0.3) * 1.6, 0, 1)[..., None]
     base = dark * (1 - t) + light * t
     base = base * (1 - 0.3 * hoopm[None, :, None]) + steel * 0.3 * hoopm[None, :, None]
+    base = base * (1 - 0.6 * hookm[..., None]) + np.array([118, 122, 132], np.float32) * 0.6 * hookm[..., None]          # the hooks are forged plates: a lighter metal that stands out
     img = lit(H, base, A, spec=0.16, amb=0.42, k=1.1)
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 90))
 
