@@ -431,7 +431,7 @@ public final class Combat {
     for (int i = 0; i < n; i++) {
       Ball p = new Ball(); double a = a0 + (Rng.random() - 0.5) * am.cone * RAD, v = sp * (0.8 + 0.25 * Rng.random());
       p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k / Ballistics.dragMul(am) * Ballistics.dragMul(am.pel);       // the gun's drag, with the pellet's own mass and size
-      p.gated = true; p.ox = x; p.v0 = v; p.ev = Math.atan2(-p.vy, Math.abs(p.vx)); p.roll = 0; p.spin = 0; p.a0 = Rng.random() * 360; p.last = v; out.add(p);
+      if (am.pelSkins != null) p.skin = am.pelSkins[(int) (Rng.random() * am.pelSkins.length) % am.pelSkins.length]; p.gated = true; p.ox = x; p.v0 = v; p.ev = Math.atan2(-p.vy, Math.abs(p.vx)); p.roll = 0; p.spin = 0; p.a0 = Rng.random() * 360; p.last = v; out.add(p);
     }
   }
   public static void explode(double x, double y, Ammo am) {

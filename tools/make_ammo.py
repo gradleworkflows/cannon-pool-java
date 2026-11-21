@@ -288,6 +288,36 @@ def blank():
     for xx in (11, 41): s.rev(xx - 1.5, xx + 1.5, 27, lambda x: 7.5, ROPE)
     s.dent([(10, 24), (42, 24)], 0.7, 1.4); s.dent([(10, 31), (42, 31)], 0.7, 1.4); s.line([(6, 27), (10, 27)], ROPE, 2.4, 2); s.line([(42, 27), (46, 27)], ROPE, 2.4, 2); return s.image(spec=0.05, amb=0.55)
 
+
+# ---- single pellets of the multiple shots: 4 variations each, one picked at random per pellet in flight (the shot's own picture stays the whole bundle) ----
+def pel_ball(col, seed, r0=10.0):
+    g = np.random.default_rng(seed + 100); s = Sp('small'); r = r0 * g.uniform(0.9, 1.03); s.sphere(22 + g.uniform(-.5, .5), 21.5, r, col, rough=1.0)
+    for _ in range(2 + seed % 2): a = g.uniform(0, 6.28); c = (22 + np.cos(a) * r * .45, 21.5 + np.sin(a) * r * .45); s.dent([c, (c[0] + g.uniform(-2, 2), c[1] + g.uniform(-2, 2))], 0.6, 1.6)
+    return s.image(spec=0.3, amb=0.45)
+def pel_lead(seed):
+    g = np.random.default_rng(seed + 7); s = Sp('small'); r = 9.6 * g.uniform(0.92, 1.02); s.sphere(22, 21.5, r, (118, 120, 130), rough=0.4)
+    if seed % 2: s.dent([(22 - 6, 21.5 + 2), (22 + 5, 21.5 - 3)], 1.6, 2.6)              # a flat where it was rammed in the cup
+    return s.image(spec=0.35, amb=0.5)
+def pel_rock(seed):
+    s = Sp('small'); rr, d = wob_sphere(s, 22, 21.5, 10.0, (150, 142, 128), wob=0.07, seed=seed * 5 + 3)
+    stone_surface(s, rr, d, [((166, 156, 138), (122, 114, 100)), ((150, 142, 128), (104, 98, 90)), ((176, 160, 132), (132, 118, 96)), ((140, 138, 134), (98, 96, 94))][seed % 4], fine=0.8, facets=6, chips=1, strokes=0, seed=seed + 40)
+    return s.image(spec=0.12, amb=0.42)
+def pel_segment(seed):
+    g = np.random.default_rng(seed + 31); s = Sp('small'); a0 = g.uniform(0, 6.28); w = g.uniform(1.1, 1.5); R1, R2 = 12.0, 3.0 + g.uniform(0, 2)
+    pts = [(22 + np.cos(a0 + t) * R1, 21.5 + np.sin(a0 + t) * R1) for t in np.linspace(-w * .5, w * .5, 7)] + [(22 + np.cos(a0 + t * 1.2) * R2 * g.uniform(.9, 1.1), 21.5 + np.sin(a0 + t * 1.2) * R2 * g.uniform(.9, 1.1)) for t in np.linspace(w * .5, -w * .5, 4)]
+    im = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(im).polygon([(x * S, y * S) for x, y in pts], fill=1); m = np.asarray(im); m_ = blur(m, 0.8); s.put(m_, m_ * 3 * S + blur(m, 2.5 * S) * 3 * S, (70, 64, 62), 1.0)
+    s.dent([(pts[0][0], pts[0][1]), (pts[6][0], pts[6][1])], 0.7, 1.4); return s.image(spec=0.3, amb=0.45)
+def pel_scrap(seed):
+    g = np.random.default_rng(seed + 55); s = Sp('small'); a = [0.5, 2.2, 3.8, 5.3][seed]
+    if seed == 0:  s.line([(22 - np.cos(a) * 11, 21.5 - np.sin(a) * 11), (22 + np.cos(a) * 11, 21.5 + np.sin(a) * 11)], (72, 68, 66), 2.4, 3); s.sphere(22 - np.cos(a) * 11, 21.5 - np.sin(a) * 11, 3.2, (80, 76, 74))     # a nail
+    elif seed == 1: s.line([(22 - 9, 21.5 - 4), (22 + 9, 21.5 + 4)], (76, 72, 72), 5.0, 4); s.sphere(22 + 9, 21.5 + 4, 4.5, (84, 80, 78))                                                                              # a bolt
+    elif seed == 2: s.box(9, 17, 35, 26, (86, 82, 82), 5, rad=1.2)                                                                                                                                                   # a piece of bar
+    else: s.sphere(22, 21.5, 5.2, (88, 84, 82)); s.sphere(15, 24, 3.6, (80, 76, 76)); s.sphere(28, 18, 3.8, (92, 88, 86))                                                                                         # a lump of old iron
+    return s.image(spec=0.25, amb=0.5)
+PEL = {'Canister': lambda i: pel_ball((60, 56, 54), i), 'Double canister': lambda i: pel_ball((64, 60, 58), i), 'Quilted grapeshot': pel_lead, 'Caffin grapeshot': lambda i: pel_ball((60, 56, 54), i, 10.5),
+  'Shrapnel shell': pel_lead, 'Diaphragm shrapnel': pel_lead, 'Segment shell': pel_segment, 'Langrage': pel_scrap, 'Buck-and-ball canister': lambda i: pel_lead(i) if i % 2 == 0 else pel_ball((120, 122, 132), i, 7.5), 'Stone grapeshot': pel_rock}
+PEL_N = 4
+
 PIC = {'Stone ball': lambda: stone_ball().image(spec=0.12, amb=0.4), 'Chilled iron shot': chilled, 'Steel-capped bolt': capped_bolt, 'Whitworth bolt': whitworth, 'Sabot shot': sabot, 'Studded shell': studded, 'Expanding-cup shell': exp_cup,
   'Hotchkiss shell': hotchkiss, 'Schenkl shell': schenkl, 'James projectile': james, 'Winged shot': winged, 'Fin arrow': fin_arrow, 'Canister': canister, 'Double canister': double_canister, 'Quilted grapeshot': quilted,
   'Caffin grapeshot': caffin, 'Shrapnel shell': shrapnel, 'Diaphragm shrapnel': diaphragm, 'Segment shell': segment, 'Langrage': langrage, 'Buck-and-ball canister': buck_ball, 'Sliding bar shot': sliding_bar,
@@ -296,13 +326,22 @@ PIC = {'Stone ball': lambda: stone_ball().image(spec=0.12, amb=0.4), 'Chilled ir
   'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42), 'Blank charge': blank}
 def slug(n): return ''.join(ch for ch in n.title() if ch.isalnum())
 if __name__ == '__main__':
-    idx = json.load(open(os.path.join(OUT, 'index.json'))); rows = []
+    idx = json.load(open(os.path.join(OUT, 'index.json'))); rows = []; prow = []
     for name, fn in PIC.items():
         im = fn(); k = [kk for kk, v in CAN.items() if v == im.size][0]; sl = slug(name); f = f'OBJ_am_{sl}.png'
         im.save(os.path.join(OUT, f), optimize=True); idx['OBJ_ART']['Am_' + sl] = dict(w=im.width, h=im.height, ox=im.width / 2, oy=im.height / 2, file=f); rows.append((name, im))
+    for name, fn in PEL.items():
+        for i in range(PEL_N):
+            im = fn(i); f = f'OBJ_am_{slug(name)}_p{i}.png'; im.save(os.path.join(OUT, f), optimize=True); idx['OBJ_ART'][f'Am_{slug(name)}_p{i}'] = dict(w=im.width, h=im.height, ox=im.width / 2, oy=im.height / 2, file=f); prow.append((name, im))
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
     print(len(rows), 'sprites', sum(os.path.getsize(os.path.join(OUT, f'OBJ_am_{slug(n)}.png')) for n, _ in rows) // 1024, 'KB')
     if len(sys.argv) > 1:
         cols = 8; cw, chh = 84, 82; sheet = Image.new('RGBA', (cols * cw, ((len(rows) + cols - 1) // cols) * chh), (150, 200, 235, 255))
         for i, (n, im) in enumerate(rows): sheet.alpha_composite(im.resize((im.width * 1, im.height * 1)), ((i % cols) * cw + (cw - im.width) // 2, (i // cols) * chh + (chh - im.height) // 2))
         sheet = sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST); sheet.convert('RGB').quantize(96).save(sys.argv[1], optimize=True)
+    if len(sys.argv) > 2:
+        sh = Image.new('RGBA', (PEL_N * 50 * 3, len(PEL) * 46 * 3 // 2 * 2 // 2 + 0), (150, 200, 235, 255)); cell = 46 * 2; sh = Image.new('RGBA', (PEL_N * cell + 150, len(PEL) * cell), (58, 74, 92, 255)); d = ImageDraw.Draw(sh)
+        for j, nm in enumerate(PEL):
+            d.text((4, j * cell + cell // 2 - 5), nm[:22], fill=(255, 255, 255, 255))
+            for i in range(PEL_N): im = prow[j * PEL_N + i][1]; im = im.resize((im.width * 2, im.height * 2), Image.NEAREST); sh.alpha_composite(im, (150 + i * cell, j * cell))
+        sh.convert('RGB').quantize(64).save(sys.argv[2], optimize=True)

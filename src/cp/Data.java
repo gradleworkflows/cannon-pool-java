@@ -40,7 +40,7 @@ public final class Data {
     public String mat = "iron";             // what the shot is made of (iron, stone): sets the friction against the bore
     public String skin = null;              // the picture of this shot when it has one of its own (Art object 'Am_...'); the physics still goes by `obj`
     public int gun = -1;                    // >= 0: only this one gun may fire it (a shot made for a single historic gun)
-    public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
+    public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel; public String[] pelSkins;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
     public double rad = 0.06, kg = 5.4, area = 0.013, val = 2; public boolean ball = true;           // as a body in the hold: radius m, mass kg, stack area m2, price weight
     Ammo(String name, String obj, double spd, double dmg, double hull, double can, double reload) { this.name = name; this.obj = obj; this.spd = spd; this.dmg = dmg; this.hull = hull; this.can = can; this.reload = reload; }
   }
@@ -115,6 +115,7 @@ public final class Data {
     SHELL_MORTAR.blast = new double[] { 170, 70, 2.2 }; SHELL_MALLET.blast = new double[] { 300, 140, 4.0 }; AMMO[3].blast = new double[] { 130, 45, 1.6 };
     SHELL_CARCASS.fire = new double[] { 16, 0.55, 80, 2.2 }; AMMO_BAR.mast = 1.8; AMMO_BAR.rope = 1.8;
     for (Ammo a : LATER) { StringBuilder sb = new StringBuilder("Am_"); boolean up = true; for (char ch : a.name.toCharArray()) { if (!Character.isLetterOrDigit(ch)) { up = true; continue; } sb.append(up ? Character.toUpperCase(ch) : Character.toLowerCase(ch)); up = false; } a.skin = sb.toString(); }       // every later shot has its own picture
+    for (Ammo a : LATER) if (a.pel != null && a.skin != null) { a.pelSkins = new String[4]; for (int k = 0; k < 4; k++) a.pelSkins[k] = a.skin + "_p" + k; }       // every scatter shot throws pellets drawn as 4 variations of one piece
     Ammo[] first = { AMMO[0], AMMO[1], AMMO[2], AMMO[3], SHELL_MORTAR, SHELL_CARCASS, AMMO_BAR, SHELL_RODMAN, SHELL_JAIVANA, SHELL_MALLET }; AMMO_ITEMS = new Ammo[first.length + LATER.size()]; System.arraycopy(first, 0, AMMO_ITEMS, 0, first.length); for (int i = 0; i < LATER.size(); i++) AMMO_ITEMS[first.length + i] = LATER.get(i);
     AMMO[0].mask = C_SM | C_BO; AMMO[1].mask = C_SM | C_BO | C_GI; AMMO[2].mask = C_SM | C_BO; AMMO_BAR.mask = C_SM | C_BO; SHELL_MORTAR.mask = C_MO; SHELL_CARCASS.mask = C_MO | C_BO;
     for (int i = 0; i < AMMO_ITEMS.length; i++) AMMO_ITEMS[i].index = i;
