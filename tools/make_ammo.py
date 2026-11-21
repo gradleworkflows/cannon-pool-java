@@ -223,26 +223,39 @@ def link(s, x, y, w=7, h=4.2, col=(76, 72, 72), vertical=False):
     im = Image.new('F', (s.W, s.Hh), 0); d = ImageDraw.Draw(im)
     bb = [(x - w / 2) * S, (y - h / 2) * S, (x + w / 2) * S, (y + h / 2) * S] if not vertical else [(x - h / 2) * S, (y - w / 2) * S, (x + h / 2) * S, (y + w / 2) * S]
     d.ellipse(bb, outline=1, width=int(1.5 * S)); m = blur(np.asarray(im), 0.8); s.put(m, blur(m, 1.4 * S) * 3 * S, col)
+FE = (62, 58, 58)
+def dome(s, xc, cy, r, side, col=FE):
+    """half a cannonball seen from the side: a dome with its flat face at xc, side=-1 for the dome that lies to the left"""
+    x0, x1 = (xc - r, xc) if side < 0 else (xc, xc + r); s.rev(x0, x1, cy, lambda x: float(np.sqrt(max(0.0, r * r - (x - xc) ** 2))), col, rough=1.0)
+    s.dent([(xc + (0.7 if side < 0 else -0.7), cy - r * 0.95), (xc + (0.7 if side < 0 else -0.7), cy + r * 0.95)], 0.7, 1.4)                               # the rim of the flat face
+def chain_run(s, x0, x1, cy, n, w=7.0, h=4.4, col=(84, 80, 80)):
+    """links that alternate between face-on rings and edge-on bars, as a real chain lies"""
+    for i in range(n):
+        x = x0 + (x1 - x0) * (i + 0.5) / n
+        if i % 2 == 0: link(s, x, cy, w * 1.05, h, col)
+        else: s.line([(x - w * 0.5, cy), (x + w * 0.5, cy)], col, 2.1, 3.2); s.sphere(x - w * 0.5, cy, 1.4, col, add=True); s.sphere(x + w * 0.5, cy, 1.4, col, add=True)
+def eye(s, x, cy, col=(96, 92, 92)): link(s, x, cy, 4.2, 4.2, col)
 def sliding_bar():
-    s = Sp('bar'); s.sphere(11, 13, 10, IRON, stretch=0.8); s.sphere(61, 13, 10, IRON, stretch=0.8); s.rev(14, 58, 13, lambda x: 2.0, STEEL, rough=0.5); s.rev(30, 44, 13, lambda x: 4.2, BRASS); s.dent([(30, 8.8), (30, 17.2)], 0.9, 1.2); s.dent([(44, 8.8), (44, 17.2)], 0.9, 1.2)
-    return s.image(spec=0.35)
-def star_shot():
-    s = Sp('chain'); 
-    for (a, b) in (((5, 3), (67, 22)), ((5, 22), (67, 3))): s.line([a, b], STEEL, 2.6, 4)
-    for p in ((5, 3), (5, 22), (67, 3), (67, 22)): s.sphere(p[0] + (3 if p[0] < 30 else -3), p[1] + (1.5 if p[1] < 12 else -1.5), 3.6, IRON)
-    s.sphere(36, 12.5, 3.4, (84, 84, 90)); return s.image(spec=0.3)
+    s = Sp('bar'); s.line([(7, 13), (65, 13)], (84, 82, 86), 3.2, 4, rough=0.6)
+    dome(s, 25, 13, 10.5, -1); dome(s, 47, 13, 10.5, 1)
+    for x in (7, 65): s.box(x - 2.2, 10.4, x + 2.2, 15.6, (96, 94, 98), 5, rad=0.8)                                            # the squared stops at the ends of the bar
+    for x in (25, 47): s.rev(x - 1.4, x + 1.4, 13, lambda xx: 4.6, (110, 106, 108), rough=0.5)                               # the collars the half-balls slide through
+    s.dent([(30, 12), (42, 12)], 0.4, 0.8); weather(s, 0.9, pit=0.45); return s.image(spec=0.35, amb=0.42)
 def angel():
-    s = Sp('chain'); 
-    for cx, sg in ((10, 1), (62, -1)):
-        s.sphere(cx, 12.5, 9.5, IRON, stretch=1.0); s.tint(s.disc_mask(cx, 12.5, 9.5) * (((s.xx / S - cx) * sg) < -0.5), (96, 92, 90), 0.0)
-    for i in range(7): link(s, 22 + i * 4.7, 12.5, 6.2, 3.8, (84, 80, 80))
-    return s.image()
+    s = Sp('chain'); dome(s, 19, 12.5, 10.5, -1); dome(s, 53, 12.5, 10.5, 1); eye(s, 21.2, 12.5); eye(s, 50.8, 12.5); chain_run(s, 23.5, 48.5, 12.5, 5, 6.2, 4.0)
+    weather(s, 0.9, pit=0.45); return s.image(spec=0.3, amb=0.42)
+def star_shot():
+    s = Sp('chain'); hub = (36, 12.5); ends = ((8, 3.5), (8, 21.5), (64, 3.5), (64, 21.5))
+    for e in ends: s.line([hub, e], (92, 88, 90), 3.0, 4, rough=0.7)
+    for e in ends:
+        a = np.arctan2(e[1] - hub[1], e[0] - hub[0]); s.sphere(e[0] - np.cos(a) * 1.5, e[1] - np.sin(a) * 1.5, 4.1, FE); s.dent([(e[0] - 3 * np.sin(a) - np.cos(a) * 6, e[1] + 3 * np.cos(a) - np.sin(a) * 6), (e[0] + 3 * np.sin(a) - np.cos(a) * 6, e[1] - 3 * np.cos(a) - np.sin(a) * 6)], 0.5, 1.0)
+    s.sphere(hub[0], hub[1], 4.4, (96, 92, 94), rough=0.5); link(s, hub[0], hub[1], 5.2, 5.2, (118, 114, 116)); weather(s, 0.9, pit=0.4); return s.image(spec=0.35, amb=0.42)
 def dismantling():
-    s = Sp('chain')
-    for i in range(10): link(s, 6 + i * 6.6, 12.5, 7, 4.2)
-    for i in range(3):
-        x = 16 + i * 20; s.poly([(x - 3, 12.5), (x + 3, 12.5), (x, 2.5)], (96, 96, 102), 3); s.poly([(x - 3, 12.5), (x + 3, 12.5), (x, 22.5)], (96, 96, 102), 3)
-    s.sphere(5, 12.5, 4.4, IRON); s.sphere(67, 12.5, 4.4, IRON); return s.image()
+    s = Sp('chain'); dome(s, 11, 12.5, 7.5, -1); dome(s, 61, 12.5, 7.5, 1); chain_run(s, 12, 60, 12.5, 9, 6.8, 4.2)
+    for x in (24, 36, 48):
+        for sg in (-1, 1): s.poly([(x - 2.8, 12.5 + sg * 1.5), (x + 2.8, 12.5 + sg * 1.5), (x, 12.5 + sg * 11.5)], (108, 106, 112), 3.6); s.box(x - 3.3, 12.5 + sg * 1.5 - 1, x + 3.3, 12.5 + sg * 1.5 + 1, (84, 82, 86), 3)    # a forged spike on a collar
+    weather(s, 0.8, pit=0.4); return s.image(spec=0.35, amb=0.42)
+
 def common_shell():
     s = shell_sphere(); s.rev(23, 29, 8, lambda x: 3.4, WOOD); s.sphere(26, 8, 3.4, (184, 142, 90)); return s.image()
 def blind_shell():
