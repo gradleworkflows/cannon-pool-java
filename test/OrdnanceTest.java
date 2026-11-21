@@ -20,6 +20,13 @@ public class OrdnanceTest {
       if (ci >= 28) System.out.println(String.format("%-28s accepts %d of %d", c.name, ok, Data.AMMO_ITEMS.length));
     }
     bt = new Battle(Design.from(sa.get("design")), inv, sa.getInt("invCap"), Design.from(sb.get("mirror")), 1000, "A", "B"); for (int f = 0; f < 30; f++) bt.frame(1 / 60.0, in); S = World.S; p = S.player; g = p.cannons.get(0);
+    // the Tsar Cannon's own shot: only the Tsar takes the stone grapeshot, every gun takes the blank
+    { int gs = -1, bl = -1; for (int i = 0; i < Data.AMMO_ITEMS.length; i++) { if (Data.AMMO_ITEMS[i].name.equals("Stone grapeshot")) gs = i; if (Data.AMMO_ITEMS[i].name.equals("Blank charge")) bl = i; }
+      int who = 0, blanks = 0, guns2 = 0; for (Data.Cannon c : Data.CANNONS) { if (c == null || c.forged) continue; guns2++; if (Data.accepts(c, Data.AMMO_ITEMS[gs])) who++; if (Data.accepts(c, Data.AMMO_ITEMS[bl])) blanks++; }
+      System.out.println(who == 1 && Data.accepts(Data.CANNONS[29], Data.AMMO_ITEMS[gs]) ? "ok   stone grapeshot: the Tsar Cannon only" : "FAIL grapeshot guns " + who);
+      System.out.println(blanks > 0 ? "ok   blank charge taken by " + blanks + " of " + guns2 + " guns" : "FAIL blank");
+      g.type = 29; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, gs, 700, 10); System.out.println(S.balls.size() == Data.AMMO_ITEMS[gs].pellets ? "ok   grapeshot throws " + S.balls.size() + " stones" : "FAIL grapeshot stones " + S.balls.size());
+      g.type = 29; S.balls.clear(); g.cd = 0; Combat.fire(p, g, bl, 700, 10); for (int f = 0; f < 30; f++) bt.frame(1 / 60.0, in); System.out.println("ok   blank charge fired and burst (no exception)"); }
     // scatter: a canister makes a handful of pellets, a shrapnel shell none until its fuse
     g.type = 2; Data.Ammo can = Data.AMMO_ITEMS[22]; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, 22, 700, 10);
     int n = S.balls.size(); System.out.println(n == can.pellets ? "ok   canister throws " + n + " pellets" : "FAIL canister pellets " + n);

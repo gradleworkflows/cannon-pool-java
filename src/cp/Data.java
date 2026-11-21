@@ -37,6 +37,7 @@ public final class Data {
     public double[] fire;           // {life, frac, spread, every} or null
     public int index = -1;
     public int mask = 0xFF;                 // which gun classes (C_SM, C_BO, C_MO, C_GI) may fire it (guns added after the first thirteen; the older ones keep their own rules)
+    public int gun = -1;                    // >= 0: only this one gun may fire it (a shot made for a single historic gun)
     public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
     public double rad = 0.06, kg = 5.4, area = 0.013, val = 2; public boolean ball = true;           // as a body in the hold: radius m, mass kg, stack area m2, price weight
     Ammo(String name, String obj, double spd, double dmg, double hull, double can, double reload) { this.name = name; this.obj = obj; this.spd = spd; this.dmg = dmg; this.hull = hull; this.can = can; this.reload = reload; }
@@ -91,6 +92,10 @@ public final class Data {
     { Ammo a = A("Smoke ball", "BallShell", 0.85, 4, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 50, 2, 0.1 }; a.smoke = 3; a.fuse = 1.0; }
     { Ammo a = A("Dynamite shell", "BallShell", 0.9, 60, 1.2, 1.2, 2.4, C_MO | C_GI, 0.12, 120, 0.060, 14); a.blast = new double[] { 260, 200, 4.5 }; }
     A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);
+    // the Tsar Cannon's shot: it was built to throw about 800 kg of stone grapeshot (the old Russian "drobovik", hence the "Russian shotgun"); only the Tsar Cannon takes it
+    { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; }
+    // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
+    { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
   }
   public static final Ammo[] AMMO_ITEMS;
   static {
@@ -193,6 +198,7 @@ public final class Data {
   public static final int KEG = 3;
   public static boolean accepts(Cannon c, Ammo a) {
     if (a == AMMO[KEG]) return false;               // nobody shoots a powder keg from a gun: it is thrown overboard as a mine
+    if (a.gun >= 0) return c.index == a.gun;          // a shot made for one gun
     if (c.shell != null) return a == c.shell;
     if (c.forged) return a.index >= 0 && a.index < 7 && (c.allow >> a.index & 1) != 0;
     if (c.cls != 0 && (a.index >= 10 || !c.limited)) { if (a.index < 0 || (a.index >= 7 && a.index < 10)) return false; return (a.mask & c.cls) != 0 && (!c.limited || a.kg <= c.cal * c.cal * c.cal * 10); }      // the later guns and shots go by class; the shot's mass must fit the bore of the older guns
