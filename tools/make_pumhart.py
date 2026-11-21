@@ -30,15 +30,10 @@ def hook(S, cx, cy, w=12, h=26):
     return o, eye, sh
 
 def barrel():
-    W, Hh = 420, 240; cy = 118; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
+    W, Hh = 420, 250; cy = 128; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
     r = np.where(ok, rad(np.clip(u, 0, LEN)), 0); dy = np.arange(Hh)[:, None] - cy; R = r[None, :]
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
-    # the muzzle end ring is dented: the lip beyond the flange is hammered in ripples that run round it, its end edge wavy, with a few deeper dents
-    pitch = 13 * SK; tz = (u < U(345))[None, :] & ok[None, :]
-    lobes = 2 * np.pi * dy / (2 * R_BODY / 3.5)                                               # the rim is lobed, as in the photo: broad rounded bulges, about eight round the whole ring
-    wob = 5.5 * np.sin(lobes + 0.6) + 1.6 * np.sin(lobes * 2.3 + 2.0) + (noise(Hh, 1, 23)[:, :1] - 0.5) * 2.0
-    edge_in = np.clip(-wob + 6.0, 0, 14)                                                         # rows whose end edge is dented back by this many px
-    inside = np.where(tz & ((xs[None, :] - x0) < edge_in), 0, inside)
+    tz = (u < U(345))[None, :] & ok[None, :]; pitch = 13 * SK                                      # the muzzle end ring: a straight edge, with notches engraved in it (not cut out)
     cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda uu: x0 + uu * PPM
     H = cyl.copy()
     hm = np.zeros(W)
@@ -47,17 +42,17 @@ def barrel():
     for a, b, hh in ((0.0, U_FL, 3.5), (U_FL, U_FL + 0.0, 0), (U_BODY, U_RING, 2.0)):                       # flange and the thick ring are plain bands with a bevel at each end
         m = ((u >= a) & (u < b)).astype(np.float32); H += blur(m[None, :] * np.ones((Hh, 1), np.float32), 1.0) * hh * (R > 0.5)
     for ux in (U_RING, U_BODY, U_FL, U_CONE): H += np.exp(-(((u - ux) / 0.012) ** 2))[None, :] * 2.5 * (R > 0.5)       # a bead where each part meets the next
-    rip = np.sin(lobes + 0.6) * 3.0 + (noise(Hh, W, 7) - 0.5) * 1.4                                      # broad swells that follow the lobes
-    H = H + np.where(tz, rip, 0) * (R > 0.5)
-    for _ in range(5):                                                                              # a few deeper dents
-        dx_, dyy = rng.uniform(x0 + 8, x0 + 0.09 * PPM), cy + rng.uniform(-R_BODY + 12, R_BODY - 12); rr_ = rng.uniform(6, 10)
-        dm = S.mask(lambda d: d.ellipse([dx_ - rr_, dyy - rr_, dx_ + rr_, dyy + rr_], fill=1)); H = H - blur(dm, 3.0) * 5 * (R > 0.5)
+    for k in range(9):                                                                               # the engraved notches: short grooves across the ring, evenly spaced
+        yy = cy - R_BODY + 8 + k * (2 * R_BODY - 16) / 8; nm = S.mask(lambda d: d.rectangle([X(0.012), yy - 2.5, X(U(345) - 0.004), yy + 2.5], fill=1)); H = H - blur(nm, 0.8) * 6 * (R > 0.5)
     # the hooks (the small rectangles with a square in them): near the muzzle on the body, two on the thick ring (one near the top), one on the collar, and a small ring edge on the top line
     marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar')]
     for uu, off, _ in marks:
         o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.0) * 6 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 11) - blur(eye, 0.6) * 9
-    lug = S.mask(lambda d: d.arc([X(U(292)) - 6, cy - R_BODY - 9, X(U(292)) + 6, cy - R_BODY + 3], 180, 360, fill=1, width=2)); H += blur(lug, 0.7) * 9
-    A = np.clip(np.maximum(inside, blur(lug, 0.6)), 0, 1)
+    xl = X(U(292)); yt = cy - R_BODY                                                                  # the lifting lug on the top line: a block fixed to the barrel and a ring through it
+    base = S.mask(lambda d: d.rounded_rectangle([xl - 19, yt - 12, xl + 19, yt + 10], 4, fill=1)); ring = S.mask(lambda d: d.ellipse([xl - 18, yt - 38, xl + 18, yt - 6], outline=1, width=6))
+    hole = S.mask(lambda d: d.ellipse([xl - 10, yt - 31, xl + 10, yt - 12], fill=1)); lug = np.maximum(base, ring)
+    H = np.where(lug > 0.3, cyl * 0 + R_BODY * 0.9 + 6 + 0 * H, H) if False else np.maximum(H, blur(lug, 0.7) * (R_BODY * 0.98 + 10)) - blur(hole * (1 - base), 0.5) * 0
+    A = np.clip(np.maximum(inside, np.clip(blur(lug, 0.6) * 1.4, 0, 1)), 0, 1)
     n1 = noise(Hh, W, 6) * 0.6 + noise(Hh, W, 20) * 0.4; H = H + (noise(Hh, W, 3) - 0.5) * 1.4 * (inside > 0.5)
     hoopm = np.clip(hm, 0, 1)
     dark = np.array([58, 60, 66], np.float32); light = np.array([92, 95, 102], np.float32); steel = np.array([84, 88, 96], np.float32)     # wrought iron: blue-grey, hammer-scaled, no rust
