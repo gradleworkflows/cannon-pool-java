@@ -9,54 +9,53 @@ PPM = 150
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'res', 'art')
 
 # ---------------------------------------------------------------- barrel
+PIV = 0.57          # the barrel turns where the carriage's finial stands: this fraction of its length behind the muzzle
 def profile(W, x0):
     u = (np.arange(W) - x0) / PPM; r = np.zeros(W)
     def seg(a, b, ra, rb):
         sel = (u >= a) & (u < b); r[sel] = ra + (rb - ra) * (u[sel] - a) / (b - a)
-    seg(0, 0.04, 80, 98); seg(0.04, 0.32, 98, 99); seg(0.32, 0.40, 99, 90); seg(0.40, 0.50, 90, 90); seg(0.50, 0.62, 90, 100); seg(0.62, 0.72, 100, 88)
-    seg(0.72, 4.62, 87, 93); seg(4.62, 4.72, 93, 99); seg(4.72, 5.02, 99, 99); seg(5.02, 5.08, 99, 92); seg(5.08, 5.34, 92, 92)
-    for c, w, a in ((1.55, 0.07, 6), (2.75, 0.07, 6), (3.95, 0.07, 6), (4.38, 0.07, 6), (0.95, 0.045, 4)): r += np.exp(-((u - c) / w) ** 2) * a
-    tt = np.clip((u - 5.08) / 0.26, 0, 1); r = np.where(u > 5.08, np.sqrt(np.clip(1 - tt ** 2, 0, 1)) * 92 + 4, r)
-    knob = (u > 5.30) & (u <= 5.46); r = np.where(knob, 30 * np.sqrt(np.clip(1 - ((u - 5.30) / 0.16) ** 2 * 0.2, 0, 1)), r)
-    return np.where((u > 5.46) | (u < 0), 0, r), u
+    seg(0, 0.04, 78, 95); seg(0.04, 0.55, 95, 96); seg(0.55, 0.72, 96, 90); seg(0.72, 4.6, 89, 84); seg(4.6, 5.08, 84, 90); seg(5.08, 5.30, 90, 90)
+    for c, w, a in ((1.76, 0.022, 4), (1.88, 0.022, 4), (2.0, 0.022, 4), (4.97, 0.02, 4), (5.06, 0.02, 4), (0.62, 0.03, 3)): r += np.exp(-((u - c) / w) ** 2) * a
+    tt = np.clip((u - 5.30) / 0.04, 0, 1); r = np.where(u > 5.30, np.sqrt(np.clip(1 - tt ** 2, 0, 1)) * 90, r)
+    return np.where((u > 5.34) | (u < 0), 0, r), u
 
 def barrel():
     W, Hh = 830, 230; cy = 112; x0 = 8; X = lambda ux: x0 + ux * PPM
     r, u = profile(W, x0); dy = np.arange(Hh)[:, None] - cy; R = r[None, :]
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1); cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None))
-    F = Flat(W)                                                                         # the ornament, flat
-    F.rope(X(0.06), X(0.30)); F.beads(X(0.45)); F.leaves(X(0.53), 4.5, 24, 9, 24); F.leaves(X(0.60), 4.5, 24, 9, 24, 12)
-    for ub in (0.33, 0.36): F.bar(X(ub) + 1.5, 3, 3.5)
-    for ux in (0.74, 1.62, 2.72, 3.92, 4.35, 4.66): F.bar(X(ux)); F.beads(X(ux), 2.6, 4, 9)
-    F.arabesque(X(0.84), X(1.5))
-    F.cartouche(X(1.7), X(2.0), -100, 100); F.cartouche(X(3.12), X(3.45), -100, 100); F.cartouche(X(3.55), X(3.85), -100, 100)
-    F.cartouche(X(2.05), X(3.05), -62, 62, lattice=False)                               # the main panel: the Tsar on horseback
-    cxm = int((X(2.05) + X(3.05)) // 2); c = F.c0 + 14
-    def horse(d):
-        d.ellipse([cxm - 34, c - 4, cxm + 26, c + 20], fill=1); d.polygon([(cxm + 16, c - 2), (cxm + 40, c - 24), (cxm + 50, c - 18), (cxm + 34, c + 10)], fill=1)
-        d.polygon([(cxm + 46, c - 26), (cxm + 62, c - 14), (cxm + 54, c - 10), (cxm + 42, c - 18)], fill=1)
-        for lx, ang in ((-28, -4), (-14, 3), (10, -2), (22, 5)): d.line([(cxm + lx, c + 14), (cxm + lx + ang, c + 34)], fill=1, width=6)
-        d.line([(cxm - 34, c + 4), (cxm - 48, c + 24)], fill=1, width=5); d.polygon([(cxm - 10, c - 4), (cxm + 4, c - 4), (cxm + 2, c - 32), (cxm - 8, c - 32)], fill=1)
-        d.ellipse([cxm - 10, c - 44, cxm + 4, c - 30], fill=1); d.polygon([(cxm - 11, c - 42), (cxm - 6, c - 52), (cxm - 1, c - 45), (cxm + 4, c - 52), (cxm + 5, c - 42)], fill=1)
-        d.line([(cxm - 2, c - 28), (cxm + 22, c - 38)], fill=1, width=3)
-    F.shape(horse, 8, 0.9); F.glyphs(X(2.2), X(2.9), -56, 9); F.glyphs(X(2.2), X(2.9), 46, 9)
-    F.leaves(X(4.78), 4, 26, 9, 22); F.leaves(X(4.92), 4, 22, 8, 22, 11); F.beads(X(5.04), 2.6, 4, 9)
-    for ux in (0.98, 1.6, 3.5, 4.15):                                                   # side hooks stand out toward the viewer: a short bar and its shadow
-        xa, xb = X(ux) - 22, X(ux) + 22; o = F.mask(lambda d: d.rounded_rectangle([xa, F.c0 - 4, xb, F.c0 + 4], 2, fill=1)); sh = F.mask(lambda d: d.rounded_rectangle([xa + 2, F.c0 + 2, xb + 2, F.c0 + 12], 3, fill=1))
-        F.H = F.H - blur(sh, 2.5) * 6 * (1 - blur(o, 1)); F.H = F.H * (1 - blur(o, 0.9)) + blur(o, 0.9) * 20
-    H = cyl + F.wrap(r, Hh, W) * (inside > 0.5)
+    F = Flat(W)
+    # muzzle ring: a column of rosettes in square frames; acanthus bands; moulding rings; the inscription line; breech ring squares
+    def squares(ux):
+        for sy in range(-110, 111, 34):
+            c = F.c0 + sy; F.shape(lambda d: d.rectangle([X(ux) - 14, c - 14, X(ux) + 14, c + 14], outline=1, width=3), 5, 0.8); F.rosette(X(ux), c, 8, 5)
+    squares(0.2); squares(5.19)
+    for ux1, ux2 in ((0.40, 0.70), (1.45, 1.78), (3.12, 3.40), (4.62, 4.95)): F.acanthus_band(X(ux1), X(ux2), 36, 1.0)
+    for ux in (1.76, 1.88, 2.0, 4.97, 5.06): F.bar(X(ux), 4, 3.0)
+    F.glyphs(X(2.12), X(3.05), -70, 9); F.glyphs(X(2.12), X(3.05), -58, 7)
+    for ux in (1.19, 2.55, 3.76, 4.65):                                                 # the hooks: handles standing out to the viewer, seen from the side as a bar with a short stub at each end, and a shadow
+        xa, xb = X(ux) - 32, X(ux) + 32; y = F.c0 - 4
+        o = F.mask(lambda d: (d.rounded_rectangle([xa, y - 5, xb, y + 5], 2, fill=1), d.rectangle([xa, y - 9, xa + 7, y + 6], fill=1), d.rectangle([xb - 7, y - 9, xb, y + 6], fill=1)))
+        sh = F.mask(lambda d: d.rounded_rectangle([xa + 3, y + 4, xb + 3, y + 15], 3, fill=1))
+        F.H = F.H - blur(sh, 2.5) * 7 * (1 - blur(o, 1)); F.H = F.H * (1 - blur(o, 0.9)) + blur(o, 0.9) * 22
+    streak = np.asarray(Image.fromarray(noise(Hh // 14 + 2, W // 40 + 2, 1), 'F').resize((W, Hh), Image.BICUBIC)) - 0.5                     # long horizontal casting marks
+    H = cyl + F.wrap(r, Hh, W) * (inside > 0.5) + streak * 1.6 * (inside > 0.5)
     rel = H - cyl; gy, gx = np.gradient(rel); edge = np.clip(np.sqrt(gx * gx + gy * gy) * 0.9, 0, 1)
     n1 = noise(Hh, W, 5) * 0.6 + noise(Hh, W, 17) * 0.4; stre = np.asarray(Image.fromarray(noise(Hh // 8, W, 2), 'F').resize((W, Hh), Image.BICUBIC))
-    w = np.clip(0.80 + (n1 - 0.5) * 0.5 + (stre - 0.5) * 0.35 - edge * 0.55 - np.clip(rel, 0, 6) * 0.03, 0, 1)[..., None]            # verdigris in the hollows, bare bronze on the high edges
-    bronze = np.array([128, 94, 54], np.float32); teal = np.array([66, 132, 112], np.float32); dark = np.array([40, 84, 76], np.float32)
+    w = np.clip(0.82 + (n1 - 0.5) * 0.5 + (stre - 0.5) * 0.35 - edge * 0.5 - np.clip(rel, 0, 6) * 0.03, 0, 1)[..., None]
+    bronze = np.array([112, 90, 58], np.float32); teal = np.array([74, 146, 124], np.float32); dark = np.array([36, 80, 74], np.float32)
     base = bronze * (1 - w) + (teal * (0.6 + 0.4 * n1[..., None]) + dark * (1 - n1[..., None]) * 0.35) * w
-    return lit(H, base, inside, spec=0.18, amb=0.40), dict(w=W, h=Hh, px=float(x0 + 0.72 * 5.34 * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 105))
+    return lit(H, base, inside, spec=0.18, amb=0.40), dict(w=W, h=Hh, px=float(x0 + PIV * 5.34 * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 105))
 
 # ---------------------------------------------------------------- carriage
-def lion(S, FXe, ly):
-    """the lion's head on the front end of the carriage, in profile: mane ringlets, brow, nose, open mouth, teeth, beard locks"""
+# proportions and ornament follow the photographs: a long cast-iron cheek with the acanthus frieze, the palmette finial, the lion and serpent, the rear ring,
+# a plain heavy wheel rim with eight leaf-shaped spokes round a big hub cap, a small rear wheel, and the lion's head on the front end.
+Q = PPM / 198.5      # photograph pixels -> sprite pixels
+X0, Y0 = 290, 70     # the barrel's pivot
+def P(xb, yb): return (X0 + (xb - 600) * Q, Y0 + (yb - 205) * Q)
+
+def lion_head(S, FXe, ly):
     L = S.layer()
-    m = L.shape(lambda d: d.ellipse([FXe - 20, ly - 58, FXe + 62, ly + 58], fill=1), 14, 4, solid=True)
+    L.shape(lambda d: d.ellipse([FXe - 20, ly - 58, FXe + 62, ly + 58], fill=1), 14, 4, solid=True)
     for a in np.linspace(-1.9, 1.9, 13):
         cx, cy = FXe - 4 + np.cos(a) * 44, ly + np.sin(a) * 50
         L.shape(lambda d: d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=1), 28, 1.8, solid=True); L.shape(lambda d: d.arc([cx - 7, cy - 7, cx + 7, cy + 7], 0, 300, fill=1, width=2), 5, 0.6, 'plus')
@@ -69,62 +68,79 @@ def lion(S, FXe, ly):
     L.shape(lambda d: d.ellipse([FXe - 34, ly - 12, FXe - 22, ly - 2], fill=1), 14, 0.6, 'cut'); L.shape(lambda d: d.ellipse([FXe - 30, ly - 10, FXe - 26, ly - 5], fill=1), 60, 0.4)
     L.shape(lambda d: d.ellipse([FXe - 86, ly - 6, FXe - 70, ly + 8], fill=1), 62, 1.0)
     for i in range(3): L.shape(lambda d: d.line([(FXe - 52 + i * 5, ly - 12 + i * 3), (FXe - 62 + i * 5, ly - 4 + i * 3)], fill=1, width=2), 4, 0.5, 'cut')
-    for k in range(5): L.shape(lambda d: d.ellipse([FXe - 57 + k * 6, ly + 4.5 - (k % 2) * 3, FXe - 54 + k * 6, ly + 7.5 - (k % 2) * 3], fill=1), 5, 0.4, 'cut')
     L.shape(lambda d: d.ellipse([FXe - 6, ly - 52, FXe + 12, ly - 36], fill=1), 50, 1.5, solid=True)
     for i in range(6): L.shape(lambda d: d.ellipse([FXe - 58 + i * 11, ly + 32 + (i % 2) * 4, FXe - 46 + i * 11, ly + 48 + (i % 2) * 4], fill=1), 38, 1.4, solid=True)
-    S.stamp(L, FXe, ly, 1.4)
+    S.stamp(L, FXe, ly, 1.35, kx=0.75)            # the head juts about 0.4 m from the front face
 
-def wheel(S, cx, cy, R, n):
-    rim = S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 15, cy - R + 15, cx + R - 15, cy + R - 15], fill=0)))
-    tire = S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 7, cy - R + 7, cx + R - 7, cy + R - 7], fill=0)))
-    S.A = np.maximum(S.A, np.clip(blur(rim, 0.7) * 1.4, 0, 1)); S.add(rim, 30); S.add(tire, 8)
-    for i in range(n):
-        a = 2 * np.pi * i / n + 0.17; cv = [(cx + np.cos(a + 0.2 * np.sin(np.pi * t)) * (20 + (R - 32) * t), cy + np.sin(a + 0.2 * np.sin(np.pi * t)) * (20 + (R - 32) * t)) for t in np.linspace(0, 1, 16)]
-        S.shape(lambda d: d.line(cv, fill=1, width=int(R * 0.09)), 26, 2, solid=True)
-        S.shape(lambda d: d.line([(cx + np.cos(a) * R * 0.42, cy + np.sin(a) * R * 0.42), (cx + np.cos(a + 0.35) * R * 0.62, cy + np.sin(a + 0.35) * R * 0.62), (cx + np.cos(a + 0.1) * R * 0.78, cy + np.sin(a + 0.1) * R * 0.78)], fill=1, width=3), 5, 1)
-    S.shape(lambda d: d.ellipse([cx - R * 0.24, cy - R * 0.24, cx + R * 0.24, cy + R * 0.24], fill=1), 40, 2.5, solid=True)
-    for i in range(12):
-        a = 2 * np.pi * i / 12; S.shape(lambda d: d.ellipse([cx + np.cos(a) * R * 0.2 - R * 0.07, cy + np.sin(a) * R * 0.2 - R * 0.05, cx + np.cos(a) * R * 0.2 + R * 0.07, cy + np.sin(a) * R * 0.2 + R * 0.05], fill=1), 46, 1.2)
-    S.shape(lambda d: d.ellipse([cx - R * 0.13, cy - R * 0.13, cx + R * 0.13, cy + R * 0.13], fill=1), 50, 2)
-    for i in range(8):
-        a = 2 * np.pi * i / 8; S.shape(lambda d: d.ellipse([cx + np.cos(a) * R * 0.19 - 3, cy + np.sin(a) * R * 0.19 - 3, cx + np.cos(a) * R * 0.19 + 3, cy + np.sin(a) * R * 0.19 + 3], fill=1), 6, 1)
+def wheel(S, cx, cy, R, petals=8, hub=0.27):
+    rim = S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R * 0.80, cy - R * 0.80, cx + R * 0.80, cy + R * 0.80], fill=0)))
+    S.A = np.maximum(S.A, np.clip(blur(rim, 0.7) * 1.4, 0, 1)); S.add(rim, 20, 1.6)
+    S.add(S.mask(lambda d: (d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), d.ellipse([cx - R + 6, cy - R + 6, cx + R - 6, cy + R - 6], fill=0))), 10, 1.0, 'plus')                  # outer lip
+    S.add(S.mask(lambda d: (d.ellipse([cx - R * 0.84, cy - R * 0.84, cx + R * 0.84, cy + R * 0.84], fill=1), d.ellipse([cx - R * 0.80, cy - R * 0.80, cx + R * 0.80, cy + R * 0.80], fill=0))), 14, 1.0, 'plus')  # inner lip
+    for i in range(petals):                                                              # leaf-shaped spokes, bulbous, with a midrib and veins
+        a = 2 * np.pi * i / petals + 0.2; ca, sa = np.cos(a), np.sin(a); nx, ny = -sa, ca
+        def pt(rr, ww): return (cx + ca * rr + nx * ww, cy + sa * rr + ny * ww)
+        outline = [pt(R * 0.2, 0)] + [pt(R * (0.2 + 0.6 * t), R * 0.115 * np.sin(np.pi * t) ** 0.6) for t in np.linspace(0.05, 1, 12)] + [pt(R * (0.17 + 0.6 * t), -R * 0.115 * np.sin(np.pi * t) ** 0.6) for t in np.linspace(1, 0.05, 12)]
+        S.shape(lambda d: d.polygon(outline, fill=1), 34, 3.4, solid=True)
+        S.shape(lambda d: d.line([pt(R * 0.24, 0), pt(R * 0.74, 0)], fill=1, width=3), 6, 0.8, 'cut')
+        for t in (0.3, 0.45, 0.6):
+            S.shape(lambda d: d.line([pt(R * (0.17 + 0.6 * t), 0), pt(R * (0.17 + 0.6 * (t + 0.12)), R * 0.11)], fill=1, width=2), 4, 0.6, 'cut'); S.shape(lambda d: d.line([pt(R * (0.17 + 0.6 * t), 0), pt(R * (0.17 + 0.6 * (t + 0.12)), -R * 0.11)], fill=1, width=2), 4, 0.6, 'cut')
+        S.shape(lambda d: d.ellipse([pt(R * 0.8, 0)[0] - R * 0.05, pt(R * 0.8, 0)[1] - R * 0.05, pt(R * 0.8, 0)[0] + R * 0.05, pt(R * 0.8, 0)[1] + R * 0.05], fill=1), 8, 0.8, 'plus')
+    S.shape(lambda d: d.ellipse([cx - R * hub * 1.3, cy - R * hub * 1.3, cx + R * hub * 1.3, cy + R * hub * 1.3], fill=1), 36, 2.5, solid=True)
+    S.shape(lambda d: d.ellipse([cx - R * hub, cy - R * hub, cx + R * hub, cy + R * hub], fill=1), 52, 2.5, solid=True)
+    S.shape(lambda d: d.ellipse([cx - R * hub * 0.5, cy - R * hub * 0.5, cx + R * hub * 0.5, cy + R * hub * 0.5], fill=1), 62, 1.5)
+    S.shape(lambda d: d.rectangle([cx - 2, cy - R * hub * 0.35, cx + 2, cy + R * hub * 0.35], fill=1), 10, 0.5, 'cut')
 
 def iron(S, tint=1.0, rust=0.0):
     H, A = S.H, np.clip(S.A, 0, 1); n = noise(*H.shape, 4) * 0.5 + noise(*H.shape, 14) * 0.5
-    base = np.array([92, 96, 104], np.float32)[None, None, :] * (0.85 + 0.3 * n[..., None]) * tint
+    base = np.array([84, 88, 98], np.float32)[None, None, :] * (0.85 + 0.3 * n[..., None]) * tint
     base = base * (1 - rust) + np.array([120, 80, 56], np.float32) * rust * n[..., None]
     return lit(H, base, A, spec=0.20, amb=0.40, k=1.2)
 
 def carriage(far):
-    W, Hh = 720, 400; X0, Y0 = 370, 100; S = Sculpt(W, Hh); meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(Y0 + 279))
-    big, small = (X0 + 60, Y0 + 160, 118, 10), (X0 - 165, Y0 + 222, 58, 8)
+    W, Hh = 860, 470; S = Sculpt(W, Hh); bigc = P(570, 505); bigR = 225 * Q; smc = P(1060, 590); smR = 62 * Q
+    meta = dict(w=W, h=Hh, px=float(X0), py=float(Y0), mx=float(X0 - 200), my=float(Y0), bot=float(bigc[1] + bigR))
     if far:
-        wheel(S, big[0] + 6, big[1] - 5, big[2], big[3]); wheel(S, small[0] + 5, small[1] - 4, small[2], small[3]); return iron(S, 0.55), meta
-    def cheek(d):
-        pts = [(X0 - 215, Y0 + 56), (X0 + 215, Y0 + 56), (X0 + 215, Y0 + 150)] + [(X0 + 215 - i * 48, Y0 + 205 + (10 if i % 2 else 0)) for i in range(9)] + [(X0 - 215, Y0 + 150)]; d.polygon(pts, fill=1)
-    S.shape(cheek, 20, 2.5, solid=True)
-    S.shape(lambda d: d.rounded_rectangle([X0 - 195, Y0 + 72, X0 + 195, Y0 + 168], 14, outline=1, width=7), 9, 1.4)
-    # engraved ground: spiral curls with leaves joined by stems
-    FX1, FX2, FY1, FY2 = X0 - 190, X0 + 190, Y0 + 76, Y0 + 166; fld = S.mask(lambda d: d.rounded_rectangle([FX1, FY1, FX2, FY2], 12, fill=1)); G = Sculpt(W, Hh)
-    def spiral(cx, cy, r, sg, turns=2.1): return [(cx + np.cos(a * sg) * r * (1 - a / (2 * np.pi * turns) * 0.9), cy + np.sin(a * sg) * r * (1 - a / (2 * np.pi * turns) * 0.9)) for a in np.linspace(0, 2 * np.pi * turns, 50)]
-    def leaf(cx, cy, ang, ln, wd): ca, sa = np.cos(ang), np.sin(ang); return [(cx, cy), (cx + ca * ln * .5 - sa * wd, cy + sa * ln * .5 + ca * wd), (cx + ca * ln, cy + sa * ln), (cx + ca * ln * .5 + sa * wd, cy + sa * ln * .5 - ca * wd)]
-    for k, gx in enumerate(range(int(FX1 + 24), int(FX2 - 10), 46)):
-        for gy in range(int(FY1 + 22), int(FY2 - 8), 44):
-            sg = 1 if (k + (gy // 44)) % 2 == 0 else -1
-            G.shape(lambda d: d.line(spiral(gx, gy, 17, sg), fill=1, width=4), 1, 0.8); G.shape(lambda d: d.polygon(leaf(gx + 14 * sg, gy - 16, -0.7 * sg, 15, 5), fill=1), 1, 0.7)
-            G.shape(lambda d: d.polygon(leaf(gx - 12 * sg, gy + 15, 2.4 * sg, 13, 4.5), fill=1), 1, 0.7); G.shape(lambda d: d.ellipse([gx - 3, gy - 3, gx + 3, gy + 3], fill=1), 1, 0.8)
-            if gx < FX2 - 40: G.shape(lambda d: d.arc([gx + 4, gy - 14, gx + 50, gy + 14], 200, 340, fill=1, width=3), 1, 0.8)
-    S.H += blur(np.clip(G.H, 0, 1) * fld, 0.5) * 8
-    S.shape(lambda d: [d.line([(xx, Y0 + 62), (xx + 6, Y0 + 70)], fill=1, width=3) for xx in range(int(X0 - 205), int(X0 + 205), 7)], 6, 0.6, 'plus')
-    S.shape(lambda d: [d.ellipse([xx - 3, Y0 + 173, xx + 3, Y0 + 179], fill=1) for xx in range(int(X0 - 190), int(X0 + 190), 12)], 7, 0.6, 'plus')
-    lion(S, X0 - 215, Y0 + 112)
-    S.shape(lambda d: d.polygon([(X0 + 200, Y0 + 150), (X0 + 245, Y0 + 205), (X0 + 245, Y0 + 279), (X0 + 190, Y0 + 279), (X0 + 190, Y0 + 205)], fill=1), 14, 2.5, solid=True)       # rear foot
-    S.shape(lambda d: d.rectangle([X0 - 215, Y0 + 50, X0 + 215, Y0 + 62], fill=1), 26, 1.2, solid=True)                                                                          # lip of the cradle
-    wheel(S, big[0], big[1], big[2], big[3]); wheel(S, small[0], small[1], small[2], small[3])
-    WM = np.zeros_like(S.A)                                                                                                                                                         # the wheels' shadow on the cheek
-    for cx, cy, R, _ in (big, small): WM = np.maximum(WM, np.asarray(S.mask(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1))))
+        wheel(S, smc[0], smc[1], smR, 6, 0.22); return iron(S, 0.6), meta
+    poly = [P(425, 236), P(880, 258), P(1050, 318), P(1262, 418), P(1262, 604), P(1052, 612), P(962, 506), P(860, 500), P(425, 500)]
+    S.shape(lambda d: d.polygon(poly, fill=1), 22, 2.5, solid=True)
+    S.shape(lambda d: d.polygon(poly, outline=1, width=int(14 * Q) + 2), 8, 1.6, 'plus')                                   # raised border all round
+    # acanthus frieze along the top of the cheek, scroll curls with leaf clusters
+    T = Flat(W, Hh); T.mode = 'plus'
+    for xb in range(480, 880, 95):
+        cx, cy = P(xb, 272 + (xb - 425) * 0.06); T.acanthus(cx, cy, 2.1, 1, 8); T.scroll(cx + 46, cy + 8, 15, 1.7, -1, 7, 4)
+    S.H += T.H
+    # big scrolls and leaf clusters in the middle of the cheek
+    U = Flat(W, Hh); U.mode = 'plus'
+    for (xb, yb, rr) in ((770, 395, 58), (845, 330, 30), (700, 440, 30)):
+        cx, cy = P(xb, yb); U.scroll(cx, cy, rr * Q, 2.1, 1, 7, 5); U.acanthus(cx + rr * Q * 0.9, cy - rr * Q * 0.6, 2.2, 1, 8); U.acanthus(cx - rr * Q * 0.8, cy + rr * Q * 0.7, 1.9, 1, 8)
+    S.H += U.H
+    # the lion and the serpent (the heraldic lion fighting a serpent, as on the side of the cheek)
+    ls = S.layer(); lc = P(1010, 385)
+    ls.shape(lambda d: d.line([P(890, 470), P(895, 420), P(910, 372), P(940, 340), P(985, 334), P(1000, 346)], fill=1, width=int(26 * Q)), 22, 2.2)          # serpent body
+    ls.shape(lambda d: d.ellipse([P(990, 326)[0], P(990, 326)[1], P(1020, 348)[0], P(1020, 348)[1]], fill=1), 26, 1.6)                                          # serpent head
+    ls.shape(lambda d: d.ellipse([lc[0] - 46 * Q, lc[1] - 30 * Q, lc[0] + 50 * Q, lc[1] + 34 * Q], fill=1), 32, 3.0)                                              # lion's body
+    ls.shape(lambda d: d.polygon([P(1040, 392), P(1068, 360), P(1090, 350), P(1090, 372), P(1072, 400), P(1050, 432)], fill=1), 24, 2.0)                       # haunch and hind leg
+    ls.shape(lambda d: d.line([P(1040, 436), P(1062, 478), P(1070, 490)], fill=1, width=int(22 * Q)), 26, 1.6)
+    ls.shape(lambda d: d.line([P(1085, 398), P(1120, 360), P(1130, 330), P(1100, 322)], fill=1, width=int(13 * Q) + 1), 24, 1.4)                                  # tail
+    for fx, fy in ((970, 400), (960, 430)): ls.shape(lambda d: d.line([P(990, 392), P(fx, fy)], fill=1, width=int(21 * Q)), 28, 1.6)                            # forelegs
+    hc = P(965, 352); ls.shape(lambda d: d.ellipse([hc[0] - 22 * Q, hc[1] - 22 * Q, hc[0] + 22 * Q, hc[1] + 22 * Q], fill=1), 32, 2.0)
+    for a in np.linspace(0, 2 * np.pi, 12, endpoint=False): ls.shape(lambda d: d.ellipse([hc[0] + np.cos(a) * 24 * Q - 6 * Q, hc[1] + np.sin(a) * 24 * Q - 6 * Q, hc[0] + np.cos(a) * 24 * Q + 6 * Q, hc[1] + np.sin(a) * 24 * Q + 6 * Q], fill=1), 28, 1.0)
+    S.H += ls.H * 0.0; S.H = np.maximum(S.H, ls.H + 14)
+    # rear end: acanthus clusters, the iron ring and its boss
+    for xb, yb in ((1150, 468), (1210, 470), (1150, 575), (1215, 570)): cx, cy = P(xb, yb); U2 = Flat(W, Hh); U2.mode = 'plus'; U2.acanthus(cx, cy, 2.3, 1, 9); S.H += U2.H
+    rc = P(1166, 524); S.shape(lambda d: d.ellipse([rc[0] - 20 * Q * 1.4, rc[1] - 20 * Q * 1.4, rc[0] + 20 * Q * 1.4, rc[1] + 20 * Q * 1.4], outline=1, width=int(9 * Q) + 2), 34, 1.6, solid=True)
+    S.shape(lambda d: d.ellipse([rc[0] - 7, rc[1] - 40, rc[0] + 7, rc[1] - 26], fill=1), 40, 1.2)
+    # palmette finial standing on the cheek under the barrel
+    fc = P(595, 236); S.shape(lambda d: d.rounded_rectangle([P(520, 236)[0], fc[1] - 18, P(670, 236)[0], fc[1] + 6], 4, fill=1), 36, 1.5, solid=True)
+    for i, a in enumerate(np.linspace(-1.2, 1.2, 7)):
+        ln = 62 * Q * (1 - abs(a) * 0.3); tip = (fc[0] + np.sin(a) * ln, fc[1] - 14 - np.cos(a) * ln); w2 = 9 * Q
+        S.shape(lambda d: d.polygon([(fc[0] - 4, fc[1] - 10), (fc[0] + np.sin(a) * ln * .5 - np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 - np.sin(a) * w2), tip, (fc[0] + np.sin(a) * ln * .5 + np.cos(a) * w2, fc[1] - 14 - np.cos(a) * ln * .5 + np.sin(a) * w2), (fc[0] + 4, fc[1] - 10)], fill=1), 44, 1.6, solid=True)
+    lion_head(S, P(425, 0)[0], P(0, 360)[1])
+    wheel(S, bigc[0], bigc[1], bigR, 8, 0.2)
+    WM = np.asarray(S.mask(lambda d: d.ellipse([bigc[0] - bigR, bigc[1] - bigR, bigc[0] + bigR, bigc[1] + bigR], fill=1)))
     sh = blur(np.roll(np.roll(WM, 9, 0), 7, 1), 5) * (1 - WM) * 0.55
-    img = iron(S, 1.0, 0.12); a = np.asarray(img).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * ((1 - sh)[..., None] * (1 + 0.22 * WM[..., None]) * (1 - 0.12 * (1 - WM[..., None]))), 0, 255)
+    img = iron(S, 1.0, 0.1); a = np.asarray(img).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * ((1 - sh)[..., None] * (1 + 0.15 * WM[..., None])), 0, 255)
     return Image.fromarray(a.astype(np.uint8), 'RGBA'), meta
 
 if __name__ == '__main__':

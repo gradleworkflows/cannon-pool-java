@@ -47,9 +47,10 @@ class Sculpt:
         self.add(m, h, rad, mode); return m
     def layer(self):
         L = Sculpt(self.w, self.h); return L
-    def stamp(self, L, cx, cy, k=1.0, hmul=1.0):                    # put layer L on this canvas, enlarged by k about (cx, cy)
+    def stamp(self, L, cx, cy, k=1.0, hmul=1.0, kx=None):           # put layer L on this canvas, enlarged by k (kx across) about (cx, cy)
         from scipy.ndimage import affine_transform
-        g = lambda a: affine_transform(a, [1 / k, 1 / k], offset=[cy - cy / k, cx - cx / k], order=1, mode='constant')
+        kx = k if kx is None else kx
+        g = lambda a: affine_transform(a, [1 / k, 1 / kx], offset=[cy - cy / k, cx - cx / kx], order=1, mode='constant')
         self.H = np.maximum(self.H, g(L.H) * hmul); self.A = np.maximum(self.A, np.clip(g(L.A), 0, 1))
 
 class Flat(Sculpt):
@@ -102,6 +103,21 @@ class Flat(Sculpt):
                 elif g == 3: d.ellipse([xx, y1, xx + w, y2], outline=1, width=2)
                 else: d.line([(xx, y1), (xx + w, y2)], fill=1, width=2); d.line([(xx + w, y1), (xx, y2)], fill=1, width=2)
             self.shape(gl, h, 0.6); xx += w + rng.integers(3, 6) + (10 if rng.random() < 0.12 else 0)
+    def acanthus(self, cx, cy, sc=1.0, up=-1, h=6):
+        """a curl of acanthus: a spiral stem with three leaves, drawn on this layer at (cx, cy); up = -1 grows upward"""
+        self.scroll(cx, cy, 14 * sc, 1.7, 1, h, int(3 * sc) + 1)
+        for ang, ln in ((-2.2, 22), (-0.6, 26), (1.0, 20), (2.4, 16)):
+            ca, sa = np.cos(ang), np.sin(ang); l = ln * sc; w = 6.5 * sc
+            self.shape(lambda d: d.polygon([(cx, cy), (cx + ca * l * .5 - sa * w, cy + sa * l * .5 + ca * w), (cx + ca * l, cy + sa * l), (cx + ca * l * .5 + sa * w, cy + sa * l * .5 - ca * w)], fill=1), h * 0.9, 0.8)
+    def acanthus_band(self, x1, x2, step=34, sc=1.0, h=5.5):
+        """a vertical panel of acanthus scrolls (frame, then alternating curls) like the bands round the Tsar Cannon's barrel"""
+        fr = self.mask(lambda d: d.rounded_rectangle([x1, 2, x2, self.h - 2], 6, fill=1)); fr2 = self.mask(lambda d: d.rounded_rectangle([x1 + 5, 7, x2 - 5, self.h - 7], 4, fill=1))
+        self.H += blur(fr, 1.0) * 4 - blur(fr2, 1.0) * 2.5
+        for k, yy in enumerate(range(10, self.h - 6, step)):
+            cx = (x1 + x2) / 2 + (-4 if k % 2 else 4) * sc
+            t = Flat(self.w, self.h); t.acanthus(cx, yy, sc * (x2 - x1) / 46, 1, h)
+            if k % 2: t.H = t.H[:, ::-1] if False else t.H
+            self.H += t.H * blur(fr2, 1.0)
     def wrap(self, R, H, W, c0=None):
         """relief of this flat ornament as an (H, W) array on a horizontal cylinder whose radius at column x is R[x]; the axis is row H//2 unless given"""
         from scipy.ndimage import map_coordinates
