@@ -151,7 +151,7 @@ def front():
         base = np.asarray(img).astype(np.float32); m = (arr[..., 3] > 0) & (np.abs(arr[..., :3] - base[..., :3]).sum(-1) > 0) | (arr[..., 3] > base[..., 3])
         out = arr.copy(); dark = (sh > 0) & ~m & (base[..., 3] > 0); out[dark, :3] = out[dark, :3] * 0.62
         return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
-    img = rope_path([(BX1 + 6, TOP_LO - 1), (BX1 + 6, bt + 6), (SX2 - 6, bt + 6), (SX2 - 6, TOP_LO - 1)])                                  # up one side, over the top, down the other side, lying on the block
+    img = rope_path([(BX1 - 5.5, TOP_LO), (BX1 - 5.5, bt - 5.5), (SX2 + 5.5, bt - 5.5), (SX2 + 5.5, TOP_LO)])                           # the rope goes round the block, outside it, touching but not over it (its far stretch is behind the block)
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 def behind():
