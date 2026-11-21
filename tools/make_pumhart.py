@@ -58,8 +58,9 @@ def barrel():
     for uu, rt in ((U(292), R_BODY), (U(174), R_RING)):
         xc = X(uu) + 6; yt = cy - rt
         tops.shape(lambda d: d.rounded_rectangle([xc - 11, yt - 3, xc + 6, yt + 9], 2, fill=1), 14, 0.8, 'plus')                         # the base plate, fixed to the barrel
-        tops.shape(lambda d: d.rectangle([xc - 2.5, yt - 12, xc + 2.5, yt + 2], fill=1), 18, 0.7, 'plus')                                  # the stem
-        tops.shape(lambda d: d.ellipse([xc - 6.5, yt - 40, xc + 6.5, yt - 8], outline=1, width=4), 20, 0.7, 'plus')                       # the arc curls toward the viewer (in z depth): seen almost edge-on it is a long, narrow loop
+        tops.shape(lambda d: d.rectangle([xc - 3, yt - 30, xc + 3, yt + 2], fill=1), 18, 0.6, 'plus')                                      # the stem, square in section
+        tops.shape(lambda d: d.rectangle([xc - 20, yt - 30, xc + 3, yt - 24], fill=1), 18, 0.6, 'plus')                                   # the top bar: square corners, no curve
+        tops.shape(lambda d: d.rectangle([xc - 20, yt - 30, xc - 14, yt - 18], fill=1), 18, 0.6, 'plus')                                  # the short tip turned down: half a rectangle, open at the bottom
     lm = np.clip(tops.A, 0, 1); tm = np.clip(blur((tops.H > 1.5).astype(np.float32), 0.6) * 1.4, 0, 1)
     H = np.maximum(H, tops.H + np.where(tops.H > 1.5, cyl.max() * 0.0 + 0, 0) + 40 * (tm > 0.3)) if False else H + tops.H * 2.0 * (tm > 0.2)
     A = np.clip(np.maximum(inside, tm), 0, 1)
