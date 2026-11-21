@@ -37,6 +37,7 @@ public final class Data {
     public double[] fire;           // {life, frac, spread, every} or null
     public int index = -1;
     public int mask = 0xFF;                 // which gun classes (C_SM, C_BO, C_MO, C_GI) may fire it (guns added after the first thirteen; the older ones keep their own rules)
+    public String mat = "iron";             // what the shot is made of (iron, stone): sets the friction against the bore
     public int gun = -1;                    // >= 0: only this one gun may fire it (a shot made for a single historic gun)
     public int pellets = 0; public double cone = 0, fuse = 0, smoke = 0, light = 0; public Ammo pel;    // scatter shot: pellets thrown in a cone of `cone` degrees, at the muzzle or (fuse > 0) after `fuse` seconds in the air; smoke / light: a cloud or a flare (1 smoke, 2 gas, 3 screen)
     public double rad = 0.06, kg = 5.4, area = 0.013, val = 2; public boolean ball = true;           // as a body in the hold: radius m, mass kg, stack area m2, price weight
@@ -57,7 +58,7 @@ public final class Data {
   /** the pellets' own size from the load's mass and the density of what they are made of (iron 7200 kg/m3, stone 2500) */
   static void pelPhys(Ammo a, double rho) { a.pel.kg = a.kg / a.pellets; a.pel.rad = Math.cbrt(3 * a.pel.kg / (4 * Math.PI * rho)); }
   static {
-    A("Stone ball", "BallHeavy", 0.70, 30, 1.2, 0.8, 1.6, C_BO | C_GI, 0.15, 60, 0.07, 3);
+    A("Stone ball", "BallHeavy", 0.70, 30, 1.2, 0.8, 1.6, C_BO | C_GI, 0.15, 60, 0.07, 3).mat = "stone";
     A("Chilled iron shot", "BallHeavy", 1.0, 38, 1.6, 1.5, 1.8, C_SM | C_GI, 0.09, 19, 0.028, 6);
     A("Steel-capped bolt", "BallHeavy", 1.0, 40, 1.8, 1.6, 2.0, C_SM | C_GI, 0.09, 22, 0.030, 8);
     A("Whitworth bolt", "BallRound", 1.25, 34, 1.5, 1.5, 1.6, C_SM, 0.05, 12, 0.018, 7);
@@ -95,7 +96,7 @@ public final class Data {
     { Ammo a = A("Dynamite shell", "BallShell", 0.9, 60, 1.2, 1.2, 2.4, C_MO | C_GI, 0.12, 120, 0.060, 14); a.blast = new double[] { 260, 200, 4.5 }; }
     A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);
     // the Tsar Cannon's shot: it was built to throw about 800 kg of stone grapeshot (the old Russian "drobovik", hence the "Russian shotgun"); only the Tsar Cannon takes it
-    { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; pelPhys(a, 2500); }
+    { Ammo a = S(A("Stone grapeshot", "BallHeavy", 0.55, 26, 1.0, 1.0, 2.4, C_BO, 0.40, 800, 0.50, 12), 60, 17, 0, 26); a.gun = 29; pelPhys(a, 2500); a.mat = "stone"; a.pel.mat = "stone"; }
     // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
   }
@@ -128,6 +129,7 @@ public final class Data {
   public static final class Cannon {
     public String name, look, art, art0, art2, art3, sideArt, blastName; public Ammo shell;
     public double dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks, rec = UNDEF, emin = UNDEF, emax = UNDEF, ph = UNDEF, trail = UNDEF, sk = UNDEF;
+    public String metal = "cast iron";               // what the barrel is made of (bronze, cast iron, wrought iron, steel): friction against the shot decides how it spins on leaving
     public int cls = 0; public boolean limited = false;   // gun class for the later shots (C_SM, C_BO, C_MO, C_GI; 0 = a stock gun with its own rules); limited: the bore caps the shot mass
     public boolean sideSet = false, side = true, fwd = false, forged = false; public int index;
     public int allow = 0x7F;                         // forged guns: bit i = the gun is rated for AMMO_ITEMS[i] (the player chose)
@@ -188,6 +190,10 @@ public final class Data {
     { Cannon c = C(52, "Paixhans Gun", 0.2, 0.034, 132, 71, 16, 1.33, 2.2, 4.3, 900, 1.14, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1823, 220 mm, 3400 kg, shot 30 kg
     { Cannon c = C(53, "12-Pounder Napoleon", 0.2, 0.03, 120, 41, 10, 0.67, 2.2, 4.3, 900, 0.93, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1857, 117 mm, 557 kg, shot 5.6 kg
     { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
+    // barrel metals (the museum record of each gun): the rest are cast iron
+    for (int i : new int[] { 0, 1, 7, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
+    for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
+    CANNONS[54].metal = "steel";
     for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
   }

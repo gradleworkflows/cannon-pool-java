@@ -30,6 +30,12 @@ public class OrdnanceTest {
     // drag belongs to the shot: the round shot is the reference, a heavy shot feels less, bar and pellets feel more
     { double rs = Ballistics.dragMul(Data.AMMO_ITEMS[0]), hv = Ballistics.dragMul(Data.AMMO_ITEMS[7]), bar = Ballistics.dragMul(Data.AMMO_ITEMS[6]); Data.Ammo gs = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Stone grapeshot")) gs = a; Data.Ammo cn = Data.AMMO_ITEMS[22];
       System.out.println(Math.abs(rs - 1) < 1e-9 && hv < 1 && bar > 1 && Ballistics.dragMul(gs.pel) > Ballistics.dragMul(Data.AMMO_ITEMS[0]) * 0.9 ? String.format("ok   drag by shot: round %.2f, Rodman %.2f, bar %.2f, canister pellet %.2f, stone %.2f", rs, hv, bar, Ballistics.dragMul(cn.pel), Ballistics.dragMul(gs.pel)) : "FAIL drag " + rs + " " + hv + " " + bar); }
+    // spin on leaving the barrel: friction between shot and bore, the same rule for all guns
+    { double mb = 0, mi = 0, ms = 0; int N = 4000; Data.Ammo round = Data.AMMO_ITEMS[0], stone = null; for (Data.Ammo a : Data.AMMO_ITEMS) if (a.name.equals("Stone ball")) stone = a;
+      for (int i = 0; i < N; i++) { mb += Math.abs(Ballistics.exitSpin(Data.CANNONS[1], round, 600, 6, 0)); mi += Math.abs(Ballistics.exitSpin(Data.CANNONS[2], round, 600, 6, 0)); ms += Math.abs(Ballistics.exitSpin(Data.CANNONS[1], stone, 600, 6, 0)); }
+      System.out.println(mb < mi && mi < ms * 1.2 && ms > mb ? String.format("ok   exit spin (deg/s): iron on bronze %.0f, iron on cast iron %.0f, stone on bronze %.0f", mb / N, mi / N, ms / N) : String.format("FAIL spin %.0f %.0f %.0f", mb / N, mi / N, ms / N));
+      double big = 0, small = 0; for (int i = 0; i < N; i++) { big += Math.abs(Ballistics.exitSpin(Data.CANNONS[29], round, 600, 40, 0)); small += Math.abs(Ballistics.exitSpin(Data.CANNONS[29], round, 600, 6, 0)); }
+      System.out.println(big < small ? "ok   a bigger ball spins slower" : "FAIL size"); }
     // scatter: a canister makes a handful of pellets, a shrapnel shell none until its fuse
     g.type = 2; Data.Ammo can = Data.AMMO_ITEMS[22]; S.balls.clear(); g.cd = 0; Arrays.fill(S.inv, 50); Combat.fire(p, g, 22, 700, 10);
     int n = S.balls.size(); System.out.println(n == can.pellets ? "ok   canister throws " + n + " pellets" : "FAIL canister pellets " + n);

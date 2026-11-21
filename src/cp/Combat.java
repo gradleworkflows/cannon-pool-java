@@ -708,7 +708,7 @@ public final class Combat {
     b.applyImpulse(ix, iy, pv[0], pv[1]);
     ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL; ball.r = r0 * cal; ball.k = dg[0];
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
-    ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.barrelSpin(aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
+    ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
     else S.balls.add(ball);
     c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c);

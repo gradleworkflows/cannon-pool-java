@@ -87,6 +87,20 @@ public final class Ballistics {
     return dir * (clamp(up / 45, -2, 2) * 300 * (0.7 + Rng.random() * 0.6) + (Rng.random() - 0.5) * 260);
   }
 
+  /** dry sliding friction of a shot on a bore, by the barrel's metal and the shot's material (rough textbook values) */
+  public static double friction(String metal, String mat) {
+    boolean stone = "stone".equals(mat);
+    switch (metal) { case "bronze": return stone ? 0.50 : 0.28; case "wrought iron": return stone ? 0.65 : 0.45; case "steel": return stone ? 0.55 : 0.38; default: return stone ? 0.60 : 0.42; }
+  }
+  /** the spin a shot has on leaving the barrel (degrees per second, + = clockwise on screen when it flies right). It rubs the bore: pressed on the lower wall by its weight (topspin, most when the barrel is level) or bounced up
+   *  against the upper wall by the gas (backspin), so the sign is mostly down-the-bore-roll with a random bounce. Size = friction x looseness of the fit x muzzle speed / ball radius, the same for every gun and every shot. */
+  public static double exitSpin(Cannon ct, Ammo am, double speed, double rBall, double aimDeg) {
+    double mu = friction(ct.metal, am.mat), loose = clamp(ct.wind * 8, 0.2, 1.5), a = aimDeg * RAD, dir = Math.cos(a) >= 0 ? 1 : -1;
+    double roll = 0.6 * Math.abs(Math.cos(a)), bounce = (Rng.random() + Rng.random() + Rng.random() - 1.5) * 1.6;
+    double w = dir * (roll + bounce) * mu * 0.12 * loose * speed / Math.max(2, rBall);
+    return clamp(w / RAD, -1500, 1500);
+  }
+
   // ---- aiming so that the mouse is the highest point of the arc
   /** the direction (rad above level) from the muzzle to the highest point of a shot fired at elevation th with muzzle speed v and air drag k */
   static double apexDir(double th, double k, double v) {
