@@ -26,7 +26,7 @@ HOOPS = [U(217 + i * 7.6) for i in range(16)]                                   
 
 def hook(S, cx, cy, w=17, h=34):
     """a hook seen from the side: a flat plate with a square eye, standing out of the barrel, with a shadow below it"""
-    o = S.mask(lambda d: d.rounded_rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], 2, fill=1)); eye = S.mask(lambda d: d.rectangle([cx - 2.5, cy - h / 2 + 3, cx + 2.5, cy - h / 2 + 8.5], fill=1))
+    o = S.mask(lambda d: d.rounded_rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], 2, fill=1)); eye = S.mask(lambda d: d.rectangle([cx - 3.5, cy - h / 2 + 5, cx + 3.5, cy - h / 2 + 12], fill=1))
     sh = S.mask(lambda d: d.rounded_rectangle([cx - w / 2 + 2, cy - h / 2 + 3, cx + w / 2 + 3, cy + h / 2 + 4], 2, fill=1))
     return o, eye, sh
 
@@ -50,7 +50,9 @@ def barrel():
     marks = [(U(313), 4, 'body'), (U(174), 0, 'ring'), (U(174), -57 * SK * 0.88, 'ring'), (U(112), -11 * SK, 'collar'), (U(292), -R_BODY + 15, 'top')]
     hookm = np.zeros((Hh, W), np.float32)
     for uu, off, _ in marks:
-        o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.2) * 9 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 16) - blur(eye, 0.6) * 13; hookm = np.maximum(hookm, blur(o, 0.8))
+        o, eye, sh = hook(S, X(uu), cy + off); H -= blur(sh, 2.2) * 6 * (1 - blur(o, 1)); H = H * (1 - blur(o, 0.8)) + blur(o, 0.8) * (cyl + 9)           # the back plate, like a coat hook's
+        H = H - blur(np.roll(np.roll(eye, 5, 0), 3, 1), 1.3) * 6 * (1 - blur(eye, 0.7)) * blur(o, 0.8); H = H + blur(eye, 0.6) * 15      # the peg stands out toward the viewer (its square end), with its shadow on the plate
+        hookm = np.maximum(hookm, blur(o, 0.8))
     A = np.clip(inside, 0, 1)
     n1 = noise(Hh, W, 6) * 0.6 + noise(Hh, W, 20) * 0.4; H = H + (noise(Hh, W, 3) - 0.5) * 1.4 * (inside > 0.5)
     hoopm = np.clip(hm, 0, 1)
