@@ -35,9 +35,9 @@ def barrel():
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
     # the muzzle end ring is dented: the lip beyond the flange is hammered in ripples that run round it, its end edge wavy, with a few deeper dents
     pitch = 13 * SK; tz = (u < U(345))[None, :] & ok[None, :]
-    wob = 1.4 * np.sin(2 * np.pi * (dy / pitch)) + 1.6 * np.sin(dy / 7.7 + 1.0) + (noise(Hh, 1, 11)[:, :1] - 0.5) * 6.0       # how far the end edge is pushed in, per row
-    inside = np.where(tz & (xs[None, :] - x0 < np.clip(wob, 0, 99) * 0 + (4.5 + wob) * (xs[None, :] - x0 < 12)), 0, inside) if False else inside
-    edge_in = np.clip(-wob + 3.5, 0, 9)                                                         # rows whose end edge is dented back by this many px
+    lobes = 2 * np.pi * dy / (2 * R_BODY / 3.5)                                               # the rim is lobed, as in the photo: broad rounded bulges, about eight round the whole ring
+    wob = 5.5 * np.sin(lobes + 0.6) + 1.6 * np.sin(lobes * 2.3 + 2.0) + (noise(Hh, 1, 23)[:, :1] - 0.5) * 2.0
+    edge_in = np.clip(-wob + 6.0, 0, 14)                                                         # rows whose end edge is dented back by this many px
     inside = np.where(tz & ((xs[None, :] - x0) < edge_in), 0, inside)
     cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda uu: x0 + uu * PPM
     H = cyl.copy()
@@ -47,7 +47,7 @@ def barrel():
     for a, b, hh in ((0.0, U_FL, 3.5), (U_FL, U_FL + 0.0, 0), (U_BODY, U_RING, 2.0)):                       # flange and the thick ring are plain bands with a bevel at each end
         m = ((u >= a) & (u < b)).astype(np.float32); H += blur(m[None, :] * np.ones((Hh, 1), np.float32), 1.0) * hh * (R > 0.5)
     for ux in (U_RING, U_BODY, U_FL, U_CONE): H += np.exp(-(((u - ux) / 0.012) ** 2))[None, :] * 2.5 * (R > 0.5)       # a bead where each part meets the next
-    rip = np.cos(2 * np.pi * dy / pitch) * 2.4 + (noise(Hh, W, 5) - 0.5) * 2.2                                  # ripples round the lip
+    rip = np.sin(lobes + 0.6) * 3.0 + (noise(Hh, W, 7) - 0.5) * 1.4                                      # broad swells that follow the lobes
     H = H + np.where(tz, rip, 0) * (R > 0.5)
     for _ in range(5):                                                                              # a few deeper dents
         dx_, dyy = rng.uniform(x0 + 8, x0 + 0.09 * PPM), cy + rng.uniform(-R_BODY + 12, R_BODY - 12); rr_ = rng.uniform(6, 10)
