@@ -10,14 +10,14 @@ public final class Linked {
   public double[] cx, cy, cpx, cpy; public int cn;
   static final double OPEN = Math.toRadians(100);
   // sizes from museum pieces and treatises, in half-ball diameters d: chain shot ~6 d between the balls (Malta Maritime Museum chain shot: 83 cm overall; 4-in balls), bar shot ~7 d long, expanding bar ~9 d ("almost three feet" for 4-in heads), spans up to ~6 ft for big guns
-  static final double CHAIN_D = 4.5, BAR_D = 7.0, SLIDE_D = 5.5, ARM_D = 3.5;
+  static final double CHAIN_D = 4.5, BAR_D = 7.0, SLIDE_D = 5.5, ARM_D = 1.8;       // the scissor star is small: each end ball is nearly the size of a chain shot's ball
 
   /** throw a linked shot from the template ball (already placed at the muzzle with the shot's velocity) */
   public static void launch(List<Combat.Ball> out, Combat.Ball t, Data.Ammo am) {
     Linked k = new Linked(); k.kind = am.rig; double Rh = Math.max(2.5, 0.6 * t.r), d2 = 2 * Rh, ARM = ARM_D * d2, CHAIN_L = CHAIN_D * d2, SLIDE_L = SLIDE_D * d2, HALF_R = Rh; k.rh = Rh; k.sc = Rh / DOME_PX; k.spiked = am.name.startsWith("Dismantling"); double sp = Math.max(1, Jx.hypot(t.vx, t.vy)), ux = t.vx / sp, uy = t.vy / sp, px = -uy, py = ux;
     if (k.kind == SCISSOR) {
       k.n = new Combat.Ball[5]; double th0 = Math.toRadians(9), tan = Math.min(0.3 * sp, 18 * ARM);
-      for (int i = 0; i < 5; i++) { k.n[i] = part(t, i == 0 ? 0.5 * Rh : 0.7 * Rh, i == 0 ? 0.15 : 0.2); k.n[i].rig = k; }
+      for (int i = 0; i < 5; i++) { k.n[i] = part(t, i == 0 ? 0.45 * Rh : 0.9 * Rh, i == 0 ? 0.12 : 0.22); k.n[i].rig = k; }
       for (int b = 0; b < 2; b++) { double sg = b == 0 ? -1 : 1, a = Math.atan2(py, px) + sg * th0 / 2, dx = Math.cos(a), dy = Math.sin(a), tx = -dy * -sg, ty = dx * -sg;
         for (int e = 0; e < 2; e++) { Combat.Ball q = k.n[1 + b * 2 + e]; double s = e == 0 ? 1 : -1; q.x = t.x + dx * ARM * s; q.y = t.y + dy * ARM * s; q.vx = t.vx + tx * tan * s - dy * 14 * ARM * s; q.vy = t.vy + ty * tan * s + dx * 14 * ARM * s; } }       // the blades open against each other and the whole star turns
       double ch = 2 * ARM * Math.sin(OPEN / 2); k.con = new double[][] { { 0, 1, ARM, ARM }, { 0, 2, ARM, ARM }, { 0, 3, ARM, ARM }, { 0, 4, ARM, ARM }, { 1, 2, 2 * ARM, 2 * ARM }, { 3, 4, 2 * ARM, 2 * ARM }, { 1, 3, 0, ch }, { 2, 4, 0, ch } }; k.len = ARM;
@@ -68,7 +68,7 @@ public final class Linked {
     ArrayList<double[]> o = new ArrayList<>();
     if (kind == CHAIN) for (int i = 0; i + 1 < cn; i++) o.add(new double[] { cx[i], cy[i], cx[i + 1], cy[i + 1], 0.3 * rh });
     else if (kind == SLIDE) { double mx = (n[0].x + n[1].x) / 2, my = (n[0].y + n[1].y) / 2, dx = n[1].x - n[0].x, dy = n[1].y - n[0].y, d = Math.max(1e-6, Jx.hypot(dx, dy)), h = 21; o.add(new double[] { mx - dx / d * h, my - dy / d * h, mx + dx / d * h, my + dy / d * h, 0.3 * rh }); }
-    else for (int i = 1; i < 5; i++) o.add(new double[] { n[0].x, n[0].y, n[i].x, n[i].y, 0.33 * rh });
+    else for (int i = 1; i < 5; i++) o.add(new double[] { n[0].x, n[0].y, n[i].x, n[i].y, 0.2 * rh });
     return o;
   }
 }

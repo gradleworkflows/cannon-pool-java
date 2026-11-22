@@ -2045,10 +2045,10 @@
    "file": "OBJ_am_RigRod.png"
   },
   "Am_RigBlade": {
-   "w": 150,
-   "h": 9,
-   "ox": 75,
-   "oy": 4.5,
+   "w": 78,
+   "h": 20,
+   "ox": 39,
+   "oy": 10,
    "file": "OBJ_am_RigBlade.png"
   },
   "Am_RigHub": {

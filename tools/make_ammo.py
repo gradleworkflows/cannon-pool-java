@@ -7,7 +7,7 @@ from relief import lit, noise, blur, rng
 S = 4; OUT = os.path.join(os.path.dirname(__file__), '..', 'res', 'art')
 IRON=(58,54,52); STEEL=(108,113,124); STONE=(150,140,124); LEAD=(112,116,128); COPPER=(180,106,64); BRASS=(192,154,74); WOOD=(152,106,62); CANVAS=(198,178,134)
 TIN=(150,152,158); CLAY=(176,98,62); WHITE=(226,224,214); RED=(172,40,36); TAR=(40,34,30); ROPE=(168,140,90); PAPER=(228,214,176); DARK=(36,36,40)
-CAN = {'half': (14, 24), 'linkf': (13, 9), 'linke': (13, 5), 'spike': (13, 25), 'rod': (150, 9), 'blade': (150, 9), 'hub': (11, 11), 'round': (43, 44), 'heavy': (60, 60), 'small': (44, 43), 'shell': (52, 54), 'chain': (72, 25), 'bar': (72, 26)}
+CAN = {'half': (14, 24), 'linkf': (13, 9), 'linke': (13, 5), 'spike': (13, 25), 'rod': (150, 9), 'blade': (78, 20), 'hub': (11, 11), 'round': (43, 44), 'heavy': (60, 60), 'small': (44, 43), 'shell': (52, 54), 'chain': (72, 25), 'bar': (72, 26)}
 
 class Sp:
     def __init__(s, kind):
@@ -272,11 +272,11 @@ def part_rod():
     for x in (4, 146): s.box(x - 2.2, 1.7, x + 2.2, 7.3, (98, 96, 100), 5, rad=0.8)
     weather(s, 0.8, pit=0.35); return s.image(spec=0.35, amb=0.42)
 def part_blade():
-    s = Sp('blade'); s.line([(6, 4.5), (144, 4.5)], (94, 90, 92), 3.2, 4, rough=0.7); s.sphere(6, 4.5, 4.3, FE); s.sphere(144, 4.5, 4.3, FE); s.sphere(75, 4.5, 1.6, (120, 116, 118), add=True)
+    s = Sp('blade'); s.line([(10, 10), (68, 10)], (94, 90, 92), 3.0, 4, rough=0.7); s.sphere(10, 10, 9.2, FE); s.sphere(68, 10, 9.2, FE); s.sphere(39, 10, 1.6, (120, 116, 118), add=True)       # a ball on each end, nearly the size of a chain shot's ball
     weather(s, 0.8, pit=0.35); return s.image(spec=0.35, amb=0.42)
 def part_hub():
     s = Sp('hub'); s.sphere(5.5, 5.5, 4.6, (112, 108, 110), rough=0.5); s.sphere(5.5, 5.5, 1.8, (150, 146, 148), add=True); return s.image(spec=0.5, amb=0.4)
-RIGPIC = {'RigHalf': (part_half, 12.5, 12), 'RigLinkF': (part_linkf, 6.5, 4.5), 'RigLinkE': (part_linke, 6.5, 2.5), 'RigSpike': (part_spike, 6.5, 12.5), 'RigRod': (part_rod, 75, 4.5), 'RigBlade': (part_blade, 75, 4.5), 'RigHub': (part_hub, 5.5, 5.5)}
+RIGPIC = {'RigHalf': (part_half, 12.5, 12), 'RigLinkF': (part_linkf, 6.5, 4.5), 'RigLinkE': (part_linke, 6.5, 2.5), 'RigSpike': (part_spike, 6.5, 12.5), 'RigRod': (part_rod, 75, 4.5), 'RigBlade': (part_blade, 39, 10), 'RigHub': (part_hub, 5.5, 5.5)}
 
 def common_shell():
     s = shell_sphere(); s.rev(23, 29, 8, lambda x: 3.4, WOOD); s.sphere(26, 8, 3.4, (184, 142, 90)); return s.image()
