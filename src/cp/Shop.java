@@ -18,7 +18,7 @@ public final class Shop {
 
   /** one line of the shop */
   public static final class Item {
-    public final int tab; public final String id, name; public final double base; public String line1, line2, line3; public Weapon weapon; public Food food; public int type = -1;
+    public final int tab; public final String id, name; public final double base; public String line1, line2, line3, line4; public Weapon weapon; public Food food; public int type = -1;
     Item(int tab, String id, String name, double base) { this.tab = tab; this.id = id; this.name = name; this.base = base; }
     public long price() { return Math.max(1, Math.round(base * market.priceMult(tab))); }
     public long sellPrice() { return Math.max(0, (long) Math.floor(price() * market.sell)); }
@@ -31,10 +31,16 @@ public final class Shop {
   public static List<Item> items(int tab) {
     List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id)) l.add(i); return l;
   }
+  /** which guns take this shot: not every gun can fire every shot */
+  static String firedByLine(Data.Ammo a) {
+    List<Data.Cannon> l = Data.firedBy(a); int total = 0; for (Data.Cannon c : Data.CANNONS) if (c != null) total++; if (l.size() >= total) return "Fired by every gun.";
+    StringBuilder b = new StringBuilder("Not every gun fires it. Fired by " + l.size() + " of " + total + ": "); for (int i = 0; i < l.size(); i++) b.append(i > 0 ? ", " : "").append(l.get(i).name); return b.toString();
+  }
   static List<Item> build(int tab) {
     ArrayList<Item> l = new ArrayList<>();
     if (tab == AMMO) for (int i = 0; i < Data.AMMO_ITEMS.length; i++) {
       Data.Ammo a = Data.AMMO_ITEMS[i]; Item it = new Item(tab, String.valueOf(i), AMMO_NAMES[i], Math.round(2 + Data.AMMO_META[i][1] * 2.5)); it.type = i;
+      it.line4 = firedByLine(a);
       it.line1 = String.format(Locale.ROOT, "damage %.0f   speed x%.2f   reload x%.1f", a.dmg, a.spd, a.reload); it.line2 = String.format(Locale.ROOT, "hull x%.1f   against cannons x%.1f   takes %.1f hold units", a.hull, a.can, Data.AMMO_META[i][0]);
       it.line3 = (a.blast != null ? "explodes (radius " + (int) a.blast[0] + ")   " : "") + (a.fire != null ? "sets fires   " : "") + (a.pellets > 0 ? a.pellets + " pellets" + (a.fuse > 0 ? ", bursts in the air" : "") + "   " : "") + (a.smoke > 0 ? (a.smoke == 2 || a.smoke == 2.5 ? "gas cloud   " : "smoke   ") : "") + (a.light > 0 ? "flare" : ""); l.add(it);
     }

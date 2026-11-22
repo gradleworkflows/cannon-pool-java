@@ -229,6 +229,10 @@ public final class Data {
   /** the shot a gun actually fires when `sel` is selected: a gun with one fixed shell fires it, except that a gun that also takes one ordinary shot (the Columbiad: round shot and shells) fires that when it is the one selected */
   public static Ammo shotFor(Cannon c, int sel) { return shotFor(c, sel >= 0 && sel < AMMO_ITEMS.length ? AMMO_ITEMS[sel] : AMMO_ITEMS[0]); }
   public static Ammo shotFor(Cannon c, Ammo a) { if (c.shell == null) return a; return c.alt != null && a == c.alt ? a : c.shell; }
+  /** the guns that can fire a shot (the built-in ones and the forged designs) */
+  public static List<Cannon> firedBy(Ammo a) { ArrayList<Cannon> l = new ArrayList<>(); for (Cannon c : CANNONS) if (c != null && accepts(c, a)) l.add(c); return l; }
+  /** the shots a gun can fire, and the ones it cannot (the powder keg is a mine, not a shot, so it is in neither) */
+  public static List<Ammo> shotsOf(Cannon c, boolean can) { ArrayList<Ammo> l = new ArrayList<>(); for (Ammo a : AMMO_ITEMS) { if (a == AMMO[KEG]) continue; if (accepts(c, a) == can) l.add(a); } return l; }
   public static boolean accepts(Cannon c, Ammo a) {
     if (a == AMMO[KEG]) return false;               // nobody shoots a powder keg from a gun: it is thrown overboard as a mine
     if (a.gun >= 0) return c.index == a.gun;          // a shot made for one gun

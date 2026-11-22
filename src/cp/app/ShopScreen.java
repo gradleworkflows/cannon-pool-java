@@ -123,6 +123,10 @@ public final class ShopScreen {
     if (sel < 0 || sel >= L.size()) { ui.text(RX + RW / 2, LY + 200, 16, L.isEmpty() ? "" : "Choose a ware.", new double[] { 255, 224, 150 }, true); return; }
     Shop.Item it = L.get(sel); ui.text(x, y, 20, it.name, GOLD, false); pic(it, x, y + 34, RW - 40, 90);
     ui.text(x, y + 140, 12, it.line1, Ui.CREAM, false); ui.text(x, y + 160, 12, it.line2, Ui.CREAM, false); if (it.line3 != null && !it.line3.isEmpty()) ui.text(x, y + 180, 12, it.line3, DIM, false);
-    ui.text(x, y + 220, 14, "price " + it.price() + " gold   -   sells back for " + it.sellPrice(), GOLD, false); ui.text(x, y + 244, 14, "you have " + Shop.owned(it, inv), Ui.CREAM, false);
+    double ny = y + 220;
+    if (it.line4 != null && !it.line4.isEmpty()) { ui.rect(x, y + 198, RW - 40, 1, Ui.BRASS, 120); String[] words = it.line4.split(" "); StringBuilder ln = new StringBuilder(); int rows = 0; double yy = y + 204;
+      for (String w : words) { String t = ln.length() == 0 ? w : ln + " " + w; if (Ui.textWidth(t, 11) > RW - 44 && ln.length() > 0) { if (rows < 4) ui.text(x, yy + rows * 14, 11, ln.toString(), new double[] { 255, 190, 140 }, false); rows++; ln = new StringBuilder(w); } else ln = new StringBuilder(t); }
+      if (rows < 4 && ln.length() > 0) { ui.text(x, yy + rows * 14, 11, ln.toString(), new double[] { 255, 190, 140 }, false); rows++; } ny = yy + Math.min(rows, 4) * 14 + 12; }
+    ui.text(x, ny, 14, "price " + it.price() + " gold   -   sells back for " + it.sellPrice(), GOLD, false); ui.text(x, ny + 24, 14, "you have " + Shop.owned(it, inv), Ui.CREAM, false);
   }
 }
