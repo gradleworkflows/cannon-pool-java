@@ -28,6 +28,7 @@ public final class Forge {
   public static final class Gun {
     public String id, name = "New gun", metal = "iron"; public double bore = 4.4, breech = 6, trun = 26;
     public final ArrayList<double[]> prof = new ArrayList<>();           // {x, r}, x from 0 (the breech end) to the muzzle
+    public final ArrayList<Decal> decals = new ArrayList<>();            // pictures engraved into or raised from the barrel
     public final ArrayList<double[]> bp = new ArrayList<>();             // a bore that changes along the barrel: {x, diameter} from the breech face to the muzzle (empty: one diameter, `bore`, all along)
     /** bore diameter at x */
     public double bd(double x) {
@@ -53,7 +54,7 @@ public final class Forge {
       fill = Math.max(0.05, Math.min(1, fill)); double gb = minBd(cx1, L); if (ball < 0) ball = Math.min(bore, gb) * 0.9; ball = Math.max(gb * 0.4, Math.min(gb * 0.99, ball));
       if (allow < 0) allow = defaultAllow(this); }
     public double len() { return prof.isEmpty() ? 0 : prof.get(prof.size() - 1)[0]; }
-    public Gun copy() { Gun g = new Gun(); g.name = name; g.metal = metal; g.bore = bore; g.breech = breech; g.trun = trun; g.powder = powder; g.cx0 = cx0; g.cx1 = cx1; g.fill = fill; g.ball = ball; g.allow = allow; for (double[] p : prof) g.prof.add(p.clone()); for (double[] p : bp) g.bp.add(p.clone()); return g; }
+    public Gun copy() { Gun g = new Gun(); g.name = name; g.metal = metal; g.bore = bore; g.breech = breech; g.trun = trun; g.powder = powder; g.cx0 = cx0; g.cx1 = cx1; g.fill = fill; g.ball = ball; g.allow = allow; for (double[] p : prof) g.prof.add(p.clone()); for (double[] p : bp) g.bp.add(p.clone()); for (Decal d : decals) g.decals.add(d.copy()); return g; }
     /** outer radius at x (linear between the points) */
     public double r(double x) {
       if (prof.isEmpty()) return 0; if (x <= prof.get(0)[0]) return prof.get(0)[1];
@@ -226,16 +227,46 @@ public final class Forge {
   public static int[] render(Gun g, Metal m) {
     double L = g.len(), R = Math.max(1, g.maxR()); int pad = 4, W = (int) Math.ceil(L * S) + 2 * pad, H = (int) Math.ceil(2 * R * S) + 2 * pad, cy = H / 2; int[] px = new int[W * H]; int[] T = tex(m);
     double lx = -0.25, ly = -0.6, lz = 0.76, ln = Math.sqrt(lx * lx + ly * ly + lz * lz); lx /= ln; ly /= ln; lz /= ln; double hx = lx, hy = ly, hz = lz + 1, hn = Math.sqrt(hx * hx + hy * hy + hz * hz); hx /= hn; hy /= hn; hz /= hn;
-    double tsc = T[0] / 40.0;                                             // texture pixels per game px along the barrel (a 128 texture repeats every ~32 px)
+    double tsc = T[0] / 40.0; int seed = m.id.hashCode();
+    // pass 1: the height of the surface in game px (casting grain, pitting, and the engraved or raised pictures), and the coverage of the barrel
+    float[] ht = new float[W * H], dec = new float[W * H], sv = new float[W * H], cz0 = new float[W * H]; boolean[] in = new boolean[W * H]; double[] rr = new double[W];
+    for (int i = 0; i < W; i++) { double x = (i - pad + 0.5) / S; rr[i] = x < 0 || x > L ? 0 : g.r(x); }
+    ArrayList<float[]> dm = new ArrayList<>(); for (Decal d : g.decals) dm.add(d.mask(Math.max(64, Math.min(512, (int) (d.w * S * 1.6)))));
+    double pitAmt = m.id.equals("bronze") ? 0.5 : m.id.equals("steel") ? 0.12 : 1.0;
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
-      double x = (i - pad + 0.5) / S, y = (j - cy + 0.5) / S; if (x < 0 || x > L) continue; double r = g.r(x); if (r <= 0.05) continue; double a = Math.abs(y); if (a > r + 0.5 / S) continue;
-      double s = Math.max(-1, Math.min(1, y / r)), cz = Math.sqrt(1 - s * s); double d1 = 0.8, dr = (g.r(Math.min(L, x + d1)) - g.r(Math.max(0, x - d1))) / (Math.min(L, x + d1) - Math.max(0, x - d1)); dr = Math.max(-3, Math.min(3, dr));
-      double nx = -dr * cz, ny = s, nz = cz, nn = Math.sqrt(nx * nx + ny * ny + nz * nz); nx /= nn; ny /= nn; nz /= nn;
-      double diff = Math.max(0, nx * lx + ny * ly + nz * lz), spec = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 18 + 40 * m.shine) * (0.25 + 0.9 * m.shine), rim = 0.55 + 0.45 * Math.pow(cz, 0.6);
-      double theta = Math.asin(s), u = x * tsc, v = (theta * r) * tsc + T[1] * 0.37;       // along the barrel, and around it (arc length)
-      int c = sample(T, u, v); double k = (0.26 + 0.86 * diff) * rim, sky = 0.5 + 0.5 * (-ny) * m.shine * 0.5;
-      int cr = clamp255(((c >> 16) & 255) * k * (0.9 + sky * 0.2) + 255 * spec), cg = clamp255(((c >> 8) & 255) * k * (0.9 + sky * 0.2) + 255 * spec), cb = clamp255((c & 255) * k * (0.9 + sky * 0.2) + 255 * spec);
-      double al = Math.max(0, Math.min(1, (r - a) * S + 0.5)); px[j * W + i] = ((int) Math.round(al * 255) << 24) | (cr << 16) | (cg << 8) | cb;
+      double r = rr[i]; if (r <= 0.05) continue; double x = (i - pad + 0.5) / S, y = (j - cy + 0.5) / S; if (Math.abs(y) > r + 0.5 / S) continue;
+      double s = Math.max(-1, Math.min(1, y / r)), theta = Math.asin(s); in[j * W + i] = true; sv[j * W + i] = (float) s; cz0[j * W + i] = (float) Math.sqrt(1 - s * s);
+      double u = x * tsc, v = theta * r * tsc + T[1] * 0.37; int c = sample(T, u, v); double lum = (0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)) / 255.0;
+      double gx = x * 1.3, gy = theta * r * 1.3, n1 = vnoise(gx * 2.2, gy * 2.2, seed), n2 = vnoise(gx * 7, gy * 7, seed + 3), n3 = vnoise(gx * 19, gy * 19, seed + 5);
+      double h = 0.10 * lum + 0.07 * (n1 - 0.5) + 0.05 * (n2 - 0.5) + 0.035 * (n3 - 0.5);
+      double pit = vnoise(gx * 9, gy * 9, seed + 11); if (pit > 0.8) h -= (pit - 0.8) * 2.2 * pitAmt;               // casting pits
+      double dh = 0;
+      for (int k = 0; k < g.decals.size(); k++) { Decal d = g.decals.get(k); float[] mk = dm.get(k); double rd = Math.max(1.0, g.r(Math.max(0, Math.min(L, d.x)))), th0 = Math.toRadians(d.ang);
+        double pdx = x - d.x, pa = (theta - th0) * (0.5 * (r + rd)), ca = Math.cos(Math.toRadians(-d.rot)), sa = Math.sin(Math.toRadians(-d.rot)), qx = pdx * ca - pa * sa, qa = pdx * sa + pa * ca, uu = qx / d.w + 0.5, vv = qa / (d.w * d.asp) + 0.5;
+        if (uu < -0.01 || uu > 1.01 || vv < -0.01 || vv > 1.01) continue; double cv = d.at(mk, uu, vv); if (cv <= 0) continue; double amt = (0.18 + 1.5 * d.depth) * cv; dh += d.emboss ? amt : -amt; dec[j * W + i] = (float) Math.max(dec[j * W + i], cv); }
+      ht[j * W + i] = (float) (h + dh);
+    }
+    // a soft edge on the pictures, so a cut has a bevel
+    float[] hs = new float[W * H]; for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { if (!in[j * W + i]) continue; float sum = 0, k = 0; for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { int x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= W || y >= H || !in[y * W + x]) continue; float w = (di == 0 || dj == 0) ? 2 : 1; if (di == 0 && dj == 0) w = 4; sum += ht[y * W + x] * w; k += w; } hs[j * W + i] = dec[j * W + i] > 0 || true ? sum / k : ht[j * W + i]; }
+    // pass 2: light it: the barrel's own round shape, with the height field bending the normal
+    for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
+      if (!in[j * W + i]) continue; double r = rr[i], x = (i - pad + 0.5) / S, y = (j - cy + 0.5) / S, s = sv[j * W + i], cz = cz0[j * W + i]; double a = Math.abs(y);
+      double d1 = 0.8, dr = (g.r(Math.min(L, x + d1)) - g.r(Math.max(0, x - d1))) / (Math.min(L, x + d1) - Math.max(0, x - d1)); dr = Math.max(-3, Math.min(3, dr));
+      double hl = i > 0 && in[j * W + i - 1] ? hs[j * W + i - 1] : hs[j * W + i], hr = i + 1 < W && in[j * W + i + 1] ? hs[j * W + i + 1] : hs[j * W + i], hu = j > 0 && in[(j - 1) * W + i] ? hs[(j - 1) * W + i] : hs[j * W + i], hd = j + 1 < H && in[(j + 1) * W + i] ? hs[(j + 1) * W + i] : hs[j * W + i];
+      double gxh = (hr - hl) * S / 2 * 1.0, gyh = (hd - hu) * S / 2 * 1.0;      // slope of the height per game px
+      double nx = -dr * cz - gxh * 1.6, ny = s - gyh * 1.6, nz = cz, nn = Math.sqrt(nx * nx + ny * ny + nz * nz); nx /= nn; ny /= nn; nz /= nn;
+      double diff = Math.max(0, nx * lx + ny * ly + nz * lz), spec = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 14 + 46 * m.shine) * (0.2 + 0.9 * m.shine), rim = 0.5 + 0.5 * Math.pow(cz, 0.6);
+      double theta = Math.asin(s), u = x * tsc, v = (theta * r) * tsc + T[1] * 0.37; int c = sample(T, u, v);
+      // ambient occlusion: the height against its neighbourhood (cuts and pits go dark, ridges light)
+      double mean = 0; int cn = 0; for (int dj = -3; dj <= 3; dj += 3) for (int di = -3; di <= 3; di += 3) { int xx = i + di, yy = j + dj; if (xx < 0 || yy < 0 || xx >= W || yy >= H || !in[yy * W + xx]) continue; mean += hs[yy * W + xx]; cn++; } mean = cn > 0 ? mean / cn : hs[j * W + i];
+      double ao = Math.max(0.45, Math.min(1.25, 1 + (hs[j * W + i] - mean) * 1.7));
+      double wear = Math.max(0, (hs[j * W + i] - mean)) * 2.2 * (m.shine + 0.3);                                 // bright worn edges
+      double dd = dec[j * W + i], tint = 1 - (m.id.equals("bronze") ? 0.18 : 0.12) * dd * (hs[j * W + i] < mean ? 1 : 0);
+      double k = (0.22 + 0.9 * diff) * rim * ao * tint, sky = 0.5 + 0.5 * (-ny) * m.shine * 0.5, ev = 1 + wear * 0.6;
+      double cr = ((c >> 16) & 255) * k * (0.9 + sky * 0.2) * ev + 255 * spec * ao, cg = ((c >> 8) & 255) * k * (0.9 + sky * 0.2) * ev + 255 * spec * ao, cb = (c & 255) * k * (0.9 + sky * 0.2) * ev + 255 * spec * ao;
+      double dust = vnoise(x * 0.9, theta * r * 0.9, seed + 21); if (m.id.equals("iron") || m.id.equals("wrought")) { double rust = Math.max(0, dust - 0.62) * 1.6 * (hs[j * W + i] < mean ? 1.5 : 0.6); cr += 60 * rust * k; cg += 22 * rust * k; cb -= 6 * rust * k; cr *= 1 - 0.25 * rust; cg *= 1 - 0.2 * rust; cb *= 1 - 0.35 * rust; }
+      if (m.id.equals("bronze")) { double pat = Math.max(0, dust - 0.66) * 1.8 * (hs[j * W + i] < mean ? 1.6 : 0.5); cr = cr * (1 - 0.5 * pat) + 40 * pat * k; cg = cg * (1 + 0.1 * pat) + 70 * pat * k; cb = cb * (1 - 0.1 * pat) + 55 * pat * k; }
+      double al = Math.max(0, Math.min(1, (r - a) * S + 0.5)); px[j * W + i] = ((int) Math.round(al * 255) << 24) | (clamp255(cr) << 16) | (clamp255(cg) << 8) | clamp255(cb);
     }
     // the trunnion: a lit disc on the side of the barrel
     double rt = Math.max(1.6, 0.5 * g.r(g.trun)); int tx = (int) Math.round(g.trun * S) + pad;
@@ -284,7 +315,7 @@ public final class Forge {
   // ---- saving
   /** one design as a JSON map (shared by the save file and the export) */
   static Map<String, Object> gunMap(Gun g) {
-    Map<String, Object> o = new LinkedHashMap<>(); o.put("id", g.id); o.put("name", g.name); o.put("metal", g.metal); o.put("bore", g.bore); o.put("breech", g.breech); o.put("trun", g.trun); o.put("slot", (double) g.slot); o.put("made", (double) g.made); o.put("locked", g.locked); o.put("powder", g.powder); o.put("cx0", g.cx0); o.put("cx1", g.cx1); o.put("fill", g.fill); o.put("ball", g.ball); o.put("allow", (double) g.allow); ArrayList<Object> bl = new ArrayList<>(); for (double[] q : g.bp) { bl.add(q[0]); bl.add(q[1]); } o.put("bp", bl);
+    Map<String, Object> o = new LinkedHashMap<>(); o.put("id", g.id); o.put("name", g.name); o.put("metal", g.metal); o.put("bore", g.bore); o.put("breech", g.breech); o.put("trun", g.trun); o.put("slot", (double) g.slot); o.put("made", (double) g.made); o.put("locked", g.locked); o.put("powder", g.powder); o.put("cx0", g.cx0); o.put("cx1", g.cx1); o.put("fill", g.fill); o.put("ball", g.ball); o.put("allow", (double) g.allow); ArrayList<Object> bl = new ArrayList<>(); for (double[] q : g.bp) { bl.add(q[0]); bl.add(q[1]); } o.put("bp", bl); if (!g.decals.isEmpty()) { ArrayList<Object> dl = new ArrayList<>(); for (Decal d : g.decals) dl.add(d.toMap()); o.put("decals", dl); }
       ArrayList<Object> p = new ArrayList<>(); for (double[] q : g.prof) { p.add(q[0]); p.add(q[1]); } o.put("prof", p); return o;
   }
   /** designs for sharing: a file {cannonPoolGun:1, guns:[...]}; the slot and the cast count stay behind */
@@ -313,7 +344,7 @@ public final class Forge {
   /** a design from its JSON map (null if it has no outline) */
   static Gun fromMap(Map<String, Object> m) {
     Gun g = new Gun(); g.id = m.get("id") instanceof String ? (String) m.get("id") : null; g.name = m.get("name") instanceof String ? (String) m.get("name") : "Gun"; g.metal = m.get("metal") instanceof String ? (String) m.get("metal") : "iron";
-      g.bore = cp.yard.Js.n(m, "bore", 4.4); g.breech = cp.yard.Js.n(m, "breech", 6); g.trun = cp.yard.Js.n(m, "trun", 20); g.slot = (int) cp.yard.Js.n(m, "slot", -1); g.made = (int) cp.yard.Js.n(m, "made", 0); g.powder = m.get("powder") instanceof String ? (String) m.get("powder") : "black"; g.cx0 = cp.yard.Js.n(m, "cx0", -1); g.cx1 = cp.yard.Js.n(m, "cx1", -1); g.fill = cp.yard.Js.n(m, "fill", 0.6); g.ball = cp.yard.Js.n(m, "ball", -1); g.allow = (int) cp.yard.Js.n(m, "allow", -1); List<Object> bpl = cp.yard.Js.L(m.get("bp")); if (bpl != null) for (int i = 0; i + 1 < bpl.size(); i += 2) g.bp.add(new double[] { cp.yard.Js.n(bpl.get(i), 0), cp.yard.Js.n(bpl.get(i + 1), 1) }); g.locked = Boolean.TRUE.equals(m.get("locked"));
+      g.bore = cp.yard.Js.n(m, "bore", 4.4); g.breech = cp.yard.Js.n(m, "breech", 6); g.trun = cp.yard.Js.n(m, "trun", 20); g.slot = (int) cp.yard.Js.n(m, "slot", -1); g.made = (int) cp.yard.Js.n(m, "made", 0); g.powder = m.get("powder") instanceof String ? (String) m.get("powder") : "black"; g.cx0 = cp.yard.Js.n(m, "cx0", -1); g.cx1 = cp.yard.Js.n(m, "cx1", -1); g.fill = cp.yard.Js.n(m, "fill", 0.6); g.ball = cp.yard.Js.n(m, "ball", -1); g.allow = (int) cp.yard.Js.n(m, "allow", -1); List<Object> bpl = cp.yard.Js.L(m.get("bp")); if (bpl != null) for (int i = 0; i + 1 < bpl.size(); i += 2) g.bp.add(new double[] { cp.yard.Js.n(bpl.get(i), 0), cp.yard.Js.n(bpl.get(i + 1), 1) }); g.locked = Boolean.TRUE.equals(m.get("locked")); List<Object> dll = cp.yard.Js.L(m.get("decals")); if (dll != null) for (Object o : dll) { Decal d = Decal.fromMap(cp.yard.Js.O(o)); if (d != null && g.decals.size() < Decal.MAX_DECALS) g.decals.add(d); }
       List<Object> p = cp.yard.Js.L(m.get("prof")); if (p == null) return null; for (int i = 0; i + 1 < p.size(); i += 2) g.prof.add(new double[] { cp.yard.Js.n(p.get(i), 0), cp.yard.Js.n(p.get(i + 1), 0) });
     return g;
   }
