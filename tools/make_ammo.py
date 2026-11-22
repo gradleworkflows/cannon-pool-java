@@ -269,6 +269,89 @@ def dynamite():
     for sg in (-1, 1): s.poly([(2, cy), (12, cy), (12.5, cy + sg * 9), (3, cy + sg * 12)], (126, 124, 128), 1.2)                                                    # the tail vanes of an aerial torpedo
     s.dent([(9.5, cy - 8), (9.5, cy + 8)], 0.8, 1.6); s.dent([(37.5, cy - 8), (37.5, cy + 8)], 0.8, 1.6); weather(s, 0.15, pit=0.08); return s.image(spec=0.4, amb=0.42)
 
+RAMP = np.array([(34, 20, 20), (120, 22, 14), (214, 54, 18), (250, 130, 30), (255, 206, 96), (255, 244, 200)], np.float32)
+def fire_col(T):
+    k = np.clip(T, 0, 0.999) * 5; i0 = k.astype(int); fr = (k - i0)[..., None]; return RAMP[i0] * (1 - fr) + RAMP[np.minimum(i0 + 1, 5)] * fr
+def emit_add(s, mask, T, w=0.95):
+    if s.emit is None: s.emit = np.zeros((s.Hh, s.W, 3), np.float32); s.emw = np.zeros((s.Hh, s.W), np.float32)
+    m = np.clip(mask, 0, 1); s.emit = np.where(m[..., None] > 0.02, fire_col(T), s.emit); s.emw = np.maximum(s.emw, m * w)
+def flame(s, x, y, h, w, ang=-90, seed=1, hot=1.0):
+    """a tongue of flame from (x, y), length h and width w, leaning/wavering a little: hot white-yellow at the root, orange to red at the licking tip"""
+    g = np.random.default_rng(seed); a = np.radians(ang); ax, ay = np.cos(a), np.sin(a); dx, dy = s.xx / S - x, s.yy / S - y; u = (dx * ax + dy * ay) / h; v = -dx * ay + dy * ax
+    wob = g.uniform(-0.12, 0.12) * h * np.sin(np.clip(u, 0, 1) * 5 + g.uniform(0, 6)); prof = 0.5 * w * np.sin(np.pi * np.clip(u, 0.001, 1) ** 0.55) * (1 - 0.25 * np.clip(u, 0, 1))
+    m = np.clip((prof - np.abs(v - wob)) * S / (0.9 * S) + 0.5, 0, 1) * ((u > 0) & (u < 1)); T = np.clip(hot * (1.0 - 0.85 * np.clip(u, 0, 1) ** 0.8) + (fbm(s, (2, 5)) - 0.5) * 0.35, 0, 1)
+    s.put(m, 1.5 * S, (250, 140, 40), 0.5); s.A = np.maximum(s.A, m); emit_add(s, m, T)
+def molten_shell():
+    s, (bx, by) = iron_shell(); g = np.zeros((s.Hh, s.W), np.float32); rg = np.random.default_rng(6)
+    pts = [(26 - 23, 28.5), (26 + 23, 28.5)]
+    for k in range(4):                                                    # the iron inside has cracked the shell along the seam and across the wall
+        x, y = 26 + rg.uniform(-14, 14), 28 + rg.uniform(-12, 12); pp = [(x, y)]
+        for j in range(5): x += rg.uniform(-4, 4); y += rg.uniform(-2, 6); pp.append((x, y))
+        im = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(im).line([(a * S, b * S) for a, b in pp], fill=1, width=int(1.3 * S)); g = np.maximum(g, blur(np.asarray(im), 0.9))
+    im = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(im).line([(a * S, b * S) for a, b in [(5 * S / S, 28.5), (47, 28.5)]], fill=1, width=int(0.9 * S)); g = np.maximum(g, blur(np.asarray(im), 0.7) * (noise(s.Hh, s.W, 4 * S) > 0.3))
+    inside = (s.A > 0.5).astype(np.float32); emit_add(s, np.clip(g * 1.6, 0, 1) * inside, 0.55 + 0.4 * fbm(s, (3, 8)), 0.9)
+    emit_add(s, s.disc_mask(bx, by, 4.4), 0.95, 0.98); s.sphere(bx + FUZ[0] * 3, by + FUZ[1] * 3, 3.0, (255, 150, 40), add=True)                            # the white-hot iron at the open fuze hole
+    dr = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(dr).line([(bx * S, by * S), ((bx + 3) * S, (by + 12) * S)], fill=1, width=int(2.0 * S)); dm = blur(np.asarray(dr), 0.8); s.put(dm, 2 * S, (250, 120, 30), 0.5); s.A = np.maximum(s.A, dm); emit_add(s, dm, 0.7, 0.95)
+    return s.image(spec=0.15, amb=0.5)
+def greek_fire():
+    s = Sp('shell'); s.sphere(26, 35, 16.5, (96, 60, 40), rough=1.0); weather(s, 0.5, rust=(70, 50, 36), pit=0.5)                                          # a clay-and-iron pot of the burning mixture, pitch-black with soot
+    s.tint(blur(((fbm(s, (4, 10)) > 0.5) & (s.A > 0.5)).astype(np.float32), 2 * S), (30, 26, 24), 0.7); s.dent([(10, 35), (42, 35)], 0.8, 1.6)
+    for xx in (17, 26, 35): s.rev(xx - 1.4, xx + 1.4, 22, lambda x: 1.0, (40, 36, 34)) if False else s.sphere(xx, 21.0 + abs(xx - 26) * 0.35, 2.4, (30, 28, 28))                   # three vents
+    for i, (xx, hh, ang) in enumerate(((17, 17, -100), (26, 22, -90), (35, 16, -80))): flame(s, xx, 20.6 + abs(xx - 26) * 0.2, hh, 8.5, ang, seed=i + 3)
+    return s.image(spec=0.1, amb=0.55)
+def stinkpot():
+    s = Sp('shell'); s.sphere(26, 32, 19, (128, 76, 46), rough=0.9)
+    s.rev(20.5, 31.5, 12, lambda x: 6.2, (122, 70, 44), rough=0.9); s.rev(19.5, 32.5, 8.2, lambda x: 7.4, (134, 80, 48), rough=0.5)                          # the neck and rolled lip of a clay jar
+    s.sphere(26, 7, 5.4, (186, 150, 96), rough=0.8); s.sphere(26, 5.5, 2.4, (130, 96, 60))                                                                    # the mouth sealed with a plug of wax and rag, a fuse tail on top
+    g = np.random.default_rng(2)
+    for k in range(-4, 5):                                                                                                                                  # rope netting round the belly
+        s.dent([(26 + k * 5 - 12, 14), (26 + k * 5 + 12, 50)], 0.8, 1.6); s.dent([(26 + k * 5 + 12, 14), (26 + k * 5 - 12, 50)], 0.8, 1.6)
+    s.tint(s.A * (fbm(s, (3, 8)) > 0.6), (84, 52, 36), 0.45); s.tint(s.A * (np.abs(s.yy - 20 * S) < 1.2 * S), (206, 176, 120), 0.8); return s.image(spec=0.35, amb=0.45)
+def quicklime():
+    s = Sp('shell'); s.sphere(26, 28, 23.5, (226, 222, 210), rough=0.7); inside = (s.A > 0.5).astype(np.float32)
+    s.H = s.H - noise(s.Hh, s.W, int(1.3 * S)) * 0.9 * S * inside; s.tint(blur(((fbm(s, (5, 12)) > 0.62) * inside).astype(np.float32), 1.8 * S), (196, 190, 176), 0.55)
+    g = np.random.default_rng(9)
+    for k in range(5): a = g.uniform(0, 6.28); x, y = 26 + np.cos(a) * g.uniform(4, 16), 28 + np.sin(a) * g.uniform(4, 16); s.dent([(x, y), (x + g.uniform(-9, 9), y + g.uniform(-9, 9)), (x + g.uniform(-9, 9), y + g.uniform(-9, 9))], 0.45, 0.9)    # crazing of the lime-washed shell
+    bx, by = 26 + FUZ[0] * 22, 28 + FUZ[1] * 22; s.sphere(bx, by, 4.2, (150, 40, 34), rough=0.5, add=True); s.sphere(bx + FUZ[0] * 0.8, by + FUZ[1] * 0.8, 2.4, (176, 56, 44), add=True)     # the red wax seal of the plug
+    s.dent([(2.5, 28.5), (49.5, 28.5)], 0.6, 1.2); return s.image(spec=0.12, amb=0.55)
+def light_ball():
+    s = Sp('shell'); s.sphere(26, 28, 23.5, (66, 52, 36), rough=1.0); inside = (s.A > 0.5).astype(np.float32); s.H = s.H - noise(s.Hh, s.W, int(1.2 * S)) * 0.7 * S * inside               # a canvas bag soaked in pitch
+    s.C = s.C * (1 + 0.15 * (np.sin(s.xx / S * 2.7) * np.sin(s.yy / S * 2.7))[..., None] * inside[..., None])
+    for k in range(-5, 6): s.dent([(26 + k * 5.2 - 22, 4), (26 + k * 5.2 + 22, 52)], 0.9, 2.0); s.dent([(26 + k * 5.2 + 22, 4), (26 + k * 5.2 - 22, 52)], 0.9, 2.0)   # the cord net that holds it
+    s.tint(blur(((fbm(s, (4, 9)) > 0.64) * inside).astype(np.float32), 1.5 * S), (24, 20, 18), 0.6)
+    bx, by = 26 + FUZ[0] * 21, 28 + FUZ[1] * 21; s.sphere(bx, by, 3.2, (30, 26, 24), add=True); flame(s, bx, by, 13, 7.5, -80, seed=11, hot=0.9); return s.image(spec=0.05, amb=0.55)
+def parachute():
+    s = Sp('shell'); cx = 26; top = 5; rim = 22
+    s.poly([(2, rim), (50, rim)] + [(cx + np.cos(t) * 24, rim - np.sin(t) * 17 * 1.0) for t in np.linspace(0.0, np.pi, 17)][::-1][:0] + [(cx - 24 * np.cos(t), rim - 17 * np.sin(t)) for t in np.linspace(0, np.pi, 18)], (232, 226, 212), 5)   # the silk canopy
+    for k in range(7):                                                                                                                                       # gores
+        a = np.pi * k / 6; x = cx - 24 * np.cos(a); s.dent([(x, rim), (cx + (x - cx) * 0.55, rim - 17 * np.sin(a) * 0.95)], 0.7, 1.6)
+    s.tint(s.A * (s.yy < (rim + 2) * S) * (np.abs(((s.xx / S - cx) / 24)) > 0.7) * 0, (200, 200, 190), 0)
+    for k in range(-3, 4): s.dent([(cx + k * 8.2, rim), (cx + k * 8.2, rim)], 0.1, 0.1)
+    for xx in (4, 14, 26, 38, 48): s.line([(xx, rim + 1), (26 + (xx - 26) * 0.15, 40)], (150, 142, 124), 0.55, 1)                                              # shroud lines to the flare
+    s.rev(20, 32, 44, lambda x: 5.2, (86, 84, 88), rough=0.6) if False else None
+    s.sphere(26, 44, 6.4, (86, 82, 80), rough=0.6); s.sphere(26, 50, 3.8, (255, 214, 120), add=True); emit_add(s, s.disc_mask(26, 50.5, 4.2), 0.9, 0.95)    # the flare hanging below it, burning white
+    return s.image(spec=0.1, amb=0.6)
+def smoke_ball():
+    s = Sp('shell'); s.sphere(26, 38, 15.5, (74, 66, 56), rough=1.0); inside = (s.A > 0.5).astype(np.float32); s.H = s.H - noise(s.Hh, s.W, int(1.2 * S)) * 0.5 * S * inside
+    s.C = s.C * (1 + 0.12 * (np.sin(s.xx / S * 2.6) * np.sin(s.yy / S * 2.6))[..., None] * inside[..., None])
+    for k in range(-3, 4): s.dent([(26 + k * 5 - 12, 24), (26 + k * 5 + 12, 52)], 0.8, 1.6)
+    g = np.random.default_rng(5)
+    for (x, y, r, c) in ((26, 25, 4.4, 214), (22, 17, 6.2, 196), (31, 11, 7.0, 184), (24, 5, 5.6, 170), (36, 7, 4.2, 160)):                                         # the smoke rolling up, lighter and wider as it climbs
+        pc = (c, c, c + 4); s.sphere(x, y, r, pc, rough=0.5, add=False)
+        for _ in range(3): s.sphere(x + g.uniform(-r, r) * 0.7, y + g.uniform(-r, r) * 0.5, r * 0.6, (c - 14, c - 14, c - 8), rough=0.5, add=True)
+    return s.image(spec=0.03, amb=0.62)
+def message():
+    s = Sp('shell'); cy = 27; s.rev(6, 40, cy, lambda x: 12, BRASS, rough=0.4); s.rev(39, 47.5, cy, lambda x: 11.5 * (1 - ((x - 39) / 8.5) ** 2.2) ** 0.5 + 0.6, (212, 176, 90), rough=0.35)    # the carrier and its screw-on nose
+    for k in range(0, 4): s.dent([(36.5 + k * 0.9, cy - 11), (36.5 + k * 0.9, cy + 11)], 0.4, 0.8)                                                                        # thread
+    s.dent([(10.5, cy - 12), (10.5, cy + 12)], 0.8, 1.2); s.dent([(33, cy - 12), (33, cy + 12)], 0.7, 1.0); s.line([(6.2, cy - 8), (6.2, cy + 8)], (110, 86, 40), 1.4, 2)
+    s.rev(1.5, 7, cy, lambda x: 8, PAPER, rough=0.9); s.line([(1.5, cy - 4), (6, cy - 4.2)], (170, 150, 110), 0.6, 1); s.line([(1.5, cy + 1), (6, cy + 1.2)], (170, 150, 110), 0.6, 1)   # the rolled message in the open base
+    s.line([(14, 33), (28, 33)], (200, 40, 40), 2.2, 2); s.tint(s.A * (fbm(s, (4, 9)) > 0.64), (120, 90, 40), 0.3); return s.image(spec=0.5, amb=0.4)
+def blank():
+    s = Sp('shell'); cy = 27; s.rev(9, 43, cy, lambda x: 13.5 * np.sin((x - 9) / 34 * 3.14) ** 0.4, (212, 196, 150), rough=0.9)                                # a cartridge: a serge bag of powder
+    inside = (s.A > 0.5).astype(np.float32); s.C = s.C * (1 + 0.16 * (np.sin(s.xx / S * 2.4) * np.sin(s.yy / S * 2.4))[..., None] * inside[..., None]); s.tint(blur(((fbm(s, (3, 8)) > 0.6) * inside).astype(np.float32), 1.4 * S), (150, 120, 84), 0.4)
+    for xx in (10.5, 41.5): s.rev(xx - 1.4, xx + 1.4, cy, lambda x: 6.8, ROPE, rough=0.6)
+    s.line([(42, cy), (48, cy - 2.5)], ROPE, 1.8, 2); s.line([(10, cy), (4, cy + 2.5)], ROPE, 1.8, 2); s.dent([(12, cy - 5), (40, cy - 5)], 0.5, 1.0); return s.image(spec=0.05, amb=0.58)
+
 def link(s, x, y, w=7, h=4.2, col=(76, 72, 72), vertical=False):
     im = Image.new('F', (s.W, s.Hh), 0); d = ImageDraw.Draw(im)
     bb = [(x - w / 2) * S, (y - h / 2) * S, (x + w / 2) * S, (y + h / 2) * S] if not vertical else [(x - h / 2) * S, (y - w / 2) * S, (x + h / 2) * S, (y + w / 2) * S]
@@ -328,46 +411,6 @@ def part_hub():
     s = Sp('hub'); s.sphere(5.5, 5.5, 4.6, (112, 108, 110), rough=0.5); s.sphere(5.5, 5.5, 1.8, (150, 146, 148), add=True); return s.image(spec=0.5, amb=0.4)
 RIGPIC = {'RigHalf': (part_half, 12.5, 12), 'RigLinkF': (part_linkf, 6.5, 4.5), 'RigLinkE': (part_linke, 6.5, 2.5), 'RigSpike': (part_spike, 6.5, 12.5), 'RigRod': (part_rod, 75, 4.5), 'RigBlade': (part_blade, 39, 10), 'RigHub': (part_hub, 5.5, 5.5)}
 
-def molten_shell():
-    s = shell_sphere(); g = np.zeros((s.Hh, s.W), np.float32)
-    for k in range(5):
-        x, y = 26 + rng.uniform(-9, 9), 28 + rng.uniform(-9, 9); pts = [(x, y)]
-        for j in range(5): x += rng.uniform(-5, 5); y += rng.uniform(-3, 7); pts.append((x, y))
-        im = Image.new('F', (s.W, s.Hh), 0); ImageDraw.Draw(im).line([(a * S, b * S) for a, b in pts], fill=1, width=int(1.6 * S)); g = np.maximum(g, blur(np.asarray(im), 1.0))
-    s.glow = np.clip(g * 1.5, 0, 1) * s.A; return s.image()
-def greek_fire():
-    s = shell_sphere(); s.sphere(26, 28, 23.5, (74, 68, 52)); s.dent([(4, 28), (48, 28)], 1.4, 2)
-    for k, x in enumerate((16, 24, 33, 40)): 
-        h = 12 + (k % 2) * 6; s.poly([(x - 4, 7), (x + 4, 7), (x + 1, 7 - h)], (255, 190, 60), 1)
-    s.poly([(18, 7), (30, 7), (24, -2)], (255, 120, 30), 1); return s.image(spec=0.15, amb=0.7)
-def stinkpot():
-    s = Sp('shell'); s.sphere(26, 31, 20, CLAY); s.rev(21, 31, 10, lambda x: 5.2, CLAY); s.rev(19.5, 32.5, 7, lambda x: 6.4, (120, 66, 44)); s.sphere(26, 6, 4.2, (150, 40, 32))
-    s.dent([(8, 31), (44, 31)], 1.0, 1.5); s.dent([(9, 38), (43, 38)], 1.0, 1.5); return s.image()
-def quicklime():
-    s = Sp('shell'); s.sphere(26, 28, 23.5, WHITE, rough=0.6); s.rev(23, 29, 7, lambda x: 3.2, (160, 150, 140))
-    n = noise(s.Hh, s.W, 3 * S); s.tint((n > 0.7).astype(np.float32) * s.A, (190, 186, 176), 0.7); s.dent([(3, 28), (49, 28)], 1.0, 1.5); return s.image(spec=0.1, amb=0.55)
-def light_ball():
-    s = Sp('shell'); s.sphere(26, 28, 23.5, TAR)
-    for k in range(-4, 5): s.dent([(26 + k * 6 - 20, 5), (26 + k * 6 + 20, 51)], 1.0, 3); s.dent([(26 + k * 6 + 20, 5), (26 + k * 6 - 20, 51)], 1.0, 3)
-    s.tint(((s.H > 0) & ((s.yy % (6 * S)) < 1.5 * S)).astype(np.float32) * 0, ROPE, 0); s.tint(s.A * (noise(s.Hh, s.W, 5 * S) > 0.78), ROPE, 0.5)
-    s.poly([(22, 6), (30, 6), (26, -3)], (255, 170, 60), 1); return s.image(spec=0.08)
-def parachute():
-    s = Sp('shell'); s.sphere(26, 41, 10.5, IRON); s.poly([(2, 26), (50, 26), (44, 15), (36, 8), (26, 6), (16, 8), (8, 15)], (232, 226, 212), 5)
-    for xx in (8, 16, 26, 36, 44): s.dent([(xx, 26), (26 + (xx - 26) * 0.35, 8)], 0.6, 1.5)
-    for xx in (4, 16, 26, 36, 48): s.line([(xx, 26), (26 + (xx - 26) * 0.4, 36)], (140, 130, 112), 0.5, 1)
-    return s.image(spec=0.1, amb=0.55)
-def smoke_ball():
-    s = Sp('shell'); s.sphere(26, 33, 19, (88, 86, 86))
-    for (x, y, r) in ((22, 14, 8), (32, 9, 7), (27, 4, 5.5), (14, 18, 5)): s.sphere(x, y, r, (196, 196, 200), rough=0.5)
-    return s.image(spec=0.05, amb=0.6)
-def message():
-    s = Sp('shell'); s.rev(6, 42, 27, lambda x: 12, BRASS, colfn=lambda x: (170, 130, 56) if 10 < x < 12 or 36 < x < 38 else BRASS)
-    s.rev(40, 48, 27, lambda x: 9 * (1 - ((x - 40) / 8) ** 2) ** 0.5 + 1, (212, 176, 90)); s.line([(8, 20), (8, 34)], PAPER, 3, 2); s.rev(2, 7, 27, lambda x: 8, PAPER, colfn=lambda x: PAPER)
-    s.dent([(6, 27), (6, 27)], 1, 1); return s.image(spec=0.4)
-def blank():
-    s = Sp('shell'); s.rev(8, 44, 27, lambda x: 14 * np.sin((x - 8) / 36 * 3.14) ** 0.35 * (0.96 + 0.04 * np.sin(x)), (222, 208, 170), colfn=lambda x: (222, 208, 170))
-    for xx in (11, 41): s.rev(xx - 1.5, xx + 1.5, 27, lambda x: 7.5, ROPE)
-    s.dent([(10, 24), (42, 24)], 0.7, 1.4); s.dent([(10, 31), (42, 31)], 0.7, 1.4); s.line([(6, 27), (10, 27)], ROPE, 2.4, 2); s.line([(42, 27), (46, 27)], ROPE, 2.4, 2); return s.image(spec=0.05, amb=0.55)
 
 
 def tin_can(s, x0, x1, cy, r, col=(150, 152, 158), lid=(108, 110, 116), rust=0.5):
