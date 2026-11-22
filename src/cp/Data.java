@@ -162,6 +162,8 @@ public final class Data {
     Cannon(String name, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) {
       this.name = name; this.dr = dr; this.mass = mass; this.hp = hp; this.len = len; this.wid = wid; this.dmg = dmg; this.spd = spd; this.reload = reload; this.cost = cost; this.cal = cal; this.space = space; this.decks = decks; }
   }
+  /** slot 7 was a lone "Basilisk"; basilisk is a kind of gun, not one gun, so the slot is empty and old saves get the Queen Elizabeth's Pocket Pistol (the first basilisk) instead */
+  public static final int OLD_BASILISK = 7, POCKET_PISTOL = 28;
   public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 3];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
@@ -172,7 +174,6 @@ public final class Data {
     { Cannon c = C(4, "Bombard", 0.621, 0.09, 130, 42, 20, 2.70, 0.55, 2.60, 520, 1.9, 30, 1); c.rec = 1.8; c.emin = 5; c.emax = 60; c.blastName = "bombard"; c.sideArt = "gun_bombard"; }
     { Cannon c = C(5, "36-pounder", 0.185, 0.04, 150, 70, 14, 2.40, 1.6, 2.20, 680, 1.55, 28, 1); c.rec = 1.6; c.emin = 0; c.emax = 50; c.sideArt = "gun_long"; c.sk = 1.08; }
     { Cannon c = C(6, "Mortar", 0.688, 0.036, 150, 30, 26, 1.00, 0.85, 3.50, 1100, 1.7, 44, 2); c.rec = 2.2; c.emin = 55; c.emax = 88; c.shell = SHELL_MORTAR; c.sideSet = true; c.side = false; }
-    { Cannon c = C(7, "Basilisk", 0.264, 0.08, 230, 120, 22, 4.20, 2.1, 4.50, 1900, 2.1, 64, 1); c.rec = 3.0; c.emin = 0; c.emax = 25; c.sideSet = true; c.side = false; c.art0 = "basilisk_c"; c.art = "basilisk"; c.ph = 42; }
     { Cannon c = C(8, "Carcass mortar", 0.632, 0.013, 140, 30, 26, 0.6, 0.85, 5.0, 1300, 1.5, 44, 2); c.rec = 2.0; c.emin = 55; c.emax = 88; c.shell = SHELL_CARCASS; c.sideSet = true; c.side = false; }
     { Cannon c = C(9, "Mallet's mortar", 0.864, 0.43, 520, 75, 44, 1.0, 0.9, 14, 7500, 1.8, 125, 3); c.rec = 3.0; c.emin = 45; c.emax = 85; c.shell = SHELL_MALLET; c.sideSet = true; c.side = false; c.look = "mallet"; c.ph = 29.6; c.art = "mallet"; c.art2 = "mallet_c"; c.fwd = true; c.blastName = "mallet"; }
     { Cannon c = C(10, "Jaivana", 0.199, 0.7, 480, 91, 20, 2.0, 2.6, 10, 6500, 1.3, 262, 2); c.rec = 7.0; c.emin = -4; c.emax = 12; c.shell = SHELL_JAIVANA; c.sideSet = true; c.side = false; c.look = "jaivana"; c.ph = 60; c.trail = 93; c.art = "jaivana"; c.art2 = "jaivana_c"; }
@@ -209,14 +210,14 @@ public final class Data {
     { Cannon c = C(53, "12-Pounder Napoleon", 0.2, 0.03, 120, 41, 10, 0.67, 2.2, 4.3, 900, 0.93, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1857, 117 mm, 557 kg, shot 5.6 kg
     { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
     // barrel metals (the museum record of each gun): the rest are cast iron
-    for (int i : new int[] { 0, 1, 7, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
+    for (int i : new int[] { 0, 1, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
     CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
     for (Ammo a : LATER) { if (a.name.equals("Stone grapeshot")) CANNONS[29].shell = a; if (a.name.equals("Blank charge")) CANNONS[29].alt = a; }       // and it is the only thing the Tsar throws
     { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 340 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
-    for (int i : new int[] { 0, 1, 2, 3, 5, 7, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
+    for (int i : new int[] { 0, 1, 2, 3, 5, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
   }
   /** is the shot an explosive one (a shell, a carcass, a powder keg) */

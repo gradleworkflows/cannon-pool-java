@@ -64,7 +64,7 @@ public abstract class YardBase {
   /** cannons whose type is gone (a forge design that was deleted, a save made with forged guns) are taken off the ship */
   final void purgeMounts() {
     List<Object> M = L(d.get("mounts")); if (M == null) return; int gone = 0;
-    for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); double ty = m == null ? -1 : n(m, "type", -1); if (m == null || !(ty >= 0 && ty < Data.CANNONS.length) || Data.CANNONS[(int) ty] == null) { M.remove(i); gone++; } }
+    for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); double ty = m == null ? -1 : n(m, "type", -1); if (m != null && ty == Data.OLD_BASILISK) { ty = Data.POCKET_PISTOL; m.put("type", ty); } if (m == null || !(ty >= 0 && ty < Data.CANNONS.length) || Data.CANNONS[(int) ty] == null) { M.remove(i); gone++; } }
     if (gone > 0) { selMount = -1; flash(gone + " cannon(s) of a gun that no longer exists were removed from the ship"); }
   }
   public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(d)); } finally { d.remove("railsBuilt"); } }
