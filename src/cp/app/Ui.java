@@ -12,17 +12,18 @@ public final class Ui {
   public void fitTexts() {
     for (int i = 0; i < texts.size(); i++) {
       Text t = texts.get(i); if (t.s == null || t.s.isEmpty() || t.fitted) continue; if (t.col == SHADOW) continue; t.fitted = true;
-      double ay = t.y + t.size * 0.6, l = 4, r = 1276; double[] best = null, bp = null; double ba = 1e18, bpa = 1e18;
+      double ay = t.y + t.size * 0.6, l = 4, r = 1276, top = 0, bot = 720; double[] best = null, bp = null; double ba = 1e18, bpa = 1e18;
       for (double[] p : platesDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < ba) { ba = p[2] * p[3]; best = p; }
-      if (best != null) { l = best[0] + 5; r = best[0] + best[2] - 5; }
-      else { for (double[] p : panelsDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < bpa) { bpa = p[2] * p[3]; bp = p; } if (bp != null) { l = bp[0] + 14; r = bp[0] + bp[2] - 16; } }
+      if (best != null) { double in = best[4]; l = best[0] + in; r = best[0] + best[2] - in; top = best[1] + in * 0.8; bot = best[1] + best[3] - in * 0.8; }
+      else { for (double[] p : panelsDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < bpa) { bpa = p[2] * p[3]; bp = p; } if (bp != null) { double in = bp[4] + 3; l = bp[0] + in; r = bp[0] + bp[2] - in; top = bp[1] + in * 0.8; bot = bp[1] + bp[3] - in * 0.8; } }
       if (!t.center) for (double[] p : platesDrawn) if (p != best && p[0] > t.x + 4 && p[0] < r && t.y + t.size > p[1] + 2 && t.y < p[1] + p[3] - 2) r = Math.min(r, p[0] - 6);       // a button to its right: stop before it
+      String[] lines = t.s.split("\\n"); double ox = t.x, oy = t.y, os = t.size; String old = t.s;
+      if (!t.center && t.x < l && t.x > l - 40) t.x = l;                                  // not on the trim
       double room = t.center ? 2 * Math.min(t.x - l, r - t.x) : r - t.x; if (room < 24) room = 24;
-      String[] lines = t.s.split("\n"); double w = 0; for (String ln : lines) w = Math.max(w, t.head ? headWidth(ln, t.size) : textWidth(ln, t.size)); if (w <= room) continue;
-      double fs = Math.max(8.5, t.size * room / w); String str = t.s;
-      if (lines.length == 1 && !t.head && textWidth(str, fs) > room) str = clip(str, fs, room);
-      String old = t.s; double os = t.size; t.size = fs; t.s = str;
-      if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = fs; sh.s = str; } }
+      double w = 0; for (String ln : lines) w = Math.max(w, t.head ? headWidth(ln, t.size) : textWidth(ln, t.size));
+      if (w > room) { double fs = Math.max(8.5, t.size * room / w); if (lines.length == 1 && !t.head && textWidth(t.s, fs) > room) t.s = clip(t.s, fs, room); t.size = fs; }
+      double hgt = t.size * 1.12 * lines.length; if (bot - top > hgt && (t.y + hgt > bot || t.y < top) && ay > top - 30 && ay < bot + 30) t.y = Math.max(top, Math.min(bot - hgt, t.y));    // not on the trim, up or down
+      if (t.x != ox || t.y != oy || t.size != os || !t.s.equals(old)) { if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = t.size; sh.s = t.s; sh.x += t.x - ox; sh.y += t.y - oy; } } }
     }
   }
   public void clear() { rects.clear(); texts.clear(); panelsDrawn.clear(); platesDrawn.clear(); }
@@ -204,7 +205,7 @@ public final class Ui {
     double k = size / Math.max(T.w, T.h), w = T.w * k, h = T.h * k; rects.tex(quad(cx - w / 2, cy - h / 2, w, h), key, 255, 255, 255, 255, new double[] { k, 0, 0, k, cx - w / 2, cy - h / 2 }); }
   public boolean grey;                       // the hold screen: panels and planks use the grey weathered wood
   public void plate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {
-    platesDrawn.add(new double[] { x, y, w, h });
+    platesDrawn.add(new double[] { x, y, w, h, (hasPlates() && w >= 110 && h >= 30 ? 49 * Math.min(0.4, h / 230) + 3 : 4) });       // the 5th number: how deep the trim is, the edge a text must stay inside
     if (hasPlates() && w >= 110 && h >= 30) {
       boolean green = role[1] > role[0] * 1.2 && role[1] > role[2] * 1.2, red = role[0] > role[1] * 1.5 && role[0] > role[2] * 1.5; int v = green ? 2 : red ? 1 : 0;
       double f = down ? 0.62 : hot ? 1.18 : 0.94; double[] t = on ? new double[] { 255, 215, 150 } : new double[] { 255, 255, 255 }; for (int i = 0; i < 3; i++) t[i] = Math.min(255, t[i] * f);

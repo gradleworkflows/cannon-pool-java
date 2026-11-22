@@ -209,7 +209,7 @@ public final class YardForge {
 
   void right(Ui ui) {
     YIn in = y.in; ui.panel(RX, 52, RW, 654, 238); if (sel == null) return; Forge.Stats s = Forge.stats(sel); Forge.Metal m = Forge.metal(sel.metal); double x = RX + 16, yy = 64;
-    ui.text(x, yy, 18, sel.name, Yui.TITLE, false); ui.text(x, yy + 24, 12, m.name + (sel.made > 0 ? "   -   " + sel.made + " cast" : "") + String.format(Locale.ROOT, "   (strength %.0f, x%.2f)", m.tens, m.dens), DIM, false); yy += 50;
+    ui.text(x, yy, 18, sel.name, Yui.TITLE, false); ui.text(x, yy + 30, 12, m.name + (sel.made > 0 ? "   -   " + sel.made + " cast" : "") + String.format(Locale.ROOT, "   (strength %.0f, x%.2f)", m.tens, m.dens), DIM, false); yy += 54;
     String[][] rows = {
       { "Size", String.format(Locale.ROOT, "%.0f long, %.1f wide (px)", s.len, s.wid) }, { "Weight", String.format(Locale.ROOT, "%.0f (culverin 25)", s.mass * 1000) },
       { "Bore / shot", String.format(Locale.ROOT, "%.1f / %.1f px, windage %.0f%%", sel.bore, sel.ball, s.wind * 100) }, { "Power", String.format(Locale.ROOT, "x%.2f", s.dmg) }, { "Shot speed", String.format(Locale.ROOT, "x%.2f", s.spd) },

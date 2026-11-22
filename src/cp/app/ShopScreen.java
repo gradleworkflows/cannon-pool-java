@@ -11,7 +11,7 @@ public final class ShopScreen {
   public Runnable changed = () -> {}; public int tab, sel = -1, qtyIdx = 0; String grp = null; double off; boolean down, pressed; double mx, my; Ui ui; String msg = ""; double msgT; Inventory inv; boolean fresh = true;
   static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, DIM = { 200, 186, 150 };
   static final int[] QTY = { 1, 10, 100 };
-  static final double LX = 250, LY = 110, LW = 620, LH = 510, ROW = 82, RX = 890, RW = 350;
+  static final double LX = 250, LY = 110, LW = 620, LH = 510, ROW = 108, RX = 890, RW = 350;
 
   boolean over(double x, double y, double w, double h) { return Ui.in(mx, my, x, y, w, h); }
   boolean btn(double x, double y, double w, double h, String label, double[] role, boolean on, double size) {
@@ -85,10 +85,10 @@ public final class ShopScreen {
     for (int i = 0; i < L.size(); i++) {
       double y = LY + 22 + top + i * ROW - off; if (y < LY + 18 + top || y + ROW - 4 > LY + LH - 20) continue; Shop.Item it = L.get(i);
       boolean hot = over(LX + 22, y, LW - 60, ROW - 6); ui.plate(LX + 22, y, LW - 60, ROW - 6, OAK, i == sel, hot, hot && down); if (hot && pressed) sel = i;
-      pic(it, LX + 36, y + 11, 120, ROW - 28);
-      ui.text(LX + 168, y + 14, 14, it.name, Ui.CREAM, false); ui.text(LX + 168, y + 34, 13, it.price() + " gold", GOLD, false); ui.text(LX + 168, y + 53, 11, "sells for " + it.sellPrice() + "   -   you have " + Shop.owned(it, inv), DIM, false);
-      if (btn(LX + 338, y + 14, 112, 46, "BUY x" + qty(), GREEN, false, 14)) { say(Shop.buy(it, qty(), inv)); changed.run(); }
-      boolean has = Shop.owned(it, inv) > 0; if (btn(LX + 454, y + 14, 112, 46, "SELL x" + qty(), has ? RED : new double[] { 70, 60, 50 }, false, 14) && has) { say(Shop.sell(it, qty(), inv)); changed.run(); }
+      pic(it, LX + 46, y + 26, 96, ROW - 56);
+      ui.text(LX + 150, y + 26, 14, it.name, Ui.CREAM, false); ui.text(LX + 150, y + 46, 13, it.price() + " gold", GOLD, false); ui.text(LX + 150, y + 65, 11, "sells for " + it.sellPrice() + "   -   you have " + Shop.owned(it, inv), DIM, false);
+      if (btn(LX + 334, y + 26, 108, 52, "BUY x" + qty(), GREEN, false, 14)) { say(Shop.buy(it, qty(), inv)); changed.run(); }
+      boolean has = Shop.owned(it, inv) > 0; if (btn(LX + 446, y + 26, 108, 52, "SELL x" + qty(), has ? RED : new double[] { 70, 60, 50 }, false, 14) && has) { say(Shop.sell(it, qty(), inv)); changed.run(); }
     }
     scrollbar(L.size() * ROW, maxO, vis, top);
   }
