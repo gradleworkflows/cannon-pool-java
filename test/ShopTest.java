@@ -18,13 +18,13 @@ public class ShopTest {
     shot(m, p + "_main.png", 0, 0, false, false, 0);
     click(m, 640, 190 + 2 * 48 + 20); System.out.println("screen " + m.screen + " tab " + m.shopScr.tab + " ymode " + m.screen); ok(m.screen == Menus.Screen.SHOP, "the main menu has a Shop button");
     shot(m, p + "_ammo.png", 0, 0, false, false, 0);
-    int w0 = invt.warehouse[0]; click(m, 250 + 350 + 50, 110 + 8 + 20); ok(invt.warehouse[0] == w0 + 1, "BUY x1 round shot: " + w0 + " -> " + invt.warehouse[0]);
-    click(m, 40 + 68 + 30, 510 + 15); click(m, 250 + 350 + 50, 110 + 8 + 20); ok(invt.warehouse[0] == w0 + 11, "BUY x10: " + invt.warehouse[0]);
-    click(m, 250 + 462 + 50, 110 + 8 + 20); ok(invt.warehouse[0] == w0 + 1, "SELL x10: " + invt.warehouse[0]);
+    int w0 = invt.warehouse[0]; click(m, 250 + 350 + 50, 110 + 8 + 30); ok(invt.warehouse[0] == w0 + 1, "BUY x1 round shot: " + w0 + " -> " + invt.warehouse[0]);
+    click(m, 40 + 68 + 30, 510 + 15); click(m, 250 + 350 + 50, 110 + 8 + 30); ok(invt.warehouse[0] == w0 + 11, "BUY x10: " + invt.warehouse[0]);
+    click(m, 250 + 462 + 50, 110 + 8 + 30); ok(invt.warehouse[0] == w0 + 1, "SELL x10: " + invt.warehouse[0]);
     ok(Roster.R.gold == 0, "unlimited gold: purse untouched (" + Roster.R.gold + ")");
     click(m, 138, 110 + 46 + 20); click(m, 250 + 100, 110 + 30); shot(m, p + "_arms.png", 0, 0, false, false, 0); ok(m.shopScr.tab == 1, "handheld arms tab");
-    Weapon first = null; for (Weapon w : Weapon.all()) if (!w.prop) { first = w; break; } int s0 = Roster.R.stock(first.id); click(m, 40 + 30, 510 + 15); click(m, 250 + 350 + 50, 110 + 8 + 20); ok(Roster.R.stock(first.id) == s0 + 1, "bought a " + first.name + ": " + s0 + " -> " + Roster.R.stock(first.id));
-    click(m, 138, 110 + 92 + 20); click(m, 250 + 100, 110 + 30); shot(m, p + "_heavy.png", 0, 0, false, false, 0); int c0 = invt.cannons[0]; click(m, 250 + 350 + 50, 110 + 8 + 20); ok(invt.cannons[0] == c0 + 1, "bought a cannon: " + invt.cannons[0]);
+    Weapon first = null; for (Weapon w : Weapon.all()) if (!w.prop) { first = w; break; } int s0 = Roster.R.stock(first.id); click(m, 40 + 30, 510 + 15); click(m, 250 + 350 + 50, 110 + 8 + 30); ok(Roster.R.stock(first.id) == s0 + 1, "bought a " + first.name + ": " + s0 + " -> " + Roster.R.stock(first.id));
+    click(m, 138, 110 + 92 + 20); click(m, 250 + 100, 110 + 30); shot(m, p + "_heavy.png", 0, 0, false, false, 0); int c0 = invt.cannons[0]; click(m, 250 + 350 + 50, 110 + 8 + 30); ok(invt.cannons[0] == c0 + 1, "bought a cannon: " + invt.cannons[0]);
     click(m, 138, 110 + 138 + 20); shot(m, p + "_crew.png", 0, 0, false, false, 0); int n0 = Roster.R.sailors.size(); click(m, 250 + 430 + 60, 110 + 48 + 26); ok(Roster.R.sailors.size() == n0 + 1 && !Roster.R.sailors.get(n0).aboard, "hired a sailor into the tavern: " + Roster.R.sailors.size());
     click(m, 138, 110 + 92 + 20); for (int i = 0; i < 4; i++) shot(m, null, 500, 400, false, false, 1); click(m, 600, 300); m.shopScr.sel = 8; shot(m, null, 0, 0, false, false, 0); shot(m, p + "_heavy2.png", 0, 0, false, false, 0);
     click(m, 138, 110 + 184 + 20); shot(m, p + "_goods.png", 0, 0, false, false, 0);

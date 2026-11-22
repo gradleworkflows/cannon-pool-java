@@ -204,10 +204,11 @@ public final class Ui {
     double k = size / Math.max(T.w, T.h), w = T.w * k, h = T.h * k; rects.tex(quad(cx - w / 2, cy - h / 2, w, h), key, 255, 255, 255, 255, new double[] { k, 0, 0, k, cx - w / 2, cy - h / 2 }); }
   public boolean grey;                       // the hold screen: panels and planks use the grey weathered wood
   public void plate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {
+    platesDrawn.add(new double[] { x, y, w, h });
     if (hasPlates() && w >= 110 && h >= 30) {
       boolean green = role[1] > role[0] * 1.2 && role[1] > role[2] * 1.2, red = role[0] > role[1] * 1.5 && role[0] > role[2] * 1.5; int v = green ? 2 : red ? 1 : 0;
       double f = down ? 0.62 : hot ? 1.18 : 0.94; double[] t = on ? new double[] { 255, 215, 150 } : new double[] { 255, 255, 255 }; for (int i = 0; i < 3; i++) t[i] = Math.min(255, t[i] * f);
-      platesDrawn.add(new double[] { x, y, w, h }); double ps = Math.min(0.4, h / 230);
+      double ps = Math.min(0.4, h / 230);
       if (v == 0 && cp.draw.Art.tex("gui:tile_greywood") != null) { double g = on ? 1.0 : 0.82, f2 = down ? 0.62 : hot ? 1.1 : 0.94; double[] gt = on ? new double[] { 255, 190, 90 } : null; rects.tex(quad(x + 42 * ps, y + 42 * ps, w - 84 * ps, h - 84 * ps), "gui:tile_greywood", 255 * g * f2, 255 * g * f2, 255 * g * f2, 255, ID); if (on) rect(x + 42 * ps, y + 42 * ps, w - 84 * ps, h - 84 * ps, gt, 70); kitNoWood = true; double[] t2 = { Math.min(255, 255 * f2), Math.min(255, 255 * f2), Math.min(255, 255 * f2) }; ornate(x, y, w, h, 2 - 2, ps, t2); kitNoWood = false; return; }
       ornate(x, y, w, h, v, ps, t); return;
     }
