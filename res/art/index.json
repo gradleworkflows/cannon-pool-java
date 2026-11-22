@@ -1673,13 +1673,6 @@
    "oy": 27.0,
    "file": "OBJ_am_QuicklimeShell.png"
   },
-  "Am_LightBall": {
-   "w": 52,
-   "h": 54,
-   "ox": 26.0,
-   "oy": 27.0,
-   "file": "OBJ_am_LightBall.png"
-  },
   "Am_ParachuteLightBall": {
    "w": 52,
    "h": 54,
@@ -2057,6 +2050,13 @@
    "ox": 5.5,
    "oy": 5.5,
    "file": "OBJ_am_RigHub.png"
+  },
+  "Am_StarShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_StarShell.png"
   }
  },
  "GUI_ART": {

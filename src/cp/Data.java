@@ -92,8 +92,9 @@ public final class Data {
     { Ammo a = A("Greek fire shell", "BallShell", 0.95, 22, 0.7, 0.7, 2.2, C_SM | C_BO | C_MO | C_GI, 0.075, 16, 0.026, 8); a.blast = new double[] { 100, 35, 1.3 }; a.fire = new double[] { 22, 0.8, 110, 3.0 }; }
     { Ammo a = A("Stinkpot shell", "BallShell", 0.9, 8, 0.3, 0.3, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 12, 0.024, 3); a.blast = new double[] { 80, 8, 0.5 }; a.smoke = 2; }
     { Ammo a = A("Quicklime shell", "BallShell", 0.9, 8, 0.3, 0.3, 1.6, C_SM | C_BO | C_MO | C_GI, 0.075, 12, 0.024, 4); a.blast = new double[] { 90, 12, 0.5 }; a.smoke = 2.5; }
-    { Ammo a = A("Light ball", "BallShell", 0.85, 5, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 40, 2, 0.1 }; a.light = 1; a.fuse = 1.3; }
-    { Ammo a = A("Parachute light ball", "BallShell", 0.85, 5, 0.2, 0.2, 1.5, C_BO | C_MO | C_GI, 0.09, 14, 0.030, 3); a.blast = new double[] { 40, 2, 0.1 }; a.light = 2; a.fuse = 1.6; }
+    { Ammo a = A("Star shell", "BallShell", 0.85, 5, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 40, 2, 0.1 }; a.light = 1; a.fuse = 1.3; }
+    { Ammo a = A("Parachute light ball", "BallShell", 0.85, 5, 0.2, 0.2, 1.5, 0,       // retired: parachute flares are 1900s, no gun takes them (kept in the list so saved indexes stay valid)
+       0.09, 14, 0.030, 3); a.blast = new double[] { 40, 2, 0.1 }; a.light = 2; a.fuse = 1.6; }
     { Ammo a = A("Smoke ball", "BallShell", 0.85, 4, 0.2, 0.2, 1.4, C_BO | C_MO | C_GI, 0.09, 12, 0.030, 2); a.blast = new double[] { 50, 2, 0.1 }; a.smoke = 3; a.fuse = 1.0; }
     { Ammo a = A("Dynamite shell", "BallShell", 0.9, 60, 1.2, 1.2, 2.4, C_MO | C_GI, 0.12, 120, 0.060, 14); a.blast = new double[] { 260, 200, 4.5 }; }
     A("Message shell", "BallShell", 0.9, 2, 0.1, 0.1, 1.2, C_SM | C_BO | C_MO | C_GI, 0.075, 8, 0.024, 1);

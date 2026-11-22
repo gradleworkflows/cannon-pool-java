@@ -320,6 +320,17 @@ def light_ball():
     for k in range(-5, 6): s.dent([(26 + k * 5.2 - 22, 4), (26 + k * 5.2 + 22, 52)], 0.9, 2.0); s.dent([(26 + k * 5.2 + 22, 4), (26 + k * 5.2 - 22, 52)], 0.9, 2.0)   # the cord net that holds it
     s.tint(blur(((fbm(s, (4, 9)) > 0.64) * inside).astype(np.float32), 1.5 * S), (24, 20, 18), 0.6)
     bx, by = 26 + FUZ[0] * 21, 28 + FUZ[1] * 21; s.sphere(bx, by, 3.2, (30, 26, 24), add=True); flame(s, bx, by, 13, 7.5, -80, seed=11, hot=0.9); return s.image(spec=0.05, amb=0.55)
+def star_shell():
+    """the period star shell: a hollow iron shell packed with pyrotechnic stars round a bursting charge, a wooden fuze in the hole; shown with a window cut in the wall"""
+    s, (bx, by) = iron_shell(); wood_fuze(s, bx, by); g = np.random.default_rng(12)
+    def fill(t):
+        t.line([(26, 30), (30, 7)], (96, 84, 70), 3.4, 4)
+        for yi, y in enumerate(range(12, 46, 6)):
+            for xi in range(8):
+                x = 8 + xi * 6.3 + (3.1 if yi % 2 else 0); c = (214, 200, 176) if (xi + yi) % 3 else (222, 170, 150)
+                t.box(x - 2.6, y - 2.6, x + 2.6, y + 2.6, c, 3.4, rad=0.5); t.sphere(x + 1.2, y - 1.2, 0.9, (255, 170, 60), add=True)            # each star: a small square block of composition with a lit priming spot
+    window(s, s, 100, 215, fill); return s.image(spec=0.2, amb=0.45)
+
 def parachute():
     s = Sp('shell'); cx = 26; top = 5; rim = 22
     s.poly([(2, rim), (50, rim)] + [(cx + np.cos(t) * 24, rim - np.sin(t) * 17 * 1.0) for t in np.linspace(0.0, np.pi, 17)][::-1][:0] + [(cx - 24 * np.cos(t), rim - 17 * np.sin(t)) for t in np.linspace(0, np.pi, 18)], (232, 226, 212), 5)   # the silk canopy
@@ -487,7 +498,7 @@ PIC = {'Stone ball': lambda: stone_ball().image(spec=0.12, amb=0.4), 'Chilled ir
   'Hotchkiss shell': hotchkiss, 'Schenkl shell': schenkl, 'James projectile': james, 'Winged shot': winged, 'Fin arrow': fin_arrow, 'Canister': canister, 'Double canister': double_canister, 'Quilted grapeshot': quilted,
   'Caffin grapeshot': caffin, 'Shrapnel shell': shrapnel, 'Diaphragm shrapnel': diaphragm, 'Segment shell': segment, 'Langrage': langrage, 'Buck-and-ball canister': buck_ball, 'Sliding bar shot': sliding_bar,
   'Star shot': star_shot, 'Angel shot': angel, 'Dismantling shot': dismantling, 'Common shell': common_shell, 'Blind shell': blind_shell, 'Hot shot': hot_shot, 'Molten iron shell': molten_shell, 'Greek fire shell': greek_fire,
-  'Stinkpot shell': stinkpot, 'Quicklime shell': quicklime, 'Light ball': light_ball, 'Parachute light ball': parachute, 'Smoke ball': smoke_ball, 'Dynamite shell': dynamite, 'Message shell': message,
+  'Stinkpot shell': stinkpot, 'Quicklime shell': quicklime, 'Star shell': star_shell, 'Parachute light ball': parachute, 'Smoke ball': smoke_ball, 'Dynamite shell': dynamite, 'Message shell': message,
   'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42), 'Blank charge': blank}
 def slug(n): return ''.join(ch for ch in n.title() if ch.isalnum())
 if __name__ == '__main__':
