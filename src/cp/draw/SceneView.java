@@ -73,7 +73,7 @@ public final class SceneView {
   public static void drawLinked(Linked k, Batch2 shots) { drawLinked(k, shots, 1, 0, 0); }
   /** z, ox, oy: draw at another scale and place (the tests lay several moments side by side) */
   public static void drawLinked(Linked k, Batch2 shots, double z, double ox, double oy) {
-    double sc = Linked.PX * z; Combat.Ball a = k.n[0], b = k.n[1];
+    double sc = k.sc * z; Combat.Ball a = k.n[0], b = k.n[1];
     if (k.kind == Linked.SCISSOR) {
       for (int bl = 0; bl < 2; bl++) { Combat.Ball t1 = k.n[1 + bl * 2], t2 = k.n[2 + bl * 2]; part(shots, "RigBlade", (t1.x + t2.x) / 2 * z + ox, (t1.y + t2.y) / 2 * z + oy, Math.atan2(t2.y - t1.y, t2.x - t1.x), sc); }
       part(shots, "RigHub", k.n[0].x * z + ox, k.n[0].y * z + oy, 0, sc); return;

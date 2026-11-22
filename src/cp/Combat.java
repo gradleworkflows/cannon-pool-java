@@ -553,7 +553,7 @@ public final class Combat {
       Linked k = ball.rig; if (k == null || k.sampler() != ball || ball.splashed) continue; double r0 = ball.r;
       done:
       for (double[] sg : k.segments()) {
-        double len = Jx.hypot(sg[2] - sg[0], sg[3] - sg[1]); int ns = (int) Math.max(1, Math.ceil(len / 3)); ball.r = sg[4];
+        double len = Jx.hypot(sg[2] - sg[0], sg[3] - sg[1]); int ns = (int) Math.max(1, Math.ceil(len / (0.6 * k.rh))); ball.r = sg[4];
         for (int q = 0; q <= ns; q++) { ball.sx = sg[0] + (sg[2] - sg[0]) * q / ns; ball.sy = sg[1] + (sg[3] - sg[1]) * q / ns;
           for (Body b : S.bodies) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) break done; } }
       }

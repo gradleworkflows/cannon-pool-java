@@ -2038,16 +2038,16 @@
    "file": "OBJ_am_RigSpike.png"
   },
   "Am_RigRod": {
-   "w": 84,
+   "w": 150,
    "h": 9,
-   "ox": 42,
+   "ox": 75,
    "oy": 4.5,
    "file": "OBJ_am_RigRod.png"
   },
   "Am_RigBlade": {
-   "w": 76,
+   "w": 150,
    "h": 9,
-   "ox": 38,
+   "ox": 75,
    "oy": 4.5,
    "file": "OBJ_am_RigBlade.png"
   },
