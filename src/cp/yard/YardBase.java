@@ -162,7 +162,7 @@ public abstract class YardBase {
     for (double[][] P : allBlockPts()) for (double[] p : P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     for (Mast k : td.masts) { double[] tp = Sails.mastTip(k, 1); for (double[] p : new double[][] { { k.x, k.y }, tp }) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
     if (x0 > x1) { x0 = -150; x1 = 150; y0 = -60; y1 = 60; }
-    zoom = clamp(Math.min(900 / Math.max(60, x1 - x0), 460 / Math.max(60, y1 - y0)), DZ_MIN, 1.6); ox = 640 - ((x0 + x1) / 2) * zoom; oy = 380 - ((y0 + y1) / 2) * zoom;
+    double aw = Yard.RX - Yard.LX - Yard.LW - 80; zoom = clamp(Math.min(aw / Math.max(60, x1 - x0), 460 / Math.max(60, y1 - y0)), DZ_MIN, 1.6); ox = Yard.areaCx() - ((x0 + x1) / 2) * zoom; oy = 380 - ((y0 + y1) / 2) * zoom;
   }
   List<double[][]> allBlockPts() { ArrayList<double[][]> r = new ArrayList<>(); for (Block bl : td.blocks) r.add(bl.pts); return r; }
 

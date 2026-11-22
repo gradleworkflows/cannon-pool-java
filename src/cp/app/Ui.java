@@ -22,7 +22,7 @@ public final class Ui {
       if (t.center && best != null && Math.abs(t.x - (best[0] + best[2] / 2)) < 40) t.x = best[0] + best[2] / 2;
       double room = t.center ? 2 * Math.min(t.x - l, r - t.x) : r - t.x; if (room < 24) room = 24;
       double w = 0; for (String ln : lines) w = Math.max(w, t.head ? headWidth(ln, t.size) : textWidth(ln, t.size));
-      if (w > room) { double fs = Math.max(8.5, t.size * room / w); if (lines.length == 1 && !t.head && textWidth(t.s, fs) > room) t.s = clip(t.s, fs, room); t.size = fs; }
+      if (w > room) { double fs = Math.max(8.5, t.head ? t.size * room / w : Math.max(t.size * (best != null ? 0.85 : 0.75), t.size * room / w)); if (lines.length == 1 && !t.head && textWidth(t.s, fs) > room) t.s = clip(t.s, fs, room); t.size = fs; }
       if (best != null && lines.length > 1 && bot - top > 8 && t.size * 1.12 * lines.length > bot - top) t.size = Math.max(8.5, (bot - top) / (1.12 * lines.length));       // two lines in a button: smaller so both fit between the trims
       double hgt = t.size * 1.12 * lines.length; if (bot - top > hgt && (t.y + hgt > bot || t.y < top) && ay > top - 30 && ay < bot + 30) t.y = Math.max(top, Math.min(bot - hgt, t.y));    // not on the trim, up or down
       if (t.x != ox || t.y != oy || t.size != os || !t.s.equals(old)) { if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = t.size; sh.s = t.s; sh.x += t.x - ox; sh.y += t.y - oy; } } }
@@ -171,7 +171,7 @@ public final class Ui {
   /** the largest size (not above `size`, not below 8) at which the line fits in `room` */
   public static double fitSize(String s, double size, double room) { double w = textWidth(s, size); return w <= room ? size : Math.max(8, size * room / w); }
   /** the line cut with ".." until it fits in `room` at this size */
-  public static String clip(String s, double size, double room) { if (textWidth(s, size) <= room) return s; while (s.length() > 1 && textWidth(s + "..", size) > room) s = s.substring(0, s.length() - 1); return s + ".."; }
+  public static String clip(String s, double size, double room) { if (textWidth(s, size) <= room) return s; while (s.length() > 1 && textWidth(s + "...", size) > room) s = s.substring(0, s.length() - 1); return s.trim() + "..."; }
   /** does plate() draw the gold bar frame for a button of this size? */
   public boolean barFrame(double w, double h) { return hasFrame() && h >= 30 && h <= 64 && w >= 110 && w <= 440; }
   /** a font size small enough for the label to fit between the frame's end caps (about half the size per letter) */

@@ -50,7 +50,12 @@ public class Yard extends YardMulti {
   Ui lastUi; boolean prevDown; double[] panAt; boolean starterAsk;
   /** sensitivity and shortcut letters from the settings */
   public static double ZOOMK = 1, PANK = 1; public static char K_FIT = 'H', K_MULTI = 'M', K_UNDO = 'U', K_DUP = 'D';
-  public static final double LX = 8, LW = 232, RW = 252, PY = 8, PH = 704, RX = 1280 - 8 - RW;
+  public static final double LX = 8, PY = 8, PH = 704;
+  /** the side panels can be pulled wider or narrower by their inner edge (like the panels of a modelling program); the drawing area in between follows */
+  public static double LW = 232, RW = 252, RX = 1280 - 8 - RW;
+  public static final double PMIN = 190, PMAX = 520, MAIN_MIN = 380;
+  public static double areaCx() { return (LX + LW + RX) / 2; }
+  int pdrag;
 
   public Yard(Host host) { this.host = host; setDesign(host != null && host.starter() != null ? host.starter() : Dsg.blankDesign()); }
   @Override public void onRefreshed(boolean saveIt) { if (saveIt && host != null) host.saveCurrent(snap()); }
@@ -139,7 +144,7 @@ public class Yard extends YardMulti {
     if (y.btn("INTERIOR MODE (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
     int g = y.grid(new String[] { "Undo (" + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
-    if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, 640, 380); if (g == 3) zoomAt(1 / 1.3, 640, 380);
+    if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, areaCx(), 380); if (g == 3) zoomAt(1 / 1.3, areaCx(), 380);
     if (y.btn("DUPLICATE selected (D)", Yui.GREEN, false)) duplicateSelected();
     if (y.btn("SHIP GALLERY (save / load)", Yui.GREEN, false)) { settleDrag(); galOpen = true; galMsg = ""; sure.clear(); }
     if (y.btn(newSure ? "Not in gallery! Click again" : "NEW SHIP (clean hull)", new double[] { 122, 90, 47 }, false)) {
@@ -278,7 +283,15 @@ public class Yard extends YardMulti {
     in.textFocus = Yui.focusId != null;
     if (fg.on) { fg.update(dt); return; }
     if (wikiOn) { wk.enter(); wk.update(dt); return; }
-    boolean overUi = Ui.in(in.mx, in.my, LX, PY, LW, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
+    if (pdrag == 0 && in.pressed && !galOpen && Yui.menu == null && !ig.on) { if (Ui.in(in.mx, in.my, LX + LW - 5, PY, 13, PH)) { pdrag = 1; in.pressed = false; } else if (Ui.in(in.mx, in.my, RX - 8, PY, 10, PH)) { pdrag = 2; in.pressed = false; } }
+    if (pdrag != 0) {
+      if (!in.down) pdrag = 0;
+      else { double c0 = areaCx();
+        if (pdrag == 1) LW = Math.max(PMIN, Math.min(Math.min(PMAX, RX - LX - MAIN_MIN), in.mx - LX + 3)); else { RW = Math.max(PMIN, Math.min(Math.min(PMAX, 1272 - LX - LW - MAIN_MIN), 1272 - in.mx + 3)); RX = 1272 - RW; }
+        ox += areaCx() - c0; }
+      uiHover = true; return;
+    }
+    boolean overUi = Ui.in(in.mx, in.my, LX, PY, LW + 8, PH) || Ui.in(in.mx, in.my, RX - 8, PY, RW + 8, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
     if (galOpen) { drag = null; Yui.menu = null; return; }
     boolean swallow = false;
     if (Yui.menu != null && in.pressed && !overUi) { Yui.menu = null; swallow = true; }
@@ -321,6 +334,8 @@ public class Yard extends YardMulti {
     if (galOpen) { in.pressed = pr; in.wheel = wh; drawGallery(ui); return; }
     leftYui = l; l.scroll = leftScroll; leftPanel(l, LX, PY, LW, PH); leftScroll = l.scroll;
     rightPanel(r);
+    for (int k = 0; k < 2; k++) { double gx = k == 0 ? LX + LW + 1 : RX - 5; boolean hot = Ui.in(in.mx, in.my, k == 0 ? LX + LW - 5 : RX - 8, PY, k == 0 ? 13 : 10, PH) || pdrag == k + 1; double[] c = hot ? Ui.BRASS_HI : Ui.BRASS;
+      ui.rect(gx - 1, PY + PH / 2 - 30, 7, 60, new double[] { 20, 12, 6 }, 230); ui.rect(gx + 1, PY + PH / 2 - 28, 3, 56, c, hot ? 255 : 200); for (int d = -1; d <= 1; d++) ui.rect(gx - 1, PY + PH / 2 + d * 10 - 1, 6, 3, c, hot ? 255 : 190); }
     if (flash > 0) { ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true); }
     Yui.drawMenu(ui, in);
     if ("ctx".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; contextPick(k); }
