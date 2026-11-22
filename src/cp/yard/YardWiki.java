@@ -75,7 +75,7 @@ public final class YardWiki {
       int i = ids.get(first + k); double x = x0 + k * (w + gap);
       boolean hot = Ui.in(in.mx, in.my, x, yy, w, h); ui.plate(x, yy, w, h, OAK, i == shown, hot, hot && in.down); if (hot && in.pressed) shown = i;
       if (legendary(i)) { double[] gold = { 255, 212, 96 }, glow = { 255, 190, 60 }; ui.rect(x - 3, yy - 3, w + 6, 2, glow, 90); ui.rect(x - 3, yy + h + 1, w + 6, 2, glow, 90); ui.rect(x - 3, yy - 3, 2, h + 6, glow, 90); ui.rect(x + w + 1, yy - 3, 2, h + 6, glow, 90);
-        ui.rect(x - 1, yy - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy + h - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy - 1, 2, h + 2, gold, 255); ui.rect(x + w - 1, yy - 1, 2, h + 2, gold, 255); ui.text(x + w / 2, yy - 14, 9, "LEGENDARY", gold, true); }
+        ui.rect(x - 1, yy - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy + h - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy - 1, 2, h + 2, gold, 255); ui.rect(x + w - 1, yy - 1, 2, h + 2, gold, 255); ui.text(x + w / 2, yy - 14, 9, "HISTORY LEGEND", gold, true); }
       String nm = known(i) ? shortName(Data.CANNONS[i]) : "?"; double sz = Ui.fitSize(nm, 12, w - 30); ui.text(x + w / 2, yy + (h - sz) / 2 - 1, sz, nm, Ui.CREAM, true);
       if (i == y.gun) ui.text(x + w - 12, yy + h - 12, 10, "*", Yui.HEAD, true);
     }
@@ -111,7 +111,7 @@ public final class YardWiki {
     Data.Cannon t = Data.CANNONS[shown]; if (t == null) return;
     picture(ui, t, FX, FY, FW, FH);
     ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 214); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
-    ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown) + (legendary(shown) ? "   -   LEGENDARY" : ""), legendary(shown) ? new double[] { 255, 212, 96 } : Yui.HEAD, true);
+    ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown) + (legendary(shown) ? "   -   HISTORY LEGEND" : ""), legendary(shown) ? new double[] { 255, 212, 96 } : Yui.HEAD, true);
     if (legendary(shown)) { double[] gd = { 255, 212, 96 }; ui.rect(IX - 2, IY - 2, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY + IH, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY - 2, 2, IH + 4, gd, 255); ui.rect(IX + IW, IY - 2, 2, IH + 4, gd, 255); }
     ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
     String[] real = null; for (String[] r : REAL) if (r[0].equals(t.name)) real = r;
