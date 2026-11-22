@@ -24,7 +24,7 @@ public class BattleTest {
         sr.draw(sv.top, null); sr.draw(sv.add, null, 1, true); sr.draw(sv.shots, null); sr.draw(sv.puffs, null); sr.draw(sv.waterFront, null);
         sr.view(640, 360, 1); sr.draw(bt.ui.rects, null);
         BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        for (Ui.Text t : bt.ui.texts) PFont.draw(g, t);
+        bt.ui.fitTexts(); for (Ui.Text t : bt.ui.texts) PFont.draw(g, t);
         ImageIO.write(im, "png", new java.io.File(args[0] + "_" + f + ".png")); System.out.println("shot " + f + "  zoom " + sv.zoom);
       }
     }

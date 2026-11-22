@@ -12,5 +12,5 @@ public class OrdersShot { public static void main(String[] a) throws Exception {
   in.cx = px; in.cy = py; in.mouse = true; bt.frame(1 / 60.0, in); in.mouse = false; bt.frame(1 / 60.0, in);
   System.out.println("keg ordered by clicking THROW KEG OVER THE BOW: queue " + World.S.player.squad.kegQ.size());
   Ui ui = bt.ui; SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); BufferedImage im = sr.image(); Graphics2D gg = im.createGraphics();
-  gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(gg, t); ImageIO.write(im, "png", new java.io.File(a[1]));
+  gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(gg, t); ImageIO.write(im, "png", new java.io.File(a[1]));
 } }

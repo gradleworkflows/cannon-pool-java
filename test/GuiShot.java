@@ -11,5 +11,5 @@ public class GuiShot { public static void main(String[] a) throws Exception {
   SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null);
   java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
   Font f = Font.createFont(Font.TRUETYPE_FONT, new java.io.File("tools/LibreBaskerville-Regular.ttf"));
-  for (Ui.Text t : ui.texts) PFont.draw(g, t);
+  ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
   javax.imageio.ImageIO.write(im, "png", new java.io.File("/tmp/ys/gui.png")); } }

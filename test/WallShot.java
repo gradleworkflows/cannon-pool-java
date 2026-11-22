@@ -12,7 +12,7 @@ public class WallShot {
   static void shot(String name) {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null);
     java.awt.image.BufferedImage im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    for (Ui.Text t : ui.texts) PFont.draw(g, t);
+    ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   static int n(String k) { return y.count(k); }
   static double[] sc(double x, double yy) { return y.dtf(x, yy); }

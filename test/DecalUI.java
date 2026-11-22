@@ -11,7 +11,7 @@ public class DecalUI {
   static void shot(Ui u, String name) {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(u.rects, null);
     java.awt.image.BufferedImage im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    for (Ui.Text t : u.texts) PFont.draw(g, t);
+    u.fitTexts(); for (Ui.Text t : u.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   static final String SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='none' stroke='#000' stroke-width='8'/><path d='M50 18 L58 42 L82 42 L62 56 L70 80 L50 65 L30 80 L38 56 L18 42 L42 42 Z' fill='#000'/></svg>";
   public static void main(String[] a) throws Exception {

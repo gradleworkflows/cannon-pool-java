@@ -3,7 +3,7 @@ import cp.*; import cp.app.*; import cp.draw.*; import cp.yard.*; import com.bad
 public class CrewShot {
   static void shot(Ui ui, String out) throws Exception {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(g, t); ImageIO.write(im, "png", new java.io.File(out));
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t); ImageIO.write(im, "png", new java.io.File(out));
   }
   static Design withBeds(JsonValue j) { Map<String, Object> m = Js.O(Js.parse(j.toJson(JsonWriter.OutputType.json))); Quarters.auto(m); return Design.parse(Js.str(m)); }
   public static void main(String[] a) throws Exception {

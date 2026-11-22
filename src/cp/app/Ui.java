@@ -5,8 +5,26 @@ import java.util.*;
 
 /** Flat screen-space drawing for the HUD and the buttons: rectangles go into a Batch2 (screen px, y down), text is a list the renderer draws with its own font. */
 public final class Ui {
-  public static final class Text { public double x, y, size; public String s; public double[] col; public boolean center, head; }
+  public static final class Text { public double x, y, size; public String s; public double[] col; public boolean center, head, fitted; }
   public final Batch2 rects = new Batch2(); public final ArrayList<Text> texts = new ArrayList<>();
+  /** The safety net for every screen: a text that would run out of the button, the panel or the screen it was put on is set smaller (down to 8.5) and, if it still does not fit, cut with "..".
+   *  Called once per frame by the renderer after all drawing; texts that were already fitted are left alone. */
+  public void fitTexts() {
+    for (int i = 0; i < texts.size(); i++) {
+      Text t = texts.get(i); if (t.s == null || t.s.isEmpty() || t.fitted) continue; if (t.col == SHADOW) continue; t.fitted = true;
+      double ay = t.y + t.size * 0.6, l = 4, r = 1276; double[] best = null, bp = null; double ba = 1e18, bpa = 1e18;
+      for (double[] p : platesDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < ba) { ba = p[2] * p[3]; best = p; }
+      if (best != null) { l = best[0] + 5; r = best[0] + best[2] - 5; }
+      else { for (double[] p : panelsDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < bpa) { bpa = p[2] * p[3]; bp = p; } if (bp != null) { l = bp[0] + 14; r = bp[0] + bp[2] - 16; } }
+      if (!t.center) for (double[] p : platesDrawn) if (p != best && p[0] > t.x + 4 && p[0] < r && t.y + t.size > p[1] + 2 && t.y < p[1] + p[3] - 2) r = Math.min(r, p[0] - 6);       // a button to its right: stop before it
+      double room = t.center ? 2 * Math.min(t.x - l, r - t.x) : r - t.x; if (room < 24) room = 24;
+      String[] lines = t.s.split("\n"); double w = 0; for (String ln : lines) w = Math.max(w, t.head ? headWidth(ln, t.size) : textWidth(ln, t.size)); if (w <= room) continue;
+      double fs = Math.max(8.5, t.size * room / w); String str = t.s;
+      if (lines.length == 1 && !t.head && textWidth(str, fs) > room) str = clip(str, fs, room);
+      String old = t.s; double os = t.size; t.size = fs; t.s = str;
+      if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = fs; sh.s = str; } }
+    }
+  }
   public void clear() { rects.clear(); texts.clear(); panelsDrawn.clear(); platesDrawn.clear(); }
   public void rect(double x, double y, double w, double h, double[] fill, double a) { rects.fill(new double[][] { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } }, fill[0], fill[1], fill[2], a); }
   public void box(double x, double y, double w, double h, double[] fill, double a, double[] border, double bw) { rect(x - bw, y - bw, w + 2 * bw, h + 2 * bw, border, 255); rect(x, y, w, h, fill, a); }

@@ -3,7 +3,7 @@ import cp.*; import cp.app.*; import cp.draw.*; import java.awt.Graphics2D; impo
 public class JobsShot {
   static void shot(Ui ui, String out) throws Exception {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(g, t); ImageIO.write(im, "png", new java.io.File(out));
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t); ImageIO.write(im, "png", new java.io.File(out));
   }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster R = Roster.R; R.newGame(); R.day = 40; R.food = 55; R.citrus = 20;

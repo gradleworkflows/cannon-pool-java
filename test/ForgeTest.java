@@ -11,7 +11,7 @@ public class ForgeTest {
   static void shot(Ui u, String name) {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(u.rects, null);
     java.awt.image.BufferedImage im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    for (Ui.Text t : u.texts) PFont.draw(g, t);
+    u.fitTexts(); for (Ui.Text t : u.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   public static void main(String[] a) throws Exception {
     pre = a[0]; Art.load("res/art"); Weapon.load(); Rng.seedM32(5); Yard.SYNC_ANALYSIS = true; Roster R = Roster.R; R.newGame(); Shop.INFINITE = true;

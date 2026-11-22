@@ -11,7 +11,7 @@ public class MenuShot {
   static void shot(Menus m, String out, double mx, double my, boolean down, boolean pressed, double wheel, int key) throws Exception {
     Ui ui = new Ui(); m.frame(ui, mx, my, down, pressed, wheel, key);
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(g, t);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     if (out != null) javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   static String starterJson() throws Exception { return new com.badlogic.gdx.utils.JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))).get("ships").child.get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json); }

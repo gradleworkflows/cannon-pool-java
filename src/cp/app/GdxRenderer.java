@@ -229,6 +229,7 @@ public final class GdxRenderer {
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.bind();
     proj.setToOrtho(0, 1280, 720, 0, -1, 1); draw(ui.rects, sh, null, 1);
     sb.getProjectionMatrix().setToOrtho2D(0, 0, 1280, 720); sb.begin();
+    ui.fitTexts();
     for (Ui.Text x : ui.texts) {
       BitmapFont f = x.head ? titleFont : font;
       f.getData().setScale((float) (x.size / 15.0 * fontK)); f.setColor((float) (x.col[0] / 255), (float) (x.col[1] / 255), (float) (x.col[2] / 255), 1);

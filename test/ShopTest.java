@@ -9,7 +9,7 @@ public class ShopTest {
   static void shot(Menus m, String out, double mx, double my, boolean down, boolean pressed, double wheel) throws Exception {
     Ui ui = new Ui(); m.frame(ui, mx, my, down, pressed, wheel, -1);
     if (out == null) return; SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
-    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(g, t); javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t); javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   static void click(Menus m, double x, double y) throws Exception { shot(m, null, x, y, true, true, 0); shot(m, null, 0, 0, false, false, 0); }
   static int fails = 0; static void ok(boolean c, String s) { System.out.println((c ? "ok   " : "FAIL ") + s); if (!c) fails++; }

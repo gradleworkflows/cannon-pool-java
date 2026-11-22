@@ -137,7 +137,7 @@ public final class YardWiki {
       ui.text(x0, ty, 12, "FIRES (" + yes.size() + " of " + (yes.size() + no.size()) + ")", new double[] { 150, 230, 150 }, false); ty += 17; ty = names(ui, yes, x0, ty, Ui.CREAM, IY + IH - 4);
       if (!no.isEmpty()) { ty += 6; ui.text(x0, ty, 12, "CANNOT FIRE (" + no.size() + ")", new double[] { 255, 150, 120 }, false); ty += 17; names(ui, no, x0, ty, DIM, IY + IH - 4); }
     }
-    if (btn(ui, IX + IW - 150, IY + IH + 8 - 0, 150, 28, shotList ? "HIDE SHOT LIST" : "SHOT LIST", OAK, shotList, 12)) shotList = !shotList;
+    if (btn(ui, IX + IW - 158, IY + IH - 36, 150, 28, shotList ? "HIDE SHOT LIST" : "SHOT LIST", OAK, shotList, 12)) shotList = !shotList;
     boolean usable = known(shown);
     if (btn(ui, 934 - 135, 580, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
   }

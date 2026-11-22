@@ -6,7 +6,7 @@ public class CampTest {
   static void png(Ui ui, String out, boolean world, Battle bt) throws Exception {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(10, 14, 30); sr.view(640, 360, 1);
     if (world) { sr.view(bt.scene.camX, bt.scene.camY, bt.scene.zoom); sr.draw(bt.scene.waterBack, null); for (SceneView.ShipDraw d : bt.scene.ships) { sr.draw(d.v.stat, d.v.model, d.alpha / 255, false); sr.draw(d.v.dyn, null, d.alpha / 255, false); } sr.draw(bt.scene.waterFront, null); sr.view(640, 360, 1); }
-    sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); for (Ui.Text t : ui.texts) PFont.draw(g, t);
+    sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   public static void main(String[] a) throws Exception {
