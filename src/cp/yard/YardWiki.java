@@ -33,8 +33,11 @@ public final class YardWiki {
   public YardWiki(Yard y) { this.y = y; }
 
   public void enter() { if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) shown = y.gun; }
+  /** the great guns: the biggest historical firepowers, one or two in each kind; they carry a golden rim like a legendary card */
+  static final java.util.Set<Integer> LEGEND = new java.util.HashSet<>(java.util.Arrays.asList(9, 10, 11, 29, 30, 33, 34, 36, 37, 41, 43, 44));
+  static boolean legendary(int i) { return LEGEND.contains(i); }
   static String category(Data.Cannon t, int i) {
-    if (t.forged) return "FORGED GUNS"; if (t.eMin() >= 45) return "MORTARS"; if (i == Data.POCKET_PISTOL) return "BASILISKS"; if (i == 11) return "COLUMBIADS"; if (i == 54) return "RIFLED GUNS"; if (i == 33 || i == 35 || i == 38 || i == 46 || i == 47 || i == 48 || i == 50) return "SIEGE CANNONS"; if (t.cls == Data.C_BO) return "BOMBARDS"; if (i == 9 || i == 10) return "GREAT GUNS"; return "POUNDERS AND LIGHT GUNS";
+    if (t.forged) return "FORGED GUNS"; if (t.eMin() >= 45) return "MORTARS"; if (i == Data.POCKET_PISTOL) return "BASILISKS"; if (i == 11) return "COLUMBIADS"; if (i == 54) return "RIFLED GUNS"; if (i == 33 || i == 35 || i == 38 || i == 46 || i == 47 || i == 48 || i == 50) return "SIEGE CANNONS"; if (t.cls == Data.C_BO) return "BOMBARDS"; if (i == 9) return "MORTARS"; if (i == 10) return "SIEGE CANNONS"; return "POUNDERS AND LIGHT GUNS";
   }
   /** the game weighs a gun in units of 100 tons (the culverin, 2.5 tons, is 0.025) */
   static String tons(double tn) { return tn >= 0.2 ? (Math.abs(tn - Math.rint(tn)) < 0.05 ? String.format(Locale.ROOT, "%.0f tons", tn) : String.format(Locale.ROOT, "%.1f tons", tn)) : String.format(Locale.ROOT, "%.0f kg", tn * 1000); }
@@ -63,7 +66,7 @@ public final class YardWiki {
   /** every gun as a plank along the floor in one row (arrows or the wheel slide it), so the carpet stays in view; the picked one is lit */
   void list(Ui ui) {
     YIn in = y.in; ArrayList<Integer> ids = new ArrayList<>();
-    for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "BASILISKS", "BOMBARDS", "SIEGE CANNONS", "COLUMBIADS", "RIFLED GUNS", "MORTARS", "GREAT GUNS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
+    for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "BASILISKS", "BOMBARDS", "SIEGE CANNONS", "COLUMBIADS", "RIFLED GUNS", "MORTARS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
     int n = ids.size(), vis = 7; double gap = 6, x0 = 76, w = (1280 - 2 * x0 - (vis - 1) * gap) / vis, h = 32, yy = 630;
     if (Ui.in(in.mx, in.my, 0, yy - 10, 1280, h + 20) && in.wheel != 0) { first += (int) Math.signum(in.wheel); in.wheel = 0; }
     first = Math.max(0, Math.min(n - vis, first));
@@ -71,6 +74,8 @@ public final class YardWiki {
     for (int k = 0; k < vis; k++) {
       int i = ids.get(first + k); double x = x0 + k * (w + gap);
       boolean hot = Ui.in(in.mx, in.my, x, yy, w, h); ui.plate(x, yy, w, h, OAK, i == shown, hot, hot && in.down); if (hot && in.pressed) shown = i;
+      if (legendary(i)) { double[] gold = { 255, 212, 96 }, glow = { 255, 190, 60 }; ui.rect(x - 3, yy - 3, w + 6, 2, glow, 90); ui.rect(x - 3, yy + h + 1, w + 6, 2, glow, 90); ui.rect(x - 3, yy - 3, 2, h + 6, glow, 90); ui.rect(x + w + 1, yy - 3, 2, h + 6, glow, 90);
+        ui.rect(x - 1, yy - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy + h - 1, w + 2, 2, gold, 255); ui.rect(x - 1, yy - 1, 2, h + 2, gold, 255); ui.rect(x + w - 1, yy - 1, 2, h + 2, gold, 255); ui.text(x + w / 2, yy - 14, 9, "LEGENDARY", gold, true); }
       String nm = known(i) ? shortName(Data.CANNONS[i]) : "?"; double sz = Ui.fitSize(nm, 12, w - 30); ui.text(x + w / 2, yy + (h - sz) / 2 - 1, sz, nm, Ui.CREAM, true);
       if (i == y.gun) ui.text(x + w - 12, yy + h - 12, 10, "*", Yui.HEAD, true);
     }
@@ -106,7 +111,8 @@ public final class YardWiki {
     Data.Cannon t = Data.CANNONS[shown]; if (t == null) return;
     picture(ui, t, FX, FY, FW, FH);
     ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 214); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
-    ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown), Yui.HEAD, true);
+    ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown) + (legendary(shown) ? "   -   LEGENDARY" : ""), legendary(shown) ? new double[] { 255, 212, 96 } : Yui.HEAD, true);
+    if (legendary(shown)) { double[] gd = { 255, 212, 96 }; ui.rect(IX - 2, IY - 2, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY + IH, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY - 2, 2, IH + 4, gd, 255); ui.rect(IX + IW, IY - 2, 2, IH + 4, gd, 255); }
     ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
     String[] real = null; for (String[] r : REAL) if (r[0].equals(t.name)) real = r;
     double yy = IY + 72, c2 = IX + IW * 0.62, x0 = IX + 18;
