@@ -22,6 +22,10 @@ public class Yard extends YardMulti {
     default void chooseImport() {}                                       // open a file chooser; the picked files show up in takeImports()
     default String exportText(String fileName, String text) { return null; }  // write a shared file (forge designs); returns where
     default int importGuns() { return 0; }                               // read forge design files from the guns folder; returns how many designs are new
+    default String[] decalFiles() { return new String[0]; }                  // pictures in the decals folder (.svg, .png, .jpg ...)
+    default String decalText(String file) { return null; }                    // the text of an svg file
+    default int[] decalPixels(String file) { return null; }                   // an image file as {w, h, argb...}
+    default String decalFolder() { return null; }                             // where those files go
     default String[] takeImports() { return null; }                      // files chosen or dropped since the last call
     default String exportGallery(Gallery g) { return null; }             // write the whole gallery to a file; returns where
     default int cannonStock(int slot) { return 0; }          // cast guns of a type in the warehouse

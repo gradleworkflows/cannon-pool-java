@@ -8,21 +8,21 @@ import java.util.*;
  *  Left: your designs and the templates. Middle: the profile editor (drag points, click the outline to add one, right-click or Del to remove) with the weak places coloured, and the finished barrel with the metal bent around it.
  *  Right: the numbers of the gun, the cost, and the casting queue. */
 public final class YardForge {
-  final Yard y; public boolean on;
+  final Yard y; public boolean on; boolean decor; final YardDecor dc;
   Forge.Gun sel; int selPt = -1, selBp = -1, qtyIdx; String nbuf = ""; String drag; double dragK, listScroll, msgT; String msg = ""; boolean sure;
   static final double CX = 306, CY = 58, CW = 628, CH = 326, LX = 14, LW = 280, RX = 948, RW = 318;
   static final double[] BG = { 12, 7, 3 }, OAK = Yui.BTN, DIM = { 200, 186, 150 }, WARN = { 255, 150, 120 };
   static final int[] QTY = { 1, 5, 10 };
-  public YardForge(Yard y) { this.y = y; }
+  public YardForge(Yard y) { this.y = y; this.dc = new YardDecor(this); }
 
-  public void enter() { on = true; msg = ""; sure = false; if (sel == null && !Forge.GUNS.isEmpty()) sel = Forge.GUNS.get(0); }
+  public void enter() { on = true; decor = false; msg = ""; sure = false; if (sel == null && !Forge.GUNS.isEmpty()) sel = Forge.GUNS.get(0); }
   void say(String m) { msg = m; msgT = 7; }
   boolean locked() { return sel != null && (sel.locked || sel.made > 0); }
 
   // ---- input
   public void update(double dt) {
     YIn in = y.in; if (msgT > 0) msgT -= dt; in.textFocus = Yui.focusId != null && Yui.focusId.startsWith("forge");
-    if (in.key((char) 27)) { on = false; return; }
+    if (in.key((char) 27)) { if (decor) { decor = false; dc.finish(); } else on = false; return; }
     if (sel != null && (in.key((char) 127) || in.key((char) 46) || in.key((char) 8)) && selPt > 0 && selPt < sel.prof.size() - 1 && !locked()) { sel.prof.remove(selPt); selPt = -1; Forge.rebuild(sel); }
     if (drag != null && sel != null) {
       if (!in.down) { drag = null; Forge.rebuild(sel); return; }
@@ -68,7 +68,7 @@ public final class YardForge {
     if (btn(ui, 1120, 12, 144, 32, "BACK TO SHIPYARD", Yui.GREEN, false, 12)) { on = false; return; }
     if (Forge.TEST_TOOLS && btn(ui, 812, 12, 150, 32, "EXPORT DESIGNS", OAK, false, 12)) { if (y.host == null) say("Not available here."); else { ArrayList<Forge.Gun> one = new ArrayList<>(); if (sel != null) one.add(sel); else one.addAll(Forge.GUNS); String where = one.isEmpty() ? null : y.host.exportText(sel != null ? sel.name.replaceAll("[^A-Za-z0-9_-]+", "_") + ".json" : "all_guns.json", Forge.exportText(one)); say(one.isEmpty() ? "No designs to export." : where == null ? "Could not write the file." : "Exported " + one.size() + " design(s) to " + where + (sel != null ? "" : "")); } }
     if (Forge.TEST_TOOLS && btn(ui, 968, 12, 144, 32, "IMPORT DESIGNS", OAK, false, 12)) { if (y.host == null) say("Not available here."); else { int n = y.host.importGuns(); say(n > 0 ? "Imported " + n + " design(s)." : "Nothing new in the guns folder (or drop gun files on the window)."); } }
-    left(ui); middle(ui); right(ui);
+    left(ui); if (decor && sel != null) dc.draw(ui); else middle(ui); right(ui);
     if (msgT > 0) ui.text(640, 696, 14, msg, new double[] { 255, 224, 150 }, true);
   }
 
@@ -174,6 +174,7 @@ public final class YardForge {
     Data.Cannon c = sel.slot >= 0 ? Data.CANNONS[sel.slot] : null; cp.draw.Art.Can A = c == null ? null : cp.draw.Art.can(c.art);
     if (A != null) { double sc = Math.min(Math.min((CW - 30) / A.w, (ph - 24) / A.h), 3.0), w = A.w * sc, h = A.h * sc, ix = CX + (CW - w) / 2, iy = py + (ph - 6 - h) / 2; ui.image("can:" + c.art, ix, iy, w, h, 255); }
     ui.text(CX + 8, py + 4, 11, "THE FINISHED BARREL (the metal texture bent around the profile)", DIM, false);
+    if (btn(ui, CX + CW - 168, py + 2, 160, 24, "DECORATE (pictures)", Yui.GREEN, false, 11)) { decor = true; dc.enter(); }
   }
 
   void seg(Ui ui, double x1, double y1, double x2, double y2, double w, double[] c) { double dx = x2 - x1, dy = y2 - y1, l = Math.max(1e-6, Math.hypot(dx, dy)), nx = -dy / l * w / 2, ny = dx / l * w / 2; ui.rects.fill(new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, c[0], c[1], c[2], 255); }

@@ -283,6 +283,10 @@ public final class Forge {
     Art.Can c = new Art.Can(); c.w = W; c.h = H; c.px = g.trun * S + pad; c.py = cy; c.mx = g.len() * S + pad; c.my = cy; c.pu = c.px; c.cy = cy; c.th = Math.max(2, 2 * g.maxR() * S); c.bot = H;
     Art.CAN.put(key, c); Art.replace("can:" + key, png(W, H, argb), W, H);
   }
+  /** the picture of a design for the decorating screen: {w, h, pad, cy}; the art entry is can:forgedec */
+  public static int[] preview(Gun g) {
+    int[] r = render(g, metal(g.metal)); int W = r[0], H = r[1]; int[] argb = new int[W * H]; System.arraycopy(r, 4, argb, 0, argb.length); Art.replace("can:forgedec", png(W, H, argb), W, H); return new int[] { W, H, r[2], r[3] };
+  }
   public static void rebuild(Gun g) { if (g.slot >= 0) register(g); Roster.R.dirty = true; }
 
   // ---- a plain PNG writer (8-bit RGBA), so the picture works with any renderer
