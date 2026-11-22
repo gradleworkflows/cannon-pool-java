@@ -34,7 +34,7 @@ public final class YardWiki {
 
   public void enter() { if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) shown = y.gun; }
   static String category(Data.Cannon t, int i) {
-    if (t.forged) return "FORGED GUNS"; if (t.eMin() >= 45) return "MORTARS"; if (t.cls == Data.C_BO) return "BOMBARDS"; if (i == 7 || i == 9 || i == 10 || i == 11 || i == 28) return "GREAT GUNS"; return "POUNDERS AND LIGHT GUNS";
+    if (t.forged) return "FORGED GUNS"; if (t.eMin() >= 45) return "MORTARS"; if (i == Data.POCKET_PISTOL) return "BASILISKS"; if (t.cls == Data.C_BO) return "BOMBARDS"; if (i == 9 || i == 10 || i == 11) return "GREAT GUNS"; return "POUNDERS AND LIGHT GUNS";
   }
   /** the game weighs a gun in units of 100 tons (the culverin, 2.5 tons, is 0.025) */
   static String tons(double tn) { return tn >= 0.2 ? (Math.abs(tn - Math.rint(tn)) < 0.05 ? String.format(Locale.ROOT, "%.0f tons", tn) : String.format(Locale.ROOT, "%.1f tons", tn)) : String.format(Locale.ROOT, "%.0f kg", tn * 1000); }
@@ -63,7 +63,7 @@ public final class YardWiki {
   /** every gun as a plank along the floor in one row (arrows or the wheel slide it), so the carpet stays in view; the picked one is lit */
   void list(Ui ui) {
     YIn in = y.in; ArrayList<Integer> ids = new ArrayList<>();
-    for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "MORTARS", "GREAT GUNS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
+    for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "BASILISKS", "BOMBARDS", "MORTARS", "GREAT GUNS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
     int n = ids.size(), vis = 7; double gap = 6, x0 = 76, w = (1280 - 2 * x0 - (vis - 1) * gap) / vis, h = 32, yy = 630;
     if (Ui.in(in.mx, in.my, 0, yy - 10, 1280, h + 20) && in.wheel != 0) { first += (int) Math.signum(in.wheel); in.wheel = 0; }
     first = Math.max(0, Math.min(n - vis, first));
