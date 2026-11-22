@@ -53,7 +53,7 @@ public class ForgeTest {
     pg = Forge.template(0); pg.allow = 0; check("a gun rated for nothing cannot be cast", !Forge.stats(pg).ok);
     // the new controls on the forge screen
     click(223, 463); frame(); Forge.Gun mg = Forge.GUNS.get(Forge.GUNS.size() - 1); check("the mortar template is the new design: " + mg.name, mg.name.startsWith("Custom mortar"));
-    click(616, 446); frame(); check("click Guncotton", mg.powder.equals("guncotton")); click(891, 446); frame(); click(891, 446); frame(); check(String.format("fill + twice (%.2f)", mg.fill), Math.abs(mg.fill - 0.45) < 1e-9);
+    click(616, 446); frame(); check("click Guncotton", mg.powder.equals("guncotton")); click(863, 446); frame(); click(863, 446); frame(); check(String.format("fill + twice (%.2f)", mg.fill), Math.abs(mg.fill - 0.45) < 1e-9);
     click(671, 480); frame(); check("the HEAVY toggle switches it off (allow " + mg.allow + ")", (mg.allow & 2) == 0); click(365, 480); frame(); check(String.format("shot - (%.1f px)", mg.ball), mg.ball < 7.2 - 0.05 && mg.ball > 6);
     shot(ui, "5_charge");
     Forge.Gun hg = Forge.template(0); hg.prof.clear(); double[][] hp = { { 0, 10 }, { 8, 30 }, { 20, 50 }, { 40, 55 }, { 300, 40 }, { 340, 36 } }; for (double[] q : hp) hg.prof.add(q); hg.bore = 40; hg.breech = 40; hg.trun = 150; hg.cx0 = -1; hg.cx1 = -1; hg.metal = "steel";

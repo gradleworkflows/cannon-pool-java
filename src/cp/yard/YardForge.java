@@ -42,7 +42,7 @@ public final class YardForge {
   void fixAfterEdit() { if (sel == null) return; sel.fix(); sel.trun = Math.min(sel.trun, sel.len() - 3); sel.breech = Math.min(sel.breech, Math.max(2, sel.len() - 8)); }
 
   boolean btn(Ui ui, double x, double y0, double w, double h, String label, double[] bg, boolean on, double size) {
-    YIn in = y.in; boolean hot = Ui.in(in.mx, in.my, x, y0, w, h); ui.plate(x, y0, w, h, bg, on, hot, hot && in.down); ui.text(x + w / 2, y0 + (h - size) / 2 - 1, size, label, Ui.CREAM, true); return hot && in.pressed;
+    YIn in = y.in; boolean hot = Ui.in(in.mx, in.my, x, y0, w, h); ui.plate(x, y0, w, h, bg, on, hot, hot && in.down); double fs = Ui.fitSize(label, size, w - 14); ui.text(x + w / 2, y0 + (h - fs) / 2 - 1, fs, label, Ui.CREAM, true); return hot && in.pressed;
   }
 
   /** a box to type a number in: returns the number when it is committed (Enter, or a click elsewhere), else NaN */
@@ -63,13 +63,15 @@ public final class YardForge {
   // ---- drawing
   public void draw(Ui ui) {
     YIn in = y.in; ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255); ui.rect(0, 0, 1280, 720, BG, 232);
-    ui.heading(640, 6, 30, "ARTILLERY FORGE", Yui.TITLE, true);
-    ui.text(300, 22, 13, Roster.R.dateLabel() + "   -   gold: " + Shop.gold() + (Shop.INFINITE ? " (testing)" : ""), DIM, false);
+    ui.heading(640, 8, 24, "ARTILLERY FORGE", Yui.TITLE, true);
+    ui.text(14, 18, 12, Roster.R.dateLabel() + "   -   gold: " + Shop.gold() + (Shop.INFINITE ? " (testing)" : ""), DIM, false);
     if (btn(ui, 1120, 12, 144, 32, "BACK TO SHIPYARD", Yui.GREEN, false, 12)) { on = false; return; }
     if (Forge.TEST_TOOLS && btn(ui, 812, 12, 150, 32, "EXPORT DESIGNS", OAK, false, 12)) { if (y.host == null) say("Not available here."); else { ArrayList<Forge.Gun> one = new ArrayList<>(); if (sel != null) one.add(sel); else one.addAll(Forge.GUNS); String where = one.isEmpty() ? null : y.host.exportText(sel != null ? sel.name.replaceAll("[^A-Za-z0-9_-]+", "_") + ".json" : "all_guns.json", Forge.exportText(one)); say(one.isEmpty() ? "No designs to export." : where == null ? "Could not write the file." : "Exported " + one.size() + " design(s) to " + where + (sel != null ? "" : "")); } }
     if (Forge.TEST_TOOLS && btn(ui, 968, 12, 144, 32, "IMPORT DESIGNS", OAK, false, 12)) { if (y.host == null) say("Not available here."); else { int n = y.host.importGuns(); say(n > 0 ? "Imported " + n + " design(s)." : "Nothing new in the guns folder (or drop gun files on the window)."); } }
-    left(ui); if (decor && sel != null) dc.draw(ui); else middle(ui); right(ui);
-    if (msgT > 0) ui.text(640, 696, 14, msg, new double[] { 255, 224, 150 }, true);
+    int t0 = ui.texts.size(); left(ui); clamp(ui, t0, LX + 10, LX + LW - 14);
+    t0 = ui.texts.size(); if (decor && sel != null) dc.draw(ui); else middle(ui); clamp(ui, t0, CX, CX + CW - 8);
+    t0 = ui.texts.size(); right(ui); clamp(ui, t0, RX + 14, RX + RW - 24);
+    if (msgT > 0) ui.text(640, 704, 14, msg, new double[] { 255, 224, 150 }, true);
   }
 
   void left(Ui ui) {
@@ -110,6 +112,14 @@ public final class YardForge {
   /** world -> screen of the profile editor */
   double k() { if (drag != null) return dragK; if (sel == null) return 6; double L = Math.max(20, sel.len()), R = Math.max(3, sel.maxR()); return Math.min(8, Math.min((CW - 40) / L, (CH - 40) / (2 * R + 2))); }
 
+  /** keep the texts drawn since index `from` inside the panel [l, r]: smaller type first, then cut with ".." */
+  void clamp(Ui ui, int from, double l, double r) {
+    for (int i = from; i < ui.texts.size(); i++) {
+      Ui.Text t = ui.texts.get(i); if (t.head || t.s == null || t.s.isEmpty()) continue; double room = t.center ? 2 * Math.min(t.x - l, r - t.x) : r - t.x; if (room < 30) room = 30; if (Ui.textWidth(t.s, t.size) <= room) continue;
+      double fs = Ui.fitSize(t.s, t.size, room); String str = t.s; if (fs < 9.5) { fs = 9.5; str = Ui.clip(str, fs, room); }
+      t.size = fs; t.s = str; if (i > from) { Ui.Text sh = ui.texts.get(i - 1); if (sh.col == Ui.SHADOW && sh.size > 0) { sh.size = fs; sh.s = str; } }
+    }
+  }
   void middle(Ui ui) {
     YIn in = y.in; ui.panel(CX - 8, CY - 6, CW + 16, CH + 12, 238); double ax = CY + CH / 2, x0 = CX + 20;
     if (sel == null) { ui.text(CX + CW / 2, CY + CH / 2 - 8, 16, "Pick or create a design on the left.", new double[] { 255, 224, 150 }, true); return; }
@@ -128,7 +138,7 @@ public final class YardForge {
     Forge.Powder pw = Forge.powder(sel.powder); double cxa = x0 + sel.cx0 * k, cxb = x0 + sel.cx1 * k, bh = Math.max(sel.bd(sel.cx0), sel.bd(sel.cx1)) * k;
     for (double q0 = sel.cx0; q0 < sel.cx1; q0 += 1) { double qw = Math.min(1, sel.cx1 - q0), qd = sel.bd(q0 + qw / 2); ui.rect(x0 + q0 * k, ax - qd / 2 * k, qw * k + 0.6, qd * k, pw.col, 50); ui.rect(x0 + q0 * k, ax + qd / 2 * k - qd * k * sel.fill, qw * k + 0.6, qd * k * sel.fill, pw.col, 255); }
     ui.circle(cxb + sel.ball / 2 * k, ax, sel.ball / 2 * k, new double[] { 150, 154, 166 }, 255); ui.circle(cxb + sel.ball / 2 * k - sel.ball * 0.12 * k, ax - sel.ball * 0.12 * k, sel.ball * 0.18 * k, new double[] { 215, 220, 232 }, 150);
-    double my = ax - bh / 2 - 16; marker(ui, cxa, my, "powder", pw.col, "c0".equals(drag)); marker(ui, cxb, my, "powder end", pw.col, "c1".equals(drag));
+    double my = ax - bh / 2 - 16; marker(ui, cxa, my, "powder", pw.col, "c0".equals(drag)); marker(ui, cxb, my, "", pw.col, "c1".equals(drag)); ui.text(cxb, my - 18, 10, "powder end", pw.col, true);
     for (int i = 0; i + 1 < sel.prof.size(); i++) { double[] a = sel.prof.get(i), b = sel.prof.get(i + 1); seg(ui, x0 + a[0] * k, ax - a[1] * k, x0 + b[0] * k, ax - b[1] * k, 2, new double[] { 235, 245, 255 }); seg(ui, x0 + a[0] * k, ax + a[1] * k, x0 + b[0] * k, ax + b[1] * k, 1.2, new double[] { 150, 175, 200 }); }
     if (!sel.bp.isEmpty()) {       // the custom bore: its top edge with handles
       for (int i = 0; i + 1 < sel.bp.size(); i++) { double[] a = sel.bp.get(i), b = sel.bp.get(i + 1); seg(ui, x0 + a[0] * k, ax - a[1] / 2 * k, x0 + b[0] * k, ax - b[1] / 2 * k, 1.5, new double[] { 255, 190, 80 }); seg(ui, x0 + a[0] * k, ax + a[1] / 2 * k, x0 + b[0] * k, ax + b[1] / 2 * k, 1.5, new double[] { 255, 190, 80 }); }
@@ -137,12 +147,12 @@ public final class YardForge {
     // markers: breech (solid end), trunnion, weak place
     double bx = x0 + sel.breech * k; ui.rect(bx - 0.5, ax - 16, 1.5, 32, new double[] { 255, 200, 90 }, 220); marker(ui, bx, ax + 22, "breech", new double[] { 255, 200, 90 }, "breech".equals(drag));
     double tx = x0 + sel.trun * k; marker(ui, tx, ax, "trunnion", new double[] { 120, 230, 255 }, "trun".equals(drag)); ui.circle(tx, ax, Math.max(3, 0.5 * sel.r(sel.trun) * k * 0.5), new double[] { 120, 230, 255 }, 120);
-    if (!st.ok || st.safeP < 1e8) { double wx = x0 + st.weakX * k; ui.rect(wx - 1, ax - sel.r(st.weakX) * k - 14, 2, 12, WARN, 255); ui.text(wx, ax - sel.r(st.weakX) * k - 28, 11, "weakest", WARN, true); }
+    if (!st.ok || st.safeP < 1e8) { double wx = x0 + st.weakX * k; ui.rect(wx - 1, ax - sel.r(st.weakX) * k - 14, 2, 12, WARN, 255); ui.text(wx, ax - sel.r(st.weakX) * k - 44, 11, "weakest", WARN, true); }
     for (int i = 0; i < sel.prof.size(); i++) { double[] p = sel.prof.get(i); boolean on = i == selPt; ui.box(x0 + p[0] * k - 4, ax - p[1] * k - 4, 8, 8, on ? new double[] { 255, 220, 90 } : new double[] { 90, 190, 255 }, 255, new double[] { 10, 20, 30 }, 1); }
     ui.text(CX + 8, CY + 6, 12, locked() ? "LOCKED: this design was cast. Copy it to change it." : "Drag the points. Click the outline to add one. Right-click or Del removes one. Drag the powder markers.", locked() ? WARN : Yui.HINT, false);
-    ui.text(CX + 398, CY + CH - 18, 11, String.format(Locale.ROOT, "%.0f px long   bore %.1f%s   grid 10 px", L, sel.bore, sel.bp.isEmpty() ? "" : " (varies)"), DIM, false);
+    ui.text(CX + 400, CY + CH - 22, 11, String.format(Locale.ROOT, "%.0f px long, bore %.1f%s", L, sel.bore, sel.bp.isEmpty() ? "" : " (varies)"), DIM, false);
     if (!locked()) {
-      ui.text(CX + 8, CY + CH - 22, 11.5, selPt >= 0 ? "WALL at the selected point" : "WALL of the whole barrel", Yui.HEAD, false);
+      ui.text(CX + 8, CY + CH - 22, 11.5, selPt >= 0 ? "WALL (point)" : "WALL (all)", Yui.HEAD, false);
       if (btn(ui, CX + 262, CY + CH - 28, 126, 22, sel.bp.isEmpty() ? "CUSTOM BORE" : "UNIFORM BORE", sel.bp.isEmpty() ? OAK : Yui.GREEN, !sel.bp.isEmpty(), 11)) { if (sel.bp.isEmpty()) { double L2 = sel.len(); sel.bp.add(new double[] { sel.breech, sel.bore }); sel.bp.add(new double[] { sel.cx1, sel.bore }); sel.bp.add(new double[] { L2, sel.bore }); selBp = -1; say("Custom bore: drag the orange points; click the bore's edge to add one, right-click removes."); } else { sel.bp.clear(); selBp = -1; say("The bore is one diameter again."); } Forge.rebuild(sel); }
       if (btn(ui, CX + 190, CY + CH - 28, 28, 22, "-", OAK, false, 15)) wall(-0.5); if (btn(ui, CX + 222, CY + CH - 28, 28, 22, "+", OAK, false, 15)) wall(0.5);
     }
@@ -152,15 +162,15 @@ public final class YardForge {
     if (btn(ui, CX + 50, cy, 30, 28, "-", OAK, false, 18) && !locked()) setBore(Math.round((sel.bore - 0.2) * 10) / 10.0);
     double nv = numField(ui, "forgebore", CX + 82, cy, 66, 28, sel.bore, !locked()); if (!Double.isNaN(nv)) setBore(nv);
     if (btn(ui, CX + 152, cy, 30, 28, "+", OAK, false, 18) && !locked()) setBore(Math.round((sel.bore + 0.2) * 10) / 10.0);
-    ui.text(CX + 214, cy + 6, 13, "METAL", Yui.HEAD, false);
-    for (int i = 0; i < Forge.METALS.length; i++) { Forge.Metal mm = Forge.METALS[i]; if (btn(ui, CX + 270 + i * 90, cy, 86, 28, mm.name.replace("Crucible ", "").replace("Gun ", ""), OAK, mm.id.equals(sel.metal), 11) && !locked()) { sel.metal = mm.id; Forge.rebuild(sel); } }
+    ui.text(CX + 190, cy + 6, 12, "METAL", Yui.HEAD, false);
+    for (int i = 0; i < Forge.METALS.length; i++) { Forge.Metal mm = Forge.METALS[i]; if (btn(ui, CX + 264 + i * 90, cy, 86, 28, mm.name.replace("Crucible ", "").replace("Gun ", ""), OAK, mm.id.equals(sel.metal), 11) && !locked()) { sel.metal = mm.id; Forge.rebuild(sel); } }
     // the charge and the shot
-    double c2 = cy + 34; ui.text(CX, c2 + 6, 13, "POWDER", Yui.HEAD, false);
-    for (int i = 0; i < Forge.POWDERS.length; i++) { Forge.Powder q = Forge.POWDERS[i]; if (btn(ui, CX + 82 + i * 92, c2, 88, 28, q.name, OAK, q.id.equals(sel.powder), 12) && !locked()) { sel.powder = q.id; Forge.rebuild(sel); } }
-    ui.text(CX + 368, c2 + 6, 13, "FILL", Yui.HEAD, false);
-    if (btn(ui, CX + 410, c2, 34, 28, "-", OAK, false, 18) && !locked()) { sel.fill = Math.max(0.05, Math.round((sel.fill - 0.05) * 100) / 100.0); Forge.rebuild(sel); }
-    ui.text(CX + 494, c2 + 6, 13, String.format(Locale.ROOT, "%.0f%%  (%.0f px2)", sel.fill * 100, st.area), Ui.CREAM, true);
-    if (btn(ui, CX + 568, c2, 34, 28, "+", OAK, false, 18) && !locked()) { sel.fill = Math.min(1, Math.round((sel.fill + 0.05) * 100) / 100.0); Forge.rebuild(sel); }
+    double c2 = cy + 34; ui.text(CX, c2 + 6, 12, "POWDER", Yui.HEAD, false);
+    for (int i = 0; i < Forge.POWDERS.length; i++) { Forge.Powder q = Forge.POWDERS[i]; if (btn(ui, CX + 82 + i * 86, c2, 82, 28, q.name, OAK, q.id.equals(sel.powder), 12) && !locked()) { sel.powder = q.id; Forge.rebuild(sel); } }
+    ui.text(CX + 352, c2 + 6, 12, "FILL", Yui.HEAD, false);
+    if (btn(ui, CX + 396, c2, 30, 28, "-", OAK, false, 18) && !locked()) { sel.fill = Math.max(0.05, Math.round((sel.fill - 0.05) * 100) / 100.0); Forge.rebuild(sel); }
+    ui.text(CX + 484, c2 + 6, 12, String.format(Locale.ROOT, "%.0f%%  (%.0f px2)", sel.fill * 100, st.area), Ui.CREAM, true);
+    if (btn(ui, CX + 542, c2, 30, 28, "+", OAK, false, 18) && !locked()) { sel.fill = Math.min(1, Math.round((sel.fill + 0.05) * 100) / 100.0); Forge.rebuild(sel); }
     double c3 = c2 + 34; ui.text(CX, c3 + 6, 13, "SHOT", Yui.HEAD, false);
     if (btn(ui, CX + 50, c3, 30, 28, "-", OAK, false, 18) && !locked()) setBall(Math.round((sel.ball - 0.1) * 10) / 10.0);
     double bv = numField(ui, "forgeball", CX + 82, c3, 66, 28, sel.ball, !locked()); if (!Double.isNaN(bv)) setBall(bv);
@@ -173,7 +183,7 @@ public final class YardForge {
     double py = c3 + 68, ph = 706 - py - 8; ui.panel(CX - 8, py - 6, CW + 16, ph + 12, 238); ui.rect(CX, py, CW, ph - 6, new double[] { 30, 19, 12 }, 255); ui.rect(CX, py + (ph - 6) * 0.6, CW, (ph - 6) * 0.4, new double[] { 20, 12, 8 }, 90);
     Data.Cannon c = sel.slot >= 0 ? Data.CANNONS[sel.slot] : null; cp.draw.Art.Can A = c == null ? null : cp.draw.Art.can(c.art);
     if (A != null) { double sc = Math.min(Math.min((CW - 30) / A.w, (ph - 24) / A.h), 3.0), w = A.w * sc, h = A.h * sc, ix = CX + (CW - w) / 2, iy = py + (ph - 6 - h) / 2; ui.image("can:" + c.art, ix, iy, w, h, 255); }
-    ui.text(CX + 8, py + 4, 11, "THE FINISHED BARREL (the metal texture bent around the profile)", DIM, false);
+    ui.text(CX + 8, py + 4, 11, "THE FINISHED BARREL", DIM, false);
     if (btn(ui, CX + CW - 168, py + 2, 160, 24, "DECORATE (pictures)", Yui.GREEN, false, 11)) { decor = true; dc.enter(); }
   }
 
@@ -206,9 +216,9 @@ public final class YardForge {
       { "Reload", String.format(Locale.ROOT, "x%.2f", s.reload) }, { "Strength", String.format(Locale.ROOT, "%.0f", s.hp) },
       { "Powder", Forge.powder(sel.powder).name + String.format(Locale.ROOT, ", %.0f px2 (%.0f%%)", s.area, sel.fill * 100) },
       { "Pressure", String.format(Locale.ROOT, "%.0f against %.0f safe (weak at %.0f px)", s.pk, s.safeP, s.weakX) },
-      { "Bursts", s.burst <= 0 ? "never" : String.format(Locale.ROOT, "%.0f%% of shots", s.burst * 100) }, { "Round shot jams", String.format(Locale.ROOT, "%.1f%% of shots", s.clog * 100) },
+      { "Bursts", s.burst <= 0 ? "never" : String.format(Locale.ROOT, "%.0f%% of shots", s.burst * 100) }, { "Shot jams", String.format(Locale.ROOT, "%.1f%% of shots", s.clog * 100) },
       { "Elevation", String.format(Locale.ROOT, "%.0f to %.0f deg%s", s.emin, s.emax, s.mortar ? " mortar" : "") }, { "Deck space", String.format(Locale.ROOT, "%.0f%s", s.space, s.decks > 1 ? ", " + (int) s.decks + " decks" : "") } };
-    for (String[] r : rows) { ui.text(x, yy, 12, r[0], DIM, false); ui.text(x + 104, yy, 12, r[1], r[0].equals("Bursts") && s.burst > 0 ? WARN : Ui.CREAM, false); yy += 18; }
+    for (String[] r : rows) { ui.text(x, yy, 12, r[0], DIM, false); ui.text(x + 100, yy, 12, r[1], r[0].equals("Bursts") && s.burst > 0 ? WARN : Ui.CREAM, false); yy += 18; }
     yy += 4; if (!s.ok) ui.text(x, yy, 12.5, s.problem, WARN, false); else if (s.burst >= 0.99) ui.text(x, yy, 12.5, "It will burst on the first shot!", WARN, false); else if (s.burst > 0) ui.text(x, yy, 12.5, "It can be cast, but it may burst.", WARN, false); else ui.text(x, yy, 12.5, "The design can be cast.", new double[] { 150, 230, 150 }, false);
     if (s.ok && s.burst <= 0 && s.spd < 0.5) ui.text(x, yy + 14, 11, "Too little powder: the shot only lobs out weakly.", WARN, false); else if (s.ok && (sel.allow & (16 | 32 | 8)) != 0 && s.pk > 20) ui.text(x, yy + 14, 11, "Shells may go off in the barrel at this pressure.", WARN, false); yy += 30;
     ui.rect(x, yy - 6, RW - 32, 1, new double[] { 178, 134, 58 }, 160);

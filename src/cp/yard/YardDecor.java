@@ -79,8 +79,8 @@ final class YardDecor {
       v = slider(ui, "dtn", cx, ly + 90, hw, "TURN", d.rot, -180, 180, String.format(Locale.ROOT, "%.0f deg", d.rot)); if (!Double.isNaN(v)) { d.rot = Math.round(v); changed(); }
       v = slider(ui, "dal", cx + hw + 14, ly + 90, hw, "ALONG", d.x, 0, L, String.format(Locale.ROOT, "%.0f px", d.x)); if (!Double.isNaN(v)) { d.x = v; changed(); }
       v = slider(ui, "dar", cx, ly + 128, hw, "AROUND (up/down)", d.ang, -80, 80, String.format(Locale.ROOT, "%.0f deg", d.ang)); if (!Double.isNaN(v)) { d.ang = Math.round(v); changed(); }
-      if (f.btn(ui, cx + hw + 14, ly + 130, 100, 24, "DELETE", new double[] { 140, 50, 40 }, false, 11)) { int i = g.decals.indexOf(d); g.decals.remove(d); sel = g.decals.isEmpty() ? null : g.decals.get(Math.min(i, g.decals.size() - 1)); changed(); finish(); }
-      if (f.btn(ui, cx + hw + 120, 0 + ly + 130, 100, 24, "SVG TEXT", OAK, false, 11) && y.host != null) { String where = y.host.exportText(d.name.replaceAll("[^A-Za-z0-9_-]+", "_") + ".svg", d.toSvg()); notice = where == null ? "Not available here." : "Saved the outline as SVG: " + where; }
+      if (f.btn(ui, cx + hw + 14, ly + 130, 80, 24, "DELETE", new double[] { 140, 50, 40 }, false, 11)) { int i = g.decals.indexOf(d); g.decals.remove(d); sel = g.decals.isEmpty() ? null : g.decals.get(Math.min(i, g.decals.size() - 1)); changed(); finish(); }
+      if (f.btn(ui, cx + hw + 98, ly + 130, 84, 24, "SAVE SVG", OAK, false, 11) && y.host != null) { String where = y.host.exportText(d.name.replaceAll("[^A-Za-z0-9_-]+", "_") + ".svg", d.toSvg()); notice = where == null ? "Not available here." : "Saved the outline as SVG: " + where; }
     } else if (lock) ui.text(cx, ly, 11.5, "Copy the design to decorate it.", YardForge.WARN, false);
     // import
     double fy = ly + 206; ui.rect(X, fy - 6, W, 1, new double[] { 90, 66, 34 }, 200); ui.text(X, fy, 12, "IMPORT A PICTURE", Yui.HEAD, false);
@@ -89,6 +89,6 @@ final class YardDecor {
     if (files.length == 0) ui.text(X, fy + 22, 11.5, "No picture files found.", DIM, false);
     int perRow = 3; double bw = (W - 8) / perRow;
     for (int i = 0; i < Math.min(files.length, 12); i++) { String n = files[i]; if (f.btn(ui, X + (i % perRow) * bw, fy + 20 + (i / perRow) * 26, bw - 6, 23, n.length() > 30 ? n.substring(0, 29) + "…" : n, OAK, false, 11) && !lock) load(n); }
-    if (!notice.isEmpty()) ui.text(X, 706 - 16, 11.5, notice, new double[] { 255, 224, 150 }, false);
+    if (!notice.isEmpty()) ui.text(X, 706 - 40, 11.5, notice, new double[] { 255, 224, 150 }, false);
   }
 }
