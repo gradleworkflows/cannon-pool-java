@@ -385,7 +385,7 @@ public class Yard extends YardMulti {
   final HashMap<Object, Design> thumbs = new HashMap<>();
   void drawGallery(Ui ui) {
     ui.rect(0, 0, 1280, 720, new double[] { 12, 7, 3 }, 238);
-    ui.heading(640, 8, 30, "SHIP GALLERY", Yui.TITLE, true);
+    ui.heading(24, 14, 22, "SHIP GALLERY", Yui.TITLE, false);
     yg = new Yui(ui); yg.in = in; yg.hover = true;
     galName = galField(24 + 220, 14, 200, galName);
     double bx = 24 + 440; String[][] bs = { { "Save current ship" }, { "Export (file)" }, { "Close" } };
@@ -396,24 +396,21 @@ public class Yard extends YardMulti {
     if (gbtn(ui, bx + 582, 12, 80, 30, "Close", Yui.BTN)) { galOpen = false; sure.clear(); }
     ui.text(24, 52, 13, galMsg, Yui.TITLE, false);
     if (in.wheel != 0) { galScroll = Math.max(0, galScroll - Math.signum(in.wheel) * 80); in.wheel = 0; }
-    double cw = 232, ch = 222, gap = 14, x0 = 24, y0 = 76; int per = Math.max(1, (int) ((1280 - 2 * x0 + gap) / (cw + gap)));
+    double cw = 232, ch = 262, gap = 14, x0 = 24, y0 = 76; int per = Math.max(1, (int) ((1280 - 2 * x0 + gap) / (cw + gap)));
     int rows = (gal.ships.size() + per - 1) / per; galScroll = Math.min(galScroll, Math.max(0, rows * (ch + gap) - (720 - y0 - 10)));
     if (gal.ships.isEmpty()) ui.text(24, y0 + 10, 14, "No saved ships yet. Type a name and press 'Save current ship'.", Yui.HEAD, false);
     for (int i = 0; i < gal.ships.size(); i++) {
       Dsg.Ship s = gal.ships.get(i); int c = i % per, r = i / per; double x = x0 + c * (cw + gap), y = y0 + r * (ch + gap) - galScroll; if (y + ch < 70 || y > 720) continue;
       ui.panel(x, y, cw, ch, 255);
-      ui.text(x + 8, y + 6, 14, s.name, Yui.TITLE, false);
-      ui.box(x + 8, y + 28, 216, 120, new double[] { 18, 52, 84 }, 255, Ui.EDGE, 1); thumb(ui, s, x + 8, y + 28, 216, 120);
+      ui.text(x + 22, y + 20, 14, s.name, Yui.TITLE, false);
+      ui.box(x + 22, y + 42, 188, 104, new double[] { 18, 52, 84 }, 255, Ui.EDGE, 1); thumb(ui, s, x + 22, y + 42, 188, 104);
       List<Object> bl = L(s.design.get("blocks")), mo = L(s.design.get("mounts")), ma = L(s.design.get("masts")); int msN = ma == null ? 0 : ma.size();
-      ui.text(x + 8, y + 152, 11.5, (bl == null ? 0 : bl.size()) + " blocks, " + (mo == null ? 0 : mo.size()) + " guns, " + msN + " masts, " + (L(s.design.get("ropes")) == null ? 0 : L(s.design.get("ropes")).size()) + " ropes", Yui.HINT, false);
-      double by = y + ch - 32, cbx = x + 8; String ow = "ow" + i, dl = "dl" + i;
-      if (gbtn(ui, cbx, by, 42, 24, "Load", Yui.GREEN)) { galOpen = false; loadShip(O(Js.clone(s.design)), "Loaded '" + s.name + "'"); }
-      cbx += 46;
-      if (gbtn(ui, cbx, by, 64, 24, sure.contains(ow) ? "Sure?" : "Overwrite", Yui.BTN)) { if (!sure.contains(ow)) sure.add(ow); else { s.design = O(Js.clone(d)); s.saved = System.currentTimeMillis(); s.thumb = snapshot(); persist(); galMsg = "'" + s.name + "' replaced by the current ship"; sure.remove(ow); thumbs.clear(); } }
-      cbx += 68;
-      if (gbtn(ui, cbx, by, 50, 24, "Rename", Yui.BTN)) { String nm = cleanName(); if (nm.isEmpty()) galMsg = "Type the new name in the box at the top first"; else if (nameTaken(nm, i)) galMsg = "That name is taken"; else { s.name = nm; galName = ""; persist(); galMsg = "Renamed to '" + nm + "'"; } }
-      cbx += 54;
-      if (gbtn(ui, cbx, by, 48, 24, sure.contains(dl) ? "Sure?" : "Delete", Yui.RED)) { if (!sure.contains(dl)) sure.add(dl); else { gal.remove(s); persist(); galMsg = "Deleted '" + s.name + "'"; sure.clear(); thumbs.clear(); break; } }
+      ui.text(x + 22, y + 152, 11, (bl == null ? 0 : bl.size()) + " blocks, " + (mo == null ? 0 : mo.size()) + " guns, " + msN + " masts, " + (L(s.design.get("ropes")) == null ? 0 : L(s.design.get("ropes")).size()) + " ropes", Yui.HINT, false);
+      double bw2 = 91, bx1 = x + 22, bx2 = x + 22 + bw2 + 6, by = y + ch - 72, by2 = y + ch - 44; String ow = "ow" + i, dl = "dl" + i;
+      if (gbtn(ui, bx1, by, bw2, 24, "Load", Yui.GREEN)) { galOpen = false; loadShip(O(Js.clone(s.design)), "Loaded '" + s.name + "'"); }
+      if (gbtn(ui, bx2, by, bw2, 24, sure.contains(ow) ? "Sure?" : "Overwrite", Yui.BTN)) { if (!sure.contains(ow)) sure.add(ow); else { s.design = O(Js.clone(d)); s.saved = System.currentTimeMillis(); s.thumb = snapshot(); persist(); galMsg = "'" + s.name + "' replaced by the current ship"; sure.remove(ow); thumbs.clear(); } }
+      if (gbtn(ui, bx1, by2, bw2, 24, "Rename", Yui.BTN)) { String nm = cleanName(); if (nm.isEmpty()) galMsg = "Type the new name in the box at the top first"; else if (nameTaken(nm, i)) galMsg = "That name is taken"; else { s.name = nm; galName = ""; persist(); galMsg = "Renamed to '" + nm + "'"; } }
+      if (gbtn(ui, bx2, by2, bw2, 24, sure.contains(dl) ? "Sure?" : "Delete", Yui.RED)) { if (!sure.contains(dl)) sure.add(dl); else { gal.remove(s); persist(); galMsg = "Deleted '" + s.name + "'"; sure.clear(); thumbs.clear(); break; } }
     }
   }
   Yui yg;

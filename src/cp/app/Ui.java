@@ -19,9 +19,11 @@ public final class Ui {
       if (!t.center) for (double[] p : platesDrawn) if (p != best && p[0] > t.x + 4 && p[0] < r && t.y + t.size > p[1] + 2 && t.y < p[1] + p[3] - 2) r = Math.min(r, p[0] - 6);       // a button to its right: stop before it
       String[] lines = t.s.split("\\n"); double ox = t.x, oy = t.y, os = t.size; String old = t.s;
       if (!t.center && t.x < l && t.x > l - 40) t.x = l;                                  // not on the trim
+      if (t.center && best != null && Math.abs(t.x - (best[0] + best[2] / 2)) < 40) t.x = best[0] + best[2] / 2;
       double room = t.center ? 2 * Math.min(t.x - l, r - t.x) : r - t.x; if (room < 24) room = 24;
       double w = 0; for (String ln : lines) w = Math.max(w, t.head ? headWidth(ln, t.size) : textWidth(ln, t.size));
       if (w > room) { double fs = Math.max(8.5, t.size * room / w); if (lines.length == 1 && !t.head && textWidth(t.s, fs) > room) t.s = clip(t.s, fs, room); t.size = fs; }
+      if (best != null && lines.length > 1 && bot - top > 8 && t.size * 1.12 * lines.length > bot - top) t.size = Math.max(8.5, (bot - top) / (1.12 * lines.length));       // two lines in a button: smaller so both fit between the trims
       double hgt = t.size * 1.12 * lines.length; if (bot - top > hgt && (t.y + hgt > bot || t.y < top) && ay > top - 30 && ay < bot + 30) t.y = Math.max(top, Math.min(bot - hgt, t.y));    // not on the trim, up or down
       if (t.x != ox || t.y != oy || t.size != os || !t.s.equals(old)) { if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = t.size; sh.s = t.s; sh.x += t.x - ox; sh.y += t.y - oy; } } }
     }
@@ -204,7 +206,14 @@ public final class Ui {
     String key = "obj:" + cp.Data.AMMO_ITEMS[type].obj; { String sk = cp.Data.AMMO_ITEMS[type].skin; if (sk != null && cp.draw.Art.tex("obj:" + sk) != null) key = "obj:" + sk; } cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) { circle(cx, cy, size / 3, new double[] { 170, 176, 184 }, 255); return; }
     double k = size / Math.max(T.w, T.h), w = T.w * k, h = T.h * k; rects.tex(quad(cx - w / 2, cy - h / 2, w, h), key, 255, 255, 255, 255, new double[] { k, 0, 0, k, cx - w / 2, cy - h / 2 }); }
   public boolean grey;                       // the hold screen: panels and planks use the grey weathered wood
+  /** the free area inside the trim of the smallest panel that holds the point {left, top, right, bottom}, or null */
+  double[] inner(double cx, double cy) {
+    double[] best = null; double ba = 1e18; for (double[] p : panelsDrawn) if (cx >= p[0] && cx <= p[0] + p[2] && cy >= p[1] && cy <= p[1] + p[3] && p[2] * p[3] < ba) { ba = p[2] * p[3]; best = p; }
+    return best == null ? null : new double[] { best[0] + best[4] + 1, best[1] + best[4] + 1, best[0] + best[2] - best[4] - 1, best[1] + best[3] - best[4] - 1 };
+  }
   public void plate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {
+    double[] in0 = inner(x + w / 2, y + h / 2);       // a button never sits on the trim of the panel it is on: it is cut back to the free area
+    if (in0 != null) { double nx = Math.max(x, in0[0]), ny = Math.max(y, in0[1]), nr = Math.min(x + w, in0[2]), nb = Math.min(y + h, in0[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } }
     platesDrawn.add(new double[] { x, y, w, h, (hasPlates() && w >= 110 && h >= 30 ? 49 * Math.min(0.4, h / 230) + 3 : 4) });       // the 5th number: how deep the trim is, the edge a text must stay inside
     if (hasPlates() && w >= 110 && h >= 30) {
       boolean green = role[1] > role[0] * 1.2 && role[1] > role[2] * 1.2, red = role[0] > role[1] * 1.5 && role[0] > role[2] * 1.5; int v = green ? 2 : red ? 1 : 0;
@@ -233,6 +242,7 @@ public final class Ui {
   }
   /** a dark inset (text fields, slider grooves) */
   public void inset(double x, double y, double w, double h, boolean focus) {
+    double[] in0 = inner(x + w / 2, y + h / 2); if (in0 != null) { double nx = Math.max(x, in0[0]), ny = Math.max(y, in0[1]), nr = Math.min(x + w, in0[2]), nb = Math.min(y + h, in0[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } }
     rect(x - 1, y - 1, w + 2, h + 2, EDGE, 255); rect(x, y, w, h, focus ? BRASS_HI : BRASS, 255); wood(x + 1, y + 1, w - 2, h - 2, 28, new double[] { 110, 100, 92 }, 255);
   }
   static final double[] C16X = new double[16], C16Y = new double[16]; static { for (int i = 0; i < 16; i++) { C16X[i] = Math.cos(i * 2 * Math.PI / 16); C16Y[i] = Math.sin(i * 2 * Math.PI / 16); } }

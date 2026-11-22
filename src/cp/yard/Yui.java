@@ -18,24 +18,25 @@ public final class Yui {
   public Yui(Ui ui) { this.ui = ui; }
 
   public void begin(YIn in, double x, double y, double w, double h) {
-    this.in = in; px = x; py = y; pw = w; ph = h; cur = 6; sliderStarted = sliderChanged = sliderEnded = false;
+    this.in = in; px = x; py = y; pw = w; ph = h; cur = 14; sliderStarted = sliderChanged = sliderEnded = false;
     hover = Ui.in(in.mx, in.my, x, y, w, h);
     if (hover && in.wheel != 0) { scroll += Math.signum(in.wheel) * 60; in.wheel = 0; }
     ui.panel(x, y, w, h, 255);
   }
   public void end() {
-    contentH = cur + 8; double max = Math.max(0, contentH - ph + 8); scroll = Math.max(0, Math.min(scroll, max));
-    if (max > 0) { double bh = Math.max(24, ph * ph / contentH), by = py + (ph - bh) * (scroll / max); ui.rect(px + pw - 9, py + 8, 4, ph - 16, new double[] { 20, 12, 6 }, 170); ui.rect(px + pw - 9, by + 8 * (1 - scroll / max), 4, Math.max(12, bh - 16), Ui.BRASS_HI, 240); }
+    contentH = cur + 8; double max = Math.max(0, contentH - ph + 30); scroll = Math.max(0, Math.min(scroll, max));
+    if (max > 0) { double bh = Math.max(24, ph * ph / contentH), by = py + (ph - bh) * (scroll / max); ui.rect(px + pw - 12, py + 22, 4, ph - 44, new double[] { 20, 12, 6 }, 170); ui.rect(px + pw - 12, by + 8 * (1 - scroll / max), 4, Math.max(12, bh - 16), Ui.BRASS_HI, 240); }
   }
-  boolean vis(double h) { double y = py + 6 + cur - scroll; return y >= py + 1 && y + h <= py + ph - 1; }
+  boolean vis(double h) { double y = py + 6 + cur - scroll; return y >= py + 14 && y + h <= py + ph - 14; }
   double y0() { return py + 6 + cur - scroll; }
-  double inner() { return pw - 14; }
+  static final double MX = 20;       // the trim of the panel is about this deep: nothing is drawn on it
+  double inner() { return pw - 2 * MX; }
 
   public void space(double h) { cur += h; }
-  public void sep() { if (vis(6)) { ui.rect(px + 8, y0() + 3, pw - 16, 1, Ui.BRASS_LO, 255); ui.rect(px + 8, y0() + 4, pw - 16, 1, Ui.BRASS, 120); } cur += 8; }
-  public void title(String s) { if (vis(16)) ui.heading(px + 7, y0(), 15, s, TITLE, false); cur += 19; }
-  public void head(String s) { cur += 4; if (vis(14)) ui.text(px + 7, y0(), 12, s, HEAD, false); cur += 15; }
-  public void label(String s, double[] col) { if (vis(14)) ui.text(px + 7, y0(), 11, s, col, false); cur += 14; }
+  public void sep() { if (vis(6)) { ui.rect(px + MX, y0() + 3, pw - 2 * MX, 1, Ui.BRASS_LO, 255); ui.rect(px + MX, y0() + 4, pw - 2 * MX, 1, Ui.BRASS, 120); } cur += 8; }
+  public void title(String s) { if (vis(16)) ui.heading(px + MX, y0(), 15, s, TITLE, false); cur += 19; }
+  public void head(String s) { cur += 4; if (vis(14)) ui.text(px + MX, y0(), 12, s, HEAD, false); cur += 15; }
+  public void label(String s, double[] col) { if (vis(14)) ui.text(px + MX, y0(), 11, s, col, false); cur += 14; }
   public static List<String> wrap(String s, double width, double size) {
     ArrayList<String> out = new ArrayList<>();
     for (String para : s.split("\n", -1)) {
@@ -46,7 +47,7 @@ public final class Yui {
   public void hint(String s) { hint(s, HINT, 11.5); }
   public void hint(String s, double[] col, double size) {
     List<String> ls = wrap(s, inner(), size); double lh = size + 2.5;
-    for (String l : ls) { if (vis(lh)) ui.text(px + 7, y0(), size, l, col, false); cur += lh; }
+    for (String l : ls) { if (vis(lh)) ui.text(px + MX, y0(), size, l, col, false); cur += lh; }
     cur += 2;
   }
   boolean click(double x, double y, double w, double h) { return in.pressed && hover && Ui.in(in.mx, in.my, x, y, w, h) && y >= py && y + h <= py + ph; }
@@ -55,15 +56,15 @@ public final class Yui {
   void button(double x, double y, double w, double h, String label, double[] bg, boolean on, double size) {
     boolean hot = hot(x, y, w, h), down = hot && in.down;
     ui.plate(x, y, w, h, bg, on, hot, down);
-    List<String> ls = wrap(label, w - 14, size); double ty = y + (h - ls.size() * (size + 3)) / 2 + 1 + (down ? 1 : 0);
+    List<String> ls = wrap(label, w - (w >= 110 ? 22 : 12), size); double inn = w >= 110 && h >= 30 ? 49 * Math.min(0.4, h / 230) * 0.8 + 2 : 3; if (ls.size() > 1) size = Math.max(8.5, Math.min(size, (h - 2 * inn) / ls.size() - 3)); double ty = y + (h - ls.size() * (size + 3)) / 2 + 1 + (down ? 1 : 0);
     for (String l : ls) { ui.text(x + w / 2, ty, size, l, Ui.CREAM, true); ty += size + 3; }
   }
-  int lines(String label, double w, double size) { return wrap(label, w - 6, size).size(); }
+  int lines(String label, double w, double size) { return wrap(label, w - (w >= 110 ? 22 : 12), size).size(); }
   public boolean btn(String label) { return btn(label, BTN, false); }
   public boolean btn(String label, double[] bg, boolean on) {
-    double w = inner(), size = 12, h = Math.max(22, lines(label, w, size) * (size + 3) + 8);
+    double w = inner(), size = 12; int nl = lines(label, w, size); double h = Math.max(22, nl * (size + 3) + 8 + (nl > 1 ? 16 : 0));
     boolean hit = false;
-    if (vis(h)) { double x = px + 7, y = y0(); button(x, y, w, h, label, bg, on, size); hit = click(x, y, w, h); }
+    if (vis(h)) { double x = px + MX, y = y0(); button(x, y, w, h, label, bg, on, size); hit = click(x, y, w, h); }
     cur += h + 3; return hit;
   }
   /** a grid of equal buttons; returns the index clicked or -1; on = highlighted index (or -1) */
@@ -71,8 +72,8 @@ public final class Yui {
     double gap = 3, w = (inner() - gap * (cols - 1)) / cols, size = 12; int rows = (labels.length + cols - 1) / cols, hit = -1;
     for (int r = 0; r < rows; r++) {
       int mxl = 1; for (int c = 0; c < cols; c++) { int i = r * cols + c; if (i < labels.length) mxl = Math.max(mxl, lines(labels[i], w, size)); }
-      double h = Math.max(22, mxl * (size + 3) + 8);
-      if (vis(h)) for (int c = 0; c < cols; c++) { int i = r * cols + c; if (i >= labels.length) break; double x = px + 7 + c * (w + gap), y = y0(); button(x, y, w, h, labels[i], BTN, i == on, size); if (click(x, y, w, h)) hit = i; }
+      double h = Math.max(22, mxl * (size + 3) + 8 + (mxl > 1 ? (w >= 110 ? 16 : 6) : 0));
+      if (vis(h)) for (int c = 0; c < cols; c++) { int i = r * cols + c; if (i >= labels.length) break; double x = px + MX + c * (w + gap), y = y0(); button(x, y, w, h, labels[i], BTN, i == on, size); if (click(x, y, w, h)) hit = i; }
       cur += h + gap;
     }
     return hit;
@@ -81,20 +82,20 @@ public final class Yui {
   public int swatches(double[][] cols, int perRow, int on) {
     double gap = 3, w = (inner() - gap * (perRow - 1)) / perRow, h = 18; int hit = -1, rows = (cols.length + perRow - 1) / perRow;
     for (int r = 0; r < rows; r++) {
-      if (vis(h)) for (int c = 0; c < perRow; c++) { int i = r * perRow + c; if (i >= cols.length) break; double x = px + 7 + c * (w + gap), y = y0(); ui.box(x, y, w, h, cols[i], 255, i == on ? Ui.BRASS_HI : Ui.EDGE, i == on ? 2 : 1); if (click(x, y, w, h)) hit = i; }
+      if (vis(h)) for (int c = 0; c < perRow; c++) { int i = r * perRow + c; if (i >= cols.length) break; double x = px + MX + c * (w + gap), y = y0(); ui.box(x, y, w, h, cols[i], 255, i == on ? Ui.BRASS_HI : Ui.EDGE, i == on ? 2 : 1); if (click(x, y, w, h)) hit = i; }
       cur += h + gap;
     }
     return hit;
   }
   public void swatch(double[] col, String text) {
-    if (vis(16)) { ui.box(px + 7, y0(), inner(), 14, col == null ? WHITE : col, 255, Ui.EDGE, 1); }
+    if (vis(16)) { ui.box(px + MX, y0(), inner(), 14, col == null ? WHITE : col, 255, Ui.EDGE, 1); }
     cur += 18; if (text != null) label(text, new double[] { 207, 230, 251 });
   }
   /** horizontal slider; returns the (possibly changed) value. started / changed / ended describe this frame's interaction */
   public double slider(String id, String label, double v, double lo, double hi, double step, String fmt) {
     double h = 22; sliderStarted = sliderChanged = sliderEnded = false;
     if (vis(h)) {
-      double x = px + 7, y = y0(), lw = label == null ? 0 : 14, tw = 40, bw = inner() - lw - tw - 6, bx = x + lw + 2;
+      double x = px + MX, y = y0(), lw = label == null ? 0 : 14, tw = 40, bw = inner() - lw - tw - 6, bx = x + lw + 2;
       if (label != null) ui.text(x, y + 3, 11, label, HEAD, false);
       ui.inset(bx, y + 8, bw, 6, false);
       double f = (v - lo) / (hi - lo); f = Math.max(0, Math.min(1, f)); ui.plate(bx + f * bw - 4, y + 3, 8, 16, new double[] { 43, 95, 143 }, false, id.equals(activeSlider), id.equals(activeSlider));
@@ -112,7 +113,7 @@ public final class Yui {
   public String field(String id, String text, int maxLen) {
     double h = 22; fieldEnded = false;
     if (vis(h)) {
-      double x = px + 7, y = y0(), w = inner(); boolean foc = id.equals(focusId);
+      double x = px + MX, y = y0(), w = inner(); boolean foc = id.equals(focusId);
       ui.inset(x, y, w, h - 2, foc);
       ui.text(x + 4, y + 4, 12, text + (foc && (System.currentTimeMillis() / 400) % 2 == 0 ? "|" : ""), WHITE, false);
       if (in.pressed && hover) { if (Ui.in(in.mx, in.my, x, y, w, h)) focusId = id; else if (foc) { focusId = null; fieldEnded = true; } }
