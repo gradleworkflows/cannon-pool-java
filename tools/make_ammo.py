@@ -209,16 +209,66 @@ def shell_sphere(fuse=None, band=None, plug=False):
     return s
 def fuse_stub(s, cx, cy, col=BRASS, ang=-45, ln=9, w=4.2):
     a = np.radians(ang); dx, dy = np.cos(a), np.sin(a); s.line([(cx, cy), (cx + dx * ln, cy + dy * ln)], col, w, 5); s.sphere(cx + dx * ln, cy + dy * ln, w * 0.55, (212, 176, 90))
+FUZ = (np.cos(np.radians(-62)), np.sin(np.radians(-62)))
+def iron_shell(seed=1, ears=True):
+    """a round shell: pitted cast iron, the mould seam, two lifting-ear holes and a raised boss where the fuze hole is"""
+    s = Sp('shell'); s.sphere(26, 28, 23.5, (62, 58, 58), rough=1.0); weather(s, 1.0, pit=0.6)
+    s.dent([(26 - 23, 28.5), (26 + 23, 28.5)], 0.6, 1.4)
+    if ears:
+        for a in (205, 335): x, y = 26 + np.cos(np.radians(a)) * 19, 28 + np.sin(np.radians(a)) * 19; s.sphere(x, y, 2.0, (30, 28, 28)); s.dent([(x, y), (x, y)], 1.8, 2.2)
+    bx, by = 26 + FUZ[0] * 22.5, 28 + FUZ[1] * 22.5; s.sphere(bx, by, 4.6, (74, 70, 70), add=True); return s, (bx, by)
+def bormann(s, bx, by):
+    """a Bormann time fuze: a brass drum screwed into the fuze hole, its top face a ring of graduations and a pin"""
+    ox, oy = FUZ[0] * 3.0, FUZ[1] * 3.0; s.sphere(bx + ox, by + oy, 4.2, (150, 112, 44), rough=0.4); s.sphere(bx + ox * 1.6, by + oy * 1.6, 3.0, (182, 142, 62), rough=0.3)
+    a0 = np.arctan2(FUZ[1], FUZ[0]) + np.pi / 2
+    for k in range(-3, 4): a = a0 + k * 0.24; s.dent([(bx + ox * 1.6 + np.cos(a) * 1.0, by + oy * 1.6 + np.sin(a) * 1.0), (bx + ox * 1.6 + np.cos(a) * 2.8, by + oy * 1.6 + np.sin(a) * 2.8)], 0.3, 0.5)
+def wood_fuze(s, bx, by):
+    """a wooden (beech) fuze plug driven into the hole, tapered, with the fuze composition and a paper cap on its end"""
+    x1, y1 = bx + FUZ[0] * 8.5, by + FUZ[1] * 8.5
+    s.line([(bx, by), (x1, y1)], (196, 156, 102), 5.4, 4.0, rough=0.6); s.line([(bx + FUZ[0] * 1.5 - FUZ[1] * 1.2, by + FUZ[1] * 1.5 + FUZ[0] * 1.2), (x1 - FUZ[1] * 1.2, y1 + FUZ[0] * 1.2)], (150, 108, 62), 0.6, 0.8)
+    s.sphere(x1, y1, 2.2, (214, 196, 150), rough=0.8); s.sphere(x1 + FUZ[0] * 0.5, y1 + FUZ[1] * 0.5, 1.0, (92, 60, 40))
+def window(s, base, a0, a1, fill):
+    """cut a wedge-shaped window into the shell wall and show what is inside: fill(t) draws the inside on a fresh sprite t"""
+    t = Sp('shell'); t.sphere(26, 28, 20.5, (34, 30, 30), rough=0.8); fill(t); im = Image.new('F', (s.W, s.Hh), 0)
+    ImageDraw.Draw(im).polygon([(26 * S, 28 * S)] + [((26 + np.cos(np.radians(a)) * 40) * S, (28 + np.sin(np.radians(a)) * 40) * S) for a in np.linspace(a0, a1, 12)], fill=1)
+    m = np.asarray(im) * (np.sqrt((s.xx - 26 * S) ** 2 + (s.yy - 28 * S) ** 2) < 21 * S); m = blur(m.astype(np.float32), 0.5 * S / 2)[..., None]
+    s.C = s.C * (1 - m) + t.C * m; s.H = s.H * (1 - m[..., 0]) + (t.H - 5 * S) * m[..., 0]
+def packed_lead(t, rows=((12, 20), (20, 28), (28, 36)), r=3.4):
+    g = np.random.default_rng(4)
+    for yi, y in enumerate(range(12, 46, 6)):
+        for xi in range(8):
+            x = 8 + xi * 6.3 + (3.1 if yi % 2 else 0)
+            t.sphere(x, y, r * g.uniform(0.95, 1.04), (120, 122, 132), rough=0.45, add=True)
 def shrapnel():
-    s = shell_sphere(); fuse_stub(s, 30, 10, BRASS, -60, 8); return s.image()
+    s, (bx, by) = iron_shell(); bormann(s, bx, by); window(s, s, 100, 215, lambda t: (packed_lead(t), t.line([(26, 30), (30, 7)], (70, 66, 64), 3.2, 4)))       # lead balls packed round the bursting charge tube
+    return s.image(spec=0.3, amb=0.42)
 def diaphragm():
-    s = shell_sphere(); s.rev(23.5 - 1.6, 26 + 1.6, 28, lambda x: 0, IRON); band = s.disc_mask(26, 28, 24); s.dent([(26 - 3, 5), (26 - 3, 51)], 2.2, 3); s.dent([(26 + 3, 5), (26 + 3, 51)], 2.2, 3)
-    s.tint(band * (np.abs(s.xx - 26 * S) < 3 * S), LEAD, 0.9); fuse_stub(s, 33, 10, BRASS, -55, 8); return s.image(spec=0.3)
+    s, (bx, by) = iron_shell(); bormann(s, bx, by)
+    def fill(t):
+        t.line([(6, 34), (46, 34)], (150, 152, 158), 2.0, 3)                                           # Boxer's iron diaphragm: the balls above it, the bursting charge (dark powder) below
+        for yi, y in enumerate(range(10, 32, 6)):
+            for xi in range(8): t.sphere(8 + xi * 6.3 + (3.1 if yi % 2 else 0), y, 3.4, (120, 122, 132), rough=0.45, add=True)
+        t.sphere(26, 42, 9, (28, 24, 24), add=True)
+    window(s, s, 110, 220, fill); return s.image(spec=0.3, amb=0.42)
 def segment():
-    s = shell_sphere()
+    s, (bx, by) = iron_shell(ears=False)
     for a in range(0, 180, 30):
-        t = np.radians(a); s.dent([(26 + np.cos(t) * 24, 28 + np.sin(t) * 24), (26 - np.cos(t) * 24, 28 - np.sin(t) * 24)], 1.0, 4)
-    fuse_stub(s, 31, 9, BRASS, -60, 8); return s.image()
+        t = np.radians(a); s.dent([(26 + np.cos(t) * 23, 28 + np.sin(t) * 23), (26 - np.cos(t) * 23, 28 - np.sin(t) * 23)], 0.9, 2.6)               # the meridian grooves where the wall breaks into segments
+    for r in (7, 14, 20): s.rev(0, 0, 0, lambda x: 0, IRON) if False else None
+    for yy in (14, 28, 42): s.dent([(26 - np.sqrt(max(0, 23.5 ** 2 - (yy - 28) ** 2)), yy), (26 + np.sqrt(max(0, 23.5 ** 2 - (yy - 28) ** 2)), yy)], 0.7, 1.8)
+    bormann(s, bx, by); return s.image(spec=0.25, amb=0.42)
+def common_shell():
+    s, (bx, by) = iron_shell(); wood_fuze(s, bx, by); return s.image(spec=0.25, amb=0.42)
+def blind_shell():
+    s, (bx, by) = iron_shell(); s.sphere(bx, by, 3.6, (88, 84, 82), add=True); s.dent([(bx - 2.6, by + 0.8), (bx + 2.6, by - 0.8)], 0.7, 1.4)             # a flat iron plug where a fuze would go
+    s.tint(s.disc_mask(26, 28, 23.5) * (np.abs(s.yy - 28 * S) < 2.4 * S), (216, 214, 206), 0.55); return s.image(spec=0.25, amb=0.42)                    # a whitewashed band marks a shell without a fuze
+def dynamite():
+    s = Sp('shell'); cy = 27; s.rev(9, 38, cy, lambda x: 8.6, (92, 94, 98), rough=0.5, colfn=lambda x: RED if 19 < x < 25 else (92, 94, 98))
+    s.rev(37, 50, cy, ogive(8.6, 37, 50, 38, 0.2) if False else (lambda x: 8.6 * (1 - ((x - 37) / 13.5) ** 1.8) ** 0.55), (190, 150, 70), rough=0.4)            # the brass nose with its fuze
+    s.rev(3, 9.5, cy, lambda x: 3.0, (84, 82, 84), rough=0.6)
+    for sg in (-1, 1): s.poly([(2, cy), (12, cy), (12.5, cy + sg * 9), (3, cy + sg * 12)], (126, 124, 128), 1.2)                                                    # the tail vanes of an aerial torpedo
+    s.dent([(9.5, cy - 8), (9.5, cy + 8)], 0.8, 1.6); s.dent([(37.5, cy - 8), (37.5, cy + 8)], 0.8, 1.6); weather(s, 0.15, pit=0.08); return s.image(spec=0.4, amb=0.42)
+
 def link(s, x, y, w=7, h=4.2, col=(76, 72, 72), vertical=False):
     im = Image.new('F', (s.W, s.Hh), 0); d = ImageDraw.Draw(im)
     bb = [(x - w / 2) * S, (y - h / 2) * S, (x + w / 2) * S, (y + h / 2) * S] if not vertical else [(x - h / 2) * S, (y - w / 2) * S, (x + h / 2) * S, (y + w / 2) * S]
@@ -278,10 +328,6 @@ def part_hub():
     s = Sp('hub'); s.sphere(5.5, 5.5, 4.6, (112, 108, 110), rough=0.5); s.sphere(5.5, 5.5, 1.8, (150, 146, 148), add=True); return s.image(spec=0.5, amb=0.4)
 RIGPIC = {'RigHalf': (part_half, 12.5, 12), 'RigLinkF': (part_linkf, 6.5, 4.5), 'RigLinkE': (part_linke, 6.5, 2.5), 'RigSpike': (part_spike, 6.5, 12.5), 'RigRod': (part_rod, 75, 4.5), 'RigBlade': (part_blade, 39, 10), 'RigHub': (part_hub, 5.5, 5.5)}
 
-def common_shell():
-    s = shell_sphere(); s.rev(23, 29, 8, lambda x: 3.4, WOOD); s.sphere(26, 8, 3.4, (184, 142, 90)); return s.image()
-def blind_shell():
-    s = shell_sphere(); s.sphere(26, 7, 3.6, (84, 80, 78)); s.dent([(23, 7), (29, 7)], 0.8, 1.2); return s.image()
 def molten_shell():
     s = shell_sphere(); g = np.zeros((s.Hh, s.W), np.float32)
     for k in range(5):
@@ -314,10 +360,6 @@ def smoke_ball():
     s = Sp('shell'); s.sphere(26, 33, 19, (88, 86, 86))
     for (x, y, r) in ((22, 14, 8), (32, 9, 7), (27, 4, 5.5), (14, 18, 5)): s.sphere(x, y, r, (196, 196, 200), rough=0.5)
     return s.image(spec=0.05, amb=0.6)
-def dynamite():
-    s = shell_sphere()
-    for y in (-8, 8): s.rev(0, 52, 28 + y, lambda x: 0, IRON)
-    s.tint(s.A * (np.abs(s.yy - 20 * S) < 3.2 * S), RED, 0.95); s.tint(s.A * (np.abs(s.yy - 36 * S) < 3.2 * S), RED, 0.95); fuse_stub(s, 31, 9, (200, 160, 70), -62, 8); return s.image()
 def message():
     s = Sp('shell'); s.rev(6, 42, 27, lambda x: 12, BRASS, colfn=lambda x: (170, 130, 56) if 10 < x < 12 or 36 < x < 38 else BRASS)
     s.rev(40, 48, 27, lambda x: 9 * (1 - ((x - 40) / 8) ** 2) ** 0.5 + 1, (212, 176, 90)); s.line([(8, 20), (8, 34)], PAPER, 3, 2); s.rev(2, 7, 27, lambda x: 8, PAPER, colfn=lambda x: PAPER)
