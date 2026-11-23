@@ -16,12 +16,12 @@ RINGS = [(0.10, 0.012, 1.8), (0.19, 0.012, 1.8)]                                
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.57, 76.0), (3.573, 71.0), (3.635, 71.0), (3.638, 66.0), (3.69, 66.0), (3.693, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.545, 76.0), (3.548, 73.2), (3.595, 73.2), (3.598, 70.2), (3.645, 70.2), (3.648, 67.2), (3.695, 67.2), (3.698, 64.2), (3.76, 64.2), (3.763, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
-    wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.60) / 0.13) ** 4) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
+    wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.64) / 0.19) ** 6) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
-    r = gaussian_filter(r, 0.7)
+    r = gaussian_filter(r, 0.4)
     cn = 7 / PPM                                                                                             # rounded corners of the flat ends
     for ue, sg in ((0.0, 1), (LEN, -1)):
         d = np.clip(((u - ue) * sg) / cn, 0, 1); r = np.where(d < 1, r * np.sqrt(np.clip(1 - (1 - d) ** 2, 0, 1)) * 0.4 + r * 0.6 * np.minimum(d * 3, 1), r)
@@ -41,7 +41,7 @@ def barrel():
         X = np.arange(W)[None, :]; cx = X0 + ux * PPM
         m = (((X - cx) / rx) ** 2 + ((dy - dyy) / ry) ** 2) <= 1.0; H = np.where(m, H - depth, H); return m
     cav = np.zeros((Hh, W), bool)
-    for dyy in (-41, 6, 48): cav |= hole(3.54, dyy, 3.6, 4.4, 4.0)                                          # three small round holes in the first ring (positions measured on the photo)
+    for dyy in (-41, 6, 48): cav |= hole(3.73, dyy, 3.6, 4.4, 4.0)                                          # three small round holes in the first ring (positions measured on the photo)
     for dyy in (-42, 11): cav |= hole(4.84, dyy, 4.2, 4.8, 5.0)                                             # only two in the rear ring
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     def nz(sy, sx):
