@@ -16,7 +16,7 @@ PAINT = np.array([164, 166, 162], np.float32)
 GUNS = {
     'dahlgren20': dict(up=3.133, carriage='slide20', ground=492),
     'dahlgren8': dict(up=1.416, carriage='slide8', ground=494, pxm=298, ppx=422, hole=(52, 112, 11)),     # 6,500 lb 8-inch: 298 px/m found from its mass (length 2.99 m); the carriage is the Charleston photograph at 1.444 px per photo px
-    'dahlgren8r': dict(up=1.85, carriage='slide8r', ground=247, pxm=298, ppx=551, hole=(40, 92, 9)),     # the converted 8-inch rifle (11-inch tube, 1876) on its geared slide; photo scale 0.542 sprite px per view px
+    'dahlgren8r': dict(up=1.85, carriage='slide8r', ground=247, pxm=298, ppx=551),     # the converted 8-inch rifle (11-inch tube, 1876) on its geared slide; photo scale 0.542 sprite px per view px
     'dahlgren32': dict(up=1.61, carriage='pivot32', ground=215, pxm=330, ppx=533),          # 4,500 lb 32-pounder: scale 330 px/m found from its mass (length 2.70 m); the muzzle is 533 px from the trunnion
 }
 
