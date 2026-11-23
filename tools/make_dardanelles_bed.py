@@ -9,7 +9,7 @@ from make_pumhart import woodp, colour
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
 EL_DEG = 5.0; TAN = math.tan(math.radians(EL_DEG))
 CW, CH = 1300, 470; PX, PY = 880, 210
-SX1, SX2 = PX - 770, PX + 380; SB = PY + 190; GROUND = SB + 44; BRK = PX + 92              # frame ends, bottom of the slab, the ground, the rear stop's face (the breech end touches it)
+SX1, SX2 = PX - 770, PX + 150; SB = PY + 190; GROUND = SB + 44; BRK = PX + 92              # frame ends, bottom of the slab, the ground, the rear stop's face (the breech end touches it)
 def barrel_turned():
     bi = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles.png')); mb = json.load(open(os.path.join(OUT, 'index.json')))['CANNON_ART']['dardanelles']
     big = Image.new('RGBA', (CW, CH)); big.paste(bi, (int(PX - mb['px']), int(PY - mb['py'])), bi)
@@ -32,11 +32,11 @@ def strap(S, iron, x, y1, y2, w=16):
     m = S.mask(lambda d: d.rectangle([x - w / 2, y1, x + w / 2, y2], fill=1)); S.H = np.where(m > 0.5, S.H + 6, S.H); S.A = np.maximum(S.A, m); iron[:] = np.maximum(iron, m)
     for yy in np.arange(y1 + 10, y2 - 4, 26): S.shape(lambda d: d.ellipse([x - 3.5, yy - 3.5, x + 3.5, yy + 3.5], fill=1), 26, 0.7, 'plus')
 def sandbags():
-    """the recoil bed behind the breech: a bank of sandbags, stacked in staggered rows against the breech end, each a lumpy canvas pillow with tied ends and creases"""
-    S = Sculpt(CW, CH); rg = np.random.default_rng(1464); BW, BH = 112, 58; base = T(BRK) + 12; tint = np.zeros((CH, CW), np.float32)
-    for r in range(4):
+    """the sand recoil bed: a low bank of sandbags on the ground at the far bottom behind the carriage, stacked in staggered rows against its rear end, each a lumpy canvas pillow with tied ends and creases"""
+    S = Sculpt(CW, CH); rg = np.random.default_rng(1464); BW, BH = 112, 58; base = GROUND - 10; tint = np.zeros((CH, CW), np.float32)
+    for r in range(3):
         x = BRK - (BW // 2 if r % 2 else 0) + (BW // 2 if r % 2 else 0)
-        xs0 = BRK + (0 if r % 2 == 0 else -0); xe = SX2 - 4 - r * 56                                      # each row is shorter than the one below it: the bank slopes down at the back
+        xs0 = SX2 - 6; xe = CW - 8 - r * 56                                      # each row is shorter than the one below it: the bank slopes down at the back
         cx = xs0
         while cx < xe - 20:
             w = BW + rg.integers(-8, 9); h = BH + rg.integers(-3, 4); y1 = base - (r + 1) * (BH - 4) + rg.integers(-2, 3); y2 = y1 + h + 6
