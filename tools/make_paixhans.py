@@ -121,7 +121,10 @@ def naval(g):
     for x, y in ((PX - 206, PY + 132), (PX - 151, PY + 132), (PX - 6, PY + 77)): bolt(S, iron, x, y)
     for x, yb in ((PX - 243, T3), (PX - 166, T1), (PX - 106, T0), (PX - 43, T0), (PX + 40, T0)): cap(S, iron, x, yb)
     solid_wheel(S, iron, PX + 12, PY + 137, 43)
-    return D.wood_real(colour(S, iron, None), bot), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + 292), my=float(PY), bot=float(PY + 183))
+    im = D.wood_real(colour(S, iron, None), bot); a = np.asarray(im, np.float32).copy(); yy, xx = np.mgrid[0:CH, 0:CW]
+    wood = (a[..., 3] > 128) & (a[..., 0] > a[..., 2] + 22) & (((xx - (PX + 12)) ** 2 + (yy - (PY + 137)) ** 2) > 48 ** 2)       # the timber of the carriage, not the wheel
+    a[..., :3] = np.where(wood[..., None], np.clip(a[..., :3] * 1.22 + 6, 0, 255), a[..., :3]); im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+    return im, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + 292), my=float(PY), bot=float(PY + 183))
 
 def trunnion(g):
     """the trunnion end seen from the side and the iron cap-square clamping it down"""
