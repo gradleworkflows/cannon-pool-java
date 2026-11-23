@@ -141,8 +141,8 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
     for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
     LIGHT = np.array([96, 100, 110], np.float32); COPPER = np.array([182, 100, 62], np.float32); BRZ = np.array([176, 108, 52], np.float32)
-    layers = [render(Sp, np.array([66, 70, 80], np.float32), 3, 0.18, 1.1, 0.7, 0.25, metal=True), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2, metal=True), render(St, COPPER, 9, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sl, np.array([78, 82, 92], np.float32), 5, 0.2, 1.1, 0.6, 0.2, metal=True), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2, metal=True),
-              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sw, COPPER, 7, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25, metal=True), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2, metal=True)]
+    layers = [render(Sp, np.array([66, 70, 80], np.float32), 3, 0.18, 1.1, 0.7, 0.25, metal=True), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2, metal=True), render(St, COPPER, 9, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(Stt, COPPER * 0.82, 12, 0.35, 1.2, 0.7, 0.2, metal='copper'), render(Sl, np.array([78, 82, 92], np.float32), 5, 0.2, 1.1, 0.6, 0.2, metal=True), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2, metal=True),
+              render(Sy, COPPER * 0.82, 8, 0.35, 1.2, 0.7, 0.2, metal='copper'), render(Sw, COPPER, 7, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25, metal=True), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2, metal=True)]
     img = layers[0]
     for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
     # the elevating screw, standing on the trail under the breech (behind the barrel)
