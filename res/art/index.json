@@ -325,26 +325,6 @@
    "my": 100.0,
    "bot": 170.0,
    "file": "CANNON_ART_dardanelles.png"
-  },
-  "dardanelles_c": {
-   "w": 760,
-   "h": 300,
-   "px": 560.0,
-   "py": 110.0,
-   "mx": 360.0,
-   "my": 110.0,
-   "bot": 230.0,
-   "file": "CANNON_ART_dardanelles_c.png"
-  },
-  "dardanelles_b": {
-   "w": 760,
-   "h": 300,
-   "px": 560.0,
-   "py": 110.0,
-   "mx": 360.0,
-   "my": 110.0,
-   "bot": 230.0,
-   "file": "CANNON_ART_dardanelles_b.png"
   }
  },
  "SPAR_ART": {

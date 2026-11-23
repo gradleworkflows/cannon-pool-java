@@ -1,5 +1,5 @@
 """Dardanelles Gun (Great Turkish Bombard, 1464, cast bronze by Munir Ali, 5.18 m, outer diameter ~1.05 m, 17 t; Fort Nelson / ex Tower of London).
-Two pieces: the big barrel and a narrower powder chamber screwed into its rear (levers go in the holes round the chamber). Smooth bronze, a swelling muzzle with rope-moulded bands, a wide joint collar, lifting lugs.
+Two pieces (from the user's sketch): a barrel and a slightly narrower chamber joined by a wide slotted collar; notched rims at both ends and engraved bands of leaves, arrows and spikes. Smooth bronze.
 The bed is a reconstruction (the gun was fired from a timber sled and stone-weighted ramp): sleeper frame, rear stop block with a rope, chock wedge behind the barrel.
 Writes res/art/CANNON_ART_dardanelles.png (barrel), _c (front) and _b (behind); python3 tools/make_dardanelles.py [preview.png]"""
 import numpy as np, json, os, sys
@@ -8,57 +8,61 @@ from relief import *
 from make_pumhart import woodp, colour
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
 PPM = 110; LEN = 5.18; PIV = 0.9
-U_J = 2.95                                                   # the joint: barrel ends, chamber begins
-R_B, R_C = 0.50, 0.335
+XS0, XS1 = 18.0, 920.0                                       # the user's sketch: x pixels of the muzzle and breech end
+K = LEN / (XS1 - XS0); SK = PPM * K                          # metres / sprite px per sketch pixel
+def SX(u): return u / K + XS0                                # sprite-relative metres -> sketch x
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-BANDS = [(0.10, 0.03, 0.030), (0.24, 0.03, 0.022), (0.36, 0.025, 0.018), (1.05, 0.03, 0.016), (1.95, 0.03, 0.016), (2.45, 0.03, 0.016)]   # (u, half width, height in m)
+HOOPS = [135, 228, 300, 375, 452, 655, 722, 775]            # the curved hoop lines of the sketch
 def rad(u):
-    r = np.full_like(u, R_B, dtype=float)
-    r = r + 0.04 * (1 - smooth(u / 0.9)) - 0.02 * smooth((u - 0.9) / 2.0)                              # the muzzle swells a little
-    r = np.where(u < 0.035, r * 0.985, r)
-    for ub, hw, hh in BANDS: r = r + hh * np.exp(-(((u - ub) / hw) ** 4))
-    r = r + 0.03 * smooth((u - 2.72) / 0.06) * (u < U_J)                                                  # the wide joint collar
-    ch = np.full_like(u, R_C, dtype=float) + 0.02 * np.exp(-(((u - 4.95) / 0.07) ** 4)) + 0.015 * np.exp(-(((u - 3.2) / 0.05) ** 4))
-    ch = ch * np.sqrt(np.clip(1 - np.clip((u - (LEN - 0.12)) / 0.12, 0, 1) ** 2, 0, 1)) ** 0.7                 # the rounded breech end
-    return np.where(u < U_J, r, ch) * PPM
+    x = SX(u); r = np.full_like(x, 72.0)
+    r = np.where(x < 125, 82 - 10 * smooth((x - 100) / 25), r)                                          # muzzle flange, then down to the body
+    r = np.where(x >= 497, 67.0, r)                                                                      # the chamber is a little narrower than the barrel
+    r = np.where((x >= 497) & (x < 608), 85.0, r)                                                        # the wide joint collar
+    r = np.where(x >= 608, 67.0, r)
+    r = np.where(x >= 828, 67 + 14 * smooth((x - 828) / 22), r)                                           # breech flange
+    for h in HOOPS: r = r + 3.2 * np.exp(-(((x - h) / 5.5) ** 4))
+    r = r * (1 - 0.06 * smooth((XS0 + 10 - x) / 10)) * (1 - 0.06 * smooth((x - (XS1 - 10)) / 10))        # rounded corners at both ends
+    r = r + 2.5 * np.exp(-(((x - 112) / 4) ** 2)) + 2.5 * np.exp(-(((x - 838) / 4) ** 2))               # the flange shoulders
+    r = r + 3 * (np.exp(-(((x - 499) / 3) ** 4)) + np.exp(-(((x - 606) / 3) ** 4)))                       # collar edges
+    return np.where((x < XS0) | (x > XS1), 0, r) * SK
 
 def barrel():
     W, Hh = 640, 210; cy = 100; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
     R = np.where(ok, rad(np.clip(u, 0, LEN)), 0)[None, :]; dy = np.arange(Hh)[:, None] - cy
     inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
-    cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda uu: x0 + uu * PPM
-    H = cyl.copy()
-    # rope moulding on the muzzle bands: slanting strands cut across the band
-    for ub in (0.10, 0.24):
-        for k in range(-24, 25):
-            yy = cy + k * 2.6; m = S.mask(lambda d: d.line([(X(ub) - 3.2, yy + 1.8), (X(ub) + 3.2, yy - 1.8)], fill=1, width=1)); H = H - blur(m, 0.5) * 3.0 * (R > 0.5)
-    # the bore mouth: a thin dark lip ring at the very end
-    H += np.exp(-(((u - 0.02) / 0.012) ** 2))[None, :] * 2.0 * (R > 0.5)
-    # the joint: a deep seam, with a raised step where the chamber enters
-    H -= np.exp(-(((u - U_J) / 0.012) ** 2))[None, :] * 7.0 * (R > 0.5)
-    H += np.exp(-(((u - (U_J + 0.04)) / 0.02) ** 2))[None, :] * 3.0 * (R > 0.5)
-    # lever holes round the chamber
-    holes = []
-    for i, uu in enumerate((3.35, 3.55, 3.75, 3.95)):
-        yy = cy + (-7 if i % 2 == 0 else 8) * (0.5 + 0.3 * i); holes.append((X(uu), yy))
-        m = S.mask(lambda d: d.ellipse([X(uu) - 4, yy - 4, X(uu) + 4, yy + 4], fill=1)); H -= blur(m, 0.9) * 8 * (R > 0.5)
-        r2 = S.mask(lambda d: d.ellipse([X(uu) - 6, yy - 6, X(uu) + 6, yy + 6], fill=1)); H += blur(r2, 1.4) * 2.2 * (R > 0.5)
-    # lifting lugs: two on top of the barrel (loops seen from the side)
-    tops = Sculpt(W, Hh)
-    for uu in (1.35, 2.30):
-        xc = X(uu); yt = cy - float(rad(np.array([uu]))[0])
-        tops.shape(lambda d: d.rounded_rectangle([xc - 12, yt - 13, xc + 12, yt + 3], 4, fill=1), 14, 1.0, 'plus')
-        tops.shape(lambda d: d.rounded_rectangle([xc - 6, yt - 9, xc + 6, yt - 3], 2, fill=1), 14, 0.7, 'cut')
-    tm = np.clip(blur((tops.H > 1.0).astype(np.float32), 0.6) * 1.4, 0, 1)
-    H = H + tops.H * 1.0 * (tm > 0.2)
-    A = np.clip(np.maximum(inside, tm), 0, 1)
+    cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda sx: x0 + (sx - XS0) * K * PPM
+    H = cyl.copy(); Rm = (R > 0.5)
+    def cutm(fn, depth, rad_=0.8):
+        global H
+        m = S.mask(fn); return blur(m, rad_) * depth * Rm
+    # the notched rims on both flanges: a row of short grooves across the ring, like the sketch's striped ends
+    for a, b in ((26, 98), (846, 912)):
+        for k in range(10):
+            yy = cy - 62 * SK + 4 + k * (124 * SK - 8) / 9; H = H - cutm(lambda d: d.rectangle([X(a), yy - 2.4, X(b), yy + 2.4], fill=1), 5.5)
+            H = H - cutm(lambda d: d.line([(X(a), yy), (X(b), yy)], fill=1, width=1), 9, 0.45)
+    # engraved spiky bands: left of the barrel (leaves), next to the collar (arrows), and on the chamber (spikes)
+    def glyph(cx, y, kind):
+        w = 9 * SK
+        if kind == 'leaf': pts = [(cx - w, y), (cx - w * 0.2, y - 5), (cx + w, y - 3), (cx + w * 0.3, y), (cx + w, y + 3), (cx - w * 0.2, y + 5)]
+        elif kind == 'arrow': pts = [(cx - w, y - 1), (cx + w * 0.2, y - 1), (cx + w * 0.2, y - 4), (cx + w, y), (cx + w * 0.2, y + 4), (cx + w * 0.2, y + 1), (cx - w, y + 1)]
+        else: pts = [(cx - w * 0.8, y - 4), (cx + w, y), (cx - w * 0.8, y + 4), (cx - w * 0.3, y)]
+        return pts
+    for sx0, kind in ((112, 'leaf'), (465, 'arrow'), (700, 'spike')):
+        for k in range(6):
+            yy = cy - 58 * SK + 4 + k * (116 * SK - 8) / 5; sh = 0.85 + 0.15 * np.cos((yy - cy) / (62 * SK) * 1.2)
+            pts = glyph(X(sx0), yy, kind); H = H - cutm(lambda d: d.polygon(pts, fill=1), 3.6, 0.5)
+            H = H - cutm(lambda d: d.line(pts + [pts[0]], fill=1, width=1), 5, 0.4)
+    # the joint collar: two columns of rectangular slots and thin grooves between them
+    for a, b in ((513, 535), (570, 592)):
+        for k in range(9):
+            yy = cy - 70 * SK + 3 + k * (140 * SK - 6) / 8; H = H - cutm(lambda d: d.rectangle([X(a), yy - 3.2, X(b), yy + 3.2], fill=1), 6.5)
+    for sx0 in (548, 557): H = H - cutm(lambda d: d.line([(X(sx0), cy - 70 * SK), (X(sx0), cy + 70 * SK)], fill=1, width=1), 7, 0.45)
+    A = inside
     n1 = noise(Hh, W, 24) * 0.7 + noise(Hh, W, 7) * 0.3
-    H = H + (noise(Hh, W, 4) - 0.5) * 0.12 * (inside > 0.5)                                                 # cast bronze: nearly smooth
-    # colour: warm bronze, richer in the hollows and bands, a faint greener tint along the seam
+    H = H + (noise(Hh, W, 4) - 0.5) * 0.12 * (inside > 0.5)                                               # cast bronze: nearly smooth
     dark = np.array([112, 72, 34], np.float32); light = np.array([186, 132, 62], np.float32)
     t = np.clip(0.55 + (n1 - 0.5) * 0.6, 0, 1)[..., None]
     base = dark * (1 - t) + light * t
-    seam = np.exp(-(((u - U_J) / 0.05) ** 2))[None, :, None]; base = base * (1 - 0.5 * seam) + np.array([84, 74, 40], np.float32) * 0.5 * seam
     img = lit(H, base, A, spec=0.34, amb=0.40, k=1.1)
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 70))
 
@@ -100,13 +104,8 @@ def behind():
     return colour(S, np.zeros((CH, CW), np.float32), None, 0.75), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 if __name__ == '__main__':
-    parts = {'dardanelles': barrel(), 'dardanelles_c': front(), 'dardanelles_b': behind()}
+    parts = {'dardanelles': barrel()}   # the carriage (front()/behind() below is only a placeholder bed) is made by the user
     idx = json.load(open(os.path.join(OUT, 'index.json')))
     for k, (img, meta) in parts.items():
         f = f'CANNON_ART_{k}.png'; img.save(os.path.join(OUT, f), optimize=True); meta['file'] = f; idx['CANNON_ART'][k] = meta; print(k, img.size, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
-    if len(sys.argv) > 1:
-        b = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles_b.png')); t = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles.png')); c = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles_c.png'))
-        mi = parts['dardanelles'][1]; ox = PX - int(mi['px']); oy = PY - int(mi['py'])
-        sheet = Image.new('RGBA', (CW + 60, CH + 40), (125, 155, 175, 255)); sheet.alpha_composite(b, (30, 20)); sheet.alpha_composite(t, (30 + ox, 20 + oy)); sheet.alpha_composite(c, (30, 20))
-        sheet.convert('RGB').quantize(64).save(sys.argv[1], optimize=True)
