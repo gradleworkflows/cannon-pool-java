@@ -445,6 +445,26 @@
    "my": 150.0,
    "bot": 642.0,
    "file": "CANNON_ART_dahlgren20_k.png"
+  },
+  "dahlgren32": {
+   "w": 960,
+   "h": 240,
+   "mx": 50.0,
+   "my": 120.0,
+   "px": 583.0,
+   "py": 120.0,
+   "bot": 220.0,
+   "file": "CANNON_ART_dahlgren32.png"
+  },
+  "dahlgren32_k": {
+   "w": 1000,
+   "h": 395,
+   "px": 603.0,
+   "py": 150.0,
+   "mx": 70.0,
+   "my": 150.0,
+   "bot": 365.0,
+   "file": "CANNON_ART_dahlgren32_k.png"
   }
  },
  "SPAR_ART": {

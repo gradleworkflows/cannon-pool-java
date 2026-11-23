@@ -15,6 +15,7 @@ PAINT = np.array([164, 166, 162], np.float32)
 # measurements in px at 180 px/m, from the photographs; trunnion = (0, 0), x towards the muzzle, y down
 GUNS = {
     'dahlgren20': dict(up=3.133, carriage='slide20', ground=492),
+    'dahlgren32': dict(up=1.61, carriage='pivot32', ground=215, pxm=330, ppx=533),          # 4,500 lb 32-pounder: scale 330 px/m found from its mass (length 2.70 m); the muzzle is 533 px from the trunnion
 }
 
 def paint_rivet(S, x, y, r=3.2, h=7): S.shape(lambda d: d.ellipse([x - r, y - r, x + r, y + r], fill=1), h, 0.7, 'plus')
@@ -73,15 +74,38 @@ def slide20(g, CW, CH, PX, PY):
     dk = np.clip(dark, 0, 1)[..., None]; base = base * (1 - dk) + np.array([40, 42, 48], np.float32) * (0.8 + 0.4 * t[..., None]) * dk
     return lit(H, base.astype(np.float32), A, spec=0.10, amb=0.46, k=1.0, ao=0.7)
 
+def pivot32(g, CW, CH, PX, PY):
+    """the small Dahlgren's iron pivot carriage (photograph): a cast cheek with a row of round lightening holes along its sloping top, the trunnion cap, a riveted front upright and a rear foot with eyes"""
+    rng = np.random.default_rng(1855); S = Sculpt(CW, CH); T = lambda x, y: (PX + x, PY + y); GR = g['ground']
+    cheek = [(-358, 148), (-308, 126), (-258, 92), (-198, 52), (-128, 18), (-58, 4), (-18, 8), (52, 30), (52, GR)] + [(-45 - 150 * t / 14, GR - 62 * math.sin(math.pi * t / 14) ** 0.8) for t in range(0, 15)] + [(-203, GR), (-232, GR - 22), (-353, GR - 28)]
+    S.shape(lambda d: d.polygon([T(*p) for p in cheek], fill=1), 20, 2.0, solid=True)
+    S.shape(lambda d: d.line([T(*p) for p in cheek[:7]], fill=1, width=5), 8, 1.0, 'plus')                              # the cast edge rib along the top
+    for (x, y) in ((-108, 30), (-163, 65), (-213, 105), (-258, 138)):                                                  # the lightening holes
+        S.shape(lambda d: d.ellipse([PX + x - 22, PY + y - 22, PX + x + 22, PY + y + 22], fill=1), 24, 1.2, 'cut'); S.A = S.A * (1 - S.mask(lambda d: d.ellipse([PX + x - 20, PY + y - 20, PX + x + 20, PY + y + 20], fill=1)))
+    S.shape(lambda d: d.rectangle([PX - 40, PY + 36, PX + 52, PY + GR], fill=1), 8, 1.2, 'plus', solid=True)            # the front upright, a heavier casting bolted on
+    for y in np.arange(PY + 56, PY + GR - 10, 24): paint_rivet(S, PX + 40, y, 4.0, 8); paint_rivet(S, PX - 28, y, 4.0, 8)
+    for y in (PY + GR - 36, PY + GR - 78): S.shape(lambda d: d.ellipse([PX - 220, PY + y - 14, PX - 192, PY + y + 14], outline=1, width=5), 10, 0.8, 'plus')      # eyes on the rear foot
+    S.shape(lambda d: d.ellipse([PX - 345, PY + 150, PX - 305, PY + 190], fill=1), 14, 1.0, 'plus')
+    for (cx, cy, R) in ((0, 0, 33),):                                                                                  # the trunnion cap
+        S.shape(lambda d: d.ellipse([PX + cx - R, PY + cy - R, PX + cx + R, PY + cy + R], fill=1), 30, 1.4, solid=True)
+        S.shape(lambda d: d.ellipse([PX + cx - R + 5, PY + cy - R + 5, PX + cx + R - 5, PY + cy + R - 5], outline=1, width=3), 6, 0.8, 'cut')
+        for a in np.arange(0, 2 * math.pi, math.pi / 2): paint_rivet(S, PX + cx + (R + 4) * math.cos(a + 0.6), PY + cy + (R + 4) * math.sin(a + 0.6), 4.0, 10)
+    H = S.H; A = np.clip(S.A, 0, 1)
+    def nz(sy, sx):
+        n = rng.random((CH // sy + 2, CW // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((CW, CH), Image.BICUBIC))
+    t = nz(30, 40) * 0.6 + nz(8, 10) * 0.4; base = np.stack([BLACK_M * (0.8 + 0.5 * t[..., i]) for i in range(1)] * 1, -1)[..., 0, :] if False else BLACK_M[None, None, :] * (0.75 + 0.6 * t[..., None])
+    rust = np.clip((nz(5, 5) - 0.74) * 3.0, 0, 1) * 0.5; base = base * (1 - rust[..., None]) + BLACK_R * rust[..., None]
+    return lit(H, base.astype(np.float32), A, spec=0.12, amb=0.44, k=1.1, ao=0.7)
+
 def build(k):
     g = GUNS[k]; P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BLACK_D, BLACK_M, BLACK_L, BLACK_R
-    img, meta = P.barrel_hand({'up': g['up']}, k); W, Hh = img.size; idx = json.load(open(os.path.join(OUT, 'index.json')))
-    PX, PY = 560, 150 + 0; CW, CH = 1150, PY + g['ground'] + 30
+    img, meta = P.barrel_hand({'up': g.get('ppx', g['up'] * PPM) / PPM}, k); W, Hh = img.size; idx = json.load(open(os.path.join(OUT, 'index.json')))
+    PX = 560 if k == 'dahlgren20' else int(meta['px']) + 20; PY = 150 if k == 'dahlgren20' else int(meta['py']) + 30; CW = 1150 if k == 'dahlgren20' else int(W + 40); CH = PY + g['ground'] + 30
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img)
-    car = slide20(g, CW, CH, PX, PY)
+    car = (slide20 if g['carriage'] == 'slide20' else pivot32)(g, CW, CH, PX, PY)
     def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
     fm = dict(meta); fm.pop('x0', None); f, fm = flip(img, fm, W); fn = f'CANNON_ART_{k}.png'; f.save(os.path.join(OUT, fn), optimize=True); fm['file'] = fn; idx['CANNON_ART'][k] = fm
-    cm = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + g['up'] * PPM), my=float(PY), bot=float(PY + g['ground']))
+    cm = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + (g['up'] * PPM if 'ppx' not in g else g['ppx'])), my=float(PY), bot=float(PY + g['ground']))
     im2, m2 = flip(car, cm, CW); fn = f'CANNON_ART_{k}_k.png'; im2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][k + '_k'] = m2
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print(k, f.size, im2.size)
     sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(big); sheet.alpha_composite(car); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{k}_sheet.png', optimize=True)
