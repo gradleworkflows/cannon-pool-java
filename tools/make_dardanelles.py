@@ -68,6 +68,14 @@ def barrel():
     cav = np.clip(F(glyph, 1.5) + F(sd, 1.2) * 0.8 + F(dp, 1.2) * 1.6, 0, 1)[..., None]
     base = base * (1 - 0.55 * cav) + DEEP * 0.55 * cav
     img = lit(H, base, alpha, spec=0.22, amb=0.36, k=1.15, ao=1.1, shadow=0.35)
+    # the end caps face away from the light and went dark, so the rims looked cut off: lift them toward the main colour, more the nearer the end of the barrel
+    arr = np.asarray(img, np.float32).copy(); lift = np.zeros((Hh, W), np.float32)
+    for y in range(Hh):
+        xs_ = np.nonzero(solid[y])[0]
+        if len(xs_) == 0: continue
+        for x in range(xs_[0], min(xs_[0] + 22, W)): lift[y, x] = max(lift[y, x], (22 - (x - xs_[0])) / 22)
+        for x in range(max(xs_[-1] - 22, 0), xs_[-1] + 1): lift[y, x] = max(lift[y, x], (22 - (xs_[-1] - x)) / 22)
+    lift = blur(lift, 1.5)[..., None] * 0.6; arr[..., :3] = arr[..., :3] * (1 - lift) + (MAIN * 1.12) * lift; img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGBA')
     my = AXIS - CROP[1]; return img, dict(w=W, h=Hh, px=float(X0 - CROP[0] + PIV * (X1 - X0)), py=float(my), mx=float(X0 - CROP[0]), my=float(my), bot=float(my + 90))
 
 if __name__ == '__main__':
