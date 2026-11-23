@@ -8,7 +8,7 @@ from relief import *
 from make_pumhart import woodp, colour
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
 EL_DEG = 5.0; TAN = math.tan(math.radians(EL_DEG))
-CW, CH = 1100, 470; PX, PY = 800, 210
+CW, CH = 1180, 470; PX, PY = 880, 210
 SX1, SX2 = PX - 770, PX + 250; SB = PY + 190; GROUND = SB + 44; BRK = PX + 92              # frame ends, bottom of the slab, the ground, the rear stop's face (the breech end touches it)
 def barrel_turned():
     bi = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles.png')); mb = json.load(open(os.path.join(OUT, 'index.json')))['CANNON_ART']['dardanelles']
