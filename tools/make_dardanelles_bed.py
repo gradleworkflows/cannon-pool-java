@@ -107,9 +107,6 @@ def frame():
         if not (XN1 - 10 < x < XN2 + 10): strap(S, iron, x, T(x), SB)                              # iron straps clamping the frame
     for x in (BRK + 14, SX2 - 14): strap(S, iron, x, T(x) - 3 * hh + 4, T(x), 12)                    # and the stop
     img = wood_real(colour(S, iron, None), bot); img = Image.alpha_composite(img, wimg)
-    ytop = int(T(SX2) - 3 * hh + 12)
-    paths = [[(BRK + 12 + q * (SX2 - BRK - 24) / 8, yy + 7 + 2.5 * math.sin(q * 0.9 + yy)) for q in range(9)] for yy in range(ytop, int(T(SX2)) - 8, 23)]          # wraps of thick rope round the stop
-    img = Image.alpha_composite(img, rope_layer(paths, 15, 3))
     return img
 def front():
     """in front of the barrel: only what crosses over it, the iron hold-down straps and the rope lashing; the barrel itself stays whole, lying on top of the frame (which is behind it)"""
