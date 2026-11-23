@@ -60,6 +60,27 @@ def barrel(g):
     return img, dict(w=W, h=Hh, mx=float(xm), my=float(CY), px=float(xm - g['up'] * PPM), py=float(CY), bot=float(CY + 100), x0=int(cols[0]))
 
 
+HAND = os.path.join(HERE, 'hand')
+def barrel_hand(g, key):
+    """the barrel as drawn by hand in tools/pe.py: sil = the silhouette (the radius of every column), groove = seams cut into it, loop = the iron ring behind it. The editor draws the shape; this adds the cylinder shading, cast-iron colour, rust and texture."""
+    rng = np.random.default_rng(1823); sil = np.asarray(Image.open(os.path.join(HAND, key + '_sil.png')).convert('RGBA'))[..., 3] > 0
+    groove = np.asarray(Image.open(os.path.join(HAND, key + '_groove.png')).convert('RGBA'))[..., 3].astype(np.float32) / 255; loop = np.asarray(Image.open(os.path.join(HAND, key + '_loop.png')).convert('RGBA'))[..., 3] > 0
+    Hh, W = sil.shape; CY = Hh / 2.0; dy = np.arange(Hh)[:, None] + 0.5 - CY; r = sil.sum(0) / 2.0; r = gaussian_filter1d(r, 0.6); R = np.maximum(r[None, :], 0.5)
+    H = np.sqrt(np.clip(R * R - dy * dy, 0, None)) - blur(groove, 0.8) * 2.2 + (blur(rng.random((Hh, W)), 1.2) - 0.5) * 0.8 + (blur(rng.random((Hh, W)), 6.0) - 0.5) * 1.8
+    H = np.where(sil, H, 0).astype(np.float32); alpha = np.clip(blur(sil.astype(np.float32), 0.7) * 1.3, 0, 1)
+    def nz(sy, sx_):
+        n = rng.random((Hh // sy + 2, W // sx_ + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((W, Hh), Image.BICUBIC))
+    patch = nz(30, 40) * 0.5 + nz(10, 14) * 0.3 + nz(3, 3) * 0.2; streak = np.asarray(Image.fromarray(rng.random((5, W // 4 + 2)).astype(np.float32), 'F').resize((W, Hh), Image.BICUBIC))
+    t = np.clip(0.5 + (patch - 0.5) * 0.9 + (streak - 0.5) * 0.25, 0, 1)[..., None]
+    base = np.where(t < 0.5, IRON_D + (IRON_M - IRON_D) * t * 2, IRON_M + (IRON_L - IRON_M) * (t - 0.5) * 2)
+    rb_ = np.clip((nz(5, 5) - 0.70) * 3.5, 0, 1) * np.clip(patch * 1.4 - 0.4, 0, 1) * 0.55 + np.clip(blur(groove, 2.0) * 1.5, 0, 1) * 0.5
+    base = base * (1 - rb_[..., None]) + RUSTC * rb_[..., None]
+    img = lit(H, base.astype(np.float32), alpha, spec=0.07, amb=0.42, k=1.0, ao=0.8, shadow=0.0)
+    lh = loop.astype(np.float32); LH = blur(lh, 1.0) * 9; rgb = np.where(loop[..., None], np.array([60, 62, 68], np.float32), 0).astype(np.float32)
+    img = Image.alpha_composite(img, lit(LH, rgb, np.clip(blur(lh, 0.6) * 1.4, 0, 1), spec=0.2, amb=0.42, k=1.2))
+    cols = np.nonzero(sil.any(0))[0]; mx = float(cols[-1] + 1)
+    return img, dict(w=W, h=Hh, mx=mx, my=CY, px=mx - g['up'] * PPM, py=CY, bot=CY + 100, x0=int(cols[0]))
+
 # ---------------------------------------------------------------- carriages (drawn muzzle right, trunnion at (PX, PY), the ground GROUND px below)
 CW, CH, PX, PY = 640, 320, 330, 110
 D.CW, D.CH, D.PX, D.PY, D.TAN, D.SINK = CW, CH, PX, PY, 0.0, 14
@@ -106,7 +127,7 @@ def trunnion(g):
 CARR = {'naval': naval}
 
 def build(k):
-    g = GUNS[k]; img, meta = barrel(g); idx = json.load(open(os.path.join(OUT, 'index.json'))); big = setup(g, meta, img)
+    g = GUNS[k]; img, meta = barrel_hand(g, k) if os.path.exists(os.path.join(HAND, k + '_sil.png')) else barrel(g); idx = json.load(open(os.path.join(OUT, 'index.json'))); big = setup(g, meta, img)
     kim, km = CARR[g['carriage']](g); tim, _ = trunnion(g); parts = {k + '_k': (Image.alpha_composite(kim, tim), km)}          # the cap-square is part of the carriage layer: it must sit in front of the timber
     sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(big)
     for kk in (k + '_k',): sheet.alpha_composite(parts[kk][0])
