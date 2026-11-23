@@ -84,8 +84,10 @@ def pivot32(g, CW, CH, PX, PY):
     cheek = [(-358, 148), (-308, 126), (-258, 92), (-198, 52), (-128, 18), (-58, 4), (-18, 8), (52, 30), (52, GR)] + [(-45 - 150 * t / 14, GR - 62 * math.sin(math.pi * t / 14) ** 0.8) for t in range(0, 15)] + [(-203, GR), (-232, GR - 22), (-353, GR - 28)]
     S.shape(lambda d: d.polygon([T(*p) for p in cheek], fill=1), 20, 2.0, solid=True)
     S.shape(lambda d: d.line([T(*p) for p in cheek[:7]], fill=1, width=5), 8, 1.0, 'plus')                              # the cast edge rib along the top
-    for (x, y) in ((-108, 30), (-163, 65), (-213, 105), (-258, 138)):                                                  # the lightening holes
-        S.shape(lambda d: d.ellipse([PX + x - 22, PY + y - 22, PX + x + 22, PY + y + 22], fill=1), 24, 1.2, 'cut'); S.A = S.A * (1 - S.mask(lambda d: d.ellipse([PX + x - 20, PY + y - 20, PX + x + 20, PY + y + 20], fill=1)))
+    HOLES = {'light': ((-163, 65), (-258, 138)), 'three': ((-120, 36), (-190, 84), (-258, 138))}.get(g.get('var'), ((-108, 30), (-163, 65), (-213, 105), (-258, 138)))
+    HR = 17 if g.get('var') == 'light' else 22
+    for (x, y) in HOLES:                                                                                                # the lightening holes
+        S.shape(lambda d: d.ellipse([PX + x - HR, PY + y - HR, PX + x + HR, PY + y + HR], fill=1), 24, 1.2, 'cut'); S.A = S.A * (1 - S.mask(lambda d: d.ellipse([PX + x - HR + 2, PY + y - HR + 2, PX + x + HR - 2, PY + y + HR - 2], fill=1)))
     S.shape(lambda d: d.rectangle([PX - 40, PY + 36, PX + 52, PY + GR], fill=1), 8, 1.2, 'plus', solid=True)            # the front upright, a heavier casting bolted on
     if g['carriage'] == 'pivot32':                                                                                    # the pivot bar runs on down through the deck
         S.shape(lambda d: d.rectangle([PX - 22, PY + GR - 2, PX + 34, PY + GR + EXT], fill=1), 8, 1.0, 'plus', solid=True)
@@ -270,21 +272,38 @@ def screw11(g, CW, CH, PX, PY):
     base = np.array([70, 72, 78], np.float32)[None, None, :] * (0.8 + 0.4 * t[..., None])
     return lit(H, base.astype(np.float32), A, spec=0.14, amb=0.44, k=1.1, ao=0.7)
 
+def screw_gen(g, CW, CH, PX, PY):
+    """an elevating screw behind the breech for the rifles that have one: threaded column, nut block, foot and T handle (drawn behind the barrel)"""
+    X0, yfoot, ytop = g['screw']; rng = np.random.default_rng(1866); S = Sculpt(CW, CH); T = lambda x, y: (PX + x, PY + y)
+    S.shape(lambda d: d.polygon([T(X0 - 44, yfoot + 6), T(X0 + 44, yfoot + 6), T(X0 + 44, yfoot - 10), T(X0 + 34, yfoot - 18), T(X0 - 34, yfoot - 18), T(X0 - 44, yfoot - 10)], fill=1), 16, 1.6, solid=True)
+    S.shape(lambda d: d.rectangle([T(X0 - 17, yfoot - 66)[0], T(X0 - 17, yfoot - 66)[1], T(X0 + 17, yfoot - 18)[0], T(X0 + 17, yfoot - 18)[1]], fill=1), 18, 1.4, solid=True)
+    for y in (yfoot - 56, yfoot - 40, yfoot - 26): paint_rivet(S, *T(X0 - 8, y), 3.0, 6); paint_rivet(S, *T(X0 + 8, y), 3.0, 6)
+    S.shape(lambda d: d.rectangle([T(X0 - 12, ytop)[0], T(X0 - 12, ytop)[1], T(X0 + 12, yfoot - 64)[0], T(X0 + 12, yfoot - 64)[1]], fill=1), 30, 1.0, solid=True)
+    for y in np.arange(ytop + 6, yfoot - 66, 7.0): S.shape(lambda d: d.line([T(X0 - 12, y), T(X0 + 12, y + 3)], fill=1, width=3), 5, 0.9, 'cut')
+    S.shape(lambda d: d.rectangle([T(X0 - 42, ytop - 18)[0], T(X0 - 42, ytop - 18)[1], T(X0 + 42, ytop - 2)[0], T(X0 + 42, ytop - 2)[1]], fill=1), 14, 1.2, solid=True)
+    for dx in (-42, 42): S.shape(lambda d: d.ellipse([T(X0 + dx - 9, ytop - 19)[0], T(X0 + dx - 9, ytop - 19)[1], T(X0 + dx + 9, ytop - 1)[0], T(X0 + dx + 9, ytop - 1)[1]], fill=1), 12, 1.0, solid=True)
+    H = S.H; A = np.clip(S.A, 0, 1)
+    def nz(sy, sx):
+        n = rng.random((CH // sy + 2, CW // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((CW, CH), Image.BICUBIC))
+    t = (nz(40, 60) * 0.5 + nz(12, 16) * 0.3 + nz(3, 3) * 0.2)
+    base = np.array([70, 72, 78], np.float32)[None, None, :] * (0.8 + 0.4 * t[..., None])
+    return lit(H, base.astype(np.float32), A, spec=0.14, amb=0.44, k=1.1, ao=0.7)
+
 def build(k):
     g = GUNS[k]; P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BLACK_D, BLACK_M, BLACK_L, BLACK_R
     img, meta = P.barrel_hand({'up': g.get('ppx', g['up'] * PPM) / PPM}, k); W, Hh = img.size
     if 'hole' in g:                                                                                              # the hole through the cascabel knob
         hx, hy, hr = g['hole']; a = np.asarray(img).copy(); yy, xx = np.mgrid[0:Hh, 0:W]; a[(xx - hx) ** 2 + (yy - hy) ** 2 < hr * hr, 3] = 0; img = Image.fromarray(a)
-    idx = json.load(open(os.path.join(OUT, 'index.json')))
-    PX = {'dahlgren20': 560, 'dahlgren8': 800, 'dahlgren8r': 520, 'dahlgren11': 540}.get(k, int(meta['px']) + 20); PY = {'dahlgren20': 150, 'dahlgren8': 140, 'dahlgren8r': 130, 'dahlgren11': 215}.get(k, int(meta['py']) + 30); CW = {'dahlgren20': 1150, 'dahlgren8': 1280, 'dahlgren8r': 1100, 'dahlgren11': 1300}.get(k, int(W + 40)); CH = PY + g['ground'] + 30 + (EXT if g['carriage'] == 'pivot32' else 0)
+    idx = json.load(open(os.path.join(OUT, 'index.json'))); dk = g.get('donor', k)
+    PX = {'dahlgren20': 560, 'dahlgren8': 800, 'dahlgren8r': 520, 'dahlgren11': 540}.get(dk, int(meta['px']) + 20); PY = {'dahlgren20': 150, 'dahlgren8': 140, 'dahlgren8r': 130, 'dahlgren11': 215}.get(dk, int(meta['py']) + 30); CW = {'dahlgren20': 1150, 'dahlgren8': 1280, 'dahlgren8r': 1100, 'dahlgren11': 1300}.get(dk, int(W + 40)); CH = PY + g['ground'] + 30 + (EXT if g['carriage'] == 'pivot32' else 0)
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img)
     car = {'slide20': slide20, 'slide8': slide8, 'slide8r': slide8r, 'cheek11': cheek11, 'pivot32': pivot32}[g['carriage']](g, CW, CH, PX, PY)
     def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
     fm = dict(meta); fm.pop('x0', None); f, fm = flip(img, fm, W); fn = f'CANNON_ART_{k}.png'; f.save(os.path.join(OUT, fn), optimize=True); fm['file'] = fn; idx['CANNON_ART'][k] = fm
     cm = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + (g['up'] * PPM if 'ppx' not in g else g['ppx'])), my=float(PY), bot=float(PY + g['ground']))
     im2, m2 = flip(car, cm, CW); fn = f'CANNON_ART_{k}_k.png'; im2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][k + '_k'] = m2
-    if k == 'dahlgren11':
-        im3, m3 = flip(screw11(g, CW, CH, PX, PY), cm, CW); fn = f'CANNON_ART_{k}_s.png'; im3.save(os.path.join(OUT, fn), optimize=True); m3['file'] = fn; idx['CANNON_ART'][k + '_s'] = m3
+    if dk == 'dahlgren11' or 'screw' in g:
+        im3, m3 = flip((screw_gen if 'screw' in g else screw11)(g, CW, CH, PX, PY), cm, CW); fn = f'CANNON_ART_{k}_s.png'; im3.save(os.path.join(OUT, fn), optimize=True); m3['file'] = fn; idx['CANNON_ART'][k + '_s'] = m3
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print(k, f.size, im2.size)
     sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(big); sheet.alpha_composite(car); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{k}_sheet.png', optimize=True)
 
