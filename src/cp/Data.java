@@ -110,6 +110,8 @@ public final class Data {
     { Ammo a = A("Paixhans shell", "BallShell", 0.9, 36, 1.0, 1.0, 2.0, C_SM, 0.108, 23.1, 0.0367, 9); a.gun = 52; a.blast = new double[] { 190, 100, 2.8 }; }
     // the 20-inch Dahlgren's own shot: a solid iron sphere of 506 mm (a 506.5 mm iron sphere is 490 kg = 1,080 lb); its speed (about 270 m/s from 45 kg of powder) is estimated; only that gun takes it
     { Ammo a = A("Dahlgren 20-inch shot", "BallHeavy", 1.0, 75, 1.6, 1.2, 2.4, C_GI, 0.2535, 490, 0.2019, 12); a.gun = 43; }
+    { Ammo a = A("Chilled head shot", "BallHeavy", 1.0, 62, 1.8, 1.0, 2.4, C_GI, 0.1, 81.6, 0.0314, 14); a.gun = 57; }
+    { Ammo a = A("Long rifle shell", "BallShell", 1.0, 52, 1.1, 1.1, 2.0, C_GI, 0.1, 81.6, 0.0314, 12); a.gun = 57; a.blast = new double[] { 180, 95, 2.8 }; }
   }
   /** what each later shot is made of (friction against the bore; iron is the default): the studs, rings and cups of the shells, the sabot, the lead of the buck-and-ball, the steel of the bolts */
   static void shotMat(String name, String m) { for (Ammo a : LATER) if (a.name.equals(name)) { a.mat = m; if (a.pel != null) a.pel.mat = m; } }
@@ -171,7 +173,7 @@ public final class Data {
   }
   /** slot 7 was a lone "Basilisk"; basilisk is a kind of gun, not one gun, so the slot is empty and old saves get the Queen Elizabeth's Pocket Pistol (the first basilisk) instead */
   public static final int OLD_BASILISK = 7, POCKET_PISTOL = 28;
-  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 5];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
+  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 6];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
     C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
@@ -218,13 +220,14 @@ public final class Data {
     { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
     { Cannon c = C(55, "32-pounder Shell Gun", 0.2, 0.0204, 100, 45, 14, 0.95, 1.85, 3.6, 700, 1.02, 30, 1); c.cls = C_SM; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Round shot", "Heavy shot", "Common shell", "Blind shell", "Hot shot", "Canister", "Double canister", "Quilted grapeshot", "Shrapnel shell", "Blank charge")); c.rec = 1.3; c.emin = -5; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 18.2; c.art = "dahlgren32"; c.art3 = "dahlgren32_k"; }   // 1850s, 6.4 in bore, 2041 kg (4500 lb), solid shot 14.75 kg, shell about 11 kg, ~370 m/s (est., fits 1756 yd at 5 deg)
     { Cannon c = C(56, "VIII-inch Dahlgren", 0.2, 0.0295, 125, 40, 15, 1.2, 1.4, 5.2, 1500, 1.11, 40, 1); c.cls = C_SM; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Heavy shot", "Common shell", "Blind shell", "Hot shot", "Canister", "Double canister", "Shrapnel shell", "Blank charge")); c.rec = 1.6; c.emin = -5; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 46.8; c.art = "dahlgren8"; c.art3 = "dahlgren8_k"; }   // 1850s, 8 in bore, 2948 kg (6500 lb), solid shot 29.5 kg (65 lb), shell 22.7 kg (50 lb), ~270 m/s (est., 7 lb charge)
+    { Cannon c = C(57, "VIII-inch Dahlgren Rifle", 0.2, 0.0786, 220, 52, 20, 1.7, 1.8, 8.0, 4200, 1.11, 90, 2); c.cls = C_GI; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Chilled head shot", "Long rifle shell", "Blank charge")); c.rec = 2.4; c.emin = -5; c.emax = 15; c.estep = 1.0; c.sideArt = "gun_long"; c.ph = 23.3; c.art = "dahlgren8r"; c.art3 = "dahlgren8r_k"; }   // 1876, XI-inch shell gun (1864) rebored and lined as an 8-inch rifle, 7861 kg (17,330 lb), 3.33 m, 180 lb (81.6 kg) projectile, 1200 ft/s at 20 lb of powder (measured)
     // barrel metals (the museum record of each gun): the rest are cast iron
     for (int i : new int[] { 0, 1, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
     CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
     for (Ammo a : LATER) { if (a.name.equals("Stone grapeshot")) CANNONS[29].shell = a; if (a.name.equals("Blank charge")) CANNONS[29].alt = a; }       // and it is the only thing the Tsar throws
-    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 52, 39 }, { 55, 14.75 }, { 56, 29.5 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 52, 39 }, { 55, 14.75 }, { 56, 29.5 }, { 57, 81.6 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
