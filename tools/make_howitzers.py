@@ -72,58 +72,37 @@ def bez(p0, p1, p2, p3, n=80):
     return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
 
 def carriage(k, rpx, s_, x0, Lpx, CY):
-    h = HOW[k]; wr, tr = h['wr'], h['tr']; s = K * wr; dy = max(0.0, rpx / s + 34 - 68); ground = int(round((210 + dy) * s))      # dy: how much higher the trunnion sits above the axle than in the plate, so a thick barrel clears the trail
-    xend = (420 * tr + 95) * s
-    PX = int(math.ceil(xend + 150 * s)) + 40; PY = 300; CW = PX + int(max(Lpx / 2, 150 * s)) + 60; CH = PY + ground + 30
+    h = HOW[k]; wr, tr = h['wr'], h['tr']; s = K * wr; dy = max(0.0, rpx / s + 34 - 68); ground = int(round((217 + dy) * s))      # dy: how much higher the trunnion sits above the axle than in the plate, so a thick barrel clears the trail
+    xend = (535 + 355 * (tr - 1)) * s
+    PX = int(math.ceil(xend)) + 40; PY = 300; CW = PX + int(max(Lpx / 2, 150 * s)) + 60; CH = PY + ground + 30
     T = lambda vx, vy: (PX + vx * s, PY + (vy + dy) * s)
     E = lambda vx: (PX - vx * s * tr)                                                                      # a trail x, vx > 0 behind the trunnion
-    # the trail: a bent S from under the axle to the trail wheel
-    from scipy.interpolate import PchipInterpolator
-    xc = 420 * tr - 65; kx = xc / 355.0                                                                   # where the curved plate ends (the flat bar to the trail wheel follows)
-    px_ = np.array([0, -115, -195, -255, -310, -355]) * kx; py_ = np.array([68, 80, 92, 125, 158, 172.0]); xs_ = np.linspace(0, -xc, 90)[::-1]
-    cl = np.stack([xs_[::-1] * 0 - xs_[::-1], PchipInterpolator(px_[::-1], py_[::-1])(-xs_[::-1])], 1) if False else np.stack([-np.linspace(0, xc, 90), PchipInterpolator(-px_, py_)(np.linspace(0, xc, 90))], 1)
-    tw = np.interp(-cl[:, 0], -px_, [30, 32, 35, 33, 26, 16])
-    nrm = np.gradient(cl, axis=0); nrm = np.stack([-nrm[:, 1], nrm[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
-    top = cl - nrm * (tw[:, None] / 2) * np.sign(nrm[:, 1:2] + 1e-9) * 0 - np.array([0, 1]) * 0; up = cl + nrm * tw[:, None] / 2; dn = cl - nrm * tw[:, None] / 2
-    topc = np.where((up[:, 1] < dn[:, 1])[:, None], up, dn); botc = np.where((up[:, 1] < dn[:, 1])[:, None], dn, up)
-    P2 = lambda a: [T(x, y) for x, y in a]
-    tx = np.array([T(x, y)[0] for x, y in topc]); ty = np.array([T(x, y)[1] for x, y in topc])
-    order = np.argsort(tx); trail_top = lambda x: float(np.interp(x, tx[order], ty[order]))
-    # ---- iron: trail, tie rod, trunnion bracket, tyres
-    I = Sculpt(CW, CH)
-    I.shape(lambda d: d.polygon(P2(topc) + P2(botc[::-1]), fill=1), 12, 2.2, solid=True)
-    I.shape(lambda d: d.line(P2(topc[3:-3]), fill=1, width=3), 4, 1.0, 'plus'); I.shape(lambda d: d.line(P2(botc[3:-3]), fill=1, width=3), -3, 1.0, 'plus')
-    for i in range(6, len(cl) - 6, 7): D.paint_rivet(I, *T(*cl[i]), 3.0, 6)
-    I.shape(lambda d: d.line([T(0, 68), T(-xc, 172)], fill=1, width=max(3, int(4.5 * s))), 6, 1.2, solid=True)      # the tie rod
+    # ---- the carriage is traced by hand in tools/pe.py from the plate (tools/hand/howitzer_*.png, in photo pixels; hub at (515,160)); each part is placed with an affine map
+    from scipy.ndimage import distance_transform_edt
+    SH = 0.04; hand = {n: Image.open(os.path.join(HAND, f'howitzer_{n}.png')).convert('RGBA').split()[3] for n in ('plate', 'rod', 'link', 'twheel', 'tyre', 'wood', 'cap')}
+    def place(n, kx=1.0, off=0.0, sh=0.0, hgt=10.0, rmax=6.0):
+        q = 1.0 / (s * kx); r = off - PX * q
+        m = hand[n].transform((CW, CH), Image.AFFINE, (q, 0, 515 + r, -sh * q, 1.0 / s, 160 - 68 - dy - PY / s - sh * r), Image.BILINEAR); m = np.asarray(m, np.float32) / 255
+        dt = distance_transform_edt(m > 0.5); S_ = Sculpt(CW, CH); S_.A = np.clip(m * 1.4 - 0.2, 0, 1); S_.H = (hgt * np.sqrt(np.clip(dt / (rmax * s / K), 0, 1))).astype(np.float32); return S_, m
+    en = dict(kx=1.0, off=355 * (tr - 1), sh=SH)                                                          # the end of the trail (link, trail wheel) keeps its size and moves with the plate's end
+    fwd = lambda px_, py_: (PX + (px_ - 515 + 355 * (tr - 1)) * s, PY + (68 + dy + (py_ - 160) + SH * (px_ - 515 + 355 * (tr - 1))) * s)
+    Sp, mp = place('plate', kx=tr, sh=SH, hgt=14, rmax=9); Sr, _ = place('rod', kx=tr, sh=SH, hgt=6, rmax=3); Sl, _ = place('link', hgt=11, rmax=6, **en); St, _ = place('twheel', hgt=10, rmax=8, **en)
+    Sy, _ = place('tyre', hgt=9, rmax=4); Sw, _ = place('wood', hgt=9, rmax=5); Sc, _ = place('cap', hgt=15, rmax=8)
+    cols = np.nonzero((mp > 0.5).any(0))[0]; tops_ = np.array([np.nonzero(mp[:, x] > 0.5)[0][0] for x in cols], np.float32); tx = cols.astype(np.float32); ty = tops_
+    trail_top = lambda x: float(np.interp(x, tx, ty))
+    I = Sculpt(CW, CH)                                                                                      # iron: the trunnion bracket and cap
     bx, by = PX, PY; hx, hy = T(0, 68)
-    I.shape(lambda d: d.rectangle([bx - 13 * s, by, bx + 13 * s, hy], fill=1), 14, 2.0, solid=True)                          # the trunnion bracket rising from the hub
-    I.shape(lambda d: d.ellipse([bx - 19 * s, by - 19 * s, bx + 19 * s, by + 19 * s], fill=1), 18, 2.5, solid=True)         # the trunnion cap
+    I.shape(lambda d: d.rectangle([bx - 13 * s, by, bx + 13 * s, hy], fill=1), 14, 2.0, solid=True)
+    I.shape(lambda d: d.ellipse([bx - 19 * s, by - 19 * s, bx + 19 * s, by + 19 * s], fill=1), 18, 2.5, solid=True)
     I.shape(lambda d: d.ellipse([bx - 11 * s, by - 11 * s, bx + 11 * s, by + 11 * s], fill=1), 7, 1.2, 'cut'); D.paint_rivet(I, bx, by, 6.0, 9)
     for a in range(4):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
-    # the near wheel: iron tyre, wooden felloe, 14 wooden spokes, iron nave
-    R = 142 * s; C = (hx, hy); I.shape(lambda d: (d.ellipse([C[0] - R, C[1] - R, C[0] + R, C[1] + R], fill=1), d.ellipse([C[0] - R + 6 * s, C[1] - R + 6 * s, C[0] + R - 6 * s, C[1] + R - 6 * s], fill=0)), 9, 2.0, solid=True)
-    Wd = Sculpt(CW, CH)
-    Wd.shape(lambda d: (d.ellipse([C[0] - R + 5 * s, C[1] - R + 5 * s, C[0] + R - 5 * s, C[1] + R - 5 * s], fill=1), d.ellipse([C[0] - R + 19 * s, C[1] - R + 19 * s, C[0] + R - 19 * s, C[1] + R - 19 * s], fill=0)), 7, 2.0, solid=True)
-    for i in range(14):
-        a = i * 2 * math.pi / 14 + 0.12; p0 = (C[0] + 14 * s * math.cos(a), C[1] + 14 * s * math.sin(a)); p1 = (C[0] + (R - 18 * s) * math.cos(a), C[1] + (R - 18 * s) * math.sin(a))
-        Wd.shape(lambda d: d.line([p0, p1], fill=1, width=max(5, int(5.5 * s))), 9, 1.6, solid=True)
-    Wd.shape(lambda d: d.ellipse([C[0] - 20 * s, C[1] - 20 * s, C[0] + 20 * s, C[1] + 20 * s], fill=1), 12, 2.0, solid=True)
-    I.shape(lambda d: d.ellipse([C[0] - 17 * s, C[1] - 17 * s, C[0] + 17 * s, C[1] + 17 * s], fill=1), 20, 2.5, solid=True)       # the nave with its iron cap
-    I.shape(lambda d: d.ellipse([C[0] - 9 * s, C[1] - 9 * s, C[0] + 9 * s, C[1] + 9 * s], fill=1), 8, 1.5, 'plus')
-    for a in range(6):
-        ang = a * math.pi / 3; D.paint_rivet(I, C[0] + 13 * s * math.cos(ang), C[1] + 13 * s * math.sin(ang), 2.4, 5)
-    # the trail wheel (4 holes) and the handspike
-    r2 = 38 * wr * K; ex, ey = T(-420 * tr, 172); Wd.shape(lambda d: d.ellipse([ex - r2, ey - r2, ex + r2, ey + r2], fill=1), 10, 2.0, solid=True)
-    for a in range(4):
-        ang = a * math.pi / 2 + 0.78; px_, py_ = ex + 0.55 * r2 * math.cos(ang), ey + 0.55 * r2 * math.sin(ang)
-        m = Wd.shape(lambda d: d.ellipse([px_ - 0.24 * r2, py_ - 0.24 * r2, px_ + 0.24 * r2, py_ + 0.24 * r2], fill=1), 10, 1.0, 'cut'); Wd.A = np.where(m > 0.5, 0, Wd.A)
-    I.shape(lambda d: (d.ellipse([ex - r2 - 3, ey - r2 - 3, ex + r2 + 3, ey + r2 + 3], fill=1), d.ellipse([ex - r2 + 7, ey - r2 + 7, ex + r2 - 7, ey + r2 - 7], fill=0)), 7, 1.4, solid=True)
-    I.shape(lambda d: d.ellipse([ex - 9 * wr * K, ey - 9 * wr * K, ex + 9 * wr * K, ey + 9 * wr * K], fill=1), 18, 1.5, solid=True)
-    hs0 = T(-xc, 172); hs1 = T(-420 * tr - 85, 172)
-    I.shape(lambda d: d.line([hs0, hs1], fill=1, width=int(10 * s)), 10, 1.6, solid=True); I.shape(lambda d: d.rectangle([hs1[0] - 10 * s, hs1[1] - 7 * s, hs1[0] + 14 * s, hs1[1] + 7 * s], fill=1), 14, 1.6, solid=True); D.paint_rivet(I, hs0[0], hs0[1], 6.0, 9)
-    # the near wheel's wooden parts and the iron cut the Wd holes through the iron too
-    img = Image.alpha_composite(render(Wd, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 3, 0.16, 1.1, 0.7, 0.25))
+    for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
+    LIGHT = np.array([128, 132, 142], np.float32); BRZ = np.array([176, 108, 52], np.float32)
+    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2),
+              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2)]
+    img = layers[0]
+    for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
     # the elevating screw, standing on the trail under the breech (behind the barrel)
     scr = None
     if h['screw']:
