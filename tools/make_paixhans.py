@@ -76,8 +76,8 @@ def barrel_hand(g, key):
     rb_ = np.clip((nz(5, 5) - 0.70) * 3.5, 0, 1) * np.clip(patch * 1.4 - 0.4, 0, 1) * 0.55 + np.clip(blur(groove, 2.0) * 1.5, 0, 1) * 0.5
     base = base * (1 - rb_[..., None]) + RUSTC * rb_[..., None]
     img = lit(H, base.astype(np.float32), alpha, spec=0.07, amb=0.42, k=1.0, ao=0.8, shadow=0.0)
-    lh = loop.astype(np.float32); LH = blur(lh, 1.0) * 9; rgb = np.where(loop[..., None], np.array([60, 62, 68], np.float32), 0).astype(np.float32)
-    img = Image.alpha_composite(img, lit(LH, rgb, np.clip(blur(lh, 0.6) * 1.4, 0, 1), spec=0.2, amb=0.42, k=1.2))
+    lh = loop.astype(np.float32); LH = blur(lh, 2.0) * 13; rgb = np.where(loop[..., None], np.array([60, 62, 68], np.float32), 0).astype(np.float32)
+    img = Image.alpha_composite(img, lit(LH, rgb, np.clip(blur(lh, 0.8) * 1.5, 0, 1), spec=0.12, amb=0.45, k=0.9))
     cols = np.nonzero(sil.any(0))[0]; mx = float(cols[-1] + 1)
     return img, dict(w=W, h=Hh, mx=mx, my=CY, px=mx - g['up'] * PPM, py=CY, bot=CY + 100, x0=int(cols[0]))
 
@@ -111,7 +111,7 @@ def naval(g):
     for yy in (PY + 147,): S.shape(lambda d: d.line([(L1 + 4, yy), (R1 - 4, yy)], fill=1, width=3), 6, 1.0, 'cut')
     S.shape(lambda d: d.line([(L1 + 4, PY + 100), (R1 - 4, PY + 80)], fill=1, width=3), 6, 1.0, 'cut')                      # the sloped joint of the quoin timber
     for x in (PX - 224, PX - 50, PX + 22): S.shape(lambda d: d.line([(x, T0 + 18), (x, GR - 6)], fill=1, width=2), 5, 0.9, 'cut')
-    for x, y in ((PX - 190, T1 - 8), (PX - 96, T0 - 8), (PX - 38, T0 - 8), (PX + 50, T0 - 8), (PX - 244, T3 - 8), (PX - 200, PY + 160), (PX - 152, PY + 160), (PX + 28, PY + 70)): bolt(S, iron, x, y, 6)
+    for x, y in ((PX - 190, T1 + 12), (PX - 96, T0 + 12), (PX - 38, T0 + 12), (PX + 50, T0 + 12), (PX - 244, T3 + 12), (PX - 200, PY + 160), (PX - 152, PY + 160), (PX + 28, PY + 70)): bolt(S, iron, x, y, 6)
     solid_wheel(S, iron, PX + 12, PY + 137, 43)
     return D.wood_real(colour(S, iron, None), bot), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + 292), my=float(PY), bot=float(PY + 183))
 
