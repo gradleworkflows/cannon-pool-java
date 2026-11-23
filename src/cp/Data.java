@@ -106,6 +106,8 @@ public final class Data {
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
     // the Dulle Griet's own ball: a dressed stone of about 640 mm, 330 kg (a 64 cm limestone sphere is 329 kg); its muzzle speed (about 150 m/s) is estimated, no powder charge is recorded; only that gun can take it
     { Ammo a = A("Dulle Griet stone ball", "BallHeavy", 0.80, 57, 1.4, 0.9, 2.2, C_BO, 0.315, 330, 0.312, 8); a.gun = 34; a.mat = "stone"; }
+    // the Paixhans gun's own shell: a hollow cast-iron shell of the 80-pounder, about 23 kg (a 216 mm sphere with a 30 mm wall holds about 1.5 kg of powder); its speed (about 290 m/s) is estimated; only that gun takes it
+    { Ammo a = A("Paixhans shell", "BallShell", 0.9, 36, 1.0, 1.0, 2.0, C_SM, 0.108, 23.1, 0.0367, 9); a.gun = 52; a.blast = new double[] { 190, 100, 2.8 }; }
   }
   /** what each later shot is made of (friction against the bore; iron is the default): the studs, rings and cups of the shells, the sabot, the lead of the buck-and-ball, the steel of the bolts */
   static void shotMat(String name, String m) { for (Ammo a : LATER) if (a.name.equals(name)) { a.mat = m; if (a.pel != null) a.pel.mat = m; } }
@@ -150,6 +152,7 @@ public final class Data {
     public boolean byHand = false;                    // its heavy load is many small stones, shovelled and carried in by hand (never hoisted by a crane)
     public double ballKg = 0;                         // the real mass of the gun's ordinary ball in kg (0 = worked out from the calibre): the crew lifts and carries that
     public String metal = "cast iron";               // what the barrel is made of (bronze, cast iron, wrought iron, steel): friction against the shot decides how it spins on leaving
+    public java.util.Set<String> only = null;           // a gun that takes only these shots (by name), whatever its class says: what its own age and crew could load
     public int cls = 0; public boolean limited = false;   // gun class for the later shots (C_SM, C_BO, C_MO, C_GI; 0 = a stock gun with its own rules); limited: the bore caps the shot mass
     public boolean sideSet = false, side = true, fwd = false, forged = false; public int index;
     public int allow = 0x7F;                         // forged guns: bit i = the gun is rated for AMMO_ITEMS[i] (the player chose)
@@ -208,7 +211,7 @@ public final class Data {
     { Cannon c = C(49, "68-pounder", 0.2, 0.048, 123, 76, 15, 1.34, 2.2, 5.0, 1057, 1.11, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long";  }   // 1841, 206.2 mm, 4826 kg, ball 30.84 kg
     { Cannon c = C(50, "Jahan Kosha Cannon", 0.2, 0.075, 120, 133, 11, 0.97, 1.6, 11.7, 1536, 1.0, 50, 1); c.cls = C_SM; c.rec = 1.2; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1637, 152 mm, 7500 kg, ball 12 kg
     { Cannon c = C(51, "Sebastopol Mortar", 0.2, 0.067, 252, 37, 31, 2.38, 0.7, 14.6, 2690, 1.54, 46, 2); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1868, 420 mm, 6700 kg, ball 450 kg
-    { Cannon c = C(52, "Paixhans Gun", 0.2, 0.034, 132, 45, 16, 1.33, 2.2, 4.3, 900, 1.14, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 28.2; c.art = "paixhans"; c.art3 = "paixhans_k"; }   // 1823, 220 mm, 3400 kg, shot 30 kg
+    { Cannon c = C(52, "Paixhans Gun", 0.2, 0.036, 132, 45, 16, 1.33, 1.6, 4.3, 900, 1.14, 40, 1); c.cls = C_SM; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Round shot", "Heavy shot", "Common shell", "Blind shell", "Hot shot", "Canister", "Double canister", "Quilted grapeshot", "Shrapnel shell", "Blank charge", "Paixhans shell")); c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 28.2; c.art = "paixhans"; c.art3 = "paixhans_k"; }   // 1823, 220 mm, 3600 kg (sources 3400 to 3800), hollow shell 23 kg, solid shot 39 kg
     { Cannon c = C(53, "12-Pounder Napoleon", 0.2, 0.03, 120, 41, 10, 0.67, 2.2, 4.3, 900, 0.93, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1857, 117 mm, 557 kg, shot 5.6 kg
     { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
     // barrel metals (the museum record of each gun): the rest are cast iron
@@ -217,7 +220,7 @@ public final class Data {
     CANNONS[54].metal = "steel";
     CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
     for (Ammo a : LATER) { if (a.name.equals("Stone grapeshot")) CANNONS[29].shell = a; if (a.name.equals("Blank charge")) CANNONS[29].alt = a; }       // and it is the only thing the Tsar throws
-    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 52, 39 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
@@ -239,6 +242,7 @@ public final class Data {
   public static boolean accepts(Cannon c, Ammo a) {
     if (a == AMMO[KEG]) return false;               // nobody shoots a powder keg from a gun: it is thrown overboard as a mine
     if (a.gun >= 0) return c.index == a.gun;          // a shot made for one gun
+    if (c.only != null && !c.only.contains(a.name)) return false;
     if (c.shell != null) return a == c.shell || (c.alt != null && a == c.alt);
     if (c.forged) return a.index >= 0 && a.index < 7 && (c.allow >> a.index & 1) != 0;
     if (c.cls != 0 && (a.index >= 10 || !c.limited)) { if (a.index < 0 || (a.index >= 7 && a.index < 10)) return false; return (a.mask & c.cls) != 0 && (!c.limited || a.kg <= c.cal * c.cal * c.cal * 10); }      // the later guns and shots go by class; the shot's mass must fit the bore of the older guns

@@ -2174,6 +2174,13 @@
    "ox": 30.0,
    "oy": 30.0,
    "file": "OBJ_am_DulleGrietStoneBall.png"
+  },
+  "Am_PaixhansShell": {
+   "w": 52,
+   "h": 54,
+   "ox": 26.0,
+   "oy": 27.0,
+   "file": "OBJ_am_PaixhansShell.png"
   }
  },
  "GUI_ART": {
