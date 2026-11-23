@@ -101,13 +101,16 @@ def cap(S, iron, x, ybase, w=21, h=15):
     for yy in (ybase - h * 0.62, ybase - h * 0.3): S.shape(lambda d: d.line([(x - w / 2 + 1, yy), (x + w / 2 - 1, yy)], fill=1, width=1), 4, 0.6, 'cut')
 
 def solid_wheel(S, iron, cx, cy, R):
-    """a solid wooden wheel sawn from planks: no spokes, no rim, only the seams between the planks and a small iron hub plate"""
-    S.shape(lambda d: d.ellipse([cx - R - 3, cy - R - 3, cx + R + 3, cy + R + 3], outline=1, width=3), 10, 1.0, 'cut')                  # the dark gap where the wheel sits in its slot
-    S.H = np.where(S.mask(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1)) > 0.5, 34.0, S.H); S.shape(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), 8, 2.0, 'plus', solid=True)
-    for dx in (-R * 0.36, R * 0.36):
-        S.shape(lambda d: d.line([(cx + dx, cy - R * 0.93), (cx + dx, cy + R * 0.93)], fill=1, width=2), 5, 0.8, 'cut')
-    hub = S.shape(lambda d: d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=1), 22, 1.0, solid=True); iron[:] = np.maximum(iron, hub)
-    S.shape(lambda d: d.ellipse([cx - 3.5, cy - 3.5, cx + 3.5, cy + 3.5], fill=1), 28, 0.7, 'plus')
+    """a solid wooden wheel sawn from planks, so it reads as its own object: a dark gap round it where it sits in its slot, a thin iron tyre, plank seams, a big iron hub with a ring of bolts"""
+    S.shape(lambda d: d.ellipse([cx - R - 5, cy - R - 5, cx + R + 5, cy + R + 5], outline=1, width=5), 14, 1.2, 'cut')
+    S.H = np.where(S.mask(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1)) > 0.5, 46.0, S.H); S.shape(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1), 8, 2.0, 'plus', solid=True)
+    tyre = np.clip(S.mask(lambda d: d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=1)) - S.mask(lambda d: d.ellipse([cx - R + 4, cy - R + 4, cx + R - 4, cy + R - 4], fill=1)), 0, 1)
+    S.H = np.where(tyre > 0.5, S.H + 4, S.H); iron[:] = np.maximum(iron, tyre)
+    for dx in (-R * 0.5, 0, R * 0.5):                                                                  # the seams between the planks
+        S.shape(lambda d: d.line([(cx + dx, cy - R * 0.9), (cx + dx, cy + R * 0.9)], fill=1, width=2), 6, 0.8, 'cut')
+    hub = S.shape(lambda d: d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=1), 26, 1.2, solid=True); iron[:] = np.maximum(iron, hub)
+    for a_ in np.arange(0, 2 * math.pi, math.pi / 3): S.shape(lambda d: d.ellipse([cx + 9 * math.cos(a_) - 2, cy + 9 * math.sin(a_) - 2, cx + 9 * math.cos(a_) + 2, cy + 9 * math.sin(a_) + 2], fill=1), 8, 0.5, 'plus')
+    S.shape(lambda d: d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=1), 30, 0.7, 'plus')
 
 def naval(g):
     """the stepped timber block: a thick level block under the trunnions with three steps down to the rear where the breech rests, tie bolts with square plates, a toothed wheel"""
@@ -123,7 +126,11 @@ def naval(g):
     solid_wheel(S, iron, PX + 12, PY + 137, 43)
     im = D.wood_real(colour(S, iron, None), bot); a = np.asarray(im, np.float32).copy(); yy, xx = np.mgrid[0:CH, 0:CW]
     wood = (a[..., 3] > 128) & (a[..., 0] > a[..., 2] + 22) & (((xx - (PX + 12)) ** 2 + (yy - (PY + 137)) ** 2) > 48 ** 2)       # the timber of the carriage, not the wheel
-    a[..., :3] = np.where(wood[..., None], np.clip(a[..., :3] * 1.22 + 6, 0, 255), a[..., :3]); im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+    a[..., :3] = np.where(wood[..., None], np.clip(a[..., :3] * 1.22 + 6, 0, 255), a[..., :3])
+    d2 = (xx - (PX + 12 + 4)) ** 2 + (yy - (PY + 137 + 5)) ** 2; sh = (d2 < (49) ** 2) & (((xx - (PX + 12)) ** 2 + (yy - (PY + 137)) ** 2) > 44 ** 2) & (a[..., 3] > 128)
+    a[..., :3] = np.where(sh[..., None] & ~(a[..., :3].sum(-1, keepdims=True) < 200), a[..., :3] * 0.62, a[..., :3])               # its shadow on the timber, lower right
+    disc = (((xx - (PX + 12)) ** 2 + (yy - (PY + 137)) ** 2) <= 40 ** 2) & (a[..., 0] > a[..., 2] + 22); stk = np.random.default_rng(3).random(CW)[None, :] * 0.5 + 0.75
+    a[..., :3] = np.where(disc[..., None], np.clip(a[..., :3] * (0.95 + 0.25 * gaussian_filter1d(stk, 1.2, axis=1)[..., None]) + np.array([14, 8, -4]), 0, 255), a[..., :3]); im = Image.fromarray(a.astype(np.uint8), 'RGBA')
     return im, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + 292), my=float(PY), bot=float(PY + 183))
 
 def trunnion(g):
