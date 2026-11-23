@@ -89,9 +89,16 @@ def setup(g, meta, img):
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img); D.TURNED = big
     a_ = np.asarray(big)[..., 3] > 128; cols_ = np.nonzero(a_.any(0))[0]; D.BX0, D.BX1 = int(cols_[0]), int(cols_[-1]); D.BOTARR = gaussian_filter1d(D.outline()[1], 6); return big
 
-def bolt(S, iron, x, y, sq=7):
-    m = S.mask(lambda d: d.rectangle([x - sq, y - sq, x + sq, y + sq], fill=1)); S.H = np.where(m > 0.5, S.H + 4, S.H); S.A = np.maximum(S.A, m); iron[:] = np.maximum(iron, m)
-    S.shape(lambda d: d.ellipse([x - 3.2, y - 3.2, x + 3.2, y + 3.2], fill=1), 8, 0.7, 'plus')
+def bolt(S, iron, x, y, R=11):
+    """a tie-bolt end in the face of the timber (as in the engraving): a round iron washer with a square nut inside it, sunk in a round recess"""
+    S.shape(lambda d: d.ellipse([x - R - 3, y - R - 3, x + R + 3, y + R + 3], outline=1, width=3), 8, 1.0, 'cut')
+    m = S.shape(lambda d: d.ellipse([x - R, y - R, x + R, y + R], fill=1), 14, 1.4, solid=True); iron[:] = np.maximum(iron, m)
+    S.shape(lambda d: d.rectangle([x - 5.5, y - 5.5, x + 5.5, y + 5.5], fill=1), 22, 0.8, 'plus'); S.shape(lambda d: d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=1), 8, 0.6, 'cut')
+
+def cap(S, iron, x, ybase, w=21, h=15):
+    """the iron nut-box on the top of a vertical tie-rod: a small banded block standing on the timber"""
+    m = S.shape(lambda d: d.rounded_rectangle([x - w / 2, ybase - h, x + w / 2, ybase], 3, fill=1), 20, 1.0, solid=True); iron[:] = np.maximum(iron, m)
+    for yy in (ybase - h * 0.62, ybase - h * 0.3): S.shape(lambda d: d.line([(x - w / 2 + 1, yy), (x + w / 2 - 1, yy)], fill=1, width=1), 4, 0.6, 'cut')
 
 def solid_wheel(S, iron, cx, cy, R):
     """a solid wooden wheel sawn from planks: no spokes, no rim, only the seams between the planks and a small iron hub plate"""
@@ -111,7 +118,8 @@ def naval(g):
     for yy in (PY + 147,): S.shape(lambda d: d.line([(L1 + 4, yy), (R1 - 4, yy)], fill=1, width=3), 6, 1.0, 'cut')
     S.shape(lambda d: d.line([(L1 + 4, PY + 100), (R1 - 4, PY + 80)], fill=1, width=3), 6, 1.0, 'cut')                      # the sloped joint of the quoin timber
     for x in (PX - 224, PX - 50, PX + 22): S.shape(lambda d: d.line([(x, T0 + 18), (x, GR - 6)], fill=1, width=2), 5, 0.9, 'cut')
-    for x, y in ((PX - 190, T1 + 12), (PX - 96, T0 + 12), (PX - 38, T0 + 12), (PX + 50, T0 + 12), (PX - 244, T3 + 12), (PX - 200, PY + 160), (PX - 152, PY + 160), (PX + 28, PY + 70)): bolt(S, iron, x, y, 6)
+    for x, y in ((PX - 206, PY + 132), (PX - 151, PY + 132), (PX - 6, PY + 77)): bolt(S, iron, x, y)
+    for x, yb in ((PX - 243, T3), (PX - 166, T1), (PX - 106, T0), (PX - 43, T0), (PX + 40, T0)): cap(S, iron, x, yb)
     solid_wheel(S, iron, PX + 12, PY + 137, 43)
     return D.wood_real(colour(S, iron, None), bot), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + 292), my=float(PY), bot=float(PY + 183))
 
