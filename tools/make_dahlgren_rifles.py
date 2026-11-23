@@ -11,6 +11,9 @@ RIFLES = {
     'dahlgren_r50':   dict(donor='dahlgren32', L=2.718, M=1631,  d=0.1295, screw=(-285, 187, -125)),    # 3,596 lb, 107 in
     'dahlgren_r80':   dict(donor='dahlgren8',  L=3.20,  M=3583,  d=0.1524, screw=(-430, 232, -135)),    # 7,900 lb (one account); length estimated
     'dahlgren_r150':  dict(donor='dahlgren11', L=3.556, M=7257,  d=0.1905),    # about 16,000 lb, 140 in (est.)
+    'dahlgren13':     dict(donor='dahlgren20', L=4.115, M=16329, d=0.3302, smooth=1),    # XIII-inch shell gun: 36,000 lb, 162 in (est.)
+    'dahlgren15':     dict(donor='dahlgren20', L=4.115, M=19051, d=0.381, smooth=1),     # XV-inch (Passaic): 42,000 lb, 162 in (est.)
+    'dahlgren15l':    dict(donor='dahlgren20', L=4.521, M=19504, d=0.381, smooth=1),     # XV-inch (Tecumseh, 16 in longer): 43,000 lb, 178 in (est.)
     'dahlgren_r12in': dict(donor='dahlgren20', L=4.521, M=20638, d=0.3048),    # 45,500 lb, 178 in (est.)
 }
 def PPX(dk):
@@ -34,12 +37,12 @@ def make(key):
     for i in range(len(s)):
         r = rpx * s[i]; yy0, yy1 = int(round(CY - r)), int(round(CY + r)); sil[max(0, yy0):yy1, x0 + i] = True
     n0 = x1 - x0
-    for u, w_, h_ in ((0.30, 7, 0.13), (0.965, 5, 0.09)):                                                            # rifle sights: the rear sight socket and the front sight
+    for u, w_, h_ in (() if R.get('smooth') else ((0.30, 7, 0.13), (0.965, 5, 0.09))):                                                            # rifle sights: the rear sight socket and the front sight
         xi = int(x0 + u * n0); top = int(round(CY - rpx * s[min(len(s) - 1, int(u * n0))]))
         sil[max(0, top - int(h_ * rpx)):top + 2, xi:xi + w_] = True
     gr = Image.new('L', (W, H), 0); d = ImageDraw.Draw(gr)
     n = x1 - x0
-    for u in ((0.16, 0.31) if R['M'] > 3000 else ()): x = x0 + u * n; d.line([(x, CY - rpx * 1.0), (x, CY + rpx * 1.0)], fill=255, width=2)      # the wrought-iron breech band
+    for u in ((0.16, 0.31) if R['M'] > 3000 and not R.get('smooth') else ()): x = x0 + u * n; d.line([(x, CY - rpx * 1.0), (x, CY + rpx * 1.0)], fill=255, width=2)      # the wrought-iron breech band
     gr = np.where(sil, np.array(gr), 0)
     lp = Image.new('L', (W, H), 0); d = ImageDraw.Draw(lp)
     ro = min(0.2 * rpx, 2 * (x0 - 1)); cx = x0 + 0.5 * ro; d.ellipse([cx - ro, CY - ro, cx + ro, CY + ro], fill=255); d.ellipse([cx - ro * 0.55, CY - ro * 0.55, cx + ro * 0.55, CY + ro * 0.55], fill=0)  # the cascabel loop
