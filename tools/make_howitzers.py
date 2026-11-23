@@ -75,7 +75,7 @@ def bronze_barrel(k, Lpx):
     cols = np.nonzero(sil.any(0))[0]; mx = float(cols[-1] + 1)
     return img, dict(w=W, h=Hh, mx=mx, my=CY, px=mx - Lpx / 2.0, py=CY, bot=CY + 100, x0=int(cols[0]))
 
-def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3, metal=False):
+def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3, metal=False, hstreak=False):
     """metal=True: iron that looks like iron: fine grain, brushed streaks along the part, scratches, rust bloom in patches and bare worn edges"""
     rng = np.random.default_rng(seed); h, w = S.H.shape
     def nz(sy, sx):
@@ -90,7 +90,7 @@ def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3, metal=False):
         b = b + (np.array([245, 190, 150], np.float32) - b) * np.clip(edge, 0, 1)[..., None] * 0.25
         return lit(Hh.astype(np.float32), np.clip(b, 0, 255).astype(np.float32), A, spec=0.5, amb=0.38, k=k, ao=ao)
     if metal:
-        grain = nz(2, 2) - 0.5; streak = nz(40, 3) - 0.5                                   # streaks: long across, short down, so they run along the part
+        grain = nz(2, 2) - 0.5; streak = (nz(3, 40) if hstreak else nz(40, 3)) - 0.5                                   # streaks: long across, short down, so they run along the part
         sc = np.zeros((h, w), np.float32)
         for _ in range(26):
             x0, y0 = rng.integers(0, w), rng.integers(0, h); ln = rng.integers(10, 60); a = rng.normal(0.0, 0.25); x1, y1 = int(x0 + ln * math.cos(a)), int(y0 + ln * math.sin(a))
