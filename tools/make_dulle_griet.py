@@ -69,7 +69,7 @@ def barrel():
     vi = np.nonzero(r > 0.5)[0]; vi0, vi1 = int(vi.min()), int(vi.max())                                   # columns off the gun use the radius of its nearest end, or a stray line is dragged out of the middle row
     xs_ = xx.copy()
     for _ in range(5):                                                                                 # the bow is a function of the SOURCE column (its own radius), so solve for it: every ring keeps a level top edge
-        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), vi0, vi1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - np.where(xs_ < xc, 17.0, 21.0) * (xs_ - xc) / (3.6 * PPM) * k
+        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), vi0, vi1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - np.where(xs_ < xc, 10.0, 12.0) * (xs_ - xc) / (3.6 * PPM) * k
     mapx = xs_.astype(np.float32)
     arr8 = cv2.remap(np.clip(arr, 0, 255).astype(np.uint8), mapx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     img = Image.fromarray(arr8, 'RGBA')
