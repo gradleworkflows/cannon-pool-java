@@ -37,20 +37,20 @@ def barrel():
     dy = np.arange(Hh)[:, None] - cy[None, :]; cyl = np.sqrt(np.clip(hh[None, :] ** 2 - dy ** 2, 0, None))
     F = lambda m, r: blur(m.astype(np.float32), r)
     rng = np.random.default_rng(1464)
-    H = cyl + F(ridge, 1.1) * 3.2 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0 - F(thin, 0.6) * 1.2
+    H = cyl + F(ridge, 1.1) * 3.2 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
     H = H + (blur(rng.random((Hh, W)), 0.7) - 0.5) * 0.9 + (blur(rng.random((Hh, W)), 3.0) - 0.5) * 2.2    # cast surface: fine pitting and a slight hammered waver
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     # patina: verdigris over bronze. big soft patches, rain streaks running down, copper showing at the worn high edges, dark in the hollows
     def nz(sy, sx, amp=1.0):
         n = rng.random((Hh // sy + 2, W // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((W, Hh), Image.BICUBIC)) * amp
-    patch = nz(24, 30) * 0.5 + nz(9, 11) * 0.3 + nz(3, 3) * 0.2; streak = nz(60, 3) * 0.6 + nz(30, 2) * 0.4
-    mix = np.clip(0.5 + (patch - 0.5) * 0.9 + (streak - 0.5) * 0.45, 0, 1)[..., None]
+    patch = nz(24, 30) * 0.5 + nz(9, 11) * 0.3 + nz(3, 3) * 0.2
+    mix = np.clip(0.5 + (patch - 0.5) * 0.9, 0, 1)[..., None]
     main = MAIN * 1.18; pale = np.array([150, 196, 176], np.float32); dark = np.array([46, 98, 90], np.float32)
     base = np.where(mix > 0.5, main + (pale - main) * (mix - 0.5) * 1.4, dark + (main - dark) * mix * 2)
     gy, gx = np.gradient(gaussian_filter(H, 1.0)); slope = np.clip(np.hypot(gx, gy) * 0.9, 0, 1)
     wear = np.clip((slope - 0.35) * 2.2, 0, 1) * np.clip(patch * 1.6 - 0.45, 0, 1)
     base = base * (1 - 0.5 * wear[..., None]) + np.array([128, 92, 52], np.float32) * 0.5 * wear[..., None]       # bare bronze at worn edges
-    cav = np.clip(F(thin, 1.5) * 2.0 + F(glyph, 1.5) + F(sd, 1.2) * 0.8 + F(dp, 1.2) * 1.6, 0, 1)[..., None]
+    cav = np.clip(F(glyph, 1.5) + F(sd, 1.2) * 0.8 + F(dp, 1.2) * 1.6, 0, 1)[..., None]
     base = base * (1 - 0.55 * cav) + DEEP * 0.55 * cav
     img = lit(H, base, alpha, spec=0.22, amb=0.36, k=1.15, ao=1.1, shadow=0.35)
     my = AXIS - CROP[1]; return img, dict(w=W, h=Hh, px=float(X0 - CROP[0] + PIV * (X1 - X0)), py=float(my), mx=float(X0 - CROP[0]), my=float(my), bot=float(my + 90))
