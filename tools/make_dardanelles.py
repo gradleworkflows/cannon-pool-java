@@ -19,7 +19,7 @@ def barrel():
     solid = a[..., 3] > 128; rgb = a[..., :3].astype(int)
     isc = lambda c: (rgb == np.array(c)).all(-1) & solid
     blk = isc((0, 0, 0)); sd = isc((35, 82, 78)); dp = isc((6, 40, 37))
-    edge = blk & binary_dilation(~solid, iterations=3); line = blk & ~edge; thin = line & ~binary_erosion(line, iterations=1)
+    edge = blk & binary_dilation(~solid, iterations=3); line = blk & ~edge; solid = solid & ~edge; thin = line & ~binary_erosion(line, iterations=1)
     # ONLY THE SHAPES are taken from the sketch: silhouette, hoops/rings (the narrow tall shapes between double lines -> raised bands), recessed motifs and slots; the colours and lines are not
     lab, n = label(solid & ~blk); xs = np.arange(W)[None, :] + CROP[0]
     strip = ((xs > 30) & (xs < 57)) | ((xs > 512) & (xs < 594)) | ((xs > 871) & (xs < 907))
@@ -45,6 +45,8 @@ def barrel():
     for x in range(W):
         ys = np.nonzero(solid[:, x])[0]
         if len(ys): cy[x] = (ys[0] + ys[-1]) / 2; hh[x] = (ys[-1] - ys[0]) / 2 + 0.5
+    from scipy.ndimage import median_filter
+    hh = np.where(hh > 1.5, median_filter(hh, size=13, mode='nearest'), hh); cy = np.where(hh > 1.5, median_filter(cy, size=13, mode='nearest'), cy)     # kills one-pixel notches in the sketch's outline
     w_ = (hh > 1.5).astype(np.float32); hh = gaussian_filter(hh * w_, 5) / np.maximum(gaussian_filter(w_, 5), 1e-3); cy = gaussian_filter(cy * w_, 5) / np.maximum(gaussian_filter(w_, 5), 1e-3)    # the silhouette steps one pixel at a time: smooth it or every step shows as a straight vertical line
     hh = np.where(w_ > 0, np.maximum(hh, 1), 1)
     dy = np.arange(Hh)[:, None] - cy[None, :]; cyl = np.sqrt(np.clip(hh[None, :] ** 2 - dy ** 2, 0, None))
