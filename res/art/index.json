@@ -405,6 +405,26 @@
    "my": 175.0,
    "bot": 391.0,
    "file": "CANNON_ART_dulle_griet_k.png"
+  },
+  "paixhans": {
+   "w": 623,
+   "h": 174,
+   "mx": 89.0,
+   "my": 87.0,
+   "px": 380.6,
+   "py": 87.0,
+   "bot": 187.0,
+   "file": "CANNON_ART_paixhans.png"
+  },
+  "paixhans_k": {
+   "w": 640,
+   "h": 320,
+   "px": 309.0,
+   "py": 110.0,
+   "mx": 17.0,
+   "my": 110.0,
+   "bot": 293.0,
+   "file": "CANNON_ART_paixhans_k.png"
   }
  },
  "SPAR_ART": {
