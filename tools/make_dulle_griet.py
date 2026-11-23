@@ -16,11 +16,10 @@ RINGS = [(0.10, 0.012, 1.8), (0.19, 0.012, 1.8)]                                
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.52, 73.6), (3.57, 73.6), (3.575, 68.5), (3.635, 68.5), (3.64, 64.5), (3.69, 64.5), (3.695, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.57, 76.0), (3.573, 71.0), (3.635, 71.0), (3.638, 66.0), (3.69, 66.0), (3.693, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
-    wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.62) / 0.12) ** 2) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
+    wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.60) / 0.13) ** 4) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
-    r = r + np.exp(-(((u - 3.535) / 0.032) ** 2)) * 4.5 + np.exp(-(((u - 3.605) / 0.022) ** 2)) * 3.0 + np.exp(-(((u - 3.665) / 0.02) ** 2)) * 2.5      # the holed ring, then two more hoops, each rounded and narrower, tapering down to the chamber
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
     r = gaussian_filter(r, 0.7)
     cn = 7 / PPM                                                                                             # rounded corners of the flat ends
