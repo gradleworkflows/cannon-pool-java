@@ -21,13 +21,13 @@ def outline():
         ys = np.nonzero(a[:, x])[0]
         if len(ys): top[x] = ys[0]; bot[x] = ys[-1]
     ok = ~np.isnan(bot); xs = np.arange(CW); bot = np.interp(xs, xs[ok], bot[ok]); top = np.interp(xs, xs[ok], top[ok]); return top, bot       # held at the ends (the barrel stops just short of the rear stop)
-BOTARR = None; BX0 = BX1 = 0
+BOTARR = None; BX0 = BX1 = 0; SINK = 38                                                      # the barrel lies this deep in the frame: the frame is in FRONT of it and hides its underside
 def T(x):
-    """top of the frame: it runs a little BELOW the barrel's outline (25 px inside it), so the barrel lies whole on top of the frame and hides this edge; past the barrel's ends it keeps the slope"""
+    """top of the frame: it follows the barrel's underside, SINK px above it, so the barrel lies in the frame; past the barrel's ends it keeps the slope"""
     x = float(x)
-    if x < BX0: return BOTARR[BX0] - 25 + (x - BX0) * TAN
-    if x > BX1: return BOTARR[BX1] - 25 + (x - BX1) * TAN
-    return BOTARR[int(x)] - 25
+    if x < BX0: return BOTARR[BX0] - SINK + (x - BX0) * TAN
+    if x > BX1: return BOTARR[BX1] - SINK + (x - BX1) * TAN
+    return BOTARR[int(x)] - SINK
 def strap(S, iron, x, y1, y2, w=16):
     m = S.mask(lambda d: d.rectangle([x - w / 2, y1, x + w / 2, y2], fill=1)); S.H = np.where(m > 0.5, S.H + 6, S.H); S.A = np.maximum(S.A, m); iron[:] = np.maximum(iron, m)
     for yy in np.arange(y1 + 10, y2 - 4, 26): S.shape(lambda d: d.ellipse([x - 3.5, yy - 3.5, x + 3.5, yy + 3.5], fill=1), 26, 0.7, 'plus')
@@ -85,14 +85,15 @@ def front():
 def behind():
     S = Sculpt(CW, CH)
     for x0, x1 in ((SX1 + 200, SX1 + 330), (PX - 150, PX - 20)): woodp(S, [(x0, SB - 6), (x1, SB - 6), (x1, GROUND - 6), (x0, GROUND - 6)], 1.0, 10)   # the far feet
-    far = colour(S, np.zeros((CH, CW), np.float32), None, 0.75)
-    return Image.alpha_composite(far, frame()), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
+    return colour(S, np.zeros((CH, CW), np.float32), None, 0.75), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
+def carriage():
+    return frame(), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 if __name__ == '__main__':
     TURNED = barrel_turned(); a_ = np.asarray(TURNED)[..., 3] > 128; cols_ = np.nonzero(a_.any(0))[0]; BX0, BX1 = int(cols_[0]), int(cols_[-1])
     from scipy.ndimage import gaussian_filter1d
     BOTARR = gaussian_filter1d(outline()[1], 6)
-    parts = {'dardanelles_b': behind(), 'dardanelles_c': front()}
+    parts = {'dardanelles_b': behind(), 'dardanelles_c': front(), 'dardanelles_k': carriage()}    # order of drawing: far feet, barrel, straps + lashing (over the barrel), then the wooden carriage in front of all of them
     idx = json.load(open(os.path.join(OUT, 'index.json')))
     for k, (img, meta) in parts.items():
         f = f'CANNON_ART_{k}.png'; img.save(os.path.join(OUT, f), optimize=True); meta['file'] = f; idx['CANNON_ART'][k] = meta; print(k, img.size, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
@@ -100,5 +101,5 @@ if __name__ == '__main__':
     wf = 'CANNON_ART_dardanelles_w.png'; big.save(os.path.join(OUT, wf), optimize=True)
     idx['CANNON_ART']['dardanelles_w'] = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND), file=wf)
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
-    sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(parts['dardanelles_b'][0]); sheet.alpha_composite(big); sheet.alpha_composite(parts['dardanelles_c'][0])
+    sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(parts['dardanelles_b'][0]); sheet.alpha_composite(big); sheet.alpha_composite(parts['dardanelles_c'][0]); sheet.alpha_composite(parts['dardanelles_k'][0])
     sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(sys.argv[1] if len(sys.argv) > 1 else '/tmp/dd_bed.png', optimize=True)
