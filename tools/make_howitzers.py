@@ -82,17 +82,24 @@ def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3, metal=False):
         n = rng.random((h // sy + 2, w // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((w, h), Image.BICUBIC))
     t = nz(40, 60) * 0.5 + nz(12, 16) * 0.3 + nz(3, 3) * 0.2
     A = np.clip(S.A, 0, 1); Hh = S.H
+    if metal == 'copper':
+        grain = nz(2, 2) - 0.5; blot = nz(30, 40) - 0.5; edge = np.clip(A - gaussian_filter(A, 2.4), 0, 1) * 2.0
+        Hh = Hh + grain * 0.08 + blot * 0.8
+        b = np.array(base, np.float32)[None, None, :] * (1 + blot[..., None] * 0.45 + grain[..., None] * 0.03)
+        pat = np.clip((nz(7, 9) - 0.72) * 4.0, 0, 1) * np.clip(0.3 + edge, 0, 1) * 0.55; b = b * (1 - pat[..., None]) + np.array([78, 128, 108], np.float32) * pat[..., None]
+        b = b + (np.array([245, 190, 150], np.float32) - b) * np.clip(edge, 0, 1)[..., None] * 0.25
+        return lit(Hh.astype(np.float32), np.clip(b, 0, 255).astype(np.float32), A, spec=0.5, amb=0.38, k=k, ao=ao)
     if metal:
         grain = nz(2, 2) - 0.5; streak = nz(40, 3) - 0.5                                   # streaks: long across, short down, so they run along the part
         sc = np.zeros((h, w), np.float32)
-        for _ in range(90):
+        for _ in range(26):
             x0, y0 = rng.integers(0, w), rng.integers(0, h); ln = rng.integers(10, 60); a = rng.normal(0.0, 0.25); x1, y1 = int(x0 + ln * math.cos(a)), int(y0 + ln * math.sin(a))
             n = max(abs(x1 - x0), abs(y1 - y0), 1); xs = np.clip(np.linspace(x0, x1, n).astype(int), 0, w - 1); ys = np.clip(np.linspace(y0, y1, n).astype(int), 0, h - 1); sc[ys, xs] = rng.random()
-        sc = gaussian_filter(sc, 0.6) * 5
-        Hh = Hh + grain * 0.35 + streak * 0.9 - sc * 0.8
+        sc = gaussian_filter(sc, 0.6) * 3.5
+        Hh = Hh + grain * 0.10 + streak * 0.30 - sc * 0.5
         edge = np.clip(A - gaussian_filter(A, 2.6), 0, 1) * 2.2                                 # paint worn off the corners: bare metal
-        rust = np.clip((nz(12, 16) * 0.6 + nz(4, 4) * 0.4 - 0.62) * 3.0, 0, 1) * np.clip(0.25 + edge * 2, 0, 1)
-        b = (np.array(base, np.float32)[None, None, :] * (1 - var / 2 + var * t[..., None]) * (1 + (streak[..., None]) * 0.22 + grain[..., None] * 0.05)).astype(np.float32)
+        rust = np.clip((nz(12, 16) * 0.6 + nz(4, 4) * 0.4 - 0.70) * 3.0, 0, 1) * np.clip(0.25 + edge * 2, 0, 1)
+        b = (np.array(base, np.float32)[None, None, :] * (1 - var / 2 + var * t[..., None]) * (1 + (streak[..., None]) * 0.08 + grain[..., None] * 0.02)).astype(np.float32)
         b = b * (1 - rust[..., None] * 0.7) + np.array([112, 66, 38], np.float32) * rust[..., None] * 0.7
         b = b + (np.array([140, 140, 148], np.float32) - b) * np.clip(edge, 0, 1)[..., None] * 0.22 + sc[..., None] * 8
         return lit(Hh.astype(np.float32), np.clip(b, 0, 255).astype(np.float32), A, spec=spec * 1.4, amb=0.40, k=k, ao=ao)
@@ -133,9 +140,9 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     for a in range(4):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
     for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
-    LIGHT = np.array([96, 100, 110], np.float32); BRZ = np.array([176, 108, 52], np.float32)
-    layers = [render(Sp, np.array([66, 70, 80], np.float32), 3, 0.18, 1.1, 0.7, 0.25, metal=True), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2, metal=True), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2, metal=True), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2, metal=True),
-              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25, metal=True), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2, metal=True)]
+    LIGHT = np.array([96, 100, 110], np.float32); COPPER = np.array([182, 100, 62], np.float32); BRZ = np.array([176, 108, 52], np.float32)
+    layers = [render(Sp, np.array([66, 70, 80], np.float32), 3, 0.18, 1.1, 0.7, 0.25, metal=True), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2, metal=True), render(St, COPPER, 9, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sl, np.array([78, 82, 92], np.float32), 5, 0.2, 1.1, 0.6, 0.2, metal=True), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2, metal=True),
+              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sw, COPPER, 7, 0.3, 1.1, 0.7, 0.25, metal='copper'), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25, metal=True), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2, metal=True)]
     img = layers[0]
     for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
     # the elevating screw, standing on the trail under the breech (behind the barrel)
