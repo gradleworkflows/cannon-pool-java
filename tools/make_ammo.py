@@ -499,7 +499,8 @@ PIC = {'Stone ball': lambda: stone_ball().image(spec=0.12, amb=0.4), 'Chilled ir
   'Caffin grapeshot': caffin, 'Shrapnel shell': shrapnel, 'Diaphragm shrapnel': diaphragm, 'Segment shell': segment, 'Langrage': langrage, 'Buck-and-ball canister': buck_ball, 'Sliding bar shot': sliding_bar,
   'Star shot': star_shot, 'Angel shot': angel, 'Dismantling shot': dismantling, 'Common shell': common_shell, 'Blind shell': blind_shell, 'Hot shot': hot_shot, 'Molten iron shell': molten_shell, 'Greek fire shell': greek_fire,
   'Stinkpot shell': stinkpot, 'Quicklime shell': quicklime, 'Star shell': star_shell, 'Parachute light ball': parachute, 'Smoke ball': smoke_ball, 'Dynamite shell': dynamite, 'Message shell': message,
-  'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42), 'Blank charge': blank}
+  'Stone grapeshot': stone_grape, 'Pumhart stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42), 'Blank charge': blank,
+  'Dulle Griet stone ball': lambda: stone_ball(True).image(spec=0.1, amb=0.42)}
 def slug(n): return ''.join(ch for ch in n.title() if ch.isalnum())
 if __name__ == '__main__':
     idx = json.load(open(os.path.join(OUT, 'index.json'))); rows = []; prow = []

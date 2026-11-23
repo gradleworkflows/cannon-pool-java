@@ -104,6 +104,8 @@ public final class Data {
     { Ammo a = A("Pumhart stone ball", "BallHeavy", 0.70, 90, 1.4, 0.9, 2.2, C_BO, 0.40, 690, 0.50, 14); a.gun = 30; a.mat = "stone"; }
     // a powder charge with no shot, for salutes: it makes a great cloud and a push of air and harms nobody (the 1980 inspection of the Tsar found powder traces; the barrel may only ever have fired blank)
     { Ammo a = A("Blank charge", "BallShell", 0.9, 0, 0.0, 0.0, 1.0, C_SM | C_BO | C_MO | C_GI, 0.05, 4, 0.016, 1); a.fuse = 0.08; a.smoke = 4; a.blast = new double[] { 70, 0, 0.6 }; a.ball = false; }
+    // the Dulle Griet's own ball: a dressed stone of about 640 mm, 330 kg (a 64 cm limestone sphere is 329 kg); its muzzle speed (about 150 m/s) is estimated, no powder charge is recorded; only that gun can take it
+    { Ammo a = A("Dulle Griet stone ball", "BallHeavy", 0.80, 57, 1.4, 0.9, 2.2, C_BO, 0.315, 330, 0.312, 8); a.gun = 34; a.mat = "stone"; }
   }
   /** what each later shot is made of (friction against the bore; iron is the default): the studs, rings and cups of the shells, the sabot, the lead of the buck-and-ball, the steel of the bolts */
   static void shotMat(String name, String m) { for (Ammo a : LATER) if (a.name.equals(name)) { a.mat = m; if (a.pel != null) a.pel.mat = m; } }
@@ -188,7 +190,7 @@ public final class Data {
     { Cannon c = C(31, "Basilic", 0.2, 0.17, 447, 204, 55, 2.46, 0.7, 19.7, 5032, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 40; c.emax = 40; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1453, 745 mm, 17000 kg, ball 544 kg
     { Cannon c = C(32, "Faule Mette", 0.2, 0.088, 441, 76, 55, 2.27, 0.91, 20, 2773, 1.9, 55, 3); c.cls = C_BO; c.rec = 1.3; c.emin = 40; c.emax = 40; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1411, 735 mm, 8750 kg, ball 341 kg
     { Cannon c = C(33, "Malik-i-Maidan", 0.2, 0.55, 420, 111, 52, 2.22, 0.7, 14.6, 11900, 1.9, 240, 3); c.cls = C_BO; c.rec = 2.7; c.emin = 40; c.emax = 40; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1549, 700 mm, 55000 kg, ball 300 kg
-    { Cannon c = C(34, "Dulle Griet", 0.2, 0.164, 396, 124, 49, 2.27, 0.77, 19.5, 3470, 1.9, 69, 3); c.cls = C_BO; c.rec = 1.4; c.emin = 0; c.emax = 0; c.estep = 5; c.sideArt = "gun_bombard"; c.sideSet = true; c.side = false; c.ph = 35.5; c.art0 = "dulle_griet_b"; c.art = "dulle_griet"; c.art2 = "dulle_griet_c"; c.art3 = "dulle_griet_k"; }   // 1430, 660 mm, 16400 kg, ball 340 kg
+    { Cannon c = C(34, "Dulle Griet", 0.2, 0.125, 396, 124, 49, 2.27, 0.77, 19.5, 3470, 1.9, 69, 3); c.cls = C_BO; c.rec = 1.4; c.emin = 0; c.emax = 0; c.estep = 5; c.sideArt = "gun_bombard"; c.sideSet = true; c.side = false; c.ph = 35.5; c.art0 = "dulle_griet_b"; c.art = "dulle_griet"; c.art2 = "dulle_griet_c"; c.art3 = "dulle_griet_k"; }   // early 15th c. (1430), 640 mm, about 12500 kg (the quoted 16400 kg does not fit its dimensions), ball 330 kg
     { Cannon c = C(35, "Thanjavur Cannon", 0.2, 0.2, 381, 197, 47, 2.22, 0.7, 14.6, 4900, 1.9, 100, 3); c.cls = C_BO; c.rec = 1.6; c.emin = 40; c.emax = 40; c.estep = 5; c.sideArt = "gun_bombard"; }   // 1620, 635 mm, 20000 kg, ball 300 kg
     { Cannon c = C(36, "Dardanelles Gun", 0.2, 0.171, 381, 129, 47, 2.23, 0.74, 16.9, 4333, 1.9, 88, 3); c.cls = C_BO; c.rec = 1.5; c.emin = 5; c.emax = 5; c.estep = 5; c.sideArt = "gun_bombard"; c.sideSet = true; c.side = false; c.ph = 37; c.art0 = "dardanelles_b"; c.art = "dardanelles"; c.art2 = "dardanelles_c"; c.art3 = "dardanelles_k"; c.wikiArt = "dardanelles_w"; }   // 1464, 635 mm, 17069 kg, ball 306.6 kg
     { Cannon c = C(37, "Mortier monstre", 0.2, 0.077, 366, 37, 45, 2.42, 0.54, 14.6, 3050, 1.9, 51, 3); c.cls = C_MO; c.rec = 1.2; c.emin = 45; c.emax = 85; c.estep = 5; c.sideSet = true; c.side = false; }   // 1832, 610 mm, 7750 kg, ball 500 kg
@@ -215,7 +217,7 @@ public final class Data {
     CANNONS[54].metal = "steel";
     CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
     for (Ammo a : LATER) { if (a.name.equals("Stone grapeshot")) CANNONS[29].shell = a; if (a.name.equals("Blank charge")) CANNONS[29].alt = a; }       // and it is the only thing the Tsar throws
-    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 340 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
