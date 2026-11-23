@@ -3,67 +3,79 @@ Two pieces (from the user's sketch): a barrel and a slightly narrower chamber jo
 The bed is a reconstruction (the gun was fired from a timber sled and stone-weighted ramp): sleeper frame, rear stop block with a rope, chock wedge behind the barrel.
 Writes res/art/CANNON_ART_dardanelles.png (barrel), _c (front) and _b (behind); python3 tools/make_dardanelles.py [preview.png]"""
 import numpy as np, json, os, sys
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy.ndimage import map_coordinates
 from relief import *
 from make_pumhart import woodp, colour
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
 PPM = 110; LEN = 5.18; PIV = 0.9
-XS0, XS1 = 18.0, 920.0                                       # the user's sketch: x pixels of the muzzle and breech end
+XS0, XS1 = 18.0, 920.0; XC = 552.0; CYF = 111.0              # the user's sketch: x of the muzzle and breech end, of the centre of the gun, and its axis row
 K = LEN / (XS1 - XS0); SK = PPM * K                          # metres / sprite px per sketch pixel
-def SX(u): return u / K + XS0                                # sprite-relative metres -> sketch x
+FS = 2; FW, FH = 1000 * FS, 250 * FS                         # feature canvas: the engraving drawn flat at twice the sketch resolution, then warped onto the barrel
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
-HOOPS = [135, 228, 300, 375, 452, 655, 722, 775]            # the curved hoop lines of the sketch
-def rad(u):
-    x = SX(u); r = np.full_like(x, 72.0)
-    r = np.where(x < 125, 82 - 10 * smooth((x - 100) / 25), r)                                          # muzzle flange, then down to the body
-    r = np.where(x >= 497, 67.0, r)                                                                      # the chamber is a little narrower than the barrel
-    r = np.where((x >= 497) & (x < 608), 85.0, r)                                                        # the wide joint collar
-    r = np.where(x >= 608, 67.0, r)
-    r = np.where(x >= 828, 67 + 14 * smooth((x - 828) / 22), r)                                           # breech flange
-    for h in HOOPS: r = r + 3.2 * np.exp(-(((x - h) / 5.5) ** 4))
-    r = r * (1 - 0.06 * smooth((XS0 + 10 - x) / 10)) * (1 - 0.06 * smooth((x - (XS1 - 10)) / 10))        # rounded corners at both ends
-    r = r + 2.5 * np.exp(-(((x - 112) / 4) ** 2)) + 2.5 * np.exp(-(((x - 838) / 4) ** 2))               # the flange shoulders
-    r = r + 3 * (np.exp(-(((x - 499) / 3) ** 4)) + np.exp(-(((x - 606) / 3) ** 4)))                       # collar edges
-    return np.where((x < XS0) | (x > XS1), 0, r) * SK
+HOOPS = [147, 228, 300, 375, 452, 655, 722, 775]            # raised hoops on the barrel and chamber bodies (each has a groove on both sides)
+RINGS = [62, 76, 90, 838, 850, 862]                          # the concentric rings inside each end flange
+def rad(x):
+    """radius in sketch px at feature x"""
+    r = np.full_like(x, 69.0)
+    r = np.where(x < 100, 77.0, r); r = np.where((x >= 100) & (x < 133), 77 - 8 * smooth((x - 100) / 33), r)                     # muzzle flange, then the leaf band tapering into the body
+    r = np.where(x >= 497, 67.0, r)                                                                                               # the chamber is a little narrower
+    r = np.where((x >= 497) & (x < 606), 81.5, r)                                                                                 # the wide joint collar
+    r = np.where(x >= 606, 67.0, r)
+    r = np.where((x >= 828), 67 + 10 * smooth((x - 828) / 6), r)                                                                  # breech flange
+    for h in HOOPS: r = r + 3.0 * np.exp(-(((x - h) / 4.5) ** 4))
+    for h in RINGS: r = r + 1.6 * np.exp(-(((x - h) / 3.0) ** 4))
+    r = r + 2.0 * np.exp(-(((x - 99) / 3.0) ** 2)) + 2.0 * np.exp(-(((x - 832) / 3.0) ** 2))
+    r = r * (1 - 0.05 * smooth((XS0 + 6 - x) / 6)) * (1 - 0.05 * smooth((x - (XS1 - 6)) / 6))
+    return np.where((x < XS0) | (x > XS1), 0, r)
+
+DK = [(-77, -70), (-58, -53), (-38, -27), (-7, 7), (23, 35), (53, 60), (73, 80)]                                                 # the dark blocks of the slotted strips (offsets from the axis, sketch px)
+BC = [(-72, -63), (-63, -42), (-37, -30), (-14, 13), (30, 40), (44, 50), (57, 64)]                                               # the barcode strip on each flange
+GLY = {                                                                                                                           # engraved motifs, tip pointing right, in sketch px
+    'leaf':  [(0, -5), (8, -9), (9, -4), (17, -8), (17, -3), (26, 0), (17, 3), (17, 8), (9, 4), (8, 9), (0, 5)],
+    'arrow': [(0, -2), (9, -2), (7, -7), (22, 0), (7, 7), (9, 2), (0, 2)],
+    'spike': [(0, -7), (6, -7), (10, -4), (8, -8), (14, -3), (24, 0), (14, 3), (8, 8), (10, 4), (6, 7), (0, 7)]}
+def feats():
+    cut = Image.new('F', (FW, FH), 0); dk = Image.new('F', (FW, FH), 0); dc = ImageDraw.Draw(cut); dd = ImageDraw.Draw(dk)
+    P = lambda x, y: (x * FS, (CYF + y) * FS)
+    def box(d, x1, x2, y1, y2): d.rectangle([P(x1, y1), P(x2, y2)], fill=1)
+    for x1, x2 in ((32, 55), (873, 905)):                                                                                         # barcode strips on the flanges
+        for y1, y2 in BC: box(dd, x1, x2, y1, y2); box(dc, x1, x2, y1, y2)
+    for x1, x2 in ((514, 535), (568, 592)):                                                                                       # slotted strips on the collar
+        for y1, y2 in DK: box(dd, x1, x2, y1, y2); box(dc, x1, x2, y1, y2)
+    for x in (514, 535, 538, 548, 552, 568, 592): dc.line([P(x, -80), P(x, 80)], fill=1, width=2)                                  # the collar's thin grooves
+    for h in HOOPS: 
+        for e in (-4.5, 4.5): dc.line([P(h + e, -72), P(h + e, 72)], fill=1, width=2)                                              # a groove either side of each hoop
+    for x in (21, 32, 55, 99, 133, 833, 873, 905, 918): dc.line([P(x, -78), P(x, 78)], fill=1, width=2)                            # flange joints
+    for x0, kind, flip, rows in ((112, 'leaf', -1, 6), (463, 'arrow', 1, 6), (700, 'spike', 1, 6)):                               # engraved bands of motifs
+        th = np.linspace(-1.15, 1.15, rows)
+        for t in th:
+            y = 60 * np.sin(t); s = 1.05 * (0.75 + 0.25 * np.cos(t)); pts = [P(x0 + flip * gx * s - (13 * s if flip < 0 else 0), y + gy * s * (1.0 if kind != 'arrow' else 1.2)) for gx, gy in GLY[kind]]
+            dc.polygon(pts, fill=0.45); dc.line(pts + [pts[0]], fill=1, width=2)
+    c = np.asarray(cut, np.float32); d = np.asarray(dk, np.float32)
+    return blur(c, 0.8), blur(d, 0.8)
 
 def barrel():
-    W, Hh = 640, 210; cy = 100; x0 = 8; xs = np.arange(W); u = (xs - x0) / PPM; ok = (u >= 0) & (u <= LEN)
-    R = np.where(ok, rad(np.clip(u, 0, LEN)), 0)[None, :]; dy = np.arange(Hh)[:, None] - cy
-    inside = np.clip(R - np.abs(dy) + 0.5, 0, 1) * (R > 0.5)
-    cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None)); S = Sculpt(W, Hh); X = lambda sx: x0 + (sx - XS0) * K * PPM
-    H = cyl.copy(); Rm = (R > 0.5)
-    def cutm(fn, depth, rad_=0.8):
-        global H
-        m = S.mask(fn); return blur(m, rad_) * depth * Rm
-    # the notched rims on both flanges: a row of short grooves across the ring, like the sketch's striped ends
-    for a, b in ((26, 98), (846, 912)):
-        for k in range(10):
-            yy = cy - 62 * SK + 4 + k * (124 * SK - 8) / 9; H = H - cutm(lambda d: d.rectangle([X(a), yy - 2.4, X(b), yy + 2.4], fill=1), 5.5)
-            H = H - cutm(lambda d: d.line([(X(a), yy), (X(b), yy)], fill=1, width=1), 9, 0.45)
-    # engraved spiky bands: left of the barrel (leaves), next to the collar (arrows), and on the chamber (spikes)
-    def glyph(cx, y, kind):
-        w = 9 * SK
-        if kind == 'leaf': pts = [(cx - w, y), (cx - w * 0.2, y - 5), (cx + w, y - 3), (cx + w * 0.3, y), (cx + w, y + 3), (cx - w * 0.2, y + 5)]
-        elif kind == 'arrow': pts = [(cx - w, y - 1), (cx + w * 0.2, y - 1), (cx + w * 0.2, y - 4), (cx + w, y), (cx + w * 0.2, y + 4), (cx + w * 0.2, y + 1), (cx - w, y + 1)]
-        else: pts = [(cx - w * 0.8, y - 4), (cx + w, y), (cx - w * 0.8, y + 4), (cx - w * 0.3, y)]
-        return pts
-    for sx0, kind in ((112, 'leaf'), (465, 'arrow'), (700, 'spike')):
-        for k in range(6):
-            yy = cy - 58 * SK + 4 + k * (116 * SK - 8) / 5; sh = 0.85 + 0.15 * np.cos((yy - cy) / (62 * SK) * 1.2)
-            pts = glyph(X(sx0), yy, kind); H = H - cutm(lambda d: d.polygon(pts, fill=1), 3.6, 0.5)
-            H = H - cutm(lambda d: d.line(pts + [pts[0]], fill=1, width=1), 5, 0.4)
-    # the joint collar: two columns of rectangular slots and thin grooves between them
-    for a, b in ((513, 535), (570, 592)):
-        for k in range(9):
-            yy = cy - 70 * SK + 3 + k * (140 * SK - 6) / 8; H = H - cutm(lambda d: d.rectangle([X(a), yy - 3.2, X(b), yy + 3.2], fill=1), 6.5)
-    for sx0 in (548, 557): H = H - cutm(lambda d: d.line([(X(sx0), cy - 70 * SK), (X(sx0), cy + 70 * SK)], fill=1, width=1), 7, 0.45)
-    A = inside
-    n1 = noise(Hh, W, 24) * 0.7 + noise(Hh, W, 7) * 0.3
-    H = H + (noise(Hh, W, 4) - 0.5) * 0.12 * (inside > 0.5)                                               # cast bronze: nearly smooth
-    dark = np.array([112, 72, 34], np.float32); light = np.array([186, 132, 62], np.float32)
-    t = np.clip(0.55 + (n1 - 0.5) * 0.6, 0, 1)[..., None]
-    base = dark * (1 - t) + light * t
-    img = lit(H, base, A, spec=0.34, amb=0.40, k=1.1)
+    W, Hh = 640, 210; cy = 100; x0 = 8; Rn = 75.0
+    col = np.arange(W)[None, :]; row = np.arange(Hh)[:, None]
+    x = (col - x0) / PPM / K + XS0; dys = (row - cy) / SK                                                                           # sketch coordinates of each pixel
+    f = np.clip(1 - (dys / Rn) ** 2, 0, 1); sgn = -np.clip((x - XC) / 45, -1, 1); b = 0.02 * np.abs(x - XC)
+    xf = x + sgn * b * f                                                                                                              # perspective: the camera is at the middle of the gun, so every ring bulges away from it
+    Rs = rad(xf) * SK; dy = row - cy
+    inside = np.clip(Rs - np.abs(dy) + 0.5, 0, 1) * (Rs > 0.5)
+    cyl = np.sqrt(np.clip(Rs * Rs - dy * dy, 0, None))
+    cutF, dkF = feats()
+    smp = lambda G: map_coordinates(G, [((CYF + dys) * FS).repeat(W, 1), (xf * FS)], order=1, mode='constant')
+    cutS = smp(cutF); dkS = smp(dkF)
+    H = cyl - cutS * 4.0 * (inside > 0.5)
+    n1 = noise(Hh, W, 24) * 0.55 + noise(Hh, W, 9) * 0.3 + noise(Hh, W, 3) * 0.15
+    H = H + (noise(Hh, W, 3) - 0.5) * 0.35 * (inside > 0.5)
+    # verdigris: oxidised copper, teal-green with paler and darker patches, near-black green in the deep slots
+    mid = np.array([88, 140, 126], np.float32); pale = np.array([128, 176, 158], np.float32); deep = np.array([52, 98, 90], np.float32); black = np.array([10, 42, 38], np.float32)
+    t = np.clip((n1 - 0.45) * 1.5, -1, 1)[..., None]
+    base = np.where(t > 0, mid * (1 - t) + pale * t, mid * (1 + t) + deep * (-t))
+    base = base * (1 - np.clip(dkS, 0, 1)[..., None]) + black * np.clip(dkS, 0, 1)[..., None]
+    img = lit(H, base, inside, spec=0.12, amb=0.5, k=1.0, ao=0.6)
     return img, dict(w=W, h=Hh, px=float(x0 + PIV * LEN * PPM), py=float(cy), mx=float(x0), my=float(cy), bot=float(cy + 70))
 
 # ---------------------------------------------------------------- the reconstructed bed
