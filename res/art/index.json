@@ -317,13 +317,13 @@
    "file": "CANNON_ART_pumhart_b.png"
   },
   "dardanelles": {
-   "w": 640,
-   "h": 210,
-   "px": 520.8199999999999,
-   "py": 100.0,
+   "w": 918,
+   "h": 182,
+   "px": 819.8000000000001,
+   "py": 91.0,
    "mx": 8.0,
-   "my": 100.0,
-   "bot": 170.0,
+   "my": 91.0,
+   "bot": 181.0,
    "file": "CANNON_ART_dardanelles.png"
   }
  },
