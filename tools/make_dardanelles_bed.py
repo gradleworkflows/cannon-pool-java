@@ -81,12 +81,15 @@ def wood_real(img, bot, seed=7):
 def frame():
     top, bot = outline(); S = Sculpt(CW, CH); iron = np.zeros((CH, CW), np.float32)
     XN1, XN2 = PX - 80, BRK                                                                        # the notch in the frame's top for the quoin (the wedge under the breech)
-    fl = lambda x: bot[int(x)] + 14 + (x - XN1) / (XN2 - XN1) * 56                                   # its floor: deeper toward the rear, so the wedge is thick there
+    fl = lambda x: bot[int(x)] + 40 + (x - XN1) / (XN2 - XN1) * 44                                   # its floor: deeper toward the rear, so the wedge is thick there
     woodp(S, [(x, T(x)) for x in range(SX1, int(XN1), 8)] + [(XN1, T(XN1)), (XN1, fl(XN1)), (XN2, fl(XN2)), (XN2, T(XN2))] + [(x, T(x)) for x in range(int(XN2) + 8, SX2, 8)] + [(SX2, T(SX2)), (SX2, SB), (SX1, SB)], 1.8, 22)             # the long thick sleeper frame
     S.shape(lambda d: d.line([(SX1 + 6, T(SX1) + 52), (XN1 - 4, T(XN1) + 52)], fill=1, width=3), 6, 1.0, 'cut'); S.shape(lambda d: d.line([(XN2 + 4, T(XN2) + 52), (SX2 - 6, T(SX2) + 52)], fill=1, width=3), 6, 1.0, 'cut')
     for x0, x1 in ((SX1 + 40, SX1 + 190), (PX - 330, PX - 180), (PX - 20, PX + 130)): woodp(S, [(x0, SB), (x1, SB), (x1, GROUND), (x0, GROUND)], 1.2, 16)   # low feet
     # the quoin: a loose wooden wedge, thin toward the muzzle, driven under the breech; an iron-shod end with a ring to pull it out
-    wp = [(x, bot[x] - 14 + 2 * math.sin(x * 0.15)) for x in range(int(XN1) + 3, int(XN2), 6)] + [(XN2 - 2, bot[int(XN2) - 3] - 14), (XN2 - 2, fl(XN2) - 2), (XN1 + 3, fl(XN1) - 2)]
+    def sand_top(x):                                                                                 # the sand fills the trough right up under the barrel (the barrel's own outline hides the joint), with a rounded shoulder where it meets the near wall
+        t = np.clip((x - XN1) / 40.0, 0, 1); t = t * t * (3 - 2 * t); return bot[int(x)] - 10 + 16 * (1 - t)
+    xs_ = list(range(int(XN1) + 2, int(XN2) - 1, 5))
+    wp = [(XN1 + 1, fl(XN1) + 4)] + [(x, sand_top(x)) for x in xs_] + [(XN2 - 2, sand_top(XN2 - 2)), (XN2 - 2, fl(XN2) + 4)]
     # the sand bed under the breech: loose sand heaped in the notch (it takes up the recoil and sets the elevation), a soft mound with a granular surface, not wood
     S2 = Sculpt(CW, CH); S2.shape(lambda d: d.polygon(wp, fill=1), 20, 5.0, solid=True)
     n1 = noise(CH, CW, 1); n2 = noise(CH, CW, 2); n3 = noise(CH, CW, 7)
