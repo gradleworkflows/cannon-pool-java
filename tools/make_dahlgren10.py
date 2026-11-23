@@ -21,7 +21,7 @@ GUNS = {
     'dahlgren10':  dict(L=3.683, M=7484, d=0.254),   # heavy X-inch (Model 1861): 16,500 lb, 145 in
 }
 # the barrel profile read off the drawing: (x px, radius px), the drawing's axis at y = 125
-PROF = [(668, 0), (669, 30), (673, 41), (691, 42), (692, 55), (697, 66), (705, 78), (715, 90), (730, 100), (750, 106), (775, 107), (965, 107), (985, 105), (1000, 103), (1030, 99), (1060, 95), (1090, 91), (1120, 85), (1150, 78),
+PROF = [(668, 0), (669, 30), (673, 41), (690, 42), (691, 44), (698, 76), (705, 106), (709, 107), (775, 107), (965, 107), (985, 105), (1000, 103), (1030, 99), (1060, 95), (1090, 91), (1120, 85), (1150, 78),
         (1300, 70.5), (1450, 62.5), (1590, 55.5), (1600, 55.5), (1607, 59), (1618, 60), (1623, 57), (1624, 40)]
 LREF = 956
 
@@ -42,6 +42,7 @@ def make_barrel(key):
     gr = Image.new('L', (W, Hh), 0); d = ImageDraw.Draw(gr)
     for xp in (692, 965, 1100, 1150, 1600):                                                              # the neck, the end of the full girth, the two steps of the reinforce, the muzzle band
         x = x0 + (xp - X0) * Lpx / 956.0; ii = min(Lpx - 1, int(x - x0)); d.line([(x, CY - r[ii]), (x, CY + r[ii])], fill=255, width=2)
+    cx_ = x0 + (768 - 668) * Lpx / 956.0; ra = 0.92 * rmax; d.arc([cx_ - ra, CY - ra, cx_ + ra, CY + ra], 90, 270, fill=255, width=2)                                  # the dome shading rim the drawing shows on the breech
     gr = np.where(sil, np.array(gr), 0); lp = np.zeros((Hh, W), bool)
     def save(a, name):
         o = np.zeros((Hh, W, 4), np.uint8); o[..., 3] = (a.astype(np.uint8) * 255) if a.dtype == bool else a; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
