@@ -26,6 +26,12 @@ public class WikiShot {
     y.setTool("mount"); frame(); shot("panel");
     y.wikiOn = true; frame(); frame(); shot("wiki_default");
     for (int i = 0; i < a.length - 1; i++) { y.wk.shown = Integer.parseInt(a[i + 1]); frame(); shot("wiki_" + a[i + 1]); }
+    // scroll: wheel over the plaque, then drag the slider
+    y.wk.shown = 34; frame(); frame(); double o0 = y.wk.off;
+    in.mx = 300; in.my = 400; in.wheel = 3; frame(); frame(); check("wheel scrolls down", y.wk.off > o0); shot("scroll_wheel");
+    double o1 = y.wk.off; in.wheel = -1; frame(); check("wheel scrolls back up", y.wk.off < o1);
+    drag(64 + 530 - 14, 340, 64 + 530 - 14, 570); frame(); System.out.println("off " + o1 + " -> " + y.wk.off); check("slider drag reaches the end", y.wk.off > 40); shot("scroll_drag");
+    y.wk.shown = 10; frame(); check("offset resets on another gun", y.wk.off == 0);
     // choose a gun from the wiki: the button at the bottom right
     y.wk.shown = 10; frame(); click(934, 600); frame();
     check("the wiki closed and gun 10 is chosen", !y.wikiOn && y.gun == 10); System.out.println("fails " + fails);

@@ -103,6 +103,28 @@ public final class YardWiki {
   static double anchorY(Data.Cannon t, String k, Art.Can A) { return k.equals(t.art) && !Double.isNaN(A.bx) ? A.by : A.py; }
 
   boolean shotList;
+  public double off; int offFor = -1; boolean dragSlider;
+  /** the lower part of the plaque: the real gun's figures (every value in full, wrapped) and its history; returns its total height. Rows outside [top, bot] are not drawn. */
+  double lower(Ui ui, Data.Cannon t, String[] rb, String[] real, double x0, double top, double bot, double off, boolean draw) {
+    double cy = top - off, room = IX + IW - 34;
+    if (rb != null) {
+      if (draw && cy >= top - 2) { ui.rect(x0, cy, IW - 36, 1, Ui.BRASS, 120); } cy += 6; if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 10.5, "THE REAL GUN", Yui.HEAD, false); cy += 20;
+      String[][] a = { { "Era", rb[1] }, { "Calibre", rb[2] }, { "Shot", rb[3] }, { "Muzzle speed", rb[4] }, { "Muzzle energy", rb[5] }, { "Longest range", rb[6] }, { "Impact speed", rb[7] }, { "Impact energy", rb[8] } };
+      double aw = 0; for (String[] r : a) aw = Math.max(aw, Ui.textWidth(r[0], 12));
+      for (String[] r : a) {
+        java.util.List<String> ls = Yui.wrap(r[1], room - (x0 + aw + 12), 12);
+        if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 12, r[0], DIM, false);
+        for (int k = 0; k < ls.size(); k++) { if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0 + aw + 12, cy, 12, ls.get(k), Ui.CREAM, false); cy += k + 1 < ls.size() ? 15 : 20; }
+      }
+      cy += 8;
+    }
+    if (real != null) {
+      if (draw && cy >= top - 2) ui.rect(x0, cy, IW - 36, 1, Ui.BRASS, 120); cy += 10;
+      String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2];
+      for (String l : Yui.wrap(para, IW - 56, 12.5)) { if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 12.5, l, Yui.HINT, false); cy += 17; }
+    }
+    return cy + off - top;
+  }
   /** shot names wrapped over the plaque; the next free y */
   double names(Ui ui, java.util.List<Data.Ammo> l, double x0, double ty, double[] col, double limit) {
     StringBuilder ln = new StringBuilder(); for (int i = 0; i < l.size(); i++) { String n = l.get(i).name + (i + 1 < l.size() ? ", " : ""); if (ln.length() > 0 && Ui.textWidth(ln + n, 11.5) > IW - 40) { if (ty + 14 > limit) return ty; ui.text(x0, ty, 11.5, ln.toString(), col, false); ty += 15; ln = new StringBuilder(); } ln.append(n); }
@@ -130,15 +152,18 @@ public final class YardWiki {
     double ty = yy + 6 * 22 + 8;
     String[] rb = null; for (String[] r : BALL) if (r[0].equals(t.name)) rb = r;
     if (shotList) rb = null;
-    if (rb != null) {
-      ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ui.text(x0, ty + 2, 10.5, "THE REAL GUN", Yui.HEAD, false); ty += 22;
-      String[][] a = { { "Era", rb[1] }, { "Calibre", rb[2] }, { "Shot", rb[3] }, { "Muzzle speed", rb[4] }, { "Longest range", rb[6] } }, b = { { "Muzzle energy", rb[5] }, { "Impact speed", rb[7] }, { "Impact energy", rb[8] } };
-      double c3 = IX + IW * 0.57, aw = 0, bw = 0; for (String[] r : a) aw = Math.max(aw, Ui.textWidth(r[0], 12)); for (String[] r : b) bw = Math.max(bw, Ui.textWidth(r[0], 12));
-      for (int i = 0; i < 5; i++) { ui.text(x0, ty + i * 20, 12, a[i][0], DIM, false); ui.text(x0 + aw + 12, ty + i * 20, 12, Ui.clip(a[i][1], 12, c3 - 12 - (x0 + aw + 12)), Ui.CREAM, false);
-        if (i < 3) { ui.text(c3, ty + i * 20, 12, b[i][0], DIM, false); ui.text(c3 + bw + 12, ty + i * 20, 12, Ui.clip(b[i][1], 12, IX + IW - 14 - (c3 + bw + 12)), Ui.CREAM, false); } }
-      ty += 5 * 20 + 8;
+    if (!shotList && (rb != null || real != null)) {                       // the real figures and the history: they scroll if they do not fit the plaque (mouse wheel, or drag the slider)
+      double top = ty - 4, bot = IY + IH - 44, vis = bot - top;
+      if (offFor != shown) { off = 0; offFor = shown; }
+      double total = lower(ui, t, rb, real, x0, top, bot, 0, false), maxO = Math.max(0, total - vis);
+      if (Ui.in(in.mx, in.my, IX, IY, IW, IH) && in.wheel != 0) { off += Math.signum(in.wheel) * 34; in.wheel = 0; }
+      double bh = Math.max(34, vis * vis / Math.max(total, 1)), trackX = IX + IW - 18;
+      if (maxO > 0 && in.pressed && Ui.in(in.mx, in.my, trackX - 6, top, 20, vis)) dragSlider = true; if (!in.down) dragSlider = false;
+      if (dragSlider && maxO > 0) off = (in.my - top - bh / 2) / Math.max(1, vis - bh) * maxO;
+      off = Math.max(0, Math.min(maxO, off));
+      lower(ui, t, rb, real, x0, top, bot, off, true);
+      if (maxO > 0) { double by = top + (vis - bh) * (off / maxO); ui.rect(trackX, top, 8, vis, new double[] { 20, 12, 6 }, 170); ui.rect(trackX, by, 8, bh, dragSlider ? Yui.HEAD : Ui.BRASS_HI, 240); }
     }
-    if (real != null && !shotList) { ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 6; String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2]; for (String l : Yui.wrap(para, IW - 40, 12.5)) { if (ty + 14 > IY + IH - 4) break; ui.text(x0, ty, 12.5, l, Yui.HINT, false); ty += 17; } }
     if (shotList) { // not every gun can fire every shot: what this one takes, and what it cannot
       ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 4; java.util.List<Data.Ammo> yes = Data.shotsOf(t, true), no = Data.shotsOf(t, false);
       ui.text(x0, ty, 12.5, "Not every gun can fire every shot.", Yui.HEAD, false); ty += 20;
