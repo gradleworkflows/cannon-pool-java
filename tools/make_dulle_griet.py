@@ -16,7 +16,7 @@ RINGS = [(0.10, 0.012, 1.8), (0.19, 0.012, 1.8)]                                
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.5), (3.623, 71.5), (3.626, 67.5), (3.686, 67.5), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
     wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.64) / 0.19) ** 6) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
@@ -30,7 +30,7 @@ def profile():
 
 def barrel():
     rng = np.random.default_rng(1382); r, u = profile()
-    dy = np.arange(Hh)[:, None] - CY; R = np.maximum(r[None, :], 0.5); solid = (np.abs(dy) <= R) & (r[None, :] > 0.5)
+    dy = np.arange(Hh)[:, None] - CY; R = np.maximum(r[None, :], 0.5); solid = (np.abs(dy) <= R + 0.5) & (r[None, :] > 0.5)                                                   # +0.5 so a flat band of whole-pixel radius cannot flicker between two rows
     cyl = np.sqrt(np.clip(R * R - dy * dy, 0, None))
     seam = np.zeros(W, np.float32)
     for c, s in SEAMS: seam += np.exp(-((u - c) / 0.007) ** 2) * s
@@ -55,7 +55,7 @@ def barrel():
     rb = np.clip((nz(5, 5) - 0.66) * 3.5, 0, 1) * np.clip(patch * 1.4 - 0.4, 0, 1); rm = np.clip(sm + rb, 0, 0.85)[..., None]
     base = base * (1 - rm) + RUST * rm
     base = base * (1 - 0.7 * blur(cav.astype(np.float32), 1.0)[..., None])
-    img = lit(H, base.astype(np.float32), alpha, spec=0.08, amb=0.42, k=1.15, ao=0.9, shadow=0.25)
+    img = lit(H, base.astype(np.float32), alpha, spec=0.08, amb=0.42, k=1.15, ao=0.9, shadow=0.0)
     arr = np.asarray(img, np.float32).copy(); lift = np.zeros((Hh, W), np.float32)                  # the end faces turn away from the light: lift the rims so the gun does not look cut off
     for y in range(Hh):
         xs_ = np.nonzero(solid[y])[0]
@@ -66,7 +66,10 @@ def barrel():
     # perspective: the camera is level with the middle of the gun, so every ring, seam and end face bows away from the middle, most at the ends and not at all on the top and bottom edges
     import cv2
     A = 9.0; xc = X0 + 3.6 * PPM; xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(Hh, dtype=np.float32))      # the camera is level with the rings behind the thick band: they stay straight, the far ends bow away
-    rloc = np.maximum(r[np.clip(xx.astype(int), 0, W - 1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); mapx = (xx - A * (xx - xc) / (3.6 * PPM) * k).astype(np.float32)
+    xs_ = xx.copy()
+    for _ in range(5):                                                                                 # the bow is a function of the SOURCE column (its own radius), so solve for it: every ring keeps a level top edge
+        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), 0, W - 1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - A * (xs_ - xc) / (3.6 * PPM) * k
+    mapx = xs_.astype(np.float32)
     arr8 = cv2.remap(np.clip(arr, 0, 255).astype(np.uint8), mapx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     img = Image.fromarray(arr8, 'RGBA')
     return img, dict(w=W, h=Hh, px=float(X0 + PIV * LEN * PPM), py=float(CY), mx=float(X0), my=float(CY), bot=float(CY + 88))
