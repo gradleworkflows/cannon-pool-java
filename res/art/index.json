@@ -434,7 +434,8 @@
    "px": 605.94,
    "py": 150.0,
    "bot": 250.0,
-   "file": "CANNON_ART_dahlgren20.png"
+   "file": "CANNON_ART_dahlgren20.png",
+   "pol": 1
   },
   "dahlgren20_k": {
    "w": 1150,
@@ -444,7 +445,8 @@
    "mx": 25.059999999999945,
    "my": 150.0,
    "bot": 642.0,
-   "file": "CANNON_ART_dahlgren20_k.png"
+   "file": "CANNON_ART_dahlgren20_k.png",
+   "pol": 1
   },
   "dahlgren32": {
    "w": 960,
@@ -454,7 +456,8 @@
    "px": 583.0,
    "py": 120.0,
    "bot": 220.0,
-   "file": "CANNON_ART_dahlgren32.png"
+   "file": "CANNON_ART_dahlgren32.png",
+   "pol": 1
   },
   "dahlgren32_k": {
    "w": 1000,
@@ -464,7 +467,8 @@
    "mx": 70.0,
    "my": 150.0,
    "bot": 365.0,
-   "file": "CANNON_ART_dahlgren32_k.png"
+   "file": "CANNON_ART_dahlgren32_k.png",
+   "pol": 1
   },
   "dahlgren8": {
    "w": 920,
@@ -474,7 +478,8 @@
    "px": 434.0,
    "py": 112.0,
    "bot": 212.0,
-   "file": "CANNON_ART_dahlgren8.png"
+   "file": "CANNON_ART_dahlgren8.png",
+   "pol": 1
   },
   "dahlgren8_k": {
    "w": 1280,
@@ -484,7 +489,8 @@
    "mx": 57.0,
    "my": 140.0,
    "bot": 634.0,
-   "file": "CANNON_ART_dahlgren8_k.png"
+   "file": "CANNON_ART_dahlgren8_k.png",
+   "pol": 1
   },
   "dahlgren8r": {
    "w": 1022,
@@ -494,7 +500,8 @@
    "px": 565.0,
    "py": 92.0,
    "bot": 192.0,
-   "file": "CANNON_ART_dahlgren8r.png"
+   "file": "CANNON_ART_dahlgren8r.png",
+   "pol": 1
   },
   "dahlgren8r_k": {
    "w": 1100,
@@ -504,7 +511,8 @@
    "mx": 28.0,
    "my": 130.0,
    "bot": 377.0,
-   "file": "CANNON_ART_dahlgren8r_k.png"
+   "file": "CANNON_ART_dahlgren8r_k.png",
+   "pol": 1
   },
   "dahlgren11": {
    "w": 1262,
@@ -514,7 +522,8 @@
    "px": 764.0,
    "py": 140.0,
    "bot": 240.0,
-   "file": "CANNON_ART_dahlgren11.png"
+   "file": "CANNON_ART_dahlgren11.png",
+   "pol": 1
   },
   "dahlgren11_k": {
    "w": 1300,
@@ -524,7 +533,8 @@
    "mx": 24.0,
    "my": 215.0,
    "bot": 477.0,
-   "file": "CANNON_ART_dahlgren11_k.png"
+   "file": "CANNON_ART_dahlgren11_k.png",
+   "pol": 1
   },
   "dahlgren11_s": {
    "w": 1300,
@@ -534,7 +544,8 @@
    "mx": 24.0,
    "my": 215.0,
    "bot": 477.0,
-   "file": "CANNON_ART_dahlgren11_s.png"
+   "file": "CANNON_ART_dahlgren11_s.png",
+   "pol": 1
   },
   "dahlgren_r20": {
    "w": 960,
@@ -544,7 +555,8 @@
    "px": 583.0,
    "py": 120.0,
    "bot": 220.0,
-   "file": "CANNON_ART_dahlgren_r20.png"
+   "file": "CANNON_ART_dahlgren_r20.png",
+   "pol": 1
   },
   "dahlgren_r20_k": {
    "w": 1000,
@@ -554,7 +566,8 @@
    "mx": 70.0,
    "my": 150.0,
    "bot": 365.0,
-   "file": "CANNON_ART_dahlgren_r20_k.png"
+   "file": "CANNON_ART_dahlgren_r20_k.png",
+   "pol": 1
   },
   "dahlgren_r30": {
    "w": 960,
@@ -564,7 +577,8 @@
    "px": 583.0,
    "py": 120.0,
    "bot": 220.0,
-   "file": "CANNON_ART_dahlgren_r30.png"
+   "file": "CANNON_ART_dahlgren_r30.png",
+   "pol": 1
   },
   "dahlgren_r30_k": {
    "w": 1000,
@@ -574,7 +588,8 @@
    "mx": 70.0,
    "my": 150.0,
    "bot": 365.0,
-   "file": "CANNON_ART_dahlgren_r30_k.png"
+   "file": "CANNON_ART_dahlgren_r30_k.png",
+   "pol": 1
   },
   "dahlgren_r50": {
    "w": 960,
@@ -584,7 +599,8 @@
    "px": 583.0,
    "py": 120.0,
    "bot": 220.0,
-   "file": "CANNON_ART_dahlgren_r50.png"
+   "file": "CANNON_ART_dahlgren_r50.png",
+   "pol": 1
   },
   "dahlgren_r50_k": {
    "w": 1000,
@@ -594,7 +610,8 @@
    "mx": 70.0,
    "my": 150.0,
    "bot": 365.0,
-   "file": "CANNON_ART_dahlgren_r50_k.png"
+   "file": "CANNON_ART_dahlgren_r50_k.png",
+   "pol": 1
   },
   "dahlgren_r80": {
    "w": 920,
@@ -604,7 +621,8 @@
    "px": 434.0,
    "py": 112.0,
    "bot": 212.0,
-   "file": "CANNON_ART_dahlgren_r80.png"
+   "file": "CANNON_ART_dahlgren_r80.png",
+   "pol": 1
   },
   "dahlgren_r80_k": {
    "w": 1280,
@@ -614,7 +632,8 @@
    "mx": 57.0,
    "my": 140.0,
    "bot": 634.0,
-   "file": "CANNON_ART_dahlgren_r80_k.png"
+   "file": "CANNON_ART_dahlgren_r80_k.png",
+   "pol": 1
   },
   "dahlgren_r150": {
    "w": 1262,
@@ -624,7 +643,8 @@
    "px": 764.0,
    "py": 148.0,
    "bot": 248.0,
-   "file": "CANNON_ART_dahlgren_r150.png"
+   "file": "CANNON_ART_dahlgren_r150.png",
+   "pol": 1
   },
   "dahlgren_r150_k": {
    "w": 1300,
@@ -634,7 +654,8 @@
    "mx": 24.0,
    "my": 215.0,
    "bot": 477.0,
-   "file": "CANNON_ART_dahlgren_r150_k.png"
+   "file": "CANNON_ART_dahlgren_r150_k.png",
+   "pol": 1
   },
   "dahlgren_r150_s": {
    "w": 1300,
@@ -644,7 +665,8 @@
    "mx": 24.0,
    "my": 215.0,
    "bot": 477.0,
-   "file": "CANNON_ART_dahlgren_r150_s.png"
+   "file": "CANNON_ART_dahlgren_r150_s.png",
+   "pol": 1
   },
   "dahlgren_r12in": {
    "w": 1010,
@@ -654,7 +676,8 @@
    "px": 605.94,
    "py": 150.0,
    "bot": 250.0,
-   "file": "CANNON_ART_dahlgren_r12in.png"
+   "file": "CANNON_ART_dahlgren_r12in.png",
+   "pol": 1
   },
   "dahlgren_r12in_k": {
    "w": 1150,
@@ -664,7 +687,8 @@
    "mx": 25.059999999999945,
    "my": 150.0,
    "bot": 642.0,
-   "file": "CANNON_ART_dahlgren_r12in_k.png"
+   "file": "CANNON_ART_dahlgren_r12in_k.png",
+   "pol": 1
   },
   "dahlgren_r50_s": {
    "w": 1000,
@@ -674,7 +698,8 @@
    "mx": 70.0,
    "my": 150.0,
    "bot": 365.0,
-   "file": "CANNON_ART_dahlgren_r50_s.png"
+   "file": "CANNON_ART_dahlgren_r50_s.png",
+   "pol": 1
   },
   "dahlgren_r80_s": {
    "w": 1280,
@@ -684,7 +709,8 @@
    "mx": 57.0,
    "my": 140.0,
    "bot": 634.0,
-   "file": "CANNON_ART_dahlgren_r80_s.png"
+   "file": "CANNON_ART_dahlgren_r80_s.png",
+   "pol": 1
   },
   "dahlgren_h12": {
    "w": 848,
@@ -694,7 +720,8 @@
    "px": 423.0,
    "py": 91.0,
    "bot": 191.0,
-   "file": "CANNON_ART_dahlgren_h12.png"
+   "file": "CANNON_ART_dahlgren_h12.png",
+   "pol": 1
   },
   "dahlgren_h12_k": {
    "w": 1677,
@@ -724,7 +751,8 @@
    "px": 349.0,
    "py": 83.0,
    "bot": 183.0,
-   "file": "CANNON_ART_dahlgren_h12l.png"
+   "file": "CANNON_ART_dahlgren_h12l.png",
+   "pol": 1
   },
   "dahlgren_h12l_k": {
    "w": 1392,
@@ -744,7 +772,8 @@
    "px": 228.0,
    "py": 84.0,
    "bot": 184.0,
-   "file": "CANNON_ART_dahlgren_h12s.png"
+   "file": "CANNON_ART_dahlgren_h12s.png",
+   "pol": 1
   },
   "dahlgren_h12s_k": {
    "w": 992,
@@ -764,7 +793,8 @@
    "px": 445.0,
    "py": 108.0,
    "bot": 208.0,
-   "file": "CANNON_ART_dahlgren_h24.png"
+   "file": "CANNON_ART_dahlgren_h24.png",
+   "pol": 1
   },
   "dahlgren_h24_k": {
    "w": 1758,
@@ -794,7 +824,8 @@
    "px": 423.0,
    "py": 91.0,
    "bot": 191.0,
-   "file": "CANNON_ART_dahlgren_h12r.png"
+   "file": "CANNON_ART_dahlgren_h12r.png",
+   "pol": 1
   },
   "dahlgren_h12r_k": {
    "w": 1677,
@@ -824,7 +855,8 @@
    "mx": 20.0,
    "my": 122.0,
    "bot": 401.0,
-   "file": "CANNON_ART_dahlgren10_k.png"
+   "file": "CANNON_ART_dahlgren10_k.png",
+   "pol": 1
   },
   "dahlgren10l": {
    "w": 1010,
@@ -834,7 +866,8 @@
    "px": 625.0,
    "py": 111.0,
    "bot": 211.0,
-   "file": "CANNON_ART_dahlgren10l.png"
+   "file": "CANNON_ART_dahlgren10l.png",
+   "pol": 1
   },
   "dahlgren10": {
    "w": 1004,
@@ -844,7 +877,8 @@
    "px": 619.0,
    "py": 124.0,
    "bot": 224.0,
-   "file": "CANNON_ART_dahlgren10.png"
+   "file": "CANNON_ART_dahlgren10.png",
+   "pol": 1
   },
   "dahlgren9": {
    "w": 912,
@@ -854,7 +888,8 @@
    "px": 562.0,
    "py": 102.0,
    "bot": 202.0,
-   "file": "CANNON_ART_dahlgren9.png"
+   "file": "CANNON_ART_dahlgren9.png",
+   "pol": 1
   },
   "dahlgren13": {
    "w": 1010,
@@ -864,7 +899,8 @@
    "px": 605.94,
    "py": 150.0,
    "bot": 250.0,
-   "file": "CANNON_ART_dahlgren13.png"
+   "file": "CANNON_ART_dahlgren13.png",
+   "pol": 1
   },
   "dahlgren13_k": {
    "w": 1150,
@@ -884,7 +920,8 @@
    "px": 605.94,
    "py": 150.0,
    "bot": 250.0,
-   "file": "CANNON_ART_dahlgren15.png"
+   "file": "CANNON_ART_dahlgren15.png",
+   "pol": 1
   },
   "dahlgren15_k": {
    "w": 1150,
@@ -904,7 +941,8 @@
    "px": 605.94,
    "py": 150.0,
    "bot": 250.0,
-   "file": "CANNON_ART_dahlgren15l.png"
+   "file": "CANNON_ART_dahlgren15l.png",
+   "pol": 1
   },
   "dahlgren15l_k": {
    "w": 1150,
@@ -924,7 +962,8 @@
    "px": 274.0,
    "py": 65.0,
    "bot": 165.0,
-   "file": "CANNON_ART_paix_prus.png"
+   "file": "CANNON_ART_paix_prus.png",
+   "pol": 1
   },
   "paix_prus_b": {
    "w": 616,
@@ -934,7 +973,8 @@
    "mx": 11.0,
    "my": 73.0,
    "bot": 272.0,
-   "file": "CANNON_ART_paix_prus_b.png"
+   "file": "CANNON_ART_paix_prus_b.png",
+   "pol": 1
   },
   "paix_prus_k": {
    "w": 616,
@@ -944,7 +984,8 @@
    "mx": 11.0,
    "my": 73.0,
    "bot": 272.0,
-   "file": "CANNON_ART_paix_prus_k.png"
+   "file": "CANNON_ART_paix_prus_k.png",
+   "pol": 1
   },
   "paix_fr": {
    "w": 329,
@@ -954,7 +995,8 @@
    "px": 169.0,
    "py": 54.0,
    "bot": 154.0,
-   "file": "CANNON_ART_paix_fr.png"
+   "file": "CANNON_ART_paix_fr.png",
+   "pol": 1
   },
   "paix_fr_k": {
    "w": 624,
@@ -964,7 +1006,8 @@
    "mx": 15.0,
    "my": 58.0,
    "bot": 252.0,
-   "file": "CANNON_ART_paix_fr_k.png"
+   "file": "CANNON_ART_paix_fr_k.png",
+   "pol": 1
   },
   "paix_ru": {
    "w": 443,
@@ -974,7 +1017,8 @@
    "px": 211.0,
    "py": 54.0,
    "bot": 154.0,
-   "file": "CANNON_ART_paix_ru.png"
+   "file": "CANNON_ART_paix_ru.png",
+   "pol": 1
   },
   "paix_ru_k": {
    "w": 824,
@@ -984,7 +1028,8 @@
    "mx": 7.0,
    "my": 56.0,
    "bot": 310.0,
-   "file": "CANNON_ART_paix_ru_k.png"
+   "file": "CANNON_ART_paix_ru_k.png",
+   "pol": 1
   }
  },
  "SPAR_ART": {
