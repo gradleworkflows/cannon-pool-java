@@ -845,6 +845,16 @@
    "py": 124.0,
    "bot": 224.0,
    "file": "CANNON_ART_dahlgren10.png"
+  },
+  "dahlgren9": {
+   "w": 912,
+   "h": 204,
+   "mx": 23.0,
+   "my": 102.0,
+   "px": 562.0,
+   "py": 102.0,
+   "bot": 202.0,
+   "file": "CANNON_ART_dahlgren9.png"
   }
  },
  "SPAR_ART": {

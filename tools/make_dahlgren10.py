@@ -19,20 +19,31 @@ X0 = 668                                             # the back of the cascabel
 GUNS = {
     'dahlgren10l': dict(L=3.708, M=5443, d=0.254),   # light X-inch: 12,000 lb, 146 in (est.)
     'dahlgren10':  dict(L=3.683, M=7484, d=0.254),   # heavy X-inch (Model 1861): 16,500 lb, 145 in
+    'dahlgren9':   dict(L=3.327, M=4082, d=0.2286, tr=325.0),   # IX-inch: 9,000 lb, 131 in; the same pivot chassis, a shorter chase
 }
 # the barrel profile read off the drawing: (x px, radius px), the drawing's axis at y = 125
 PROF = [(668, 0), (669, 30), (673, 41), (690, 42), (691, 44), (698, 76), (705, 106), (709, 107), (775, 107), (965, 107), (985, 105), (1000, 103), (1030, 99), (1060, 95), (1090, 91), (1120, 85), (1150, 78),
         (1300, 70.5), (1450, 62.5), (1590, 55.5), (1600, 55.5), (1607, 59), (1618, 60), (1623, 57), (1624, 40)]
 LREF = 956
+def ref_of(u, Lpx):
+    """barrel-local px -> the reference drawing's local px: the breech (first 300) and the muzzle (last 60) keep their size, the chase between them is stretched or squeezed"""
+    u = np.asarray(u, np.float64)
+    if Lpx == 956: return u
+    return np.where(u <= 300, u, np.where(u >= Lpx - 60, u + (956 - Lpx), 300 + (u - 300) * (956 - 360) / (Lpx - 360.0)))
+def pos_of(ur, Lpx):
+    ur = np.asarray(ur, np.float64)
+    if Lpx == 956: return ur
+    return np.where(ur <= 300, ur, np.where(ur >= 896, ur - (956 - Lpx), 300 + (ur - 300) * (Lpx - 360.0) / (956 - 360)))
 
 def solve(key):
-    g = GUNS[key]; Lpx = int(round(LREF * g['L'] / 3.683)); xs = np.arange(Lpx); u = xs / LREF * 956.0
-    px_ = np.array([p[0] for p in PROF]) - X0; r0 = np.interp(u * LREF / 956.0 if False else u, px_, [p[1] for p in PROF]); dx = 1.0 / PXM; lo, hi = 0.3, 1.3
+    g = GUNS[key]; Lpx = int(round(LREF * g['L'] / 3.683)); xs = np.arange(Lpx); u = ref_of(xs, Lpx)
+    px_ = np.array([p[0] for p in PROF]) - X0; r0 = np.interp(u, px_, [p[1] for p in PROF]); dx = 1.0 / PXM; lo, hi = 0.3, 1.3
     for _ in range(60):
         kr = (lo + hi) / 2; r = r0.copy(); r[r0 > 45] = r0[r0 > 45] * kr; V = (math.pi * (r / PXM) ** 2).sum() * dx
         bore = math.pi * (g['d'] / 2) ** 2 * max(0, g['L'] - 1.5 * g['d']); m = 7200 * (V - bore); lo, hi = (kr, hi) if m < g['M'] else (lo, kr)
     r = r0.copy(); r[r0 > 45] = r0[r0 > 45] * kr; return kr, r, Lpx
 
+PE_DRAWN = ('dahlgren9',)
 def make_barrel(key):
     kr, r, Lpx = solve(key); rmax = r.max(); x0 = 24; W = x0 + Lpx + 24; Hh = 2 * (int(math.ceil(rmax)) + 18); CY = Hh / 2.0
     print(key, 'girth factor %.3f' % kr, 'breech D %.2f m' % (2 * rmax / PXM), 'Lpx', Lpx)
@@ -41,14 +52,14 @@ def make_barrel(key):
         if r[i] > 0.4: sil[int(round(CY - r[i])):int(round(CY + r[i])), x0 + i] = True
     gr = Image.new('L', (W, Hh), 0); d = ImageDraw.Draw(gr)
     for xp in (692, 965, 1100, 1150, 1600):                                                              # the neck, the end of the full girth, the two steps of the reinforce, the muzzle band
-        x = x0 + (xp - X0) * Lpx / 956.0; ii = min(Lpx - 1, int(x - x0)); d.line([(x, CY - r[ii]), (x, CY + r[ii])], fill=255, width=2)
-    cx_ = x0 + (768 - 668) * Lpx / 956.0; ra = 0.92 * rmax; d.arc([cx_ - ra, CY - ra, cx_ + ra, CY + ra], 90, 270, fill=255, width=2)                                  # the dome shading rim the drawing shows on the breech
+        x = x0 + float(pos_of(xp - X0, Lpx)); ii = min(Lpx - 1, int(x - x0)); d.line([(x, CY - r[ii]), (x, CY + r[ii])], fill=255, width=2)
+    cx_ = x0 + float(pos_of(768 - X0, Lpx)); ra = 0.92 * rmax; d.arc([cx_ - ra, CY - ra, cx_ + ra, CY + ra], 90, 270, fill=255, width=2)                                  # the dome shading rim the drawing shows on the breech
     gr = np.where(sil, np.array(gr), 0); lp = np.zeros((Hh, W), bool)
     def save(a, name):
         o = np.zeros((Hh, W, 4), np.uint8); o[..., 3] = (a.astype(np.uint8) * 255) if a.dtype == bool else a; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
-    save(sil, key + '_sil'); save(gr, key + '_groove'); save(lp, key + '_loop')
+    if key not in PE_DRAWN: save(sil, key + '_sil'); save(gr, key + '_groove'); save(lp, key + '_loop')     # the IX layers are drawn by hand in the pixel app (tools/draw_dahlgren9_pe.py)
     P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = D.BLACK_D, D.BLACK_M, D.BLACK_L, D.BLACK_R
-    ppx = Lpx - 360.0
+    ppx = Lpx - GUNS[key].get('tr', 360.0)
     img, meta = P.barrel_hand({'up': ppx / P.PPM}, key)
     a = np.asarray(img).copy(); yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]; a[(xx - (x0 + 12)) ** 2 + (yy - CY) ** 2 < 10 ** 2, 3] = 0      # the hole through the cascabel block (the 3D view shows it)
     return Image.fromarray(a), meta, ppx
