@@ -10,21 +10,49 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 EL_DEG = 5.0; TAN = math.tan(math.radians(EL_DEG))
 CW, CH = 1100, 470; PX, PY = 800, 210
 SX1, SX2 = PX - 770, PX + 250; SB = PY + 190; GROUND = SB + 44; BRK = PX + 92              # frame ends, bottom of the slab, the ground, the rear stop's face (the breech end touches it)
+def barrel_turned():
+    bi = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles.png')); mb = json.load(open(os.path.join(OUT, 'index.json')))['CANNON_ART']['dardanelles']
+    big = Image.new('RGBA', (CW, CH)); big.paste(bi, (int(PX - mb['px']), int(PY - mb['py'])), bi)
+    return big.rotate(-EL_DEG, resample=Image.BICUBIC, center=(PX, PY))                # PIL turns counter-clockwise: the negative lifts the muzzle (left end)
+TURNED = None
+def outline():
+    a = np.asarray(TURNED)[..., 3] > 128; top = np.full(CW, np.nan); bot = np.full(CW, np.nan)
+    for x in range(CW):
+        ys = np.nonzero(a[:, x])[0]
+        if len(ys): top[x] = ys[0]; bot[x] = ys[-1]
+    ok = ~np.isnan(bot); xs = np.arange(CW); bot = np.interp(xs, xs[ok], bot[ok]); top = np.interp(xs, xs[ok], top[ok]); return top, bot       # held at the ends (the barrel stops just short of the rear stop)
 def T(x): return PY + 26 - (PX - x) * TAN                                                  # top of the frame: it follows the barrel's slope, so the barrel sits sunk in it
 def strap(S, iron, x, y1, y2, w=16):
     m = S.mask(lambda d: d.rectangle([x - w / 2, y1, x + w / 2, y2], fill=1)); S.H = np.where(m > 0.5, S.H + 6, S.H); S.A = np.maximum(S.A, m); iron[:] = np.maximum(iron, m)
     for yy in np.arange(y1 + 10, y2 - 4, 26): S.shape(lambda d: d.ellipse([x - 3.5, yy - 3.5, x + 3.5, yy + 3.5], fill=1), 26, 0.7, 'plus')
 def front():
-    S = Sculpt(CW, CH); iron = np.zeros((CH, CW), np.float32)
-    woodp(S, [(SX1, T(SX1)), (SX2, T(SX2)), (SX2, SB), (SX1, SB)], 1.8, 22)                                                  # the long thick sleeper frame
-    S.shape(lambda d: d.line([(SX1 + 6, T(SX1) + 52), (SX2 - 6, T(SX2) + 52)], fill=1, width=3), 6, 1.0, 'cut')               # the seam between its two timbers
+    top, bot = outline(); S = Sculpt(CW, CH); iron = np.zeros((CH, CW), np.float32)
+    XN1, XN2 = PX - 80, BRK                                                                        # the notch in the frame's top for the quoin (the wedge under the breech)
+    fl = lambda x: bot[int(x)] + 14 + (x - XN1) / (XN2 - XN1) * 56                                   # its floor: deeper toward the rear, so the wedge is thick there
+    woodp(S, [(SX1, T(SX1)), (XN1, T(XN1)), (XN1, fl(XN1)), (XN2, fl(XN2)), (XN2, T(XN2)), (SX2, T(SX2)), (SX2, SB), (SX1, SB)], 1.8, 22)             # the long thick sleeper frame
+    S.shape(lambda d: d.line([(SX1 + 6, T(SX1) + 52), (XN1 - 4, T(XN1) + 52)], fill=1, width=3), 6, 1.0, 'cut'); S.shape(lambda d: d.line([(XN2 + 4, T(XN2) + 52), (SX2 - 6, T(SX2) + 52)], fill=1, width=3), 6, 1.0, 'cut')
     for x0, x1 in ((SX1 + 40, SX1 + 190), (PX - 330, PX - 180), (PX - 20, PX + 130)): woodp(S, [(x0, SB), (x1, SB), (x1, GROUND), (x0, GROUND)], 1.2, 16)   # low feet
+    # the quoin: a loose wooden wedge, thin toward the muzzle, driven under the breech; an iron-shod end with a ring to pull it out
+    wp = [(x, bot[x] + 1) for x in range(int(XN1) + 3, int(XN2), 6)] + [(XN2 - 2, bot[int(XN2) - 3] + 1), (XN2 - 2, fl(XN2) - 2), (XN1 + 3, fl(XN1) - 2)]
+    S2 = Sculpt(CW, CH); woodp(S2, wp, 1.6, 30)                                                                                 # drawn on its own layer: newer, paler timber, so it reads as a separate loose piece
+    pl = [(XN2 - 18, bot[int(XN2) - 9] + 2), (XN2 - 2, bot[int(XN2) - 9] + 2), (XN2 - 2, fl(XN2) - 2), (XN2 - 18, fl(XN2) - 14)]
+    ir2 = np.zeros((CH, CW), np.float32)
+    wimg = colour(S2, ir2, None, 1.0); wa = np.asarray(wimg, np.float32).copy(); keep = (ir2[..., None] < 0.5) & (wa[..., 3:4] > 0)
+    wa[..., :3] = np.where(keep, wa[..., :3] * 0.55 + np.array([222, 178, 112], np.float32) * 0.5, wa[..., :3]); wimg = Image.fromarray(np.clip(wa, 0, 255).astype(np.uint8), 'RGBA')      # pale new timber against the dark old frame
     # the rear stop: baulks standing against the breech, bound with a thick rope
     hh = 70
-    for i in range(3): woodp(S, [(BRK, T(BRK) - hh * (i + 1) + 2), (SX2, T(SX2) - hh * (i + 1) + 2), (SX2, T(SX2) - hh * i - 2), (BRK, T(BRK) - hh * i - 2)], 1.2, 18 + i)
-    for x in (SX1 + 70, SX1 + 330, PX - 380, PX - 120, PX + 60): strap(S, iron, x, T(x), SB)                                # iron straps clamping the frame
-    for x in (BRK + 14, SX2 - 14): strap(S, iron, x, T(x) - 3 * hh + 4, T(x), 12)                                              # and the stop
-    img = colour(S, iron, None)
+    for i in range(3): woodp(S, [(BRK, T(BRK) - hh * (i + 1) - 1), (SX2, T(SX2) - hh * (i + 1) - 1), (SX2, T(SX2) - hh * i + 1), (BRK, T(BRK) - hh * i + 1)], 1.2, 18 + i)
+    for x in (SX1 + 70, SX1 + 330, PX - 380, PX - 120, PX + 60): 
+        if not (XN1 - 10 < x < XN2 + 10): strap(S, iron, x, T(x), SB)                              # iron straps clamping the frame
+    for x in (BRK + 14, SX2 - 14): strap(S, iron, x, T(x) - 3 * hh + 4, T(x), 12)                    # and the stop
+    # holding the gun down in its trough: two iron straps over the top of the barrel, bolted into the frame on both sides (the far side is hidden): in front of the barrel they climb its
+    # face from the frame and arch over the top edge; the arch stands above the barrel's outline, so it is drawn in front
+    for x0 in (PX - 566, PX - 142):
+        yt = top[int(x0)] - 9; w = 16
+        S.shape(lambda d: d.rounded_rectangle([x0 - w / 2, yt, x0 + w / 2, T(x0) + 6], 8, fill=1), 20, 1.0, solid=True)
+        m = S.mask(lambda d: d.rounded_rectangle([x0 - w / 2, yt, x0 + w / 2, T(x0) + 6], 8, fill=1)); iron = np.maximum(iron, m)
+        for yy in (T(x0) - 10, T(x0) - 70): S.shape(lambda d: d.ellipse([x0 - 4, yy - 4, x0 + 4, yy + 4], fill=1), 26, 0.7, 'plus')
+    img = colour(S, iron, None); img = Image.alpha_composite(img, wimg)
     tex = Image.open(os.path.join(OUT, 'ROPE_TEX.jpg')).convert('RGB'); th = 13
     tex_a = np.asarray(tex.resize((int(tex.width * th / tex.height), th)), np.float32); tw = tex_a.shape[1]; arr = np.zeros((CH, CW, 4), np.float32)
     ytop = int(T(SX2) - 3 * hh + 12)
@@ -32,6 +60,18 @@ def front():
         for x in range(BRK + 18, SX2 - 18):
             for j in range(th): arr[yy + j, x, :3] = tex_a[j, x % tw]; arr[yy + j, x, 3] = 255
             arr[yy + th, x, :] = (0, 0, 0, 70)
+    xl = PX - 354; yt = top[xl] - 6                                                                                           # a thick rope lashing over the barrel beside the collar: three turns, each a slanted band across its face
+    for k in range(3):
+        x0 = xl + k * 17
+        for y in range(int(yt), int(T(x0) + 8)):
+            sh = (y - yt) * 0.10
+            for j in range(th + 2):
+                xx = int(x0 + sh + j - th / 2)
+                if 0 <= xx < CW: arr[y, xx, :3] = tex_a[min(th - 1, j), (y * 2) % tw]; arr[y, xx, 3] = 255
+        for y in range(int(yt) - 4, int(yt) + 3):                                                                            # the turn rounds the top of the barrel
+            for j in range(th + 2):
+                xx = int(x0 + j - th / 2)
+                if 0 <= xx < CW: arr[y, xx, :3] = tex_a[min(th - 1, j), (y * 2) % tw]; arr[y, xx, 3] = 255
     img = Image.alpha_composite(img, Image.fromarray(arr.astype(np.uint8), 'RGBA'))
     return img, dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 def behind():
@@ -40,12 +80,12 @@ def behind():
     return colour(S, np.zeros((CH, CW), np.float32), None, 0.75), dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND))
 
 if __name__ == '__main__':
+    TURNED = barrel_turned()
     parts = {'dardanelles_b': behind(), 'dardanelles_c': front()}
     idx = json.load(open(os.path.join(OUT, 'index.json')))
     for k, (img, meta) in parts.items():
         f = f'CANNON_ART_{k}.png'; img.save(os.path.join(OUT, f), optimize=True); meta['file'] = f; idx['CANNON_ART'][k] = meta; print(k, img.size, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
-    bi = Image.open(os.path.join(OUT, 'CANNON_ART_dardanelles.png')); mb = idx['CANNON_ART']['dardanelles']
-    big = Image.new('RGBA', (CW, CH)); big.paste(bi, (int(PX - mb['px']), int(PY - mb['py'])), bi); big = big.rotate(-EL_DEG, resample=Image.BICUBIC, center=(PX, PY))   # PIL turns counter-clockwise: the negative lifts the muzzle (left end)
+    big = TURNED
     wf = 'CANNON_ART_dardanelles_w.png'; big.save(os.path.join(OUT, wf), optimize=True)
     idx['CANNON_ART']['dardanelles_w'] = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX - 200), my=float(PY), bot=float(GROUND), file=wf)
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
