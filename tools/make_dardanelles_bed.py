@@ -86,8 +86,10 @@ def frame():
     S.shape(lambda d: d.line([(SX1 + 6, T(SX1) + 52), (XN1 - 4, T(XN1) + 52)], fill=1, width=3), 6, 1.0, 'cut'); S.shape(lambda d: d.line([(XN2 + 4, T(XN2) + 52), (SX2 - 6, T(SX2) + 52)], fill=1, width=3), 6, 1.0, 'cut')
     for x0, x1 in ((SX1 + 40, SX1 + 190), (PX - 330, PX - 180), (PX - 20, PX + 130)): woodp(S, [(x0, SB), (x1, SB), (x1, GROUND), (x0, GROUND)], 1.2, 16)   # low feet
     # the quoin: a loose wooden wedge, thin toward the muzzle, driven under the breech; an iron-shod end with a ring to pull it out
-    def sand_top(x):                                                                                 # the sand fills the trough right up under the barrel (the barrel's own outline hides the joint), with a rounded shoulder where it meets the near wall
-        t = np.clip((x - XN1) / 40.0, 0, 1); t = t * t * (3 - 2 * t); return bot[int(x)] - 10 + 16 * (1 - t)
+    def sand_top(x):                                                                                 # the sand is IN FRONT of the barrel and heaped to the level of the frame's top (a touch higher, lumpy), so the breech lies sunk in it; it rounds off at the near wall
+        t = np.clip((x - XN1) / 45.0, 0, 1); t = t * t * (3 - 2 * t); u = np.clip((XN2 - x) / 30.0, 0, 1)
+        y = T(x) - 7 * t + 3.0 * math.sin(x * 0.09) * t + 6 * (1 - t) - 3 * (1 - u)
+        return max(y, T(XN1 + 60) + (x - XN1 - 60) * TAN - 6)                                          # never higher than the frame's own sloping line, even where the barrel's rounded end lifts it
     xs_ = list(range(int(XN1) + 2, int(XN2) - 1, 5))
     wp = [(XN1 + 1, fl(XN1) + 4)] + [(x, sand_top(x)) for x in xs_] + [(XN2 - 2, sand_top(XN2 - 2)), (XN2 - 2, fl(XN2) + 4)]
     # the sand bed under the breech: loose sand heaped in the notch (it takes up the recoil and sets the elevation), a soft mound with a granular surface, not wood
