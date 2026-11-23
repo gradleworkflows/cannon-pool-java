@@ -365,6 +365,16 @@
    "my": 210.0,
    "bot": 444.0,
    "file": "CANNON_ART_dardanelles_k.png"
+  },
+  "dulle_griet": {
+   "w": 940,
+   "h": 196,
+   "px": 762.976,
+   "py": 98.0,
+   "mx": 10.0,
+   "my": 98.0,
+   "bot": 186.0,
+   "file": "CANNON_ART_dulle_griet.png"
   }
  },
  "SPAR_ART": {
