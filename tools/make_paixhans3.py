@@ -17,19 +17,19 @@ IRONB = np.array([70, 74, 82], np.float32); WOODB = np.array([128, 92, 58], np.f
 
 # ---- coordinates are the plate's own pixels; (x, y) lists are polygons, ('c', x, y, r) is a disc
 GUNS = {
-    'paix_prus': dict(box=(2, 22, 310, 162), mirror=False, xa=74, xb=304, axis=57.5, ytop=25, trun=(178, 58.5), ground=158, L=2.70, bore=0.223,
-        cut=[('rows', 158)],
+    'paix_prus': dict(box=(2, 22, 310, 162), mirror=False, xa=74, xb=304, axis=57.5, ytop=25, trun=(178, 58.5), ground=158, L=2.70, bore=0.223, emax=12, emin=-5,
+        cut=[('rows', 154), ('rect', 70, 60, 90, 80)],
         hullmore=[('c', 178, 58.5, 14)],
         parts=[('cap', 'iron', 'f', 1.9, [('c', 178, 58.5, 14)]), ('brace', 'iron', 'f', 1.6, [[(172, 64), (184, 66), (70, 134), (56, 128)]]),
                ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 192, 104, 52.5, 57.5)], 'free'), ('wheel_hub', 'iron', 'b', 1.8, [('c', 192, 104, 11)], 'free'),
                ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 192, 104, 41, 52.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 192, 104, 9, 43, 12, 3.6, 12)], 'free'),
                ('trail', 'wood', 'b', 1.0, [[(0, 0), (400, 0), (400, 400), (0, 400)]], 'lightcut')]),
-    'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22,
+    'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22, emax=12, emin=-5,
         cut=[('rows', 188), ('cols<', 388)],
         hullmore=[('c', 401, 91, 12), [(404, 97), (414, 93), (456, 134), (447, 139)]],
         parts=[('cap', 'iron', 'f', 1.9, [('c', 401, 91, 12)]), ('frame', 'iron', 'f', 1.5, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
                ('slide', 'iron', 'f', 1.3, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
-    'paix_ru': dict(box=(108, 222, 520, 380), mirror=True, xa=112, xb=313, axis=249.5, ytop=226, trun=(208, 250), ground=377, mass=6388, bore=0.273,
+    'paix_ru': dict(box=(108, 222, 520, 380), mirror=True, xa=112, xb=313, axis=249.5, ytop=226, trun=(208, 250), ground=377, mass=6388, bore=0.273, emax=10, emin=-3,
         cut=[('rows', 377), ('cols<', 160)],
         hullmore=[('c', 208, 250, 12), [(190, 245), (300, 245), (300, 276), (190, 276)]],
         parts=[('cap', 'iron', 'f', 1.9, [('c', 208, 250, 12)]), ('block', 'iron', 'f', 1.45, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
@@ -69,6 +69,7 @@ def build(key):
     M = blur((g < 0.935).astype(np.float32), 1.2) > 0.5; M = binary_closing(M, iterations=2); M0 = M.copy()           # M0: the whole drawing (the barrel is read from it); M: without the scenery
     for c in cfg['cut']:
         if c[0] == 'rows': M[int(T(cfg, 0, c[1])[1]):, :] = False
+        if c[0] == 'rect': M[shape_mask(cfg, [[(c[1], c[2]), (c[3], c[2]), (c[3], c[4]), (c[1], c[4])]], CW, CH) > 0.5] = False
         if c[0] == 'cols<':
             x = T(cfg, c[1], 0)[0]; (M.__setitem__((slice(None), slice(0, int(x))), False) if not cfg['mirror'] else M.__setitem__((slice(None), slice(int(CW - (c[1] - cfg['box'][0]) * K), None)), False))
     # ---- the barrel: its top edge, mirrored about the bore axis
@@ -104,7 +105,7 @@ def build(key):
     # ---- the carriage: the drawing's outline minus the barrel (except where the drawing shows a part in front of it), split into parts
     hull = np.zeros((CH, CW), bool)
     for i in range(len(r)):
-        if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 6, xa + i] = True
+        if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 2, xa + i] = True
     allow = shape_mask(cfg, cfg['hullmore'], CW, CH) > 0.5; avail = M & (~hull | allow)
     ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); taken_disc = np.zeros((CH, CW), bool)
     for n, spec_ in enumerate(cfg['parts']):
@@ -113,8 +114,12 @@ def build(key):
         pm = (sm if flag == 'free' else (sm & avail)) & ~taken
         if flag == 'lightcut': pm &= ~(taken_disc & (g > 0.55))
         pm = fill_small(pm, 400 if flag == 'lightcut' else 60)
+        if flag != 'free':                                                                           # the part goes on under the barrel (the engraving hides it): carry it up through the barrel's shadow so a raised barrel shows timber, not air
+            zone = hull & ~allow; ext = pm.copy()
+            for d in range(1, 15): ext |= np.roll(pm, -d, axis=0) & zone
+            pm = ext
         if flag == 'lightcut': pm = fill_small(binary_closing(pm, iterations=2) & sm & ~taken, 400)
-        if grp == 'b': pm &= ~(hull & ~allow)
+        if grp == 'b' and flag != 'free': pm &= ~(hull & ~allow)
         if pm.sum() < 20: continue
         taken |= pm; (taken_disc.__ior__(sm) if flag == 'free' else None); Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
         Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1) * (0.25 if name.startswith('wheel_') and name != 'wheel_hub' else 1.0); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
@@ -140,6 +145,14 @@ def build(key):
         if groups[gg] is None: idx['CANNON_ART'].pop(key + suf, None); continue
         f2, m2 = flip(groups[gg], cm, CW); fn = f'CANNON_ART_{key}{suf}.png'; f2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][key + suf] = m2
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
+    prev = []
+    for th in (cfg.get('emax', 12), 0, cfg.get('emin', -5)):
+        padded = Image.new('RGBA', (CW + 600, CH + 200)); padded.paste(big, (300, 100)); rot = padded.rotate(th, resample=Image.BICUBIC, center=(tx + 300, ty + 100)); sh = Image.new('RGBA', padded.size, (125, 155, 175, 255))
+        if groups['b'] is not None: sh.alpha_composite(groups['b'], (300, 100))
+        sh.alpha_composite(rot)
+        if groups['f'] is not None: sh.alpha_composite(groups['f'], (300, 100))
+        prev.append(sh.convert('RGB').crop((300, 100, 300 + CW, 100 + CH)))
+    pv = Image.new('RGB', (CW, CH * 3)); [pv.paste(q, (0, i * CH)) for i, q in enumerate(prev)]; pv.quantize(64).save(f'/tmp/{key}_elev.png', optimize=True)
     sheet.convert('RGB').save(f'/tmp/{key}_full.png'); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{key}_sheet.png', optimize=True)
     car = np.zeros((CH, CW), bool)
     for gg in ('b', 'f'):
