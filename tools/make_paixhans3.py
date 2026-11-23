@@ -20,20 +20,21 @@ GUNS = {
     'paix_prus': dict(box=(2, 22, 310, 162), mirror=False, xa=74, xb=304, axis=57.5, ytop=25, trun=(178, 58.5), ground=158, L=2.70, bore=0.223,
         cut=[('rows', 158)],
         hullmore=[('c', 178, 58.5, 14)],
-        parts=[('wheel_tyre', 'iron', 'b', 1.15, [('ann', 192, 104, 51, 58)]), ('wheel_hub', 'iron', 'b', 1.3, [('c', 192, 104, 12)]), ('wheel', 'wood', 'b', 1.0, [('c', 192, 104, 58)]),
-               ('cap', 'iron', 'f', 1.5, [('c', 178, 58.5, 14)]), ('brace', 'iron', 'f', 1.35, [[(172, 64), (184, 66), (70, 134), (56, 128)]]),
-               ('trail', 'wood', 'b', 0.95, [[(0, 0), (400, 0), (400, 400), (0, 400)]])]),
+        parts=[('cap', 'iron', 'f', 1.9, [('c', 178, 58.5, 14)]), ('brace', 'iron', 'f', 1.6, [[(172, 64), (184, 66), (70, 134), (56, 128)]]),
+               ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 192, 104, 52.5, 57.5)], 'free'), ('wheel_hub', 'iron', 'b', 1.8, [('c', 192, 104, 11)], 'free'),
+               ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 192, 104, 41, 52.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 192, 104, 9, 43, 12, 3.6, 12)], 'free'),
+               ('trail', 'wood', 'b', 1.0, [[(0, 0), (400, 0), (400, 400), (0, 400)]], 'lightcut')]),
     'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22,
         cut=[('rows', 188), ('cols<', 388)],
         hullmore=[('c', 401, 91, 12), [(404, 97), (414, 93), (456, 134), (447, 139)]],
-        parts=[('cap', 'iron', 'f', 1.5, [('c', 401, 91, 12)]), ('frame', 'iron', 'f', 1.1, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
-               ('slide', 'iron', 'f', 0.9, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
+        parts=[('cap', 'iron', 'f', 1.9, [('c', 401, 91, 12)]), ('frame', 'iron', 'f', 1.5, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
+               ('slide', 'iron', 'f', 1.3, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
     'paix_ru': dict(box=(108, 222, 520, 380), mirror=True, xa=112, xb=313, axis=249.5, ytop=226, trun=(208, 250), ground=377, mass=6388, bore=0.273,
         cut=[('rows', 377), ('cols<', 160)],
         hullmore=[('c', 208, 250, 12), [(190, 245), (300, 245), (300, 276), (190, 276)]],
-        parts=[('cap', 'iron', 'f', 1.5, [('c', 208, 250, 12)]), ('block', 'iron', 'f', 1.05, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
+        parts=[('cap', 'iron', 'f', 1.9, [('c', 208, 250, 12)]), ('block', 'iron', 'f', 1.45, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
                ('platform', 'wood', 'f', 1.0, [[(150, 328), (520, 328), (520, 400), (150, 400)]]),
-               ('slide', 'iron', 'f', 0.9, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
+               ('slide', 'iron', 'f', 1.3, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
 }
 
 def load(cfg):
@@ -47,10 +48,21 @@ def shape_mask(cfg, items, w, h):
     m = Image.new('L', (w, h), 0); d = ImageDraw.Draw(m)
     for it in items:
         if isinstance(it, tuple) and it[0] == 'c': x, y = T(cfg, it[1], it[2]); r = it[3] * K; d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        elif isinstance(it, tuple) and it[0] == 'spokes':
+            _, cx_, cy_, r1, r2, n_, w_, a0 = it; x, y = T(cfg, cx_, cy_)
+            for q in range(n_):
+                a = math.radians(a0 + 360.0 * q / n_); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy * w_ * K / 2, ux * w_ * K / 2
+                d.polygon([(x + ux * r1 * K + nx, y + uy * r1 * K + ny), (x + ux * r2 * K + nx * 0.8, y + uy * r2 * K + ny * 0.8), (x + ux * r2 * K - nx * 0.8, y + uy * r2 * K - ny * 0.8), (x + ux * r1 * K - nx, y + uy * r1 * K - ny)], fill=255)
         elif isinstance(it, tuple) and it[0] == 'ann':
             x, y = T(cfg, it[1], it[2]); r1, r2 = it[3] * K, it[4] * K; d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=255); d.ellipse([x - r1, y - r1, x + r1, y + r1], fill=0)
         else: d.polygon([T(cfg, px, py) for px, py in it], fill=255)
     return np.asarray(m).astype(np.float32) / 255.0
+
+def fill_small(m, area=60):
+    from scipy.ndimage import label
+    lab, n = label(~m); 
+    if n == 0: return m
+    sizes = np.bincount(lab.ravel()); small = sizes < area; small[0] = False; return m | small[lab]
 
 def build(key):
     cfg = GUNS[key]; g = load(cfg); CH, CW = g.shape; yy, xx = np.mgrid[0:CH, 0:CW]
@@ -92,21 +104,26 @@ def build(key):
     # ---- the carriage: the drawing's outline minus the barrel (except where the drawing shows a part in front of it), split into parts
     hull = np.zeros((CH, CW), bool)
     for i in range(len(r)):
-        if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 3, xa + i] = True
+        if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 6, xa + i] = True
     allow = shape_mask(cfg, cfg['hullmore'], CW, CH) > 0.5; avail = M & (~hull | allow)
-    ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); partmasks = []
-    for n, (name, mat, grp, tone, items) in enumerate(cfg['parts']):
-        pm = (shape_mask(cfg, items, CW, CH) > 0.5) & avail & ~taken
+    ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); taken_disc = np.zeros((CH, CW), bool)
+    for n, spec_ in enumerate(cfg['parts']):
+        name, mat, grp, tone, items = spec_[:5]; flag = spec_[5] if len(spec_) > 5 else ''
+        sm = shape_mask(cfg, items, CW, CH) > 0.5
+        pm = (sm if flag == 'free' else (sm & avail)) & ~taken
+        if flag == 'lightcut': pm &= ~(taken_disc & (g > 0.55))
+        pm = fill_small(pm, 400 if flag == 'lightcut' else 60)
+        if flag == 'lightcut': pm = fill_small(binary_closing(pm, iterations=2) & sm & ~taken, 400)
         if grp == 'b': pm &= ~(hull & ~allow)
         if pm.sum() < 20: continue
-        taken |= pm; Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
-        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
+        taken |= pm; (taken_disc.__ior__(sm) if flag == 'free' else None); Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
+        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1) * (0.25 if name.startswith('wheel_') and name != 'wheel_hub' else 1.0); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
         base = (IRONB if mat == 'iron' else WOODB) * tone
         if mat == 'wood':
-            rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 40 + 2, CW // 2 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.55
-            im = H.render(Sc, base, 30 + n, 0.10, 1.0, 0.6, 0.30, metal=False)
+            rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 2 + 2, CW // 36 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); gx2 = np.asarray(Image.fromarray(rng.random((CH // 10 + 2, CW // 90 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.7 + (gx2 - 0.5) * 1.2; wtone = 0.88 + 0.24 * gx2[..., None]
+            im = H.render(Sc, base, 30 + n, 0.10, 1.0, 0.6, 0.30, metal=False); a_ = np.asarray(im).astype(np.float32); a_[..., :3] *= wtone; im = Image.fromarray(np.clip(a_, 0, 255).astype(np.uint8))
         else: im = H.render(Sc, base, 30 + n, 0.2, 1.1, 0.7, 0.25, metal=True, hstreak=True)
-        a = np.asarray(im).astype(np.float32); a[..., :3] *= (1 - 0.45 * eng[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+        a = np.asarray(im).astype(np.float32); a[..., :3] *= (1 - 0.32 * eng[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
         groups[grp] = im if groups[grp] is None else Image.alpha_composite(groups[grp], im)
     # ---- the sheet, the files
     gy = T(cfg, 0, cfg['ground'])[1]; cm = dict(w=CW, h=CH, px=float(tx), py=float(ty), mx=float(tx + dist), my=float(ty), bot=float(gy))
@@ -123,7 +140,7 @@ def build(key):
         if groups[gg] is None: idx['CANNON_ART'].pop(key + suf, None); continue
         f2, m2 = flip(groups[gg], cm, CW); fn = f'CANNON_ART_{key}{suf}.png'; f2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][key + suf] = m2
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
-    sheet.convert('RGB').resize((CW // 2 * 1, CH // 2 * 1), Image.LANCZOS).quantize(64).save(f'/tmp/{key}_sheet.png', optimize=True)
+    sheet.convert('RGB').save(f'/tmp/{key}_full.png'); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{key}_sheet.png', optimize=True)
     car = np.zeros((CH, CW), bool)
     for gg in ('b', 'f'):
         if groups[gg] is not None: car |= np.asarray(groups[gg])[..., 3] > 40
