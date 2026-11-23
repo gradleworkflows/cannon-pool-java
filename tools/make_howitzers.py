@@ -78,7 +78,7 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     T = lambda vx, vy: (PX + vx * s, PY + vy * s)
     E = lambda vx: (PX - vx * s * tr)                                                                      # a trail x, vx > 0 behind the trunnion
     # the trail: a bent S from under the axle to the trail wheel
-    cl = bez((-18, 98), (-120, 98), (-250 * tr, 172), (-420 * tr, 172)); tw = np.linspace(22, 15, len(cl))
+    cl = bez((0, 68), (-110, 84), (-250 * tr, 172), (-420 * tr, 172)); tw = np.linspace(22, 15, len(cl))
     nrm = np.gradient(cl, axis=0); nrm = np.stack([-nrm[:, 1], nrm[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
     top = cl - nrm * (tw[:, None] / 2) * np.sign(nrm[:, 1:2] + 1e-9) * 0 - np.array([0, 1]) * 0; up = cl + nrm * tw[:, None] / 2; dn = cl - nrm * tw[:, None] / 2
     topc = np.where((up[:, 1] < dn[:, 1])[:, None], up, dn); botc = np.where((up[:, 1] < dn[:, 1])[:, None], dn, up)
