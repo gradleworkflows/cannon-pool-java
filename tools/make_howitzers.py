@@ -79,14 +79,14 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     E = lambda vx: (PX - vx * s * tr)                                                                      # a trail x, vx > 0 behind the trunnion
     # ---- the carriage is traced by hand in tools/pe.py from the plate (tools/hand/howitzer_*.png, in photo pixels; hub at (515,160)); each part is placed with an affine map
     from scipy.ndimage import distance_transform_edt
-    SH = 0.04; hand = {n: Image.open(os.path.join(HAND, f'howitzer_{n}.png')).convert('RGBA').split()[3] for n in ('plate', 'rod', 'link', 'twheel', 'tyre', 'wood', 'cap')}
+    SH = 0.04; hand = {n: Image.open(os.path.join(HAND, f'howitzer_{n}.png')).convert('RGBA').split()[3] for n in ('plate', 'rod', 'link', 'twheel', 'ttyre', 'rope', 'eyes', 'tyre', 'wood', 'cap')}
     def place(n, kx=1.0, off=0.0, sh=0.0, hgt=10.0, rmax=6.0):
         q = 1.0 / (s * kx); r = off - PX * q
         m = hand[n].transform((CW, CH), Image.AFFINE, (q, 0, 515 + r, -sh * q, 1.0 / s, 160 - 68 - dy - PY / s - sh * r), Image.BILINEAR); m = np.asarray(m, np.float32) / 255
         dt = distance_transform_edt(m > 0.5); S_ = Sculpt(CW, CH); S_.A = np.clip(m * 1.4 - 0.2, 0, 1); S_.H = (hgt * np.sqrt(np.clip(dt / (rmax * s / K), 0, 1))).astype(np.float32); return S_, m
     en = dict(kx=1.0, off=355 * (tr - 1), sh=SH)                                                          # the end of the trail (link, trail wheel) keeps its size and moves with the plate's end
     fwd = lambda px_, py_: (PX + (px_ - 515 + 355 * (tr - 1)) * s, PY + (68 + dy + (py_ - 160) + SH * (px_ - 515 + 355 * (tr - 1))) * s)
-    Sp, mp = place('plate', kx=tr, sh=SH, hgt=14, rmax=9); Sr, _ = place('rod', kx=tr, sh=SH, hgt=6, rmax=3); Sl, _ = place('link', hgt=11, rmax=6, **en); St, _ = place('twheel', hgt=10, rmax=8, **en)
+    Sp, mp = place('plate', kx=tr, sh=SH, hgt=14, rmax=9); Sr, _ = place('rod', kx=tr, sh=SH, hgt=6, rmax=3); Sl, _ = place('link', hgt=11, rmax=6, **en); St, _ = place('twheel', hgt=10, rmax=8, **en); Stt, _ = place('ttyre', hgt=9, rmax=3, **en); Srp, _ = place('rope', hgt=7, rmax=2, **en); Sey, _ = place('eyes', hgt=9, rmax=2, **en)
     Sy, _ = place('tyre', hgt=9, rmax=4); Sw, _ = place('wood', hgt=9, rmax=5); Sc, _ = place('cap', hgt=15, rmax=8)
     cols = np.nonzero((mp > 0.5).any(0))[0]; tops_ = np.array([np.nonzero(mp[:, x] > 0.5)[0][0] for x in cols], np.float32); tx = cols.astype(np.float32); ty = tops_
     trail_top = lambda x: float(np.interp(x, tx, ty))
@@ -99,7 +99,7 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
     for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
     LIGHT = np.array([128, 132, 142], np.float32); BRZ = np.array([176, 108, 52], np.float32)
-    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2),
+    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2), render(Srp, np.array([168, 140, 92], np.float32), 13, 0.05, 1.0, 0.6, 0.3), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2),
               render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2)]
     img = layers[0]
     for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
