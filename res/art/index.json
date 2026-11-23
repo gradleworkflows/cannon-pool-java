@@ -688,12 +688,12 @@
   },
   "dahlgren_h12": {
    "w": 848,
-   "h": 180,
+   "h": 182,
    "mx": 23.0,
-   "my": 90.0,
+   "my": 91.0,
    "px": 423.0,
-   "py": 90.0,
-   "bot": 190.0,
+   "py": 91.0,
+   "bot": 191.0,
    "file": "CANNON_ART_dahlgren_h12.png"
   },
   "dahlgren_h12_k": {
@@ -748,52 +748,52 @@
   },
   "dahlgren_h12s_k": {
    "w": 992,
-   "h": 588,
+   "h": 589,
    "px": 264.0,
    "py": 300.0,
    "mx": 59.0,
    "my": 300.0,
-   "bot": 558.0,
+   "bot": 559.0,
    "file": "CANNON_ART_dahlgren_h12s_k.png"
   },
   "dahlgren_h24": {
    "w": 892,
-   "h": 214,
+   "h": 216,
    "mx": 23.0,
-   "my": 107.0,
+   "my": 108.0,
    "px": 445.0,
-   "py": 107.0,
-   "bot": 207.0,
+   "py": 108.0,
+   "bot": 208.0,
    "file": "CANNON_ART_dahlgren_h24.png"
   },
   "dahlgren_h24_k": {
    "w": 1758,
-   "h": 833,
+   "h": 834,
    "px": 481.0,
    "py": 300.0,
    "mx": 59.0,
    "my": 300.0,
-   "bot": 803.0,
+   "bot": 804.0,
    "file": "CANNON_ART_dahlgren_h24_k.png"
   },
   "dahlgren_h24_s": {
    "w": 1758,
-   "h": 833,
+   "h": 834,
    "px": 481.0,
    "py": 300.0,
    "mx": 59.0,
    "my": 300.0,
-   "bot": 803.0,
+   "bot": 804.0,
    "file": "CANNON_ART_dahlgren_h24_s.png"
   },
   "dahlgren_h12r": {
    "w": 848,
-   "h": 180,
+   "h": 182,
    "mx": 23.0,
-   "my": 90.0,
+   "my": 91.0,
    "px": 423.0,
-   "py": 90.0,
-   "bot": 190.0,
+   "py": 91.0,
+   "bot": 191.0,
    "file": "CANNON_ART_dahlgren_h12r.png"
   },
   "dahlgren_h12r_k": {

@@ -23,13 +23,12 @@ HOW = {
     'dahlgren_h12r': dict(L=1.613, M=399, d=0.0864, wr=1.00, tr=1.00, screw=True, rifle=True),         # 12-pdr rifled, 880 lb, 63.5 in
 }
 # barrel profile r/R against u (0 = the end of the cascabel, 1 = the muzzle face)
-PROF = [(0.0, 0.0), (0.006, 0.17), (0.02, 0.27), (0.04, 0.29), (0.055, 0.22), (0.065, 0.15), (0.078, 0.16), (0.085, 0.62), (0.10, 0.90), (0.16, 1.0), (0.24, 0.985),
-        (0.5, 0.86), (0.78, 0.70), (0.88, 0.64), (0.905, 0.66), (0.915, 0.80), (0.975, 0.82), (0.99, 0.74), (1.0, 0.70)]
+PROF = [(0.0, 0.0), (0.008, 0.16), (0.022, 0.23), (0.038, 0.24), (0.05, 0.19), (0.062, 0.17), (0.075, 0.30), (0.09, 0.52), (0.105, 0.70), (0.12, 0.84), (0.14, 0.94), (0.16, 0.985), (0.19, 1.0),
+        (0.205, 0.99), (0.24, 0.975), (0.5, 0.86), (0.78, 0.70), (0.88, 0.64), (0.905, 0.66), (0.915, 0.80), (0.975, 0.82), (0.99, 0.74), (1.0, 0.70)]
 
 def prof(n):
     us = np.array([p[0] for p in PROF]); rs = np.array([p[1] for p in PROF]); u = (np.arange(n) + 0.5) / n
     s = np.interp(u, us, rs)
-    ball = u < 0.05; s[ball] = np.minimum(s[ball], 0.29 * np.sqrt(np.clip(1 - ((u[ball] - 0.022) / 0.024) ** 2, 0, 1)) + 0.0)
     return s
 
 def solve(h):
@@ -49,24 +48,56 @@ def make_barrel(k):
         for u, w_, hh in ((0.32, 7, 0.12), (0.965, 5, 0.09)):                                          # the rifle sights
             xi = int(x0 + u * Lpx); top = int(round(CY - rpx * s[int(u * Lpx)])); sil[top - int(hh * rpx):top + 2, xi:xi + w_] = True
     gr = Image.new('L', (W, Hh), 0); d = ImageDraw.Draw(gr)
-    for u in (0.085, 0.10, 0.185, 0.905, 0.915, 0.975):                                                  # base ring, reinforce, astragals and the muzzle swell
+    for u in (0.195, 0.215, 0.905, 0.915, 0.975):                                                  # base ring, reinforce, astragals and the muzzle swell
         x = x0 + u * Lpx; r = rpx * s[min(Lpx - 1, int(u * Lpx))]; d.line([(x, CY - r), (x, CY + r)], fill=255, width=2)
     gr = np.where(sil, np.array(gr), 0); lp = np.zeros((Hh, W), bool)
     def save(a, name):
         o = np.zeros((Hh, W, 4), np.uint8); o[..., 3] = (a.astype(np.uint8) * 255) if a.dtype == bool else a; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
     save(sil, k + '_sil'); save(gr, k + '_groove'); save(lp, k + '_loop')
     print(k, 'breech D %.3f m' % (2 * Rm), 'R px %.1f' % rpx, 'Lpx', Lpx, 'tl %.1f' % (14 * h['L']))
-    P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BRONZE_D, BRONZE_M, BRONZE_L, VERD
-    img, meta = P.barrel_hand({'up': (Lpx / 2.0) / P.PPM}, k)
+    img, meta = bronze_barrel(k, Lpx)
     return img, meta, rpx, s, x0, Lpx, CY
 
-def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3):
+def bronze_barrel(k, Lpx):
+    """cast bronze: smooth cylinder shading with a bright sheen along the top, mouldings that stand out, a darker golden-brown body and green patina gathering in the grooves and underneath"""
+    rng = np.random.default_rng(1851); sil = np.asarray(Image.open(os.path.join(HAND, k + '_sil.png')).convert('RGBA'))[..., 3] > 0
+    groove = np.asarray(Image.open(os.path.join(HAND, k + '_groove.png')).convert('RGBA'))[..., 3].astype(np.float32) / 255
+    Hh, W = sil.shape; CY = Hh / 2.0; dy = np.arange(Hh)[:, None] + 0.5 - CY; r = gaussian_filter(sil.sum(0) / 2.0, 4.0); R = np.maximum(r[None, :], 0.5)
+    ring = gaussian_filter(groove, 1.6); H = np.sqrt(np.clip(R * R - dy * dy, 0, None)) + ring * 9.0 - blur(groove, 0.8) * 1.5
+    def nz(sy, sx):
+        n = rng.random((Hh // sy + 2, W // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((W, Hh), Image.BICUBIC))
+    H = H + (nz(2, 2) - 0.5) * 0.35 + (nz(9, 12) - 0.5) * 1.0; H = np.where(sil, H, 0).astype(np.float32); alpha = np.clip(blur(sil.astype(np.float32), 0.7) * 1.3, 0, 1)
+    t = np.clip(0.5 + (nz(28, 36) - 0.5) * 0.55 + (nz(3, 3) - 0.5) * 0.12, 0, 1)[..., None]
+    base = np.where(t < 0.5, BRONZE_D + (BRONZE_M - BRONZE_D) * t * 2, BRONZE_M + (BRONZE_L - BRONZE_M) * (t - 0.5) * 2)
+    under = np.clip((dy / R - 0.35) * 1.6, 0, 1); pat = np.clip((nz(6, 8) - 0.55) * 3.0, 0, 1) * (0.25 + 0.75 * under) * 0.7 + np.clip(blur(groove, 2.2) * 1.6, 0, 1) * 0.55
+    base = base * (1 - pat[..., None]) + VERD * pat[..., None]
+    img = lit(H, base.astype(np.float32), alpha, spec=0.45, amb=0.40, k=0.9, ao=0.8, shadow=0.0)
+    cols = np.nonzero(sil.any(0))[0]; mx = float(cols[-1] + 1)
+    return img, dict(w=W, h=Hh, mx=mx, my=CY, px=mx - Lpx / 2.0, py=CY, bot=CY + 100, x0=int(cols[0]))
+
+def render(S, base, seed=5, spec=0.12, k=1.0, ao=0.6, var=0.3, metal=False):
+    """metal=True: iron that looks like iron: fine grain, brushed streaks along the part, scratches, rust bloom in patches and bare worn edges"""
     rng = np.random.default_rng(seed); h, w = S.H.shape
     def nz(sy, sx):
         n = rng.random((h // sy + 2, w // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((w, h), Image.BICUBIC))
     t = nz(40, 60) * 0.5 + nz(12, 16) * 0.3 + nz(3, 3) * 0.2
+    A = np.clip(S.A, 0, 1); Hh = S.H
+    if metal:
+        grain = nz(2, 2) - 0.5; streak = nz(40, 3) - 0.5                                   # streaks: long across, short down, so they run along the part
+        sc = np.zeros((h, w), np.float32)
+        for _ in range(90):
+            x0, y0 = rng.integers(0, w), rng.integers(0, h); ln = rng.integers(10, 60); a = rng.normal(0.0, 0.25); x1, y1 = int(x0 + ln * math.cos(a)), int(y0 + ln * math.sin(a))
+            n = max(abs(x1 - x0), abs(y1 - y0), 1); xs = np.clip(np.linspace(x0, x1, n).astype(int), 0, w - 1); ys = np.clip(np.linspace(y0, y1, n).astype(int), 0, h - 1); sc[ys, xs] = rng.random()
+        sc = gaussian_filter(sc, 0.6) * 5
+        Hh = Hh + grain * 0.35 + streak * 0.9 - sc * 0.8
+        edge = np.clip(A - gaussian_filter(A, 2.6), 0, 1) * 2.2                                 # paint worn off the corners: bare metal
+        rust = np.clip((nz(12, 16) * 0.6 + nz(4, 4) * 0.4 - 0.62) * 3.0, 0, 1) * np.clip(0.25 + edge * 2, 0, 1)
+        b = (np.array(base, np.float32)[None, None, :] * (1 - var / 2 + var * t[..., None]) * (1 + (streak[..., None]) * 0.22 + grain[..., None] * 0.05)).astype(np.float32)
+        b = b * (1 - rust[..., None] * 0.7) + np.array([112, 66, 38], np.float32) * rust[..., None] * 0.7
+        b = b + (np.array([140, 140, 148], np.float32) - b) * np.clip(edge, 0, 1)[..., None] * 0.22 + sc[..., None] * 8
+        return lit(Hh.astype(np.float32), np.clip(b, 0, 255).astype(np.float32), A, spec=spec * 1.4, amb=0.40, k=k, ao=ao)
     b = (np.array(base, np.float32)[None, None, :] * (1 - var / 2 + var * t[..., None])).astype(np.float32)
-    return lit(S.H, b, np.clip(S.A, 0, 1), spec=spec, amb=0.44, k=k, ao=ao)
+    return lit(S.H, b, A, spec=spec, amb=0.44, k=k, ao=ao)
 
 def bez(p0, p1, p2, p3, n=80):
     t = np.linspace(0, 1, n)[:, None]; p0, p1, p2, p3 = map(np.array, (p0, p1, p2, p3))
@@ -102,9 +133,9 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     for a in range(4):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
     for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
-    LIGHT = np.array([128, 132, 142], np.float32); BRZ = np.array([176, 108, 52], np.float32)
-    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2),
-              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2)]
+    LIGHT = np.array([96, 100, 110], np.float32); BRZ = np.array([176, 108, 52], np.float32)
+    layers = [render(Sp, np.array([66, 70, 80], np.float32), 3, 0.18, 1.1, 0.7, 0.25, metal=True), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2, metal=True), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2, metal=True), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2, metal=True),
+              render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2, metal=True), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25, metal=True), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2, metal=True)]
     img = layers[0]
     for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
     # the elevating screw, standing on the trail under the breech (behind the barrel)
@@ -118,7 +149,7 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
         S.shape(lambda d: d.rectangle([*Tt(X0 - w, ytop), *Tt(X0 + w, yfoot - 60)], fill=1), 30, 1.0, solid=True)
         for yy in np.arange(ytop + 6, yfoot - 62, 7.0): S.shape(lambda d: d.line([Tt(X0 - w, yy), Tt(X0 + w, yy + 3)], fill=1, width=3), 5, 0.9, 'cut')
         S.shape(lambda d: d.rectangle([*Tt(X0 - 2 * w, ytop - 12), *Tt(X0 + 2 * w, ytop + 4)], fill=1), 14, 1.2, solid=True)
-        scr = render(S, np.array([70, 72, 78], np.float32), 11, 0.14, 1.1, 0.7, 0.4)
+        scr = render(S, np.array([70, 72, 78], np.float32), 11, 0.14, 1.1, 0.7, 0.4, metal=True)
     return img, scr, dict(CW=CW, CH=CH, PX=PX, PY=PY, ground=ground, trail_top=trail_top, tx=tx, ty=ty)
 
 def flip(im, m, W_):
