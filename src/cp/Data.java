@@ -171,7 +171,7 @@ public final class Data {
   }
   /** slot 7 was a lone "Basilisk"; basilisk is a kind of gun, not one gun, so the slot is empty and old saves get the Queen Elizabeth's Pocket Pistol (the first basilisk) instead */
   public static final int OLD_BASILISK = 7, POCKET_PISTOL = 28;
-  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 4];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
+  public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 5];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
     C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
@@ -217,13 +217,14 @@ public final class Data {
     { Cannon c = C(53, "12-Pounder Napoleon", 0.2, 0.03, 120, 41, 10, 0.67, 2.2, 4.3, 900, 0.93, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1857, 117 mm, 557 kg, shot 5.6 kg
     { Cannon c = C(54, "Armstrong 12-Pounder BL", 0.2, 0.03, 120, 45, 10, 0.62, 2.15, 3.3, 900, 0.85, 40, 1); c.cls = C_SM; c.rec = 1.1; c.emin = 0; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; }   // 1859, 76.2 mm, 406 kg, shot 4.85 kg
     { Cannon c = C(55, "32-pounder Shell Gun", 0.2, 0.0204, 100, 45, 14, 0.95, 1.85, 3.6, 700, 1.02, 30, 1); c.cls = C_SM; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Round shot", "Heavy shot", "Common shell", "Blind shell", "Hot shot", "Canister", "Double canister", "Quilted grapeshot", "Shrapnel shell", "Blank charge")); c.rec = 1.3; c.emin = -5; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 18.2; c.art = "dahlgren32"; c.art3 = "dahlgren32_k"; }   // 1850s, 6.4 in bore, 2041 kg (4500 lb), solid shot 14.75 kg, shell about 11 kg, ~370 m/s (est., fits 1756 yd at 5 deg)
+    { Cannon c = C(56, "VIII-inch Dahlgren", 0.2, 0.0295, 125, 40, 15, 1.2, 1.4, 5.2, 1500, 1.11, 40, 1); c.cls = C_SM; c.only = new java.util.HashSet<>(java.util.Arrays.asList("Heavy shot", "Common shell", "Blind shell", "Hot shot", "Canister", "Double canister", "Shrapnel shell", "Blank charge")); c.rec = 1.6; c.emin = -5; c.emax = 15; c.estep = 1.5; c.sideArt = "gun_long"; c.ph = 46.8; c.art = "dahlgren8"; c.art3 = "dahlgren8_k"; }   // 1850s, 8 in bore, 2948 kg (6500 lb), solid shot 29.5 kg (65 lb), shell 22.7 kg (50 lb), ~270 m/s (est., 7 lb charge)
     // barrel metals (the museum record of each gun): the rest are cast iron
     for (int i : new int[] { 0, 1, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
     CANNONS[29].byHand = true;                       // the Tsar's stone grapeshot is shovelled in by hand
     for (Ammo a : LATER) { if (a.name.equals("Stone grapeshot")) CANNONS[29].shell = a; if (a.name.equals("Blank charge")) CANNONS[29].alt = a; }       // and it is the only thing the Tsar throws
-    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 52, 39 }, { 55, 14.75 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
+    { double[][] kg = { { 11, 490 }, { 29, 800 }, { 30, 690 }, { 31, 544 }, { 32, 341 }, { 33, 300 }, { 34, 330 }, { 52, 39 }, { 55, 14.75 }, { 56, 29.5 }, { 35, 300 }, { 36, 306.6 }, { 37, 500 }, { 38, 209 }, { 39, 170 }, { 40, 200 }, { 41, 175 }, { 42, 260 }, { 43, 490 }, { 44, 455 }, { 45, 90 }, { 46, 40 }, { 47, 80 }, { 48, 40 }, { 49, 30.84 }, { 50, 12 }, { 51, 450 } };
       for (double[] r : kg) if (CANNONS[(int) r[0]] != null) CANNONS[(int) r[0]].ballKg = r[1]; }          // the real balls of the historic guns (the figures of the gun list), so the crew has the true weight to lift
     for (int i : new int[] { 0, 1, 2, 3, 5, 28 }) { Cannon c = CANNONS[i]; c.cls = C_SM; c.limited = true; }
     CANNONS[4].cls = C_BO; CANNONS[4].limited = true;
