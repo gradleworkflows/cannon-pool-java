@@ -327,7 +327,7 @@
    "file": "CANNON_ART_dardanelles.png"
   },
   "dardanelles_b": {
-   "w": 1180,
+   "w": 1300,
    "h": 470,
    "px": 880.0,
    "py": 210.0,
@@ -337,7 +337,7 @@
    "file": "CANNON_ART_dardanelles_b.png"
   },
   "dardanelles_c": {
-   "w": 1180,
+   "w": 1300,
    "h": 470,
    "px": 880.0,
    "py": 210.0,
@@ -347,7 +347,7 @@
    "file": "CANNON_ART_dardanelles_c.png"
   },
   "dardanelles_w": {
-   "w": 1180,
+   "w": 1300,
    "h": 470,
    "px": 880.0,
    "py": 210.0,
@@ -357,7 +357,7 @@
    "file": "CANNON_ART_dardanelles_w.png"
   },
   "dardanelles_k": {
-   "w": 1180,
+   "w": 1300,
    "h": 470,
    "px": 880.0,
    "py": 210.0,
