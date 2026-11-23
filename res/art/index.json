@@ -525,6 +525,16 @@
    "my": 140.0,
    "bot": 402.0,
    "file": "CANNON_ART_dahlgren11_k.png"
+  },
+  "dahlgren11_s": {
+   "w": 1300,
+   "h": 432,
+   "px": 759.0,
+   "py": 140.0,
+   "mx": 24.0,
+   "my": 140.0,
+   "bot": 402.0,
+   "file": "CANNON_ART_dahlgren11_s.png"
   }
  },
  "SPAR_ART": {

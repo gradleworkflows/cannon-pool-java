@@ -251,6 +251,23 @@ def cheek11(g, CW, CH, PX, PY):
     lt = np.clip(light, 0, 1)[..., None]; base = base * (1 - lt) + np.array([128, 130, 136], np.float32) * (0.85 + 0.3 * t[..., None]) * lt
     return lit(H, base.astype(np.float32), A, spec=0.10, amb=0.46, k=1.0, ao=0.7)
 
+def screw11(g, CW, CH, PX, PY):
+    """the elevating screw at the breech (lithograph): a threaded column standing on a foot behind the sled, with its nut block; drawn BEHIND the barrel so the breech hides its top as the gun elevates"""
+    rng = np.random.default_rng(1863); S = Sculpt(CW, CH); T = lambda x, y: (PX + x, PY + y)
+    X0 = -398
+    S.shape(lambda d: d.polygon([T(-460, 253), T(-340, 253), T(-340, 225), T(-352, 215), T(-448, 215), T(-460, 228)], fill=1), 16, 1.6, solid=True)
+    S.shape(lambda d: d.line([T(-340, 232), T(-345, 232)], fill=1, width=1), 2, 0.5, 'cut')
+    S.shape(lambda d: d.rectangle([T(X0 - 17, 150)[0], T(X0 - 17, 150)[1], T(X0 + 17, 215)[0], T(X0 + 17, 215)[1]], fill=1), 18, 1.4, solid=True)       # the nut block
+    for y in (160, 180, 200): paint_rivet(S, *T(X0 - 8, y), 3.0, 6); paint_rivet(S, *T(X0 + 8, y), 3.0, 6)
+    col = S.shape(lambda d: d.rectangle([T(X0 - 12, 20)[0], T(X0 - 12, 20)[1], T(X0 + 12, 152)[0], T(X0 + 12, 152)[1]], fill=1), 30, 1.0, solid=True)    # the threaded column
+    for y in np.arange(26, 150, 7.0): S.shape(lambda d: d.line([T(X0 - 12, y), T(X0 + 12, y + 3)], fill=1, width=3), 5, 0.9, 'cut')
+    H = S.H; A = np.clip(S.A, 0, 1)
+    def nz(sy, sx):
+        n = rng.random((CH // sy + 2, CW // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((CW, CH), Image.BICUBIC))
+    t = (nz(40, 60) * 0.5 + nz(12, 16) * 0.3 + nz(3, 3) * 0.2)
+    base = np.array([70, 72, 78], np.float32)[None, None, :] * (0.8 + 0.4 * t[..., None])
+    return lit(H, base.astype(np.float32), A, spec=0.14, amb=0.44, k=1.1, ao=0.7)
+
 def build(k):
     g = GUNS[k]; P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BLACK_D, BLACK_M, BLACK_L, BLACK_R
     img, meta = P.barrel_hand({'up': g.get('ppx', g['up'] * PPM) / PPM}, k); W, Hh = img.size
@@ -264,6 +281,8 @@ def build(k):
     fm = dict(meta); fm.pop('x0', None); f, fm = flip(img, fm, W); fn = f'CANNON_ART_{k}.png'; f.save(os.path.join(OUT, fn), optimize=True); fm['file'] = fn; idx['CANNON_ART'][k] = fm
     cm = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + (g['up'] * PPM if 'ppx' not in g else g['ppx'])), my=float(PY), bot=float(PY + g['ground']))
     im2, m2 = flip(car, cm, CW); fn = f'CANNON_ART_{k}_k.png'; im2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][k + '_k'] = m2
+    if k == 'dahlgren11':
+        im3, m3 = flip(screw11(g, CW, CH, PX, PY), cm, CW); fn = f'CANNON_ART_{k}_s.png'; im3.save(os.path.join(OUT, fn), optimize=True); m3['file'] = fn; idx['CANNON_ART'][k + '_s'] = m3
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print(k, f.size, im2.size)
     sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(big); sheet.alpha_composite(car); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{k}_sheet.png', optimize=True)
 
