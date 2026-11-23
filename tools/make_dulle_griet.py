@@ -7,7 +7,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 from relief import blur, lit
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art')
-PPM = 180; PIV = 0.84; W, Hh = 940, 196; CY = 98; X0 = 10
+PPM = 180; PIV = 0.84; W, Hh = 950, 196; CY = 98; X0 = 24
 LEN = 4.98; RB = 0.445 * PPM; RC = 0.84 * RB                      # barrel and chamber radius in px
 DARK = np.array([128, 44, 30], np.float32); MID = np.array([204, 82, 50], np.float32); LIGHT = np.array([232, 116, 76], np.float32); RUST = np.array([150, 62, 36], np.float32)
 SEAMS = [(0.30, 1.6), (0.58, 0.7), (0.90, 0.7), (1.33, 1.6), (1.80, 0.6), (2.27, 1.6), (2.78, 1.8), (2.88, 1.2), (4.22, 0.8)]       # u in metres, strength (px of recess)
@@ -22,9 +22,9 @@ def profile():
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
     r = gaussian_filter(r, 0.4)
-    cn = 7 / PPM                                                                                             # rounded corners of the flat ends
+    cn = 10.0                                                                                              # the flat end faces have rounded corners: a quarter circle of this radius (px)
     for ue, sg in ((0.0, 1), (LEN, -1)):
-        d = np.clip(((u - ue) * sg) / cn, 0, 1); r = np.where(d < 1, r * np.sqrt(np.clip(1 - (1 - d) ** 2, 0, 1)) * 0.4 + r * 0.6 * np.minimum(d * 3, 1), r)
+        d = np.clip(((u - ue) * sg) * PPM, 0, cn); r = np.where(d < cn, np.maximum(r - cn + np.sqrt(np.clip(cn * cn - (cn - d) ** 2, 0, None)), 0.5), r)
     r = np.where((u < 0) | (u > LEN), 0, r)
     return r, u
 
@@ -65,10 +65,11 @@ def barrel():
     lift = blur(lift, 1.0)[..., None] * 0.4; arr[..., :3] = arr[..., :3] * (1 - lift) + MID * 1.05 * lift
     # perspective: the camera is level with the middle of the gun, so every ring, seam and end face bows away from the middle, most at the ends and not at all on the top and bottom edges
     import cv2
-    A = 9.0; xc = X0 + 3.6 * PPM; xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(Hh, dtype=np.float32))      # the camera is level with the rings behind the thick band: they stay straight, the far ends bow away
+    A0 = 9.0; xc = X0 + 3.6 * PPM; xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(Hh, dtype=np.float32))      # the camera is level with the rings behind the thick band: they stay straight, the far ends bow away
+    vi = np.nonzero(r > 0.5)[0]; vi0, vi1 = int(vi.min()), int(vi.max())                                   # columns off the gun use the radius of its nearest end, or a stray line is dragged out of the middle row
     xs_ = xx.copy()
     for _ in range(5):                                                                                 # the bow is a function of the SOURCE column (its own radius), so solve for it: every ring keeps a level top edge
-        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), 0, W - 1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - A * (xs_ - xc) / (3.6 * PPM) * k
+        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), vi0, vi1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - np.where(xs_ < xc, 17.0, 21.0) * (xs_ - xc) / (3.6 * PPM) * k
     mapx = xs_.astype(np.float32)
     arr8 = cv2.remap(np.clip(arr, 0, 255).astype(np.uint8), mapx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     img = Image.fromarray(arr8, 'RGBA')

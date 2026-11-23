@@ -367,14 +367,44 @@
    "file": "CANNON_ART_dardanelles_k.png"
   },
   "dulle_griet": {
-   "w": 940,
+   "w": 950,
    "h": 196,
-   "px": 762.976,
+   "px": 776.976,
    "py": 98.0,
-   "mx": 10.0,
+   "mx": 24.0,
    "my": 98.0,
    "bot": 186.0,
    "file": "CANNON_ART_dulle_griet.png"
+  },
+  "dulle_griet_b": {
+   "w": 1180,
+   "h": 420,
+   "px": 880.0,
+   "py": 175.0,
+   "mx": 680.0,
+   "my": 175.0,
+   "bot": 391.0,
+   "file": "CANNON_ART_dulle_griet_b.png"
+  },
+  "dulle_griet_c": {
+   "w": 1180,
+   "h": 420,
+   "px": 880.0,
+   "py": 175.0,
+   "mx": 680.0,
+   "my": 175.0,
+   "bot": 391.0,
+   "file": "CANNON_ART_dulle_griet_c.png"
+  },
+  "dulle_griet_k": {
+   "w": 1180,
+   "h": 420,
+   "px": 880.0,
+   "py": 175.0,
+   "mx": 680.0,
+   "my": 175.0,
+   "bot": 391.0,
+   "file": "CANNON_ART_dulle_griet_k.png"
   }
  },
  "SPAR_ART": {
