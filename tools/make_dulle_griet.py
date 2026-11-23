@@ -16,7 +16,7 @@ RINGS = []                                                            # thin muz
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 75.5), (0.087, 75.5), (0.09, 74.2), (0.175, 74.2), (0.178, 72.9), (0.262, 72.9), (0.265, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 78.5), (0.087, 78.5), (0.09, 76.0), (0.175, 76.0), (0.178, 73.5), (0.262, 73.5), (0.265, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
     wsh = np.clip(np.exp(-((u - 0.14) / 0.16) ** 4) + np.exp(-((u - 3.64) / 0.19) ** 6) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
@@ -71,7 +71,8 @@ def barrel():
     vi = np.nonzero(r > 0.5)[0]; vi0, vi1 = int(vi.min()), int(vi.max())                                   # columns off the gun use the radius of its nearest end, or a stray line is dragged out of the middle row
     xs_ = xx.copy()
     for _ in range(5):                                                                                 # the bow is a function of the SOURCE column (its own radius), so solve for it: every ring keeps a level top edge
-        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), vi0, vi1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); xs_ = xx - np.where(xs_ < xc, 6.5, 9.0) * (xs_ - xc) / (3.6 * PPM) * k
+        rloc = np.maximum(r[np.clip(np.round(xs_).astype(int), vi0, vi1)], 1.0); k = np.sqrt(np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1));       # a circular rim seen at an angle is an ellipse: its edge bows like a sqrt, steep near the top and bottom corners
+        xs_ = xx - np.where(xs_ < xc, 6.5, 9.0) * (xs_ - xc) / (3.6 * PPM) * k
     mapx = xs_.astype(np.float32)
     arr8 = cv2.remap(np.clip(arr, 0, 255).astype(np.uint8), mapx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     img = Image.fromarray(arr8, 'RGBA')
