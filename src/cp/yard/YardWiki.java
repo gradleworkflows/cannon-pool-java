@@ -84,7 +84,7 @@ public final class YardWiki {
 
   /** the gun's pictures put together (carriage, barrel, covers) with their pivots on one point; scaled to fit the box */
   void picture(Ui ui, Data.Cannon t, double bx, double by, double bw, double bh) {
-    ArrayList<String> keys = new ArrayList<>(); for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) != null) keys.add(k);
+    ArrayList<String> keys = new ArrayList<>(); for (String k : new String[] { t.art0, t.wikiArt != null && Art.can(t.wikiArt) != null ? t.wikiArt : t.art, t.art2, t.art3 }) if (k != null && Art.can(k) != null) keys.add(k);
     if (keys.isEmpty() && t.sideArt != null && Art.can(t.sideArt) != null) keys.add(t.sideArt);
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

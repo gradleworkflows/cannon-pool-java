@@ -325,6 +325,36 @@
    "my": 91.0,
    "bot": 181.0,
    "file": "CANNON_ART_dardanelles.png"
+  },
+  "dardanelles_b": {
+   "w": 1060,
+   "h": 620,
+   "px": 650.0,
+   "py": 380.0,
+   "mx": 450.0,
+   "my": 380.0,
+   "bot": 570.0,
+   "file": "CANNON_ART_dardanelles_b.png"
+  },
+  "dardanelles_c": {
+   "w": 1060,
+   "h": 620,
+   "px": 650.0,
+   "py": 380.0,
+   "mx": 450.0,
+   "my": 380.0,
+   "bot": 570.0,
+   "file": "CANNON_ART_dardanelles_c.png"
+  },
+  "dardanelles_w": {
+   "w": 1060,
+   "h": 620,
+   "px": 650.0,
+   "py": 380.0,
+   "mx": 450.0,
+   "my": 380.0,
+   "bot": 570.0,
+   "file": "CANNON_ART_dardanelles_w.png"
   }
  },
  "SPAR_ART": {
