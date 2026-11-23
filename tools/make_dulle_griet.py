@@ -16,8 +16,10 @@ RINGS = [(0.10, 0.012, 1.8), (0.19, 0.012, 1.8)]                                
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 75.5), (0.27, 75.5), (0.28, 71.0), (1.33, 71.0), (1.40, 73.2), (2.26, 73.2), (2.30, 76.3), (2.77, 76.3), (2.80, 78.6), (3.48, 78.6), (3.50, 76.3), (3.62, 76.3), (3.64, 62.5), (4.75, 62.5), (4.77, 66.4), (5.0, 66.4)]
+    ks = [(0.0, 75.5), (0.27, 75.5), (0.31, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.6), (2.86, 78.2), (3.15, 79.4), (3.48, 78.4), (3.52, 76.3), (3.63, 76.0), (3.655, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
+    wsh = np.clip(np.exp(-((u - 0.29) / 0.05) ** 2) + np.exp(-((u - 3.66) / 0.09) ** 2) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
+    r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
     r = gaussian_filter(r, 0.7)
     cn = 7 / PPM                                                                                             # rounded corners of the flat ends
