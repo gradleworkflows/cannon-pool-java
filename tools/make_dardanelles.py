@@ -34,10 +34,12 @@ def barrel():
     for x in range(W):
         ys = np.nonzero(solid[:, x])[0]
         if len(ys): cy[x] = (ys[0] + ys[-1]) / 2; hh[x] = (ys[-1] - ys[0]) / 2 + 0.5
+    w_ = (hh > 1.5).astype(np.float32); hh = gaussian_filter(hh * w_, 5) / np.maximum(gaussian_filter(w_, 5), 1e-3); cy = gaussian_filter(cy * w_, 5) / np.maximum(gaussian_filter(w_, 5), 1e-3)    # the silhouette steps one pixel at a time: smooth it or every step shows as a straight vertical line
+    hh = np.where(w_ > 0, np.maximum(hh, 1), 1)
     dy = np.arange(Hh)[:, None] - cy[None, :]; cyl = np.sqrt(np.clip(hh[None, :] ** 2 - dy ** 2, 0, None))
     F = lambda m, r: blur(m.astype(np.float32), r)
     rng = np.random.default_rng(1464)
-    H = cyl + F(ridge, 1.1) * 3.2 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
+    H = cyl + F(ridge, 1.5) * 6.5 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
     H = H + (blur(rng.random((Hh, W)), 0.7) - 0.5) * 0.9 + (blur(rng.random((Hh, W)), 3.0) - 0.5) * 2.2    # cast surface: fine pitting and a slight hammered waver
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     # patina: verdigris over bronze. big soft patches, rain streaks running down, copper showing at the worn high edges, dark in the hollows
