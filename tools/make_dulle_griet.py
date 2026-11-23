@@ -65,8 +65,8 @@ def barrel():
     lift = blur(lift, 1.0)[..., None] * 0.4; arr[..., :3] = arr[..., :3] * (1 - lift) + MID * 1.05 * lift
     # perspective: the camera is level with the middle of the gun, so every ring, seam and end face bows away from the middle, most at the ends and not at all on the top and bottom edges
     import cv2
-    A = 9.0; xc = X0 + 0.5 * LEN * PPM; xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(Hh, dtype=np.float32))
-    k = np.clip(1 - ((yy - CY) / 76.0) ** 2, 0, 1); mapx = xx - A * (xx - xc) / (0.5 * LEN * PPM) * k
+    A = 9.0; xc = X0 + 3.6 * PPM; xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(Hh, dtype=np.float32))      # the camera is level with the rings behind the thick band: they stay straight, the far ends bow away
+    rloc = np.maximum(r[np.clip(xx.astype(int), 0, W - 1)], 1.0); k = np.clip(1 - ((yy - CY) / rloc) ** 2, 0, 1); mapx = (xx - A * (xx - xc) / (3.6 * PPM) * k).astype(np.float32)
     arr8 = cv2.remap(np.clip(arr, 0, 255).astype(np.uint8), mapx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
     img = Image.fromarray(arr8, 'RGBA')
     return img, dict(w=W, h=Hh, px=float(X0 + PIV * LEN * PPM), py=float(CY), mx=float(X0), my=float(CY), bot=float(CY + 88))
