@@ -33,6 +33,13 @@ def barrel():
     l2, n2 = label(line, structure=np.ones((3, 3))); hoopl = np.zeros_like(solid)
     for i, sl in enumerate(find_objects(l2), 1):
         if sl is not None and sl[0].stop - sl[0].start > 50: hoopl |= (l2 == i)                       # the long curved lines of the sketch are the hoops: each is a rib that follows its own arc
+    from scipy.ndimage import binary_closing, binary_fill_holes
+    band = ((xs >= 458) & (xs <= 489)) | ((xs >= 681) & (xs <= 719))                                                       # the arrow and spike bands: their outlines touch the hoop lines beside them, so cut them out by position
+    gl = line & band; hoopl &= ~band
+    for i, sl in enumerate(find_objects(l2), 1):
+        if sl is not None and sl[0].stop - sl[0].start <= 50 and not (strip & (l2 == i)).any(): gl |= (l2 == i)         # the outlines of the small motifs
+    fl = binary_fill_holes(gl) & ~gl; lf, nf = label(fl); sz = np.bincount(lf.ravel()); fl &= (sz[lf] < 900) & (sz[lf] > 4)        # only the small closed outlines are filled in
+    glyph = fl | gl                        # the whole motif is engraved (cut in), never raised
     cy = np.zeros(W, np.float32); hh = np.ones(W, np.float32)
     for x in range(W):
         ys = np.nonzero(solid[:, x])[0]
@@ -42,7 +49,7 @@ def barrel():
     dy = np.arange(Hh)[:, None] - cy[None, :]; cyl = np.sqrt(np.clip(hh[None, :] ** 2 - dy ** 2, 0, None))
     F = lambda m, r: blur(m.astype(np.float32), r)
     rng = np.random.default_rng(1464)
-    H = cyl + F(ridge, 1.5) * 2.5 + F(hoopl, 1.6) * 5.5 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
+    H = cyl + F(ridge, 1.5) * 2.5 + F(hoopl, 1.6) * 5.5 - F(glyph, 0.7) * 3.6 - F(gl, 0.5) * 1.2 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
     H = H + (blur(rng.random((Hh, W)), 0.7) - 0.5) * 0.9 + (blur(rng.random((Hh, W)), 3.0) - 0.5) * 2.2    # cast surface: fine pitting and a slight hammered waver
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     # patina: verdigris over bronze. big soft patches, rain streaks running down, copper showing at the worn high edges, dark in the hollows
@@ -55,7 +62,7 @@ def barrel():
     gy, gx = np.gradient(gaussian_filter(H, 1.0)); slope = np.clip(np.hypot(gx, gy) * 0.9, 0, 1)
     wear = np.clip((slope - 0.35) * 2.2, 0, 1) * np.clip(patch * 1.6 - 0.45, 0, 1)
     base = base * (1 - 0.5 * wear[..., None]) + np.array([128, 92, 52], np.float32) * 0.5 * wear[..., None]       # bare bronze at worn edges
-    cav = np.clip(F(glyph, 1.5) + F(sd, 1.2) * 0.8 + F(dp, 1.2) * 1.6, 0, 1)[..., None]
+    cav = np.clip(F(glyph, 1.5) * 0.4 + F(sd, 1.2) * 0.8 + F(dp, 1.2) * 1.6, 0, 1)[..., None]
     base = base * (1 - 0.55 * cav) + DEEP * 0.55 * cav
     img = lit(H, base, alpha, spec=0.22, amb=0.36, k=1.15, ao=1.1, shadow=0.35)
     my = AXIS - CROP[1]; return img, dict(w=W, h=Hh, px=float(X0 - CROP[0] + PIV * (X1 - X0)), py=float(my), mx=float(X0 - CROP[0]), my=float(my), bot=float(my + 90))
