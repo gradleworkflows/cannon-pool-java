@@ -3,6 +3,7 @@ trunnion at mid length, two big spoked wheels (the near one drawn over the barre
 and, on the heavier guns, an elevating screw standing on the trail under the breech (drawn behind the barrel)."""
 import numpy as np, math, sys, os, json
 from PIL import Image, ImageDraw, ImageOps
+from scipy.ndimage import gaussian_filter
 sys.path.insert(0, os.path.dirname(__file__))
 from relief import blur, lit, Sculpt
 import make_paixhans as P
@@ -82,11 +83,14 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     SH = 0.04; hand = {n: Image.open(os.path.join(HAND, f'howitzer_{n}.png')).convert('RGBA').split()[3] for n in ('plate', 'rod', 'link', 'twheel', 'ttyre', 'rope', 'eyes', 'tyre', 'wood', 'cap')}
     def place(n, kx=1.0, off=0.0, sh=0.0, hgt=10.0, rmax=6.0):
         q = 1.0 / (s * kx); r = off - PX * q
-        m = hand[n].transform((CW, CH), Image.AFFINE, (q, 0, 515 + r, -sh * q, 1.0 / s, 160 - 68 - dy - PY / s - sh * r), Image.BILINEAR); m = np.asarray(m, np.float32) / 255
+        m = hand[n].transform((CW, CH), Image.AFFINE, (q, 0, 515 + r, -sh * q, 1.0 / s, 160 - 68 - dy - PY / s - sh * r), Image.BILINEAR); m = gaussian_filter(np.asarray(m, np.float32) / 255, 0.45 * s); m = np.clip((m - 0.5) * 3 + 0.5, 0, 1)
         dt = distance_transform_edt(m > 0.5); S_ = Sculpt(CW, CH); S_.A = np.clip(m * 1.4 - 0.2, 0, 1); S_.H = (hgt * np.sqrt(np.clip(dt / (rmax * s / K), 0, 1))).astype(np.float32); return S_, m
     en = dict(kx=1.0, off=355 * (tr - 1), sh=SH)                                                          # the end of the trail (link, trail wheel) keeps its size and moves with the plate's end
     fwd = lambda px_, py_: (PX + (px_ - 515 + 355 * (tr - 1)) * s, PY + (68 + dy + (py_ - 160) + SH * (px_ - 515 + 355 * (tr - 1))) * s)
     Sp, mp = place('plate', kx=tr, sh=SH, hgt=14, rmax=9); Sr, _ = place('rod', kx=tr, sh=SH, hgt=6, rmax=3); Sl, _ = place('link', hgt=11, rmax=6, **en); St, _ = place('twheel', hgt=10, rmax=8, **en); Stt, _ = place('ttyre', hgt=9, rmax=3, **en); Srp, _ = place('rope', hgt=7, rmax=2, **en); Sey, _ = place('eyes', hgt=9, rmax=2, **en)
+    ccx, ccy = fwd(76, 284); yy_, xx_ = np.mgrid[0:CH, 0:CW]; rr = np.hypot(xx_ - ccx, yy_ - ccy); th_ = np.arctan2(yy_ - ccy, xx_ - ccx); mk = Srp.A > 0.5; rc = float(rr[mk].mean())
+    per = 6.5 * s / K; rope_rng = np.random.default_rng(3); fib = gaussian_filter(rope_rng.random((CH, CW)).astype(np.float32), 0.8)
+    Srp.H = (Srp.H * 0.5 + 3.2 * np.sin(2 * math.pi * (th_ * rc / per + (rr - rc) / (per * 0.9))) + 1.2 * fib).astype(np.float32) * mk
     Sy, _ = place('tyre', hgt=9, rmax=4); Sw, _ = place('wood', hgt=9, rmax=5); Sc, _ = place('cap', hgt=15, rmax=8)
     cols = np.nonzero((mp > 0.5).any(0))[0]; tops_ = np.array([np.nonzero(mp[:, x] > 0.5)[0][0] for x in cols], np.float32); tx = cols.astype(np.float32); ty = tops_
     trail_top = lambda x: float(np.interp(x, tx, ty))
@@ -99,7 +103,7 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
         ang = a * math.pi / 2 + 0.6; D.paint_rivet(I, bx + 15 * s * math.cos(ang), by + 15 * s * math.sin(ang), 3.2, 7)
     for (qx, qy) in ((146, 297), (165, 298)): D.paint_rivet(Sl, *fwd(qx, qy), 5.0, 9)
     LIGHT = np.array([128, 132, 142], np.float32); BRZ = np.array([176, 108, 52], np.float32)
-    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2), render(Srp, np.array([168, 140, 92], np.float32), 13, 0.05, 1.0, 0.6, 0.3), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2),
+    layers = [render(Sp, np.array([92, 98, 112], np.float32), 3, 0.18, 1.1, 0.7, 0.25), render(Sr, LIGHT * 1.1, 4, 0.2, 1.1, 0.5, 0.2), render(St, BRZ, 9, 0.1, 1.0, 0.7, 0.28), render(Stt, IRON * 1.2, 12, 0.2, 1.1, 0.6, 0.2), render(Sl, LIGHT * 1.2, 5, 0.2, 1.1, 0.6, 0.2), render(Srp, np.array([176, 146, 94], np.float32), 13, 0.04, 1.2, 0.9, 0.5), render(Sey, IRON * 1.3, 14, 0.2, 1.1, 0.6, 0.2),
               render(Sy, IRON, 8, 0.2, 1.1, 0.6, 0.2), render(Sw, WOOD, 7, 0.08, 1.0, 0.7, 0.28), render(I, IRON, 6, 0.16, 1.1, 0.7, 0.25), render(Sc, IRON * 1.4, 10, 0.25, 1.1, 0.6, 0.2)]
     img = layers[0]
     for l_ in layers[1:]: img = Image.alpha_composite(img, l_)
