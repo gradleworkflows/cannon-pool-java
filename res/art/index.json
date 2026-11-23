@@ -915,6 +915,76 @@
    "my": 150.0,
    "bot": 642.0,
    "file": "CANNON_ART_dahlgren15l_k.png"
+  },
+  "paix_prus": {
+   "w": 501,
+   "h": 130,
+   "mx": 22.0,
+   "my": 65.0,
+   "px": 274.0,
+   "py": 65.0,
+   "bot": 165.0,
+   "file": "CANNON_ART_paix_prus.png"
+  },
+  "paix_prus_b": {
+   "w": 616,
+   "h": 280,
+   "px": 263.0,
+   "py": 73.0,
+   "mx": 11.0,
+   "my": 73.0,
+   "bot": 272.0,
+   "file": "CANNON_ART_paix_prus_b.png"
+  },
+  "paix_prus_k": {
+   "w": 616,
+   "h": 280,
+   "px": 263.0,
+   "py": 73.0,
+   "mx": 11.0,
+   "my": 73.0,
+   "bot": 272.0,
+   "file": "CANNON_ART_paix_prus_k.png"
+  },
+  "paix_fr": {
+   "w": 329,
+   "h": 108,
+   "mx": 19.0,
+   "my": 54.0,
+   "px": 169.0,
+   "py": 54.0,
+   "bot": 154.0,
+   "file": "CANNON_ART_paix_fr.png"
+  },
+  "paix_fr_k": {
+   "w": 624,
+   "h": 260,
+   "px": 165.0,
+   "py": 58.0,
+   "mx": 15.0,
+   "my": 58.0,
+   "bot": 252.0,
+   "file": "CANNON_ART_paix_fr_k.png"
+  },
+  "paix_ru": {
+   "w": 443,
+   "h": 108,
+   "mx": 19.0,
+   "my": 54.0,
+   "px": 211.0,
+   "py": 54.0,
+   "bot": 154.0,
+   "file": "CANNON_ART_paix_ru.png"
+  },
+  "paix_ru_k": {
+   "w": 824,
+   "h": 316,
+   "px": 199.0,
+   "py": 56.0,
+   "mx": 7.0,
+   "my": 56.0,
+   "bot": 310.0,
+   "file": "CANNON_ART_paix_ru_k.png"
   }
  },
  "SPAR_ART": {

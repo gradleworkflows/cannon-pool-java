@@ -1,0 +1,144 @@
+"""The three Paixhans variations of the Sytin war-encyclopedia plate "Bomb cannons" (tools/paixhans3_plate.png): the Prussian 25-pounder on its wheeled carriage, the French 22 cm on its iron slide and the Russian 3-pood on its casemate slide.
+Each gun is traced from its engraving: the silhouette of the barrel (its top edge, mirrored about the bore axis, so what hides behind the carriage is still whole), the carriage cut from the drawing's own outline into the parts named below
+(iron or wood, behind the barrel or in front of it), the engraving's lines cut into every part as grooves, and the girth set by the scale (the barrel's mass is the volume of that silhouette in iron minus the bore).
+Everything is drawn muzzle RIGHT here and mirrored at the end (the game wants them muzzle-left).  python3 tools/make_paixhans3.py [key ...]
+Writes tools/hand/<key>_{sil,groove,loop}.png (the barrel layers, editable in tools/pe.py), res/art/CANNON_ART_<key>.png, _b (behind the barrel) and _k (in front) and the index entries; prints the measures for Data.java"""
+import numpy as np, json, os, sys, math
+from PIL import Image, ImageOps, ImageDraw
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_closing, binary_dilation
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from relief import blur, lit, Sculpt
+import make_paixhans as P
+import make_howitzers as H
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art'); HAND = os.path.join(HERE, 'hand')
+PLATE = os.path.join(HERE, 'paixhans3_plate.png')
+K = 2.0                                                                                      # the sprite is the engraving enlarged 2x
+IRONB = np.array([70, 74, 82], np.float32); WOODB = np.array([128, 92, 58], np.float32)
+
+# ---- coordinates are the plate's own pixels; (x, y) lists are polygons, ('c', x, y, r) is a disc
+GUNS = {
+    'paix_prus': dict(box=(2, 22, 310, 162), mirror=False, xa=74, xb=304, axis=57.5, ytop=25, trun=(178, 58.5), ground=158, L=2.70, bore=0.223,
+        cut=[('rows', 158)],
+        hullmore=[('c', 178, 58.5, 14)],
+        parts=[('wheel_tyre', 'iron', 'b', 1.15, [('ann', 192, 104, 51, 58)]), ('wheel_hub', 'iron', 'b', 1.3, [('c', 192, 104, 12)]), ('wheel', 'wood', 'b', 1.0, [('c', 192, 104, 58)]),
+               ('cap', 'iron', 'f', 1.5, [('c', 178, 58.5, 14)]), ('brace', 'iron', 'f', 1.35, [[(172, 64), (184, 66), (70, 134), (56, 128)]]),
+               ('trail', 'wood', 'b', 0.95, [[(0, 0), (400, 0), (400, 400), (0, 400)]])]),
+    'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22,
+        cut=[('rows', 188), ('cols<', 388)],
+        hullmore=[('c', 401, 91, 12), [(404, 97), (414, 93), (456, 134), (447, 139)]],
+        parts=[('cap', 'iron', 'f', 1.5, [('c', 401, 91, 12)]), ('frame', 'iron', 'f', 1.1, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
+               ('slide', 'iron', 'f', 0.9, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
+    'paix_ru': dict(box=(108, 222, 520, 380), mirror=True, xa=112, xb=313, axis=249.5, ytop=226, trun=(208, 250), ground=377, mass=6388, bore=0.273,
+        cut=[('rows', 377), ('cols<', 160)],
+        hullmore=[('c', 208, 250, 12), [(190, 245), (300, 245), (300, 276), (190, 276)]],
+        parts=[('cap', 'iron', 'f', 1.5, [('c', 208, 250, 12)]), ('block', 'iron', 'f', 1.05, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
+               ('platform', 'wood', 'f', 1.0, [[(150, 328), (520, 328), (520, 400), (150, 400)]]),
+               ('slide', 'iron', 'f', 0.9, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
+}
+
+def load(cfg):
+    bx0, by0, bx1, by1 = cfg['box']; im = Image.open(PLATE).convert('RGBA'); bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
+    c = bg.convert('L').crop(cfg['box']); 
+    if cfg['mirror']: c = ImageOps.mirror(c)
+    c = c.resize((c.width * int(K), c.height * int(K)), Image.LANCZOS); return np.asarray(c).astype(np.float32) / 255.0
+def T(cfg, x, y):
+    bx0, by0, bx1, by1 = cfg['box']; xx = (bx0 + bx1 - x) if cfg['mirror'] else x; return (xx - bx0) * K, (y - by0) * K
+def shape_mask(cfg, items, w, h):
+    m = Image.new('L', (w, h), 0); d = ImageDraw.Draw(m)
+    for it in items:
+        if isinstance(it, tuple) and it[0] == 'c': x, y = T(cfg, it[1], it[2]); r = it[3] * K; d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        elif isinstance(it, tuple) and it[0] == 'ann':
+            x, y = T(cfg, it[1], it[2]); r1, r2 = it[3] * K, it[4] * K; d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=255); d.ellipse([x - r1, y - r1, x + r1, y + r1], fill=0)
+        else: d.polygon([T(cfg, px, py) for px, py in it], fill=255)
+    return np.asarray(m).astype(np.float32) / 255.0
+
+def build(key):
+    cfg = GUNS[key]; g = load(cfg); CH, CW = g.shape; yy, xx = np.mgrid[0:CH, 0:CW]
+    M = blur((g < 0.935).astype(np.float32), 1.2) > 0.5; M = binary_closing(M, iterations=2); M0 = M.copy()           # M0: the whole drawing (the barrel is read from it); M: without the scenery
+    for c in cfg['cut']:
+        if c[0] == 'rows': M[int(T(cfg, 0, c[1])[1]):, :] = False
+        if c[0] == 'cols<':
+            x = T(cfg, c[1], 0)[0]; (M.__setitem__((slice(None), slice(0, int(x))), False) if not cfg['mirror'] else M.__setitem__((slice(None), slice(int(CW - (c[1] - cfg['box'][0]) * K), None)), False))
+    # ---- the barrel: its top edge, mirrored about the bore axis
+    ax = T(cfg, 0, cfg['axis'])[1]; xs = [T(cfg, cfg['xa'], 0)[0], T(cfg, cfg['xb'], 0)[0]]; xa, xb = int(round(min(xs))), int(round(max(xs))); y0 = int(T(cfg, 0, cfg['ytop'])[1])
+    r = np.zeros(xb - xa + 1, np.float32)
+    for i, x in enumerate(range(xa, xb + 1)):
+        col = np.nonzero(M0[y0:int(ax) + 1, x])[0]; r[i] = (ax - (y0 + col[0])) if len(col) else 0.0
+    r = gaussian_filter1d(r, 1.4); r[r < 0.6] = 0.0
+    tx, ty = T(cfg, *cfg['trun']); muz = xb if cfg['mirror'] else xa                              # after mirroring the muzzle is on the right: for the Prussian gun (muzzle right already) the muzzle is xb; for the two mirrored ones it is the former left end, now xb as well
+    muz = xb; ppm = (xb - xa) / (cfg.get('L') or 1.0) if 'L' in cfg else None
+    if 'mass' in cfg:                                                                                 # the Russian gun: the real weight is known, the length follows from it
+        lo, hi = 2.2, 5.0
+        for _ in range(50):
+            L = (lo + hi) / 2; pm = (xb - xa) / L; V = (math.pi * (r / pm) ** 2).sum() / pm; bore = math.pi * (cfg['bore'] / 2) ** 2 * max(0, L - 1.5 * cfg['bore']); m_ = 7200 * (V - bore); lo, hi = (L, hi) if m_ < cfg['mass'] else (lo, L)
+        cfg['L'] = L; ppm = (xb - xa) / L
+    L = cfg['L']; V = (math.pi * (r / ppm) ** 2).sum() / ppm; bore = math.pi * (cfg['bore'] / 2) ** 2 * max(0, L - 1.5 * cfg['bore']); mass = 7200 * (V - bore)
+    dist = xb - tx if not cfg['mirror'] else None; dist = (xb - tx)                                   # trunnion to muzzle, px (muzzle right)
+    rmax = r.max(); hp_ = int(math.ceil(rmax)) + 16; BH = 2 * hp_; BW = (xb - xa) + 1 + 2 * 20; CY = BH / 2.0
+    sil = np.zeros((BH, BW), bool)
+    for i in range(len(r)):
+        if r[i] > 0.4: sil[int(round(CY - r[i])):int(round(CY + r[i])), 20 + i] = True
+    ink_ = np.clip((0.80 - g) / 0.5, 0, 1); gr = np.zeros((BH, BW), np.float32)
+    for i in range(3, len(r) - 3):                                                                    # the engraved bands that cross the barrel: a column that is dark all across
+        h_ = int(r[i]); 
+        if h_ < 4: continue
+        seg = ink_[int(ax) - h_ + 3:int(ax) + h_ - 3, xa + i]
+        if seg.mean() > 0.55: gr[int(round(CY - r[i])):int(round(CY + r[i])), 20 + i] = 255
+    gr = np.where(sil, gaussian_filter(gr, 0.5) > 60, 0).astype(np.uint8) * 255
+    def save(a, name):
+        o = np.zeros(a.shape + (4,), np.uint8); o[..., 3] = a if a.dtype == np.uint8 else a.astype(np.uint8) * 255; o[..., :3] = 255; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
+    save(sil, key + '_sil'); save(gr, key + '_groove'); save(np.zeros((BH, BW), bool), key + '_loop')
+    img, meta = P.barrel_hand({'up': dist / P.PPM}, key); mx = meta['mx']; bpx = mx - dist; bpy = BH / 2.0
+    # ---- the carriage: the drawing's outline minus the barrel (except where the drawing shows a part in front of it), split into parts
+    hull = np.zeros((CH, CW), bool)
+    for i in range(len(r)):
+        if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 3, xa + i] = True
+    allow = shape_mask(cfg, cfg['hullmore'], CW, CH) > 0.5; avail = M & (~hull | allow)
+    ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); partmasks = []
+    for n, (name, mat, grp, tone, items) in enumerate(cfg['parts']):
+        pm = (shape_mask(cfg, items, CW, CH) > 0.5) & avail & ~taken
+        if grp == 'b': pm &= ~(hull & ~allow)
+        if pm.sum() < 20: continue
+        taken |= pm; Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
+        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
+        base = (IRONB if mat == 'iron' else WOODB) * tone
+        if mat == 'wood':
+            rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 40 + 2, CW // 2 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.55
+            im = H.render(Sc, base, 30 + n, 0.10, 1.0, 0.6, 0.30, metal=False)
+        else: im = H.render(Sc, base, 30 + n, 0.2, 1.1, 0.7, 0.25, metal=True, hstreak=True)
+        a = np.asarray(im).astype(np.float32); a[..., :3] *= (1 - 0.45 * eng[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+        groups[grp] = im if groups[grp] is None else Image.alpha_composite(groups[grp], im)
+    # ---- the sheet, the files
+    gy = T(cfg, 0, cfg['ground'])[1]; cm = dict(w=CW, h=CH, px=float(tx), py=float(ty), mx=float(tx + dist), my=float(ty), bot=float(gy))
+    big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(tx - bpx)), int(round(ty - bpy))), img)
+    sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255))
+    for gg in ('b',): 
+        if groups[gg] is not None: sheet.alpha_composite(groups[gg])
+    sheet.alpha_composite(big)
+    if groups['f'] is not None: sheet.alpha_composite(groups['f'])
+    idx = json.load(open(os.path.join(OUT, 'index.json')))
+    def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
+    fm = dict(meta); fm.pop('x0', None); fm['px'] = float(bpx); fm['py'] = float(bpy); f, fm = flip(img, fm, img.size[0]); fn = f'CANNON_ART_{key}.png'; f.save(os.path.join(OUT, fn), optimize=True); fm['file'] = fn; idx['CANNON_ART'][key] = fm
+    for gg, suf in (('b', '_b'), ('f', '_k')):
+        if groups[gg] is None: idx['CANNON_ART'].pop(key + suf, None); continue
+        f2, m2 = flip(groups[gg], cm, CW); fn = f'CANNON_ART_{key}{suf}.png'; f2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][key + suf] = m2
+    json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
+    sheet.convert('RGB').resize((CW // 2 * 1, CH // 2 * 1), Image.LANCZOS).quantize(64).save(f'/tmp/{key}_sheet.png', optimize=True)
+    car = np.zeros((CH, CW), bool)
+    for gg in ('b', 'f'):
+        if groups[gg] is not None: car |= np.asarray(groups[gg])[..., 3] > 40
+    car &= ~allow; car &= (((xx - tx) ** 2 + (yy - ty) ** 2) > (1.5 * rmax) ** 2); PADX = 300; carp = np.zeros((CH, CW + 2 * PADX), bool); carp[:, PADX:PADX + CW] = car; bsil = np.zeros((CH, CW + 2 * PADX), bool)
+    oy, ox = int(round(ty - bpy)), int(round(tx - bpx)) + PADX; bsil[max(0, oy):oy + BH, ox:ox + BW] = sil[max(0, -oy):, :][:CH - max(0, oy)]
+    def hit(th):
+        im_ = Image.fromarray((bsil * 255).astype(np.uint8)).rotate(th, resample=Image.BILINEAR, center=(tx + PADX, ty)); return ((np.asarray(im_) > 128) & carp).sum()
+    h0 = hit(0); up = 0
+    while up < 45 and hit(up + 1) - h0 < 30: up += 1
+    dn = 0
+    while dn > -45 and hit(dn - 1) - h0 < 30: dn -= 1
+    print(key, 'geometric elevation limits: %d .. %d deg' % (dn, up))
+    ppx_m = dist / ppm; tl = 28 * ppx_m; ph = (gy - ty) * tl / dist
+    print(key, 'L %.2f m' % L, 'px/m %.1f' % (ppm), 'breech D %.2f m' % (2 * rmax / ppm), 'mass %.0f kg' % mass, 'trunnion-muzzle %.2f m' % ppx_m, 'tl %.1f' % tl, 'ph %.1f' % ph, 'ground below trunnion %.2f m' % ((gy - ty) / ppm), 'canvas', CW, CH)
+
+if __name__ == '__main__':
+    ks = [a for a in sys.argv[1:] if a in GUNS] or list(GUNS)
+    for k in ks: build(k)
