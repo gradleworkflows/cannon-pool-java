@@ -41,8 +41,8 @@ def barrel():
         X = np.arange(W)[None, :]; cx = X0 + ux * PPM
         m = (((X - cx) / rx) ** 2 + ((dy - dyy) / ry) ** 2) <= 1.0; H = np.where(m, H - depth, H); return m
     cav = np.zeros((Hh, W), bool)
-    for dyy in (-34, -14, 6, 26): cav |= hole(3.55, dyy, 1.6, 5.0, 4.0)
-    for dyy in (-44, -17, 9): cav |= hole(4.84, dyy, 3.4, 3.4, 5.0)
+    for dyy in (-41, 6, 48): cav |= hole(3.54, dyy, 2.6, 3.1, 4.0)                                          # three small round holes in the first ring (positions measured on the photo)
+    for dyy in (-42, 11): cav |= hole(4.84, dyy, 3.2, 3.8, 5.0)                                             # only two in the rear ring
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     def nz(sy, sx):
         n = rng.random((Hh // sy + 2, W // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((W, Hh), Image.BICUBIC))
