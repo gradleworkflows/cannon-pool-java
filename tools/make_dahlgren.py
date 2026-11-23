@@ -114,11 +114,18 @@ def slide8(g, CW, CH, PX, PY):
         m = S.shape(lambda d: d.ellipse([x - R, y - R, x + R, y + R], fill=1), h, 1.4, solid=True)
         if black: dark[:] = np.maximum(dark, m)
         return x, y, R
-    # truck leg and rear bracket under the girder (drawn first)
-    poly([(352, 380), (376, 380), (376, 462), (352, 462)], 10); poly([(396, 380), (420, 380), (420, 470), (396, 470)], 10)
-    poly([(700, 392), (800, 400), (838, 462), (812, 482), (770, 482), (740, 440), (700, 436)], 12)
-    for (cx, cy, R) in ((364, 440, 21), (408, 468, 15), (857, 456, 27)):
-        x, y, R_ = disc(cx, cy, R, 24); S.shape(lambda d: d.ellipse([x - R_ * .3, y - R_ * .3, x + R_ * .3, y + R_ * .3], fill=1), 10, 0.8, 'plus')
+    # the two truck legs and the muzzle-end frame, all standing on one ground line (y 485); each wheel is held by its own fork with a hub boss
+    def fork(x0, x1, ytop, cy, R, h=12):
+        poly([(x0, ytop), (x1, ytop), (x1, cy - 2), ((x0 + x1) / 2 + 9, cy + 9), ((x0 + x1) / 2 - 9, cy + 9), (x0, cy - 2)], h)
+        S.shape(lambda d: d.line([T(x0 + 5, ytop + 4), T(x0 + 5, cy - 6)], fill=1, width=2), 4, 0.6, 'cut')
+        return (x0 + x1) / 2
+    for (x0, x1, cy, R) in ((356, 396, 462, 23), (434, 470, 466, 19)):
+        cx = fork(x0, x1, 372, cy, R); x, y, R_ = disc(cx, cy, R, 24)
+        S.shape(lambda d: d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=1), 12, 0.8, 'plus'); S.shape(lambda d: d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=1), 6, 0.6, 'cut')
+    poly([(690, 392), (800, 392), (800, 485), (888, 485), (888, 392), (888, 392), (800, 392)], 12)                         # the muzzle-end frame: a deep end plate ...
+    poly([(690, 392), (800, 392), (800, 485), (770, 485), (745, 450), (715, 418)], 12)                                      # ... with a curved gusset sweeping back under the girder
+    poly([(792, 400), (896, 400), (896, 488), (792, 488)], 16); rivet_line(S, T(802, 410), T(886, 410), 20); rivet_line(S, T(802, 478), T(886, 478), 20)
+    x, y, R_ = disc(844, 450, 30, 26); S.shape(lambda d: d.ellipse([x - 16, y - 16, x + 16, y + 16], fill=1), 14, 0.9, 'plus'); S.shape(lambda d: d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=1), 7, 0.6, 'cut')
     # the girder, sloping down to the muzzle (right)
     poly([(40, 290), (880, 351), (880, 412), (40, 362)], 18)
     S.shape(lambda d: d.line([T(40, 292), T(880, 353)], fill=1, width=7), 8, 1.0, 'plus')                              # top flange
@@ -127,7 +134,7 @@ def slide8(g, CW, CH, PX, PY):
     for x in np.arange(60, 870, 44):
         paint_rivet(S, *T(x, 304 + (x - 40) * 0.0726), 3.4, 7); paint_rivet(S, *T(x, 348 + (x - 40) * 0.062), 3.4, 7)
     # the cheek plate and its diagonal brace
-    poly([(298, 147), (313, 147), (336, 258), (300, 266)], 12)
+    poly([(298, 147), (313, 147), (340, 270), (300, 292)], 12)
     cheek = [(283, 298), (545, 141), (603, 160), (618, 332), (283, 335)]
     poly(cheek, 24); S.shape(lambda d: d.line([T(*p) for p in cheek[:4]], fill=1, width=5), 8, 1.0, 'plus')
     rivet_line(S, T(300, 292), T(540, 152), 22); rivet_line(S, T(556, 156), T(604, 322), 24); rivet_line(S, T(300, 318), T(604, 322), 24)
