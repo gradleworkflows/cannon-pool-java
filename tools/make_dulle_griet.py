@@ -10,13 +10,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 PPM = 180; PIV = 0.84; W, Hh = 950, 196; CY = 98; X0 = 24
 LEN = 4.98; RB = 0.445 * PPM; RC = 0.84 * RB                      # barrel and chamber radius in px
 DARK = np.array([128, 44, 30], np.float32); MID = np.array([204, 82, 50], np.float32); LIGHT = np.array([232, 116, 76], np.float32); RUST = np.array([150, 62, 36], np.float32)
-SEAMS = [(0.088, 1.5), (0.176, 1.5), (0.58, 0.7), (0.90, 0.7), (1.33, 1.6), (1.80, 0.6), (2.27, 1.6), (2.78, 1.8), (2.88, 1.2), (4.22, 0.8)]       # u in metres, strength (px of recess)
+SEAMS = [(0.106, 1.5), (0.191, 1.5), (0.58, 0.7), (0.90, 0.7), (1.33, 1.6), (1.80, 0.6), (2.27, 1.6), (2.78, 1.8), (2.88, 1.2), (4.22, 0.8)]       # u in metres, strength (px of recess)
 RINGS = []                                                            # thin muzzle rings: u, half width, height in px
 
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 78.5), (0.087, 78.5), (0.09, 76.0), (0.175, 76.0), (0.178, 73.5), (0.262, 73.5), (0.265, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 78.5), (0.105, 78.5), (0.108, 76.0), (0.190, 76.0), (0.193, 73.5), (0.272, 73.5), (0.275, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
     wsh = np.clip(np.exp(-((u - 0.14) / 0.16) ** 4) + np.exp(-((u - 3.64) / 0.19) ** 6) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
@@ -31,7 +31,7 @@ def profile():
 def barrel():
     rng = np.random.default_rng(1382); r, u = profile()
     dy = np.arange(Hh)[:, None] - CY; R = np.maximum(r[None, :], 0.5); solid = (np.abs(dy) <= R + 0.5) & (r[None, :] > 0.5)                                                   # +0.5 so a flat band of whole-pixel radius cannot flicker between two rows
-    wst = np.exp(-((u - 0.265) / 0.03) ** 2); rH = r * (1 - wst) + gaussian_filter(r, 3.5) * wst; RH = np.maximum(rH[None, :], 0.5)                       # the shading uses a softened step at the muzzle flange: in the photo it is a thin soft line, not a dark crescent
+    wst = np.exp(-((u - 0.274) / 0.03) ** 2); rH = r * (1 - wst) + gaussian_filter(r, 3.5) * wst; RH = np.maximum(rH[None, :], 0.5)                       # the shading uses a softened step at the muzzle flange: in the photo it is a thin soft line, not a dark crescent
     cyl = np.sqrt(np.clip(RH * RH - dy * dy, 0, None))
     seam = np.zeros(W, np.float32)
     for c, s in SEAMS: seam += np.exp(-((u - c) / 0.007) ** 2) * s
