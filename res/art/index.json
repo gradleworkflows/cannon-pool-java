@@ -425,6 +425,26 @@
    "my": 110.0,
    "bot": 293.0,
    "file": "CANNON_ART_paixhans_k.png"
+  },
+  "dahlgren20": {
+   "w": 1010,
+   "h": 300,
+   "mx": 42.0,
+   "my": 150.0,
+   "px": 605.94,
+   "py": 150.0,
+   "bot": 250.0,
+   "file": "CANNON_ART_dahlgren20.png"
+  },
+  "dahlgren20_k": {
+   "w": 1150,
+   "h": 672,
+   "px": 589.0,
+   "py": 150.0,
+   "mx": 25.059999999999945,
+   "my": 150.0,
+   "bot": 642.0,
+   "file": "CANNON_ART_dahlgren20_k.png"
   }
  },
  "SPAR_ART": {

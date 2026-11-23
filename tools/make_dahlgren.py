@@ -1,0 +1,90 @@
+"""Dahlgren guns (US Navy, 1850s-60s): black cast-iron 'soda bottle' tubes on riveted painted-iron slide carriages.
+The barrel is drawn by hand in tools/pe.py from the user's photographs (tools/hand/<key>_sil/_groove/_loop.png) and shaded by make_paixhans.barrel_hand (cylinder shading, texture, rust),
+here in black enamel. The carriage is built from plates: riveted cheek with the trunnion cap, slide beam with stiffeners, bracket legs.
+Art is drawn muzzle RIGHT and flipped (the game wants these muzzle-left: 'nat' list in GfxShip). Writes res/art/CANNON_ART_<key>.png (barrel) and _k (carriage);
+python3 tools/make_dahlgren.py [key ...]"""
+import numpy as np, json, os, sys, math
+from PIL import Image, ImageOps
+from scipy.ndimage import gaussian_filter
+from relief import blur, lit, Sculpt
+import make_paixhans as P
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'res', 'art'); PPM = 180
+BLACK_D = np.array([16, 17, 20], np.float32); BLACK_M = np.array([27, 29, 34], np.float32); BLACK_L = np.array([46, 50, 58], np.float32); BLACK_R = np.array([70, 44, 30], np.float32)
+PAINT = np.array([164, 166, 162], np.float32)
+
+# measurements in px at 180 px/m, from the photographs; trunnion = (0, 0), x towards the muzzle, y down
+GUNS = {
+    'dahlgren20': dict(up=3.133, carriage='slide20', ground=492),
+}
+
+def paint_rivet(S, x, y, r=3.2, h=7): S.shape(lambda d: d.ellipse([x - r, y - r, x + r, y + r], fill=1), h, 0.7, 'plus')
+
+def rivet_line(S, p0, p1, step=22):
+    n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / step))
+    for i in range(n + 1): paint_rivet(S, p0[0] + (p1[0] - p0[0]) * i / n, p0[1] + (p1[1] - p0[1]) * i / n)
+
+def inset(poly, d):
+    cx = sum(p[0] for p in poly) / len(poly); cy = sum(p[1] for p in poly) / len(poly); out = []
+    for (x, y) in poly:
+        L = math.hypot(x - cx, y - cy) or 1; out.append((x + (cx - x) / L * d, y + (cy - y) / L * d))
+    return out
+
+def slide20(g, CW, CH, PX, PY):
+    """the 20-inch's turret slide carriage (photograph): a riveted iron cheek with a sloping top, trunnion cap and gear housing, on a long riveted box beam with stiffeners and two bracket legs"""
+    rng = np.random.default_rng(1864); S = Sculpt(CW, CH); T = lambda x, y: (PX + x, PY + y); GR = PY + g['ground']
+    plate = np.zeros((CH, CW), np.float32); dark = np.zeros((CH, CW), np.float32)
+    def poly(pts, h, rad=2.0, mark=True):
+        m = S.shape(lambda d: d.polygon([T(*p) for p in pts], fill=1), h, rad, solid=True)
+        if mark: plate[:] = np.maximum(plate, m)
+        return m
+    # bracket legs under the beam (drawn first, the beam overlaps their tops): a slim plate with a curved cut-out
+    for x0, x1 in ((-448, -198), (7, 222)):
+        poly([(x0, 280), (x1, 280), (x1, g['ground']), (x1 - 40, g['ground']), (x1 - 70, g['ground'] - 100), (x0 + 70, g['ground'] - 100), (x0 + 40, g['ground']), (x0, g['ground'])], 14)
+        rivet_line(S, T(x0 + 12, 300), T(x0 + 12, g['ground'] - 120), 24); rivet_line(S, T(x1 - 12, 300), T(x1 - 12, g['ground'] - 120), 24)
+    # the slide beam: a long box beam with a top flange
+    poly([(-538, 265), (222, 265), (222, 385), (-538, 385)], 18)
+    S.shape(lambda d: d.line([T(-538, 275), T(222, 275)], fill=1, width=3), 5, 0.8, 'cut'); S.shape(lambda d: d.line([T(-538, 376), T(222, 376)], fill=1, width=3), 5, 0.8, 'cut')
+    rivet_line(S, T(-528, 285), T(212, 285), 26); rivet_line(S, T(-528, 366), T(212, 366), 26)
+    for x in (-420, -250, -90, 60, 190):                                                                           # vertical stiffeners with a double row of rivets
+        S.shape(lambda d: d.rectangle([T(x - 12, 290)[0], T(x - 12, 290)[1], T(x + 12, 360)[0], T(x + 12, 360)[1]], fill=1), 8, 1.0, 'plus')
+        rivet_line(S, T(x - 7, 296), T(x - 7, 356), 20); rivet_line(S, T(x + 7, 296), T(x + 7, 356), 20)
+    # the cheek
+    cheek = [(-438, 262), (-70, -8), (30, -8), (85, 5), (172, 262)]
+    poly(cheek, 24); S.shape(lambda d: d.line([T(-438, 262), T(-70, -8), T(30, -8), T(85, 5), T(172, 262)], fill=1, width=4), 9, 1.0, 'plus')      # the edge flange
+    rivet_line(S, T(-418, 252), T(-80, 6), 24); rivet_line(S, T(-60, 254), T(150, 252), 24); rivet_line(S, T(82, 26), T(158, 244), 24)
+    for (a, b, c_) in (((-380, 238), (-100, 238), 0),): rivet_line(S, T(*a), T(*b), 26)
+    # the trunnion cap: a big round plate with its own rim, and the gear housing below
+    for (cx, cy, R) in ((0, 0, 48), (62, 208, 42)):
+        d_ = S.shape(lambda d: d.ellipse([PX + cx - R, PY + cy - R, PX + cx + R, PY + cy + R], fill=1), 34, 1.6, solid=True); dark[:] = np.maximum(dark, d_ * 0.6)
+        S.shape(lambda d: d.ellipse([PX + cx - R + 6, PY + cy - R + 6, PX + cx + R - 6, PY + cy + R - 6], outline=1, width=3), 6, 0.8, 'cut')
+        S.shape(lambda d: d.ellipse([PX + cx - 10, PY + cy - 10, PX + cx + 10, PY + cy + 10], fill=1), 10, 0.8, 'plus')
+        for a in np.arange(0, 2 * math.pi, math.pi / 4): paint_rivet(S, PX + cx + (R - 12) * math.cos(a), PY + cy + (R - 12) * math.sin(a), 2.6, 5)
+    gw = S.shape(lambda d: d.ellipse([PX - 368 - 36, PY + 230 - 36, PX - 368 + 36, PY + 230 + 36], fill=1), 30, 1.4, solid=True); dark[:] = np.maximum(dark, gw)      # the elevating gear wheel
+    for a in np.arange(0, 2 * math.pi, math.pi / 4): S.shape(lambda d: d.line([T(-368, 230), T(-368 + 32 * math.cos(a), 230 + 32 * math.sin(a))], fill=1, width=3), 6, 0.6, 'cut')
+    S.shape(lambda d: d.ellipse([PX - 368 - 9, PY + 230 - 9, PX - 368 + 9, PY + 230 + 9], fill=1), 12, 0.7, 'plus')
+    S.shape(lambda d: d.line([T(20, 100), T(46, 112)], fill=1, width=7), 8, 1.0, 'plus'); S.shape(lambda d: d.line([T(34, 86), T(34, 130)], fill=1, width=7), 8, 1.0, 'plus')     # the little cross lever on the cheek
+    # colour: light-grey paint, streaks of rust and rain, dark iron for the discs and the gear
+    H = S.H; A = np.clip(S.A, 0, 1)
+    def nz(sy, sx):
+        n = rng.random((CH // sy + 2, CW // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((CW, CH), Image.BICUBIC))
+    t = (nz(40, 60) * 0.5 + nz(12, 16) * 0.3 + nz(3, 3) * 0.2); streak = np.asarray(Image.fromarray(rng.random((4, CW // 5 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC))
+    base = PAINT[None, None, :] * (0.82 + 0.3 * t[..., None]) * (0.94 + 0.12 * streak[..., None])
+    rust = np.clip((nz(6, 6) - 0.72) * 3.0, 0, 1) * np.clip(t * 1.4 - 0.5, 0, 1) * 0.6; base = base * (1 - rust[..., None]) + np.array([120, 84, 58], np.float32) * rust[..., None]
+    dk = np.clip(dark, 0, 1)[..., None]; base = base * (1 - dk) + np.array([40, 42, 48], np.float32) * (0.8 + 0.4 * t[..., None]) * dk
+    return lit(H, base.astype(np.float32), A, spec=0.10, amb=0.46, k=1.0, ao=0.7)
+
+def build(k):
+    g = GUNS[k]; P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BLACK_D, BLACK_M, BLACK_L, BLACK_R
+    img, meta = P.barrel_hand({'up': g['up']}, k); W, Hh = img.size; idx = json.load(open(os.path.join(OUT, 'index.json')))
+    PX, PY = 560, 150 + 0; CW, CH = 1150, PY + g['ground'] + 30
+    big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img)
+    car = slide20(g, CW, CH, PX, PY)
+    def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
+    fm = dict(meta); fm.pop('x0', None); f, fm = flip(img, fm, W); fn = f'CANNON_ART_{k}.png'; f.save(os.path.join(OUT, fn), optimize=True); fm['file'] = fn; idx['CANNON_ART'][k] = fm
+    cm = dict(w=CW, h=CH, px=float(PX), py=float(PY), mx=float(PX + g['up'] * PPM), my=float(PY), bot=float(PY + g['ground']))
+    im2, m2 = flip(car, cm, CW); fn = f'CANNON_ART_{k}_k.png'; im2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][k + '_k'] = m2
+    json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print(k, f.size, im2.size)
+    sheet = Image.new('RGBA', (CW, CH), (125, 155, 175, 255)); sheet.alpha_composite(big); sheet.alpha_composite(car); sheet.convert('RGB').resize((CW // 2, CH // 2), Image.LANCZOS).quantize(64).save(f'/tmp/{k}_sheet.png', optimize=True)
+
+if __name__ == '__main__':
+    for k in ([a for a in sys.argv[1:] if a in GUNS] or list(GUNS)): build(k)

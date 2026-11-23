@@ -152,7 +152,7 @@ public final class GfxShip {
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
     if (t.forged) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
     if (t.art != null && Art.can(t.art) != null) {
-      Art.Can A = Art.can(t.art); double s = tl / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") || t.art.equals("jaivana") || t.art.equals("pocketpistol") || t.art.equals("tsar") || t.art.equals("pumhart") || t.art.equals("dardanelles") || t.art.equals("dulle_griet") || t.art.equals("paixhans") ? -1 : 1;
+      Art.Can A = Art.can(t.art); double s = tl / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") || t.art.equals("jaivana") || t.art.equals("pocketpistol") || t.art.equals("tsar") || t.art.equals("pumhart") || t.art.equals("dardanelles") || t.art.equals("dulle_griet") || t.art.equals("paixhans") || t.art.equals("dahlgren20") ? -1 : 1;
       double[] tn = team == 1 ? c(255, 205, 195) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
       boolean ok = true; for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) == null) ok = false;
       if (ok) {
