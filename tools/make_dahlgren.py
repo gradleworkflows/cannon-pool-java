@@ -74,6 +74,7 @@ def slide20(g, CW, CH, PX, PY):
     dk = np.clip(dark, 0, 1)[..., None]; base = base * (1 - dk) + np.array([40, 42, 48], np.float32) * (0.8 + 0.4 * t[..., None]) * dk
     return lit(H, base.astype(np.float32), A, spec=0.10, amb=0.46, k=1.0, ao=0.7)
 
+EXT = 75
 def pivot32(g, CW, CH, PX, PY):
     """the small Dahlgren's iron pivot carriage (photograph): a cast cheek with a row of round lightening holes along its sloping top, the trunnion cap, a riveted front upright and a rear foot with eyes"""
     rng = np.random.default_rng(1855); S = Sculpt(CW, CH); T = lambda x, y: (PX + x, PY + y); GR = g['ground']
@@ -83,6 +84,10 @@ def pivot32(g, CW, CH, PX, PY):
     for (x, y) in ((-108, 30), (-163, 65), (-213, 105), (-258, 138)):                                                  # the lightening holes
         S.shape(lambda d: d.ellipse([PX + x - 22, PY + y - 22, PX + x + 22, PY + y + 22], fill=1), 24, 1.2, 'cut'); S.A = S.A * (1 - S.mask(lambda d: d.ellipse([PX + x - 20, PY + y - 20, PX + x + 20, PY + y + 20], fill=1)))
     S.shape(lambda d: d.rectangle([PX - 40, PY + 36, PX + 52, PY + GR], fill=1), 8, 1.2, 'plus', solid=True)            # the front upright, a heavier casting bolted on
+    if g['carriage'] == 'pivot32':                                                                                    # the pivot bar runs on down through the deck
+        S.shape(lambda d: d.rectangle([PX - 22, PY + GR - 2, PX + 34, PY + GR + EXT], fill=1), 8, 1.0, 'plus', solid=True)
+        S.shape(lambda d: d.rectangle([PX - 52, PY + GR - 4, PX + 64, PY + GR + 8], fill=1), 8, 1.0, 'plus', solid=True)   # the deck collar plate
+        for x in (PX - 40, PX + 52): paint_rivet(S, x, PY + GR + 2, 4.0, 8)
     for y in np.arange(PY + 56, PY + GR - 10, 24): paint_rivet(S, PX + 40, y, 4.0, 8); paint_rivet(S, PX - 28, y, 4.0, 8)
     for y in (PY + GR - 36, PY + GR - 78): S.shape(lambda d: d.ellipse([PX - 220, PY + y - 14, PX - 192, PY + y + 14], outline=1, width=5), 10, 0.8, 'plus')      # eyes on the rear foot
     S.shape(lambda d: d.ellipse([PX - 345, PY + 150, PX - 305, PY + 190], fill=1), 14, 1.0, 'plus')
@@ -100,7 +105,7 @@ def pivot32(g, CW, CH, PX, PY):
 def build(k):
     g = GUNS[k]; P.IRON_D, P.IRON_M, P.IRON_L, P.RUSTC = BLACK_D, BLACK_M, BLACK_L, BLACK_R
     img, meta = P.barrel_hand({'up': g.get('ppx', g['up'] * PPM) / PPM}, k); W, Hh = img.size; idx = json.load(open(os.path.join(OUT, 'index.json')))
-    PX = 560 if k == 'dahlgren20' else int(meta['px']) + 20; PY = 150 if k == 'dahlgren20' else int(meta['py']) + 30; CW = 1150 if k == 'dahlgren20' else int(W + 40); CH = PY + g['ground'] + 30
+    PX = 560 if k == 'dahlgren20' else int(meta['px']) + 20; PY = 150 if k == 'dahlgren20' else int(meta['py']) + 30; CW = 1150 if k == 'dahlgren20' else int(W + 40); CH = PY + g['ground'] + 30 + (EXT if g['carriage'] == 'pivot32' else 0)
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img)
     car = (slide20 if g['carriage'] == 'slide20' else pivot32)(g, CW, CH, PX, PY)
     def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
