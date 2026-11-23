@@ -90,7 +90,7 @@ def carriage(k, rpx, s_, x0, Lpx, CY):
     I.shape(lambda d: d.polygon(P2(topc) + P2(botc[::-1]), fill=1), 12, 2.2, solid=True)
     I.shape(lambda d: d.line(P2(topc[3:-3]), fill=1, width=3), 4, 1.0, 'plus'); I.shape(lambda d: d.line(P2(botc[3:-3]), fill=1, width=3), -3, 1.0, 'plus')
     for i in range(6, len(cl) - 6, 7): D.paint_rivet(I, *T(*cl[i]), 3.0, 6)
-    I.shape(lambda d: d.line([T(-30, 78), T(-380 * tr, 160)], fill=1, width=max(3, int(4.5 * s))), 6, 1.2, solid=True)      # the tie rod
+    I.shape(lambda d: d.line([T(0, 68), T(-420 * tr, 172)], fill=1, width=max(3, int(4.5 * s))), 6, 1.2, solid=True)      # the tie rod
     bx, by = T(0, 0); hx, hy = T(0, 68)
     I.shape(lambda d: d.rectangle([bx - 13 * s, by, bx + 13 * s, hy], fill=1), 14, 2.0, solid=True)                          # the trunnion bracket rising from the hub
     I.shape(lambda d: d.ellipse([bx - 19 * s, by - 19 * s, bx + 19 * s, by + 19 * s], fill=1), 18, 2.5, solid=True)         # the trunnion cap
