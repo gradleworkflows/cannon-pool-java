@@ -259,8 +259,10 @@ def screw11(g, CW, CH, PX, PY):
     S.shape(lambda d: d.line([T(-340, 232), T(-345, 232)], fill=1, width=1), 2, 0.5, 'cut')
     S.shape(lambda d: d.rectangle([T(X0 - 17, 150)[0], T(X0 - 17, 150)[1], T(X0 + 17, 215)[0], T(X0 + 17, 215)[1]], fill=1), 18, 1.4, solid=True)       # the nut block
     for y in (160, 180, 200): paint_rivet(S, *T(X0 - 8, y), 3.0, 6); paint_rivet(S, *T(X0 + 8, y), 3.0, 6)
-    col = S.shape(lambda d: d.rectangle([T(X0 - 12, 20)[0], T(X0 - 12, 20)[1], T(X0 + 12, 152)[0], T(X0 + 12, 152)[1]], fill=1), 30, 1.0, solid=True)    # the threaded column
-    for y in np.arange(26, 150, 7.0): S.shape(lambda d: d.line([T(X0 - 12, y), T(X0 + 12, y + 3)], fill=1, width=3), 5, 0.9, 'cut')
+    col = S.shape(lambda d: d.rectangle([T(X0 - 12, -178)[0], T(X0 - 12, -178)[1], T(X0 + 12, 152)[0], T(X0 + 12, 152)[1]], fill=1), 30, 1.0, solid=True)    # the threaded column
+    for y in np.arange(-172, 150, 7.0): S.shape(lambda d: d.line([T(X0 - 12, y), T(X0 + 12, y + 3)], fill=1, width=3), 5, 0.9, 'cut')
+    S.shape(lambda d: d.rectangle([T(X0 - 42, -196)[0], T(X0 - 42, -196)[1], T(X0 + 42, -180)[0], T(X0 + 42, -180)[1]], fill=1), 14, 1.2, solid=True)         # the T handle at the top
+    for dx in (-42, 42): S.shape(lambda d: d.ellipse([T(X0 + dx - 9, -197)[0], T(X0 + dx - 9, -197)[1], T(X0 + dx + 9, -179)[0], T(X0 + dx + 9, -179)[1]], fill=1), 12, 1.0, solid=True)
     H = S.H; A = np.clip(S.A, 0, 1)
     def nz(sy, sx):
         n = rng.random((CH // sy + 2, CW // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((CW, CH), Image.BICUBIC))
@@ -274,7 +276,7 @@ def build(k):
     if 'hole' in g:                                                                                              # the hole through the cascabel knob
         hx, hy, hr = g['hole']; a = np.asarray(img).copy(); yy, xx = np.mgrid[0:Hh, 0:W]; a[(xx - hx) ** 2 + (yy - hy) ** 2 < hr * hr, 3] = 0; img = Image.fromarray(a)
     idx = json.load(open(os.path.join(OUT, 'index.json')))
-    PX = {'dahlgren20': 560, 'dahlgren8': 800, 'dahlgren8r': 520, 'dahlgren11': 540}.get(k, int(meta['px']) + 20); PY = {'dahlgren20': 150, 'dahlgren8': 140, 'dahlgren8r': 130, 'dahlgren11': 140}.get(k, int(meta['py']) + 30); CW = {'dahlgren20': 1150, 'dahlgren8': 1280, 'dahlgren8r': 1100, 'dahlgren11': 1300}.get(k, int(W + 40)); CH = PY + g['ground'] + 30 + (EXT if g['carriage'] == 'pivot32' else 0)
+    PX = {'dahlgren20': 560, 'dahlgren8': 800, 'dahlgren8r': 520, 'dahlgren11': 540}.get(k, int(meta['px']) + 20); PY = {'dahlgren20': 150, 'dahlgren8': 140, 'dahlgren8r': 130, 'dahlgren11': 215}.get(k, int(meta['py']) + 30); CW = {'dahlgren20': 1150, 'dahlgren8': 1280, 'dahlgren8r': 1100, 'dahlgren11': 1300}.get(k, int(W + 40)); CH = PY + g['ground'] + 30 + (EXT if g['carriage'] == 'pivot32' else 0)
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(PX - meta['px'])), int(round(PY - meta['py']))), img)
     car = {'slide20': slide20, 'slide8': slide8, 'slide8r': slide8r, 'cheek11': cheek11, 'pivot32': pivot32}[g['carriage']](g, CW, CH, PX, PY)
     def flip(im, m, W_): m = dict(m); m['px'] = W_ - 1 - m['px']; m['mx'] = W_ - 1 - m['mx']; return ImageOps.mirror(im), m
