@@ -30,6 +30,9 @@ def barrel():
         if area > 6000: continue                                                                    # the big body shapes
         if hgt > 70 and wid < 16: ridge |= m                                                         # a hoop: a band between a pair of lines
         elif area < 700 and not (strip & m).any(): glyph |= m                                        # an engraved motif
+    l2, n2 = label(line, structure=np.ones((3, 3))); hoopl = np.zeros_like(solid)
+    for i, sl in enumerate(find_objects(l2), 1):
+        if sl is not None and sl[0].stop - sl[0].start > 50: hoopl |= (l2 == i)                       # the long curved lines of the sketch are the hoops: each is a rib that follows its own arc
     cy = np.zeros(W, np.float32); hh = np.ones(W, np.float32)
     for x in range(W):
         ys = np.nonzero(solid[:, x])[0]
@@ -39,7 +42,7 @@ def barrel():
     dy = np.arange(Hh)[:, None] - cy[None, :]; cyl = np.sqrt(np.clip(hh[None, :] ** 2 - dy ** 2, 0, None))
     F = lambda m, r: blur(m.astype(np.float32), r)
     rng = np.random.default_rng(1464)
-    H = cyl + F(ridge, 1.5) * 6.5 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
+    H = cyl + F(ridge, 1.5) * 2.5 + F(hoopl, 1.6) * 5.5 - F(glyph, 1.0) * 3.0 - F(sd, 0.9) * 2.5 - F(dp, 0.9) * 5.0
     H = H + (blur(rng.random((Hh, W)), 0.7) - 0.5) * 0.9 + (blur(rng.random((Hh, W)), 3.0) - 0.5) * 2.2    # cast surface: fine pitting and a slight hammered waver
     H = np.where(solid, H, 0).astype(np.float32); alpha = np.clip(blur(solid.astype(np.float32), 0.7) * 1.3, 0, 1)
     # patina: verdigris over bronze. big soft patches, rain streaks running down, copper showing at the worn high edges, dark in the hollows
