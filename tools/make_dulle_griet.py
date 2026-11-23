@@ -15,11 +15,9 @@ RINGS = [(0.10, 0.012, 1.8), (0.19, 0.012, 1.8)]                                
 
 def profile():
     u = (np.arange(W) - X0) / PPM
-    r = np.where(u < 3.45, RB, RC).astype(np.float32)
-    r = r + np.where(u < 0.30, 4.0, 0)                                                                      # the muzzle flange stands a little proud
-    r = r + np.where((u >= 3.45) & (u < 3.66), RB - RC + 1.5, 0)                                           # collar where the chamber joins: as tall as the barrel plus a little
-    r = r + np.where((u >= 4.70), 4.5, 0)                                                                   # rear ring
-    r = r + np.where((u >= 2.78) & (u < 2.88), 1.8, 0) + np.where((u >= 2.88) & (u < 3.45), 0.8, 0)         # the narrow bands before the collar are a touch raised
+    # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
+    ks = [(0.0, 75.5), (0.27, 75.5), (0.28, 71.0), (1.33, 71.0), (1.40, 73.2), (2.26, 73.2), (2.30, 76.3), (2.77, 76.3), (2.80, 78.6), (3.48, 78.6), (3.50, 76.3), (3.62, 76.3), (3.64, 62.5), (4.75, 62.5), (4.77, 66.4), (5.0, 66.4)]
+    r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
     r = gaussian_filter(r, 0.7)
     cn = 7 / PPM                                                                                             # rounded corners of the flat ends
