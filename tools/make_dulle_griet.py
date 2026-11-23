@@ -16,13 +16,13 @@ RINGS = []                                                            # thin muz
 def profile():
     u = (np.arange(W) - X0) / PPM
     # radii measured on the photo of the real gun (px at 180 px/m): the barrel is not a plain tube, it swells from the muzzle towards the chamber
-    ks = [(0.0, 78.5), (0.105, 78.5), (0.108, 76.0), (0.190, 76.0), (0.193, 73.5), (0.272, 73.5), (0.275, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
+    ks = [(0.0, 77.6), (0.105, 77.6), (0.108, 76.0), (0.190, 76.0), (0.193, 73.5), (0.272, 73.5), (0.275, 71.0), (1.33, 72.4), (1.42, 73.0), (2.26, 74.8), (2.34, 76.0), (2.77, 77.0), (2.95, 80.6), (3.15, 83.2), (3.35, 81.2), (3.48, 78.4), (3.50, 76.0), (3.56, 76.0), (3.563, 71.0), (3.623, 71.0), (3.626, 67.0), (3.686, 67.0), (3.689, 64.0), (3.749, 64.0), (3.752, 60.5), (4.75, 63.8), (4.78, 66.6), (5.0, 66.6)]   # each band tapers slightly and swells toward the chamber; the shoulders between them are soft
     r = np.interp(u, [k[0] for k in ks], [k[1] for k in ks]).astype(np.float32)
     wsh = np.clip(np.exp(-((u - 0.14) / 0.16) ** 4) + np.exp(-((u - 3.64) / 0.19) ** 6) + np.exp(-((u - 3.50) / 0.04) ** 2) + np.exp(-((u - 4.77) / 0.05) ** 2), 0, 1)     # the flange, the collar step and the rear ring stay crisp
     r = r * wsh + (gaussian_filter(r, 4.5) * 0.7 + r * 0.3) * (1 - wsh)                                                       # round the shoulders: the real outline is a smooth swelling curve
     for c, w, h in RINGS: r = r + np.exp(-((u - c) / w) ** 2) * h
     r = gaussian_filter(r, 0.4)
-    cn = 10.0                                                                                              # the flat end faces have rounded corners: a quarter circle of this radius (px)
+    cn = 6.0                                                                                              # the flat end faces have rounded corners: a quarter circle of this radius (px)
     for ue, sg in ((0.0, 1), (LEN, -1)):
         d = np.clip(((u - ue) * sg) * PPM, 0, cn); r = np.where(d < cn, np.maximum(r - cn + np.sqrt(np.clip(cn * cn - (cn - d) ** 2, 0, None)), 0.5), r)
     r = np.where((u < 0) | (u > LEN), 0, r)
