@@ -103,6 +103,7 @@ final class YardInt {
     ArrayList<Double> r = new ArrayList<>(); double[] col = Interior.hullColumn(d, x); if (col == null) return r;
     double fy = col[1] - Nav.FLOOR_IN; if (fy - Nav.ceilingAbove(d, x, fy, col[0]) >= Nav.CREW_H) r.add(fy);
     for (Design.Deck e : d.decks) if (Interior.deckAt(e, x) && x >= e.x0 && x <= e.x1) { double ty = Interior.dkTop(e, x); if (ty > col[0] && ty - Nav.ceilingAbove(d, x, ty, col[0]) >= Nav.CREW_H) r.add(ty); }
+    for (double[] f : Interior.blockFloors(d, x)) if (f[0] - Math.max(f[1], Nav.ceilingAbove(d, x, f[0], f[1])) >= Nav.CREW_H) r.add(f[0]);
     double wy = Nav.weatherY(d, x); if (!Double.isNaN(wy)) r.add(wy);
     return r;
   }
@@ -370,7 +371,9 @@ final class YardInt {
     arr.add(at, pt(x, dv)); return at;
   }
   void drag(double mx, double my) {
-    IDrag r = dr; if (r == null) return; y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my); Map<String, Object> o = item(r.k, r.i); if (o == null) { dr = null; return; }
+    IDrag r = dr; if (r == null) return; y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my);
+    if (r.k.equals("open")) { r.moved = true; dragOpen(r, lp); y.refresh(true); return; }          // an opening belongs to a hull block, not to the stairs list
+    Map<String, Object> o = item(r.k, r.i); if (o == null) { dr = null; return; }
     if (!r.moved && r.h.equals("move") && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return;
     r.moved = true;
     switch (r.k) {
@@ -418,6 +421,7 @@ final class YardInt {
   }
   void release() {
     IDrag r = dr; dr = null; if (r == null || !r.moved) return;
+    if (r.k.equals("open")) { y.pushUndo(r.snap); y.refresh(true); return; }
     y.sync(); Design d = y.td; Map<String, Object> o = item(r.k, r.i); if (o == null) return; String bad = "";
     switch (r.k) {
       case "deck": {

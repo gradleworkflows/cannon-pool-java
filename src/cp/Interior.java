@@ -24,6 +24,18 @@ public final class Interior {
     for (Block bl : d.blocks) { double[] sp = vSpan(bl.pts, x); if (sp != null) { top = Math.min(top, sp[0]); bot = Math.max(bot, sp[1]); } }
     return bot > top ? new double[] { top, bot } : null;
   }
+  /** the underside of every hull piece at x that is not resting on another piece: {floor y, ceiling y (the piece's own top), block index}. A structure (castle, poop, a second hull joined above the first) is walked like a deck */
+  public static List<double[]> blockFloors(Design d, double x) {
+    List<double[]> r = new ArrayList<>();
+    for (int i = 0; i < d.blocks.size(); i++) {
+      double[] sp = vSpan(d.blocks.get(i).pts, x); if (sp == null || sp[1] - sp[0] < 30) continue;
+      boolean under = false; for (int j = 0; j < d.blocks.size() && !under; j++) if (j != i && Geo.pointInPolyAny(d.blocks.get(j).pts, x, sp[1] + 3)) under = true;
+      if (under) continue;
+      double fy = sp[1] - Nav.FLOOR_IN; boolean low = true; double[] col = hullColumn(d, x); if (col != null && Math.abs(col[1] - sp[1]) < 4) low = false;     // the lowest floor of the ship is level 0 already
+      if (low) r.add(new double[] { fy, sp[0], i });
+    }
+    return r;
+  }
   public static Block hullWoodAt(Design d, double x, double y) {
     Block best = null; double bd = 1e9;
     for (Block bl : d.blocks) {

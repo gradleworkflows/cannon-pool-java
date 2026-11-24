@@ -38,6 +38,7 @@ public final class Nav {
     double best = Double.NaN, bd = tol + 1e-9; double fy = floorY(d, x);
     if (!Double.isNaN(fy) && Math.abs(fy - y) < bd) { bd = Math.abs(fy - y); best = fy; }
     for (Design.Deck e : d.decks) if (deckAt(e, x)) { double ty = dkTop(e, x); if (Math.abs(ty - y) < bd) { bd = Math.abs(ty - y); best = ty; } }
+    for (double[] f : Interior.blockFloors(d, x)) if (Math.abs(f[0] - y) < bd) { bd = Math.abs(f[0] - y); best = f[0]; }
     return best;
   }
   /** a bunk bed stands here: floor under both ends and the middle (same height), room above it */
@@ -142,6 +143,14 @@ public final class Nav {
         if (col != null) { double y = dkTop(D, xx); if (y - ceilingAbove(d, xx, y, col[0]) >= CREW_H && y > col[0]) n = add(xx, y, K_DECK, i + 1); }
         if (n >= 0 && prev >= 0 && xx - px < STEP * 1.5 && Math.abs(nodes.get(n)[1] - nodes.get(prev)[1]) <= MAX_SLOPE * STEP) link(prev, n, -1);
         prev = n; px = xx;
+      }
+    }
+    for (int bi = 0; bi < d.blocks.size(); bi++) {                                               // the underside of a structure or an upper hull piece is a floor of its own
+      prev = -1; px = 0;
+      for (double x = mn; x <= mx; x += STEP) {
+        int n = -1; for (double[] f : Interior.blockFloors(d, x)) if ((int) f[2] == bi) { double ce = Math.max(f[1], ceilingAbove(d, x, f[0], f[1])); if (f[0] - ce >= CREW_H) n = add(x, f[0], K_DECK, d.decks.size() + 2 + bi); }
+        if (n >= 0 && prev >= 0 && x - px < STEP * 1.5 && Math.abs(nodes.get(n)[1] - nodes.get(prev)[1]) <= MAX_SLOPE * STEP) link(prev, n, -1);
+        prev = n; px = x;
       }
     }
     prev = -1; px = 0; int topLvl = d.decks.size() + 1;
