@@ -478,14 +478,16 @@ final class YardInt {
       double f = Math.cos(Math.toRadians(YardDraw.dockAim(m.type, null))) >= 0 ? 1 : -1, len = t.len, ph = Jx.tr(t.ph) ? t.ph : 18, dd = Loose.ropeD(m, t), th = Math.max(1, dd * 0.22), hold = Loose.holdsSin(m, t);
       double[] col = m.free ? new double[] { 120, 120, 120 } : hold < 0.35 ? new double[] { 235, 70, 60 } : hold < 0.6 ? new double[] { 240, 150, 60 } : new double[] { 200, 172, 118 };
       if (!m.free) {
-        double cx = m.x - f * len * 0.52, cy = m.y - ph * 0.5, bx = m.x - f * (len * 0.52 + Loose.RLEN + 8), by = m.y - 3;
+        double sl = Nav.footSlope(d, m.x, m.y), cx = m.x - f * len * 0.52, cy = m.y - ph * 0.5 + sl * (cx0(m, f, len) - m.x), bx = m.x - f * (len * 0.52 + Loose.RLEN + 8), by = m.y - 3 + sl * (bx0(m, f, len) - m.x);
         y.ln(cx, cy, (cx + bx) / 2, (cy + by) / 2 + 3, th, col, 255, tf); y.ln((cx + bx) / 2, (cy + by) / 2 + 3, bx, by, th, col, 255, tf);
-        double fx = m.x + f * len * 0.18, fy = m.y - 4, gx2 = m.x + f * (len * 0.18 + 24), gy2 = m.y - 2; y.ln(fx, fy, gx2, gy2, th * 0.7, col, 255, tf);       // train tackle forward
-        y.ln(m.x - f * len * 0.1, m.y - 5, m.x - f * (len * 0.1 + 18), m.y - 2, th * 0.7, col, 255, tf);                                                  // side tackle (seen end-on, shown behind the carriage)
+        double fx = m.x + f * len * 0.18, fy = m.y - 4 + sl * f * len * 0.18, gx2 = m.x + f * (len * 0.18 + 24), gy2 = m.y - 2 + sl * f * (len * 0.18 + 24); y.ln(fx, fy, gx2, gy2, th * 0.7, col, 255, tf);       // train tackle forward
+        y.ln(m.x - f * len * 0.1, m.y - 5 - sl * f * len * 0.1, m.x - f * (len * 0.1 + 18), m.y - 2 - sl * f * (len * 0.1 + 18), th * 0.7, col, 255, tf);                                                  // side tackle (seen end-on, shown behind the carriage)
         for (int e = 0; e < 3 + m.ties; e++) { double ex = e == 0 ? bx : e == 1 ? gx2 : m.x - f * (len * 0.1 + 18) - (e - 2) * f * 6; double[] q = y.dtf(ex, e == 0 ? by : gy2); y.ring(q[0], q[1], 2.2 * Math.max(0.8, y.zoom * 0.6), new double[] { 40, 40, 46 }, 255); }
       }
     }
   }
+  static double cx0(Design.Mount m, double f, double len) { return m.x - f * len * 0.52; }
+  static double bx0(Design.Mount m, double f, double len) { return m.x - f * (len * 0.52 + Loose.RLEN + 8); }
   void setGunRope(double v) { Map<String, Object> m = gunMap(mount); if (m == null) return; y.pushUndo(y.snap()); if (v <= 0) m.remove("rope"); else m.put("rope", v); y.refresh(true); }
   void setStairKind(int k) {
     stairKind = k; Map<String, Object> o = selItem(); if (o != null && selK.equals("stair")) { y.pushUndo(y.snap()); o.put("kind", (double) k); y.refresh(true); }
@@ -681,7 +683,7 @@ final class YardInt {
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
-    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) GfxShip.cannon(dr0, m.x, m.y, YardDraw.dockAim(m.type, bd), m.type, 0, tf, y.zoom, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } }
+    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y, gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } } }
     finally { Gfx.GA = 255; }
     drawGunRopes(d, tf);
     Struct.Support[] r = report();

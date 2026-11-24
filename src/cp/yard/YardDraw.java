@@ -78,7 +78,7 @@ public abstract class YardDraw extends YardTools {
     drawRigging(tf);
     for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
-      if (bd != null || pass == 1) GfxShip.cannon(dr, m.x, m.y, dockAim(m.type, bd), m.type, 0, tf, zoom, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null);
+      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); }
     }
     if (V) return;
     if (sel >= 0 && blk(sel) != null) {
@@ -111,7 +111,7 @@ public abstract class YardDraw extends YardTools {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
       for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
     }
-    for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; GfxShip.cannon(dr, m.x, m.y, dockAim(m.type, bd), m.type, 0, tf, z, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
+    for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
   }
   public void drawWaterPlane(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {
@@ -132,6 +132,12 @@ public abstract class YardDraw extends YardTools {
   public void drawMulti(Gfx.Tf tf) {}
 
   static int blockTexOf(Block bl) { if (bl.tex != Integer.MIN_VALUE) return bl.tex; Data.Mat m = MATS.get(bl.mat); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1; }
+  /** how a gun stands in the yard: the carriage turns with the slope of the floor under it, and the barrel keeps to its stops measured from that footing. {upx, upy, aim} */
+  public static double[] gunPose(Design d, Design.Mount m, Band bd) {
+    double aim = dockAim(m.type, bd); if (bd != null || d == null || Data.CANNONS[m.type] == null) return new double[] { 0, -1, aim };
+    double sl = Nav.footSlope(d, m.x, m.y), l = Math.hypot(1, sl), deg = Math.toDegrees(Math.atan(sl));
+    return new double[] { sl / l, -1 / l, Data.clampAimRel(aim + deg, Data.CANNONS[m.type], deg) };
+  }
   public static double dockAim(int type, Band bd) {
     if (bd != null) return -20; Cannon c = CANNONS[type]; if (c == null) return -45; String art = c.art == null ? "" : c.art;
     return Data.clampAim(art.equals("culverin") || art.equals("rodman") ? -12 : art.equals("mallet") ? -45 : Jx.def(c.emin) && c.emin == c.emax ? -c.emin : -55, c);      // never steeper than the gun can elevate

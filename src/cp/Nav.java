@@ -41,6 +41,14 @@ public final class Nav {
     for (double[] f : Interior.blockFloors(d, x)) if (Math.abs(f[0] - y) < bd) { bd = Math.abs(f[0] - y); best = f[0]; }
     return best;
   }
+  /** the surface under a gun at (x, y): floor, deck, structure floor or the weather deck, whichever is nearest within 24 px, else NaN */
+  static double footAt(Design d, double x, double y) {
+    double r = surfaceNear(d, x, y, 24), w = weatherY(d, x); if (!Double.isNaN(w) && (Double.isNaN(r) || Math.abs(w - y) < Math.abs(r - y))) r = w; return !Double.isNaN(r) && Math.abs(r - y) <= 24 ? r : Double.NaN;
+  }
+  /** the slope (dy/dx) of the surface a gun stands on there; 0 when it stands on nothing */
+  public static double footSlope(Design d, double x, double y) {
+    double a = footAt(d, x + 10, y), b = footAt(d, x - 10, y); return Double.isNaN(a) || Double.isNaN(b) ? 0 : Math.max(-2, Math.min(2, (a - b) / 20));
+  }
   /** a bunk bed stands here: floor under both ends and the middle (same height), room above it */
   /** a hammock's two rope ends: the points on the deck / roof above its ends that its ropes are tied to (y of the ceiling), {left, right} */
   public static double[] hamCeil(Design d, double x, double y) { double h = HAM_W / 2 - 3; return new double[] { y - headroom(d, x - h, y), y - headroom(d, x + h, y) }; }
