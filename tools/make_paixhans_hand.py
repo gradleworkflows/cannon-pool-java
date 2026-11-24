@@ -87,8 +87,7 @@ def prussian():
     for t in [i / 12.0 for i in range(1, 12)]:
         p = along(T1, T2, t); Lf.rivets([(p[0], p[1] + 0.03)], 0.014, 4)
         q = along(B1, B2, t); Lf.rivets([(q[0], q[1] - 0.03)], 0.014, 4)
-    Lf.poly([(-2.205, 1.19), (-2.145, 1.146), (-2.007, 1.39), (-1.98, 1.47), (-2.10, 1.43)], 'iron', 7, 4, 1.0, 144)    # the iron-shod rear corner
-    Lf.bar((-0.95, 0.88), (-0.93, 1.30), 0.05, 'iron', 7, 4, 1.0, 146); Lf.bar((-1.30, 0.98), (-1.28, 1.40), 0.05, 'iron', 7, 4, 1.0, 147)   # the straps round the trail
+    Lf.bar((-0.95, 0.90), (-0.94, 1.20), 0.05, 'iron', 7, 4, 1.0, 146); Lf.bar((-1.30, 1.00), (-1.29, 1.30), 0.05, 'iron', 7, 4, 1.0, 147)   # the straps round the trail
     Lf.ring((-1.74, 1.26), 0.035, 0.075, 'iron', 8, 5, 1.1, 148)                                                       # the eye
     Lf.ring(A, 0.08, 0.135, 'iron', 8, 6, 1.1, 149); Lf.disc(A, 0.08, 'iron', 12, 7, 0.95, 150); Lf.disc(A, 0.03, 'iron', 16, 3, 0.8, 151)     # the axle boss on the trail
     Lf.rivets([(A[0] + 0.105 * math.cos(math.radians(45 + 90 * q)), A[1] + 0.105 * math.sin(math.radians(45 + 90 * q))) for q in range(4)], 0.014, 5)
