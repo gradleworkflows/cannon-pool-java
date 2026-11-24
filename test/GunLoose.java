@@ -35,6 +35,8 @@ public class GunLoose {
       Body fb = new Body(); for (Design.Mount m : sd.mounts) { Body.Gun g = new Body.Gun(); g.type = m.type; g.mx = m.x; g.my = m.y; fb.cannons.add(g); }
       Loose ls = new Loose(sd); for (int i = 0; i < 120; i++) ls.stepGuns(fb, 1 / 60.0, 0, 0, (x, y) -> true, 0);
       System.out.println("   floor slope " + slope + ": culverin loose " + ls.gLoose[0] + ", Tsar loose " + ls.gLoose[1]);
+      { Body.Gun gg = fb.cannons.get(0); gg.aim = -45; ls.stepGuns(fb, 1 / 60.0, 0, 0, (x, y) -> true, 0); double rel = gg.aim - gg.base; while (rel > 180) rel -= 360; while (rel <= -180) rel += 360; double e = Math.cos(Math.toRadians(rel)) >= 0 ? -rel : 180 + rel; if (e > 180) e -= 360; Data.Cannon tt = Data.CANNONS[gg.type];
+        ck("slope " + slope + ": the barrel's stops follow the floor under the gun (base " + Math.round(gg.base) + " deg, elevation on it " + Math.round(e) + ")", e >= tt.eMin() - 1e-6 && e <= tt.eMax() + 1e-6 && (slope < 1 || Math.abs(gg.base) > 30)); }
       ck("slope " + slope + ": the small gun is fine", !ls.gLoose[0]);
       if (slope >= 1) ck("a very steep floor frees the heavy gun", ls.gLoose[1]); else ck("a gentle slope is fine for the heavy gun too", !ls.gLoose[1]);
     }
@@ -42,7 +44,7 @@ public class GunLoose {
     { Data.Cannon pp = Data.CANNONS[28]; boolean good = true; for (double h = -40; h <= 40; h += 10) for (double aim = -180; aim < 180; aim += 7) { double w = Data.clampAimRel(aim, pp, h), rel = w - h; while (rel > 180) rel -= 360; while (rel <= -180) rel += 360; double e = Math.cos(Math.toRadians(rel)) >= 0 ? -rel : 180 + rel; if (e > 180) e -= 360; if (e < pp.eMin() - 1e-6 || e > pp.eMax() + 1e-6) { if (good) System.out.println("   first bad: heel " + h + " aim " + aim + " -> world " + w + " rel " + rel + " e " + e); good = false; } }
       ck("the Pocket Pistol never leaves its stops (-2..12 deg) relative to the ship, whatever the heel", good);
       Body.Gun g0 = p.cannons.get(base + 1); Design.Mount mp = z.mounts.get(base + 1); Loose lq = new Loose(z); g0.aim = -45; double heelq = 0.5; lq.stepGuns(p, 1 / 60.0, heelq, 0, (x, y) -> true, 0);
-      double relq = g0.aim - Math.toDegrees(heelq); ck("a gun on a ship heeled 29 deg is kept inside its own stops (culverin aim " + Math.round(g0.aim) + " world)", Data.clampAim(relq, Data.CANNONS[mp.type]) - relq < 1e-6 && relq >= -90 - 1e-6); }
+      double relq = g0.aim - g0.base; ck("a gun on a ship heeled 29 deg is kept inside its own stops (culverin aim " + Math.round(g0.aim) + " world)", Data.clampAim(relq, Data.CANNONS[mp.type]) - relq < 1e-6 && relq >= -90 - 1e-6); }
     System.out.println(fail == 0 ? "ALL OK" : fail + " FAILED"); System.exit(fail);
   }
   static boolean kick(Design z, int i) { Loose l = new Loose(z); l.fired(i, -45, 1); return l.gLoose[i] && l.gvx[i] != 0; }

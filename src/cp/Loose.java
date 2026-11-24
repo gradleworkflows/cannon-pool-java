@@ -64,7 +64,9 @@ public final class Loose {
   public void stepGuns(Body b, double dt, double ang, double w, java.util.function.BiPredicate<Double, Double> solid, double alpha) {
     dt = Math.min(dt, 0.05); double s = Math.sin(ang), c = Math.cos(ang);
     for (int i = 0; i < ng && i < b.cannons.size(); i++) {
-      Body.Gun g = b.cannons.get(i); Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t != null && g.alive) { double sd = ang / Math.PI * 180; g.aim = Data.clampAimRel(g.aim, t, sd); if (!Double.isNaN(g.want)) g.want = Data.clampAimRel(g.want, t, sd); }      // the barrel's stops are on the ship, not in the world
+      Body.Gun g = b.cannons.get(i); Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t != null && g.alive) {                                  // the barrel's stops are on the gun's own footing: the ship's heel and the slope of the floor under it (a loose gun that has slid onto a slope or a steep deck follows that)
+        double sl0 = g.band != Design.NOBAND ? Double.NaN : (Nav.surfaceNear(d, g.mx + 4, g.my, 12) - Nav.surfaceNear(d, g.mx - 4, g.my, 12)) / 8;
+        g.base = Math.toDegrees(ang + (Double.isNaN(sl0) ? 0 : Math.atan(Math.max(-2, Math.min(2, sl0))))); g.aim = Data.clampAimRel(g.aim, t, g.base); if (!Double.isNaN(g.want)) g.want = Data.clampAimRel(g.want, t, g.base); }
       if (t == null || !g.alive || g.band != Design.NOBAND) continue;
       double kg = Math.max(1, Interior.gunWeight(t)); boolean wh = wheeled(t); double x0 = m.x, y0 = m.y;
       double gxn = x0 + gx[i], sl = (Nav.surfaceNear(d, gxn + 4, y0 + gy[i], 12) - Nav.surfaceNear(d, gxn - 4, y0 + gy[i], 12)) / 8;      // the floor under it may itself slope (a curved hull bottom, a leaning deck): that adds to the heel of the ship
