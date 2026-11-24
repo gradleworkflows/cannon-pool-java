@@ -17,7 +17,7 @@ final class YardInt {
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
-  void setMode(String m) { if (mode.equals(m)) return; mode = m; tool = m.equals("rooms") ? "room" : "sel"; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.bsel = -1; y.infoKey = ""; }
+  void setMode(String m) { if (mode.equals(m)) return; gunZoomed = false; mode = m; tool = m.equals("rooms") ? "room" : "sel"; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.bsel = -1; y.infoKey = ""; }
   static final class IDrag { String k, h, snap; int i; boolean moved; double gx, gy; Map<String, Object> o0; ArrayList<Object[]> att = new ArrayList<>(); }
 
   final Yard y; boolean on;
@@ -37,6 +37,14 @@ final class YardInt {
     double w = Math.max(40, r.x1 - r.x0) + 60, h = Math.max(40, r.y1 - r.y0) + 60, z = Math.min(Math.min(740 / w, 620 / h), 3.0); z = Math.max(YardBase.DZ_MIN, z);
     glideTo(630 - (r.x0 + r.x1) / 2 * z, 370 - (r.y0 + r.y1) / 2 * z, z);
   }
+  boolean gunZoomed;
+  /** selecting a deck gun: the camera glides to it so that the gun, its ring bolts and its ropes fill the view */
+  void focusGun(int i) {
+    Design d = y.td; if (i < 0 || i >= d.mounts.size()) return; Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t == null || m.band != Design.NOBAND) return;
+    double ph = Jx.tr(t.ph) ? t.ph : 18, hw = t.len * 0.5 + Loose.RLEN + 24, w = 2 * hw, h = ph + 40, z = Math.min(Math.min(740 / w, 620 / h), 4.0); z = Math.max(YardBase.DZ_MIN, z);
+    gunZoomed = true; glideTo(630 - m.x * z, 370 - (m.y - ph / 2) * z, z);
+  }
+  void unfocusGun() { if (!gunZoomed) return; gunZoomed = false; double a = y.ox, b = y.oy, c = y.zoom; y.fitView(); glideTo(y.ox, y.oy, y.zoom); y.ox = a; y.oy = b; y.zoom = c; }
   void unlockRoom() { lockRoom = -1; if (tool.equals("furn")) tool = "room"; double a = y.ox, b = y.oy, c = y.zoom; y.fitView(); glideTo(y.ox, y.oy, y.zoom); y.ox = a; y.oy = b; y.zoom = c; }
   /** called every frame by the yard while the interior editor is open */
   public void tick(double dt) {
@@ -326,10 +334,10 @@ final class YardInt {
       }
       if (hd != null) { dr = new IDrag(); dr.k = selK; dr.i = selI; dr.h = hd; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; Map<String, Object> so = selItem(); if (so != null) dr.o0 = O(Js.clone(so)); return; }
       Object[] h = hit(d, lp[0], lp[1]);
-      if (h == null) { selK = null; selI = -1; mount = -1; }
-      else if (h[0].equals("mount")) { mount = (Integer) h[1]; selK = null; selI = -1; Map<String, Object> mm = gunMap(mount); if (mm != null && mm.get("band") == null) { dr = new IDrag(); dr.k = "mount"; dr.i = mount; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; dr.o0 = O(Js.clone(mm)); } }
+      if (h == null) { selK = null; selI = -1; mount = -1; unfocusGun(); }
+      else if (h[0].equals("mount")) { int was = mount; mount = (Integer) h[1]; if (was != mount) focusGun(mount); selK = null; selI = -1; Map<String, Object> mm = gunMap(mount); if (mm != null && mm.get("band") == null) { dr = new IDrag(); dr.k = "mount"; dr.i = mount; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; dr.o0 = O(Js.clone(mm)); } }
       else {
-        selK = (String) h[0]; selI = (Integer) h[1]; mount = -1; Map<String, Object> o = selItem();
+        unfocusGun(); selK = (String) h[0]; selI = (Integer) h[1]; mount = -1; Map<String, Object> o = selItem();
         if (selK.equals("deck")) { wood = (int) n(o, "w", 0); dT = n(o, "t"); } else if (selK.equals("beam")) { wood = (int) n(o, "w", 0); bT = n(o, "t"); } else if (selK.equals("wall")) { wood = (int) n(o, "w", 0); wT = n(o, "t"); } else if (selK.equals("stair")) wood = (int) n(o, "w", 0);
         dr = new IDrag(); dr.k = selK; dr.i = selI; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; dr.o0 = O(Js.clone(o));
         if (selK.equals("deck")) {                                               // the beds and the stair ends that stand on the deck go with it

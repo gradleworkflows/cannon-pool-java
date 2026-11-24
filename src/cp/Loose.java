@@ -66,18 +66,20 @@ public final class Loose {
     for (int i = 0; i < ng && i < b.cannons.size(); i++) {
       Body.Gun g = b.cannons.get(i); Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t == null || !g.alive || g.band != Design.NOBAND) continue;
       double kg = Math.max(1, Interior.gunWeight(t)); boolean wh = wheeled(t); double x0 = m.x, y0 = m.y;
+      double gxn = x0 + gx[i], sl = (Nav.surfaceNear(d, gxn + 4, y0 + gy[i], 12) - Nav.surfaceNear(d, gxn - 4, y0 + gy[i], 12)) / 8;      // the floor under it may itself slope (a curved hull bottom, a leaning deck): that adds to the heel of the ship
+      double th = ang + (Double.isNaN(sl) ? 0 : Math.atan(Math.max(-2, Math.min(2, sl)))), sEff = Math.sin(th), cEff = Math.cos(th);
       if (!gLoose[i]) {
         if (Double.isNaN(Nav.surfaceNear(d, x0 + gx[i], y0 + gy[i], 8))) continue;                // not standing on a floor (a rampart, a gallery): nothing to slide on
         if (m.free) { gLoose[i] = true; gm[i] = REST; }
         else {
-          double lat = Math.abs(s) + 0.25 * Math.abs(alpha) * 50 / G, cap = tackleCap(m, t) * (1 - 0.6 * gTk[i]), ratio = kg * lat / Math.max(1, cap);
+          double lat = Math.abs(sEff) + 0.25 * Math.abs(alpha) * 50 / G, cap = tackleCap(m, t) * (1 - 0.6 * gTk[i]), ratio = kg * lat / Math.max(1, cap);
           gTk[i] = Math.min(1, gTk[i] + dt * Math.max(0, ratio - 0.5) * 0.02);
           if (ratio > 1) { gTkOff[i] = true; gLoose[i] = true; gm[i] = SLIDE; gvx[i] = 0; news.add("The tackles of the " + t.name.toLowerCase() + " parted: it is loose!"); }
         }
       }
       if (!gLoose[i]) { g.loose = false; continue; }
-      g.loose = true; area = Math.max(900, kg * 40); muK = wh ? 0.06 : 0.5; double mu = wh ? 0.05 : 0.9; if (gm[i] == REST && c > 0.05 && Math.abs(s) > mu * c || gm[i] == REST && Math.abs(gvx[i]) > 1) gm[i] = SLIDE;
-      double vx0 = gvx[i], hh = Jx.tr(t.ph) ? t.ph : 20; double[] r = item(gx[i], gy[i], gvx[i], gvy[i], gm[i], x0, y0, hh, mu, false, s, c, dt, solid); muK = MU_K;
+      g.loose = true; area = Math.max(900, kg * 40); muK = wh ? 0.06 : 0.5; double mu = wh ? 0.05 : 0.9; if (gm[i] == REST && cEff > 0.05 && Math.abs(sEff) > mu * cEff || gm[i] == REST && Math.abs(gvx[i]) > 1) gm[i] = SLIDE;
+      double vx0 = gvx[i], hh = Jx.tr(t.ph) ? t.ph : 20; double[] r = item(gx[i], gy[i], gvx[i], gvy[i], gm[i], x0, y0, hh, mu, false, sEff, cEff, dt, solid); muK = MU_K;
       gx[i] = r[0]; gy[i] = r[1]; gvx[i] = r[2]; gvy[i] = r[3]; int was = gm[i]; gm[i] = (int) r[4];
       if (!gBrkOff[i] && !m.free && gm[i] != GONE && Math.abs(gx[i]) > RLEN) {                       // the breeching rope runs out: a jerk on it
         double jerk = kg * Math.abs(gvx[i]) / 130.0, cap = breechCap(m, t) * (1 - 0.5 * gBrk[i]); gBrk[i] += 0.1; gx[i] = Math.signum(gx[i]) * RLEN; if (jerk > cap) { gBrkOff[i] = true; news.add("The breeching rope of the " + t.name.toLowerCase() + " snapped!"); } else gvx[i] *= -0.2;
@@ -88,7 +90,7 @@ public final class Loose {
         hits.add(new double[] { x0 + gx[i], y0 + gy[i] - hh / 2, Math.signum(vx0), 0, Math.min(2000, e * 4) }); }
       if (gm[i] == GONE && was != GONE) { lost.add(new double[] { x0 + gx[i], y0 + gy[i] }); gone++; g.alive = false; b.dirty = true; news.add("The " + t.name.toLowerCase() + " went over the side!"); continue; }
       g.mx = x0 + gx[i]; g.my = y0 + gy[i];
-      if (gm[i] == REST && Math.abs(s) < 0.2 && !m.free) { gStill[i] += dt; if (gStill[i] > 6) { gLoose[i] = false; gTk[i] = 0; gBrk[i] = 0; gTkOff[i] = false; gBrkOff[i] = false; gStill[i] = 0; g.loose = false; news.add("The crew lashed the " + t.name.toLowerCase() + " down again."); } } else gStill[i] = 0;
+      if (gm[i] == REST && Math.abs(sEff) < 0.2 && !m.free) { gStill[i] += dt; if (gStill[i] > 6) { gLoose[i] = false; gTk[i] = 0; gBrk[i] = 0; gTkOff[i] = false; gBrkOff[i] = false; gStill[i] = 0; g.loose = false; news.add("The crew lashed the " + t.name.toLowerCase() + " down again."); } } else gStill[i] = 0;
     }
   }
   /** a gun fires: the breeching rope takes the recoil (a thin one parts), and a gun that is not held kicks back across the deck */

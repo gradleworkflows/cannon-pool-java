@@ -28,6 +28,16 @@ public class GunLoose {
     Design.Mount m4 = z.mounts.get(base + 4); Loose l3 = new Loose(z); l3.fired(base + 4, -45, 1); System.out.println("   Rodman fired: loose " + l3.gLoose[base + 4] + " breech wear " + l3.gBrk[base + 4]);
     mt.rope = 0; Loose l4 = new Loose(z); l4.fired(base + 3, -45, 1); ck("a culverin with its own rope holds its recoil", !l4.gLoose[base + 3]);
     ck("a gun with no mounting at all kicks back when fired", kick(z, base + 5));
+    // a leaning floor: the hull's bottom slopes, the ship is level
+    for (double slope : new double[] { 0.25, 1.0 }) {
+      String js = "{\"blocks\":[{\"pts\":[[0,-100],[300,-100],[300,%S],[0,100]],\"mat\":\"oak\"}],\"decks\":[],\"beams\":[],\"walls\":[],\"stairs\":[],\"beds\":[],\"mounts\":[]}".replace("%S", String.valueOf(100 + 300 * slope));
+      Design sd = Design.parse(js); int[] ty = { 1, 29 }; for (int k = 0; k < 2; k++) { Design.Mount m = new Design.Mount(); m.type = ty[k]; m.x = 100 + k * 100; m.y = Nav.floorY(sd, m.x); sd.mounts.add(m); }
+      Body fb = new Body(); for (Design.Mount m : sd.mounts) { Body.Gun g = new Body.Gun(); g.type = m.type; g.mx = m.x; g.my = m.y; fb.cannons.add(g); }
+      Loose ls = new Loose(sd); for (int i = 0; i < 120; i++) ls.stepGuns(fb, 1 / 60.0, 0, 0, (x, y) -> true, 0);
+      System.out.println("   floor slope " + slope + ": culverin loose " + ls.gLoose[0] + ", Tsar loose " + ls.gLoose[1]);
+      ck("slope " + slope + ": the small gun is fine", !ls.gLoose[0]);
+      if (slope >= 1) ck("a very steep floor frees the heavy gun", ls.gLoose[1]); else ck("a gentle slope is fine for the heavy gun too", !ls.gLoose[1]);
+    }
     System.out.println(fail == 0 ? "ALL OK" : fail + " FAILED"); System.exit(fail);
   }
   static boolean kick(Design z, int i) { Loose l = new Loose(z); l.fired(i, -45, 1); return l.gLoose[i] && l.gvx[i] != 0; }
