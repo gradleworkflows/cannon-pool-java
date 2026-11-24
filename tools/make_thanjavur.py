@@ -76,6 +76,7 @@ import polish_art as PA
 img = PA.polish(Image.fromarray(a.astype(np.uint8), 'RGBA'), 'barrel', 0.55, seed=5)
 lh = (lugm > 100).astype(np.float32); LH = P.blur(lh, 1.2) * 9; rgb = np.where((lugm > 100)[..., None], np.array([62.0, 52.0, 48.0], np.float32), 0).astype(np.float32)
 lugimg = P.lit(LH, rgb, np.clip(P.blur(lh, 0.7) * 1.5, 0, 1), spec=0.10, amb=0.5, k=0.9)
+img = Image.alpha_composite(lugimg.convert('RGBA'), img.convert('RGBA'))      # the lugs belong to the barrel: they are baked in UNDER it, so they turn with the barrel (they used to sit in the carriage layer and stayed level while the barrel was aimed)
 pivot_s = L / 2.0; xp = XM - pivot_s * PPM
 idx = json.load(open(os.path.join(OUT, 'index.json'))); I = idx['CANNON_ART']
 I['thanjavur'] = dict(w=W, h=H, mx=float(W - XM), my=CY, px=float(W - xp), py=CY, bot=CY + 100, file='CANNON_ART_thanjavur.png')
@@ -91,7 +92,6 @@ for k_ in range(14):                                                            
     ex = XL + 0.3 + k_ * 0.58 + (k_ % 3) * 0.07; earth.streak((ex, -0.30 + (k_ % 4) * 0.06), (ex + 0.22, -0.26 + (k_ % 3) * 0.08), 0.07, (74, 92, 52) if k_ % 3 == 0 else (118, 92, 62), 0.55)
 earth.streak((XL, G - 0.25), (XR, G - 0.22), 0.34, (126, 98, 66), 0.5)
 bk = earth.render()
-lg = lugimg.convert('RGBA'); bk.alpha_composite(lg.transpose(Image.FLIP_LEFT_RIGHT) if False else lg, (X0 - int(round(xp)), Y0 - int(CY)))
 K = Layers(PPM, X0, Y0, PW, PH, seed=22)
 TOP = 0.12                                                                                             # the facing's top edge, a little below the axis; it dips toward the muzzle (the embrasure)
 face = [(XL, G), (XL, TOP - 0.40), (XL + 0.30, TOP - 0.40), (XL + 0.30, TOP), (3.1, TOP), (3.6, TOP + 0.20), (XR, TOP + 0.26), (XR, G)]
