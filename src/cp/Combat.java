@@ -703,6 +703,7 @@ public final class Combat {
   public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) {
     World S = W();
     if (S.balls.size() >= MAX_BALLS) { c.cd = 1; return; }
+    if (c.loose) { c.cd = 0.4; return; }                                  // a gun adrift on the deck cannot be fired
     Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, ammoIdx); double[] pv = b.cannonPos(c); double ar = aimDeg * RAD, ml = c.band != Design.NOBAND ? bandBarrel(ct, aimDeg) : ct.len;
     if (!Data.accepts(ct, am)) { c.cd = 0.3; if (b.player && (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5)) { S.noAmmoT = S.t; S.say("The " + ct.name + " cannot fire " + am.name.toLowerCase() + "! Pick another ammo"); } return; }
     if (b.player) {
@@ -726,7 +727,7 @@ public final class Combat {
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
     else if (am.rig > 0 && S.balls.size() + 5 < MAX_BALLS) Linked.launch(S.balls, ball, am);       // chain, sliding bar, scissor star: several joined bodies
     else S.balls.add(ball);
-    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c);
+    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c); if (b.squad != null && b.squad.loose != null) b.squad.loose.fired(b.cannons.indexOf(c), aimDeg, 1);
     S.muzzles.add(new double[] { pv[0] + Math.cos(ar) * (ml + 2), pv[1] + Math.sin(ar) * (ml + 2), ar, c.type, (Jx.tr(ct.ph) ? ct.ph : 14) + ml * Math.max(0, -Math.sin(ar)) });
   }
   /** the shot a gun really fires when the player picked `sel`: that one if the gun accepts it; else the last one this gun fired (if it is still in the hold); else the nearest one it accepts that is in the hold (a tie is random) */

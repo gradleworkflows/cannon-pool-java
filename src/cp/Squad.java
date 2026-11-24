@@ -277,6 +277,10 @@ public final class Squad {
   void looseStep(double dt) {
     if (body == null || body.idz == null) return; Design dz = body.idz; if (loose == null || !loose.fits(dz)) loose = new Loose(dz);
     loose.step(dt, body.ang, body.w, (x, y) -> solidAt(x, y));
+    loose.stepGuns(body, dt, body.ang, body.w, (x, y) -> solidAt(x, y), loose.alphaNow);
+    for (int i = 0; i < loose.ng && i < body.cannons.size(); i++) { Body.Gun g = body.cannons.get(i); if (!g.loose || !g.alive || Math.abs(loose.gvx[i]) < 25) continue; double kg = Interior.gunWeight(Data.CANNONS[g.type]);   // a rolling gun crushes whoever is in its way
+      for (Crew c : crew) if (c.hp > 0 && Math.abs(c.x - g.mx) < 12 && Math.abs(c.y - g.my) < 22) c.splinterHit(Math.min(60, kg * Math.abs(loose.gvx[i]) * dt * 0.01)); }
+    for (String m : loose.news) if (body.player && World.S != null) World.S.say(m); loose.news.clear();
     for (double[] h : loose.hits) {   // a heavy piece struck the hull hard: the planking there may break (more with size and speed)
       Body.Blk bl = null; double lx = h[0] + h[2] * 6, ly = h[1] + h[3] * 6; for (Body.Blk k : body.blocks) if (k.alive && Geo.pointInPoly(k.pts, lx, ly, 3)) { bl = k; break; }
       if (bl != null) { double[] w = body.worldOf(lx, ly), w2 = body.worldOf(lx + h[2], ly + h[3]); double dx = w2[0] - w[0], dy = w2[1] - w[1], dl = Math.hypot(dx, dy); if (dl == 0) dl = 1; double vv = 260 + Math.sqrt(h[4]) * 25;
