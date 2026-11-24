@@ -62,5 +62,43 @@ def french():
     # the trunnion end: an iron disc with a rim and a bolt
     L.disc((0, 0), 0.075, 'iron', 9, 6, 0.95, 70); L.ring((0, 0), 0.052, 0.075, 'iron', 12, 4, 1.15, 71); L.disc((0, 0), 0.016, 'iron', 14, 3, 0.8, 72)
     img = L.render(); ground = y0 + G * ppm; save('paix_fr_k', img, x0, y0, ground, W); print('fr ok G=%.3f ph=%.1f' % (G, G * 28))
+def prussian():
+    """the Prussian 25-pounder bomb cannon on its wheeled field carriage (the German 15 cm 'Kurze Kanone' photo): a big spoked wheel (behind the barrel), iron trunnion brackets and a long wooden box trail with a spade (in front)"""
+    import math
+    ppm = 170.4; x0, y0, W, H = 420, 44, 540, 268; A = (-0.12, 0.62); R = 0.62; G = A[1] + R
+    Lb = Layers(ppm, x0, y0, W, H, seed=11); Lf = Layers(ppm, x0, y0, W, H, seed=12)
+    # ---- behind the barrel: the wheel (wooden felloe in a thin iron tyre, 12 spokes, a big hub with an iron cap)
+    Lb.disc(A, R, 'iron', 2, 5, 0.9, 100); Lb.disc(A, R - 0.03, 'wood', 6, 6, 0.68, 101)
+    Lb.ring(A, R - 0.20, R - 0.03, 'wood', 8, 6, 0.62, 102); Lb.ring(A, R - 0.215, R - 0.20, 'iron', 7, 3, 0.8, 103)
+    Lb.ring(A, R - 0.03, R, 'iron', 10, 5, 1.1, 104)
+    for q in range(12):
+        a = math.radians(6 + 30 * q); c, sn = math.cos(a), math.sin(a)
+        Lb.bar((A[0] + 0.11 * c, A[1] + 0.11 * sn), (A[0] + (R - 0.205) * c, A[1] + (R - 0.205) * sn), 0.055, 'wood', 7, 5, 0.78, 110 + q)
+    Lb.disc(A, 0.15, 'wood', 10, 8, 0.72, 130); Lb.ring(A, 0.085, 0.15, 'iron', 13, 5, 1.0, 131); Lb.disc(A, 0.085, 'iron', 15, 8, 1.1, 132)
+    Lb.rivets([(A[0] + 0.115 * math.cos(math.radians(45 + 90 * q)), A[1] + 0.115 * math.sin(math.radians(45 + 90 * q))) for q in range(4)], 0.014, 5)
+    Lb.rivets([(A[0] + (R - 0.115) * math.cos(math.radians(6 + 30 * q)), A[1] + (R - 0.115) * math.sin(math.radians(6 + 30 * q))) for q in range(12)], 0.012, 4)
+    # ---- in front: the box trail (two cheeks and a floor), its iron edges and spade
+    xf, xr = -0.32, -2.30; top = lambda x: 0.50 + (xf - x) * (0.52 / 1.98); dep = lambda x: 0.24 + (x - xf) * (0.06 / 1.98)
+    pts_t = [(xf + (xr - xf) * i / 12.0, 0) for i in range(13)]
+    up = [(x, top(x)) for x, _ in pts_t]; lo = [(x, top(x) + dep(x)) for x, _ in pts_t]
+    Lf.poly(up + lo[::-1], 'wood', 0, 9, 0.68, 140)
+    Lf.poly([(x, y + 0.025) for x, y in up] + [(x, y - 0.0) for x, y in up[::-1]][:0] + [(x, y + 0.075) for x, y in up[::-1]], 'wood', -2, 4, 0.66, 141)     # the open channel of the box, seen on the near cheek's inner edge
+    Lf.poly([(x, y - 0.0) for x, y in up] + [(x, y + 0.03) for x, y in up[::-1]], 'iron', 6, 4, 1.1, 142)                                                         # iron strap along the top edge
+    Lf.poly([(x, y - 0.03) for x, y in lo] + [(x, y + 0.0) for x, y in lo[::-1]], 'iron', 6, 4, 1.05, 143)                                                        # and along the bottom
+    for i in range(1, 12): Lf.rivets([(up[i][0], up[i][1] + 0.015)], 0.013, 4)
+    for i in range(1, 12, 2): Lf.rivets([(lo[i][0], lo[i][1] - 0.015)], 0.013, 4)
+    Lf.poly([(-2.28, top(-2.28) - 0.03), (-2.40, top(-2.40) - 0.01), (-2.44, G), (-2.22, G), (-2.22, top(-2.22) + 0.16)], 'iron', 8, 5, 1.0, 144)             # the spade
+    Lf.rivets([(-2.34, 1.00), (-2.34, 1.10), (-2.30, 1.19)], 0.016, 5)
+    Lf.bar((-1.40, top(-1.40) + 0.02), (-1.40, top(-1.40) + dep(-1.40) - 0.02), 0.045, 'iron', 8, 4, 1.0, 145)                                               # a cross bolt with its nut
+    Lf.bar((-0.80, top(-0.80) - 0.05), (-0.80, top(-0.80) + dep(-0.80) + 0.05), 0.05, 'iron', 8, 4, 1.0, 146)                                               # the strap round the trail
+    # the elevating screw and its hand-wheel
+    Lf.bar((-1.12, 0.21), (-1.04, 0.80), 0.032, 'iron', 6, 3, 1.1, 150); Lf.disc((-1.045, 0.82), 0.065, 'iron', 7, 4, 1.0, 151); Lf.disc((-1.045, 0.82), 0.02, 'iron', 10, 3, 0.8, 152)
+    # the trunnion brackets: two iron legs down to the axle and the trail, and the round cap on the trunnion
+    Lf.bar((0.0, 0.0), (-0.42, 0.52), 0.085, 'iron', 9, 5, 1.0, 160); Lf.bar((0.0, 0.0), (0.06, 0.60), 0.085, 'iron', 9, 5, 1.0, 161)
+    Lf.rivets([(-0.20, 0.26), (-0.30, 0.39), (0.03, 0.30), (0.05, 0.45)], 0.015, 5)
+    Lf.disc((0, 0), 0.155, 'iron', 12, 9, 1.05, 170); Lf.ring((0, 0), 0.115, 0.155, 'iron', 16, 5, 1.15, 171); Lf.disc((0, 0), 0.05, 'iron', 18, 4, 0.9, 172)
+    Lf.rivets([(0.135 * math.cos(math.radians(a)), 0.135 * math.sin(math.radians(a))) for a in range(0, 360, 60)], 0.013, 5)
+    ground = y0 + G * ppm
+    save('paix_prus_b', Lb.render(), x0, y0, ground, W); save('paix_prus_k', Lf.render(), x0, y0, ground, W); print('prus ok G=%.3f ph=%.1f' % (G, G * 28))
 if __name__ == '__main__':
-    for a in sys.argv[1:]: {'ru': russian, 'fr': french}[a]()
+    for a in sys.argv[1:]: {'ru': russian, 'fr': french, 'prus': prussian}[a]()
