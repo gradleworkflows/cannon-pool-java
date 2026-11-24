@@ -169,6 +169,8 @@ final class YardInt {
     y.list("rooms").add(nr); selK = "room"; selI = y.count("rooms") - 1; tool = "sel"; y.refresh(true);
   }
   static final String[] SLEEP_ROOMS = { "quarters", "captain", "wardroom", "quartermaster", "cockpit" };
+  /** a bunk bed belongs to a sleeping room when its middle or either end stands in one (a bed pushed against the room's edge still counts) */
+  static boolean sleepRoomNear(Design d, double x, double yy, double w) { return sleepRoomAt(d, x, yy) || sleepRoomAt(d, x - w / 2 + 6, yy) || sleepRoomAt(d, x + w / 2 - 6, yy); }
   static boolean sleepRoomAt(Design d, double x, double yy) { for (Design.Room r : d.rooms) if (r.contains(x, yy)) for (String t : SLEEP_ROOMS) if (t.equals(r.type)) return true; return false; }
   List<Object> openList(int bi) { Map<String, Object> m = y.blk(bi); Object o = m == null ? null : m.get("open"); return o == null ? null : L(o); }
   static double[] openAt(List<Object> l, int k) { List<Object> e = L(l.get(k)); return new double[] { n(e.get(0), 0), n(e.get(1), 0), n(e.get(2), 0) }; }
@@ -291,9 +293,9 @@ final class YardInt {
     if (Double.isNaN(sy)) { y.flash("Click a floor or a deck: a bunk bed stands on it"); return; }
     if (d.beds.size() >= Nav.MAX_BEDS) { y.flash("Most beds allowed: " + Nav.MAX_BEDS); return; }
     String nm = ham ? "a hammock" : "a bunk bed"; double bh = ham ? Nav.HAM_H : Nav.BED_H;
-    if (!Nav.bedFits(d, x, sy, ham)) { y.flash("No room: " + nm + " needs a flat floor, " + (int) bh + " px of headroom" + (ham ? " and a deck or the roof no more than " + (int) Nav.HAM_ROPE + " px higher (its ropes tie to it)" : "") + ""); return; }
+    if (!Nav.bedFits(d, x, sy, ham)) { y.flash("No room: " + nm + " needs a flat floor, " + (int) bh + " px of headroom" + (ham ? " and a deck or the roof no more than " + (int) (Nav.HAM_ROPE * 1.5) + " px higher (its ropes tie to it; each end has its own rope, so a curved or slanted roof is fine)" : "") + ""); return; }
     if (bedClash(d, x, sy, -1, ham)) { y.flash("Another bed is in the way"); return; }
-    if (!ham && !sleepRoomAt(d, x, sy - bh / 2)) { y.flash("Bunk beds go inside a sleeping room (crew quarters, captain, wardroom...): draw one in Rooms mode first (hammocks may hang anywhere, even on the gun decks)"); return; }
+    if (!ham && !sleepRoomNear(d, x, sy - bh / 2, Nav.BED_W)) { y.flash("Bunk beds go inside a sleeping room (crew quarters, captain, wardroom...): draw one in Rooms mode first (hammocks may hang anywhere, even on the gun decks)"); return; }
     y.pushUndo(y.snap()); { Map<String, Object> nb = Quarters.bed(x, Math.round(sy * 10) / 10.0, flipNext); if (ham) nb.put("hammock", true); y.list("beds").add(nb); } selK = "bed"; selI = y.count("beds") - 1; y.refresh(true);
   }
   void addStair(Design d, double[] a, double[] b2) {
@@ -443,7 +445,7 @@ final class YardInt {
           bad = Quarters.stairShape(s.x0, s.y0, s.x1, s.y1); if (bad.isEmpty() && !Quarters.stairInside(y.td, s.x0, s.y0, s.x1, s.y1)) bad = "A stair must lie inside the hull"; }
         break; }
       case "furn": { Design.Furn f = d.furn.get(r.i); Furniture.Type t = Furniture.of(f.t); if (t != null && !t.hang) { double sy = Nav.surfaceNear(d, f.x, f.y, 24); if (Double.isNaN(sy)) bad = "Furniture stands on a floor or a deck"; else o.put("y", Math.round(sy * 10) / 10.0); y.sync(); f = y.td.furn.get(r.i); } if (bad.isEmpty() && roomOfFurn(y.td, f) < 0) bad = "Furniture must stay inside a room"; break; }
-      case "bed": { Design.Bed b = d.beds.get(r.i); if (!b.hammock && !sleepRoomAt(d, b.x, b.y - b.h() / 2)) bad = "A bunk bed must stay inside a sleeping room"; else if (!Nav.bedFits(d, b.x, b.y, b.hammock)) bad = "No room there for a bed (flat floor, headroom)"; else if (bedClash(d, b.x, b.y, r.i, b.hammock)) bad = "Another bed is in the way"; break; }
+      case "bed": { Design.Bed b = d.beds.get(r.i); if (!b.hammock && !sleepRoomNear(d, b.x, b.y - b.h() / 2, b.w())) bad = "A bunk bed must stay inside a sleeping room"; else if (!Nav.bedFits(d, b.x, b.y, b.hammock)) bad = "No room there for a bed (flat floor, headroom)"; else if (bedClash(d, b.x, b.y, r.i, b.hammock)) bad = "Another bed is in the way"; break; }
       default: break;
     }
     if (bad.isEmpty()) { y.sync(); d = y.td; }

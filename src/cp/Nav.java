@@ -6,7 +6,7 @@ import static cp.Interior.*;
 /** Where the crew can walk: the floors of a ship (the hull bottom, every deck, the weather deck on top) joined by stairs. Built from a Design, plain data;
  *  the shipyard uses it to check the quarters, the crew at sea use the same graph to find their way (A*). Units are game pixels, y grows downward. */
 public final class Nav {
-  public static double CREW_PX = 43; public static final double CREW_H = 48, BED_W = 66, BED_H = 71, HAM_W = 56, HAM_H = 50, HAM_ROPE = 120, STEP = 6, MAX_SLOPE = 1.35, JOIN_DX = 14, JOIN_DY = 14, FLOOR_IN = 6, RIM = 6;
+  public static double CREW_PX = 43; public static final double CREW_H = 48, BED_W = 66, BED_H = 71, HAM_W = 56, HAM_H = 50, HAM_ROPE = 120, HAM_END_MIN = 22, STEP = 6, MAX_SLOPE = 1.35, JOIN_DX = 14, JOIN_DY = 14, FLOOR_IN = 6, RIM = 6;
   public static final int BUNKS = 4, MAX_BEDS = 120, MAX_STAIRS = 24, K_FLOOR = 0, K_DECK = 1, K_TOP = 2, K_STAIR = 3;
 
   public static final class Edge { public final int to; public final double cost; public final int stair; Edge(int to, double cost, int stair) { this.to = to; this.cost = cost; this.stair = stair; } }
@@ -49,15 +49,15 @@ public final class Nav {
     double[] ys = new double[3]; double h = BED_W / 2;
     for (int i = 0; i < 3; i++) { double xx = x + (i - 1) * h; ys[i] = surfaceNear(d, xx, y, 5); if (Double.isNaN(ys[i])) return false; }
     if (Math.abs(ys[0] - ys[1]) > 4 || Math.abs(ys[2] - ys[1]) > 4) return false;
-    for (int i = 0; i < 3; i++) if (headroom(d, x + (i - 1) * h, y) < BED_H) return false;
-    if (ham) for (int i = 0; i < 3; i += 2) if (headroom(d, x + (i - 1) * h, y) > BED_H + HAM_ROPE) return false;      // the ropes must reach a deck or the roof above each end
-    for (int ix = 0; ix <= 4; ix++) for (int iy = 0; iy <= 3; iy++) {                  // the whole bed lies inside the hull: nothing pokes through the planking
+    for (int i = 0; i < 3; i++) if (headroom(d, x + (i - 1) * h, y) < (ham && i != 1 ? HAM_END_MIN : BED_H)) return false;     // a hammock needs its full height only in the middle: toward the ends a curved roof may come down
+    if (ham) for (int i = 0; i < 3; i += 2) if (headroom(d, x + (i - 1) * h, y) > BED_H + HAM_ROPE * 1.5) return false;      // the ropes must reach a deck or the roof above each end (each end has its own rope, a slanted or curved roof is fine)
+    for (int ix = 0; ix <= 4; ix++) for (int iy = 0; iy <= (ham ? 1 : 3); iy++) {                  // the whole bed lies inside the hull: nothing pokes through the planking (a hammock only its lower part: its top is the ropes, which follow the roof)
       double px = x - h + 1 + (BED_W - 2) * ix / 4.0, py = y - 1 - (BED_H - 2) * iy / 3.0; boolean in = false;
       for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, px, py)) { in = true; break; }
       if (!in) return false;
     }
     for (Design.Deck e : d.decks) if (Math.abs(dkTop(e, x) - y) > 6 && deckAt(e, x)) { double bot = dkTop(e, x) + dkT(e, x); if (bot > y - BED_H && bot < y) return false; }
-    for (int ix = 0; ix <= 6; ix++) for (int iy = 0; iy <= 4; iy++) {                  // and clear of the wooden rim along the hull edge
+    for (int ix = 0; ix <= 6; ix++) for (int iy = 0; iy <= (ham ? 2 : 4); iy++) {                  // and clear of the wooden rim along the hull edge
       double px = x - h + BED_W * ix / 6.0, py = y - 1 - (BED_H - 2) * iy / 4.0;
       if (rimDist(d, px, py) < (iy == 0 ? RIM - 2.5 : RIM - 0.5)) return false;
     }
@@ -110,6 +110,8 @@ public final class Nav {
   }
   int add(double x, double y, int kind, int lvl) { nodes.add(new double[] { x, y, kind, lvl }); adj.add(new ArrayList<>()); return nodes.size() - 1; }
   void link(int a, int b, int stair) { double[] p = nodes.get(a), q = nodes.get(b); if (walled(d, p[0], p[1], q[0], q[1])) return; double c = Math.hypot(p[0] - q[0], p[1] - q[1]) * (stair >= 0 ? 1.25 : 1); adj.get(a).add(new Edge(b, c, stair)); adj.get(b).add(new Edge(a, c, stair)); }
+  /** a stair's foot or head meets its floor: a wall of a room (a ward room's door wall, say) may stand right there, but a stair that leaves the room still counts, so these joins ignore the walls */
+  void joinStair(int a, int b) { double[] p = nodes.get(a), q = nodes.get(b); double c = Math.hypot(p[0] - q[0], p[1] - q[1]); adj.get(a).add(new Edge(b, c, -1)); adj.get(b).add(new Edge(a, c, -1)); }
   int nearestWithin(double x, double y, double dx, double dy) {
     int best = -1; double bd = 1e18;
     for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); if (p[2] == K_STAIR) continue; double ax = Math.abs(p[0] - x), ay = Math.abs(p[1] - y); if (ax > dx || ay > dy) continue; double dd = ax * ax + ay * ay; if (dd < bd) { bd = dd; best = i; } }
@@ -155,7 +157,7 @@ public final class Nav {
       Design.Stair s = d.stairs.get(i); double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); int k = (int) Math.max(1, Math.ceil(len / STEP)); int last = -1, first = -1;
       for (int j = 0; j <= k; j++) { double t = (double) j / k; int n = add(s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t, K_STAIR, -1 - i); if (last >= 0) link(last, n, i); else first = n; last = n; }
       stairLo[i] = nearestWithin(s.x0, s.y0, JOIN_DX, JOIN_DY); stairHi[i] = nearestWithin(s.x1, s.y1, JOIN_DX, JOIN_DY);
-      if (stairLo[i] >= 0) link(first, stairLo[i], -1); if (stairHi[i] >= 0) link(last, stairHi[i], -1);
+      if (stairLo[i] >= 0) joinStair(first, stairLo[i]); if (stairHi[i] >= 0) joinStair(last, stairHi[i]);
       stairOk[i] = stairLo[i] >= 0 && stairHi[i] >= 0 && nodes.get(stairLo[i])[3] != nodes.get(stairHi[i])[3];
       if (stairOk[i] && (nodes.get(stairHi[i])[2] == K_TOP || nodes.get(stairLo[i])[2] == K_TOP)) anyTopStair = true;
     }
