@@ -118,6 +118,8 @@ public final class GunService {
       Job j = new Job(); j.aim = true; j.gun = g; j.src = gn; j.dst = gn; j.n = need; start(j, team); }
   }
 
+  /** a crane's load hangs plumb while the ship leans and rolls: the crew take longer to line the shell up with the muzzle */
+  double cranePace(Job j) { if (j.refill || j.aim || !Crew.craneGun(j.gun)) return 1; double heel = Math.abs(Math.tan(Math.toRadians(j.gun.base))), roll = Math.min(2, Math.abs(sq.loose.alphaNow) * 0.15); return 1 / (1 + 3 * heel + roll); }
   void abort(Job j) { j.dead = true; jobs.remove(j); for (Crew c : j.team) if (c.job == j) c.endGun(); }
   void stepJob(Job j, double dt) {
     for (Crew c : j.team) if (c.dead() || c.job != j || c.mode != Crew.M_GUN) { abort(j); return; }
@@ -145,7 +147,7 @@ public final class GunService {
           else if (step > 0) { g.stepAcc += r; while (g.stepAcc >= step && Math.abs(g.want - g.aim) > step * 0.5) { g.aim += Math.signum(d) * step; g.stepAcc -= step; } j.t = 0; }      // a quoin or a ratchet: the barrel jumps a notch at a time
           else { g.aim += Math.signum(d) * r; j.t = 0; }
           break; }
-        j.t += dt; if (j.t < j.actT()) break;
+        j.t += dt * cranePace(j); if (j.t < j.actT()) break;
         if (j.refill) { Loose lo2 = sq.loose; if (j.floor) { j.gun.pile += j.n; j.gun.pileKind = j.kind; } else { lo2.rackN[j.rackI] += j.n; lo2.rackKind[j.rackI] = j.kind; } refills++; }
         else { j.gun.loaded = true; loads++; if (j.fromLocker) lockerLoads++; }
         jobs.remove(j); for (Crew c : j.team) c.endGun(); break;

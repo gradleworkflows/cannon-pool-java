@@ -112,14 +112,16 @@ public final class Carriage {
   public static double SW, NOW = -1;
   static final HashMap<String, double[]> SWAY = new HashMap<>();
   /** advances the pendulum of the hook that hangs `len` below a trolley at x = tx; held (0..1) = the load rests on something (swing dies away). Returns the sideways offset of the hook, in the crane's units */
-  public static double swayStep(String key, double tx, double len, double held) {
+  public static double swayStep(String key, double tx, double len, double held) { return swayStep(key, tx, len, held, 0); }
+  /** tilt = tan of the angle the carriage's up axis leans from the world's vertical (the load hangs plumb in the world, so its rest point shifts sideways by len*tilt) */
+  public static double swayStep(String key, double tx, double len, double held, double tilt) {
     double now = NOW >= 0 ? NOW : System.nanoTime() * 1e-9; double[] st = SWAY.get(key);
     if (st == null) { st = new double[] { 0, 0, now, tx, 0 }; SWAY.put(key, st); }
     double dt = now - st[2]; if (dt <= 1e-4) return st[0]; if (dt > 0.25) { st[0] = st[1] = 0; st[2] = now; st[3] = tx; st[4] = 0; return 0; }
     len = Math.max(len, 12); double g = 686, w0 = Math.sqrt(g / len), zeta = 0.10 + 2.5 * held; double vT = (tx - st[3]) / dt, aT = (vT - st[4]) / dt;
-    int n = (int) Math.ceil(dt / 0.01); double h = dt / n;
-    for (int i = 0; i < n; i++) { double acc = -w0 * w0 * st[0] - 2 * zeta * w0 * st[1] - aT; st[1] += acc * h; st[0] += st[1] * h; }
-    double lim = 0.3 * len; st[0] = Math.max(-lim, Math.min(lim, st[0])); st[2] = now; st[3] = tx; st[4] = vT; return st[0];
+    double xe = len * Math.max(-0.6, Math.min(0.6, tilt)); int n = (int) Math.ceil(dt / 0.01); double h = dt / n;
+    for (int i = 0; i < n; i++) { double acc = -w0 * w0 * (st[0] - xe) - 2 * zeta * w0 * st[1] - aT; st[1] += acc * h; st[0] += st[1] * h; }
+    double lim = 0.45 * len; st[0] = Math.max(-lim, Math.min(lim, st[0])); st[2] = now; st[3] = tx; st[4] = vT; return st[0];
   }
   static Built build(Def d, double L, double D, double A) {
     A = Math.round(A * 100) / 100.0; double tx = Math.round(TX * 0.5) * 2, ty = Math.round(TY * 0.5) * 2; if (d.cache.size() > 400) d.cache.clear();
