@@ -1029,6 +1029,26 @@
    "bot": 299.00800000000004,
    "file": "CANNON_ART_paix_prus_k.png",
    "pol": 1
+  },
+  "thanjavur": {
+   "w": 840,
+   "h": 128,
+   "mx": 24.0,
+   "my": 64.0,
+   "px": 420.0,
+   "py": 64.0,
+   "bot": 164.0,
+   "file": "CANNON_ART_thanjavur.png"
+  },
+  "thanjavur_k": {
+   "w": 840,
+   "h": 176,
+   "px": 419.0,
+   "py": 24.0,
+   "mx": 0.0,
+   "my": 24.0,
+   "bot": 157.595,
+   "file": "CANNON_ART_thanjavur_k.png"
   }
  },
  "SPAR_ART": {
