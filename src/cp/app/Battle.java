@@ -167,7 +167,7 @@ public final class Battle {
     boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl;
     Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
-    gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy);
+    gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
     long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }

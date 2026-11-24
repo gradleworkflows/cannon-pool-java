@@ -10,7 +10,7 @@ public final class Game {
   private Game() {}
   static World W() { return World.S; }
   /** what the player does this frame */
-  public static final class Input { public double dirIn; public boolean furlEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; }
+  public static final class Input { public double dirIn; public boolean furlEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; public boolean noAim; /* the cursor has not been used yet: the guns keep their own direction */ }
   public static ArrayList<Design> enemyByWave = new ArrayList<>();       // index = wave (1..9), already mirrored and sea-ready
   public static Design enemyForWave(int wave) { int w = wave <= 8 ? wave : (wave % 2 == 1 ? 9 : 8); return enemyByWave.get(Math.max(1, w) - 1); }
 
@@ -130,7 +130,8 @@ public final class Game {
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       boolean atWill = p.squad != null && !p.squad.helm, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       for (Body.Gun c : p.cannons) {
-        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
+        if (!c.alive) continue; if (in.noAim && !(AUTO_AIM || atWill || check)) continue; if (p.squad == null && p.idz != null && !p.idz.beds.isEmpty()) continue;      // the crew is not aboard yet: the guns keep the direction they were built in (they used to snap to the cursor or the enemy on the first frame)
+        double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = Data.shotFor(ac, ai0); double[] dg0 = Ballistics.dragFor(ac, am0);

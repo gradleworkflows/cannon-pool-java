@@ -279,7 +279,7 @@ public final class Data {
   /** historic elevation range and the way each gun is raised: {min, max, step} in degrees. Ship guns stand on quoins (about 1.5 deg a notch) and rise to 15 deg at most; mortars sit at 45 deg or above; screws raise the carronade and the Jaivana continuously; the Rodman's bar clicks over a ratchet */
   static final double[][] HIST = { { 0, 45, 0 }, { 0, 15, 1.5 }, { 0, 15, 1.5 }, { 0, 15, 0 }, { 5, 45, 5 }, { 0, 15, 1.5 }, { 45, 75, 5 }, { 0, 20, 2 }, { 45, 75, 5 }, { 40, 50, 5 }, { -4, 12, 0 }, { -6, 25, 0 } };
   static { for (int i = 0; i < HIST.length && i < CANNONS.length; i++) { Cannon c = CANNONS[i]; if (c == null || c.forged) continue; c.emin = HIST[i][0]; c.emax = HIST[i][1]; c.estep = HIST[i][2]; } }
-  public static boolean fwdOnly(Cannon t, boolean hasBand) { return t.fwd || ("culverin".equals(t.art) && !hasBand); }
+  public static boolean fwdOnly(Cannon t, boolean hasBand) { return t.fwd || ("culverin".equals(t.art) && !hasBand) || "thanjavur".equals(t.art) || "dardanelles".equals(t.art) || t.name != null && t.name.startsWith("Mons Meg"); }      // guns that cannot be turned (no wheels: ramparts, carts, fixed frames) keep the direction they were set in the shipyard: the ship's bow
 
   public static double portSize(Cannon t) { return t.wid + 8; }
   public static double bandBarrel(Cannon t, double aimDeg) { return t.len * (0.3 + 0.7 * Math.abs(Math.cos(aimDeg * RAD))); }
