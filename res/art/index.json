@@ -957,12 +957,13 @@
   "paix_prus": {
    "w": 501,
    "h": 130,
-   "mx": 22.0,
+   "mx": 21.978399999999965,
    "my": 65.0,
    "px": 274.0,
    "py": 65.0,
    "bot": 165.0,
-   "file": "CANNON_ART_paix_prus.png"
+   "file": "CANNON_ART_paix_prus.png",
+   "pol": 1
   },
   "paix_prus_b": {
    "w": 500,
