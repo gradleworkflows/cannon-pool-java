@@ -38,6 +38,11 @@ public class GunLoose {
       ck("slope " + slope + ": the small gun is fine", !ls.gLoose[0]);
       if (slope >= 1) ck("a very steep floor frees the heavy gun", ls.gLoose[1]); else ck("a gentle slope is fine for the heavy gun too", !ls.gLoose[1]);
     }
+    // the stops are relative to the ship, not to the world
+    { Data.Cannon pp = Data.CANNONS[28]; boolean good = true; for (double h = -40; h <= 40; h += 10) for (double aim = -180; aim < 180; aim += 7) { double w = Data.clampAimRel(aim, pp, h), rel = w - h; while (rel > 180) rel -= 360; while (rel <= -180) rel += 360; double e = Math.cos(Math.toRadians(rel)) >= 0 ? -rel : 180 + rel; if (e > 180) e -= 360; if (e < pp.eMin() - 1e-6 || e > pp.eMax() + 1e-6) { if (good) System.out.println("   first bad: heel " + h + " aim " + aim + " -> world " + w + " rel " + rel + " e " + e); good = false; } }
+      ck("the Pocket Pistol never leaves its stops (-2..12 deg) relative to the ship, whatever the heel", good);
+      Body.Gun g0 = p.cannons.get(base + 1); Design.Mount mp = z.mounts.get(base + 1); Loose lq = new Loose(z); g0.aim = -45; double heelq = 0.5; lq.stepGuns(p, 1 / 60.0, heelq, 0, (x, y) -> true, 0);
+      double relq = g0.aim - Math.toDegrees(heelq); ck("a gun on a ship heeled 29 deg is kept inside its own stops (culverin aim " + Math.round(g0.aim) + " world)", Data.clampAim(relq, Data.CANNONS[mp.type]) - relq < 1e-6 && relq >= -90 - 1e-6); }
     System.out.println(fail == 0 ? "ALL OK" : fail + " FAILED"); System.exit(fail);
   }
   static boolean kick(Design z, int i) { Loose l = new Loose(z); l.fired(i, -45, 1); return l.gLoose[i] && l.gvx[i] != 0; }

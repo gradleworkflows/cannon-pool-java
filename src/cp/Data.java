@@ -285,6 +285,10 @@ public final class Data {
   public static double bandBarrel(Cannon t, double aimDeg) { return t.len * (0.3 + 0.7 * Math.abs(Math.cos(aimDeg * RAD))); }
 
   /** world aim angle (deg, up is negative) limited to the gun's elevation range */
+  /** the same limits, but measured against the ship: a is a world angle, shipDeg the ship's own angle (heel), so a rolling ship cannot carry the barrel past its stops (into the deck or too high) */
+  public static double clampAimRel(double a, Cannon t, double shipDeg) {
+    double r = clampAim(a - shipDeg, t) + shipDeg; while (r > 180) r -= 360; while (r <= -180) r += 360; return r;
+  }
   public static double clampAim(double a, Cannon t) {
     boolean right = Math.cos(a * RAD) >= 0; double e0 = right ? -a : 180 + a;
     double e = Geo.clamp(e0, t.eMin(), t.eMax()); if (t.estep > 0) e = Geo.clamp(Math.round((e - t.eMin()) / t.estep) * t.estep + t.eMin(), t.eMin(), t.eMax());      // a stepped gun stops at a notch

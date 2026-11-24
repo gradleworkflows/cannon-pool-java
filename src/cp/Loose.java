@@ -64,7 +64,8 @@ public final class Loose {
   public void stepGuns(Body b, double dt, double ang, double w, java.util.function.BiPredicate<Double, Double> solid, double alpha) {
     dt = Math.min(dt, 0.05); double s = Math.sin(ang), c = Math.cos(ang);
     for (int i = 0; i < ng && i < b.cannons.size(); i++) {
-      Body.Gun g = b.cannons.get(i); Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t == null || !g.alive || g.band != Design.NOBAND) continue;
+      Body.Gun g = b.cannons.get(i); Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t != null && g.alive) { double sd = ang / Math.PI * 180; g.aim = Data.clampAimRel(g.aim, t, sd); if (!Double.isNaN(g.want)) g.want = Data.clampAimRel(g.want, t, sd); }      // the barrel's stops are on the ship, not in the world
+      if (t == null || !g.alive || g.band != Design.NOBAND) continue;
       double kg = Math.max(1, Interior.gunWeight(t)); boolean wh = wheeled(t); double x0 = m.x, y0 = m.y;
       double gxn = x0 + gx[i], sl = (Nav.surfaceNear(d, gxn + 4, y0 + gy[i], 12) - Nav.surfaceNear(d, gxn - 4, y0 + gy[i], 12)) / 8;      // the floor under it may itself slope (a curved hull bottom, a leaning deck): that adds to the heel of the ship
       double th = ang + (Double.isNaN(sl) ? 0 : Math.atan(Math.max(-2, Math.min(2, sl)))), sEff = Math.sin(th), cEff = Math.cos(th);

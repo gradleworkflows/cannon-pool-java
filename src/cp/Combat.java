@@ -800,7 +800,7 @@ public final class Combat {
   static final Sol WAIT = new Sol(); static { WAIT.wait = true; }
   public static Sol aiAim(Body b, Body.Gun c, Body p, double sigmaDeg) {
     Cannon ct = CANNONS[c.type]; double vmax = aiVmax(c); double[] pv = b.cannonPos(c); double g = PXG, dir = Math.signum(p.x - pv[0]); if (dir == 0) dir = -1;
-    double e0 = ct.eMin(), e1 = ct.eMax();
+    double angd = b.ang / RAD, e0 = ct.eMin() - dir * angd, e1 = ct.eMax() - dir * angd;          // the stops are on the ship: a heeled ship moves them in the world
     if (fwdOnly(ct, c.band != Design.NOBAND) && dir != b.facing) return null;
     double tx = p.x, ty = p.y; double[] res = null;
     for (int pass = 0; pass < 2; pass++) {
