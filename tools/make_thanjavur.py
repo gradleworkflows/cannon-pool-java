@@ -9,7 +9,7 @@ from hand_carriage import Layers
 HERE = os.path.dirname(os.path.abspath(__file__)); HAND = os.path.join(HERE, 'hand'); OUT = os.path.join(HERE, '..', 'res', 'art')
 PPM, L, R0 = 100.0, 7.92, 0.415            # px per metre, length, outer radius (m)
 W, H = 840, 128; CY = H / 2.0; XM = W - 24  # the muzzle's column (drawn muzzle-right, written muzzle-left)
-BREECH = 0.30; BODY_END = L - BREECH
+BREECH = 0.31; BODY_END = L - BREECH
 rng = np.random.default_rng(7)
 # ---- the rings: wide and narrow bands along the body, a raised hoop under every lifting lug
 lug_s = [0.95 + i * (BODY_END - 1.25 - 0.95) / 7.0 for i in range(8)]
@@ -28,9 +28,10 @@ def prof(s):
         for ls in lug_s:
             if abs(s - ls) < 0.045: r += 0.034
         return r
-    u = s - BODY_END                                                                                   # the breech: a squashed isosceles triangle, a low blunt cone (no classic point)
-    t = u / BREECH; r = R0 * (0.97 - 0.70 * t)
-    return r * math.sqrt(max(0.0, 1 - max(0.0, u - 0.282) ** 2 / 0.018 ** 2)) if u > 0.282 else r
+    u = s - BODY_END                                                                                   # the breech: straight (not bent) tapering rings, six low steps in a squashed-triangle envelope, then a small knob
+    if u < 0.24: return R0 * (0.97 - 0.075 * min(5, int(u / 0.04)))
+    if u < 0.26: return 0.35 * R0
+    kn = 0.38 * R0; return kn * math.sqrt(max(0.0, 1 - max(0.0, u - 0.29) ** 2 / 0.020 ** 2)) if u > 0.29 else kn
 sil = np.zeros((H, W), bool); gr = np.zeros((H, W), np.uint8); loop = np.zeros((H, W), np.uint8)
 bcol = {int(round(XM - b * PPM)) for b in bounds}
 for x in range(W):
@@ -39,8 +40,8 @@ for x in range(W):
     if r > 0.4: sil[int(round(CY - r)):int(round(CY + r)), x] = True
     if x in bcol and sil[:, x].any():
         rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
-for u_ in range(0, 5):                                                                                 # fine concentric seams on the cone
-    x = int(round(XM - (BODY_END + 0.04 + u_ * 0.05) * PPM)); 
+for u_ in range(0, 7):                                                                                 # the seams between the rings
+    x = int(round(XM - (BODY_END + (0.04 * u_ if u_ < 6 else 0.26)) * PPM)); 
     if sil[:, x].any(): rr = int(sil[:, x].sum() / 2); gr[int(CY - rr):int(CY + rr), x] = 255
 Rr = 1.035 * R0 * PPM                                                                                    # the notches of the last band: thin and very deep (nearly through the band), eighteen seen on the visible half
 for k in range(18):
