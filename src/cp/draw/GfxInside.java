@@ -155,16 +155,87 @@ public final class GfxInside {
     double l = Math.hypot(x2 - x1, y2 - y1); if (l < 0.01) return; double nx = -(y2 - y1) / l * th / 2, ny = (x2 - x1) / l * th / 2;
     tpoly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, w, flat, shade, alpha, tf, Math.atan2(y2 - y1, x2 - x1), 0.4);
   }
+  public static final String[] STAIR_KINDS = { "Plain steps", "Open stair, turned balusters", "Closed stair, riser boards", "Companionway, manropes", "Carved newels, twisted balusters", "Scrolled iron rail", "Grand stair, panelled balustrade" };
+  static final double[] BRASS = { 214, 170, 62 }, ROPE = { 196, 170, 116 }, IRON_DK = { 44, 46, 52 };
+  /** a flat or textured n-gon (a ball, a knob) */
+  static void tdisc(Painter dr, double cx, double cy, double r, int w, double[] flat, double shade, boolean tx, double al, Tf tf) {
+    int n = 10; double[][] P = new double[n][]; for (int i = 0; i < n; i++) P[i] = new double[] { cx + r * Math.cos(i * 2 * Math.PI / n), cy + r * Math.sin(i * 2 * Math.PI / n) };
+    if (tx) tpoly(dr, P, w, flat, shade, al, tf, 0, 0.4); else poly(dr, P, rgb(flat, shade), al, tf);
+  }
+  /** a turned baluster standing on y = yb, h tall (profile: height fraction, half width), twisted = light and dark bands slanting across it */
+  static void baluster(Painter dr, double x, double yb, double h, double[][] prof, double wd, int w, double[] flat, double shade, boolean tx, boolean twist, double al, Tf tf) {
+    int n = prof.length; double[][] P = new double[2 * n][]; for (int i = 0; i < n; i++) { P[i] = new double[] { x - prof[i][1] * wd, yb - prof[i][0] * h }; P[2 * n - 1 - i] = new double[] { x + prof[i][1] * wd, yb - prof[i][0] * h }; }
+    if (tx) tpoly(dr, P, w, flat, shade, al, tf, Math.PI / 2, 0.4); else poly(dr, P, rgb(flat, shade), al, tf);
+    if (twist) for (double f = 0.22; f < 0.78; f += 0.1) line(dr, x - 1.1 * wd, yb - (f + 0.04) * h, x + 1.1 * wd, yb - (f - 0.04) * h, 0.7, rgb(flat, 0.5), al, tf);
+  }
+  static final double[][] VASE = { { 0, 1.0 }, { 0.08, 1.0 }, { 0.16, 0.55 }, { 0.34, 0.5 }, { 0.48, 1.4 }, { 0.6, 0.6 }, { 0.8, 0.5 }, { 0.9, 1.1 }, { 1, 1.1 } };
+  static final double[][] STRAIGHT = { { 0, 0.8 }, { 1, 0.8 } };
+  static final double[][] TURN = { { 0, 1.0 }, { 0.1, 1.0 }, { 0.2, 0.5 }, { 0.3, 1.2 }, { 0.4, 0.5 }, { 0.5, 1.3 }, { 0.6, 0.5 }, { 0.7, 1.2 }, { 0.8, 0.5 }, { 0.9, 1.0 }, { 1, 1.0 } };
+  /** a vertical post with an optional ball on top */
+  static void newel(Painter dr, double x, double yb, double h, double wd, int w, double[] flat, double shade, boolean tx, double ball, double[] ballCol, double al, Tf tf) {
+    tbar(dr, x, yb, x, yb - h, wd, w, flat, shade, tx, al, tf); line(dr, x - wd * 0.7, yb - h * 0.82, x + wd * 0.7, yb - h * 0.82, 0.9, rgb(flat, shade * 0.55), al, tf);
+    if (ball > 0) tdisc(dr, x, yb - h - ball * 0.7, ball, w, ballCol != null ? ballCol : flat, ballCol != null ? 1 : shade * 1.1, tx && ballCol == null, al, tf);
+  }
+  /** a rope between two points that sags a little, with knots */
+  static void manrope(Painter dr, double x1, double y1, double x2, double y2, double sag, double al, Tf tf) {
+    int n = 12; double px = x1, py = y1;
+    for (int i = 1; i <= n; i++) { double t = (double) i / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t + sag * 4 * t * (1 - t); line(dr, px, py, x, y, 1.3, rgb(ROPE, 0.85), al, tf); if (i % 3 == 0 && i < n) tdisc(dr, x, y, 1.5, 0, ROPE, 1.05, false, al, tf); px = x; py = y; }
+  }
+  static void stair(Painter dr, Stair s, boolean good, double a, Tf tf) {
+    Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? tm.col : c(160, 60, 52), tread = good ? tm.col : c(200, 84, 70);
+    double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) return; int n = (int) Math.max(2, Math.round(len / 9)); long ra = Math.round(a * 0.8); int w = s.w; boolean tx = good; double ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
+    int kind = good ? Math.max(0, Math.min(6, s.kind)) : 0; double RH = 22;            // the rail stands RH above the steps
+    if (kind == 0) {
+      tbar(dr, s.x0, s.y0, s.x1, s.y1, 4, w, wood, 0.8, tx, a, tf);
+      for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x - 4, y, x + 4, y, 2.4, w, tread, tm.iron ? 1.15 : 1.05, tx, a, tf); }
+      tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 1.6, w, wood, 0.8, tx, ra, tf); tbar(dr, s.x0, s.y0, s.x0, s.y0 - RH, 1.6, w, wood, 0.8, tx, ra, tf); tbar(dr, s.x1, s.y1, s.x1, s.y1 - RH, 1.6, w, wood, 0.8, tx, ra, tf);
+      return;
+    }
+    double sx = Math.signum(s.x1 - s.x0); if (sx == 0) sx = 1;
+    if (kind == 2 || kind == 6) {                                                          // closed: a solid sawtooth of risers and treads
+      double[][] P = new double[2 * n + 3][]; int m = 0; P[m++] = new double[] { s.x0, s.y0 };
+      for (int k = 1; k <= n; k++) { double xa = s.x0 + (s.x1 - s.x0) * (k - 1.0) / n, xb = s.x0 + (s.x1 - s.x0) * k / n, yb = s.y0 + (s.y1 - s.y0) * k / n; P[m++] = new double[] { xa, yb }; P[m++] = new double[] { xb, yb }; }
+      P[m++] = new double[] { s.x1, s.y1 + 9 }; P[m++] = new double[] { s.x0, s.y0 + 9 };
+      tpoly(dr, java.util.Arrays.copyOf(P, m), w, wood, 0.72, a, tf, ang, 0.4);
+      for (int k = 1; k <= n; k++) { double xa = s.x0 + (s.x1 - s.x0) * (k - 1.0) / n, xb = s.x0 + (s.x1 - s.x0) * k / n, yb = s.y0 + (s.y1 - s.y0) * k / n;
+        tbar(dr, xa - sx * 0.6, yb, xb + sx * 0.6, yb, 1.8, w, tread, 1.18, tx, a, tf); if (kind == 6) line(dr, xa - sx * 0.6, yb + 1.0, xb + sx * 0.6, yb + 1.0, 0.8, rgb(BRASS, 0.95), a, tf);   // brass nosing
+        line(dr, xa, yb, xa, s.y0 + (s.y1 - s.y0) * (k - 1.0) / n, 0.8, rgb(tm.col, 0.45), a, tf); }
+      if (kind == 2) { tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 2.2, w, wood, 0.85, tx, ra, tf); newel(dr, s.x0, s.y0, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); newel(dr, s.x1, s.y1, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); return; }
+      // grand: a panelled balustrade (a solid wall of wood with sunk panels), a gilt rail and big newels with brass balls
+      double[][] W = { { s.x0, s.y0 - 1 }, { s.x1, s.y1 - 1 }, { s.x1, s.y1 - RH }, { s.x0, s.y0 - RH } };
+      tpoly(dr, W, w, wood, 0.8, ra, tf, ang, 0.4);
+      int pn = (int) Math.max(2, Math.round(len / 26));
+      for (int k = 0; k < pn; k++) { double t0 = (k + 0.14) / pn, t1 = (k + 0.86) / pn; double[][] Q = new double[4][]; double[] ys = { 4.5, RH - 4.5 };
+        Q[0] = new double[] { s.x0 + (s.x1 - s.x0) * t0, s.y0 + (s.y1 - s.y0) * t0 - ys[0] }; Q[1] = new double[] { s.x0 + (s.x1 - s.x0) * t1, s.y0 + (s.y1 - s.y0) * t1 - ys[0] };
+        Q[2] = new double[] { Q[1][0], Q[1][1] - (ys[1] - ys[0]) }; Q[3] = new double[] { Q[0][0], Q[0][1] - (ys[1] - ys[0]) };
+        tpoly(dr, Q, w, wood, 0.55, ra, tf, ang, 0.4); line(dr, Q[0][0], Q[0][1], Q[1][0], Q[1][1], 0.8, rgb(tm.col, 1.3), ra, tf); }
+      tbar(dr, s.x0, s.y0 - RH - 1, s.x1, s.y1 - RH - 1, 3.0, w, BRASS, 1.0, false, ra, tf);
+      for (int e = 0; e < 2; e++) { double x = e == 0 ? s.x0 : s.x1, y = e == 0 ? s.y0 : s.y1; newel(dr, x, y, RH + 7, 4.4, w, wood, 0.85, tx, 3.4, BRASS, ra, tf); }
+      return;
+    }
+    // open stairs: a stringer with a tread for each step, then the rail work of the kind
+    tbar(dr, s.x0, s.y0, s.x1, s.y1, kind == 3 ? 3 : 4, w, wood, 0.8, tx, a, tf);
+    for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x - (kind == 3 ? 3.2 : 4.5), y, x + (kind == 3 ? 3.2 : 4.5), y, kind == 3 ? 2.0 : 2.6, w, tread, tm.iron ? 1.15 : 1.05, tx, a, tf); }
+    if (kind == 1 || kind == 4) {
+      for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; baluster(dr, x, y - 1.3, RH - 1.5, kind == 4 ? TURN : VASE, kind == 4 ? 1.3 : 1.25, w, wood, 0.85, tx, kind == 4, ra, tf); }
+      tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, kind == 4 ? 3.0 : 2.6, w, wood, 0.95, tx, ra, tf);
+      for (int e = 0; e < 2; e++) { double x = e == 0 ? s.x0 : s.x1, y = e == 0 ? s.y0 : s.y1; newel(dr, x, y, RH + (kind == 4 ? 7 : 3), kind == 4 ? 4.2 : 3.4, w, wood, 0.85, tx, kind == 4 ? 3.2 : 2.4, null, ra, tf); }
+      if (kind == 4) { double cx = s.x0 - sx * 3.2, cy = s.y0 - RH + 1; double px = s.x0, py = s.y0 - RH;          // a carved scroll at the rail's foot: a spiral that winds in
+        for (int i = 1; i <= 22; i++) { double th = i * 0.45, r = 5.2 - i * 0.2; double qx = cx + sx * 0 + (-sx) * Math.cos(th) * r * 0 + Math.cos(th) * r * -sx * 0.9 * -1 * 1, qy = cy + Math.sin(th) * r + 4; line(dr, px, py, qx, qy, 1.2, rgb(tm.col, 0.8), ra, tf); px = qx; py = qy; } }
+    } else if (kind == 3) {
+      for (int e = 0; e < 2; e++) { double x = e == 0 ? s.x0 : s.x1, y = e == 0 ? s.y0 : s.y1; tbar(dr, x, y, x, y - RH - 4, 2.2, w, IRON_DK, 1.0, false, ra, tf); tdisc(dr, x, y - RH - 5, 2.2, w, BRASS, 1, false, ra, tf); }
+      manrope(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 3.5, ra, tf); manrope(dr, s.x0, s.y0 - RH * 0.55, s.x1, s.y1 - RH * 0.55, 2.5, Math.round(a * 0.55), tf);
+    } else {                                                                              // 5: a wrought-iron rail of scrolls, in iron whatever the stair is made of
+      tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 2.4, 24, IRON_DK, 0.6, true, a, tf); tbar(dr, s.x0, s.y0 - 3, s.x1, s.y1 - 3, 1.6, 24, IRON_DK, 0.55, true, a, tf);
+      int pn = (int) Math.max(2, Math.round(len / 14));
+      for (int k = 0; k <= pn; k++) { double t = (double) k / pn, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x, y - 2, x, y - RH, 1.4, 24, IRON_DK, 0.6, true, a, tf); }
+      for (int k = 0; k < pn; k++) { double t = (k + 0.5) / pn, cx = s.x0 + (s.x1 - s.x0) * t, cy = s.y0 + (s.y1 - s.y0) * t - RH * 0.5, r = Math.min(5.2, len / pn * 0.32);          // a ring between the uprights, with a curl each side
+        double px = cx + r, py = cy; for (int i = 1; i <= 14; i++) { double th = i * 2 * Math.PI / 14; line(dr, px, py, cx + r * Math.cos(th), cy + r * Math.sin(th), 1.1, rgb(IRON_DK, 1.6), a, tf); px = cx + r * Math.cos(th); py = cy + r * Math.sin(th); }
+        tdisc(dr, cx, cy, 1.1, 24, BRASS, 1, false, a, tf); }
+    }
+  }
   public static void stairs(Painter dr, List<Stair> st, Tf tf, double a, boolean[] ok) {
     if (st == null) return;
-    for (int i = 0; i < st.size(); i++) {
-      Stair s = st.get(i); boolean good = ok == null || i >= ok.length || ok[i]; Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? tm.col : c(160, 60, 52), tread = good ? tm.col : c(200, 84, 70);
-      double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) continue; int n = (int) Math.max(2, Math.round(len / 9));
-      tbar(dr, s.x0, s.y0, s.x1, s.y1, 4, s.w, wood, 0.8, good, a, tf);
-      for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x - 4, y, x + 4, y, 2.4, s.w, tread, tm.iron ? 1.15 : 1.05, good, a, tf); }
-      double nx = 0, ny = -22; long ra = Math.round(a * 0.8);
-      tbar(dr, s.x0 + nx, s.y0 + ny, s.x1 + nx, s.y1 + ny, 1.6, s.w, wood, 0.8, good, ra, tf);
-      tbar(dr, s.x0, s.y0, s.x0 + nx, s.y0 + ny, 1.6, s.w, wood, 0.8, good, ra, tf); tbar(dr, s.x1, s.y1, s.x1 + nx, s.y1 + ny, 1.6, s.w, wood, 0.8, good, ra, tf);
-    }
+    for (int i = 0; i < st.size(); i++) stair(dr, st.get(i), ok == null || i >= ok.length || ok[i], a, tf);
   }
 }

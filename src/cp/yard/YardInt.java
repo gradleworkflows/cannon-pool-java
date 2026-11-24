@@ -21,7 +21,7 @@ final class YardInt {
   static final class IDrag { String k, h, snap; int i; boolean moved; double gx, gy; Map<String, Object> o0; ArrayList<Object[]> att = new ArrayList<>(); }
 
   final Yard y; boolean on;
-  String tool = "deck"; int wood = Timbers.OAK; double dT = DECK_T0, bT = BEAM_T0, wT = WALL_T0;
+  String tool = "deck"; int wood = Timbers.OAK, stairKind = 0; double dT = DECK_T0, bT = BEAM_T0, wT = WALL_T0;
   String roomType = "galley"; static final double[][] ROOM_COL = { { 255, 170, 80 }, { 120, 190, 255 }, { 190, 150, 255 }, { 255, 130, 150 }, { 255, 220, 100 }, { 200, 120, 100 }, { 130, 230, 170 }, { 170, 170, 170 }, { 100, 220, 220 }, { 200, 200, 130 } };
   static double[] roomCol(String type) { for (int i = 0; i < Design.ROOM_TYPES.length; i++) if (Design.ROOM_TYPES[i][0].equals(type)) return ROOM_COL[i % ROOM_COL.length]; return ROOM_COL[ROOM_COL.length - 1]; }
   String selK; int selI = -1; int mount = -1; boolean ipt, itp, flipNext, showNav;
@@ -306,7 +306,7 @@ final class YardInt {
     String why = Quarters.stairShape(p[0], p[1], q[0], q[1]); if (!why.isEmpty()) { y.flash(why); return; }
     if (!Quarters.stairInside(d, p[0], p[1], q[0], q[1])) { y.flash("A stair must lie inside the hull"); return; }
     if (d.stairs.size() >= Nav.MAX_STAIRS) { y.flash("Most stairs allowed: " + Nav.MAX_STAIRS); return; }
-    y.pushUndo(y.snap()); { Map<String, Object> sm = Quarters.stair(p[0], Math.round(p[1] * 10) / 10.0, q[0], Math.round(q[1] * 10) / 10.0); sm.put("w", (double) wood); y.list("stairs").add(sm); } selK = "stair"; selI = y.count("stairs") - 1; y.refresh(true);
+    y.pushUndo(y.snap()); { Map<String, Object> sm = Quarters.stair(p[0], Math.round(p[1] * 10) / 10.0, q[0], Math.round(q[1] * 10) / 10.0); sm.put("w", (double) wood); sm.put("kind", (double) stairKind); y.list("stairs").add(sm); } selK = "stair"; selI = y.count("stairs") - 1; y.refresh(true);
   }
 
   // ------------------------------------------------------------------ mouse
@@ -456,6 +456,9 @@ final class YardInt {
   void delete() {
     Map<String, Object> o = selItem(); if (o == null) { y.flash("Select a deck, beam, wall, bed or stair first"); return; }
     y.pushUndo(y.snap()); lst(selK).remove(selI); selK = null; selI = -1; y.refresh(true);
+  }
+  void setStairKind(int k) {
+    stairKind = k; Map<String, Object> o = selItem(); if (o != null && selK.equals("stair")) { y.pushUndo(y.snap()); o.put("kind", (double) k); y.refresh(true); }
   }
   void setWood(int w) {
     wood = w; Map<String, Object> o = selItem(); if (o != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair"))) { y.pushUndo(y.snap()); o.put("w", (double) w); y.refresh(true); }
@@ -687,6 +690,10 @@ final class YardInt {
       u.head("MATERIAL");
       if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i), i == wood); Yui.openMenu(m, x + w + 4, 150); }
       Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
+      if (tool.equals("stair") || (tool.equals("sel") && "stair".equals(selK))) {
+        u.head("STAIR STYLE"); int sk = stairKind; if (tool.equals("sel") && so != null) sk = (int) n(so, "kind");
+        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(6, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < 7; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i], i == sk); Yui.openMenu(m, x + w + 4, 150); }
+      }
       u.head("THICKNESS");
       int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);
       u.hint("Deck " + (int) dT + " px   Beam " + (int) bT + " px   Wall " + (int) wT + " px" + (so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall")) ? "\nSelected: " + (int) n(so, "t") + " px" : ""));
@@ -777,6 +784,7 @@ final class YardInt {
     u.end(); rscroll = u.scroll;
   }
   void pick() {
+    if ("intstair".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; if (k != null && k.startsWith("k")) setStairKind(Integer.parseInt(k.substring(1))); }
     if ("intwood".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; if (k != null && k.startsWith("w")) setWood(Integer.parseInt(k.substring(1))); }
   }
 }
