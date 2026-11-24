@@ -13,15 +13,16 @@ BREECH = 0.40; BODY_END = L - BREECH
 rng = np.random.default_rng(7)
 # ---- the rings: wide and narrow bands along the body, a raised hoop under every lifting lug
 lug_s = [0.95 + i * (BODY_END - 1.25 - 0.95) / 7.0 for i in range(8)]
-bounds = []; s = 0.20; k = 0
+bounds = []; s = 0.29; k = 0
 while s < BODY_END - 0.04:
     bounds.append(s); s += [0.105, 0.062, 0.062][k % 3] * rng.uniform(0.9, 1.1); k += 1
 print('ring boundaries', len(bounds))
 def prof(s):
     if s < 0 or s > L: return 0.0
-    if s < 0.13:
-        r = 1.055 * R0; return r * min(1.0, 0.86 + (s / 0.02) * 0.14) if s < 0.02 else r
-    if s < 0.20: return 0.985 * R0
+    if s < 0.09:                                                                                       # the new last band at the muzzle (notched), a little shorter than the flange behind it
+        r = 1.035 * R0; return r * (0.90 + 0.10 * s / 0.012) if s < 0.012 else r
+    if s < 0.22: return 1.055 * R0
+    if s < 0.29: return 0.985 * R0
     if s < BODY_END:
         r = R0 * (0.975 + 0.025 * s / BODY_END)
         for ls in lug_s:
@@ -38,17 +39,18 @@ sil = np.zeros((H, W), bool); gr = np.zeros((H, W), np.uint8); loop = np.zeros((
 bcol = {int(round(XM - b * PPM)) for b in bounds}
 for x in range(W):
     s = (XM - (x + 0.5)) / PPM; r = prof(s) * PPM
-    if x in bcol and 0.2 < s < BODY_END: r -= 0.9
+    if x in bcol and 0.29 < s < BODY_END: r -= 0.9
     if r > 0.4: sil[int(round(CY - r)):int(round(CY + r)), x] = True
     if x in bcol and sil[:, x].any():
         rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
 for u_ in range(0, 5):                                                                                 # the low steps of the breech
     x = int(round(XM - (BODY_END + 0.07 + u_ * 0.05) * PPM)); 
     if sil[:, x].any(): rr = int(sil[:, x].sum() / 2); gr[int(CY - rr):int(CY + rr), x] = 255
-Rr = 1.055 * R0 * PPM                                                                                    # the notched muzzle ring (like the Pumhart's): square notches round the rim, twelve seen on the visible half
-for k in range(12):
-    al = -math.pi / 2 + math.pi * (k + 0.5) / 12; yc = CY + Rr * math.sin(al); hh = max(1.6, 0.42 * (2 * math.pi * Rr / 24) * math.cos(al))
-    gr[int(round(yc - hh / 2)):int(round(yc + hh / 2)) + 1, XM - 8:XM] = 255
+Rr = 1.035 * R0 * PPM                                                                                    # the notches of the last band: thin and very deep (nearly through the band), eighteen seen on the visible half
+for k in range(18):
+    al = -math.pi / 2 + math.pi * (k + 0.5) / 18; yc = CY + Rr * math.sin(al); hh = max(1.2, 0.30 * (2 * math.pi * Rr / 36) * math.cos(al))
+    gr[int(round(yc - hh / 2)):int(round(yc + hh / 2)) + 1, XM - 9:XM] = 255
+x = int(round(XM - 0.09 * PPM)); rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255                      # the seam between the notched band and the flange
 for ls in lug_s:                                                                                         # a hoop is a pair of deep seams
     for d in (-0.046, 0.046):
         x = int(round(XM - (ls + d) * PPM)); rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
