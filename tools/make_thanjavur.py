@@ -28,12 +28,12 @@ def prof(s):
             if abs(s - ls) < 0.045: r += 0.034
         return r
     u = s - BODY_END
-    if u < 0.10: return 1.10 * R0 * (min(1.0, 0.9 + (0.10 - u) / 0.01 * 0.1) if u > 0.09 else 1.0)
+    if u < 0.10: return 1.035 * R0 * (min(1.0, 0.9 + (0.10 - u) / 0.01 * 0.1) if u > 0.09 else 1.0)
     u -= 0.10
-    if u < 0.455: return R0 * [0.95, 0.87, 0.79, 0.71, 0.63, 0.55, 0.47][min(6, int(u / 0.065))]
+    if u < 0.455: return R0 * [0.975, 0.935, 0.89, 0.84, 0.78, 0.71, 0.63][min(6, int(u / 0.065))]
     u -= 0.455
-    if u < 0.05: return 0.33 * R0
-    u -= 0.05; kn = 0.40 * R0; return kn * math.sqrt(max(0.0, 1 - max(0.0, u - 0.065) ** 2 / 0.040 ** 2)) if u > 0.065 else kn
+    if u < 0.05: return 0.40 * R0
+    u -= 0.05; kn = 0.45 * R0; return kn * math.sqrt(max(0.0, 1 - max(0.0, u - 0.065) ** 2 / 0.040 ** 2)) if u > 0.065 else kn
 sil = np.zeros((H, W), bool); gr = np.zeros((H, W), np.uint8); loop = np.zeros((H, W), np.uint8)
 bcol = {int(round(XM - b * PPM)) for b in bounds}
 for x in range(W):
@@ -48,28 +48,31 @@ for u_ in range(1, 8):                                                          
 for ls in lug_s:                                                                                         # a hoop is a pair of deep seams
     for d in (-0.046, 0.046):
         x = int(round(XM - (ls + d) * PPM)); rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
-# ---- the lugs: a leaf-shaped bud on a flared base, two with their lifting ring
-S = 4; im = Image.new('L', (W * S, H * S), 0); d = ImageDraw.Draw(im)
+# ---- the lugs: thin leaf-shaped buds on a small flared base (thick in depth, so thin here), sunk 2 px into the barrel and drawn BEHIND it (art0); the two lifting rings stay in front
+S = 4; im = Image.new('L', (W * S, H * S), 0); d = ImageDraw.Draw(im); ir = Image.new('L', (W * S, H * S), 0); dr_ = ImageDraw.Draw(ir)
 def pt(s_, y_): return ((XM - s_ * PPM) * S, (CY - y_ * PPM) * S)
 for i, ls in enumerate(lug_s):
-    top = prof(ls) - 0.004; sc = 1.0
-    bud = [(-0.15, 0.0), (-0.10, 0.03), (-0.07, 0.07), (-0.075, 0.12), (-0.05, 0.17), (-0.02, 0.21), (0.0, 0.27), (0.02, 0.21), (0.05, 0.17), (0.075, 0.12), (0.07, 0.07), (0.10, 0.03), (0.15, 0.0)]
-    d.polygon([pt(ls + dx, top + dy - 0.01) for dx, dy in bud], fill=255)
+    top = prof(ls) - 0.02
+    bud = [(-0.07, 0.0), (-0.05, 0.03), (-0.035, 0.07), (-0.032, 0.12), (-0.022, 0.17), (-0.009, 0.21), (0.0, 0.27), (0.009, 0.21), (0.022, 0.17), (0.032, 0.12), (0.035, 0.07), (0.05, 0.03), (0.07, 0.0)]
+    d.polygon([pt(ls + dx, top + dy) for dx, dy in bud] + [pt(ls + 0.07, top - 0.04), pt(ls - 0.07, top - 0.04)], fill=255)
     if i in (2, 5):
-        cx, cy, rr = ls + 0.01, top - 0.045, 0.085; x1, y1 = pt(cx + rr, cy + rr); x2, y2 = pt(cx - rr, cy - rr); d.ellipse([x1, y1, x2, y2], outline=255, width=int(0.02 * PPM * S))
-loop = (np.asarray(im.resize((W, H), Image.BOX))).astype(np.uint8)
+        cx, cy, rr = ls + 0.01, prof(ls) - 0.05, 0.075; x1, y1 = pt(cx + rr, cy + rr); x2, y2 = pt(cx - rr, cy - rr); dr_.ellipse([x1, y1, x2, y2], outline=255, width=int(0.014 * PPM * S))
+lugm = (np.asarray(im.resize((W, H), Image.BOX))).astype(np.uint8); loop = (np.asarray(ir.resize((W, H), Image.BOX))).astype(np.uint8)
 def save(a, name):
     o = np.zeros(a.shape + (4,), np.uint8); o[..., :3] = 255; o[..., 3] = (a * 255).astype(np.uint8) if a.dtype == bool else a; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
-save(sil, 'thanjavur_sil'); save(gr, 'thanjavur_groove'); save(loop, 'thanjavur_loop')
+save(sil, 'thanjavur_sil'); save(gr, 'thanjavur_groove'); save(loop, 'thanjavur_loop'); save(lugm, 'thanjavur_lug')
 img, meta = P.barrel_hand({'up': 0.0}, 'thanjavur'); a = np.asarray(img).astype(np.float32)
 lum = (a[..., :3] @ np.array([0.30, 0.59, 0.11], np.float32))[..., None]; tint = np.array([1.02, 0.85, 0.75], np.float32)
 a[..., :3] = np.clip(lum * tint * 0.80 + np.array([3, 2, 1], np.float32), 0, 255)                         # dark brown wrought iron
 import polish_art as PA
 img = PA.polish(Image.fromarray(a.astype(np.uint8), 'RGBA'), 'barrel', 0.55, seed=5)
+lh = (lugm > 100).astype(np.float32); LH = P.blur(lh, 1.2) * 9; rgb = np.where((lugm > 100)[..., None], np.array([62.0, 52.0, 48.0], np.float32), 0).astype(np.float32)
+lugimg = P.lit(LH, rgb, np.clip(P.blur(lh, 0.7) * 1.5, 0, 1), spec=0.10, amb=0.5, k=0.9)
 pivot_s = L / 2.0; xp = XM - pivot_s * PPM
 idx = json.load(open(os.path.join(OUT, 'index.json'))); I = idx['CANNON_ART']
 I['thanjavur'] = dict(w=W, h=H, mx=float(W - XM), my=CY, px=float(W - xp), py=CY, bot=CY + 100, file='CANNON_ART_thanjavur.png')
-img.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur.png'), optimize=True)
+I['thanjavur_b'] = dict(I['thanjavur'], file='CANNON_ART_thanjavur_b.png')
+img.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur.png'), optimize=True); lugimg.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_b.png'), optimize=True)
 # ---- the three white plastered plinths (muzzle-right, pivot at the middle of the barrel; the ground G below)
 G = R0 * 0.93 + 0.95; PW, PH, X0, Y0 = 840, 176, 420, 24
 K = Layers(PPM, X0, Y0, PW, PH, seed=21)
@@ -84,4 +87,4 @@ kimg = K.render(); I['thanjavur_k'] = dict(w=PW, h=PH, px=float(PW - 1 - X0), py
 kimg.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_k.png'), optimize=True)
 json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print('ok G=%.3f ph=%.1f' % (G, G * 28), I['thanjavur'], I['thanjavur_k'])
 bg = Image.new('RGBA', (W, H + PH), (150, 170, 190, 255)); b2 = img.transpose(Image.FLIP_LEFT_RIGHT); k2 = kimg.transpose(Image.FLIP_LEFT_RIGHT)
-cv = Image.new('RGBA', (W, 330), (150, 170, 190, 255)); cv.alpha_composite(b2, (0, 20)); cv.alpha_composite(k2, (int(W - xp) - (PW - 1 - X0), 20 + int(CY) - Y0)); cv.convert('RGB').save('/tmp/thj_prev.png')
+cv = Image.new('RGBA', (W, 330), (150, 170, 190, 255)); cv.alpha_composite(lugimg.transpose(Image.FLIP_LEFT_RIGHT), (0, 20)); cv.alpha_composite(b2, (0, 20)); cv.alpha_composite(k2, (int(W - xp) - (PW - 1 - X0), 20 + int(CY) - Y0)); cv.convert('RGB').save('/tmp/thj_prev.png')

@@ -1049,6 +1049,16 @@
    "my": 24.0,
    "bot": 157.595,
    "file": "CANNON_ART_thanjavur_k.png"
+  },
+  "thanjavur_b": {
+   "w": 840,
+   "h": 128,
+   "mx": 24.0,
+   "my": 64.0,
+   "px": 420.0,
+   "py": 64.0,
+   "bot": 164.0,
+   "file": "CANNON_ART_thanjavur_b.png"
   }
  },
  "SPAR_ART": {
