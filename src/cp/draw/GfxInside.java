@@ -149,15 +149,22 @@ public final class GfxInside {
     }
   }
   /** stairs seen from the side: two stringers, treads and a handrail; ok[i] false paints them red */
+  /** a straight bar of the structural material w (timber or metal), textured with its grain along the bar; flat red-ish colour when the stair is not usable */
+  static void tbar(Painter dr, double x1, double y1, double x2, double y2, double th, int w, double[] flat, double shade, boolean textured, double alpha, Tf tf) {
+    if (!textured) { line(dr, x1, y1, x2, y2, th, rgb(flat, shade), alpha, tf); return; }
+    double l = Math.hypot(x2 - x1, y2 - y1); if (l < 0.01) return; double nx = -(y2 - y1) / l * th / 2, ny = (x2 - x1) / l * th / 2;
+    tpoly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, w, flat, shade, alpha, tf, Math.atan2(y2 - y1, x2 - x1), 0.4);
+  }
   public static void stairs(Painter dr, List<Stair> st, Tf tf, double a, boolean[] ok) {
     if (st == null) return;
     for (int i = 0; i < st.size(); i++) {
-      Stair s = st.get(i); boolean good = ok == null || i >= ok.length || ok[i]; Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? rgb(tm.col, 0.8) : c(160, 60, 52), tread = good ? rgb(tm.col, tm.iron ? 1.15 : 1.0) : c(200, 84, 70);
+      Stair s = st.get(i); boolean good = ok == null || i >= ok.length || ok[i]; Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? tm.col : c(160, 60, 52), tread = good ? tm.col : c(200, 84, 70);
       double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) continue; int n = (int) Math.max(2, Math.round(len / 9));
-      line(dr, s.x0, s.y0, s.x1, s.y1, 4, wood, a, tf);
-      for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; line(dr, x - 4, y, x + 4, y, 2.4, tread, a, tf); }
-      double nx = 0, ny = -22; line(dr, s.x0 + nx, s.y0 + ny, s.x1 + nx, s.y1 + ny, 1.6, wood, Math.round(a * 0.8), tf);
-      line(dr, s.x0, s.y0, s.x0 + nx, s.y0 + ny, 1.6, wood, Math.round(a * 0.8), tf); line(dr, s.x1, s.y1, s.x1 + nx, s.y1 + ny, 1.6, wood, Math.round(a * 0.8), tf);
+      tbar(dr, s.x0, s.y0, s.x1, s.y1, 4, s.w, wood, 0.8, good, a, tf);
+      for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x - 4, y, x + 4, y, 2.4, s.w, tread, tm.iron ? 1.15 : 1.05, good, a, tf); }
+      double nx = 0, ny = -22; long ra = Math.round(a * 0.8);
+      tbar(dr, s.x0 + nx, s.y0 + ny, s.x1 + nx, s.y1 + ny, 1.6, s.w, wood, 0.8, good, ra, tf);
+      tbar(dr, s.x0, s.y0, s.x0 + nx, s.y0 + ny, 1.6, s.w, wood, 0.8, good, ra, tf); tbar(dr, s.x1, s.y1, s.x1 + nx, s.y1 + ny, 1.6, s.w, wood, 0.8, good, ra, tf);
     }
   }
 }
