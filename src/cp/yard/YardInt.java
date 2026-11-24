@@ -15,7 +15,7 @@ final class YardInt {
   static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
   static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
-  String mode = "build";
+  String mode = "build"; boolean showStress = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
   void setMode(String m) { if (mode.equals(m)) return; mode = m; tool = m.equals("rooms") ? "room" : "sel"; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.bsel = -1; y.infoKey = ""; }
   static final class IDrag { String k, h, snap; int i; boolean moved; double gx, gy; Map<String, Object> o0; ArrayList<Object[]> att = new ArrayList<>(); }
@@ -626,9 +626,9 @@ final class YardInt {
     drawOpenings(d, tf, dr0);
     if (rooms()) for (int i = 0; i < d.batts.size(); i++) { Design.Batt bt = d.batts.get(i); double[] c = { 255, 210, 70 }; double[][] q = { { bt.x0, bt.y0 }, { bt.x1, bt.y0 }, { bt.x1, bt.y1 }, { bt.x0, bt.y1 } };
       Gfx.poly(dr0, q, c, 45, tf); y.outline(q, tool.equals("ammo") && i == y.bsel ? 3 : 1.4, c, 220, tf); double[] s0 = y.dtf((bt.x0 + bt.x1) / 2, (bt.y0 + bt.y1) / 2); ui.text(s0[0], s0[1], 11, storeName(bt.kind), new double[] { 255, 255, 255 }, true); }
-    Struct.Heat hm = heat(); double[][] hot = { hm.deck, hm.beam };
+    Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
     GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
-    if (!rooms()) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
+    if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     if (mount >= 0 && mount < d.mounts.size()) {                         // what really limits the selected gun, even when it is not a deck or beam (the map above shows only those)
       String wk = heatKey + "|w" + mount; if (!wk.equals(weakKey)) { weakKey = wk; weakPos = null; weakWhat = "";
         try { Struct.Support sp = Struct.gunSupport(y.td, mount); Struct.Weak w = sp.weak; if (w != null && sp.ratio > 0.7) { Struct.Model M = Struct.structOfDesign(y.td);
@@ -654,14 +654,14 @@ final class YardInt {
       else if (selK.equals("furn") && selI < d.furn.size()) { Design.Furn o = d.furn.get(selI); Furniture.Type t = Furniture.of(o.t); if (t != null) { double[] b = furnBox(o, t); y.outline(new double[][] { { b[0], b[1] }, { b[2], b[1] }, { b[2], b[3] }, { b[0], b[3] } }, 2, yel, 255, tf); } }
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
-    Gfx.GA = 120;
+    Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
     try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) GfxShip.cannon(dr0, m.x, m.y, YardDraw.dockAim(m.type, bd), m.type, 0, tf, y.zoom, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } }
     finally { Gfx.GA = 255; }
     Struct.Support[] r = report();
     for (int i = 0; i < d.mounts.size() && i < r.length; i++) {
       Struct.Support s = r[i]; if (s == null) continue; Design.Mount m = d.mounts.get(i); double[] q = y.dtf(m.x, m.y - (m.band != Design.NOBAND ? 0 : 6));
-      Gfx.circle(dr0, q[0], q[1], 13 * y.zoom + 3, col(s), mount == i ? 110 : 60, null, 20);
-      if (s.kind.equals("deck") && s.deck >= 0 && s.deck < d.decks.size()) { double[] bot = y.dtf(m.x, d.decks.get(s.deck).y); y.ln(q[0], q[1], bot[0], bot[1], 1.5, col(s), 200, null); }
+      if (mount == i) Gfx.circle(dr0, q[0], q[1], 13 * y.zoom + 3, new double[] { 255, 230, 120 }, 45, null, 20);                     // only the selected gun is marked
+      if (showStress && s.kind.equals("deck") && s.deck >= 0 && s.deck < d.decks.size()) { double[] bot = y.dtf(m.x, d.decks.get(s.deck).y); y.ln(q[0], q[1], bot[0], bot[1], 1.5, col(s), 200, null); }
     }
     if (pend != null) {                                                  // the rubber band of the thing being placed
       double[] lp = y.dinv(y.in.mx, y.in.my), p = snap(d, lp[0], lp[1], false); double[] yel = { 255, 230, 120 };
@@ -679,8 +679,10 @@ final class YardInt {
     u.title("INTERIOR");
     u.hint("The normal editor is hidden. The hull is see-through and the guns are ghosts: build the floors, posts and crew quarters.");
     u.head("MODE");
-    { int mg = u.grid(new String[] { "BUILD", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
+    { int mg = u.grid(new String[] { "STRUCTURE", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
+    if (!rooms() && u.btn("Structural stress map: " + (showStress ? "ON" : "OFF"), Yui.BTN, showStress)) showStress = !showStress;
+    if (!rooms()) u.hint("Green is safe, yellow loaded, orange near the limit, red overloaded.", Yui.HINT, 10.5);
     u.head("TOOLS");
     String[] ids = new String[(rooms() ? ROOM_TOOLS : TOOLS).length], sh = new String[ids.length]; int on = -1; String longText = "";
     for (int i = 0; i < ids.length; i++) { String[] t = (rooms() ? ROOM_TOOLS : TOOLS)[i]; ids[i] = t[0]; sh[i] = shortName(t[0]); if (tool.equals(t[0])) { on = i; longText = t[1]; } }
