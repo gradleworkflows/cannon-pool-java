@@ -10,9 +10,9 @@ W, H, PPM, TC, CY = 501, 130, 170.4, 227, 65.0
 def prof(xm):
     xb = -1.22
     if xm < xb or xm > 1.479: return 0.0
-    if xm < xb + 0.09: u = (xb + 0.09 - xm) / 0.09; return 0.20 * math.sqrt(max(0, 1 - u * u))                 # the back of the barrel stays round
-    if xm < -0.62: return 0.20
-    if xm < -0.56: return 0.186
+    if xm < xb + 0.09: u = (xb + 0.09 - xm); return 0.12 + math.sqrt(max(0, 0.09 ** 2 - u * u))                # the breech is a stretched die: a box with softened corners
+    if xm < -0.62: return 0.21
+    if xm < -0.56: return 0.19
     if xm < 0.0: return 0.168 - 0.010 * (xm + 0.56) / 0.56
     if xm < 1.31: return 0.158 - 0.040 * xm / 1.31
     if xm < 1.34: return 0.118 - 0.006 * (xm - 1.31) / 0.03
@@ -28,11 +28,17 @@ for xm in (-0.62, -0.56, 1.34, 1.40):
 def save(a, name):
     o = np.zeros(a.shape + (4,), np.uint8); o[..., :3] = 255; o[..., 3] = (a * 255).astype(np.uint8) if a.dtype == bool else a; Image.fromarray(o).save(os.path.join(HAND, name + '.png'))
 save(sil, 'paix_prus_sil'); save(gr, 'paix_prus_groove'); save(np.zeros((H, W), bool), 'paix_prus_loop')
-img, meta = P.barrel_hand({'up': 0.0}, 'paix_prus'); a = np.asarray(img).astype(np.float32)
+img, meta = P.barrel_hand({'up': 0.0}, 'paix_prus'); a = np.asarray(img).astype(np.float32); yy, xx = np.mgrid[0:H, 0:W]
+# the block is a box, not a cylinder: flat side, a lit top bevel, a dark underside, bevelled ends
+xs0, xs1 = TC - 1.22 * PPM, TC - 0.62 * PPM; sa = np.asarray(img)[..., 3] > 0; blk = sa & (xx + 0.5 > xs0) & (xx + 0.5 < xs1)
+top_ = np.where(sa.any(0), np.argmax(sa, 0), 0)[None, :] + 0 * yy; bot_ = (H - 1 - np.argmax(sa[::-1], 0))[None, :] + 0 * yy; dtop = yy - top_; dbot = bot_ - yy
+box = np.array([76.0, 79.0, 87.0], np.float32); fl = np.ones((H, W), np.float32)
+fl = np.where(dtop < 11, 1.32 - 0.028 * dtop, fl); fl = np.where(dbot < 13, 0.52 + 0.036 * dbot, fl); dr = np.minimum(xx + 0.5 - xs0, xs1 - xx - 0.5); fl = np.where(dr < 9, fl * (0.74 + 0.029 * dr), fl)
+a[..., :3][blk] = (box[None, None, :] * fl[..., None])[blk] * (0.92 + 0.10 * np.random.default_rng(4).random((H, W)))[..., None][blk]
 # the slanted knife cut on the side of the breech: a flat oval face (plain, lit evenly, a crisp rim), then the wedge slot in it
-cxo, ao, bo = TC - 0.93 * PPM, 0.30 * PPM, 0.165 * PPM
-yy, xx = np.mgrid[0:H, 0:W]; q = ((xx + 0.5 - cxo) / ao) ** 2 + ((yy + 0.5 - CY) / bo) ** 2; face = q < 1.0; rim = (q >= 0.80) & (q < 1.0); out_rim = (q >= 1.0) & (q < 1.14) & (np.asarray(img)[..., 3] > 0)
-tone = np.array([112.0, 114.0, 121.0], np.float32); gy = (1.0 - 0.20 * (yy - (CY - bo)) / (2 * bo))[..., None]
+cxo, ao, bo = TC - 0.92 * PPM, 0.26 * PPM, 0.15 * PPM
+q = ((xx + 0.5 - cxo) / ao) ** 2 + ((yy + 0.5 - CY) / bo) ** 2; face = q < 1.0; rim = (q >= 0.80) & (q < 1.0); out_rim = (q >= 1.0) & (q < 1.14) & (np.asarray(img)[..., 3] > 0)
+tone = np.array([88.0, 91.0, 99.0], np.float32); gy = (1.0 - 0.20 * (yy - (CY - bo)) / (2 * bo))[..., None]
 a[..., :3][face] = (tone * gy)[face] * (0.94 + 0.12 * np.clip(1 - q, 0, 1))[face][..., None]
 a[..., :3][rim & (yy < CY)] *= 1.12; a[..., :3][rim & (yy >= CY)] *= 0.80; a[..., :3][out_rim] *= 0.55
 # the wedge slot through the breech block: a dark rectangle with a lit lower lip

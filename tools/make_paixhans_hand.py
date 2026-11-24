@@ -97,6 +97,12 @@ def prussian():
     Lf.poly([(-0.26, 0.38), (-0.07, 0.38), (-0.07, 0.41), (-0.26, 0.41)], 'iron', 11, 3, 1.1, 164); Lf.poly([(-0.26, 0.44), (-0.07, 0.44), (-0.07, 0.47), (-0.26, 0.47)], 'iron', 11, 3, 1.1, 165)
     Lf.disc((0, 0), 0.155, 'iron', 12, 9, 1.05, 170); Lf.ring((0, 0), 0.115, 0.155, 'iron', 16, 5, 1.15, 171); Lf.disc((0, 0), 0.05, 'iron', 18, 4, 0.9, 172)
     Lf.rivets([(0.135 * math.cos(math.radians(a)), 0.135 * math.sin(math.radians(a))) for a in range(0, 360, 60)], 0.013, 5)
+    # the elevating screw: from a swivel block under the back of the barrel down to a nut on the trail, a thread along it and a hand-wheel
+    Lf.poly([(-1.11, 0.17), (-1.00, 0.17), (-1.00, 0.27), (-1.11, 0.27)], 'iron', 10, 4, 1.05, 180)
+    Lf.bar((-1.055, 0.26), (-1.05, 0.82), 0.038, 'iron', 8, 4, 1.0, 181)
+    for k in range(10): Lf.groove([(-1.075, 0.33 + 0.036 * k), (-1.035, 0.35 + 0.036 * k)], 0.008, 2.0)
+    Lf.poly([(-1.17, 0.64), (-0.93, 0.64), (-0.93, 0.69), (-1.17, 0.69)], 'iron', 12, 4, 1.1, 182); Lf.disc((-1.17, 0.665), 0.03, 'iron', 14, 4, 1.0, 183); Lf.disc((-0.93, 0.665), 0.03, 'iron', 14, 4, 1.0, 184)
+    Lf.poly([(-1.10, 0.78), (-1.00, 0.78), (-0.98, 0.90), (-1.12, 0.90)], 'iron', 10, 5, 1.0, 185); Lf.rivets([(-1.06, 0.84)], 0.014, 5)
     ground = y0 + G * ppm
     save('paix_prus_b', Lb.render(), x0, y0, ground, W); save('paix_prus_k', Lf.render(), x0, y0, ground, W); print('prus ok G=%.3f ph=%.1f' % (G, G * 28))
 if __name__ == '__main__':
