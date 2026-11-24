@@ -983,7 +983,8 @@
    "px": 169.0,
    "py": 54.0,
    "bot": 154.0,
-   "file": "CANNON_ART_paix_fr.png"
+   "file": "CANNON_ART_paix_fr.png",
+   "pol": 1
   },
   "paix_fr_k": {
    "w": 244,
