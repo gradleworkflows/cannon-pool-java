@@ -962,8 +962,7 @@
    "px": 274.0,
    "py": 65.0,
    "bot": 165.0,
-   "file": "CANNON_ART_paix_prus.png",
-   "pol": 1
+   "file": "CANNON_ART_paix_prus.png"
   },
   "paix_prus_b": {
    "w": 616,
@@ -976,17 +975,6 @@
    "file": "CANNON_ART_paix_prus_b.png",
    "pol": 1
   },
-  "paix_prus_k": {
-   "w": 616,
-   "h": 280,
-   "px": 263.0,
-   "py": 73.0,
-   "mx": 11.0,
-   "my": 73.0,
-   "bot": 272.0,
-   "file": "CANNON_ART_paix_prus_k.png",
-   "pol": 1
-  },
   "paix_fr": {
    "w": 329,
    "h": 108,
@@ -995,8 +983,7 @@
    "px": 169.0,
    "py": 54.0,
    "bot": 154.0,
-   "file": "CANNON_ART_paix_fr.png",
-   "pol": 1
+   "file": "CANNON_ART_paix_fr.png"
   },
   "paix_fr_k": {
    "w": 624,
@@ -1017,8 +1004,7 @@
    "px": 211.0,
    "py": 54.0,
    "bot": 154.0,
-   "file": "CANNON_ART_paix_ru.png",
-   "pol": 1
+   "file": "CANNON_ART_paix_ru.png"
   },
   "paix_ru_k": {
    "w": 824,
@@ -1029,6 +1015,17 @@
    "my": 56.0,
    "bot": 310.0,
    "file": "CANNON_ART_paix_ru_k.png",
+   "pol": 1
+  },
+  "paix_prus_k": {
+   "w": 616,
+   "h": 280,
+   "px": 263.0,
+   "py": 73.0,
+   "mx": 11.0,
+   "my": 73.0,
+   "bot": 272.0,
+   "file": "CANNON_ART_paix_prus_k.png",
    "pol": 1
   }
  },

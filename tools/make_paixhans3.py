@@ -5,7 +5,7 @@ Everything is drawn muzzle RIGHT here and mirrored at the end (the game wants th
 Writes tools/hand/<key>_{sil,groove,loop}.png (the barrel layers, editable in tools/pe.py), res/art/CANNON_ART_<key>.png, _b (behind the barrel) and _k (in front) and the index entries; prints the measures for Data.java"""
 import numpy as np, json, os, sys, math
 from PIL import Image, ImageOps, ImageDraw
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_closing, binary_dilation
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, binary_closing, binary_dilation, distance_transform_edt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from relief import blur, lit, Sculpt
 import make_paixhans as P
@@ -147,7 +147,7 @@ def build(key):
     for i in range(len(r)):
         if r[i] > 0.4: hull[int(round(ax - r[i])) - 2:int(round(ax + r[i])) + 2, xa + i] = True
     allow = shape_mask(cfg, cfg['hullmore'], CW, CH) > 0.5; avail = M & (~hull | allow)
-    ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); taken_disc = np.zeros((CH, CW), bool)
+    plist = []; ink = ink_; groups = {'b': None, 'f': None}; taken = np.zeros((CH, CW), bool); taken_disc = np.zeros((CH, CW), bool)
     for n, spec_ in enumerate(cfg['parts']):
         name, mat, grp, tone, items = spec_[:5]; flag = spec_[5] if len(spec_) > 5 else ''
         sm = shape_mask(cfg, items, CW, CH) > 0.5
@@ -163,7 +163,7 @@ def build(key):
         if grp == 'b' and flag != 'free': pm &= ~(hull & ~allow)
         if pm.sum() < 20: continue
         taken |= pm; (taken_disc.__ior__(sm) if flag == 'free' else None); Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
-        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = (seams(ink, pm) if flag != 'free' and mat == 'iron' else gaussian_filter(ink, 0.8) * (0.0 if flag == 'free' else 0.55)) * np.clip(Sc.A, 0, 1)
+        dtr = distance_transform_edt(pm); Sc.H = (hgt * (1.0 - np.exp(-dtr / 2.8))).astype(np.float32); eng = (seams(ink, pm) if flag != 'free' and mat == 'iron' else gaussian_filter(ink, 0.8) * (0.0 if flag == 'free' else 0.55)) * np.clip(Sc.A, 0, 1)
         if flag != 'free':
             rv = Image.new('L', (CW, CH), 0); dr = ImageDraw.Draw(rv)
             for (rx, ry) in rivets(ink, pm): dr.ellipse([rx - 3, ry - 3, rx + 3, ry + 3], fill=255)
@@ -171,10 +171,21 @@ def build(key):
         base = (IRONB if mat == 'iron' else WOODB) * tone
         if mat == 'wood':
             rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 2 + 2, CW // 36 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); gx2 = np.asarray(Image.fromarray(rng.random((CH // 10 + 2, CW // 90 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.7 + (gx2 - 0.5) * 1.2; wtone = 0.88 + 0.24 * gx2[..., None]
-            im = H.render(Sc, base, 30 + n, 0.10, 1.0, 0.6, 0.30, metal=False); a_ = np.asarray(im).astype(np.float32); a_[..., :3] *= wtone; im = Image.fromarray(np.clip(a_, 0, 255).astype(np.uint8))
-        else: im = H.render(Sc, base, 30 + n, 0.2, 1.1, 0.7, 0.25, metal=True, hstreak=True)
+            im = H.render(Sc, base, 30 + n, 0.10, 0.35, 0.0, 0.30, metal=False); a_ = np.asarray(im).astype(np.float32); a_[..., :3] *= wtone; im = Image.fromarray(np.clip(a_, 0, 255).astype(np.uint8))
+        else: im = H.render(Sc, base, 30 + n, 0.2, 0.45, 0.0, 0.25, metal=True, hstreak=True)
         a = np.asarray(im).astype(np.float32); a[..., :3] *= (1 - 0.32 * eng[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-        groups[grp] = im if groups[grp] is None else Image.alpha_composite(groups[grp], im)
+        tier = {'cap': 12.0, 'capcore': 17.0, 'wheel_hub': 9.0, 'wheel_hubcap': 14.0, 'roller': 6.0, 'rollhub': 10.0}.get(name, 7.0 if flag == 'free' else 0.0)
+        plist.append((grp, pm, Sc, im, tier))
+    for grp in ('b', 'f'):                                                                              # one height field per group, lit once: parts shade and shadow each other (rails under plates, bars over the wheel) as in the earlier guns
+        its = [t for t in plist if t[0] == grp]
+        if not its: continue
+        Hall = np.zeros((CH, CW), np.float32); Aall = np.zeros((CH, CW), np.float32); col = np.zeros((CH, CW, 3), np.float32)
+        for (_, pm, Sc, im, tier) in its:
+            m_ = Sc.A > 0.35; Hall = np.where(m_, tier + Sc.H, Hall); Aall = np.maximum(Aall, Sc.A); col = np.where(m_[..., None], np.asarray(im)[..., :3].astype(np.float32), col)
+        shade = np.asarray(lit(Hall, np.full((CH, CW, 3), 215.0, np.float32), Aall, spec=0.32, amb=0.36, k=1.9, ao=1.2, shadow=1.5)).astype(np.float32)
+        ratio = shade[..., :3] / (215.0 * 0.82); out = np.dstack([np.clip(col * ratio, 0, 255), shade[..., 3]]); out[..., 3] = np.clip(Aall, 0, 1) * 255
+        e_ = np.zeros((CH, CW), np.float32)
+        groups[grp] = Image.fromarray(out.astype(np.uint8), 'RGBA')
     # ---- the sheet, the files
     gy = T(cfg, 0, cfg['ground'])[1]; cm = dict(w=CW, h=CH, px=float(tx), py=float(ty), mx=float(tx + dist), my=float(ty), bot=float(gy))
     big = Image.new('RGBA', (CW, CH)); big.paste(img, (int(round(tx - bpx)), int(round(ty - bpy))), img)
