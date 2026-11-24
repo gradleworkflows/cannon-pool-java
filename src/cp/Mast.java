@@ -6,6 +6,8 @@ import static cp.Jx.*;
 
 /** One mast / spar / rope-sail of a design (plus the live state it has at sea). Optional numbers use NaN for JS "undefined". */
 public final class Mast {
+  /** depth across the beam (the bow / stern views): 0 = the centreline, + toward the viewer's right when looking at the bow */
+  public double z;
   /** a crosstree or crow's nest */
   public static final class Xt { public double f, wf; public boolean nest; }
   /** a free-shaped sail: corners (u, w), edge bulges, optional spars (each end = corner index or free point), iron rings */
@@ -33,7 +35,7 @@ public final class Mast {
 
   public static double[] numArr(JsonValue a) { return Jx.arr(a); }
   public static Mast from(JsonValue j) {
-    Mast m = new Mast(); m.x = num(j, "x", 0); m.y = num(j, "y", 0); m.h = num(j, "h", 0); m.rig = str(j, "rig", "square"); m.tiers = (int) num(j, "tiers", 1); if (m.tiers == 0) m.tiers = 1;
+    Mast m = new Mast(); m.z = num(j, "z", 0); m.x = num(j, "x", 0); m.y = num(j, "y", 0); m.h = num(j, "h", 0); m.rig = str(j, "rig", "square"); m.tiers = (int) num(j, "tiers", 1); if (m.tiers == 0) m.tiers = 1;
     double pw = num(j, "pw", 0); m.pw = pw != 0 ? pw : 7; double sw = num(j, "sw", 0); m.sw = sw != 0 ? sw : 1; m.ss = numArr(j.get("ss")); m.ys = numArr(j.get("ys")); m.sx = numArr(j.get("sx")); m.sv = numArr(j.get("sv")); m.so = numArr(j.get("so"));
     m.flip = bool(j, "flip"); double rg = num(j, "rg", 0); m.rg = rg != 0 ? rg : 1; if (has(j, "wood")) m.wood = (int) num(j, "wood"); m.sty = (int) num(j, "sty", 0); m.swh = numArr(j.get("swh"));
     m.phi = num(j, "phi", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
