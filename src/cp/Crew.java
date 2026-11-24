@@ -11,7 +11,7 @@ public final class Crew {
   public static final double WALK = 34, RUN = 62, STAIR = 24;
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
-  public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
+  public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public double labor, rest; public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
   public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
   public final CrewAnim.State rig = new CrewAnim.State(); public final double[] J = new double[CrewAnim.N];
   public boolean onTop, climbing, jumping;
@@ -247,7 +247,6 @@ public final class Crew {
   void onAlarm(boolean on) {
     if (dead() || mode == M_RAID || sq != home) return;
     if (on) { wakeAt = (sq.rnd.nextDouble() * 2.5 + tier * 0.15) * (mine() ? Jobs.wake(World.S.jobQ) : 1); if (mode == M_SLEEP && !watch) wait = 0; }
-    else if (!watch && mode != M_SLEEP && mode != M_FIGHT) goBed();
   }
   void goBed() { mode = M_RETURN; goTo(bedNode); }
 
@@ -289,15 +288,15 @@ public final class Crew {
     if (dodgeT > 0 && mode != M_SLEEP) { dodgeT -= dt; if (moving()) follow(dt, true); else idle(); pose(dt); return; }
     if (mode != M_FIRE && fireF != null) fireF = null;
     if (mode != M_FIRE && mode != M_WATER) stam = Math.min(1, stam + (mode == M_SLEEP ? 0.07 : moving() ? 0 : 0.025 + (mode == M_SIT ? 0.05 * comfort() : 0)) * endurance() * dt);
-    onTop = checkTop();
+    onTop = checkTop(); if (mode == M_SLEEP) rest += dt; else if (mode != M_DEAD && mode != M_RAID) labor += dt;
     switch (mode) {
-      case M_SLEEP: if (sq.alarm && sq.alarmT >= wakeAt) { mode = M_MUSTER; int n = sq.pickTop(this); goTo(n); runs = true; } break;
+      case M_SLEEP: if ((sq.alarm && sq.alarmT >= wakeAt) || (!sq.alarm && (sq.allHands || Squad.DARK < 0.5 || rest >= Squad.SLEEP_T) && rest >= 0.3 * (id % 8))) { labor = 0; rest = 0; mode = M_MUSTER; int n = sq.pickTop(this); goTo(n); runs = true; } break;
       case M_MUSTER: if (!follow(dt, true)) { mode = M_STAND; wait = 1 + sq.rnd.nextDouble() * 3; idle(); } break;
       case M_STAND: standing(dt); break;
       case M_SEAT: seating(dt); break;
       case M_SIT: sitting(dt); break;
       case M_WATCH: watching(dt); break;
-      case M_RETURN: if (!follow(dt, false)) { mode = M_SLEEP; idle(); } break;
+      case M_RETURN: if (!follow(dt, false)) { mode = M_SLEEP; rest = 0; idle(); } break;
       case M_FLEE: if (!follow(dt, true)) { mode = watch ? M_WATCH : M_STAND; wait = 3; idle(); } break;
       case M_FIGHT: fight(dt); break;
       case M_RAID: raidWalk(dt); break;

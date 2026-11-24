@@ -11,7 +11,11 @@ public final class Squad {
   public final ArrayList<Crew> guests = new ArrayList<>();              // the enemy's sailors who stand on THIS ship's decks (in this ship's coordinates)
   public final ArrayList<Crew> out = new ArrayList<>();                 // crew that went over the side (they swim on in the world, but still belong here)
   public Squad foe;                                                    // the squad this one fights (same coordinate frame for now; boarding maps it later)
-  public boolean alarm, showInside; public double t, alarmT; public final Random rnd;
+  public boolean alarm, showInside, allHands; public double t, alarmT, rotaT; public final Random rnd;
+  /** how dark it is (0 day, 1 night), set by the battle from the sky; the crew sleep only at night, in turns */
+  public static double DARK = 1;
+  /** seconds a sailor works before he may go to bed (at night), seconds he sleeps, and the hull health at or below which every hand works */
+  public static final double MAX_LABOR = 150, SLEEP_T = 90, ALL_HANDS = 0.6;
   /** the player's captain (never in `crew`: the brain and the orders do not touch him), the node of the ship's wheel, and whether he is at the helm (the battle controls) or walking free */
   /** tests only: false keeps the captain up even when the deck is shot away */
   public static boolean FALLS = true;
@@ -128,6 +132,16 @@ public final class Squad {
   public int living() { int n = 0; for (Crew c : crew) if (!c.dead()) n++; return n; }
   public int awake() { int n = 0; for (Crew c : crew) if (c.mode != Crew.M_SLEEP && !c.dead()) n++; return n; }
 
+  /** sleep in turns: nobody sleeps by day; at night the sailors who have worked longest go to bed, never more than half the crew at once; at 60% hull health or less (or at the alarm) everybody works */
+  void rota(double dt) {
+    rotaT -= dt; if (rotaT > 0) return; rotaT = 0.5;
+    allHands = body != null && Combat.hullFrac(body) <= ALL_HANDS;
+    if (DARK < 0.5 || allHands || alarm) { for (Crew c : crew) if (c.mode == Crew.M_RETURN && !alarm) { c.mode = c.watch ? Crew.M_WATCH : Crew.M_STAND; c.wait = 1; c.path = new int[0]; } return; }
+    int asleep = 0, live = 0; for (Crew c : crew) { if (c.dead()) continue; live++; if (c.mode == Crew.M_SLEEP || c.mode == Crew.M_RETURN) asleep++; }
+    if (asleep >= Math.max(1, live / 2)) return;
+    Crew best = null; for (Crew c : crew) if (c != captain && !c.dead() && !c.watch && c.mode == Crew.M_STAND && c.labor >= MAX_LABOR && c.bedNode >= 0 && (best == null || c.labor > best.labor)) best = c;
+    if (best != null) best.goBed();
+  }
   /** battle stations on (true) or off (false): the sleepers come up to the top deck one after the other, or go back to bed */
   public void alarm(boolean on) { if (on == alarm) return; alarm = on; alarmT = 0; for (Crew c : crew) c.onAlarm(on); }
   /** gives every crew member the same weapon state (until the weapons exist: the loadout decides the animation) */
@@ -275,7 +289,7 @@ public final class Squad {
     if (best != null) best.fireCue(g);
   }
   public void update(double dt) {
-    looseStep(dt); t += dt; alarmT += dt; events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)
