@@ -63,39 +63,39 @@ def french():
     L.disc((0, 0), 0.075, 'iron', 9, 6, 0.95, 70); L.ring((0, 0), 0.052, 0.075, 'iron', 12, 4, 1.15, 71); L.disc((0, 0), 0.016, 'iron', 14, 3, 0.8, 72)
     img = L.render(); ground = y0 + G * ppm; save('paix_fr_k', img, x0, y0, ground, W); print('fr ok G=%.3f ph=%.1f' % (G, G * 28))
 def prussian():
-    """the Prussian 25-pounder bomb cannon on its wheeled field carriage (the German 15 cm 'Kurze Kanone' photo): a big spoked wheel (behind the barrel), iron trunnion brackets and a long wooden box trail with a spade (in front)"""
+    """the Prussian 25-pounder bomb cannon on its wheeled field carriage. Geometry from the user's sketch of the German 15 cm 'Kurze Kanone' photo (0.00393 m per sketch px, wheel R 0.70 m,
+    trunnion 0.82 m above the axle): a big spoked wheel (behind the barrel), a long sloping wooden trail with an axle boss and an eye near the spade end, two iron trunnion struts, tie rods and the elevating nut (in front)"""
     import math
-    ppm = 170.4; x0, y0, W, H = 420, 44, 540, 268; A = (-0.12, 0.62); R = 0.62; G = A[1] + R
+    ppm = 170.4; x0, y0, W, H = 385, 40, 500, 308; R = 0.70; A = (-0.16, 0.82); G = A[1] + R
     Lb = Layers(ppm, x0, y0, W, H, seed=11); Lf = Layers(ppm, x0, y0, W, H, seed=12)
-    # ---- behind the barrel: the wheel (wooden felloe in a thin iron tyre, 12 spokes, a big hub with an iron cap)
-    Lb.disc(A, R, 'iron', 2, 5, 0.9, 100); Lb.disc(A, R - 0.03, 'wood', 6, 6, 0.68, 101)
-    Lb.ring(A, R - 0.20, R - 0.03, 'wood', 8, 6, 0.62, 102); Lb.ring(A, R - 0.215, R - 0.20, 'iron', 7, 3, 0.8, 103)
-    Lb.ring(A, R - 0.03, R, 'iron', 10, 5, 1.1, 104)
+    # ---- behind the barrel: the wheel (wooden felloe in a thin iron tyre, 12 spokes, a big hub)
+    Lb.disc(A, R, 'iron', 2, 5, 0.9, 100); Lb.disc(A, R - 0.035, 'wood', 6, 6, 0.68, 101)
+    Lb.ring(A, R - 0.22, R - 0.035, 'wood', 8, 6, 0.62, 102); Lb.ring(A, R - 0.235, R - 0.22, 'iron', 7, 3, 0.8, 103); Lb.ring(A, R - 0.035, R, 'iron', 10, 5, 1.1, 104)
     for q in range(12):
         a = math.radians(6 + 30 * q); c, sn = math.cos(a), math.sin(a)
-        Lb.bar((A[0] + 0.11 * c, A[1] + 0.11 * sn), (A[0] + (R - 0.205) * c, A[1] + (R - 0.205) * sn), 0.055, 'wood', 7, 5, 0.78, 110 + q)
-    Lb.disc(A, 0.15, 'wood', 10, 8, 0.72, 130); Lb.ring(A, 0.085, 0.15, 'iron', 13, 5, 1.0, 131); Lb.disc(A, 0.085, 'iron', 15, 8, 1.1, 132)
-    Lb.rivets([(A[0] + 0.115 * math.cos(math.radians(45 + 90 * q)), A[1] + 0.115 * math.sin(math.radians(45 + 90 * q))) for q in range(4)], 0.014, 5)
-    Lb.rivets([(A[0] + (R - 0.115) * math.cos(math.radians(6 + 30 * q)), A[1] + (R - 0.115) * math.sin(math.radians(6 + 30 * q))) for q in range(12)], 0.012, 4)
-    # ---- in front: the box trail (two cheeks and a floor), its iron edges and spade
-    xf, xr = -0.32, -2.30; top = lambda x: 0.50 + (xf - x) * (0.52 / 1.98); dep = lambda x: 0.24 + (x - xf) * (0.06 / 1.98)
-    pts_t = [(xf + (xr - xf) * i / 12.0, 0) for i in range(13)]
-    up = [(x, top(x)) for x, _ in pts_t]; lo = [(x, top(x) + dep(x)) for x, _ in pts_t]
-    Lf.poly(up + lo[::-1], 'wood', 0, 9, 0.68, 140)
-    Lf.poly([(x, y + 0.025) for x, y in up] + [(x, y - 0.0) for x, y in up[::-1]][:0] + [(x, y + 0.075) for x, y in up[::-1]], 'wood', -2, 4, 0.66, 141)     # the open channel of the box, seen on the near cheek's inner edge
-    Lf.poly([(x, y - 0.0) for x, y in up] + [(x, y + 0.03) for x, y in up[::-1]], 'iron', 6, 4, 1.1, 142)                                                         # iron strap along the top edge
-    Lf.poly([(x, y - 0.03) for x, y in lo] + [(x, y + 0.0) for x, y in lo[::-1]], 'iron', 6, 4, 1.05, 143)                                                        # and along the bottom
-    for i in range(1, 12): Lf.rivets([(up[i][0], up[i][1] + 0.015)], 0.013, 4)
-    for i in range(1, 12, 2): Lf.rivets([(lo[i][0], lo[i][1] - 0.015)], 0.013, 4)
-    Lf.poly([(-2.28, top(-2.28) - 0.03), (-2.40, top(-2.40) - 0.01), (-2.44, G), (-2.22, G), (-2.22, top(-2.22) + 0.16)], 'iron', 8, 5, 1.0, 144)             # the spade
-    Lf.rivets([(-2.34, 1.00), (-2.34, 1.10), (-2.30, 1.19)], 0.016, 5)
-    Lf.bar((-1.40, top(-1.40) + 0.02), (-1.40, top(-1.40) + dep(-1.40) - 0.02), 0.045, 'iron', 8, 4, 1.0, 145)                                               # a cross bolt with its nut
-    Lf.bar((-0.80, top(-0.80) - 0.05), (-0.80, top(-0.80) + dep(-0.80) + 0.05), 0.05, 'iron', 8, 4, 1.0, 146)                                               # the strap round the trail
-    # the elevating screw and its hand-wheel
-    Lf.bar((-1.12, 0.21), (-1.04, 0.80), 0.032, 'iron', 6, 3, 1.1, 150); Lf.disc((-1.045, 0.82), 0.065, 'iron', 7, 4, 1.0, 151); Lf.disc((-1.045, 0.82), 0.02, 'iron', 10, 3, 0.8, 152)
-    # the trunnion brackets: two iron legs down to the axle and the trail, and the round cap on the trunnion
-    Lf.bar((0.0, 0.0), (-0.42, 0.52), 0.085, 'iron', 9, 5, 1.0, 160); Lf.bar((0.0, 0.0), (0.06, 0.60), 0.085, 'iron', 9, 5, 1.0, 161)
-    Lf.rivets([(-0.20, 0.26), (-0.30, 0.39), (0.03, 0.30), (0.05, 0.45)], 0.015, 5)
+        Lb.bar((A[0] + 0.12 * c, A[1] + 0.12 * sn), (A[0] + (R - 0.225) * c, A[1] + (R - 0.225) * sn), 0.06, 'wood', 7, 5, 0.66, 110 + q)
+    Lb.disc(A, 0.16, 'wood', 10, 8, 0.6, 130); Lb.ring(A, 0.09, 0.16, 'iron', 13, 5, 1.0, 131); Lb.disc(A, 0.09, 'iron', 15, 8, 1.1, 132)
+    Lb.rivets([(A[0] + (R - 0.125) * math.cos(math.radians(6 + 30 * q)), A[1] + (R - 0.125) * math.sin(math.radians(6 + 30 * q))) for q in range(12)], 0.013, 4)
+    # ---- in front: the trail (a sloping plank box), its iron strips, the axle boss, the eye near the spade end
+    T1, T2, R1, B2, B1 = (0.056, 0.584), (-2.145, 1.146), (-2.007, 1.39), (-1.75, 1.472), (0.048, 0.989)
+    trail = [T1, T2, (-2.20, 1.19), R1, B2, B1]
+    Lf.poly(trail, 'wood', 0, 9, 0.68, 140)
+    def along(p, q, t): return (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    Lf.poly([T1, T2, along(T2, B2, 0.10), along(T1, B1, 0.10)], 'iron', 5, 4, 1.05, 141)                               # iron strap along the top edge
+    Lf.poly([B1, B2, along(B2, T2, 0.10), along(B1, T1, 0.10)], 'iron', 5, 4, 1.0, 142)                                # and along the bottom edge
+    Lf.poly([T1, B1, along(B1, T1, 0.12), along(T1, B1, 0.0)] , 'iron', 6, 4, 1.05, 143)
+    for t in [i / 12.0 for i in range(1, 12)]:
+        p = along(T1, T2, t); Lf.rivets([(p[0], p[1] + 0.03)], 0.014, 4)
+        q = along(B1, B2, t); Lf.rivets([(q[0], q[1] - 0.03)], 0.014, 4)
+    Lf.poly([(-2.205, 1.19), (-2.145, 1.146), (-2.007, 1.39), (-1.98, 1.47), (-2.10, 1.43)], 'iron', 7, 4, 1.0, 144)    # the iron-shod rear corner
+    Lf.bar((-0.95, 0.88), (-0.93, 1.30), 0.05, 'iron', 7, 4, 1.0, 146); Lf.bar((-1.30, 0.98), (-1.28, 1.40), 0.05, 'iron', 7, 4, 1.0, 147)   # the straps round the trail
+    Lf.ring((-1.74, 1.26), 0.035, 0.075, 'iron', 8, 5, 1.1, 148)                                                       # the eye
+    Lf.ring(A, 0.08, 0.135, 'iron', 8, 6, 1.1, 149); Lf.disc(A, 0.08, 'iron', 12, 7, 0.95, 150); Lf.disc(A, 0.03, 'iron', 16, 3, 0.8, 151)     # the axle boss on the trail
+    Lf.rivets([(A[0] + 0.105 * math.cos(math.radians(45 + 90 * q)), A[1] + 0.105 * math.sin(math.radians(45 + 90 * q))) for q in range(4)], 0.014, 5)
+    # the trunnion struts (a flat iron bar down-back to the trail), two tie rods and the elevating nut on the rear rod
+    Lf.bar((0.0, 0.02), (-0.70, 0.79), 0.10, 'iron', 9, 5, 1.0, 160); Lf.bar((-0.01, 0.0), (-0.66, 0.74), 0.035, 'iron', 14, 3, 1.25, 161)
+    Lf.bar((-0.16, 0.10), (-0.18, 0.72), 0.032, 'iron', 8, 3, 1.0, 162); Lf.bar((0.065, 0.07), (0.07, 0.62), 0.032, 'iron', 8, 3, 1.0, 163)
+    Lf.poly([(-0.26, 0.38), (-0.07, 0.38), (-0.07, 0.41), (-0.26, 0.41)], 'iron', 11, 3, 1.1, 164); Lf.poly([(-0.26, 0.44), (-0.07, 0.44), (-0.07, 0.47), (-0.26, 0.47)], 'iron', 11, 3, 1.1, 165)
     Lf.disc((0, 0), 0.155, 'iron', 12, 9, 1.05, 170); Lf.ring((0, 0), 0.115, 0.155, 'iron', 16, 5, 1.15, 171); Lf.disc((0, 0), 0.05, 'iron', 18, 4, 0.9, 172)
     Lf.rivets([(0.135 * math.cos(math.radians(a)), 0.135 * math.sin(math.radians(a))) for a in range(0, 360, 60)], 0.013, 5)
     ground = y0 + G * ppm
