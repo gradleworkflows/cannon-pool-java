@@ -9,7 +9,7 @@ from hand_carriage import Layers
 HERE = os.path.dirname(os.path.abspath(__file__)); HAND = os.path.join(HERE, 'hand'); OUT = os.path.join(HERE, '..', 'res', 'art')
 PPM, L, R0 = 100.0, 7.92, 0.415            # px per metre, length, outer radius (m)
 W, H = 840, 128; CY = H / 2.0; XM = W - 24  # the muzzle's column (drawn muzzle-right, written muzzle-left)
-BREECH = 0.71; BODY_END = L - BREECH
+BREECH = 0.40; BODY_END = L - BREECH
 rng = np.random.default_rng(7)
 # ---- the rings: wide and narrow bands along the body, a raised hoop under every lifting lug
 lug_s = [0.95 + i * (BODY_END - 1.25 - 0.95) / 7.0 for i in range(8)]
@@ -27,13 +27,13 @@ def prof(s):
         for ls in lug_s:
             if abs(s - ls) < 0.045: r += 0.034
         return r
-    u = s - BODY_END
-    if u < 0.10: return 1.035 * R0 * (min(1.0, 0.9 + (0.10 - u) / 0.01 * 0.1) if u > 0.09 else 1.0)
-    u -= 0.10
-    if u < 0.455: return R0 * [0.975, 0.935, 0.89, 0.84, 0.78, 0.71, 0.63][min(6, int(u / 0.065))]
-    u -= 0.455
-    if u < 0.05: return 0.40 * R0
-    u -= 0.05; kn = 0.45 * R0; return kn * math.sqrt(max(0.0, 1 - max(0.0, u - 0.065) ** 2 / 0.040 ** 2)) if u > 0.065 else kn
+    u = s - BODY_END                                                                                   # the breech: only a small pronunciation, a flange, four low steps and a small knob
+    if u < 0.07: return 1.025 * R0
+    u -= 0.07
+    if u < 0.20: return R0 * [0.98, 0.95, 0.91, 0.86][min(3, int(u / 0.05))]
+    u -= 0.20
+    if u < 0.03: return 0.55 * R0
+    u -= 0.03; kn = 0.50 * R0; return kn * math.sqrt(max(0.0, 1 - max(0.0, u - 0.06) ** 2 / 0.040 ** 2)) if u > 0.06 else kn
 sil = np.zeros((H, W), bool); gr = np.zeros((H, W), np.uint8); loop = np.zeros((H, W), np.uint8)
 bcol = {int(round(XM - b * PPM)) for b in bounds}
 for x in range(W):
@@ -42,9 +42,13 @@ for x in range(W):
     if r > 0.4: sil[int(round(CY - r)):int(round(CY + r)), x] = True
     if x in bcol and sil[:, x].any():
         rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
-for u_ in range(1, 8):                                                                                 # the steps of the breech cone
-    x = int(round(XM - (BODY_END + 0.10 + (u_ - 1) * 0.065) * PPM)); 
+for u_ in range(0, 5):                                                                                 # the low steps of the breech
+    x = int(round(XM - (BODY_END + 0.07 + u_ * 0.05) * PPM)); 
     if sil[:, x].any(): rr = int(sil[:, x].sum() / 2); gr[int(CY - rr):int(CY + rr), x] = 255
+Rr = 1.055 * R0 * PPM                                                                                    # the notched muzzle ring (like the Pumhart's): square notches round the rim, twelve seen on the visible half
+for k in range(12):
+    al = -math.pi / 2 + math.pi * (k + 0.5) / 12; yc = CY + Rr * math.sin(al); hh = max(1.6, 0.42 * (2 * math.pi * Rr / 24) * math.cos(al))
+    gr[int(round(yc - hh / 2)):int(round(yc + hh / 2)) + 1, XM - 8:XM] = 255
 for ls in lug_s:                                                                                         # a hoop is a pair of deep seams
     for d in (-0.046, 0.046):
         x = int(round(XM - (ls + d) * PPM)); rr = int(sil[:, x].sum() / 2) - 1; gr[int(CY - rr):int(CY + rr), x] = 255
