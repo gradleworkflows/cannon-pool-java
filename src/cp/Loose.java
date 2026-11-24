@@ -68,6 +68,7 @@ public final class Loose {
       double kg = Math.max(1, Interior.gunWeight(t)); boolean wh = wheeled(t); double x0 = m.x, y0 = m.y;
       double gxn = x0 + gx[i], sl = (Nav.surfaceNear(d, gxn + 4, y0 + gy[i], 12) - Nav.surfaceNear(d, gxn - 4, y0 + gy[i], 12)) / 8;      // the floor under it may itself slope (a curved hull bottom, a leaning deck): that adds to the heel of the ship
       double th = ang + (Double.isNaN(sl) ? 0 : Math.atan(Math.max(-2, Math.min(2, sl)))), sEff = Math.sin(th), cEff = Math.cos(th);
+      g.rx *= Math.exp(-5 * dt); if (Math.abs(g.rx) < 0.05) g.rx = 0;
       if (!gLoose[i]) {
         if (Double.isNaN(Nav.surfaceNear(d, x0 + gx[i], y0 + gy[i], 8))) continue;                // not standing on a floor (a rampart, a gallery): nothing to slide on
         if (m.free) { gLoose[i] = true; gm[i] = REST; }
@@ -94,14 +95,14 @@ public final class Loose {
     }
   }
   /** a gun fires: the breeching rope takes the recoil (a thin one parts), and a gun that is not held kicks back across the deck */
-  public void fired(int i, double aimDeg, double speedRatio) {
-    if (i < 0 || i >= ng) return; Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t == null || m.band != Design.NOBAND) return;
+  public double fired(int i, double aimDeg, double speedRatio) {
+    if (i < 0 || i >= ng) return -1; Design.Mount m = d.mounts.get(i); Data.Cannon t = Data.CANNONS[m.type]; if (t == null || m.band != Design.NOBAND) return -1;
     double kg = Math.max(1, Interior.gunWeight(t)), L = Interior.gunRecoil(t) * Math.max(0.5, speedRatio), dir = -Math.signum(Math.cos(Math.toRadians(aimDeg))); if (dir == 0) dir = 1;
     if (!m.free && !gBrkOff[i] && !gLoose[i]) {
       double cap = breechCap(m, t) * (1 - 0.5 * gBrk[i]), ratio = L / Math.max(1, cap); gBrk[i] = Math.min(1, gBrk[i] + 0.012 * ratio * ratio);
-      if (ratio > 1) { gBrkOff[i] = true; news.add("The breeching rope of the " + t.name.toLowerCase() + " snapped!"); } else return;
+      if (ratio > 1) { gBrkOff[i] = true; news.add("The breeching rope of the " + t.name.toLowerCase() + " snapped!"); } else return Math.min(1, ratio);
     }
-    gLoose[i] = true; if (gm[i] == REST || gm[i] == GONE) gm[i] = SLIDE; gvx[i] += dir * Math.min(300, 600 * L / (L + kg * 2)); gStill[i] = 0;
+    gLoose[i] = true; if (gm[i] == REST || gm[i] == GONE) gm[i] = SLIDE; gvx[i] += dir * Math.min(300, 600 * L / (L + kg * 2)); gStill[i] = 0; return -1;
   }
   /** striking the side of the hull: counts when the thing is big and fast (impact grows with its size and the square of its speed) */
   void bump(double x, double y, double vx, double vy, double h) { double v = Math.hypot(vx, vy), imp = area / 100 * (v / 100) * (v / 100); if (imp > IMPACT_MIN && v > 1) hits.add(new double[] { x, y - h / 2, vx / v, vy / v, imp }); }

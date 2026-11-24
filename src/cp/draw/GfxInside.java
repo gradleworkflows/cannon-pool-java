@@ -232,6 +232,19 @@ public final class GfxInside {
         tdisc(dr, cx, cy, 1.1, 24, BRASS, 1, false, a, tf); }
     }
   }
+  /** the breeching rope and tackles of the deck guns, seen in the cutaway: bolts stay where the yard put them, the ropes follow the gun as it runs out and comes back, and a part rope hangs from its bolt */
+  public static void gunRopes(Painter dr, cp.Body b, Tf tf, cp.Loose lo) {
+    cp.Design d = b.idz; if (d == null) return;
+    for (int i = 0; i < b.cannons.size() && i < d.mounts.size(); i++) {
+      cp.Body.Gun g = b.cannons.get(i); cp.Design.Mount m = d.mounts.get(i); cp.Data.Cannon t = cp.Data.CANNONS[m.type]; if (!g.alive || t == null || m.band != cp.Design.NOBAND || m.free) continue;
+      double f = Math.cos(Math.toRadians(cp.yard.YardDraw.dockAim(m.type, null))) >= 0 ? 1 : -1, len = t.len, ph = cp.Jx.tr(t.ph) ? t.ph : 18, th = Math.max(0.9, cp.Loose.ropeD(m, t) * 0.18), gx = g.mx + g.rx, gy = g.my;
+      boolean bOff = lo != null && i < lo.ng && lo.gBrkOff[i], tOff = lo != null && i < lo.ng && lo.gTkOff[i]; double[] col = { 196, 170, 116 };
+      double cx = gx - f * len * 0.52, cy = gy - ph * 0.5, bx = m.x - f * (len * 0.52 + cp.Loose.RLEN + 8), by = m.y - 3, mx = (cx + bx) / 2, my = (cy + by) / 2 + 3 * (1 - Math.min(1, Math.hypot(cx - bx, cy - by) / (cp.Loose.RLEN + 8)));
+      if (bOff) { line(dr, bx, by, bx + f * 4, by + 9, th, rgb(col, 0.8), 255, tf); } else { line(dr, cx, cy, mx, my, th, rgb(col, 0.9), 255, tf); line(dr, mx, my, bx, by, th, rgb(col, 0.9), 255, tf); }
+      if (!tOff) { line(dr, gx + f * len * 0.18, gy - 4, m.x + f * (len * 0.18 + 24), m.y - 2, th * 0.7, rgb(col, 0.85), 255, tf); line(dr, gx - f * len * 0.1, gy - 5, m.x - f * (len * 0.1 + 18), m.y - 2, th * 0.7, rgb(col, 0.85), 255, tf); }
+      tdisc(dr, bx, by, 1.8, 0, new double[] { 40, 40, 46 }, 1, false, 255, tf); tdisc(dr, m.x + f * (len * 0.18 + 24), m.y - 2, 1.6, 0, new double[] { 40, 40, 46 }, 1, false, 255, tf);
+    }
+  }
   public static void stairs(Painter dr, List<Stair> st, Tf tf, double a, boolean[] ok) {
     if (st == null) return;
     for (int i = 0; i < st.size(); i++) stair(dr, st.get(i), ok == null || i >= ok.length || ok[i], a, tf);

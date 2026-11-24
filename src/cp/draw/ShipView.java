@@ -69,7 +69,7 @@ public final class ShipView {
     double cs = Math.cos(b.ang), sn = Math.sin(b.ang); ArrayList<Object[]> sideG = new ArrayList<>();
     for (Gun cn : b.cannons) {
       if (!cn.alive) continue;
-      double[] base = b.worldOf(cn.mx, cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
+      double[] base = b.worldOf(cn.mx + (cn.band == Design.NOBAND ? cn.rx : 0), cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
       Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
       if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }      // seen from inside there is no dark port: the carriage shows
       
@@ -91,7 +91,7 @@ public final class ShipView {
       poly(dyn, pt.pts, c((int) Math.min(255, base[0] * 0.62 + 70), (int) Math.min(255, base[1] * 0.62 + 62), (int) Math.min(255, base[2] * 0.62 + 52)), 255, tf);
     }
     Design d = b.idz; GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose);
-    GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk);
+    GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk); GfxInside.gunRopes(dyn, b, tf, b.squad.loose);
     carriages(b, tf);
   }
   /** a gun that is being turned round shows its barrel foreshortened: the barrel's real direction is (cos phi * cos e, up sin e) seen from the side. Returns the angle to draw it at and leaves the length share in GfxShip.LEN */

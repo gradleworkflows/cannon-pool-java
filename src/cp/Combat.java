@@ -727,7 +727,7 @@ public final class Combat {
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
     else if (am.rig > 0 && S.balls.size() + 5 < MAX_BALLS) Linked.launch(S.balls, ball, am);       // chain, sliding bar, scissor star: several joined bodies
     else S.balls.add(ball);
-    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c); if (b.squad != null && b.squad.loose != null) b.squad.loose.fired(b.cannons.indexOf(c), aimDeg, 1);
+    c.cd = am.reload * ct.reload * (b.player ? Jobs.reload(W().jobQ) : 1); if (c.svc) { c.loaded = false; if (b.squad != null) b.squad.fireCue(c); } Inside.recoilCheck(b, c); if (b.squad != null && b.squad.loose != null) { double rr = b.squad.loose.fired(b.cannons.indexOf(c), aimDeg, 1); if (rr >= 0 && c.band == Design.NOBAND) c.rx = -Math.signum(Math.cos(aimDeg * RAD)) * Math.min(Loose.RLEN, 5 + 16 * rr); }
     S.muzzles.add(new double[] { pv[0] + Math.cos(ar) * (ml + 2), pv[1] + Math.sin(ar) * (ml + 2), ar, c.type, (Jx.tr(ct.ph) ? ct.ph : 14) + ml * Math.max(0, -Math.sin(ar)) });
   }
   /** the shot a gun really fires when the player picked `sel`: that one if the gun accepts it; else the last one this gun fired (if it is still in the hold); else the nearest one it accepts that is in the hold (a tie is random) */
