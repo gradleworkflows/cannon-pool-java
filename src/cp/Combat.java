@@ -549,13 +549,13 @@ public final class Combat {
   /** the chain, the bar and the blades of a joined shot sweep the air between their parts: along each of them test the same hit as for a ball (the first part still free to hit does the testing) */
   public static void linkedHits() {
     World S = W();
-    for (Ball ball : S.balls) {
+    for (Ball ball : new ArrayList<>(S.balls)) {          // a hit can add splinters and debris to the list while it is walked
       Linked k = ball.rig; if (k == null || k.sampler() != ball || ball.splashed) continue; double r0 = ball.r;
       done:
       for (double[] sg : k.segments()) {
         double len = Jx.hypot(sg[2] - sg[0], sg[3] - sg[1]); int ns = (int) Math.max(1, Math.ceil(len / (0.6 * k.rh))); ball.r = sg[4];
         for (int q = 0; q <= ns; q++) { ball.sx = sg[0] + (sg[2] - sg[0]) * q / ns; ball.sy = sg[1] + (sg[3] - sg[1]) * q / ns;
-          for (Body b : S.bodies) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) break done; } }
+          for (Body b : new ArrayList<>(S.bodies)) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) break done; } }
       }
       ball.r = r0; ball.sx = ball.sy = Double.NaN;
     }
