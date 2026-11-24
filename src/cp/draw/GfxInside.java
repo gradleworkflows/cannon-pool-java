@@ -183,7 +183,7 @@ public final class GfxInside {
   }
   static void stair(Painter dr, Stair s, boolean good, double a, Tf tf) {
     Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? tm.col : c(160, 60, 52), tread = good ? tm.col : c(200, 84, 70);
-    double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) return; int n = (int) Math.max(2, Math.round(len / 9)); long ra = Math.round(a * 0.8); int w = s.w; boolean tx = good; double ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
+    double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) return; int n = (int) Math.max(2, Math.round(len / 9)); long ra = Math.round(a); int w = s.w; boolean tx = good; double ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
     int kind = good ? Math.max(0, Math.min(6, s.kind)) : 0; double RH = 22;            // the rail stands RH above the steps
     if (kind == 0) {
       tbar(dr, s.x0, s.y0, s.x1, s.y1, 4, w, wood, 0.8, tx, a, tf);
@@ -200,7 +200,7 @@ public final class GfxInside {
       for (int k = 1; k <= n; k++) { double xa = s.x0 + (s.x1 - s.x0) * (k - 1.0) / n, xb = s.x0 + (s.x1 - s.x0) * k / n, yb = s.y0 + (s.y1 - s.y0) * k / n;
         tbar(dr, xa - sx * 0.6, yb, xb + sx * 0.6, yb, 1.8, w, tread, 1.18, tx, a, tf); if (kind == 6) line(dr, xa - sx * 0.6, yb + 1.0, xb + sx * 0.6, yb + 1.0, 0.8, rgb(BRASS, 0.95), a, tf);   // brass nosing
         line(dr, xa, yb, xa, s.y0 + (s.y1 - s.y0) * (k - 1.0) / n, 0.8, rgb(tm.col, 0.45), a, tf); }
-      if (kind == 2) { tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 2.2, w, wood, 0.85, tx, ra, tf); newel(dr, s.x0, s.y0, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); newel(dr, s.x1, s.y1, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); return; }
+      if (kind == 2) { tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 2.2, w, wood, 0.85, tx, ra, tf); for (int k = 1; k < n; k += 2) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; baluster(dr, x, y - 1.3, RH - 1.5, STRAIGHT, 1.0, w, wood, 0.85, tx, false, ra, tf); } newel(dr, s.x0, s.y0, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); newel(dr, s.x1, s.y1, RH + 2, 3.2, w, wood, 0.8, tx, 0, null, ra, tf); return; }
       // grand: a panelled balustrade (a solid wall of wood with sunk panels), a gilt rail and big newels with brass balls
       double[][] W = { { s.x0, s.y0 - 1 }, { s.x1, s.y1 - 1 }, { s.x1, s.y1 - RH }, { s.x0, s.y0 - RH } };
       tpoly(dr, W, w, wood, 0.8, ra, tf, ang, 0.4);
@@ -220,8 +220,6 @@ public final class GfxInside {
       for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; baluster(dr, x, y - 1.3, RH - 1.5, kind == 4 ? TURN : VASE, kind == 4 ? 1.3 : 1.25, w, wood, 0.85, tx, kind == 4, ra, tf); }
       tbar(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, kind == 4 ? 3.0 : 2.6, w, wood, 0.95, tx, ra, tf);
       for (int e = 0; e < 2; e++) { double x = e == 0 ? s.x0 : s.x1, y = e == 0 ? s.y0 : s.y1; newel(dr, x, y, RH + (kind == 4 ? 7 : 3), kind == 4 ? 4.2 : 3.4, w, wood, 0.85, tx, kind == 4 ? 3.2 : 2.4, null, ra, tf); }
-      if (kind == 4) { double cx = s.x0 - sx * 3.2, cy = s.y0 - RH + 1; double px = s.x0, py = s.y0 - RH;          // a carved scroll at the rail's foot: a spiral that winds in
-        for (int i = 1; i <= 22; i++) { double th = i * 0.45, r = 5.2 - i * 0.2; double qx = cx + sx * 0 + (-sx) * Math.cos(th) * r * 0 + Math.cos(th) * r * -sx * 0.9 * -1 * 1, qy = cy + Math.sin(th) * r + 4; line(dr, px, py, qx, qy, 1.2, rgb(tm.col, 0.8), ra, tf); px = qx; py = qy; } }
     } else if (kind == 3) {
       for (int e = 0; e < 2; e++) { double x = e == 0 ? s.x0 : s.x1, y = e == 0 ? s.y0 : s.y1; tbar(dr, x, y, x, y - RH - 4, 2.2, w, IRON_DK, 1.0, false, ra, tf); tdisc(dr, x, y - RH - 5, 2.2, w, BRASS, 1, false, ra, tf); }
       manrope(dr, s.x0, s.y0 - RH, s.x1, s.y1 - RH, 3.5, ra, tf); manrope(dr, s.x0, s.y0 - RH * 0.55, s.x1, s.y1 - RH * 0.55, 2.5, Math.round(a * 0.55), tf);
