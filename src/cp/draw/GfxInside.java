@@ -54,7 +54,7 @@ public final class GfxInside {
       for (double[] sv : W.solid()) {
         double u0 = sv[0] * l, u1 = sv[1] * l; if (u1 - u0 < 0.5) continue;
         double[][] q = { { W.a[0] + dx * u0 + nx, W.a[1] + dy * u0 + ny }, { W.a[0] + dx * u1 + nx, W.a[1] + dy * u1 + ny }, { W.a[0] + dx * u1 - nx, W.a[1] + dy * u1 - ny }, { W.a[0] + dx * u0 - nx, W.a[1] + dy * u0 - ny } };
-        if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(q, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 0.5) poly(dr, R, rgb(m.col, 0.78), a, tf); } } else poly(dr, q, rgb(m.col, 0.78), a, tf);
+        if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(q, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 0.5) tpoly(dr, R, W.w, m.col, 0.8, a, tf, Math.atan2(dy, dx), 0.6); } } else tpoly(dr, q, W.w, m.col, 0.8, a, tf, Math.atan2(dy, dx), 0.6);
         line(dr, q[0][0], q[0][1], q[1][0], q[1][1], 1, rgb(m.col, 1.3), a, tf); line(dr, q[3][0], q[3][1], q[2][0], q[2][1], 1, rgb(m.col, 0.45), a, tf);
         for (int i = 1; i * 11.0 < u1 - 1; i++) { double u = i * 11.0; if (u <= u0 + 1) continue; double cx = W.a[0] + dx * u, cy = W.a[1] + dy * u; line(dr, cx + nx, cy + ny, cx - nx, cy - ny, 0.9, rgb(m.col, 0.45), a, tf); }
       }
@@ -67,13 +67,13 @@ public final class GfxInside {
       Beam B = beams.get(bi); Timbers.Timber m = Timbers.structOf(B.w); double l = Interior.beamLen(B); if (l < 1) continue;
       double dx = (B.b[0] - B.a[0]) / l, dy = (B.b[1] - B.a[1]) / l, nx = -dy * B.t / 2, ny = dx * B.t / 2; double[] hc = hot != null && bi < hot[1].length ? sc(hot[1][bi]) : null;
       double[][] bq = { { B.a[0] + nx, B.a[1] + ny }, { B.b[0] + nx, B.b[1] + ny }, { B.b[0] - nx, B.b[1] - ny }, { B.a[0] - nx, B.a[1] - ny } };
-      if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(bq, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 0.5) poly(dr, R, rgb(m.col, 0.85), a, tf); } }   // a beam is cut to the hull shape
-      else poly(dr, bq, rgb(m.col, 0.85), a, tf);
+      if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(bq, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 0.5) tpoly(dr, R, B.w, m.col, 0.9, a, tf, Math.atan2(dy, dx), 0.5); } }   // a beam is cut to the hull shape, its grain along it
+      else tpoly(dr, bq, B.w, m.col, 0.9, a, tf, Math.atan2(dy, dx), 0.5);
       if (hc != null) line(dr, B.a[0], B.a[1], B.b[0], B.b[1], Math.max(2, B.t * 0.3), hc, Math.round(a * 0.8), tf);
     }
     if (decks != null) for (int di = 0; di < decks.size(); di++) {
       Deck D = decks.get(di); Timbers.Timber m = Timbers.structOf(D.w); double[] hc = hot != null && di < hot[0].length ? sc(hot[0][di]) : null; double[][] strip = Interior.dkStrip(D, D.x0, D.x1, Interior.dkShaped(D) ? 9 : 400);
-      if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(strip, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 1) poly(dr, R, rgb(m.col, 0.95), a, tf); } } else poly(dr, strip, rgb(m.col, 0.95), a, tf);
+      if (parts != null && !parts.isEmpty()) { for (ExpPart pt : parts) { double[][] R = Bands.clipConvex(strip, pt.pts); if (R.length >= 3 && Math.abs(polyArea(R)) > 1) tpoly(dr, R, D.w, m.col, 1.0, a, tf, 0, 0.5); } } else tpoly(dr, strip, D.w, m.col, 1.0, a, tf, 0, 0.5);
       int n = strip.length / 2; double[][] top = Arrays.copyOfRange(strip, 0, n), bot = new double[strip.length - n][]; for (int i = 0; i < bot.length; i++) bot[i] = strip[strip.length - 1 - i];
       double[][] t2 = new double[n][]; for (int i = 0; i < n; i++) t2[i] = new double[] { top[i][0], top[i][1] + 0.5 };
       ribbon(dr, t2, 1.4, rgb(m.col, 1.35), a, tf);

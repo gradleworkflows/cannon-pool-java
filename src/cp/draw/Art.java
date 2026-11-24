@@ -69,6 +69,7 @@ public final class Art {
       i = 0;
       for (JsonValue j = r.get("WINDOW_TEX").child; j != null; j = j.next, i++) { Win w = new Win(); w.name = j.getString("name"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); WIN.add(w); tex("win:" + i, j.getString("file"), w.w, w.h, CLAMP); }
       if (r.has("OBJ_ART")) for (JsonValue j = r.get("OBJ_ART").child; j != null; j = j.next) { Obj o = new Obj(); o.w = j.getDouble("w"); o.h = j.getDouble("h"); o.ox = j.getDouble("ox"); o.oy = j.getDouble("oy"); OBJ.put(j.name, o); tex("obj:" + j.name, j.getString("file"), o.w, o.h, CLAMP); }
+      if (r.has("STRUCT_TEX")) { int si = 0; for (JsonValue j = r.get("STRUCT_TEX").child; j != null; j = j.next, si++) tex("stex:" + si, j.getString("file"), j.getDouble("w"), j.getDouble("h"), REPEAT); }      // the seamless wood and metal tiles of beams, decks, walls and metal hulls
       for (String mt : new String[] { "iron", "wrought", "bronze", "steel" }) tex("metal:" + mt, "METAL_" + mt + ".png", 256, 256, REPEAT);      // metal textures for the carriages
       for (int k = 0; k < VC_N; k++) for (String d : new String[] { "s", "o" }) tex("vc:" + d + k, "OBJ_vcurtain_" + d + String.format("%02d", k) + ".png", VC_W, VC_H, CLAMP);   // the video curtain frames (shutting, opening)
       if (r.has("GUI_ART")) for (JsonValue j = r.get("GUI_ART").child; j != null; j = j.next) tex("gui:" + j.name, j.getString("file"), j.getDouble("w"), j.getDouble("h"), j.name.startsWith("tile") ? REPEAT : CLAMP);

@@ -2958,5 +2958,175 @@
    "h": 840,
    "file": "GUI_kit.png"
   }
- }
+ },
+ "STRUCT_TEX": [
+  {
+   "name": "Burmese Teak",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_0.png"
+  },
+  {
+   "name": "Cuban Mahogany",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_1.png"
+  },
+  {
+   "name": "Lignum Vitae",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_2.png"
+  },
+  {
+   "name": "American Live Oak",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_3.png"
+  },
+  {
+   "name": "English Oak",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_4.png"
+  },
+  {
+   "name": "Southern Pitch Pine",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_5.png"
+  },
+  {
+   "name": "Douglas Fir",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_6.png"
+  },
+  {
+   "name": "Northern White Pine",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_7.png"
+  },
+  {
+   "name": "Sitka Spruce",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_8.png"
+  },
+  {
+   "name": "Greenheart",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_9.png"
+  },
+  {
+   "name": "European Larch",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_10.png"
+  },
+  {
+   "name": "African Padauk",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_11.png"
+  },
+  {
+   "name": "Iroko",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_12.png"
+  },
+  {
+   "name": "Spanish Cedar",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_13.png"
+  },
+  {
+   "name": "European Beech",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_14.png"
+  },
+  {
+   "name": "Rainbowwood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_15.png"
+  },
+  {
+   "name": "Mangrove",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_16.png"
+  },
+  {
+   "name": "Purpleheart",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_17.png"
+  },
+  {
+   "name": "Gaboon Ebony",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_18.png"
+  },
+  {
+   "name": "Cocobolo",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_19.png"
+  },
+  {
+   "name": "Zebrawood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_20.png"
+  },
+  {
+   "name": "Honduran Rosewood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_21.png"
+  },
+  {
+   "name": "Ziricote",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_22.png"
+  },
+  {
+   "name": "Guanacaste",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_23.png"
+  },
+  {
+   "name": "Wrought iron",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_24.png"
+  },
+  {
+   "name": "Cast iron",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_25.png"
+  },
+  {
+   "name": "Steel",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_26.png"
+  },
+  {
+   "name": "Copper",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_27.png"
+  }
+ ]
 }

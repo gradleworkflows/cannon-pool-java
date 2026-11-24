@@ -20,6 +20,13 @@ public final class Gfx {
   static double[][] map(Tf tf, double[][] P) { if (tf == null) return P; double[][] r = new double[P.length][]; for (int i = 0; i < P.length; i++) r[i] = tf.at(P[i][0], P[i][1]); return r; }
   static double h(double x, double y) { return Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; }
 
+  /** a polygon of the structural material w (a timber or a metal) in its seamless tile: the grain runs along ang (radians, in the ship's own frame), one tile pixel is sc units; shade darkens or lightens it (1 = as is). Without the tile it is a flat colour. */
+  public static void tpoly(Painter dr, double[][] P, int w, double[] flat, double shade, double alpha, Tf tf, double ang, double sc) {
+    if (Art.tex("stex:" + w) == null || tf == null) { poly(dr, P, rgb(flat, shade), alpha, tf); return; }
+    double c = Math.cos(ang) * sc, sn = Math.sin(ang) * sc, ox = P[0][0], oy = P[0][1];
+    double[] o = tf.at(ox, oy), u = tf.at(ox + c, oy + sn), v = tf.at(ox - sn, oy + c);
+    double k = clamp(255 * shade, 0, 255); dr.tex(map(tf, P), "stex:" + w, k, k, k, alpha, new double[] { u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1] });
+  }
   public static void poly(Painter dr, double[][] P, double[] col, double alpha, Tf tf) { dr.fill(map(tf, P), col[0], col[1], col[2], alpha); }
   public static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
     if (tf != null) { double[] a = tf.at(x1, y1), b = tf.at(x2, y2); double[] o0 = tf.at(0, 0), u0 = tf.at(1, 0); double k = Jx.hypot(u0[0] - o0[0], u0[1] - o0[1]); x1 = a[0]; y1 = a[1]; x2 = b[0]; y2 = b[1]; th *= k; }
