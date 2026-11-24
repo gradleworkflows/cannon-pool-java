@@ -19,7 +19,12 @@ public final class Timbers {
   }
   public static final ArrayList<Timber> STRUCT_MATS = new ArrayList<>();
   public static int OAK;
-  public static int TIMBER_COUNT;
+  public static int TIMBER_COUNT, METAL_COUNT;
+  static void metal(String name, String bot, double kg, double h, double dens, double hp, double cost, double[] col, String use, String note) {
+    Timber t = new Timber(); t.i = STRUCT_MATS.size(); t.name = name; t.bot = bot; t.kg = kg; t.janka = 0; t.shrink = 0; t.sm = 0; t.use = use; t.note = note; t.col = col; t.fx.put("load", 1.0); t.h = h; t.dens = dens; t.hp = hp; t.cost = cost; t.iron = true; STRUCT_MATS.add(t);
+  }
+  /** is this design wood number one of the metals? */
+  public static boolean isMetal(int w) { return w >= TIMBER_COUNT && w < STRUCT_MATS.size(); }
 
   static {
     try {
@@ -36,8 +41,12 @@ public final class Timbers {
       }
     } catch (Exception e) { throw new RuntimeException("timbers.json: " + e); }
     TIMBER_COUNT = STRUCT_MATS.size();
-    Timber iron = new Timber(); iron.i = TIMBER_COUNT; iron.name = "Iron"; iron.bot = "wrought iron"; iron.kg = 7800; iron.janka = 40000; iron.shrink = 0; iron.sm = 0; iron.use = "Heavy gun support"; iron.note = "Carries the heaviest guns; very heavy and dear.";
-    iron.col = new double[] { 120, 134, 152 }; iron.fx.put("load", 1.0); iron.h = 4; iron.dens = 1.15; iron.hp = 136; iron.cost = 2.2; iron.iron = true; STRUCT_MATS.add(iron);
+    // the metals (design "wood" numbers TIMBER_COUNT and up): density is relative to the same scale as the woods (compressed: beams and decks are thin), hardness h, hp, price x oak; the hull takes them too (mat "iron" + the number)
+    metal("Wrought iron", "wrought iron", 7800, 4.0, 1.15, 136, 2.2, new double[] { 120, 134, 152 }, "Heavy gun support", "Carries the heaviest guns; very heavy and dear.");
+    metal("Cast iron", "cast iron", 7200, 3.4, 1.07, 100, 0.9, new double[] { 86, 88, 94 }, "Cheap iron work", "Cheap and heavy; strong when squeezed but brittle, flaws weaken it.");
+    metal("Steel", "crucible steel", 7850, 5.2, 1.165, 190, 4.0, new double[] { 152, 158, 170 }, "The strongest metal", "The strongest and lightest for its strength; very dear.");
+    metal("Copper", "copper", 8960, 1.8, 1.33, 80, 2.8, new double[] { 176, 104, 70 }, "Sheathing and fittings", "Soft and heavy but never rusts; poor strength for the price.");
+    METAL_COUNT = STRUCT_MATS.size() - TIMBER_COUNT;
     for (int k = 0; k < TIMBER_COUNT; k++) if (STRUCT_MATS.get(k).name.equals("English Oak")) { OAK = k; break; }
   }
   /** a wood number (design "wood" field) -> the timber, or null (Integer.MIN_VALUE = undefined) */
@@ -47,7 +56,9 @@ public final class Timbers {
   /** stats of a hull block: a timber overrides the plain oak numbers */
   public static final class MatInfo { public String name; public double dens, hp, cost; public double[] col; public int tex; public Timber timber; }
   public static MatInfo matOf(String mat, int wood) {
-    Timber t = "oak".equals(mat) ? timberOf(wood) : null; MatInfo m = new MatInfo();
+    MatInfo m = new MatInfo();
+    if ("iron".equals(mat) && isMetal(wood)) { Timber mt = STRUCT_MATS.get(wood); m.name = mt.name; m.dens = mt.dens; m.hp = mt.hp; m.cost = mt.cost; m.col = mt.col; m.tex = Data.MATS.get("iron").tex; m.timber = mt; return m; }
+    Timber t = "oak".equals(mat) ? timberOf(wood) : null;
     if (t != null) { m.name = t.name; m.dens = t.dens; m.hp = t.hp; m.cost = t.cost; m.col = t.col; m.tex = Data.MATS.get("oak").tex; m.timber = t; }
     else { Data.Mat b = Data.MATS.get(mat); m.name = b.name; m.dens = b.dens; m.hp = b.hp; m.cost = b.cost; m.col = b.col; m.tex = b.tex; }
     return m;
@@ -55,7 +66,7 @@ public final class Timbers {
   public static MatInfo matOf(Block b) { return matOf(b.mat, b.wood); }
   public static final HashMap<String, Double> NO_FX = new HashMap<>();
   /** special effects of a block's wood (blocks: mat "oak" + wood; others: wood only) */
-  public static HashMap<String, Double> woodFx(String mat, int wood) { Timber t = "oak".equals(mat) ? timberOf(wood) : timberOf(wood); return t != null ? t.fx : NO_FX; }
+  public static HashMap<String, Double> woodFx(String mat, int wood) { Timber t = isMetal(wood) ? STRUCT_MATS.get(wood) : timberOf(wood); return t != null ? t.fx : NO_FX; }
   public static double fx(HashMap<String, Double> m, String k) { Double v = m.get(k); return v == null ? 0 : v; }
 
   public static double mastWoodHp(int wood) { Timber t = timberOf(wood); return t != null ? Math.pow(t.h, 0.55) * orOne(t.fx("flex")) * (t.fx("brittle") != 0 ? 0.8 : 1) * orOne(t.fx("shear")) : 1; }

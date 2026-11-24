@@ -173,15 +173,15 @@ public abstract class YardPanel extends YardDraw {
   void timberPick(Yui y, String title, String id) {
     y.head(title);
     ArrayList<String> items = new ArrayList<>(); items.add("(plain material)");
-    for (Timbers.Timber t : Timbers.STRUCT_MATS) if (t.i < Timbers.TIMBER_COUNT) items.add(t.name + "  [" + t.use + "]");
+    for (Timbers.Timber t : Timbers.STRUCT_MATS) items.add(t.name + "  [" + t.use + "]" + (t.iron ? " (sinks!)" : ""));
     Map<String, Object> b = blk(sel); int cur = b == null || b.get("wood") == null ? 0 : (int) n(b, "wood") + 1;
     int pick = y.dropdown(id, items.toArray(new String[0]), cur);
     if (pick > -2) blockWood(pick - 1);
-    if (cur > 0) y.hint(timberInfo(Timbers.timberOf(cur - 1)), Yui.HINT, 11);
+    if (cur > 0) y.hint(timberInfo(Timbers.structOf(cur - 1)), Yui.HINT, 11);
   }
   void blockWood(int i) {
     Map<String, Object> bl = blk(sel); if (bl == null) { flash("Select a block first"); return; }
-    pushUndo(snap()); if (i < 0) bl.remove("wood"); else { bl.put("mat", "oak"); bl.put("wood", (double) i); double[] tt = timberTint(i, bl.get("tex") == null ? -1 : (int) n(bl, "tex")); if (tt != null) bl.put("tint", Js.tint(tt)); }
+    pushUndo(snap()); if (i < 0) bl.remove("wood"); else if (Timbers.isMetal(i)) { bl.put("mat", "iron"); bl.put("wood", (double) i); bl.remove("tint"); } else { bl.put("mat", "oak"); bl.put("wood", (double) i); double[] tt = timberTint(i, bl.get("tex") == null ? -1 : (int) n(bl, "tex")); if (tt != null) bl.put("tint", Js.tint(tt)); }
     refresh(true);
   }
 
