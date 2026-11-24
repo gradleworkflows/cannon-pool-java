@@ -287,7 +287,11 @@ public final class Data {
   /** world aim angle (deg, up is negative) limited to the gun's elevation range */
   /** the same limits, but measured against the ship: a is a world angle, shipDeg the ship's own angle (heel), so a rolling ship cannot carry the barrel past its stops (into the deck or too high) */
   public static double clampAimRel(double a, Cannon t, double shipDeg) {
-    double r = clampAim(a - shipDeg, t) + shipDeg; while (r > 180) r -= 360; while (r <= -180) r += 360; return r;
+    boolean right = Math.cos(a * RAD) >= 0;      // the side of the gun comes from the world angle (a barrel pointing straight up must not be thrown to the other side by a little heel); the stops are measured from the footing
+    double r = a - shipDeg; while (r > 180) r -= 360; while (r <= -180) r += 360;
+    double e0 = right ? -r : 180 + r; if (e0 > 180) e0 -= 360; if (e0 < -180) e0 += 360; if (!right && e0 > 90) e0 -= 360;
+    double e = Geo.clamp(e0, t.eMin(), t.eMax()); if (t.estep > 0) e = Geo.clamp(Math.round((e - t.eMin()) / t.estep) * t.estep + t.eMin(), t.eMin(), t.eMax());
+    double out = (right ? -e : -(180 - e)) + shipDeg; while (out > 180) out -= 360; while (out <= -180) out += 360; return out;
   }
   public static double clampAim(double a, Cannon t) {
     boolean right = Math.cos(a * RAD) >= 0; double e0 = right ? -a : 180 + a;

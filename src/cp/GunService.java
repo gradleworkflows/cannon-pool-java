@@ -54,6 +54,7 @@ public final class GunService {
   public ArrayList<Crew> recruit(int node, int n) {
     ArrayList<Crew> l = new ArrayList<>(); if (node < 0) return null; double[] np = sq.nav.nodes.get(node);
     for (Crew c : sq.crew) { if (!idleCrew(c)) continue; int h = c.here(); if (h < 0 || sq.comp[h] != sq.comp[node]) continue; l.add(c); }
+    if (sq.gunBest > 0) { ArrayList<Crew> all = new ArrayList<>(sq.crew); all.removeIf(c -> c.dead()); all.sort(Comparator.comparingDouble((Crew c) -> -(c.sailor != null ? c.sailor.skill() : 0))); HashSet<Crew> top = new HashSet<>(all.subList(0, Math.min(sq.gunBest, all.size()))); ArrayList<Crew> pick = new ArrayList<>(); for (Crew c : l) if (top.contains(c)) pick.add(c); if (pick.size() >= n) l = pick; }      // the captain named the best gunners: they are called first
     l.sort(Comparator.comparingDouble(c -> Math.abs(c.x - np[0]) + 2 * Math.abs(c.y - np[1])));
     return l.size() < n ? null : new ArrayList<>(l.subList(0, n));
   }
@@ -74,7 +75,7 @@ public final class GunService {
     aimJobs(true, true);                                                // a loaded gun with a volley waiting for it is turned first
     // loads next
     for (Body.Gun g : b.cannons) {
-      if (!g.alive || g.loaded || hasJob(g, false)) continue; int ii = shotIdx(g); if (ii < 0 || S.inv[ii] <= 0) continue;
+      if (!g.alive || g.loaded || off(g) || hasJob(g, false)) continue; int ii = shotIdx(g); if (ii < 0 || S.inv[ii] <= 0) continue;
       Cannon ct = Data.CANNONS[g.type]; Ammo am = Data.AMMO_ITEMS[ii]; if (ct.shell == null && !Data.accepts(ct, am)) continue;
       double kg = GunCrew.shotKg(ct, am); int kind = GunCrew.kindOf(am); GunCrew.Home h = GunCrew.home(kind, kg); int gn = gunNode(g); if (gn < 0) continue;
       Job j = new Job(); j.gun = g; j.kind = kind; j.kg = kg; j.dst = gn; int need = Math.max(GunCrew.haulTeam(kg), GunCrew.serveCrew(kg));
@@ -107,11 +108,12 @@ public final class GunService {
     Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; return GunCrew.serveCrew(GunCrew.shotKg(ct, Data.shotFor(ct, am))); }
   /** degrees per second a full team turns the barrel: small guns swing quickly, the heavy ones crawl */
   public static double aimRate(Body.Gun g) { Data.Cannon ct = Data.CANNONS[g.type]; Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; double kg = GunCrew.shotKg(ct, Data.shotFor(ct, am)); return Math.max(2.5, Math.min(60, 60 / (1 + kg / 12))); }
-  boolean needsAim(Body.Gun g) { return g.alive && g.svc && !Double.isNaN(g.want) && Math.abs(g.aim - g.want) > Game.AIM_TOL * 0.75 && !hasAim(g); }
+  boolean off(Body.Gun g) { return World.S != null && g.type >= 0 && g.type < World.S.gunOff.length && sq.body == World.S.player && World.S.gunOff[g.type]; }
+  boolean needsAim(Body.Gun g) { return g.alive && !off(g) && g.svc && !Double.isNaN(g.want) && Math.abs(g.aim - g.want) > Game.AIM_TOL * 0.75 && !hasAim(g); }
   /** a Mallet or Rodman with its shot on the crane is not turned: the shot would be sheared off against the muzzle */
   boolean craneBusy(Body.Gun g) { if (!Crew.craneGun(g)) return false; for (Job j : jobs) if (j.gun == g && !j.aim && !j.refill && j.step == 3) return true; return g.crane > 0 && g.crane < 1; }
   void aimJobs(boolean loaded, boolean waiting) {
-    int busy = 0; for (Job j : jobs) if (j.aim) busy += j.team.size(); int cap = Math.max(1, sq.crew.size() / 2);      // at most half the crew is turning barrels: the rest keeps the guns loaded
+    int busy = 0; for (Job j : jobs) if (j.aim) busy += j.team.size(); int cap = Math.max(1, (int) Math.round(sq.crew.size() * sq.gunShare));      // at most half the crew is turning barrels: the rest keeps the guns loaded
     for (Body.Gun g : sq.body.cannons) { if (g.loaded != loaded || !needsAim(g) || waiting && g.queued < 0 || craneBusy(g)) continue; int gn = gunNode(g); if (gn < 0) continue; int need = aimTeam(g); if (busy >= cap) break;
       ArrayList<Crew> team = recruit(gn, need); if (team == null) { if (need > 1) team = recruit(gn, 1); if (team == null) continue; }
       busy += team.size();
@@ -123,7 +125,7 @@ public final class GunService {
   void abort(Job j) { j.dead = true; jobs.remove(j); for (Crew c : j.team) if (c.job == j) c.endGun(); }
   void stepJob(Job j, double dt) {
     for (Crew c : j.team) if (c.dead() || c.job != j || c.mode != Crew.M_GUN) { abort(j); return; }
-    if (!j.gun.alive) { abort(j); return; }
+    if (!j.gun.alive || off(j.gun) && !j.refill) { abort(j); return; }
     boolean all = true; for (Crew c : j.team) if (c.moving()) all = false;
     switch (j.step) {
       case 0: if (all) { j.step = j.aim ? 3 : 1; j.t = 0; } break;

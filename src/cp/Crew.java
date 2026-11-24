@@ -377,7 +377,7 @@ public final class Crew {
   }
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;
-  boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
+  boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH || mode == M_MUSTER && sq.alarm) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
   public int gunRole; public String gunKey; public double fireT; public Body.Gun fireGun;
   void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
   void carryOn(int kind) { carry = true; carryKind = kind; }

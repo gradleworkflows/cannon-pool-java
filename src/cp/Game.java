@@ -57,7 +57,7 @@ public final class Game {
   public static boolean AUTO_AIM = true;
   static final double MAX_ERR = 7;       // degrees of miss for the clumsiest crew when aiming at the mouse
   /** the nearest living enemy of this ship, or null */
-  static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }
+  public static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }
   public static void initEndless(Design mine, int[] inv, int invCap) {
     World.reset(); Combat.resetCaches(); World S = W(); S.vs = false;
     Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p);
@@ -128,9 +128,9 @@ public final class Game {
       dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
-      boolean atWill = p.squad != null && !p.squad.helm;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
+      boolean atWill = p.squad != null && !p.squad.helm, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       for (Body.Gun c : p.cannons) {
-        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
+        if (!c.alive) continue; double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = Data.shotFor(ac, ai0); double[] dg0 = Ballistics.dragFor(ac, am0);
@@ -358,8 +358,8 @@ public final class Game {
     if (b.squad != null && b.sunk && !b.debris) { b.squad.abandon(S, dt, b); if (b.player) S.crewFrac = b.squad.hpFrac(); return; }
     if (b.debris || b.sunk || b.dead) return;
     if (b.squad == null) { if (b.idz == null || b.idz.beds.isEmpty()) return; b.squad = Squad.forBody(b); if (b.squad == null) return; }
-    boolean foe = false; for (Body o : S.bodies) if (o != b && !o.debris && !o.sunk && o.team != b.team && Math.abs(o.x - b.x) < 1800) { foe = true; break; }
-    b.squad.alarm(foe); b.squad.update(dt);
+    boolean foe = false; for (Body o : S.bodies) if (o != b && !o.debris && !o.sunk && o.team != b.team && Math.hypot(o.x - b.x, o.y - b.y) < 3600) { foe = true; break; }      // the crews wake when an enemy is within gun range (it used to be 1800 sideways: the guns reached further than the crew woke)
+    b.squad.alarm(foe || b.squad.held); b.squad.update(dt);
     if (b.player) { jobsTick(b, dt); S.crewFrac = b.squad.hpFrac(); if (!S.over && S.crewFrac <= 0 && b.squad.everyone().size() > 0) { S.say("Your crew is dead!"); Combat.endRun("crew"); } }   // no crew left: the battle is lost at once
     if (!b.captured && !b.squad.guests.isEmpty() && b.squad.living() == 0) { for (Crew c : b.squad.guests) if (!c.dead() && !c.inWater) { b.captured = true; S.say(b.team == 1 ? "SHIP CAPTURED!" : "Our ship was taken!"); break; } }
     if (b.player && b.squad.captain != null && b.squad.captain.dead() && !S.over) { S.say("The captain is dead!"); Combat.endRun("captain"); }

@@ -11,7 +11,9 @@ public final class Squad {
   public final ArrayList<Crew> guests = new ArrayList<>();              // the enemy's sailors who stand on THIS ship's decks (in this ship's coordinates)
   public final ArrayList<Crew> out = new ArrayList<>();                 // crew that went over the side (they swim on in the world, but still belong here)
   public Squad foe;                                                    // the squad this one fights (same coordinate frame for now; boarding maps it later)
-  public boolean alarm, showInside, allHands; public double t, alarmT, rotaT; public final Random rnd;
+  /** the captain's standing orders for the gun crews: the share of the crew that may work guns (0.1..1), the n best-skilled sailors who get the guns first (0 = anybody), and a check-aim order (seconds left) that makes the gunners work out the enemy's bearing without the captain at the helm */
+  public double gunShare = 0.5; public int gunBest; public double checkAimT;
+  public boolean alarm, showInside, allHands, held; /* held: the captain called all hands: they stay at their posts until he stands them down */ public double t, alarmT, rotaT; public final Random rnd;
   /** how dark it is (0 day, 1 night), set by the battle from the sky; the crew sleep only at night, in turns */
   public static double DARK = 1;
   /** seconds a sailor works before he may go to bed (at night), seconds he sleeps, and the hull health at or below which every hand works */
@@ -277,6 +279,7 @@ public final class Squad {
   void looseStep(double dt) {
     if (body == null || body.idz == null) return; Design dz = body.idz; if (loose == null || !loose.fits(dz)) loose = new Loose(dz);
     loose.step(dt, body.ang, body.w, (x, y) -> solidAt(x, y));
+    checkAimT = Math.max(0, checkAimT - dt);
     loose.stepGuns(body, dt, body.ang, body.w, (x, y) -> solidAt(x, y), loose.alphaNow);
     for (int i = 0; i < loose.ng && i < body.cannons.size(); i++) { Body.Gun g = body.cannons.get(i); if (!g.loose || !g.alive || Math.abs(loose.gvx[i]) < 25) continue; double kg = Interior.gunWeight(Data.CANNONS[g.type]);   // a rolling gun crushes whoever is in its way
       for (Crew c : crew) if (c.hp > 0 && Math.abs(c.x - g.mx) < 12 && Math.abs(c.y - g.my) < 22) c.splinterHit(Math.min(60, kg * Math.abs(loose.gvx[i]) * dt * 0.01)); }

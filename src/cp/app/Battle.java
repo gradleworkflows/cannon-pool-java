@@ -56,21 +56,43 @@ public final class Battle {
   static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_X = 1280 - 8 - 200; double rpH = 100;
   static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110;
   /** the ORDERS panel: commands to the crew (powder-keg mines over the bow or stern, call all hands) */
-  public boolean ordersOpen; static final double OP_W = 230, OP_H = 150, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
-  static final String[] OP_BTN = { "KEG OVER THE BOW", "KEG OVER THE STERN", "CALL ALL HANDS" };
+  public boolean ordersOpen; static final double OP_W = 230, OP_H = 292, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
+  static final String[] OP_BTN = { "KEG OVER THE BOW", "KEG OVER THE STERN", "CALL ALL HANDS", "CHECK AIM (gunners work out the enemy)" };
+  static final double[] SHARES = { 0.1, 0.25, 0.5, 0.75, 1.0 };
+  /** y of order row k (0..3 buttons, 4 = gun crew share, 5 = best gunners) */
+  static double opRow(int k) { return OP_Y + 34 + k * 34; }
   void ordersTap(double x, double y) {
-    World S = World.S; Body p = S.player; if (p == null || p.squad == null) return; int k = (int) ((y - OP_Y - 34) / 34); if (k < 0 || k > 2) return; String why = null;
-    if (k == 2) { p.squad.alarm(!p.squad.alarm); S.say(p.squad.alarm ? "All hands on deck!" : "Stand down"); return; }
-    why = p.squad.orderKeg(k == 0 ? p.facing : -p.facing); S.say(why == null ? "Keg ordered: " + (k == 0 ? "bow" : "stern") : why);
+    World S = World.S; Body p = S.player; if (p == null || p.squad == null) return; Squad q = p.squad;
+    if (Ui.in(x, y, OP_X + OP_W - 24, OP_Y + 4, 20, 18)) { ordersOpen = false; return; }               // the little X: the panel is closed
+    int k = (int) ((y - OP_Y - 34) / 34); if (k < 0 || k > 5) return; boolean left = x < OP_X + OP_W / 2;
+    if (k == 2) { q.held = !q.held; q.alarm(q.held || q.alarm && !q.held && false); S.say(q.held ? "All hands on deck!" : "Stand down"); return; }
+    if (k == 3) { q.checkAimT = 25; Body fo = Game.nearestFoe(S, p, p.x, p.y); if (fo == null) { S.say("Check aim: no enemy in sight"); return; }
+      int can = 0, n = 0; for (Body.Gun g : p.cannons) if (g.alive && g.svc) { n++; double[] pv = p.cannonPos(g); double a = Math.atan2(fo.y - pv[1], fo.x - pv[0]) / Data.RAD, c = Data.clampAimRel(a, Data.CANNONS[g.type], g.base); if (Math.abs(((c - a + 540) % 360) - 180) < 12) can++; }
+      S.say("Gunners check the aim: " + can + " of " + n + " guns can bear on the enemy"); return; }
+    if (k == 4) { int i = 0; for (int m = 0; m < SHARES.length; m++) if (Math.abs(SHARES[m] - q.gunShare) < 0.01) i = m; i = Math.max(0, Math.min(SHARES.length - 1, i + (left ? -1 : 1))); q.gunShare = SHARES[i]; S.say("Gun crews: " + (int) Math.round(q.gunShare * 100) + "% of the crew"); return; }
+    if (k == 5) { q.gunBest = Math.max(0, Math.min(q.crew.size(), q.gunBest + (left ? -1 : 1))); S.say(q.gunBest == 0 ? "Guns: any sailor" : "Guns: the " + q.gunBest + " best-skilled sailors first"); return; }
+    String why = q.orderKeg(k == 0 ? p.facing : -p.facing); S.say(why == null ? "Keg ordered: " + (k == 0 ? "bow" : "stern") : why);
+  }
+  /** the sailors' names over their heads (when the view is near enough to read them); the captain's orders name them, so they must be seen */
+  void drawCrewNames(World S, Body p) {
+    if (p == null || p.squad == null || cam.z < 0.7) return;
+    for (Crew c : p.squad.crew) { if (c.dead() || !c.visible() || c.sailor == null || c.sailor.name == null) continue;
+      double[] w = p.worldOf(c.x + c.stX, c.y - 36); double sx = 640 + (w[0] - cam.cx) * cam.z, sy = 360 + (w[1] - cam.cy) * cam.z; if (sx < -40 || sx > 1320 || sy < -20 || sy > 740) continue;
+      String t = c.sailor.name + (c.job != null && c.mode == Crew.M_GUN ? (c.job.aim ? " (aiming)" : " (gun)") : ""); ui.text(sx, sy, 9, t, Ui.CREAM, true); }
   }
   void drawOrders(World S, Body p) {
     ui.plate(OR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, ordersOpen, false, false); ui.text(OR_X + AB_W / 2, AB_Y + 3, 13, "ORDERS", Ui.CREAM, true);
     if (!ordersOpen) return;
     ui.plate(OP_X, OP_Y, OP_W, OP_H, new double[] { 30, 40, 55 }, false, false, false);
     ui.text(OP_X + OP_W / 2, OP_Y + 6, 13, "ORDERS TO THE CREW", Ui.BRASS_HI, true);
-    int q = p != null && p.squad != null ? p.squad.kegQ.size() : 0;
+    ui.plate(OP_X + OP_W - 24, OP_Y + 4, 20, 18, new double[] { 138, 58, 47 }, false, false, false); ui.text(OP_X + OP_W - 14, OP_Y + 6, 12, "X", Ui.CREAM, true);
+    Squad sq = p != null ? p.squad : null; int q = sq != null ? sq.kegQ.size() : 0;
     ui.text(OP_X + OP_W / 2, OP_Y + 22, 10, "powder kegs in the hold: " + S.inv[Data.KEG] + (q > 0 ? "   (ordered " + q + ")" : ""), Ui.CREAM, true);
-    for (int k = 0; k < 3; k++) { double by = OP_Y + 34 + k * 34; boolean on = k == 2 && p != null && p.squad != null && p.squad.alarm; ui.plate(OP_X + 10, by, OP_W - 20, 28, k == 2 ? new double[] { 138, 58, 47 } : new double[] { 43, 95, 143 }, on, false, false); ui.text(OP_X + OP_W / 2, by + 7, 12, k == 2 && on ? "STAND DOWN" : OP_BTN[k], Ui.CREAM, true); }
+    for (int k = 0; k < 4; k++) { double by = opRow(k); boolean on = k == 2 && sq != null && sq.held || k == 3 && sq != null && sq.checkAimT > 0; ui.plate(OP_X + 10, by, OP_W - 20, 28, k == 2 ? new double[] { 138, 58, 47 } : new double[] { 43, 95, 143 }, on, false, false); ui.text(OP_X + OP_W / 2, by + 7, k == 3 ? 10 : 12, k == 2 && on ? "STAND DOWN" : k == 3 && on ? "CHECKING AIM... " + (int) sq.checkAimT + " s" : OP_BTN[k], Ui.CREAM, true); }
+    for (int k = 4; k <= 5; k++) { double by = opRow(k); ui.plate(OP_X + 10, by, OP_W - 20, 28, new double[] { 70, 80, 60 }, false, false, false);
+      String t = k == 4 ? "GUN CREWS   -  " + (sq == null ? 50 : (int) Math.round(sq.gunShare * 100)) + "%  +" : "BEST GUNNERS   -  " + (sq == null || sq.gunBest == 0 ? "any" : String.valueOf(sq.gunBest)) + "  +";
+      ui.text(OP_X + OP_W / 2, by + 7, 12, t, Ui.CREAM, true); }
+    ui.text(OP_X + OP_W / 2, OP_Y + OP_H - 12, 9, "left half of a row: less, right half: more", Ui.CREAM, true);
   }
   public final CrewScreen crewScr = new CrewScreen(); public boolean crewOpen; boolean pressNow, openedNow;
   List<Integer> holdTypes() { ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < World.S.inv.length; i++) if (World.S.inv[i] > 0) l.add(i); return l; }
@@ -304,7 +326,7 @@ public final class Battle {
     ui.plate(AB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, hbOpen, false, false); ui.text(AB_X + AB_W / 2, AB_Y + 3, 13, hbOpen ? "AMMO v" : "AMMO ^", Ui.CREAM, true);
     ui.plate(HB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, holdOpen, false, false); ui.text(HB_X + AB_W / 2, AB_Y + 3, 13, "HOLD", Ui.CREAM, true);
     ui.plate(CR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, crewOpen, false, false); ui.text(CR_X + AB_W / 2, AB_Y + 3, 13, "CREW", Ui.CREAM, true);
-    drawOrders(S, p);
+    drawOrders(S, p); drawCrewNames(S, p);
     { Squad cs = capSquad(S); if (cs != null) { ui.plate(HM_X, AB_Y, AB_W, AB_H, cs.helm ? new double[] { 47, 122, 76 } : new double[] { 190, 120, 30 }, false, false, false); ui.text(HM_X + AB_W / 2, AB_Y + 3, 13, cs.helm ? "AT THE HELM" : "CAPTAIN", Ui.CREAM, true); } }
     if (raidOn()) { boolean pulse = Math.sin(S.t * 6) > 0; ui.plate(RD_X, AB_Y, AB_W, AB_H, pulse ? new double[] { 190, 52, 40 } : new double[] { 138, 58, 47 }, false, false, false); ui.text(RD_X + AB_W / 2, AB_Y + 3, 13, "BOARD", Ui.CREAM, true); }
     if (hbOpen) {
