@@ -1007,13 +1007,13 @@
    "file": "CANNON_ART_paix_ru.png"
   },
   "paix_ru_k": {
-   "w": 824,
-   "h": 316,
-   "px": 199.0,
-   "py": 56.0,
+   "w": 430,
+   "h": 272,
+   "px": 129.0,
+   "py": 46.0,
    "mx": 7.0,
    "my": 56.0,
-   "bot": 310.0,
+   "bot": 267.728,
    "file": "CANNON_ART_paix_ru_k.png",
    "pol": 1
   },
