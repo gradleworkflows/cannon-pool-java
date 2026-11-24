@@ -327,7 +327,7 @@ final class YardInt {
       if (hd != null) { dr = new IDrag(); dr.k = selK; dr.i = selI; dr.h = hd; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; Map<String, Object> so = selItem(); if (so != null) dr.o0 = O(Js.clone(so)); return; }
       Object[] h = hit(d, lp[0], lp[1]);
       if (h == null) { selK = null; selI = -1; mount = -1; }
-      else if (h[0].equals("mount")) { mount = (Integer) h[1]; selK = null; selI = -1; }
+      else if (h[0].equals("mount")) { mount = (Integer) h[1]; selK = null; selI = -1; Map<String, Object> mm = gunMap(mount); if (mm != null && mm.get("band") == null) { dr = new IDrag(); dr.k = "mount"; dr.i = mount; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; dr.o0 = O(Js.clone(mm)); } }
       else {
         selK = (String) h[0]; selI = (Integer) h[1]; mount = -1; Map<String, Object> o = selItem();
         if (selK.equals("deck")) { wood = (int) n(o, "w", 0); dT = n(o, "t"); } else if (selK.equals("beam")) { wood = (int) n(o, "w", 0); bT = n(o, "t"); } else if (selK.equals("wall")) { wood = (int) n(o, "w", 0); wT = n(o, "t"); } else if (selK.equals("stair")) wood = (int) n(o, "w", 0);
@@ -372,7 +372,9 @@ final class YardInt {
   }
   void drag(double mx, double my) {
     IDrag r = dr; if (r == null) return; y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my);
-    if (r.k.equals("open")) { r.moved = true; dragOpen(r, lp); y.refresh(true); return; }          // an opening belongs to a hull block, not to the stairs list
+    if (r.k.equals("open")) { r.moved = true; dragOpen(r, lp); y.refresh(true); return; }
+    if (r.k.equals("mount")) { Map<String, Object> mm = gunMap(r.i); if (mm == null) { dr = null; return; } if (!r.moved && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return; r.moved = true;
+      double x = Math.round(n(r.o0, "x") + lp[0] - r.gx), sy = Nav.surfaceNear(d, x, n(r.o0, "y") + lp[1] - r.gy, 40); if (!Double.isNaN(sy)) { mm.put("x", x); mm.put("y", Math.round(sy * 10) / 10.0); y.refresh(true); } return; }          // an opening belongs to a hull block, not to the stairs list
     Map<String, Object> o = item(r.k, r.i); if (o == null) { dr = null; return; }
     if (!r.moved && r.h.equals("move") && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return;
     r.moved = true;
@@ -421,7 +423,7 @@ final class YardInt {
   }
   void release() {
     IDrag r = dr; dr = null; if (r == null || !r.moved) return;
-    if (r.k.equals("open")) { y.pushUndo(r.snap); y.refresh(true); return; }
+    if (r.k.equals("open") || r.k.equals("mount")) { y.pushUndo(r.snap); y.refresh(true); return; }
     y.sync(); Design d = y.td; Map<String, Object> o = item(r.k, r.i); if (o == null) return; String bad = "";
     switch (r.k) {
       case "deck": {
@@ -461,6 +463,22 @@ final class YardInt {
     Map<String, Object> o = selItem(); if (o == null) { y.flash("Select a deck, beam, wall, bed or stair first"); return; }
     y.pushUndo(y.snap()); lst(selK).remove(selI); selK = null; selI = -1; y.refresh(true);
   }
+  Map<String, Object> gunMap(int i) { List<Object> l = y.list("mounts"); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
+  /** the ropes that hold a deck gun: the breeching rope from its cascabel to a ring bolt behind it, and the tackles to bolts in the deck; a thin rope for a heavy gun shows orange / red */
+  void drawGunRopes(Design d, Gfx.Tf tf) {
+    for (int i = 0; i < d.mounts.size(); i++) { Design.Mount m = d.mounts.get(i); if (m.band != Design.NOBAND) continue; Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue;
+      double f = Math.cos(Math.toRadians(YardDraw.dockAim(m.type, null))) >= 0 ? 1 : -1, len = t.len, ph = Jx.tr(t.ph) ? t.ph : 18, dd = Loose.ropeD(m, t), th = Math.max(1, dd * 0.22), hold = Loose.holdsSin(m, t);
+      double[] col = m.free ? new double[] { 120, 120, 120 } : hold < 0.35 ? new double[] { 235, 70, 60 } : hold < 0.6 ? new double[] { 240, 150, 60 } : new double[] { 200, 172, 118 };
+      if (!m.free) {
+        double cx = m.x - f * len * 0.52, cy = m.y - ph * 0.5, bx = m.x - f * (len * 0.52 + Loose.RLEN + 8), by = m.y - 3;
+        y.ln(cx, cy, (cx + bx) / 2, (cy + by) / 2 + 3, th, col, 255, tf); y.ln((cx + bx) / 2, (cy + by) / 2 + 3, bx, by, th, col, 255, tf);
+        double fx = m.x + f * len * 0.18, fy = m.y - 4, gx2 = m.x + f * (len * 0.18 + 24), gy2 = m.y - 2; y.ln(fx, fy, gx2, gy2, th * 0.7, col, 255, tf);       // train tackle forward
+        y.ln(m.x - f * len * 0.1, m.y - 5, m.x - f * (len * 0.1 + 18), m.y - 2, th * 0.7, col, 255, tf);                                                  // side tackle (seen end-on, shown behind the carriage)
+        for (int e = 0; e < 3 + m.ties; e++) { double ex = e == 0 ? bx : e == 1 ? gx2 : m.x - f * (len * 0.1 + 18) - (e - 2) * f * 6; double[] q = y.dtf(ex, e == 0 ? by : gy2); y.ring(q[0], q[1], 2.2 * Math.max(0.8, y.zoom * 0.6), new double[] { 40, 40, 46 }, 255); }
+      }
+    }
+  }
+  void setGunRope(double v) { Map<String, Object> m = gunMap(mount); if (m == null) return; y.pushUndo(y.snap()); if (v <= 0) m.remove("rope"); else m.put("rope", v); y.refresh(true); }
   void setStairKind(int k) {
     stairKind = k; Map<String, Object> o = selItem(); if (o != null && selK.equals("stair")) { y.pushUndo(y.snap()); o.put("kind", (double) k); y.refresh(true); }
   }
@@ -657,6 +675,7 @@ final class YardInt {
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
     try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) GfxShip.cannon(dr0, m.x, m.y, YardDraw.dockAim(m.type, bd), m.type, 0, tf, y.zoom, 0, -1, bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } }
     finally { Gfx.GA = 255; }
+    drawGunRopes(d, tf);
     Struct.Support[] r = report();
     for (int i = 0; i < d.mounts.size() && i < r.length; i++) {
       Struct.Support s = r[i]; if (s == null) continue; Design.Mount m = d.mounts.get(i); double[] q = y.dtf(m.x, m.y - (m.band != Design.NOBAND ? 0 : 6));
@@ -677,10 +696,24 @@ final class YardInt {
   void leftPanel(Yui u, double x, double yy, double w, double h) {
     y.yui = u; u.scroll = scroll; u.begin(y.in, x, yy, w, h); Design d = y.td;
     u.title("INTERIOR");
-    u.hint("The normal editor is hidden. The hull is see-through and the guns are ghosts: build the floors, posts and crew quarters.");
+    u.hint("The normal editor is hidden. The hull is see-through and the guns stand on their decks: build the floors, posts and crew quarters, and set how each gun is lashed down.");
     u.head("MODE");
-    { int mg = u.grid(new String[] { "STRUCTURE", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
+    { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
+    if (!rooms() && mount >= 0 && mount < y.td.mounts.size() && y.td.mounts.get(mount).band == Design.NOBAND) {
+      Design.Mount gm = y.td.mounts.get(mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = gunMap(mount);
+      if (gt != null && mm != null) {
+        u.head("GUN MOUNTING");
+        u.hint(gt.name + ": " + (Loose.wheeled(gt) ? "on a carriage with wheels (rolls when loose)" : "on a timber bed (slides when loose)") + ". Drag the gun to move it along a floor.", Yui.HINT, 10.5);
+        boolean fr = gm.free; if (u.btn("Tied down: " + (fr ? "NO (free standing)" : "YES"), Yui.BTN, !fr)) { y.pushUndo(y.snap()); if (fr) mm.remove("free"); else mm.put("free", true); y.refresh(true); }
+        if (!gm.free) {
+          double cur = gm.rope; int ci = -1; for (int i = 0; i < Loose.ROPES.length; i++) if (Loose.ROPES[i] == cur) ci = i;
+          if (u.btn("Rope: " + (cur > 0 ? (int) cur + " cm" : "auto (" + (int) Loose.ropeD(gm, gt) + " cm)") + "   (next)", Yui.BTN, false)) setGunRope(ci + 1 >= Loose.ROPES.length ? 0 : Loose.ROPES[ci + 1]);
+          int g2 = u.grid(new String[] { "Fewer lashings", "More lashings" }, 2, -1); if (g2 >= 0) { y.pushUndo(y.snap()); int nt = Math.max(0, Math.min(3, gm.ties + (g2 == 1 ? 1 : -1))); if (nt == 0) mm.remove("ties"); else mm.put("ties", (double) nt); y.refresh(true); }
+          double hs = Loose.holdsSin(gm, gt); u.hint(String.format(Locale.ROOT, "Extra lashings: %d.  Tackles hold to about %.0f degrees of heel (waves add to it); each shot loads the breeching rope to %.0f%% of what it can take.", gm.ties, Math.toDegrees(Math.asin(Math.min(1, hs))), 100 * Interior.gunRecoil(gt) / Loose.breechCap(gm, gt)), hs < 0.35 ? new double[] { 255, 150, 90 } : Yui.HINT, 10.5);
+        } else u.hint("Nothing holds it: it kicks back when fired and rolls with every wave.", new double[] { 255, 150, 90 }, 10.5);
+      }
+    }
     if (!rooms() && u.btn("Structural stress map: " + (showStress ? "ON" : "OFF"), Yui.BTN, showStress)) showStress = !showStress;
     if (!rooms()) u.hint("Green is safe, yellow loaded, orange near the limit, red overloaded.", Yui.HINT, 10.5);
     u.head("TOOLS");
