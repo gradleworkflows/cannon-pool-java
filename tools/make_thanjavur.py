@@ -81,18 +81,35 @@ idx = json.load(open(os.path.join(OUT, 'index.json'))); I = idx['CANNON_ART']
 I['thanjavur'] = dict(w=W, h=H, mx=float(W - XM), my=CY, px=float(W - xp), py=CY, bot=CY + 100, file='CANNON_ART_thanjavur.png')
 I['thanjavur_b'] = dict(I['thanjavur'], file='CANNON_ART_thanjavur_b.png')
 img.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur.png'), optimize=True); lugimg.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_b.png'), optimize=True)
-# ---- the three white plastered plinths (muzzle-right, pivot at the middle of the barrel; the ground G below)
-G = R0 * 0.93 + 0.95; PW, PH, X0, Y0 = 840, 176, 420, 24
-K = Layers(PPM, X0, Y0, PW, PH, seed=21)
-for c_s in (0.95, 3.7, 6.8):
-    cx = pivot_s - c_s; top = R0 * 0.93
-    K.poly([(cx - 0.55, top), (cx + 0.55, top), (cx + 0.60, G - 0.30), (cx + 0.72, G - 0.30), (cx + 0.72, G), (cx - 0.72, G), (cx - 0.72, G - 0.30), (cx - 0.60, G - 0.30)], 'stone', 0, 6, 1.55, int(c_s * 10) + 30)
-    for yy in (top + 0.24, top + 0.47):                                                                    # faint brick courses
-        K.groove([(cx - 0.56, yy), (cx + 0.58, yy + 0.01)], 0.006, 1.2)
-    K.streak((cx + 0.30, top + 0.02), (cx + 0.34, top + 0.45), 0.10, (96, 90, 78), 0.45); K.streak((cx - 0.40, top + 0.30), (cx - 0.38, G - 0.05), 0.12, (88, 100, 70), 0.35)
-    K.streak((cx - 0.60, G - 0.32), (cx + 0.60, G - 0.32), 0.05, (100, 94, 84), 0.5); K.streak((cx + 0.5, G - 0.2), (cx + 0.7, G - 0.02), 0.09, (150, 96, 74), 0.5)
-kimg = K.render(); I['thanjavur_k'] = dict(w=PW, h=PH, px=float(PW - 1 - X0), py=float(Y0), mx=0.0, my=float(Y0), bot=float(Y0 + G * PPM), file='CANNON_ART_thanjavur_k.png')
-kimg.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_k.png'), optimize=True)
+# ---- the rampart (muzzle-right, pivot at the middle of the barrel). It was set straight into an earth-and-brick barricade on the east rampart and never had a carriage; the lugs (two iron rings survive) only served to haul it into line.
+# Reconstruction: a rammed-earth bank behind the barrel (behind layer, the lugs sit on it), a brick facing with a lime-plaster coping in front that holds the lower part of the barrel, and a few timber chocks
+G = 1.30; PW, PH, X0, Y0 = 840, 80 + 130 + 14, 419, 80
+XL, XR = -4.15, 4.12                                                                                   # the rampart's ends (the breech end left, the muzzle end right)
+earth = Layers(PPM, X0, Y0, PW, PH, seed=41)
+earth.poly([(XL, G), (XL, -0.30), (-3.2, -0.26), (-1.0, -0.30), (1.2, -0.24), (3.2, -0.16), (XR, 0.10), (XR, G)], 'stone', 0, 9, 0.95, 5)
+for k_ in range(14):                                                                                   # clods and tufts on the earth
+    ex = XL + 0.3 + k_ * 0.58 + (k_ % 3) * 0.07; earth.streak((ex, -0.30 + (k_ % 4) * 0.06), (ex + 0.22, -0.26 + (k_ % 3) * 0.08), 0.07, (74, 92, 52) if k_ % 3 == 0 else (118, 92, 62), 0.55)
+earth.streak((XL, G - 0.25), (XR, G - 0.22), 0.34, (126, 98, 66), 0.5)
+bk = earth.render()
+lg = lugimg.convert('RGBA'); bk.alpha_composite(lg.transpose(Image.FLIP_LEFT_RIGHT) if False else lg, (X0 - int(round(xp)), Y0 - int(CY)))
+K = Layers(PPM, X0, Y0, PW, PH, seed=22)
+TOP = 0.12                                                                                             # the facing's top edge, a little below the axis; it dips toward the muzzle (the embrasure)
+face = [(XL, G), (XL, TOP - 0.40), (XL + 0.30, TOP - 0.40), (XL + 0.30, TOP), (3.1, TOP), (3.6, TOP + 0.20), (XR, TOP + 0.26), (XR, G)]
+K.poly(face, 'stone', 0, 7, 1.45, 51)
+for yy in np.arange(TOP + 0.20, G - 0.02, 0.15):                                                       # brick courses
+    K.groove([(XL + 0.02, yy), (XR - 0.02, yy + 0.01)], 0.007, 1.3)
+rng_ = np.random.default_rng(5)
+for ci, yy in enumerate(np.arange(TOP + 0.20, G - 0.15, 0.15)):                                        # the upright joints, staggered
+    xx = XL + 0.12 + (0.20 if ci % 2 else 0.0)
+    while xx < XR - 0.1: K.groove([(xx, yy), (xx + 0.004, yy + 0.15)], 0.006, 1.0); xx += 0.40 + rng_.random() * 0.06
+K.poly([(XL, TOP - 0.01), (3.1, TOP - 0.01), (3.6, TOP + 0.19), (XR, TOP + 0.25), (XR, TOP + 0.34), (3.6, TOP + 0.28), (3.1, TOP + 0.10), (XL + 0.30, TOP + 0.10), (XL + 0.30, TOP - 0.01)], 'stone', 1, 4, 1.75, 52)  # lime-plaster coping
+K.streak((XL, TOP + 0.5), (XR, TOP + 0.55), 0.55, (150, 104, 82), 0.42); K.streak((XL, G - 0.4), (XR, G - 0.35), 0.5, (140, 98, 74), 0.4)
+K.streak((XL + 0.4, TOP + 0.3), (XL + 1.4, G - 0.2), 0.20, (150, 96, 74), 0.35); K.streak((0.6, TOP + 0.2), (1.3, G - 0.3), 0.28, (80, 96, 66), 0.35); K.streak((2.8, TOP + 0.35), (3.3, G - 0.1), 0.22, (92, 84, 74), 0.4)
+for cx_ in (-2.6, 0.5, 2.7):                                                                           # timber chocks under the barrel
+    K.poly([(cx_ - 0.30, TOP), (cx_ + 0.30, TOP), (cx_ + 0.20, TOP - 0.17), (cx_ - 0.20, TOP - 0.17)], 'wood', 2, 5, 0.85, int(cx_ * 7) + 90)
+kimg = K.render()
+I['thanjavur_b'] = dict(w=PW, h=PH, px=float(PW - 1 - X0), py=float(Y0), mx=float(PW - 1 - X0 - 396), my=float(Y0), bot=float(Y0 + G * PPM), file='CANNON_ART_thanjavur_b.png')
+I['thanjavur_k'] = dict(I['thanjavur_b'], file='CANNON_ART_thanjavur_k.png')
+bk.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_b.png'), optimize=True); kimg.transpose(Image.FLIP_LEFT_RIGHT).save(os.path.join(OUT, 'CANNON_ART_thanjavur_k.png'), optimize=True)
 json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1); print('ok G=%.3f ph=%.1f' % (G, G * 28), I['thanjavur'], I['thanjavur_k'])
-bg = Image.new('RGBA', (W, H + PH), (150, 170, 190, 255)); b2 = img.transpose(Image.FLIP_LEFT_RIGHT); k2 = kimg.transpose(Image.FLIP_LEFT_RIGHT)
-cv = Image.new('RGBA', (W, 330), (150, 170, 190, 255)); cv.alpha_composite(lugimg.transpose(Image.FLIP_LEFT_RIGHT), (0, 20)); cv.alpha_composite(b2, (0, 20)); cv.alpha_composite(k2, (int(W - xp) - (PW - 1 - X0), 20 + int(CY) - Y0)); cv.convert('RGB').save('/tmp/thj_prev.png')
+cv = Image.new('RGBA', (PW, PH), (150, 170, 190, 255)); cv.alpha_composite(bk.transpose(Image.FLIP_LEFT_RIGHT)); cv.alpha_composite(img.transpose(Image.FLIP_LEFT_RIGHT), (0, Y0 - int(CY))); cv.alpha_composite(kimg.transpose(Image.FLIP_LEFT_RIGHT)); cv.convert('RGB').save('/tmp/thj_prev.png')
