@@ -15,7 +15,7 @@ public final class Nav {
   public final ArrayList<double[]> nodes = new ArrayList<>();          // {x, y, kind, level}
   public final ArrayList<ArrayList<Edge>> adj = new ArrayList<>();
   public final int[] bedNode, stairLo, stairHi;                          // per bed: its floor node (-1 = no floor under it); per stair: the node each end rests on (-1 = in the air)
-  public final boolean[] bedOk, stairOk, reach;                          // bed can walk to the weather deck; stair rests on floors at both ends; node reachable from the weather deck
+  public final boolean[] bedOk, stairOk, reach; public String[] bedWhy;                          // bed can walk to the weather deck; stair rests on floors at both ends; node reachable from the weather deck
   public boolean anyTopStair;
 
   // ------------------------------------------------------------------ the floors
@@ -77,20 +77,22 @@ public final class Nav {
     return best;
   }
   /** index of the first bunk bed that a deck or a beam cuts through, else -1 (a deck may be the bed's own floor or lie above its 60 px) */
-  public static int bedCut(Design d) {
-    for (int i = 0; i < d.beds.size(); i++) {
+  public static int bedCut(Design d) { for (int i = 0; i < d.beds.size(); i++) if (bedCutAt(d, i)) return i; return -1; }
+  /** does a deck, a wall or a beam cut through bed i? (every bed is checked on its own, so none stays hidden behind the first one) */
+  public static boolean bedCutAt(Design d, int i) {
+    {
       Design.Bed b = d.beds.get(i); double x0 = b.x - b.w() / 2, x1 = b.x + b.w() / 2, y0 = b.y - b.h() + 1, y1 = b.y - 2;
-      for (Design.Deck e : d.decks) for (double x = x0; x <= x1 + 0.01; x += 4) if (deckAt(e, x)) { double top = dkTop(e, x), bot = top + dkT(e, x); if (top < y1 && bot > y0) return i; }
+      for (Design.Deck e : d.decks) for (double x = x0; x <= x1 + 0.01; x += 4) if (deckAt(e, x)) { double top = dkTop(e, x), bot = top + dkT(e, x); if (top < y1 && bot > y0) return true; }
       for (Design.Wall W : d.walls) {
         double len = W.len(); int k = (int) Math.max(1, Math.ceil(len / 3)); double r = W.t / 2;
-        for (int j = 0; j <= k; j++) { double px = W.a[0] + (W.b[0] - W.a[0]) * j / k, py = W.a[1] + (W.b[1] - W.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return i; }
+        for (int j = 0; j <= k; j++) { double px = W.a[0] + (W.b[0] - W.a[0]) * j / k, py = W.a[1] + (W.b[1] - W.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return true; }
       }
       for (Design.Beam B : d.beams) {
         double len = Interior.beamLen(B); int k = (int) Math.max(1, Math.ceil(len / 3)); double r = B.t / 2;
-        for (int j = 0; j <= k; j++) { double px = B.a[0] + (B.b[0] - B.a[0]) * j / k, py = B.a[1] + (B.b[1] - B.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return i; }
+        for (int j = 0; j <= k; j++) { double px = B.a[0] + (B.b[0] - B.a[0]) * j / k, py = B.a[1] + (B.b[1] - B.a[1]) * j / k; if (px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r) return true; }
       }
     }
-    return -1;
+    return false;
   }
 
   // ------------------------------------------------------------------ the graph
@@ -166,7 +168,10 @@ public final class Nav {
     for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP) { reach[i] = true; q.add(i); }
     while (!q.isEmpty()) { int a = q.poll(); for (Edge e : adj.get(a)) if (!reach[e.to]) { reach[e.to] = true; q.add(e.to); } }
     bedNode = new int[d.beds.size()]; bedOk = new boolean[d.beds.size()];
-    int cutBed = bedCut(d); for (int i = 0; i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); bedNode[i] = nearestWithin(b.x, b.y, STEP + 2, 5); bedOk[i] = bedNode[i] >= 0 && reach[bedNode[i]] && bedFits(d, b.x, b.y, b.hammock) && cutBed != i; }
+    bedWhy = new String[d.beds.size()];
+    for (int i = 0; i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); bedNode[i] = nearestWithin(b.x, b.y, STEP + 2, 5);
+      String why = bedNode[i] < 0 ? "no floor under it" : !reach[bedNode[i]] ? "no way to the top deck" : !bedFits(d, b.x, b.y, b.hammock) ? "does not fit" : bedCutAt(d, i) ? "a deck, wall or beam cuts through it" : "";
+      bedWhy[i] = why; bedOk[i] = why.isEmpty(); }
   }
 
   public int bunks() { return capacity(d); }
@@ -181,8 +186,8 @@ public final class Nav {
     if (d.stairs.isEmpty()) return "Crew need a staircase (Interior mode, Stairs tool): at least one up to the top deck.";
     for (int i = 0; i < stairOk.length; i++) if (!stairOk[i]) return "Staircase " + (i + 1) + " must stand on a floor at the bottom and reach a higher floor (or the top deck) at the top.";
     if (!anyTopStair && !reachesTop()) return "No staircase reaches the top deck.";
-    int bad = 0; for (boolean b : bedOk) if (!b) bad++;
-    if (bad > 0) return bad + " bunk bed" + (bad == 1 ? "" : "s") + " cannot reach the top deck by stairs (a wall may be in the way), or does not fit inside the hull (red): add stairs, open the wall or move it.";
+    int bad = 0; int[] why = new int[4]; String[] nm = { "no floor under it", "no way to the top deck", "does not fit", "a deck, wall or beam cuts through it" }; for (int i = 0; i < bedOk.length; i++) if (!bedOk[i]) { bad++; for (int k = 0; k < 4; k++) if (nm[k].equals(bedWhy[i])) why[k]++; }
+    if (bad > 0) { StringBuilder sb = new StringBuilder(); for (int k = 0; k < 4; k++) if (why[k] > 0) sb.append(sb.length() > 0 ? "; " : "").append(why[k]).append(": ").append(nm[k]); return bad + " bed" + (bad == 1 ? " is" : "s are") + " red (" + sb + "). Move it, or add a stair / open the wall."; }
     return "";
   }
   boolean reachesTop() { for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_STAIR && reach[i]) return true; return false; }
