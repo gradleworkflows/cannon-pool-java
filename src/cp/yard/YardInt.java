@@ -382,7 +382,7 @@ final class YardInt {
     IDrag r = dr; if (r == null) return; y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my);
     if (r.k.equals("open")) { r.moved = true; dragOpen(r, lp); y.refresh(true); return; }
     if (r.k.equals("mount")) { Map<String, Object> mm = gunMap(r.i); if (mm == null) { dr = null; return; } if (!r.moved && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return; r.moved = true;
-      double x = Math.round(n(r.o0, "x") + lp[0] - r.gx), sy = Nav.surfaceNear(d, x, n(r.o0, "y") + lp[1] - r.gy, 40); if (!Double.isNaN(sy)) { mm.put("x", x); mm.put("y", Math.round(sy * 10) / 10.0); y.refresh(true); } return; }          // an opening belongs to a hull block, not to the stairs list
+      double x = Math.round(n(r.o0, "x") + lp[0] - r.gx), sy = Nav.surfaceNear(d, x, n(r.o0, "y") + lp[1] - r.gy, 40); if (!Double.isNaN(sy) && Math.abs(Nav.footSlope(d, x, sy)) > Nav.MAX_PLACE_SLOPE) { y.flash("Too steep: a gun would slide off a floor leaning more than about 35 degrees"); return; } if (!Double.isNaN(sy)) { mm.put("x", x); mm.put("y", Math.round(sy * 10) / 10.0); y.refresh(true); } return; }          // an opening belongs to a hull block, not to the stairs list
     Map<String, Object> o = item(r.k, r.i); if (o == null) { dr = null; return; }
     if (!r.moved && r.h.equals("move") && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return;
     r.moved = true;
@@ -683,7 +683,7 @@ final class YardInt {
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
-    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y, gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } } }
+    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } } }
     finally { Gfx.GA = 255; }
     drawGunRopes(d, tf);
     Struct.Support[] r = report();
@@ -721,6 +721,7 @@ final class YardInt {
           if (u.btn("Rope: " + (cur > 0 ? (int) cur + " cm" : "auto (" + (int) Loose.ropeD(gm, gt) + " cm)") + "   (next)", Yui.BTN, false)) setGunRope(ci + 1 >= Loose.ROPES.length ? 0 : Loose.ROPES[ci + 1]);
           int g2 = u.grid(new String[] { "Fewer lashings", "More lashings" }, 2, -1); if (g2 >= 0) { y.pushUndo(y.snap()); int nt = Math.max(0, Math.min(3, gm.ties + (g2 == 1 ? 1 : -1))); if (nt == 0) mm.remove("ties"); else mm.put("ties", (double) nt); y.refresh(true); }
           double hs = Loose.holdsSin(gm, gt); u.hint(String.format(Locale.ROOT, "Extra lashings: %d.  Tackles hold to about %.0f degrees of heel (waves add to it); each shot loads the breeching rope to %.0f%% of what it can take.", gm.ties, Math.toDegrees(Math.asin(Math.min(1, hs))), 100 * Interior.gunRecoil(gt) / Loose.breechCap(gm, gt)), hs < 0.35 ? new double[] { 255, 150, 90 } : Yui.HINT, 10.5);
+          double fs = Math.abs(Nav.footSlope(y.td, gm.x, gm.y)); if (fs > 0.35) u.hint(String.format(Locale.ROOT, "The floor under it leans %.0f degrees%s.", Math.toDegrees(Math.atan(fs)), fs > Nav.MAX_PLACE_SLOPE ? ": too steep, it will slide off" : ": the ropes carry that load too"), fs > Nav.MAX_PLACE_SLOPE ? new double[] { 255, 120, 90 } : Yui.HINT, 10.5);
         } else u.hint("Nothing holds it: it kicks back when fired and rolls with every wave.", new double[] { 255, 150, 90 }, 10.5);
       }
     }

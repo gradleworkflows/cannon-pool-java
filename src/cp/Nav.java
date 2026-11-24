@@ -45,6 +45,14 @@ public final class Nav {
   static double footAt(Design d, double x, double y) {
     double r = surfaceNear(d, x, y, 24), w = weatherY(d, x); if (!Double.isNaN(w) && (Double.isNaN(r) || Math.abs(w - y) < Math.abs(r - y))) r = w; return !Double.isNaN(r) && Math.abs(r - y) <= 24 ? r : Double.NaN;
   }
+  public static final double MAX_PLACE_SLOPE = 0.70;                      // a gun may be placed on a floor up to about 35 degrees: steeper, and it would slide off
+  /** how a carriage of half-length hw rests on the floor: {slope, lift}. The carriage is a straight rail laid over the floor, so it rests on the highest points under it (lift <= 0 raises it): a long gun over a hollow or a bump no longer hovers at one end or sinks into the other */
+  public static double[] footPose(Design d, double x, double y, double hw) {
+    double h0 = footAt(d, x, y); if (Double.isNaN(h0)) return new double[] { 0, 0 };
+    double a = footAt(d, x + hw, y), b = footAt(d, x - hw, y); double sl = Double.isNaN(a) || Double.isNaN(b) ? footSlope(d, x, y) : (a - b) / (2 * hw); sl = Math.max(-2, Math.min(2, sl));
+    double c = h0; for (int i = -4; i <= 4; i++) { double xi = x + hw * i / 4.0, hi = footAt(d, xi, y); if (!Double.isNaN(hi)) c = Math.min(c, hi - sl * (xi - x)); }
+    return new double[] { sl, c - h0 };
+  }
   /** the slope (dy/dx) of the surface a gun stands on there; 0 when it stands on nothing */
   public static double footSlope(Design d, double x, double y) {
     double a = footAt(d, x + 10, y), b = footAt(d, x - 10, y); return Double.isNaN(a) || Double.isNaN(b) ? 0 : Math.max(-2, Math.min(2, (a - b) / 20));
