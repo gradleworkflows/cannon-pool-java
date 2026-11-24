@@ -10,7 +10,7 @@ import java.util.*;
 
 /** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
 public abstract class YardTools extends YardBase {
-  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "mast", "sprit", "air", "rope" };
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "mast", "sprit", "air", "rope", "ends" };
   public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
   { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
   public String infoKey = "";
@@ -37,6 +37,16 @@ public abstract class YardTools extends YardBase {
   public boolean rigDragType(String t) { return false; }
   public void onTool_enterMulti(double[] lp) {}
 
+  /** the two purple dots: the bow and the stern. Click empty space for the next free dot (bow first), click a dot to move it (Ctrl+click removes it) */
+  void endsPress(double[] lp) {
+    double R = 14 / zoom; String[] ks = { "bow", "stern" }; int hit = -1; for (int i = 0; i < 2; i++) { List<Object> pt = d.get(ks[i]) instanceof List ? L(d.get(ks[i])) : null; if (pt != null && pt.size() >= 2 && Math.hypot(n(pt.get(0), 0) - lp[0], n(pt.get(1), 0) - lp[1]) < R) hit = i; }
+    pushUndo(snap());
+    if (hit >= 0 && in.ctrl) { d.remove(ks[hit]); flash(ks[hit].toUpperCase() + " marker removed"); refresh(true); return; }
+    int k = hit >= 0 ? hit : d.get("bow") == null ? 0 : d.get("stern") == null ? 1 : -1;
+    if (k < 0) { double[] b = ptOf("bow"), s2 = ptOf("stern"); k = Math.hypot(b[0] - lp[0], b[1] - lp[1]) <= Math.hypot(s2[0] - lp[0], s2[1] - lp[1]) ? 0 : 1; }
+    d.put(ks[k], new ArrayList<Object>(Arrays.asList((Object) Double.valueOf(Math.round(lp[0])), (Object) Double.valueOf(Math.round(lp[1]))))); flash((k == 0 ? "BOW" : "STERN") + " marker set" + (d.get("bow") != null && d.get("stern") != null ? "" : ": now place the " + (k == 0 ? "stern" : "bow"))); refresh(true);
+  }
+  double[] ptOf(String k) { List<Object> pt = L(d.get(k)); return new double[] { n(pt.get(0), 0), n(pt.get(1), 0) }; }
   // ---- press
   public void onPress(double mx, double my) {
     if (tool.equals("view")) return;
@@ -45,6 +55,7 @@ public abstract class YardTools extends YardBase {
     if (isMulti()) { multiPress(lp, mx); return; }
     if (isRigTool(tool)) { rigPress(lp, mx); return; }
     if (tool.equals("rope")) { ropePress(lp); return; }
+    if (tool.equals("ends")) { endsPress(lp); return; }
     if (tool.equals("win")) { windowPress(lp, mx); return; }
     if (tool.equals("bands")) { bandPress(lp); return; }
     if (tool.equals("mount")) { mountPress(lp, mx); return; }

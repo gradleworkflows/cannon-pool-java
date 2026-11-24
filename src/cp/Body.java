@@ -19,7 +19,7 @@ public final class Body {
       return bc;
     }
   }
-  public static final class Gun { public double mx, my, hp, maxHp, cd, aim; public int type, band = Design.NOBAND; public boolean tilt = true; public Blk host; public boolean alive = true, loose; /** the angle (deg, world) of the surface the gun stands on: the ship's heel plus the slope of the floor under it. The barrel's stops are measured from it */ public double base; /** recoil run-out: how far the gun is rolled back on its breeching rope right now (px, eases back to 0) */ public double rx; public int lastAmmo = -1; public boolean loaded = true, svc; /** where the crew is turning the barrel to (NaN: nobody asked), and the pending volley: the charge to fire with once aimed (-1: none) */ public double want = Double.NaN, queued = -1, queuedT; public double crane, err, errFor = 1e9, aimSkill = 0.5, phi, stepAcc; /** phi: how far (deg, 0..180) the gun has turned round towards the other side; the barrel shows foreshortened by cos(phi) */ public int pile, pileKind = -1; }
+  public static final class Gun { /** the way the gun was set to face in the shipyard, in the world: 1 = right, -1 = left */ public int face = 1; public double mx, my, hp, maxHp, cd, aim; public int type, band = Design.NOBAND; public boolean tilt = true; public Blk host; public boolean alive = true, loose; /** the angle (deg, world) of the surface the gun stands on: the ship's heel plus the slope of the floor under it. The barrel's stops are measured from it */ public double base; /** recoil run-out: how far the gun is rolled back on its breeching rope right now (px, eases back to 0) */ public double rx; public int lastAmmo = -1; public boolean loaded = true, svc; /** where the crew is turning the barrel to (NaN: nobody asked), and the pending volley: the charge to fire with once aimed (-1: none) */ public double want = Double.NaN, queued = -1, queuedT; public double crane, err, errFor = 1e9, aimSkill = 0.5, phi, stepAcc; /** phi: how far (deg, 0..180) the gun has turned round towards the other side; the barrel shows foreshortened by cos(phi) */ public int pile, pileKind = -1; }
   public static final class Batt { public double x0, y0, x1, y1, dmg, hp; public boolean hole; public String kind = ""; }
   public static final class PaintRt { public double[][] pts; public boolean[] inner, fresh; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1, d = Integer.MIN_VALUE; public Blk host; }
   /** balustrade pillar (decoration): x,y at the deck, h tall, end post with finial, link = {x, y, h} of the higher balustrade it is tied to */
@@ -66,7 +66,7 @@ public final class Body {
 
   /** a ship from a sea-ready design (what the shipyard exports after pruning whatever hangs in the air) */
   public static Body make(Design design, int team) {
-    Body b = new Body(); b.team = team; b.facing = team == 1 ? -1 : 1; b.bands.addAll(design.bands); b.thick = design.hullThick();
+    Body b = new Body(); b.team = team; b.facing = (team == 1 ? -1 : 1) * design.fwdSign(); b.bands.addAll(design.bands); b.thick = design.hullThick();
     boolean broken = design.broken;
     double yLo = 1e9, yHi = -1e9; for (Block bl : design.blocks) for (double[] p : bl.pts) { yLo = Math.min(yLo, p[1]); yHi = Math.max(yHi, p[1]); }
     double dryLine = yLo + 0.55 * (yHi - yLo);
@@ -77,7 +77,7 @@ public final class Body {
       Blk k = new Blk(); k.pts = pts; k.mat = bl.mat; k.wood = bl.wood; k.tex = bl.tex; k.cl = bl.cl; k.tint = bl.tint; k.inner = bl.inner; k.src = bl.src; k.d = bl.d; k.shard = bl.shard; k.area = area; k.gx = g[0]; k.gy = g[1]; k.io = polyInertiaO(pts); k.hp = hp; k.maxHp = hp;
       b.blocks.add(k); b.maxHp += hp;
     }
-    for (Mount m : design.mounts) { Data.Cannon t = CANNONS[m.type]; Gun c = new Gun(); c.mx = m.x; c.my = m.y; c.type = m.type; c.band = m.band; c.tilt = m.tilt; c.host = hostBlock(b.blocks, m.x, m.y); c.hp = t.hp; c.maxHp = t.hp; c.cd = 0; c.aim = Data.clampAim(b.facing > 0 ? -45 : -135, t); b.cannons.add(c); }
+    for (Mount m : design.mounts) { Data.Cannon t = CANNONS[m.type]; Gun c = new Gun(); c.mx = m.x; c.my = m.y; c.type = m.type; c.band = m.band; c.tilt = m.tilt; c.host = hostBlock(b.blocks, m.x, m.y); c.hp = t.hp; c.maxHp = t.hp; c.cd = 0; c.face = m.dir * (team == 1 ? -1 : 1); c.aim = Data.clampAim(c.face > 0 ? -45 : -135, t); b.cannons.add(c); }
     for (Design.Batt r : design.batts) { Batt t = new Batt(); t.kind = r.kind == null ? "" : r.kind; t.x0 = r.x0; t.y0 = r.y0; t.x1 = r.x1; t.y1 = r.y1; t.hp = Math.max(30, battArea(r) / 20); b.batts.add(t); }
     for (Design.Paint p : design.paint) { double[] g = polyCentroid(p.pts); PaintRt q = new PaintRt(); q.pts = Geo.copy(p.pts); q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; q.host = hostBlock(b.blocks, g[0], g[1]); b.paint.add(q); }
     for (RailRt r0 : design.rails) { RailRt r = new RailRt(); r.rgb = r0.rgb; r.h = r0.h; r.d = r0.d; for (PillarRt p0 : r0.pillars) { PillarRt p = new PillarRt(); p.j = p0.j; p.x = p0.x; p.y = p0.y; p.h = p0.h; p.end = p0.end; p.link = p0.link; p.host = hostBlock(b.blocks, p.x, p.y); r.pillars.add(p); } b.rails.add(r); }

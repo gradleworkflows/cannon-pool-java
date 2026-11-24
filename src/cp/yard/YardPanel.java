@@ -152,7 +152,7 @@ public abstract class YardPanel extends YardDraw {
       { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures (click near hull)", "batt", "Batteries (ammo stores)" },
       { "SELECTION", "multi", "Select multiple (drag a box)" },
       { "DECORATION", "paint", "Paint blocks (no weight)", "rail", "Balustrade (drag on a deck)" },
-      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)" },
+      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)", "ends", "Bow / stern markers (2 purple dots)" },
       { "RIGGING", "mast", "Masts (click deck)", "sprit", "Bowsprit rigs (click deck / bowsprit)", "air", "Independent sails (click anywhere)", "rope", "Ropes (click, click)" } };
     for (String[] g : groups) {
       boolean any = false; for (int i = 1; i < g.length; i += 2) if (toolAvailable(g[i])) any = true; if (!any) continue;
@@ -243,6 +243,7 @@ public abstract class YardPanel extends YardDraw {
       case "batt": battPanel(y); break;
       case "rail": railPanel(y); break;
       case "mount": gunPanel(y); break;
+      case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); } break;
       case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
       case "win": winPanel(y); break;
       case "multi": y.title("Select multiple"); y.hint("Drag a box on empty water/air to select everything whose anchor is inside it (blocks, cannons, windows, balustrades, paint, masts, ropes).\nShift+click / Shift+box adds. Drag any selected item to move the whole group, spacing kept. D duplicates the group, Del removes it.\nA move stops where it would overlap or leave something floating."); multiButtons(y); break;
@@ -388,6 +389,7 @@ public abstract class YardPanel extends YardDraw {
     }
     { Map<String, Object> m = item("mounts", selMount);
       if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Port follows the band's bend: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); m.put("tilt", !on); refresh(true); } } }
+    { Map<String, Object> m = item("mounts", selMount); if (m != null) { boolean rev = n(m, "dir", 1) < 0; if (y.btn("Faces: " + (rev ? "the STERN (reversed)" : "the BOW (default)"), Yui.BTN, rev)) { pushUndo(snap()); m.put("dir", rev ? 1.0 : -1.0); refresh(true); } } }
     if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
   }
   /** a labelled number: type it (Enter / click away) or use the - / + buttons */

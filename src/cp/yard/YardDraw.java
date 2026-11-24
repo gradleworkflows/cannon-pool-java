@@ -42,7 +42,7 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-LIM_X, -LIM_Y, LIM_X, -LIM_Y, 2, lim, 90, tf); ln(-LIM_X, LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf); ln(-LIM_X, -LIM_Y, -LIM_X, LIM_Y, 2, lim, 90, tf); ln(LIM_X, -LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V) drawEndVolumes(tf);
+    if (!V) { drawEndVolumes(tf); drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
@@ -126,6 +126,11 @@ public abstract class YardDraw extends YardTools {
   }
   /** half the beam at height y (a default shape from the side hull: the deck line is widest, the keel narrow) */
   double halfBeam(double y, double top, double bot, double len) { double u = bot > top ? Math.max(0, Math.min(1, (y - top) / (bot - top))) : 0; return len * 0.09 * (1 - 0.65 * u * u); }
+  /** the two purple dots: the bow and the stern */
+  void drawEndMarkers() {
+    String[] ks = { "bow", "stern" }; for (int i = 0; i < 2; i++) { if (!(d.get(ks[i]) instanceof List)) continue; List<Object> pt = L(d.get(ks[i])); if (pt.size() < 2) continue; double[] q = dtf(n(pt.get(0), 0), n(pt.get(1), 0));
+      double[] pur = { 170, 70, 230 }; ring(q[0], q[1], 11, C_DARK, 255); ring(q[0], q[1], 9, pur, 255); ui.text(q[0], q[1] - 26, 12, i == 0 ? "BOW" : "STERN", new double[] { 225, 180, 255 }, true); }
+  }
   void drawEndVolumes(Gfx.Tf tf) {
     double[] red = { 255, 120, 90 }; double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18;
     for (Block b : td.blocks) for (double[] p : b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }

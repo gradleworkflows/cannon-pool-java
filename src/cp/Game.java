@@ -136,7 +136,7 @@ public final class Game {
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = Data.shotFor(ac, ai0); double[] dg0 = Ballistics.dragFor(ac, am0);
           double th = Ballistics.apexElev(al, dg0[0], am0.spd * ac.spd * VMUL * dg0[1] * 1000); a = Math.atan2(-Math.sin(th), sgn * Math.cos(th)) / RAD; }
-        if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (p.facing > 0)) a = p.facing > 0 ? -89 : -91;
+        if (fwdOnly(CANNONS[c.type], c.band != Design.NOBAND) && (Math.cos(a * RAD) >= 0) != (c.face > 0)) a = c.face > 0 ? -89 : -91;
         double shipDeg = c.base, goal = clampAimRel(a, CANNONS[c.type], shipDeg);
         if (c.svc) { if (Math.abs(goal - c.errFor) > 2.0) { c.errFor = goal; c.err = (Rng.random() + Rng.random() + Rng.random() - 1.5) * 2 * MAX_ERR * (1 - c.aimSkill) * (AUTO_AIM ? 0.4 : 1); }      // the crew works the angle out: the worse they are, the further off it is (re-worked when the target moves)
           goal = clampAimRel(goal + c.err, CANNONS[c.type], shipDeg); }

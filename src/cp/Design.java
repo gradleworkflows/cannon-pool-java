@@ -8,7 +8,7 @@ import static cp.Jx.*;
 /** A ship design as saved by the shipyard (hull, guns, decks, beams, rigging, decoration). */
 public final class Design {
   public static final int NOBAND = Integer.MIN_VALUE;
-  public static final class Mount { public double x, y, z; /* z: depth across the beam (bow / stern views) */ public int type, band = NOBAND; /** side guns: the port tilts with the band (default); false keeps it upright */ public boolean tilt = true; /** how the gun is held to the deck: rope = thickness of the breeching rope and tackles in cm (0 = sized to the gun), ties = extra lashings, free = not tied down at all */ public double rope; public int ties; public boolean free; }
+  public static final class Mount { public double x, y, z; /* z: depth across the beam (bow / stern views) */ public int type, band = NOBAND; /** side guns: the port tilts with the band (default); false keeps it upright */ public boolean tilt = true; /** which way the gun faces: 1 = toward the bow (default), -1 = toward the stern */ public int dir = 1; /** how the gun is held to the deck: rope = thickness of the breeching rope and tackles in cm (0 = sized to the gun), ties = extra lashings, free = not tied down at all */ public double rope; public int ties; public boolean free; }
   public static final class Deck {
     public double x0, x1, y, t; public int w; public boolean full; public double[][] pts, tp; public double wear;
     public Deck copy() { Deck d = new Deck(); d.x0 = x0; d.x1 = x1; d.y = y; d.t = t; d.w = w; d.full = full; d.pts = pts == null ? null : Geo.copy(pts); d.tp = tp == null ? null : Geo.copy(tp); d.wear = wear; return d; }
@@ -101,11 +101,15 @@ public final class Design {
   public boolean doorOpen(double px, double py) { for (HDoor k : hdoors) if (py > k.y - HDoor.H - 4 && py < k.y + 2 && (px - k.x) * k.face > -8 && (px - k.x) * k.face < 500) return true; return false; }
   public double hullThick() { return thick >= 0.5 && thick <= 2.5 ? thick : 1; }
 
+  /** the two purple markers of the shipyard: where the bow and the stern are (null = not set: the bow is to the right) */
+  public double[] bow, stern;
+  /** +1 if the bow lies to the right of the stern in the design, -1 if to the left */
+  public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
   public static Design from(JsonValue j) {
-    Design d = new Design(); d.raw = j;
+    Design d = new Design(); d.raw = j; double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
     for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
     for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));
-    for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.z = num(c, "z", 0); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type == Data.OLD_BASILISK) m.type = Data.POCKET_PISTOL; if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); if (c.has("rope")) m.rope = c.getDouble("rope"); if (c.has("ties")) m.ties = c.getInt("ties"); if (c.has("free")) m.free = c.getBoolean("free"); d.mounts.add(m); }
+    for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.dir = num(c, "dir", 1) < 0 ? -1 : 1; m.z = num(c, "z", 0); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type == Data.OLD_BASILISK) m.type = Data.POCKET_PISTOL; if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); if (c.has("rope")) m.rope = c.getDouble("rope"); if (c.has("ties")) m.ties = c.getInt("ties"); if (c.has("free")) m.free = c.getBoolean("free"); d.mounts.add(m); }
     for (JsonValue c : list(j, "decks")) { Deck k = new Deck(); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y = num(c, "y"); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.full = bool(c, "full"); k.pts = pts(c.get("pts")); k.tp = pts(c.get("tp")); k.wear = num(c, "wear", 0); d.decks.add(k); }
     for (JsonValue c : list(j, "beams")) { Beam k = new Beam(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); d.beams.add(k); }
     for (JsonValue c : list(j, "walls")) { Wall k = new Wall(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); JsonValue dj = c.get("doors"); if (dj != null) for (JsonValue e : dj) { double[] q = arr(e); if (q != null && q.length >= 2) k.doors.add(new double[] { q[0], q[1] }); } d.walls.add(k); }

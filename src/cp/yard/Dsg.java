@@ -56,6 +56,7 @@ public final class Dsg {
       if (bd.get("tf") != null || bd.get("tv") != null) swapKeys(bd, "tf", "tv");
     }
     if (m.get("batts") != null) for (Object o : L(m.get("batts"))) { Map<String, Object> r = O(o); double a = -n(r, "x1"), b = -n(r, "x0"); r.put("x0", a); r.put("x1", b); }
+    for (String ek : new String[] { "bow", "stern" }) if (m.get(ek) instanceof List) { List<Object> pt = L(m.get(ek)); if (pt.size() >= 2) pt.set(0, -((Number) pt.get(0)).doubleValue()); }
     for (Object o : L(m.get("mounts"))) { Map<String, Object> c = O(o); c.put("x", -n(c, "x")); }
     if (m.get("masts") != null) for (Object o : L(m.get("masts"))) { Map<String, Object> k = O(o); k.put("x", -n(k, "x")); }
     if (m.get("windows") != null) for (Object o : L(m.get("windows"))) { Map<String, Object> w = O(o); w.put("x", -n(w, "x")); w.put("fl", !b(w, "fl")); if (w.get("a") != null) w.put("a", -n(w, "a")); }
