@@ -21,13 +21,13 @@ GUNS = {
         cut=[('rows', 154), ('rect', 70, 60, 90, 80)],
         hullmore=[('c', 178, 58.5, 14)],
         parts=[('cap', 'iron', 'f', 1.8, [('ann', 178, 58.5, 7, 13.5)], 'free'), ('capcore', 'iron', 'f', 2.3, [('c', 178, 58.5, 6)], 'free'), ('brace', 'iron', 'f', 1.6, [[(176, 63), (181, 67), (66, 133), (61, 129)]], 'free'),
-               ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 192, 104, 52.5, 57.5)], 'free'), ('wheel_hubcap', 'iron', 'b', 2.3, [('c', 192, 104, 5.5)], 'free'), ('axlebar', 'iron', 'b', 1.6, [[(192, 101), (192, 107), (86, 140), (84, 136)]], 'free'), ('wheel_hub', 'iron', 'b', 1.7, [('ann', 192, 104, 6.5, 11)], 'free'),
-               ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 192, 104, 41, 52.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 192, 104, 9, 43, 12, 4.4, 12)], 'free'),
+               ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 195, 106, 49.5, 52)], 'free'), ('wheel_hubcap', 'iron', 'b', 2.3, [('c', 195, 106, 5.5)], 'free'), ('axlebar', 'iron', 'b', 1.6, [[(195, 103), (195, 109), (86, 140), (84, 136)]], 'free'), ('wheel_hub', 'iron', 'b', 1.7, [('ann', 195, 106, 6.5, 10)], 'free'),
+               ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 195, 106, 38, 49.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 195, 106, 9, 40, 12, 4.4, 6)], 'free'),
                ('plank', 'wood', 'b', 1.0, [[(46, 127), (60, 125), (100, 108), (135, 99), (172, 96), (174, 103), (136, 112), (106, 124), (98, 138), (64, 144), (46, 144)]], 'free'),
                ('bracket', 'wood', 'b', 0.95, [[(104, 79), (121, 79), (122, 100), (113, 129), (100, 129), (101, 100)]], 'free'),
                ('trail', 'wood', 'b', 1.0, [[(0, 0), (58, 0), (58, 400), (0, 400)]], 'lightcut')]),
     'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22, emax=12, emin=-5,
-        cut=[('rows', 188), ('cols<', 388), ('rect', 544, 160, 566, 190), ('rect', 386, 161, 424, 190)],
+        cut=[('rows', 186), ('cols<', 388), ('rect', 544, 160, 566, 190), ('rect', 386, 161, 424, 190)],
         hullmore=[('c', 401, 91, 12), [(404, 97), (414, 93), (456, 134), (447, 139)]],
         parts=[('cap', 'iron', 'f', 1.8, [('ann', 401, 91, 6.5, 12)], 'free'), ('capcore', 'iron', 'f', 2.3, [('c', 401, 91, 5.5)], 'free'), ('frame', 'iron', 'f', 1.5, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
                ('rollpost', 'iron', 'f', 1.3, [[(551, 160), (558, 160), (558, 178), (551, 178)]], 'free'), ('roller', 'iron', 'f', 1.5, [('c', 554.5, 180, 7)], 'free'), ('rollhub', 'iron', 'f', 2.2, [('c', 554.5, 180, 2.5)], 'free'),
@@ -73,6 +73,36 @@ def drop_islands(m, area=220):
     lab, n = label(m)
     if n == 0: return m
     sizes = np.bincount(lab.ravel()); keep = sizes >= area; keep[0] = False; return keep[lab]
+
+def clean(m, tol=1.1, ss=3):
+    """crisp edges: follow the mask's outline with straight segments (Douglas-Peucker), fill with the even-odd rule, then shave off the stair-steps"""
+    from skimage import measure
+    h, w = m.shape; cs = measure.find_contours(blur(m.astype(np.float32), 1.0), 0.5); acc = np.zeros((h * ss, w * ss), bool)
+    for c in cs:
+        if len(c) < 8: continue
+        c = measure.approximate_polygon(c, tol)
+        if len(c) < 3: continue
+        im = Image.new('L', (w * ss, h * ss), 0); ImageDraw.Draw(im).polygon([(x * ss + ss / 2.0, y * ss + ss / 2.0) for y, x in c], fill=255); acc ^= np.asarray(im) > 0
+    return np.asarray(Image.fromarray((acc * 255).astype(np.uint8)).resize((w, h), Image.BOX)) > 127
+
+def seams(ink, mask, minlen=11):
+    """the engraving's long lines only (panel seams, outlines of straps), as thin grooves: the stipple and hatching are dropped"""
+    from skimage.morphology import skeletonize
+    from scipy.ndimage import label, binary_dilation as bd
+    sk = skeletonize((ink > 0.36) & mask); lab, n = label(sk, structure=np.ones((3, 3)))
+    if n == 0: return np.zeros(ink.shape, np.float32)
+    sizes = np.bincount(lab.ravel()); keep = sizes >= minlen; keep[0] = False
+    return gaussian_filter(bd(keep[lab], iterations=1).astype(np.float32), 0.7)
+
+def rivets(ink, mask, amin=7, amax=130):
+    """small dark round marks in the engraving are bolt heads: returns their centres"""
+    from scipy.ndimage import label, center_of_mass
+    lab, n = label((ink > 0.55) & mask); out = []
+    for i in range(1, n + 1):
+        ys, xs = np.nonzero(lab == i); a = len(ys)
+        if amin <= a <= amax and (xs.max() - xs.min() + 1) <= 14 and (ys.max() - ys.min() + 1) <= 14 and a / ((xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)) > 0.40: out.append((xs.mean(), ys.mean()))
+    keep = [(x, y) for (x, y) in out if sum(1 for (u, v) in out if (u - x) ** 2 + (v - y) ** 2 < 14 ** 2) <= 3]            # a crowd of marks is hatching or text, not bolts
+    return keep
 
 def build(key):
     cfg = GUNS[key]; g = load(cfg); CH, CW = g.shape; yy, xx = np.mgrid[0:CH, 0:CW]
@@ -128,12 +158,16 @@ def build(key):
             zone = hull & ~allow; ext = pm.copy()
             for d in range(1, 15): ext |= np.roll(pm, -d, axis=0) & zone
             pm = ext
-        if flag != 'free': pm = drop_islands(blur(pm.astype(np.float32), 1.5) > 0.5)
+        if flag != 'free': pm = clean(drop_islands(pm))
         if flag == 'lightcut': pm = fill_small(binary_closing(pm, iterations=2) & sm & ~taken, 400)
         if grp == 'b' and flag != 'free': pm &= ~(hull & ~allow)
         if pm.sum() < 20: continue
         taken |= pm; (taken_disc.__ior__(sm) if flag == 'free' else None); Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
-        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1) * (0.0 if name.startswith('wheel_') or name in ('axlebar', 'brace', 'plank', 'bracket', 'cap', 'capcore', 'rollpost', 'roller', 'rollhub', 'pivotcol', 'pivotbase') else 0.8); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
+        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = (seams(ink, pm) if flag != 'free' and mat == 'iron' else gaussian_filter(ink, 0.8) * (0.0 if flag == 'free' else 0.55)) * np.clip(Sc.A, 0, 1)
+        if flag != 'free':
+            rv = Image.new('L', (CW, CH), 0); dr = ImageDraw.Draw(rv)
+            for (rx, ry) in rivets(ink, pm): dr.ellipse([rx - 3, ry - 3, rx + 3, ry + 3], fill=255)
+            Sc.H = Sc.H + blur(np.asarray(rv).astype(np.float32) / 255, 0.9) * 5.0
         base = (IRONB if mat == 'iron' else WOODB) * tone
         if mat == 'wood':
             rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 2 + 2, CW // 36 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); gx2 = np.asarray(Image.fromarray(rng.random((CH // 10 + 2, CW // 90 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.7 + (gx2 - 0.5) * 1.2; wtone = 0.88 + 0.24 * gx2[..., None]
@@ -156,6 +190,11 @@ def build(key):
         if groups[gg] is None: idx['CANNON_ART'].pop(key + suf, None); continue
         f2, m2 = flip(groups[gg], cm, CW); fn = f'CANNON_ART_{key}{suf}.png'; f2.save(os.path.join(OUT, fn), optimize=True); m2['file'] = fn; idx['CANNON_ART'][key + suf] = m2
     json.dump(idx, open(os.path.join(OUT, 'index.json'), 'w'), indent=1)
+    cov = np.zeros((CH, CW), bool)
+    for gg in ('b', 'f'):
+        if groups[gg] is not None: cov |= np.asarray(groups[gg])[..., 3] > 40
+    miss = M & ~cov & ~(hull & ~allow); dv = np.stack([np.where(M, 235 - 120 * ink_, 255)] * 3, -1).astype(np.uint8); dv[miss] = (255, 40, 40); dv[cov & ~miss] = (dv[cov & ~miss] * 0.55 + np.array([90, 160, 90]) * 0.45).astype(np.uint8)
+    Image.fromarray(dv).save(f'/tmp/{key}_miss.png'); print(key, 'engraving pixels not drawn: %d (%.1f%%)' % (miss.sum(), 100.0 * miss.sum() / max(1, M.sum())))
     prev = []
     for th in (cfg.get('emax', 12), 0, cfg.get('emin', -5)):
         padded = Image.new('RGBA', (CW + 600, CH + 200)); padded.paste(big, (300, 100)); rot = padded.rotate(th, resample=Image.BICUBIC, center=(tx + 300, ty + 100)); sh = Image.new('RGBA', padded.size, (125, 155, 175, 255))
