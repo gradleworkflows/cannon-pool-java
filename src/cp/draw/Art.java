@@ -94,5 +94,7 @@ public final class Art {
   public static Tex tex(String key) { return TEX.get(key); }
   public static Can can(String k) { return CAN.get(k); }
   public static Wood wood(int i) { return WOOD.get(i >= 100 ? i - 100 : i); }
-  public static boolean woodVert(int i) { return i >= 100; }
+  public static boolean woodVert(int i) { return i >= 100 && i < METAL_TEX; }
+  /** hull texture numbers from here up are the structural tiles (metal hulls): METAL_TEX + the design wood number */
+  public static final int METAL_TEX = 1000;
 }

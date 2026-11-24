@@ -66,8 +66,8 @@ public final class Gfx {
   public static double[] texMatrix(Tf tf) { double[] o = tf.at(0, 0), u = tf.at(1, 0), v = tf.at(0, 1); return new double[] { u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1] }; }
   public static final double[] IDM = { 1, 0, 0, 1, 0, 0 };
   static double[] tintOf(double[] t) { return t != null ? t : WHITE; }
-  public static double[] woodAvg(int i, double[] tint) { double[] w = Art.WOOD.size() > (i >= 100 ? i - 100 : i) ? Art.wood(i).avg : new double[] { 140, 100, 60 }, t = tintOf(tint); return new double[] { w[0] * t[0] / 255, w[1] * t[1] / 255, w[2] * t[2] / 255 }; }
-  static String woodKey(int i) { return "wood:" + (i >= 100 ? i - 100 : i); }
+  public static double[] woodAvg(int i, double[] tint) { if (i >= Art.METAL_TEX) return Timbers.structOf(i - Art.METAL_TEX).col; double[] w = Art.WOOD.size() > (i >= 100 ? i - 100 : i) ? Art.wood(i).avg : new double[] { 140, 100, 60 }, t = tintOf(tint); return new double[] { w[0] * t[0] / 255, w[1] * t[1] / 255, w[2] * t[2] / 255 }; }
+  static String woodKey(int i) { return i >= Art.METAL_TEX ? "stex:" + (i - Art.METAL_TEX) : "wood:" + (i >= 100 ? i - 100 : i); }
   /** false if the picture is not there */
   public static boolean texPoly(Painter dr, double[][] P, int tex, double[] tint, double k, double alpha, double[] m, Tf tf) {
     if (Art.tex(woodKey(tex)) == null) return false;

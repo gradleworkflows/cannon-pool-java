@@ -57,7 +57,7 @@ public final class Body {
   public void placeBody(double ox, double oy) { double c = Math.cos(ang), s = Math.sin(ang); x = ox + cx * c - cy * s; y = oy + cx * s + cy * c; }
   public void applyImpulse(double ix, double iy, double wx, double wy) { vx += ix / M; vy += iy / M; w += ((wx - x) * iy - (wy - y) * ix) / I; }
 
-  public static int blockTex(Blk bl) { if (bl.tex != Integer.MIN_VALUE) return bl.tex; Data.Mat m = MATS.get(bl.mat); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1; }
+  public static int blockTex(Blk bl) { if (bl.tex != Integer.MIN_VALUE) return bl.tex; if ("iron".equals(bl.mat) && Timbers.isMetal(bl.wood)) return 1000 + bl.wood; Data.Mat m = MATS.get(bl.mat); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1; }
   public static Blk hostBlock(List<Blk> blocks, double x, double y) {
     Blk best = null; double bd = 1e9;
     for (Blk bl : blocks) { if (!bl.alive) continue; if (pointInPoly(bl.pts, x, y + 4, 3)) return bl; double[] c = polyCentroid(bl.pts); double d = Jx.hypot(c[0] - x, c[1] - y); if (d < bd) { bd = d; best = bl; } }
