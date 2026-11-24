@@ -20,19 +20,23 @@ GUNS = {
     'paix_prus': dict(box=(2, 22, 310, 162), mirror=False, xa=74, xb=304, axis=57.5, ytop=25, trun=(178, 58.5), ground=158, L=2.70, bore=0.223, emax=12, emin=-5,
         cut=[('rows', 154), ('rect', 70, 60, 90, 80)],
         hullmore=[('c', 178, 58.5, 14)],
-        parts=[('cap', 'iron', 'f', 1.9, [('c', 178, 58.5, 14)]), ('brace', 'iron', 'f', 1.6, [[(172, 64), (184, 66), (70, 134), (56, 128)]]),
-               ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 192, 104, 52.5, 57.5)], 'free'), ('wheel_hub', 'iron', 'b', 1.8, [('c', 192, 104, 11)], 'free'),
-               ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 192, 104, 41, 52.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 192, 104, 9, 43, 12, 3.6, 12)], 'free'),
-               ('trail', 'wood', 'b', 1.0, [[(0, 0), (400, 0), (400, 400), (0, 400)]], 'lightcut')]),
+        parts=[('cap', 'iron', 'f', 1.8, [('ann', 178, 58.5, 7, 13.5)], 'free'), ('capcore', 'iron', 'f', 2.3, [('c', 178, 58.5, 6)], 'free'), ('brace', 'iron', 'f', 1.6, [[(176, 63), (181, 67), (66, 133), (61, 129)]], 'free'),
+               ('wheel_tyre', 'iron', 'b', 1.6, [('ann', 192, 104, 52.5, 57.5)], 'free'), ('wheel_hubcap', 'iron', 'b', 2.3, [('c', 192, 104, 5.5)], 'free'), ('axlebar', 'iron', 'b', 1.6, [[(192, 101), (192, 107), (86, 140), (84, 136)]], 'free'), ('wheel_hub', 'iron', 'b', 1.7, [('ann', 192, 104, 6.5, 11)], 'free'),
+               ('wheel_felloe', 'wood', 'b', 1.0, [('ann', 192, 104, 41, 52.5)], 'free'), ('wheel_spokes', 'wood', 'b', 1.0, [('spokes', 192, 104, 9, 43, 12, 4.4, 12)], 'free'),
+               ('plank', 'wood', 'b', 1.0, [[(46, 127), (60, 125), (100, 108), (135, 99), (172, 96), (174, 103), (136, 112), (106, 124), (98, 138), (64, 144), (46, 144)]], 'free'),
+               ('bracket', 'wood', 'b', 0.95, [[(104, 79), (121, 79), (122, 100), (113, 129), (100, 129), (101, 100)]], 'free'),
+               ('trail', 'wood', 'b', 1.0, [[(0, 0), (58, 0), (58, 400), (0, 400)]], 'lightcut')]),
     'paix_fr': dict(box=(318, 62, 630, 192), mirror=True, xa=326, xb=470, axis=90.5, ytop=66, trun=(401, 91), ground=188, mass=3600, bore=0.22, emax=12, emin=-5,
-        cut=[('rows', 188), ('cols<', 388)],
+        cut=[('rows', 188), ('cols<', 388), ('rect', 544, 160, 566, 190), ('rect', 386, 161, 424, 190)],
         hullmore=[('c', 401, 91, 12), [(404, 97), (414, 93), (456, 134), (447, 139)]],
-        parts=[('cap', 'iron', 'f', 1.9, [('c', 401, 91, 12)]), ('frame', 'iron', 'f', 1.5, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
+        parts=[('cap', 'iron', 'f', 1.8, [('ann', 401, 91, 6.5, 12)], 'free'), ('capcore', 'iron', 'f', 2.3, [('c', 401, 91, 5.5)], 'free'), ('frame', 'iron', 'f', 1.5, [[(386, 84), (472, 84), (472, 152), (386, 152)]]),
+               ('rollpost', 'iron', 'f', 1.3, [[(551, 160), (558, 160), (558, 178), (551, 178)]], 'free'), ('roller', 'iron', 'f', 1.5, [('c', 554.5, 180, 7)], 'free'), ('rollhub', 'iron', 'f', 2.2, [('c', 554.5, 180, 2.5)], 'free'),
+               ('pivotcol', 'iron', 'f', 1.2, [[(399, 160), (411, 160), (411, 178), (399, 178)]], 'free'), ('pivotbase', 'iron', 'f', 1.4, [[(390, 187), (420, 187), (415, 176), (395, 176)]], 'free'),
                ('slide', 'iron', 'f', 1.3, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
     'paix_ru': dict(box=(108, 222, 520, 380), mirror=True, xa=112, xb=313, axis=249.5, ytop=226, trun=(208, 250), ground=377, mass=6388, bore=0.273, emax=10, emin=-3,
         cut=[('rows', 377), ('cols<', 160)],
         hullmore=[('c', 208, 250, 12), [(190, 245), (300, 245), (300, 276), (190, 276)]],
-        parts=[('cap', 'iron', 'f', 1.9, [('c', 208, 250, 12)]), ('block', 'iron', 'f', 1.45, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
+        parts=[('cap', 'iron', 'f', 1.8, [('ann', 208, 250, 6.5, 12)], 'free'), ('capcore', 'iron', 'f', 2.3, [('c', 208, 250, 5.5)], 'free'), ('block', 'iron', 'f', 1.45, [[(186, 244), (304, 244), (304, 312), (186, 312)]]),
                ('platform', 'wood', 'f', 1.0, [[(150, 328), (520, 328), (520, 400), (150, 400)]]),
                ('slide', 'iron', 'f', 1.3, [[(0, 0), (700, 0), (700, 400), (0, 400)]])]),
 }
@@ -63,6 +67,12 @@ def fill_small(m, area=60):
     lab, n = label(~m); 
     if n == 0: return m
     sizes = np.bincount(lab.ravel()); small = sizes < area; small[0] = False; return m | small[lab]
+
+def drop_islands(m, area=220):
+    from scipy.ndimage import label
+    lab, n = label(m)
+    if n == 0: return m
+    sizes = np.bincount(lab.ravel()); keep = sizes >= area; keep[0] = False; return keep[lab]
 
 def build(key):
     cfg = GUNS[key]; g = load(cfg); CH, CW = g.shape; yy, xx = np.mgrid[0:CH, 0:CW]
@@ -112,17 +122,18 @@ def build(key):
         name, mat, grp, tone, items = spec_[:5]; flag = spec_[5] if len(spec_) > 5 else ''
         sm = shape_mask(cfg, items, CW, CH) > 0.5
         pm = (sm if flag == 'free' else (sm & avail)) & ~taken
-        if flag == 'lightcut': pm &= ~(taken_disc & (g > 0.55))
+        if flag == 'lightcut': pm &= ~taken_disc
         pm = fill_small(pm, 400 if flag == 'lightcut' else 60)
         if flag != 'free':                                                                           # the part goes on under the barrel (the engraving hides it): carry it up through the barrel's shadow so a raised barrel shows timber, not air
             zone = hull & ~allow; ext = pm.copy()
             for d in range(1, 15): ext |= np.roll(pm, -d, axis=0) & zone
             pm = ext
+        if flag != 'free': pm = drop_islands(blur(pm.astype(np.float32), 1.5) > 0.5)
         if flag == 'lightcut': pm = fill_small(binary_closing(pm, iterations=2) & sm & ~taken, 400)
         if grp == 'b' and flag != 'free': pm &= ~(hull & ~allow)
         if pm.sum() < 20: continue
         taken |= pm; (taken_disc.__ior__(sm) if flag == 'free' else None); Sc = Sculpt(CW, CH); mm = pm.astype(np.float32); Sc.A = np.clip(blur(mm, 0.7) * 1.4, 0, 1); hgt = 20.0 if mat == 'iron' else 16.0
-        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1) * (0.25 if name.startswith('wheel_') and name != 'wheel_hub' else 1.0); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
+        Sc.H = (blur(mm, 2.0) * hgt).astype(np.float32); eng = gaussian_filter(ink, 0.8) * np.clip(Sc.A, 0, 1) * (0.0 if name.startswith('wheel_') or name in ('axlebar', 'brace', 'plank', 'bracket', 'cap', 'capcore', 'rollpost', 'roller', 'rollhub', 'pivotcol', 'pivotbase') else 0.8); Sc.H = (Sc.H - eng * 5.0).astype(np.float32)
         base = (IRONB if mat == 'iron' else WOODB) * tone
         if mat == 'wood':
             rng = np.random.default_rng(7 + n); gx = np.asarray(Image.fromarray(rng.random((CH // 2 + 2, CW // 36 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); gx2 = np.asarray(Image.fromarray(rng.random((CH // 10 + 2, CW // 90 + 2)).astype(np.float32), 'F').resize((CW, CH), Image.BICUBIC)); Sc.H = Sc.H + (gx - 0.5) * 0.7 + (gx2 - 0.5) * 1.2; wtone = 0.88 + 0.24 * gx2[..., None]
