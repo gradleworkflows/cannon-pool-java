@@ -46,5 +46,21 @@ def russian():
     L.disc((0, 0), 0.19, 'iron', 8, 9, 1.05, 40); L.ring((0, 0), 0.15, 0.19, 'iron', 11, 5, 1.15, 41)
     L.rivets([(0.17 * math.cos(math.radians(a)), 0.17 * math.sin(math.radians(a))) for a in range(0, 360, 60)], 0.016, 6)
     img = L.render(); ground = y0 + G * ppm; save('paix_ru_k', img, x0, y0, ground, W); print('ru ok G=%.3f ph=%.1f' % (G, G * 28))
+def french():
+    """the stepped masonry mount of the 22 cm canon-obusier (St. Gervais): outline from the user's sketch (px, 442 px per metre, circle = trunnion), surface from the photo"""
+    import math
+    ppm = 108.0; x0, y0, W, H = 178, 22, 244, 112; L = Layers(ppm, x0, y0, W, H, seed=8)
+    T = lambda p: ((p[0] - 652) / 442.0, (p[1] - 363) / 442.0)
+    G = T((0, 700))[1]
+    L.poly([T(p) for p in [(-25, 656), (880, 656), (880, 700), (-25, 700)]], 'stone', 0, 4, 0.82, 61)                   # the flat slab it stands on
+    blk = [(7, 555), (316, 555), (316, 450), (475, 450), (475, 366), (767, 366), (767, 448), (855, 448), (855, 660), (7, 660)]
+    L.poly([T(p) for p in blk], 'stone', 3, 7, 1.0, 62)
+    # hairline cracks, chips and the rust streak under the trunnion
+    L.groove([T(p) for p in [(560, 366), (566, 410), (556, 452), (562, 500)]], 0.007, 2.5); L.groove([T(p) for p in [(120, 555), (126, 600), (118, 650)]], 0.007, 2.5)
+    L.groove([T(p) for p in [(700, 448), (706, 520), (698, 590)]], 0.006, 2.0)
+    L.streak(T((652, 380)), T((655, 470)), 0.045, (150, 88, 48), 0.55); L.streak(T((332, 452)), T((336, 540)), 0.03, (130, 80, 46), 0.4)
+    # the trunnion end: an iron disc with a rim and a bolt
+    L.disc((0, 0), 0.075, 'iron', 9, 6, 0.95, 70); L.ring((0, 0), 0.052, 0.075, 'iron', 12, 4, 1.15, 71); L.disc((0, 0), 0.016, 'iron', 14, 3, 0.8, 72)
+    img = L.render(); ground = y0 + G * ppm; save('paix_fr_k', img, x0, y0, ground, W); print('fr ok G=%.3f ph=%.1f' % (G, G * 28))
 if __name__ == '__main__':
-    for a in sys.argv[1:]: {'ru': russian}[a]()
+    for a in sys.argv[1:]: {'ru': russian, 'fr': french}[a]()

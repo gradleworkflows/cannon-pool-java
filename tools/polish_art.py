@@ -13,9 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..'
 KINDS = {}
 for k in ('dahlgren32', 'dahlgren8', 'dahlgren8r', 'dahlgren11', 'dahlgren_r20', 'dahlgren_r30', 'dahlgren_r50', 'dahlgren_r80', 'dahlgren_r150', 'dahlgren_r12in', 'dahlgren20', 'dahlgren10l', 'dahlgren10', 'dahlgren9', 'dahlgren13', 'dahlgren15', 'dahlgren15l', 'paix_prus', 'paix_fr', 'paix_ru'):
     KINDS[k] = ('barrel', 1.0)
-for k in ('dahlgren32_k', 'dahlgren8_k', 'dahlgren8r_k', 'dahlgren11_k', 'dahlgren_r20_k', 'dahlgren_r30_k', 'dahlgren_r50_k', 'dahlgren_r80_k', 'dahlgren_r150_k', 'dahlgren_r12in_k', 'dahlgren20_k', 'dahlgren10_k', 'paix_fr_k', 'paix_ru_k', 'dahlgren11_s', 'dahlgren8_s', 'dahlgren8r_s', 'dahlgren_r50_s', 'dahlgren_r80_s', 'dahlgren_r150_s', 'dahlgren_r20_s', 'dahlgren_r30_s'):
+for k in ('dahlgren32_k', 'dahlgren8_k', 'dahlgren8r_k', 'dahlgren11_k', 'dahlgren_r20_k', 'dahlgren_r30_k', 'dahlgren_r50_k', 'dahlgren_r80_k', 'dahlgren_r150_k', 'dahlgren_r12in_k', 'dahlgren20_k', 'dahlgren10_k', 'paix_ru_k', 'dahlgren11_s', 'dahlgren8_s', 'dahlgren8r_s', 'dahlgren_r50_s', 'dahlgren_r80_s', 'dahlgren_r150_s', 'dahlgren_r20_s', 'dahlgren_r30_s'):
     KINDS[k] = ('iron', 1.0)
-for k in ('paix_prus_b', 'paix_prus_k'): KINDS[k] = ('mixed', 1.0)
+for k in ('paix_prus_b', 'paix_prus_k', 'paix_fr_k'): KINDS[k] = ('mixed', 1.0)
 for k in ('dahlgren_h12', 'dahlgren_h12l', 'dahlgren_h12s', 'dahlgren_h24', 'dahlgren_h12r'): KINDS[k] = ('barrel', 0.6)
 def noise(h, w, sy, sx, rng):
     n = rng.random((h // sy + 2, w // sx + 2)).astype(np.float32); return np.asarray(Image.fromarray(n, 'F').resize((w, h), Image.BICUBIC))

@@ -986,13 +986,13 @@
    "file": "CANNON_ART_paix_fr.png"
   },
   "paix_fr_k": {
-   "w": 624,
-   "h": 260,
-   "px": 165.0,
-   "py": 58.0,
+   "w": 244,
+   "h": 112,
+   "px": 65.0,
+   "py": 22.0,
    "mx": 15.0,
    "my": 58.0,
-   "bot": 252.0,
+   "bot": 104.34389140271493,
    "file": "CANNON_ART_paix_fr_k.png",
    "pol": 1
   },
