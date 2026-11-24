@@ -42,6 +42,7 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-LIM_X, -LIM_Y, LIM_X, -LIM_Y, 2, lim, 90, tf); ln(-LIM_X, LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf); ln(-LIM_X, -LIM_Y, -LIM_X, LIM_Y, 2, lim, 90, tf); ln(LIM_X, -LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
+    if (!V) drawEndVolumes(tf);
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
@@ -112,6 +113,41 @@ public abstract class YardDraw extends YardTools {
       for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
     }
     for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
+  }
+
+  /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */
+  public static final double END_GAP = 60, OFF_Y = 2 * LIM_Y + END_GAP;
+  public static double endCx(boolean stern) { return stern ? LIM_X / 2 : -LIM_X / 2; }
+  /** the highest point of the ship seen end-on: {z, y}; null without hull or masts */
+  public double[] topPoint(boolean stern) {
+    double best = 1e18, bz = 0; for (Block b : td.blocks) for (double[] p : b.pts) if (p[1] < best) { best = p[1]; bz = 0; }
+    for (Mast m : td.masts) { double t = m.y - m.h; if (t < best) { best = t; bz = m.z; } }
+    return best > 1e17 ? null : new double[] { bz, best };
+  }
+  /** half the beam at height y (a default shape from the side hull: the deck line is widest, the keel narrow) */
+  double halfBeam(double y, double top, double bot, double len) { double u = bot > top ? Math.max(0, Math.min(1, (y - top) / (bot - top))) : 0; return len * 0.09 * (1 - 0.65 * u * u); }
+  void drawEndVolumes(Gfx.Tf tf) {
+    double[] red = { 255, 120, 90 }; double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18;
+    for (Block b : td.blocks) for (double[] p : b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
+    double len = x1 > x0 ? x1 - x0 : 0;
+    for (int e = 0; e < 2; e++) {
+      boolean st = e == 1; double cx = endCx(st), L = cx - LIM_X / 2, R = cx + LIM_X / 2, T = OFF_Y - LIM_Y, B = OFF_Y + LIM_Y;
+      ln(L, T, R, T, 4, red, 220, tf); ln(L, B, R, B, 4, red, 220, tf); ln(L, T, L, B, 4, red, 220, tf); ln(R, T, R, B, 4, red, 220, tf);
+      for (double y = T; y < B; y += 24) ln(cx, y, cx, Math.min(B, y + 12), 1, C_CYAN, 70, tf);        // the symmetry line
+      ln(L, OFF_Y, R, OFF_Y, 1, new double[] { 90, 170, 255 }, 120, tf);                               // the waterline, shared with the side view
+      double[] lab = dtf(L + 14, T + 20); ui.text(lab[0], lab[1], 14, st ? "STERN VIEW (from behind)" : "BOW VIEW (from the front)", new double[] { 255, 200, 170 }, false);
+      if (len > 0) {                                                                                   // the hull, end-on
+        double[][] hp = new double[9][]; int k = 0; for (int i = 0; i <= 4; i++) { double y = top + (bot - top) * i / 4; hp[k++] = new double[] { cx - halfBeam(y, top, bot, len), y + OFF_Y }; }
+        for (int i = 3; i >= 0; i--) { double y = top + (bot - top) * i / 4; hp[k++] = new double[] { cx + halfBeam(y, top, bot, len), y + OFF_Y }; }
+        Gfx.poly(ui.rects, hp, new double[] { 120, 85, 55 }, 150, tf); outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
+        for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = halfBeam(m.y, top, bot, len); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
+      }
+      for (Mast m : td.masts) {
+        double mx = cx + m.z, w = Math.max(3, m.pw); Gfx.poly(ui.rects, new double[][] { { mx - w / 2, m.y + OFF_Y }, { mx + w / 2, m.y + OFF_Y }, { mx + w / 2, m.y - m.h + OFF_Y }, { mx - w / 2, m.y - m.h + OFF_Y } }, new double[] { 150, 110, 70 }, 255, tf);
+        int nt = Math.max(1, m.tiers); for (int i = 0; i < nt; i++) { double yy = m.y - m.h * (0.9 - 0.7 * i / nt) + OFF_Y; ln(mx - m.h * 0.18, yy, mx + m.h * 0.18, yy, 3, new double[] { 235, 230, 210 }, 255, tf); }   // yards, sails edge-on
+      }
+      double[] tp = topPoint(st); if (tp != null) { double[] q = dtf(cx + tp[0], tp[1] + OFF_Y); ln(L, tp[1] + OFF_Y, R, tp[1] + OFF_Y, 1, red, 70, tf); ring(q[0], q[1], 6, new double[] { 255, 40, 40 }, 255); }
+    }
   }
   public void drawWaterPlane(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {

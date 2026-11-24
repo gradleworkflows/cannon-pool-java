@@ -47,7 +47,7 @@ public final class Mast {
   }
   /** a copy of the design-level fields (live state is not copied, the way the JS spreads {x, y, h, rig...}) */
   public Mast copy() {
-    Mast m = new Mast(); m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.swh = swh;
+    Mast m = new Mast(); m.z = z; m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.swh = swh;
     m.phi = phi; m.om = om; m.rust = rust; m.cs = cs; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; return m;
   }
 }
