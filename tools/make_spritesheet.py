@@ -9,6 +9,13 @@ for m in re.finditer(r'C\((\d+),\s*"([^"]+)"', src):
     em = re.search(r'c\.emin\s*=\s*([-\d.]+)', seg); ex = re.search(r'c\.emax\s*=\s*([-\d.]+)', seg)
     lo, hi = (float(em.group(1)) if em else 0.0), (float(ex.group(1)) if ex else 0.0)
     if arts['art']: guns.append((int(m.group(1)), m.group(2), arts, 0.0 if arts['art'] == 'mallet' else min(max(0.0, lo), hi) if (em or ex) else 0.0))
+import subprocess, numpy as np
+def game_cell(n, aim, zoom=1.6):
+    """the gun as the game draws it (test/GunCell.java), lifted off two flat backgrounds: for parts the game draws in code (the mortar's screw and quoin)"""
+    base = '/tmp/_cell%d' % n; subprocess.run(['./build.sh', 'GunCell', base, str(n), str(aim), str(zoom)], cwd=ROOT, check=True, capture_output=True)
+    A = np.asarray(Image.open(base + '_a.png').convert('RGB')).astype(np.float32); B = np.asarray(Image.open(base + '_b.png').convert('RGB')).astype(np.float32); d = A - B
+    al = np.clip(1 - (d[..., 0] / 255 - d[..., 1] / 255 + d[..., 2] / 255) / 3, 0, 1); c = (A - (1 - al[..., None]) * np.array([255, 0, 255], np.float32)) / np.maximum(al[..., None], 0.02)
+    out = Image.fromarray(np.dstack([np.clip(c, 0, 255), al * 255]).astype(np.uint8), 'RGBA'); return out.crop(out.getbbox())
 def compose(arts, elev=0.0):
     A = idx[arts['art']]; layers = []
     for k in ('art0', 'art', 'art2', 'art3'):
@@ -32,8 +39,8 @@ def main(path, cols=4):
     except Exception: ft = fh = ImageFont.load_default()
     d.text((PAD + 4, 10), 'Cannon Pool - %d guns drawn so far' % len(guns), fill=(226, 214, 186), font=fh)
     for i, (n, name, arts, elev) in enumerate(guns):
-        c, r = i % cols, i // cols; x = PAD + c * (CW + PAD); y = 40 + PAD + r * (CH + LB + PAD)
-        d.rectangle([x, y, x + CW, y + CH + LB], fill=(46, 52, 62), outline=(70, 78, 92)); g = compose(arts, elev)
+        c, r = i % cols, i // cols; x = PAD + c * (CW + PAD); y = 40 + PAD + r * (CH + LB + PAD); game = arts['art'] == 'mallet'
+        d.rectangle([x, y, x + CW, y + CH + LB], fill=(46, 52, 62), outline=(70, 78, 92)); g = game_cell(n, 65) if game else compose(arts, elev)
         s = min((CW - 16) / g.width, (CH - 12) / g.height); g2 = g.resize((max(1, int(g.width * s)), max(1, int(g.height * s))), Image.LANCZOS)
         sheet.paste(g2, (x + (CW - g2.width) // 2, y + (CH - g2.height) // 2), g2); d.text((x + 6, y + CH + 4), '%d  %s' % (n, name), fill=(214, 218, 226), font=ft)
     sheet.quantize(96, dither=Image.Dither.NONE).save(path, optimize=True); print(path, W, H, len(guns), os.path.getsize(path))
