@@ -143,6 +143,8 @@ public abstract class YardPanel extends YardDraw {
     y.sep(); toolPanel(y);
     y.end();
   }
+  /** the right column's tool options (the main screen: the tools themselves are on the shelf) */
+  public void propsPanel(Yui y, double x, double yy, double w, double h) { this.yui = y; y.begin(in, x, yy, w, h); y.head("PROPERTIES"); toolPanel(y); y.end(); }
   /** the top buttons (Undo / Fit / Duplicate / Flip / Multi / Gallery / New / Float test): the host adds its own */
   public abstract void hostButtons(Yui y);
 

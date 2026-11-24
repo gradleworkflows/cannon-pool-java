@@ -25,7 +25,7 @@ public class YardShot {
     System.out.println("-- timber drop-down and right-click menu");
     y.ms = new YardMulti.MS(); y.multiOn = false; tool("edit"); y.sel = 0; frame();
     // find the timber drop-down button ("... v") in the left panel, scrolling down until it shows
-    double[] at = null; for (int sc = 0; sc < 3000 && at == null; sc += 120) { y.leftScroll = sc; frame(); for (Ui.Text t : ui.texts) if (t.center && t.s.endsWith("  v") && t.x < 210) at = new double[] { t.x, t.y + 6 }; }
+    double[] at = null; for (int sc = 0; sc < 3000 && at == null; sc += 120) { y.leftScroll = sc; frame(); for (Ui.Text t : ui.texts) if (t.center && t.s.endsWith("  v") && t.x > 980) at = new double[] { t.x, t.y + 6 }; }
     check("timber drop-down button is found in the Edit panel", at != null);
     if (at != null) {
       click(at[0], at[1]); frame(); check("clicking it opens a floating list", Yui.menu != null);

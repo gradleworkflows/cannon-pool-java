@@ -21,15 +21,17 @@ public final class Yui {
     this.in = in; px = x; py = y; pw = w; ph = h; cur = 14; sliderStarted = sliderChanged = sliderEnded = false;
     hover = Ui.in(in.mx, in.my, x, y, w, h);
     if (hover && in.wheel != 0) { scroll += Math.signum(in.wheel) * 60; in.wheel = 0; }
-    ui.panel(x, y, w, h, 255);
+    if (flat) { MX = 10; ui.rect(x, y, w, h, new double[] { 26, 20, 15 }, 255); ui.rect(x, y, w, 1, Ui.BRASS, 255); ui.rect(x, y + h - 1, w, 1, Ui.BRASS, 255); ui.rect(x, y, 1, h, Ui.BRASS, 255); ui.rect(x + w - 1, y, 1, h, Ui.BRASS, 255); ui.rect(x + 1, y + 1, w - 2, 1, Ui.BRASS_LO, 200); } else { MX = 20; ui.panel(x, y, w, h, 255); }
   }
   public void end() {
     contentH = cur + 8; double max = Math.max(0, contentH - ph + 30); scroll = Math.max(0, Math.min(scroll, max));
     if (max > 0) { double bh = Math.max(24, ph * ph / contentH), by = py + (ph - bh) * (scroll / max); ui.rect(px + pw - 12, py + 22, 4, ph - 44, new double[] { 20, 12, 6 }, 170); ui.rect(px + pw - 12, by + 8 * (1 - scroll / max), 4, Math.max(12, bh - 16), Ui.BRASS_HI, 240); }
   }
-  boolean vis(double h) { double y = py + 6 + cur - scroll; return y >= py + 14 && y + h <= py + ph - 14; }
+  boolean vis(double h) { double y = py + 6 + cur - scroll, t = MX < 20 ? 4 : 14; return y >= py + t && y + h <= py + ph - t; }
   double y0() { return py + 6 + cur - scroll; }
-  static final double MX = 20;       // the trim of the panel is about this deep: nothing is drawn on it
+  double MX = 20;       // the trim of the panel is about this deep: nothing is drawn on it (a flat panel needs only a small margin)
+  /** the next panels are flat (a thin brass rule round a dark ink ground, no carved frame) */
+  public static boolean flat;
   double inner() { return pw - 2 * MX; }
 
   public void space(double h) { cur += h; }

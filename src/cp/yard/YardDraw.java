@@ -42,7 +42,7 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-LIM_X, -LIM_Y, LIM_X, -LIM_Y, 2, lim, 90, tf); ln(-LIM_X, LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf); ln(-LIM_X, -LIM_Y, -LIM_X, LIM_Y, 2, lim, 90, tf); ln(LIM_X, -LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V) { drawEndVolumes(tf); drawEndMarkers(); }
+    if (!V) { if (SHOW_END_VIEWS) drawEndVolumes(tf); drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
@@ -116,6 +116,8 @@ public abstract class YardDraw extends YardTools {
   }
 
   /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */
+  /** the bow / stern views are hidden until they can be edited */
+  public static boolean SHOW_END_VIEWS = false;
   public static final double END_GAP = 60, OFF_Y = 2 * LIM_Y + END_GAP;
   public static double endCx(boolean stern) { return stern ? LIM_X / 2 : -LIM_X / 2; }
   /** the highest point of the ship seen end-on: {z, y}; null without hull or masts */

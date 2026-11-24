@@ -50,7 +50,14 @@ public class Yard extends YardMulti {
   Ui lastUi; boolean prevDown; double[] panAt; boolean starterAsk;
   /** sensitivity and shortcut letters from the settings */
   public static double ZOOMK = 1, PANK = 1; public static char K_FIT = 'H', K_MULTI = 'M', K_UNDO = 'U', K_DUP = 'D';
-  public static final double LX = 8, PY = 8, PH = 704;
+  public static double LX = 8, PY = 8, PH = 704;
+  /** the main shipyard screen: a header bar with workspace tabs, a left tool shelf, a right properties column and a status bar (the interior editor keeps its two carved panels) */
+  public static final double HDR = 34, SBAR = 24, SHELF_W = 150;
+  static double mainRW = 292, intLW = 232, intRW = 252; static Boolean laidInterior;
+  void layout() {
+    boolean I = ig.on; if (laidInterior == null || laidInterior != I) { if (laidInterior != null) { if (laidInterior) { intLW = LW; intRW = RW; } else mainRW = RW; } laidInterior = I;
+      if (I) { LX = 8; PY = 8; PH = 704; LW = intLW; RW = intRW; } else { LX = 6; PY = HDR + 4; PH = 720 - PY - SBAR - 4; LW = SHELF_W; RW = mainRW; } RX = 1280 - 8 - RW; }
+  }
   /** the side panels can be pulled wider or narrower by their inner edge (like the panels of a modelling program); the drawing area in between follows */
   public static double LW = 232, RW = 252, RX = 1280 - 8 - RW;
   public static final double PMIN = 190, PMAX = 520, MAIN_MIN = 380;
@@ -280,12 +287,13 @@ public class Yard extends YardMulti {
   // ---- one frame
   /** step the editor with this frame's input */
   public void update(double dt) {
+    layout();
     if (flash > 0) flash -= dt; if (blocked > 0) blocked -= dt;
     if (host != null) { String[] got = host.takeImports(); if (got != null && got.length > 0) { Forge.imported = 0; int added = host.importPaths(gal, got); if (Forge.imported > 0) flash("Imported " + Forge.imported + " gun design(s) into the artillery forge"); thumbs.clear(); galOpen = true; galMsg = added > 0 ? "Imported " + added + " new or newer ship(s) from " + got.length + " file(s)" : "Nothing new in the " + got.length + " file(s) (already in the gallery, or not ship files)"; } }
     in.textFocus = Yui.focusId != null;
     if (fg.on) { fg.update(dt); return; }
     if (wikiOn) { wk.enter(); wk.update(dt); return; }
-    if (pdrag == 0 && in.pressed && !galOpen && Yui.menu == null && !ig.on) { if (Ui.in(in.mx, in.my, LX + LW - 5, PY, 13, PH)) { pdrag = 1; in.pressed = false; } else if (Ui.in(in.mx, in.my, RX - 8, PY, 10, PH)) { pdrag = 2; in.pressed = false; } }
+    if (pdrag == 0 && in.pressed && !galOpen && Yui.menu == null && !ig.on) { if (Ui.in(in.mx, in.my, RX - 8, PY, 10, PH)) { pdrag = 2; in.pressed = false; } }
     if (pdrag != 0) {
       if (!in.down) pdrag = 0;
       else { double c0 = areaCx();
@@ -293,7 +301,7 @@ public class Yard extends YardMulti {
         ox += areaCx() - c0; }
       uiHover = true; return;
     }
-    boolean overUi = Ui.in(in.mx, in.my, LX, PY, LW + 8, PH) || Ui.in(in.mx, in.my, RX - 8, PY, RW + 8, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
+    boolean overUi = Ui.in(in.mx, in.my, 0, 0, 1280, PY) || Ui.in(in.mx, in.my, 0, 720 - SBAR - 4, 1280, SBAR + 4) || Ui.in(in.mx, in.my, LX, PY, LW + 8, PH) || Ui.in(in.mx, in.my, RX - 8, PY, RW + 8, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
     if (galOpen) { drag = null; Yui.menu = null; return; }
     boolean swallow = false;
     if (Yui.menu != null && in.pressed && !overUi) { Yui.menu = null; swallow = true; }
@@ -321,11 +329,11 @@ public class Yard extends YardMulti {
 
   /** draw everything into ui (blueprint, panels, gallery) */
   public void draw(Ui ui) {
-    lastUi = ui;
+    lastUi = ui; layout();
     if (fg.on) { fg.draw(ui); return; }
     if (wikiOn) { wk.enter(); wk.draw(ui); return; }
     if (ig.on) {
-      Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r);
+      Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); Yui.flat = true; ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r); Yui.flat = false;
       if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);
       Yui.drawMenu(ui, in); ig.pick(); return;
     }
@@ -334,11 +342,13 @@ public class Yard extends YardMulti {
     if (viewMode()) { ui.text(640, 14, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
     Yui l = new Yui(ui), r = new Yui(ui); boolean pr = in.pressed; double wh = in.wheel;
     if (galOpen) { in.pressed = pr; in.wheel = wh; drawGallery(ui); return; }
-    leftYui = l; l.scroll = leftScroll; leftPanel(l, LX, PY, LW, PH); leftScroll = l.scroll;
-    rightPanel(r);
-    for (int k = 0; k < 2; k++) { double gx = k == 0 ? LX + LW + 1 : RX - 5; boolean hot = Ui.in(in.mx, in.my, k == 0 ? LX + LW - 5 : RX - 8, PY, k == 0 ? 13 : 10, PH) || pdrag == k + 1; double[] c = hot ? Ui.BRASS_HI : Ui.BRASS;
-      ui.rect(gx - 1, PY + PH / 2 - 30, 7, 60, new double[] { 20, 12, 6 }, 230); ui.rect(gx + 1, PY + PH / 2 - 28, 3, 56, c, hot ? 255 : 200); for (int d = -1; d <= 1; d++) ui.rect(gx - 1, PY + PH / 2 + d * 10 - 1, 6, 3, c, hot ? 255 : 190); }
-    if (flash > 0) { ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true); }
+    double propH = Math.round(PH * 0.64); Yui.flat = true;
+    drawShelf(ui);
+    leftYui = l; l.scroll = leftScroll; propsPanel(l, RX, PY, RW, propH); leftScroll = l.scroll;
+    rightPanel(r, RX, PY + propH + 6, RW, PH - propH - 6);
+    Yui.flat = false;
+    { double gx = RX - 5; boolean hot = Ui.in(in.mx, in.my, RX - 8, PY, 10, PH) || pdrag == 2; double[] c = hot ? Ui.BRASS_HI : Ui.BRASS; ui.rect(gx - 1, PY + PH / 2 - 30, 5, 60, new double[] { 20, 12, 6 }, 230); ui.rect(gx, PY + PH / 2 - 28, 3, 56, c, hot ? 255 : 200); }
+    drawHeader(ui); drawStatus(ui);
     Yui.drawMenu(ui, in);
     if ("ctx".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; contextPick(k); }
   }
@@ -387,15 +397,71 @@ public class Yard extends YardMulti {
     }
   }
   Yui leftYui; public double leftScroll, rightScroll;
-  void rightPanel(Yui y) {
-    y.scroll = rightScroll; y.begin(in, RX, PY, RW, PH);
+  /** the SHIP REPORT: counts and problems, and the starter-ship reset */
+  void rightPanel(Yui y, double x, double yy, double w, double h) {
+    y.scroll = rightScroll; y.begin(in, x, yy, w, h); y.head("SHIP REPORT");
     boolean[] ok = { true }; String t = infoText(ok);
     y.hint(t, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11.5);
     y.sep();
-    if (y.btn(canSail ? "SET SAIL" : "SET SAIL (fix problems first)", canSail ? new double[] { 168, 96, 26 } : new double[] { 60, 60, 70 }, false) && canSail && host != null) host.sail(O(Js.clone(d)));
-    if (y.btn("Lobby")) { if (host != null) host.exit(); }
     if (y.btn("Reset to starter ship")) { Map<String, Object> st = host != null ? host.starter() : null; loadShip(st != null ? st : Dsg.blankDesign(), "Starter ship restored (Undo brings your ship back)"); }
     y.end(); rightScroll = y.scroll;
+  }
+
+
+  // ---- the main screen's chrome: header (workspace tabs, actions), tool shelf, properties, status bar
+  String ws = "HULL";
+  static final String[][] WS = {
+    { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures", "batt", "Batteries (ammo)", "multi", "Select several" },
+    { "DECOR", "paint", "Paint blocks", "rail", "Balustrade" },
+    { "FITTINGS", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "ends", "Bow / stern dots" },
+    { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Free sails", "rope", "Ropes" },
+    { "VIEW", "view", "View mode (hide guides)" } };
+  String[] wsGroup(String name) { for (String[] g : WS) if (g[0].equals(name)) return g; return WS[0]; }
+  String wsOfTool(String t) { for (String[] g : WS) for (int i = 1; i < g.length; i += 2) if (g[i].equals(t)) return g[0]; return null; }
+  /** a button of the chrome: a plate with a one-line label shrunk to fit; true when it was clicked */
+  boolean cbtn(Ui ui, double x, double y, double w, double h, String label, double[] col, boolean on, double size) {
+    boolean hot = Yui.menu == null && Ui.in(in.mx, in.my, x, y, w, h), down = hot && in.down; ui.plate(x, y, w, h, col, on, hot, down);
+    double tw = Ui.textWidth(label, size); if (tw > w - 8) size = Math.max(7, size * (w - 8) / tw); ui.text(x + w / 2, y + h / 2 - size * 0.55, size, label, Ui.CREAM, true);
+    if (hot && in.pressed) { in.pressed = false; return true; } return false;
+  }
+  void flatRect(Ui ui, double x, double y, double w, double h) { ui.rect(x, y, w, h, new double[] { 26, 20, 15 }, 255); ui.rect(x, y, w, 1, Ui.BRASS, 255); ui.rect(x, y + h - 1, w, 1, Ui.BRASS, 255); ui.rect(x, y, 1, h, Ui.BRASS, 255); ui.rect(x + w - 1, y, 1, h, Ui.BRASS, 255); }
+  void newShipClick() {
+    boolean saved = false; String cur = snap(); for (Dsg.Ship s : gal.ships) if (Js.str(s.design).equals(cur)) saved = true;
+    if (!saved && !newSure) { newSure = true; newSureAt = System.currentTimeMillis(); }
+    else { newSure = false; loadShip(Dsg.blankDesign(), "New ship: clean hull. The old one is in Undo (U), or in the gallery if you saved it"); }
+  }
+  void drawHeader(Ui ui) {
+    ui.rect(0, 0, 1280, HDR, new double[] { 22, 16, 11 }, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.BRASS, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.BRASS_LO, 255);
+    ui.heading(10, 8, 17, "SHIPYARD", Yui.TITLE, false);
+    double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
+    String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "INTERIOR", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
+    double[] wd = { 52, 40, 28, 28, 48, 68, 74, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
+    for (int i = 0; i < lab.length; i++) {
+      double[] col = i == 10 ? (canSail ? new double[] { 168, 96, 26 } : new double[] { 70, 70, 78 }) : i == 6 ? new double[] { 138, 90, 26 } : i == 7 ? new double[] { 150, 62, 30 } : i == 5 || i == 4 ? Yui.GREEN : Yui.BTN;
+      if (cbtn(ui, bx, 4, wd[i], 26, lab[i], col, false, 11)) {
+        switch (i) { case 0: undo(); break; case 1: fitView(); break; case 2: zoomAt(1.3, areaCx(), 365); break; case 3: zoomAt(1 / 1.3, areaCx(), 365); break; case 4: duplicateSelected(); break;
+          case 5: settleDrag(); galOpen = true; galMsg = ""; sure.clear(); break; case 6: ig.enter(); break; case 7: fg.enter(); break; case 8: newShipClick(); break; case 9: if (host != null) host.exit(); break;
+          default: if (canSail && host != null) host.sail(O(Js.clone(d))); else flash("Fix the problems in the SHIP REPORT first"); break; }
+      }
+      bx += wd[i] + 4;
+    }
+    if (newSure && System.currentTimeMillis() - newSureAt > 4000) newSure = false;
+  }
+  void drawShelf(Ui ui) {
+    flatRect(ui, LX, PY, LW, PH); String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255);
+    for (int i = 1; i < g.length; i += 2) { if (cbtn(ui, LX + 6, y, LW - 12, 28, g[i + 1], t(g[i]), tool.equals(g[i]), 11)) { setTool(g[i]); } y += 32; }
+    if (ws.equals("HULL") || ws.equals("DECOR")) {
+      y += 6; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "TRANSFORM", Yui.HEAD, true); y += 20; double hw = (LW - 16) / 2;
+      if (cbtn(ui, LX + 6, y, hw, 26, "FLIP L/R", Yui.BLUE2, false, 10)) flipSelected("h"); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "FLIP U/D", Yui.BLUE2, false, 10)) flipSelected("v"); y += 30;
+      if (cbtn(ui, LX + 6, y, hw, 26, "SIZE -10%", Yui.BLUE2, false, 10)) scaleSelected(0.9); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE +10%", Yui.BLUE2, false, 10)) scaleSelected(1.1); y += 30;
+      if (cbtn(ui, LX + 6, y, hw, 26, "SIZE x0.5", Yui.BLUE2, false, 10)) scaleSelected(0.5); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE x1.5", Yui.BLUE2, false, 10)) scaleSelected(2); y += 30;
+      if (cbtn(ui, LX + 6, y, LW - 12, 26, multiOn ? "MULTI-SELECT ON" : "MULTI-SELECT off", multiOn ? Yui.GREEN : Yui.BLUE2, false, 10)) toggleMulti(); }
+  }
+  double[] t(String tl) { return tl.equals("view") ? new double[] { 90, 74, 138 } : Yui.BTN; }
+  void drawStatus(Ui ui) {
+    double y = 720 - SBAR; ui.rect(0, y, 1280, SBAR, new double[] { 22, 16, 11 }, 255); ui.rect(0, y, 1280, 2, Ui.BRASS, 255);
+    if (flash > 0) ui.text(12, y + 6, 12, flashMsg, new double[] { 255, 230, 140 }, false);
+    else ui.text(12, y + 6, 12, "Tool: " + tool + "     Zoom " + (int) Math.round(zoom * 100) + "%     wheel zooms, middle mouse or space+drag pans, right click: tool menu     " + K_UNDO + " undo   " + K_FIT + " fit   " + K_DUP + " copy   " + K_MULTI + " multi-select", new double[] { 214, 200, 160 }, false);
   }
 
   // ---- the gallery screen
