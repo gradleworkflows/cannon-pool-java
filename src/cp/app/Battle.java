@@ -54,7 +54,7 @@ public final class Battle {
   static final double GUI_X = 6, GUI_Y = 6, GUI_W = 40, GUI_H = 22, FL_Y = 34, FL_W = 210; public boolean guiOff;
   double fleetH() { World S = World.S; int n = (S.vsAllies == null ? 0 : S.vsAllies.size()) + (S.vsFoes == null ? 0 : S.vsFoes.size()); return 10 + n * 20 + 4; }
   static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_X = 1280 - 8 - 200; double rpH = 100;
-  static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110;
+  static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110, SE_X = HM_X + 110;
   /** the ORDERS panel: commands to the crew (powder-keg mines over the bow or stern, call all hands) */
   public boolean ordersOpen; static final double OP_W = 230, OP_H = 292, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
   static final String[] OP_BTN = { "KEG OVER THE BOW", "KEG OVER THE STERN", "CALL ALL HANDS", "CHECK AIM (gunners work out the enemy)" };
@@ -94,7 +94,7 @@ public final class Battle {
       ui.text(OP_X + OP_W / 2, by + 7, 12, t, Ui.CREAM, true); }
     ui.text(OP_X + OP_W / 2, OP_Y + OP_H - 12, 9, "left half of a row: less, right half: more", Ui.CREAM, true);
   }
-  public final CrewScreen crewScr = new CrewScreen(); public boolean crewOpen; boolean pressNow, openedNow;
+  public final CrewScreen crewScr = new CrewScreen(); public boolean crewOpen, seaOpen; String seaDrag = null; boolean pressNow, openedNow;
   List<Integer> holdTypes() { ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < World.S.inv.length; i++) if (World.S.inv[i] > 0) l.add(i); return l; }
   // ---- the ship's hold: a full-screen inventory (paused). Ammunition now; food, spices, goods and crew get their own tabs later.
   static final double HS_X = 230, HS_Y = 120, HS_W = 1010, HS_H = 500, HC_W = 480, HC_H = 64, HC_G = 12, CL_X = 540, CL_Y = 640, CL_W = 200, CL_H = 44;
@@ -142,7 +142,7 @@ public final class Battle {
     if (!guiOff && raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) return true;
     if (!guiOff && (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H) || ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H))) return true;
     if (!guiOff && capSquad(World.S) != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) return true;
-    if (holdOpen || crewOpen) return true; if (!guiOff && (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H))) return true; if (dragSlot >= 0) return true;
+    if (holdOpen || crewOpen || seaOpen) return true; if (!guiOff && (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H))) return true; if (dragSlot >= 0) return true;
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) return true; if (guiOff) return false;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H) || Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) return true;
     if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) return true;
@@ -159,7 +159,7 @@ public final class Battle {
     invt.arrange(S.inv); if (S.inv[S.ammo] <= 0) for (int k = 0; k < 10; k++) if (avail(k)) { S.ammo = invt.slots[k]; S.hbDirty = true; break; }
     boolean press = in.mouse && !prevMouse, rel = !in.mouse && prevMouse; prevMouse = in.mouse;
     if (dragSlot >= 0) { dragAt[0] = in.cx; dragAt[1] = in.cy; if (rel) { int j = slotAt(in.cx, in.cy); if (j >= 0 && j != dragSlot) { int t = invt.slots[dragSlot]; invt.slots[dragSlot] = invt.slots[j]; invt.slots[j] = t; } else if (j == dragSlot && avail(j)) { S.ammo = invt.slots[j]; S.hbDirty = true; } dragSlot = -1; } }
-    if (S.over) { holdOpen = false; crewOpen = false; } pressNow = press && !openedNow; openedNow = false;
+    if (S.over) { holdOpen = false; crewOpen = false; seaOpen = false; } pressNow = press && !openedNow; openedNow = false;
     if (in.hideGui) guiOff = !guiOff;
     boolean hover = overUi(in.cx, in.cy);
     if (press && hover) tap(in.cx, in.cy);
@@ -168,14 +168,14 @@ public final class Battle {
     Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
-    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
     S.camX = cam.cx; S.camZ = cam.z;
     q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;
     if (S.over) { S.overT += dt; if (S.overT > (("nofloat").equals(S.result) ? 0.3 : 1.2)) overlay = true; if (in.restart) action = "rematch"; }
-    drawUi(in);
+    drawUi(in); if (seaOpen && !S.over) seaFrame(in, S, press);
   }
   // ---- the captain: at the helm the keys and mouse are the ship's (sail, furl, fire); away from it he walks (A D, W S on stairs, Shift runs) and the left button is his sword
   boolean prevHelmKey;
@@ -256,6 +256,7 @@ public final class Battle {
     if (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H)) { ordersOpen = !ordersOpen; return; }
     { Squad cs = capSquad(S); if (cs != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) { toggleHelm(S, cs); return; } }
     if (ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H)) { ordersTap(x, y); return; }
+    if (!campaign && Ui.in(x, y, SE_X, AB_Y, AB_W, AB_H)) { seaOpen = !seaOpen; seaDrag = null; return; }
     if (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H)) { holdOpen = !holdOpen; return; }
     if (raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) { Game.raid(); return; }
     if (Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H)) { crewOpen = true; openedNow = true; crewScr.atSea = true; crewScr.tab = 0; crewScr.sel = -1; Body pl = S.player; crewScr.cap = pl != null && pl.squad != null ? pl.squad.everyone().size() : 0; crewScr.changed = this::rearm; return; }
@@ -328,6 +329,40 @@ public final class Battle {
     if (!ev.isEmpty()) { int mxl = 0; for (String l : ev) mxl = Math.max(mxl, l.length()); double bw = Math.min(1000, mxl * 8.2 + 40), bh = 12 + ev.size() * 20; ui.panel(640 - bw / 2, 8, bw, bh, 240); double by = 14; for (String l : ev) { ui.text(640, by, 15, l, Ui.CREAM, true); by += 20; } }
   }
   static List<String> Yui_wrap(String s, double w, double size) { return cp.yard.Yui.wrap(s, w, size); }
+  // ---- the sandbox's sea panel: the game stops while it is open; sliders for the sea, the storm, the lightning, the clouds and the sky
+  static final double SP_PX = 24, SP_PY = 70, SP_PW = 400;
+  /** one slider row: returns the new value when the mouse moved it (else NaN) */
+  double seaSlider(InputState in, boolean press, String id, double y, String label, double v, double lo, double hi, double step, String shown) {
+    double x = SP_PX + 14, w = SP_PW - 28, gh = 18; double f = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); boolean hot = Ui.in(in.cx, in.cy, x, y + 16, w, gh);
+    ui.text(x, y, 12, label, Ui.CREAM, false); ui.text(x + w, y, 12, shown, new double[] { 255, 214, 130 }, false);
+    ui.inset(x, y + 16, w, gh, id.equals(seaDrag)); ui.rect(x + 3, y + 18, Math.max(0, (w - 6) * f), gh - 4, new double[] { 150, 100, 40 }, 170); ui.plate(x + 2 + (w - 14) * f, y + 16, 10, gh, OAK_P, id.equals(seaDrag), hot, id.equals(seaDrag));
+    if (hot && press) seaDrag = id;
+    if (id.equals(seaDrag) && in.mouse) { double nv = lo + (hi - lo) * Math.max(0, Math.min(1, (in.cx - x - 6) / (w - 12))); nv = Math.round(nv / step) * step; return nv; }
+    return Double.NaN;
+  }
+  static final double[] OAK_P = { 110, 76, 44 };
+  void seaFrame(InputState in, World S, boolean press) {
+    Weather wx = S.weather; boolean ch = false; if (!in.mouse) seaDrag = null;
+    double h = 560; ui.box(SP_PX, SP_PY, SP_PW, h, new double[] { 22, 18, 14 }, 235, new double[] { 190, 140, 60 }, 2);
+    ui.text(SP_PX + SP_PW / 2, SP_PY + 8, 18, "SEA AND SKY", Ui.CREAM, true); ui.text(SP_PX + SP_PW / 2, SP_PY + 30, 11, "The game is stopped while this is open", new double[] { 200, 190, 170 }, true);
+    double y = SP_PY + 52, dy = 50; double v;
+    v = seaSlider(in, press, "rough", y, "Sea roughness (wave height)", wx.rough < 0 ? wx.waveK() : wx.rough, 0.2, 5, 0.05, String.format(Locale.ROOT, "x%.2f", wx.rough < 0 ? wx.waveK() : wx.rough) + (wx.rough < 0 ? " (auto)" : "")); if (!Double.isNaN(v)) { wx.rough = v; ch = true; } y += dy;
+    v = seaSlider(in, press, "storm", y, "Storminess (rain, dark sky, wind)", wx.stormSev < 0 ? wx.sev : wx.stormSev, 0, 5, 0.1, String.format(Locale.ROOT, "%.1f", wx.stormSev < 0 ? wx.sev : wx.stormSev) + (wx.stormSev < 0 ? " (auto)" : "")); if (!Double.isNaN(v)) { wx.stormSev = v; wx.applyCustom(); ch = true; } y += dy;
+    v = seaSlider(in, press, "light", y, "Lightning (strikes per minute)", wx.lightRate < 0 ? wx.lightningRate() : wx.lightRate, 0, 40, 1, String.format(Locale.ROOT, "%.0f", wx.lightRate < 0 ? wx.lightningRate() : wx.lightRate) + (wx.lightRate < 0 ? " (auto)" : "")); if (!Double.isNaN(v)) { wx.lightRate = v; ch = true; } y += dy;
+    v = seaSlider(in, press, "fog", y, "Mist", wx.fogOv < 0 ? wx.fog : wx.fogOv, 0, 1, 0.05, String.format(Locale.ROOT, "%.0f%%", 100 * (wx.fogOv < 0 ? wx.fog : wx.fogOv))); if (!Double.isNaN(v)) { wx.fogOv = v; ch = true; } y += dy;
+    v = seaSlider(in, press, "cloud", y, "Clouds (amount)", wx.cloudMul, 0, 2, 0.1, String.format(Locale.ROOT, "x%.1f", wx.cloudMul)); if (!Double.isNaN(v)) { wx.cloudMul = v; wx.applyCustom(); ch = true; } y += dy;
+    v = seaSlider(in, press, "rare", y, "Chance of rare clouds turning up", wx.randomP, 0, 1, 0.05, String.format(Locale.ROOT, "%.0f%%", 100 * wx.randomP)); if (!Double.isNaN(v)) { wx.randomP = v; wx.applyCustom(); ch = true; } y += dy;
+    ui.text(SP_PX + 14, y, 12, "Sky", Ui.CREAM, false); y += 18;
+    for (int i = 0; i < Weather.SKIES.length; i++) { double bx = SP_PX + 14 + (i % 2) * 188, by = y + (i / 2) * 26, bw = 180; boolean on = wx.sky == i; boolean hot = Ui.in(in.cx, in.cy, bx, by, bw, 22);
+      ui.plate(bx, by, bw, 22, new double[] { 43, 95, 143 }, on, hot, false); ui.text(bx + bw / 2, by + 3, 12, Weather.SKIES[i], Ui.CREAM, true); if (hot && press) { wx.sky = i; wx.applyCustom(); ch = true; } }
+    y += 5 * 26 + 6;
+    boolean h1 = Ui.in(in.cx, in.cy, SP_PX + 14, y, 180, 24), h2 = Ui.in(in.cx, in.cy, SP_PX + 206, y, 180, 24);
+    ui.plate(SP_PX + 14, y, 180, 24, new double[] { 120, 70, 40 }, false, h1, false); ui.text(SP_PX + 104, y + 4, 13, "Back to automatic", Ui.CREAM, true);
+    ui.plate(SP_PX + 206, y, 180, 24, new double[] { 70, 110, 60 }, false, h2, false); ui.text(SP_PX + 296, y + 4, 13, "Close", Ui.CREAM, true);
+    if (h1 && press) { wx.rough = -1; wx.stormSev = -1; wx.lightRate = -1; wx.fogOv = -1; wx.cloudMul = 1; wx.randomP = 0; wx.sky = 0; wx.force = -1; wx.applyCustom(); ch = true; }
+    if (h2 && press) seaOpen = false;
+    if (ch) { wx.preview(); S.water.waveK = wx.waveK(); }
+  }
   void drawUi(InputState in) {
     World S = World.S; ui.clear(); Body p = S.player; double y0 = 8;
     if (holdOpen) { holdIn = in; drawHold(S); return; }
@@ -343,6 +378,7 @@ public final class Battle {
     ui.plate(AB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, hbOpen, false, false); ui.text(AB_X + AB_W / 2, AB_Y + 3, 13, hbOpen ? "AMMO v" : "AMMO ^", Ui.CREAM, true);
     ui.plate(HB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, holdOpen, false, false); ui.text(HB_X + AB_W / 2, AB_Y + 3, 13, "HOLD", Ui.CREAM, true);
     ui.plate(CR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, crewOpen, false, false); ui.text(CR_X + AB_W / 2, AB_Y + 3, 13, "CREW", Ui.CREAM, true);
+    if (!campaign) { ui.plate(SE_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, seaOpen, false, false); ui.text(SE_X + AB_W / 2, AB_Y + 3, 13, "SEA", Ui.CREAM, true); }
     drawOrders(S, p); drawCrewNames(S, p);
     { Squad cs = capSquad(S); if (cs != null) { ui.plate(HM_X, AB_Y, AB_W, AB_H, cs.helm ? new double[] { 47, 122, 76 } : new double[] { 190, 120, 30 }, false, false, false); ui.text(HM_X + AB_W / 2, AB_Y + 3, 13, cs.helm ? "AT THE HELM" : "CAPTAIN", Ui.CREAM, true); } }
     if (raidOn()) { boolean pulse = Math.sin(S.t * 6) > 0; ui.plate(RD_X, AB_Y, AB_W, AB_H, pulse ? new double[] { 190, 52, 40 } : new double[] { 138, 58, 47 }, false, false, false); ui.text(RD_X + AB_W / 2, AB_Y + 3, 13, "BOARD", Ui.CREAM, true); }
