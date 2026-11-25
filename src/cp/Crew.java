@@ -44,7 +44,7 @@ public final class Crew {
   /** what the captain's painted poses need (CaptainSprite) */
   public int sAct() { return act; } public double sU() { return u; } public double sPhase() { return phase; } public double sVy() { return vy; } public int sPm() { return pm; } public boolean sRun() { return runs; }
   public String sAtk() { return atk == null || atk.name == null ? "" : atk.name; }
-  void settle(int node) { double[] p = sq.nav.nodes.get(node); pn = node; x = p[0]; y = p[1]; ea = eb = -1; pm = 0; climbing = false; jumping = false; lad = null; act = CrewAnim.A_IDLE; }
+  public void settle(int node) { double[] p = sq.nav.nodes.get(node); pn = node; x = p[0]; y = p[1]; ea = eb = -1; pm = 0; climbing = false; jumping = false; lad = null; act = CrewAnim.A_IDLE; }
   // ---------------------------------------------------------------- jumping, ledges and ratlines (the captain; the crew can use the same later)
   public static final double JUMP_V = 310, HAND_UP = 46, BODY_H = 43;
   public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
@@ -193,7 +193,7 @@ public final class Crew {
       if (dx != 0 || dy != 0) {
         double[] cand = null;                                                  // the nodes he may step from: where he stands, and (for W / S) any node within a hatch's reach
         java.util.ArrayList<Integer> src0 = new java.util.ArrayList<>(); src0.add(pn);
-        if (dy != 0) { double[] a0 = nav.nodes.get(pn); for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (k != pn && Math.abs(q[0] - a0[0]) < 12 && Math.abs(q[1] - a0[1]) < 10) src0.add(k); } }
+        if (dy != 0) { double[] a0 = nav.nodes.get(pn); for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (k != pn && Math.abs(q[0] - a0[0]) < 12 && Math.abs(q[1] - a0[1]) < 10 && !joined(pn, k) && q[2] != Nav.K_STAIR) src0.add(k); } }      // the steps of the stair he is on are not another hatch to go through (he used to jump back up them at the stair's end)
         for (int node : src0) { double[] a = nav.nodes.get(node);
           for (Nav.Edge e0 : nav.adj.get(node)) {
             double[] q0 = nav.nodes.get(e0.to); boolean zero = Math.hypot(q0[0] - a[0], q0[1] - a[1]) < 0.6;           // a stair's end sits on the floor node: look through that join to the stair's own steps
@@ -642,6 +642,8 @@ public final class Crew {
   // ------------------------------------------------------------------ cannonballs, falling, the water
   /** is there ship under the feet? (the hull blocks that are still alive) */
   /** the floor broke under him: on a chance he drops onto a deck or floor still standing below him, otherwise (or when there is none) he falls to the sea. True when he stayed aboard */
+  /** are these two nodes one step apart on the walkable graph (a stair's next step is not a 'hatch' to go through) */
+  boolean joined(int a, int b) { for (Nav.Edge e : sq.nav.adj.get(a)) if (e.to == b) return true; for (Nav.Edge e : sq.nav.adj.get(b)) if (e.to == a) return true; return false; }
   public boolean tumble() {
     Body b = sq.body; if (b != null && sq.rnd.nextDouble() < DROP_DECK) {
       int best = -1; double by = 1e9;

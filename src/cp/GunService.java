@@ -13,7 +13,7 @@ public final class GunService {
     public Body.Gun gun; public int kind, n = 1, rackI = -1, src, dst, step; public double kg, t; public boolean refill, dead, floor, aim; public final ArrayList<Crew> team = new ArrayList<>();
     public boolean fromLocker;
     public double grabT() { return 0.9 + kg / 40; }
-    public double actT() { return refill ? 0.8 : 1.4 + kg / 50; }
+    public double actT() { return refill ? 0.8 : Crew.craneGun(gun) ? 10 + kg / 8 : 1.4 + kg / 50; }       // a shot hoisted by the crane is a slow job: sling, wind, swing, lower (about 14 s for a Mallet shell, over 40 s for a Rodman's)
     public double faceX(Crew c, Squad sq) { double[] p = sq.nav.nodes.get(step <= 1 ? src : dst); return p[0]; }
   }
   final Squad sq; public final ArrayList<Job> jobs = new ArrayList<>(); double T; public static int loads, refills, lockerLoads, aims;

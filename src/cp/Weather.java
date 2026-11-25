@@ -116,7 +116,7 @@ public final class Weather {
       case CB: return storm ? (d >= 2 ? 1.5 : 0.6) + 0.3 * d : build ? (d >= 2 ? 1.0 : 0) : 0;
       case UNDULATUS: return fair ? 0.3 : build ? 0.4 : 0;
       case LACUNOSUS: return fair ? 0.2 : clr ? 0.4 : 0;
-      case LENTIC: return coast && (fair || build) ? 1.0 : (fair ? 0.03 : 0);
+      case LENTIC: return 0;       // the mountain-wave (lenticular) cloud is off: it looked wrong at sea
       case ASPERITAS: return (clr ? 0.55 : storm && d >= 2 && d <= 3 ? 0.18 : 0);
       case MAMMATUS: return (storm && d >= 3 ? 0.7 : clr ? 0.7 : 0) * (d >= 2 ? 1 : 0);
       case SHELF: return build && d >= 3 ? 1.1 : storm && d >= 3 ? 0.4 : 0;
@@ -124,7 +124,7 @@ public final class Weather {
       case WALL: return storm && d >= 4 ? 0.55 : 0;
       case TAIL: return storm && d >= 4 ? 0.35 : 0;
       case FUNNEL: return storm && d >= 5 ? (0.5 * (trop + temp) + 0.05 * polar) : 0;
-      case BANNER: return coast && fair ? 0.5 * (polar + temp) + 0.1 * trop : 0;
+      case BANNER: return 0;       // the mountain banner cloud is off: it looked terrible
       case GLORY: return fair && coast && morning > 0 && trop > 0 ? 0.9 : 0;
       case NACREOUS: return fair && polar > 0 && twi > 0 ? 1.6 : 0;
       case FOGBOW: return 0;     // not a cloud: it needs the mist and a low sun (drawn by the shader)
@@ -168,7 +168,7 @@ public final class Weather {
     }
     if (ph == FAIR) { int n = 1 + rnd.nextInt(4) + (lat >= 0.6 ? 1 : 0); for (int i = 0; i < n; i++) put.accept(CUMULUS, 0.8 + rnd.nextDouble() * 0.2); }
     // singles by their own chance
-    for (int t : new int[] { LENTIC, BANNER, GLORY, ASPERITAS }) if (w[t] > 0 && rnd.nextDouble() < Math.min(0.9, w[t])) put.accept(t, 1.0);
+    for (int t : new int[] { GLORY, ASPERITAS }) if (w[t] > 0 && rnd.nextDouble() < Math.min(0.9, w[t])) put.accept(t, 1.0);
     if (ph == STORM || ph == BUILD) {
       int nb = ph == BUILD ? (d >= 2 ? 1 : 0) : d >= 4 ? 3 : d >= 2 ? 2 : 1;
       for (int i = 0; i < nb; i++) { put.accept(CB, 1.0); Cloud cb = add.get(add.size() - 1); if (i == 0) { cb.size = 300 + 22 * d + rnd.nextDouble() * 60; cb.base = 105 + rnd.nextDouble() * 25; cb.x = (rnd.nextDouble() - 0.5) * 500; cb.speed *= 0.5; } else { cb.size = 150 + rnd.nextDouble() * 70; cb.x = (i % 2 == 0 ? 1 : -1) * (520 + rnd.nextDouble() * 400); cb.base = 70 + rnd.nextDouble() * 30; } }
@@ -188,7 +188,7 @@ public final class Weather {
   /** the panel's cloud amount (fewer: the clouds are thinner; more: extra ones) and the chance of a rare cloud turning up */
   void extras(ArrayList<Cloud> add, java.util.function.BiConsumer<Integer, Double> put) {
     if (cloudMul < 1) for (Cloud c : add) c.target *= Math.max(0, cloudMul); else if (cloudMul > 1) for (int i = 0, n = (int) Math.round((cloudMul - 1) * 5); i < n; i++) put.accept(rnd.nextBoolean() ? CUMULUS : ALTOCU, 0.6 + rnd.nextDouble() * 0.4);
-    if (randomP > 0) for (int t : new int[] { LENTIC, ASPERITAS, MAMMATUS, BANNER, UNDULATUS, LACUNOSUS, CIRROCU, SHELF, GLORY }) if (rnd.nextDouble() < randomP * 0.35 && !has(add, t)) put.accept(t, 0.7 + rnd.nextDouble() * 0.3);
+    if (randomP > 0) for (int t : new int[] { ASPERITAS, MAMMATUS, UNDULATUS, LACUNOSUS, CIRROCU, SHELF, GLORY }) if (rnd.nextDouble() < randomP * 0.35 && !has(add, t)) put.accept(t, 0.7 + rnd.nextDouble() * 0.3);
   }
   public double windSpeed = 1;
   // ---- the sandbox's sea panel (every value <0 / 0 = the sea decides): see applyCustom
