@@ -301,9 +301,11 @@ public final class Battle {
   void drawHud(World S, Body p) {
     // power: a wide red bar with a golden border (like the XP bar), just above the ammo inventory
     double px = hbOpen ? BAR_X : LP_X, pw = hbOpen ? BAR_W : LP_W, py = hbOpen ? BAR_Y - 20 : 720 - 24;          // ammo bar hidden: the power bar sits in the bottom-left corner under the hull panel
+    if (p.squad == null) {      // a ship without a crew is still fired by hand: the power bar. With a crew the guns fire themselves (the small bars over the guns say what each crew is doing)
     ui.gauge(px, py, pw, 12, S.charge, new double[] { 214, 48, 40 }, new double[] { 52, 14, 12 }, GOLDB, 2);
     ui.rect(px + pw * FIRE_MIN - 1, py - 2, 3, 16, new double[] { 255, 232, 156 }, 255);
     ui.text(px + pw / 2, py - 1, 12, "POWER" + (S.charging && S.waitReload ? "  reloading..." : "") + (S.charging && S.chargeT != 0 && !S.waitReload ? String.format(Locale.ROOT, "  %.1fs", S.chargeT) : ""), Ui.CREAM, true);
+    }
     int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
     // left of the inventory: hull health, sinking, no-ammo warning
     double lx = LP_X, ly = 690 - LP_H; ui.panel(lx, ly, LP_W, LP_H, 245);
@@ -382,6 +384,7 @@ public final class Battle {
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
     ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);
     if (aimOn) drawAim(S);
+    drawGunBars(S);
     campaignHud(S); rackHud(S);
     drawHud(S, p); if (fleet) drawFleet(S);
     ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
@@ -418,13 +421,28 @@ public final class Battle {
     if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, abbr(t), Ui.CREAM, true); }
     drawOverlay(S);
   }
+  /** a small bar over every gun of a crewed ship: what its crew is doing: blue = loading (fills as the shot is fetched, carried and rammed), amber = cooling after a shot, green = loaded and ready to fire, red = waiting for hands / a shot */
+  void drawGunBars(World S) {
+    Body p = S.player; if (p == null || S.over || p.squad == null || cam.z < 0.22) return; GunService gs = p.squad.guns; double z = cam.z;
+    for (Body.Gun c : p.cannons) {
+      if (!c.alive || S.gunOff[c.type]) continue; double[] pv = p.cannonPos(c); double sx = 640 + (pv[0] - cam.cx) * z, sy = 360 + (pv[1] - cam.cy) * z - (46 + Data.CANNONS[c.type].wid * 0.6) * z;
+      if (sx < -40 || sx > 1320 || sy < -20 || sy > 740) continue;
+      double f; double[] col;
+      if (c.svc && !c.loaded) { GunService.Job j = null; for (GunService.Job q : gs.jobs) if (q.gun == c && !q.aim) j = q; if (j == null) { f = 0; col = new double[] { 214, 70, 60 }; } else { f = Math.min(1, (j.step + (j.step == 3 ? Math.min(1, j.t / Math.max(0.1, j.actT())) : 0)) / 4.0); col = new double[] { 90, 160, 235 }; } }
+      else if (c.cd > 0) { f = c.cdMax > 0 ? 1 - Math.min(1, c.cd / c.cdMax) : 0; col = new double[] { 240, 170, 60 }; }
+      else { f = 1; col = new double[] { 90, 205, 110 }; }
+      double w = clamp(34 * Math.sqrt(z), 16, 40);
+      ui.gauge(sx - w / 2, sy, w, 5, f, col, new double[] { 20, 26, 34 }, new double[] { 10, 12, 16 }, 1);
+    }
+  }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
   static final double AIM_WMIN = 1.5, AIM_WMAX = 3.6; static final double[] AIM_GOLD = { 255, 210, 122 }, AIM_HIT = { 255, 140, 100 }, AIM_EDGE = { 150, 96, 30 }, AIM_CORE = { 255, 246, 214 };
   void drawAim(World S) {
     if (S.player == null || S.over) return;
-    boolean anyReload = false; if (!S.charging) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
+    boolean crewed = S.player.squad != null;      // the crews fire at will at full power: every armed gun shows where its crew is laying it (dim while it loads or cools)
+    boolean anyReload = false; if (!S.charging && !crewed) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
     double power = S.charging ? Math.max(FIRE_MIN, S.charge) : 1; List<Aim.Path> L = aim.update(S, power);
-    if (!S.charging) L.removeIf(q -> q.ready);      // not charging: only the guns that are still reloading show their line
+    if (!S.charging && !crewed) L.removeIf(q -> q.ready);      // not charging: only the guns that are still reloading show their line
     if (L.isEmpty()) return;
     int stride = Math.max(1, (int) Math.ceil(L.size() / 40.0));       // a ship with hundreds of guns: fewer points per line so the drawing stays light
     // gilt-trim look: a warm gold stroke with a pale highlight core. Width follows the zoom, clamped so it is not bloated up close nor a web of ropes from afar
@@ -434,7 +452,7 @@ public final class Battle {
     boolean light = L.size() > 60;                                          // many guns: a single stroke per dash
     double[] sxs = new double[256], sys = new double[256];
     for (Aim.Path q : L) {
-      double base = (q.ready || !S.charging ? 235 : 100) * zoomA; double[] col = q.hitShip ? AIM_HIT : AIM_GOLD;
+      double base = (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col = q.hitShip ? AIM_HIT : AIM_GOLD;
       int m = 0; for (int i = 0; i < q.n; i += stride) { if (i + stride >= q.n) i = q.n - 1; if (m == sxs.length) { sxs = java.util.Arrays.copyOf(sxs, m * 2); sys = java.util.Arrays.copyOf(sys, m * 2); } sxs[m] = 640 + (q.pts[2 * i] - cam.cx) * z; sys[m] = 360 + (q.pts[2 * i + 1] - cam.cy) * z; m++; }
       double tot = 0; for (int i = 1; i < m; i++) tot += Math.hypot(sxs[i] - sxs[i - 1], sys[i] - sys[i - 1]);
       double run = 0, period = dash + gap;

@@ -40,7 +40,7 @@ public final class Aim {
     double[] dg = Ballistics.dragFor(ct, am), pv = p.cannonPos(c); double ar = c.aim * RAD, ml = c.band != Design.NOBAND ? bandBarrel(ct, c.aim) : ct.len, rb = ballRadius(ct, am, ai);
     double speed = am.spd * ct.spd * VMUL * dg[1] * (300 + 700 * power), k = dg[0];
     double x = pv[0] + Math.cos(ar) * (ml + 6), y = pv[1] + Math.sin(ar) * (ml + 6), vx = Math.cos(ar) * speed, vy = Math.sin(ar) * speed;
-    double[] buf = new double[2 * (maxN / every + 4)]; int n = 0; buf[n++] = x; buf[n++] = y; Path r = new Path(); r.type = c.type; r.ready = c.cd <= 0;
+    double[] buf = new double[2 * (maxN / every + 4)]; int n = 0; buf[n++] = x; buf[n++] = y; Path r = new Path(); r.type = c.type; r.ready = c.cd <= 0 && (!c.svc || c.loaded);
     double lim = 3000 + 1500 / S.camZ + (S.vs ? 1.6 * (S.vsSpan != 0 ? S.vsSpan : S.vsDist) : 0) + 4000;      // where the real ball is dropped
     double maxAge = S.vs ? 22 : 9; if (foes == null) { foes = new ArrayList<>(); for (Body b : S.bodies) if (b.team != p.team && !b.debris && !b.sunk && !b.dead) foes.add(foeOf(b)); }
     { double sp0 = Jx.hypot(vx, vy); if (k > 0 && sp0 > 1) { double f0 = 1 / (1 + k * sp0 * DT); vx *= f0; vy *= f0; } }      // the frame a ball is born in already slows it once (the game does the drag after the move)
@@ -85,7 +85,7 @@ public final class Aim {
     for (int i = 0; i < gs.size(); i++) {
       Body.Gun c = gs.get(i); Path old = cache.get(c);
       if (old == null || (i + frame) % every == 0) { if (foes == null) { foes = new ArrayList<>(); for (Body b : S.bodies) if (b.team != p.team && !b.debris && !b.sunk && !b.dead) foes.add(foeOf(b)); } Path t = trace(S, p, c, power, step, foes); if (t == null) { cache.remove(c); continue; } cache.put(c, t); old = t; }
-      old.ready = c.cd <= 0; out.add(old);
+      old.ready = c.cd <= 0 && (!c.svc || c.loaded); out.add(old);
     }
     return out;
   }
