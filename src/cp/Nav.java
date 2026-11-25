@@ -169,6 +169,15 @@ public final class Nav {
         prev = n; px = x;
       }
     }
+    for (int bi = 0; bi < d.blocks.size(); bi++) {                                               // the edges of a hull piece are deck at any angle: steep ones (no column floor can follow them) get nodes along the edge, so ladders reach them and crew walk on them
+      double[][] P = d.blocks.get(bi).pts;
+      for (int e = 0; e < P.length; e++) {
+        double[] a = P[e], b = P[(e + 1) % P.length]; double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < STEP * 2 || Math.abs(dy) <= MAX_SLOPE * Math.abs(dx)) continue;
+        int k = (int) Math.ceil(len / STEP), last = -1, first = -1;
+        for (int j = 0; j <= k; j++) { double t = (double) j / k; double ex = a[0] + dx * t, ey = a[1] + dy * t; int n = add(ex, ey, K_DECK, d.decks.size() + 2 + bi); if (last >= 0) link(last, n, -1); else first = n; last = n; }
+        for (int end : new int[] { first, last }) { double[] q = nodes.get(end); int m = -1; double bd = STEP + 4; for (int i = 0; i < first; i++) { double[] o = nodes.get(i); double dd = Math.hypot(o[0] - q[0], o[1] - q[1]); if (dd < bd) { bd = dd; m = i; } } if (m >= 0) link(end, m, -1); }
+      }
+    }
     prev = -1; px = 0; int topLvl = d.decks.size() + 1;
     for (double x = mn; x <= mx; x += STEP) {
       double wy = weatherY(d, x); int n = Double.isNaN(wy) ? -1 : add(x, wy, K_TOP, topLvl);

@@ -12,8 +12,8 @@ import java.util.*;
 /** The interior editor of the shipyard (js: dockint.js): decks, beams, the supports under the guns, and the crew quarters (bunk beds and stairs).
  *  The yard hands it the mouse, the panels and the drawing while it is on; the normal editor is hidden, the hull turns see-through and the guns become ghosts. */
 final class YardInt {
-  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
-  static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
+  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
+  static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
@@ -118,6 +118,9 @@ final class YardInt {
   double[] stairEnd(Design d, double x, double yy) {
     x = Math.round(x); double best = Double.NaN, bd = STAIR_SNAP;
     for (double v : walkable(d, x)) if (Math.abs(v - yy) < bd) { bd = Math.abs(v - yy); best = v; }
+    double[] edge = null; double ed = bd;      // the edge of a hull piece or structure is a deck at any angle: a stair or ladder may end on it
+    for (Block bl : d.blocks) for (int i = 0; i < bl.pts.length; i++) { double[] r = Geo.distSeg(x, yy, bl.pts[i], bl.pts[(i + 1) % bl.pts.length]); if (r[0] < ed - 0.5) { ed = r[0]; edge = new double[] { Math.round(r[1]), Math.round(r[2] * 10) / 10.0 }; } }
+    if (edge != null) return edge;
     return Double.isNaN(best) ? null : new double[] { x, best };
   }
   /** the walkable surface at x nearest to yy that is at least `rise` px above `below` (the foot); a click a few pixels past a deck's end slides back onto it */
