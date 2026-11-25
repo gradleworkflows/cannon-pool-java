@@ -651,7 +651,7 @@ final class YardInt {
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
-      Gfx.poly(dr0, q, c, 55, tf); y.outline(q, 1.4, c, 200, tf); double[] s0 = y.dtf((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2); ui.text(s0[0], s0[1], 11, Design.roomName(r.type), new double[] { 255, 255, 255 }, true);
+      Gfx.poly(dr0, q, c, 55, tf); y.outline(q, 1.4, c, 200, tf); double[] s0 = y.dtf((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2); { String rn0 = Design.roomName(r.type); double rw = (r.x1 - r.x0) * y.zoom, rh = (r.y1 - r.y0) * y.zoom, z = Math.max(1, y.zoom / 0.6); double fs = Math.min(11, Math.sqrt(rw * rh) * 0.075) / Math.pow(z, 0.5); fs = Math.min(fs, rw / (rn0.length() * 0.62 + 1)); if (lockRoom >= 0) fs = Math.min(fs, 8); if (fs >= 5.5) ui.text(s0[0], s0[1], fs, rn0, new double[] { 255, 255, 255 }, true); }
       if (selK != null && selK.equals("room") && selI == i) for (double[] q2 : q) { double[] s1 = y.dtf(q2[0], q2[1]); y.ring(s1[0], s1[1], 5, new double[] { 255, 240, 90 }, 255); } }
     if (tool.equals("room") && !rpts.isEmpty()) { double[] lp = y.dinv(y.in.mx, y.in.my), yel = { 255, 230, 120 }; if (roomRect) { double[] ra = rpts.get(0); y.outline(new double[][] { ra, { lp[0], ra[1] }, lp, { ra[0], lp[1] } }, 1.6, yel, 220, tf); } else { for (int k = 0; k + 1 < rpts.size(); k++) y.ln(rpts.get(k)[0], rpts.get(k)[1], rpts.get(k + 1)[0], rpts.get(k + 1)[1], 1.6, yel, 220, tf); double[] l = rpts.get(rpts.size() - 1); y.ln(l[0], l[1], lp[0], lp[1], 1.2, yel, 120, tf); for (double[] q2 : rpts) { double[] s1 = y.dtf(q2[0], q2[1]); y.ring(s1[0], s1[1], 4, yel, 255); } } }
     drawOpenings(d, tf, dr0);
@@ -808,10 +808,12 @@ final class YardInt {
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); int fc = 0; for (Design.Furn f : d.furn) if (roomOfFurn(d, f) == i) fc++;
       if (u.btn((i + 1) + ".  " + Design.roomName(r.type) + (fc > 0 ? "   (" + fc + " pieces)" : ""), Yui.BTN, lockRoom == i)) focusRoom(i); }
     if (lockRoom >= 0) {
-      u.head("WALLPAPER");
-      { String[] pn = new String[GfxInside.PAPERS.length]; int pc = 0; Map<String, Object> ro = lockRoom < y.list("rooms").size() ? O(y.list("rooms").get(lockRoom)) : null; String cp0 = ro == null || ro.get("paper") == null ? "none" : String.valueOf(ro.get("paper"));
-        for (int i = 0; i < pn.length; i++) { pn[i] = GfxInside.PAPERS[i][1]; if (GfxInside.PAPERS[i][0].equals(cp0)) pc = i; }
-        int pg = u.grid(pn, 2, pc); if (pg >= 0 && ro != null) { y.pushUndo(y.snap()); ro.put("paper", GfxInside.PAPERS[pg][0]); y.refresh(true); } }
+      { Map<String, Object> ro = lockRoom < y.list("rooms").size() ? O(y.list("rooms").get(lockRoom)) : null;
+        for (int pass = 0; pass < 2; pass++) { String key = pass == 0 ? "paper" : "skirt", kind = pass == 0 ? "wall" : "skirt";
+          u.head(pass == 0 ? "WALL COVER (paper, wood, marble)" : "SKIRTING BOARD");
+          String[][] ts = GfxInside.tilesOf(kind); String[] pn = new String[ts.length + 1]; pn[0] = pass == 0 ? "Bare planks" : "No skirting"; String cur = ro == null || ro.get(key) == null ? "none" : String.valueOf(ro.get(key)); if (pass == 0 && !cur.equals("none")) cur = GfxInside.legacyId(cur); int pc = 0;
+          for (int i = 0; i < ts.length; i++) { pn[i + 1] = ts[i][1]; if (ts[i][0].equals(cur)) pc = i + 1; }
+          int pg = u.grid(pn, 1, pc); if (pg >= 0 && ro != null) { y.pushUndo(y.snap()); ro.put(key, pg == 0 ? "none" : ts[pg - 1][0]); y.refresh(true); } } }
       u.head("FURNITURE");
       if (u.btn("Leave the room (see the whole ship)", Yui.BROWN, false)) unlockRoom();
       for (Furniture.Type t : Furniture.TYPES) { String lack = Furniture.lacks(t); if (u.btn(t.name + "  -  " + Furniture.costText(t) + (lack.isEmpty() ? "" : "  (missing: " + lack + ")"), lack.isEmpty() ? Yui.BTN : new double[] { 110, 60, 52 }, furnType.equals(t.id))) { furnType = t.id; tool = "furn"; } }

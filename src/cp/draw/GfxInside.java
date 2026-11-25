@@ -47,31 +47,40 @@ public final class GfxInside {
   static double[] sc(double u) { return Double.isNaN(u) ? null : u < 0.5 ? c(70, 190, 110) : u < 0.8 ? c(230, 200, 70) : u < 1 ? c(245, 140, 50) : c(240, 60, 50); }
   /** decks and beams; parts = the convex pieces of the hull (a deck is cut to the hull's shape); hot = {deck, beam} stress 0..1+ (heat view) */
   public static void interior(Painter dr, List<Deck> decks, List<Beam> beams, Tf tf, double a, List<ExpPart> parts, double[][] hot) { interior(dr, decks, beams, null, tf, a, parts, hot); }
-  /** wallpapers: id, name, background, motif colour, motif kind */
-  public static final String[][] PAPERS = { { "none", "No wallpaper" }, { "cream", "Cream paper" }, { "stripe_green", "Green stripes" }, { "stripe_red", "Red stripes" }, { "damask", "Blue damask" }, { "floral", "Rose floral" }, { "check", "Brown check" }, { "dots", "Ochre dots" } };
-  /** a room's wallpaper, drawn over the planks behind everything else; made of small tiles kept inside the room's outline */
+  /** the catalogue of wall covers / skirting boards (generated pixel-art tiles, see RoomTiles) */
+  static String[] tileSet(String kind, String id) { if (id == null || id.equals("none")) return null; id = legacy(id); for (String[] t : RoomTiles.ALL) if (t[0].equals(id) && t[2].equals(kind)) return t; return null; }
+  public static String legacyId(String id) { return legacy(id); }
+  static String legacy(String id) { switch (id) { case "cream": return "paper_cream"; case "stripe_green": return "paper_green"; case "stripe_red": return "paper_red"; case "damask": return "paper_damask"; case "floral": return "paper_floral"; case "check": return "paper_check"; case "dots": return "paper_dots"; default: return id; } }
+  public static String[][] tilesOf(String kind) { ArrayList<String[]> l = new ArrayList<>(); for (String[] t : RoomTiles.ALL) if (t[2].equals(kind)) l.add(t); return l.toArray(new String[0][]); }
+  static int hash(int i, int j, int k) { int h = i * 73856093 ^ j * 19349663 ^ k * 83492791; h ^= h >>> 13; h *= 0x5bd1e995; h ^= h >>> 15; return h; }
+  /** one tile of the set at (x, y) in the hull frame, w x h game px; the variant and the mirroring are picked from the cell so the repeat does not show */
+  static void rtile(Painter dr, Tf tf, double[] o, double[] X, double[] Y, String[] set, int i, int j, double x, double y, double w, double h, double a) {
+    int nv = Integer.parseInt(set[3]); int hh = hash(i, j, set[0].length()); int v = Math.floorMod(hh, nv); boolean fl = (hh >> 8 & 1) == 1 && !set[0].startsWith("panel") && !set[0].startsWith("paper") && !set[0].startsWith("skirt_ironwood_carved");
+    String nm = "RT_" + set[0] + "_" + v; Art.Obj ob = Art.OBJ.get(nm); if (ob == null) return;
+    double[][] P = { aff(o, X, Y, x, y), aff(o, X, Y, x + w, y), aff(o, X, Y, x + w, y + h), aff(o, X, Y, x, y + h) };
+    double kx = (fl ? -1 : 1) * (w / ob.w), ky = h / ob.h; double[] og = fl ? P[1] : P[0];
+    dr.tex(P, "obj:" + nm, 255, 255, 255, a, new double[] { kx * X[0], kx * X[1], ky * Y[0], ky * Y[1], og[0], og[1] });
+  }
+  static final double CELL = 12;
+  /** a room's wall cover (wallpaper, wood panelling, marble...) and skirting board: pixel-art tiles repeated over the room, kept inside its outline; drawn over the planks, behind everything else */
   public static void papers(Painter dr, List<Design.Room> rooms, Tf tf, double a) {
-    if (rooms == null) return;
+    if (rooms == null) return; double[] o = tf.at(0, 0), ex = tf.at(1, 0), ey = tf.at(0, 1); double[] X = { ex[0] - o[0], ex[1] - o[1] }, Y = { ey[0] - o[0], ey[1] - o[1] };
     for (Design.Room r : rooms) {
-      String id = r.paper == null ? "none" : r.paper; if (id.equals("none")) continue;
-      double[] bg, fg; switch (id) {
-        case "stripe_green": bg = c(196, 214, 168); fg = c(120, 160, 110); break; case "stripe_red": bg = c(226, 206, 178); fg = c(168, 70, 62); break;
-        case "damask": bg = c(150, 170, 200); fg = c(94, 118, 164); break; case "floral": bg = c(232, 214, 196); fg = c(196, 100, 116); break;
-        case "check": bg = c(200, 170, 128); fg = c(140, 104, 70); break; case "dots": bg = c(222, 200, 150); fg = c(176, 130, 60); break; default: bg = c(232, 222, 198); fg = c(214, 202, 176);
+      String[] cv = tileSet("wall", r.paper), sk = tileSet("skirt", r.skirt);
+      if (cv != null) {
+        poly(dr, r.pts, c(Integer.parseInt(cv[4]), Integer.parseInt(cv[5]), Integer.parseInt(cv[6])), a, tf);
+        double x0 = Math.floor(r.x0 / CELL) * CELL, y0 = Math.floor(r.y0 / CELL) * CELL;
+        for (double x = x0; x < r.x1; x += CELL) for (double y = y0; y < r.y1; y += CELL) {
+          if (!(r.contains(x + 0.6, y + 0.6) && r.contains(x + CELL - 0.6, y + 0.6) && r.contains(x + 0.6, y + CELL - 0.6) && r.contains(x + CELL - 0.6, y + CELL - 0.6))) continue;
+          rtile(dr, tf, o, X, Y, cv, (int) Math.round(x / CELL), (int) Math.round(y / CELL), x, y, CELL, CELL, a);
+        }
       }
-      double S = 6, x0 = Math.floor(r.x0 / S) * S, y0 = Math.floor(r.y0 / S) * S;
-      for (double x = x0; x < r.x1; x += S) for (double y = y0; y < r.y1; y += S) {
-        if (!(r.contains(x + 0.5, y + 0.5) && r.contains(x + S - 0.5, y + 0.5) && r.contains(x + 0.5, y + S - 0.5) && r.contains(x + S - 0.5, y + S - 0.5))) continue;
-        int i = (int) Math.round(x / S), j = (int) Math.round(y / S);
-        poly(dr, new double[][] { { x, y }, { x + S, y }, { x + S, y + S }, { x, y + S } }, bg, a, tf);
-        double cx = x + S / 2, cy = y + S / 2;
-        switch (id) {
-          case "stripe_green": case "stripe_red": if (i % 2 == 0) poly(dr, new double[][] { { x + 1, y }, { x + S - 1, y }, { x + S - 1, y + S }, { x + 1, y + S } }, fg, a, tf); break;
-          case "check": if ((i + j) % 2 == 0) poly(dr, new double[][] { { x, y }, { x + S, y }, { x + S, y + S }, { x, y + S } }, fg, a * 0.7, tf); break;
-          case "dots": if ((i + j) % 2 == 0) poly(dr, new double[][] { { cx - 1.2, cy - 1.2 }, { cx + 1.2, cy - 1.2 }, { cx + 1.2, cy + 1.2 }, { cx - 1.2, cy + 1.2 } }, fg, a, tf); break;
-          case "damask": if ((i + j) % 2 == 0) { poly(dr, new double[][] { { cx, cy - 2.6 }, { cx + 2, cy }, { cx, cy + 2.6 }, { cx - 2, cy } }, fg, a, tf); poly(dr, new double[][] { { cx, cy - 1 }, { cx + 0.8, cy }, { cx, cy + 1 }, { cx - 0.8, cy } }, bg, a, tf); } else poly(dr, new double[][] { { cx - 0.8, cy - 0.8 }, { cx + 0.8, cy - 0.8 }, { cx + 0.8, cy + 0.8 }, { cx - 0.8, cy + 0.8 } }, fg, a * 0.8, tf); break;
-          case "floral": if ((i + 2 * j) % 3 == 0) { for (int k = 0; k < 4; k++) { double an = k * Math.PI / 2 + 0.4, px = cx + Math.cos(an) * 1.5, py = cy + Math.sin(an) * 1.5; poly(dr, new double[][] { { px - 1, py - 1 }, { px + 1, py - 1 }, { px + 1, py + 1 }, { px - 1, py + 1 } }, fg, a, tf); } poly(dr, new double[][] { { cx - 0.7, cy - 0.7 }, { cx + 0.7, cy - 0.7 }, { cx + 0.7, cy + 0.7 }, { cx - 0.7, cy + 0.7 } }, c(236, 200, 110), a, tf); } else if ((i + 2 * j) % 3 == 1) poly(dr, new double[][] { { cx - 1, cy + 0.5 }, { cx + 1, cy - 0.5 }, { cx + 1, cy + 0.6 }, { cx - 1, cy + 1.6 } }, c(112, 150, 98), a, tf); break;
-          default: if ((i * 7 + j * 3) % 5 == 0) poly(dr, new double[][] { { cx - 0.6, cy - 0.6 }, { cx + 0.6, cy - 0.6 }, { cx + 0.6, cy + 0.6 }, { cx - 0.6, cy + 0.6 } }, fg, a, tf);
+      if (sk != null) {
+        double H = 7, W = 14;
+        for (double x = Math.floor(r.x0 / W) * W; x < r.x1; x += W) {
+          double fy = Double.NaN; for (double yy = r.y1; yy > r.y0; yy -= 1) if (r.contains(x + W / 2, yy - 0.5)) { fy = yy; break; }
+          if (Double.isNaN(fy) || !r.contains(x + 0.6, fy - 0.6) || !r.contains(x + W - 0.6, fy - 0.6) || !r.contains(x + 0.6, fy - H) || !r.contains(x + W - 0.6, fy - H)) continue;
+          rtile(dr, tf, o, X, Y, sk, (int) Math.round(x / W), 0, x, fy - H, W, H, a);
         }
       }
     }
