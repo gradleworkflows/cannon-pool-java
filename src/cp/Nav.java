@@ -125,7 +125,7 @@ public final class Nav {
     return false;
   }
   int add(double x, double y, int kind, int lvl) { nodes.add(new double[] { x, y, kind, lvl }); adj.add(new ArrayList<>()); return nodes.size() - 1; }
-  void link(int a, int b, int stair) { double[] p = nodes.get(a), q = nodes.get(b); if (walled(d, p[0], p[1], q[0], q[1])) return; double c = Math.hypot(p[0] - q[0], p[1] - q[1]) * (stair >= 0 ? 1.25 : 1); adj.get(a).add(new Edge(b, c, stair)); adj.get(b).add(new Edge(a, c, stair)); }
+  void link(int a, int b, int stair) { double[] p = nodes.get(a), q = nodes.get(b); if (walled(d, p[0], p[1], q[0], q[1])) return; double c = Math.hypot(p[0] - q[0], p[1] - q[1]) * (stair >= 0 ? (stair < d.stairs.size() && d.stairs.get(stair).kind == 7 ? 2.6 : 1.25) : 1); adj.get(a).add(new Edge(b, c, stair)); adj.get(b).add(new Edge(a, c, stair)); }
   /** a stair's foot or head meets its floor: a wall of a room (a ward room's door wall, say) may stand right there, but a stair that leaves the room still counts, so these joins ignore the walls */
   void joinStair(int a, int b) { double[] p = nodes.get(a), q = nodes.get(b); double c = Math.hypot(p[0] - q[0], p[1] - q[1]); adj.get(a).add(new Edge(b, c, -1)); adj.get(b).add(new Edge(a, c, -1)); }
   int nearestWithin(double x, double y, double dx, double dy) {

@@ -213,7 +213,7 @@ public final class Crew {
       else { x = a[0] + vx * es; y = a[1] + vy * es; }
     } else { double[] a = nav.nodes.get(pn); x = a[0]; y = a[1]; }
     if (dx != 0) face = dx > 0 ? 1 : -1;
-    if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
+    if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair && sq.ladderEdge(ea >= 0 ? ea : pn, ea >= 0 ? eb : pn) ? CrewAnim.A_CLIMB : onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
     pose(dt);
   }
   /** the body as a box for hits: {half width, half height, height of the centre above the feet} in design px; a crouching, sitting or kneeling sailor is a lower box, a standing one as tall as he is drawn */
@@ -260,11 +260,11 @@ public final class Crew {
   boolean follow(double dt, boolean fast) {
     if (!moving()) return false;
     double[] q = sq.nav.nodes.get(path[pi]); double dx = q[0] - x, dy = q[1] - y, d = Math.hypot(dx, dy);
-    boolean st = sq.stairEdge(path[pi - 1], path[pi]); double v = (st ? STAIR : fast ? RUN : WALK) * K() * slopeF(dx);
-    if (Math.abs(dx) > 0.3) face = dx > 0 ? 1 : -1;
+    boolean st = sq.stairEdge(path[pi - 1], path[pi]), lad = st && sq.ladderEdge(path[pi - 1], path[pi]); double v = (lad ? STAIR * 0.55 : st ? STAIR : fast ? RUN : WALK) * K() * (lad ? 1 : slopeF(dx));
+    if (Math.abs(dx) > 0.3 && !lad) face = dx > 0 ? 1 : -1;
     double s = v * dt; if (d <= s) { x = q[0]; y = q[1]; pi++; } else { x += dx / d * s; y += dy / d * s; }
     phase += (Math.hypot(dx, dy) < 1e-6 ? 0 : Math.min(d, s)) / (13.0 * K()) * Math.PI;
-    act = st ? CrewAnim.A_STAIR : fast ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = fast; return true;
+    act = lad ? CrewAnim.A_CLIMB : st ? CrewAnim.A_STAIR : fast ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = fast; return true;
   }
   boolean still() { return !dead() && mode != M_SLEEP && mode != M_RAID && !moving() && (act == CrewAnim.A_IDLE || act == CrewAnim.A_GUARD || act == CrewAnim.A_RELOAD) && atk == null; }
   /** gravity along the hull's floor: sin of the hull's tilt (+ pulls toward +x). Walking uphill is slow work, downhill is quick, and a steep slope gives the feet no grip */
