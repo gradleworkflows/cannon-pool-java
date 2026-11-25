@@ -33,7 +33,10 @@ public final class Inventory {
   /** every type that is in the hold has a hotbar slot (the first free one) */
   public void arrange() { arrange(hold); }
   public void arrange(int[] have) {
-    for (int i = 0; i < N; i++) if (have[i] > 0 && i != Data.KEG && slotOf(i) < 0) { for (int k = 0; k < HOT; k++) if (slots[k] < 0) { slots[k] = i; break; } }
+    for (int i = 0; i < N; i++) if (have[i] > 0 && i != Data.KEG && slotOf(i) < 0) {
+      int put = -1; for (int k = 0; k < HOT && put < 0; k++) if (slots[k] < 0) put = k;
+      for (int k = 0; k < HOT && put < 0; k++) if (slots[k] >= 0 && have[slots[k]] <= 0) put = k;           // all ten slots are taken by kinds that are out of stock (the first ten kinds): a shot you have now takes the place of one you have not, so the stone balls and the guns' own shots reach the hotbar
+      if (put >= 0) slots[put] = i; }
   }
   public int slotOf(int type) { for (int k = 0; k < HOT; k++) if (slots[k] == type) return k; return -1; }
   public String toJson() {
