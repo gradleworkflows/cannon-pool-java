@@ -74,6 +74,10 @@ public final class Crew {
     double want = dx * (run ? RUN : WALK) * K() * 1.1; vx += (want - vx) * Math.min(1, 7 * dt); vy = Math.min(900, vy + Data.PXG * dt); noGrabT -= dt; if (dx != 0) face = dx > 0 ? 1 : -1;
     double nx = x + vx * dt, ny = y + vy * dt; if (!openAt(nx, y - 22)) { nx = x; vx = 0; }
     else if (y > sq.topY(nx) + 8 && inHull(x, y - 22) != inHull(nx, y - 22) && !wallGap(nx, y - 22)) { nx = x; vx = 0; }       // the planking of the hull is a wall: in or out only through a door or an opening, from above only by the deck's openings (stairs)
+    if (vy > 0 && y > sq.topY(nx) + 8 && !inHull(nx, y - 22) && inHull(nx, ny - 22) && !wallGap(nx, ny - 22)) {       // dropping onto the hull's planking from outside (the sloped bow, the side above the water): it is a wall, not a way in; he slides off it outwards
+      double out = 0; for (int k = 1; k <= 10 && out == 0; k++) for (int sg = -1; sg <= 1; sg += 2) if (!inHull(nx + sg * k * 4, ny - 22)) { out = sg; break; }
+      nx = x + (out == 0 ? 0 : out * Math.max(2, 120 * dt)); ny = y; vy = Math.min(vy, 60); vx = out * 40;
+    }
     if (vy < 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 && nx <= g.x1) { double sy = g.yAt(nx); if (y - BODY_H >= sy - 1 && ny - BODY_H < sy) { ny = sy + BODY_H + 0.5; vy = 0; break; } }
     Squad.Seg hit = null; double hy = 1e18;
     if (vy > 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 - 3 && nx <= g.x1 + 3) { double sy = g.yAt(Math.max(g.x0, Math.min(g.x1, nx))); if (y <= sy + 4 && ny >= sy && sy < hy) { hy = sy; hit = g; } }

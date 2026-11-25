@@ -117,7 +117,7 @@ public final class GfxShip {
   }
   /** the elevating screw and quoin of the big lobbing guns (the Mallet has its own drawn parts): a screw stands on the bed under the breech and a wooden quoin, cut one notch bigger than the angle, is driven in beside it; the screw turns while the crew work it */
   static void screwMount(Painter dr, Cannon t, double tl, double px, double py, double wx, double wy, double dx, double dy, double upx, double upy, double s, Tf tf, double aimDeg) {
-    if (!Carriage.has("lift_screw")) return; double e = SCREW, el = Math.min(90, Math.abs(aimDeg)), bx = Carriage.BX, by = Carriage.BY;
+    if (!Carriage.has("lift_screw")) return; double e = SCREW, el = Math.min(80, Math.toDegrees(Math.asin(Math.min(1, Math.abs(Math.sin(Math.toRadians(aimDeg))))))), bx = Carriage.BX, by = Carriage.BY;      // the elevation above the horizon: a gun that faces left has an aim near -180 (the screw drawing blew up there: thousands of thread dots, a frame took seconds)
     Carriage.BX = t.ph(); Carriage.BY = ((System.nanoTime() / 1e9) * 1.3 * e + el / 90) % 1; Carriage.draw(dr, "lift_screw", tl, t.wid, el / 90, wx, wy, dx >= 0 ? 1 : -1, upx, upy, tf, GA, null); Carriage.BX = bx; Carriage.BY = by;
   }
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
