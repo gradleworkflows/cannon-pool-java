@@ -104,11 +104,16 @@ public final class Battle {
   public int holdTab, holdOff;      // holdOff: first card shown (the wheel pages through the kinds when more than ten are carried)
   static final int HOLD_PAGE = 10; InputState holdIn;
   double[] holdCard(int k) { return new double[] { HS_X + 20 + (k % 2) * (HC_W + HC_G + 6), HS_Y + 56 + (k / 2) * (HC_H + HC_G) }; }
+  static final double HSL_W = 96, HSL_H = 36, HSL_Y = HS_Y + HS_H - 66;
+  double[] holdSlot(int k) { return new double[] { HS_X + 20 + k * (HSL_W + 4), HSL_Y }; }
+  /** puts the selected kind in hotbar slot k, any place you like (the kind that was there takes the old place of this one) */
+  void placeInSlot(int k) { World S = World.S; int t = S.ammo, old = invt.slotOf(t); if (old == k) return; int prev = invt.slots[k]; if (old >= 0) invt.slots[old] = prev; invt.slots[k] = t; S.hbDirty = true; }
   void holdTap(double x, double y) {
     World S = World.S;
     if (Ui.in(x, y, CL_X, CL_Y, CL_W, CL_H)) { holdOpen = false; return; }
     for (int k = 0; k < HOLD_TABS.length; k++) if (Ui.in(x, y, 40, HS_Y + k * 52, 170, 44)) { holdTab = k; return; }
     if (holdTab != 0) return;
+    for (int k = 0; k < 10; k++) { double[] c = holdSlot(k); if (Ui.in(x, y, c[0], c[1], HSL_W, HSL_H)) { placeInSlot(k); return; } }
     List<Integer> L = holdTypes();
     for (int k = holdOff; k < L.size() && k < holdOff + HOLD_PAGE; k++) { double[] c = holdCard(k - holdOff); if (Ui.in(x, y, c[0], c[1], HC_W, HC_H)) { S.ammo = L.get(k); S.hbDirty = true; return; } }
   }
@@ -123,7 +128,7 @@ public final class Battle {
       double ty = HS_Y + k * 52; boolean on = k == holdTab;
       ui.plate(40, ty, 170, 44, new double[] { 43, 95, 143 }, on, false, false); ui.text(125, ty + 15, 11.5, HOLD_TABS[k], on ? Ui.CREAM : new double[] { 215, 200, 165 }, true);
     }
-    ui.panel(HS_X, HS_Y, HS_W, HS_H, 235); ui.text(HS_X + HS_W / 2, HS_Y + 14, 16, HOLD_TABS[holdTab] + (holdTab == 0 ? "   -   click a type to load it into the guns" : ""), GOLD, true);
+    ui.panel(HS_X, HS_Y, HS_W, HS_H, 235); ui.text(HS_X + HS_W / 2, HS_Y + 14, 16, HOLD_TABS[holdTab] + (holdTab == 0 ? "   -   click a type to load it into the guns, then a slot below to put it there" : ""), GOLD, true);
     if (holdTab != 0) { ui.text(HS_X + HS_W / 2, HS_Y + 200, 18, "Nothing here yet.", new double[] { 255, 224, 150 }, true); ui.text(HS_X + HS_W / 2, HS_Y + 232, 14, HOLD_NOTES[holdTab], Ui.CREAM, true); ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true); return; }
     List<Integer> L = holdTypes();
     if (L.isEmpty()) ui.text(HS_X + HS_W / 2, HS_Y + 200, 20, "The hold is empty.", new double[] { 255, 170, 150 }, true);
@@ -134,6 +139,10 @@ public final class Battle {
       ui.text(c[0] + 56, c[1] + 10, 17, AMMO_ITEMS[t].name, Ui.CREAM, false); ui.text(c[0] + 56, c[1] + 36, 12, String.format(Locale.ROOT, "%.1f units%s", S.inv[t] * AMMO_META[t][0], sl >= 0 ? "      key " + ((sl + 1) % 10) : ""), new double[] { 220, 205, 160 }, false);
       ui.text(c[0] + HC_W - 120, c[1] + 18, 24, "x" + S.inv[t], new double[] { 255, 224, 150 }, false);
     }
+    ui.text(HS_X + 20, HSL_Y - 10, 11, "hotbar (keys 1-0): click a slot to put the chosen kind there", new double[] { 220, 205, 160 }, false);
+    for (int k = 0; k < 10; k++) { double[] c = holdSlot(k); int t = invt.slots[k]; boolean has = t >= 0 && t != Data.KEG && t < AMMO_ITEMS.length && S.inv[t] > 0;
+      ui.plate(c[0], c[1], HSL_W, HSL_H, new double[] { 43, 95, 143 }, has && t == S.ammo, false, false); ui.text(c[0] + 10, c[1] + 4, 10, String.valueOf((k + 1) % 10), new double[] { 255, 224, 150 }, false);
+      if (has) { ui.ammo(t, c[0] + 26, c[1] + HSL_H / 2, 24); ui.text(c[0] + 62, c[1] + 11, 12, AB[t], Ui.CREAM, true); } }
     ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true);
   }
   int slotAt(double x, double y) { if (!hbOpen || !Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10)) return -1; int i = (int) ((x - BAR_X - 5) / (SL_W + SL_G)); return i >= 0 && i < 10 ? i : -1; }
