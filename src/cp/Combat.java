@@ -786,7 +786,7 @@ public final class Combat {
     ArrayList<double[]> theirs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive) theirs.add(new double[] { aiGunReach(c) * 0.92, aiGunWeight(c) });
     double x0 = 1e9, x1 = -1e9; for (Blk bl : e.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); }
     double minD = Math.max(700, 1.1 * (x1 - x0)), maxD = Math.min(16000, Math.max(minD + 100, mine.get(0).r)), stp = Math.max(100, (maxD - minD) / 70), best = -1e9; ArrayList<double[]> cands = new ArrayList<>();
-    for (double d = minD; d <= maxD; d += stp) { double s = 0; for (Body.AiGun g : mine) if (d <= g.r) s += g.w; for (double[] g : theirs) if (d <= g[0]) s -= 0.9 * g[1]; cands.add(new double[] { d, s }); if (s > best) best = s; }
+    for (double d = minD; d <= maxD; d += stp) { double s = 0, af = accF(d); for (Body.AiGun g : mine) if (d <= g.r) s += g.w * af; for (double[] g : theirs) if (d <= g[0]) s -= 0.9 * g[1] * af; cands.add(new double[] { d, s }); if (s > best) best = s; }
     double thr = best - Math.abs(best) * 0.04 - 1e-6; ArrayList<double[]> ok = new ArrayList<>(); for (double[] q : cands) if (q[1] >= thr) ok.add(q);
     double T = clamp(0.45 * mine.get(0).r, minD, 12000); ok.sort((m, n) -> Double.compare(Math.abs(m[0] - T), Math.abs(n[0] - T)));
     if (Double.isNaN(A.jit)) A.jit = Rng.random() * 120; A.hold = ok.get(0)[0] + A.jit;
@@ -803,7 +803,9 @@ public final class Combat {
   public static void resetCaches() { AI_SOL.clear(); AI_REACH.clear(); }
   public static final class Sol { public double aim, v, ang; public boolean wait; }
   static final Sol WAIT = new Sol(); static { WAIT.wait = true; }
-  public static double AI_SPREAD = 1.3;
+  public static double AI_SPREAD = 2.5;
+  /** the share of shots that still land at distance d (px): a long shot is mostly wasted, so standing far off is no longer the winning place and the ships come to grips */
+  public static double accF(double d) { double q = d / 3100; return 1 / (1 + q * q); }
   public static Sol aiAim(Body b, Body.Gun c, Body p, double sigmaDeg) {
     Cannon ct = CANNONS[c.type]; double vmax = aiVmax(c); double[] pv = b.cannonPos(c); double g = PXG, dir = Math.signum(p.x - pv[0]); if (dir == 0) dir = -1;
     double angd = c.base, e0 = ct.eMin() - dir * angd, e1 = ct.eMax() - dir * angd;          // the stops are on the ship: a heeled ship moves them in the world
