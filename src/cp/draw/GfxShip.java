@@ -164,6 +164,7 @@ public final class GfxShip {
         double mm = mr ? -1 : 1, el0 = Jx.hypot(A.mx - A.px, A.my - A.py), lx0 = mm * (A.mx - A.px) / el0, ly0 = (A.my - A.py) / el0;
         // the carriage stands on the deck: it turns with the deck's 'up' (upx, upy), or it would stay upright while the ship heels and seem to hover
         double cf = -upy, sf = upx, lx = lx0 * cf - ly0 * sf, ly = lx0 * sf + ly0 * cf;
+        if (t.screw && !"mallet".equals(t.art)) { double ox0 = Double.isNaN(A.bx) ? 0 : mm * s * (A.px - A.bx), oy0 = Double.isNaN(A.bx) ? 0 : s * (A.py - A.by); screwMount(dr, t, tl, px, py, px + ox0 * cf - oy0 * sf, py + ox0 * sf + oy0 * cf, dx, dy, upx, upy, s, tf, aimDeg); }       // the screw is inside the carriage and comes out of its top: drawn first, so the bed, wheels and barrel cover it
         if (t.art0 != null) Gfx.sprite(dr, t.art0, px, py, lx, ly, mr, s, tf, GA, tn);
         double ox = Double.isNaN(A.bx) ? 0 : mm * s * (A.px - A.bx), oy = Double.isNaN(A.bx) ? 0 : s * (A.py - A.by);
         double wx = px + ox * cf - oy * sf, wy = py + ox * sf + oy * cf;
@@ -173,7 +174,6 @@ public final class GfxShip {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletScrew(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
-          if (t.screw && !"mallet".equals(t.art)) screwMount(dr, t, tl, px, py, wx, wy, dx, dy, upx, upy, s, tf, aimDeg);
           if (Data.craneKey(t) != null && !NOCRANE && Carriage.has("crane_" + Data.craneKey(t))) { boolean behind = crane > 0.55; craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, behind ? 2 : 0); }
           return;
         }
