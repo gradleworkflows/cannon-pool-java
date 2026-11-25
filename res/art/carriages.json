@@ -2812,10 +2812,9 @@
      "RMY"
     ]
    }
-  }
-  ,
+  },
   "lift_screw": {
-   "note": "the massive elevating screw of the fixed-angle bombards: a timber outrigger bolted to the carriage's front carries an oak housing and a threaded shaft; an iron-shod saddle on its head carries the barrel's front end. L = barrel length, D = bore width, A = elevation/90, BX = the pivot's height above the deck, BY = the capstan bars' turning phase 0..1",
+   "note": "the elevating screw of the fixed-angle bombards, seen where it comes out of the top of the carriage: the mechanism is inside the carriage body; an iron collar plate on the carriage top, the threaded shaft rising out of it with its capstan bars, and an iron-shod saddle on its head carrying the barrel's front end. L = barrel length, D = bore width, A = elevation/90, BX = the pivot's height above the deck, BY = the capstan bars' turning phase 0..1",
    "vars": {
     "E": "A*90",
     "CE": "cos(E)",
@@ -2827,11 +2826,11 @@
     "TH": "SS*0.9",
     "PL": "SS*0.5",
     "VT": "UY-CE*(TH+PL)",
-    "YB": "0-PH*0.62",
+    "YB": "0-PH*0.28",
     "BM": "SS*1.0",
-    "YS": "YB+BM/2",
-    "HH": "max(SS,min(VT-YS-SS*2,(VT-YS)*0.5+SS))",
-    "CV": "YS+HH+SS*0.7",
+    "YS": "YB",
+    "HH": "SS*0.8",
+    "CV": "YS+HH+SS*0.9",
     "BLN": "max(SS*3.5,L*0.07)",
     "SPN": "sin(BY*360)*SS*0.25",
     "LP": "max(D*1.5,SS*4)",
@@ -2844,68 +2843,7 @@
    },
    "parts": [
     {
-     "id": "beam",
-     "mat": "wood:36",
-     "tint": [
-      150,
-      108,
-      74
-     ],
-     "ts": 0.25,
-     "edge": 0.4,
-     "ops": [
-      {
-       "s": "rect",
-       "x": "(X0+X1)/2",
-       "y": "YB",
-       "w": "X1-X0",
-       "h": "BM"
-      }
-     ]
-    },
-    {
-     "id": "bolts",
-     "mat": "metal:iron",
-     "tint": [
-      150,
-      150,
-      160
-     ],
-     "ts": 0.25,
-     "ops": [
-      {
-       "s": "dots",
-       "x0": "X0+SS*1.2",
-       "y0": "YB",
-       "x1": "X1-SS*1.2",
-       "y1": "YB",
-       "r": "SS*0.3",
-       "n": 4
-      }
-     ]
-    },
-    {
-     "id": "housing",
-     "mat": "wood:36",
-     "tint": [
-      170,
-      125,
-      85
-     ],
-     "ts": 0.25,
-     "edge": 0.4,
-     "ops": [
-      {
-       "s": "rect",
-       "x": "FX",
-       "y": "YS+HH/2",
-       "w": "SS*3.4",
-       "h": "HH"
-      }
-     ]
-    },
-    {
-     "id": "hoops",
+     "id": "collar",
      "mat": "metal:iron",
      "tint": [
       200,
@@ -2918,23 +2856,16 @@
       {
        "s": "rect",
        "x": "FX",
-       "y": "YS+HH*0.08",
-       "w": "SS*3.7",
-       "h": "SS*0.55"
+       "y": "YS+SS*0.25",
+       "w": "SS*3.2",
+       "h": "SS*0.5"
       },
       {
        "s": "rect",
        "x": "FX",
-       "y": "YS+HH*0.5",
-       "w": "SS*3.7",
-       "h": "SS*0.55"
-      },
-      {
-       "s": "rect",
-       "x": "FX",
-       "y": "YS+HH*0.92",
-       "w": "SS*3.7",
-       "h": "SS*0.55"
+       "y": "YS+SS*0.9",
+       "w": "SS*2.3",
+       "h": "SS*0.6"
       }
      ]
     },
@@ -2952,7 +2883,7 @@
       {
        "s": "bar",
        "x0": "FX",
-       "y0": "YS+HH*0.6",
+       "y0": "YS",
        "x1": "FX",
        "y1": "VT",
        "w": "SS*1.8"
@@ -2972,20 +2903,20 @@
       {
        "s": "dots",
        "x0": "FX-SS*0.55",
-       "y0": "YS+HH",
+       "y0": "CV+SS*0.8",
        "x1": "FX-SS*0.55",
        "y1": "VT-SS*0.4",
        "r": "SS*0.2",
-       "n": "max(3,(VT-YS-HH)/(SS*0.8))"
+       "n": "max(3,(VT-CV-SS*0.8)/(SS*0.8))"
       },
       {
        "s": "dots",
        "x0": "FX+SS*0.55",
-       "y0": "YS+HH+SS*0.4",
+       "y0": "CV+SS*0.8+SS*0.4",
        "x1": "FX+SS*0.55",
        "y1": "VT-SS*0.4",
        "r": "SS*0.2",
-       "n": "max(3,(VT-YS-HH)/(SS*0.8))"
+       "n": "max(3,(VT-CV-SS*0.8)/(SS*0.8))"
       }
      ]
     },
