@@ -399,7 +399,7 @@ public final class Crew {
   void malletAim(GunService.Job j) {
     Body.Gun g = j.gun; double tl = Data.CANNONS[g.type].len, sd = Math.cos(Math.toRadians(g.aim)) >= 0 ? 1 : -1; int r = Math.min(gunRole, 2);
     boolean turning = !Double.isNaN(g.want) && Math.abs(g.aim - g.want) > Game.AIM_TOL * 0.75;
-    double[] at = { 1.02, 0.80, 1.12 };                                                                                                                    // gun lengths behind the mount: the spanner men at the screw's lever, the mallet man at the quoin
+    double[] at = Data.CANNONS[g.type].screw ? new double[] { -0.60, -0.80, -0.70 } : new double[] { 1.02, 0.80, 1.12 };                                                                                                                    // gun lengths behind the mount: the spanner men at the screw's lever, the mallet man at the quoin
     double want = g.mx - sd * tl * at[r] - x; stX += (want - stX) * 0.18; face = (int) sd;
     act = r == 1 ? (turning ? CrewAnim.A_IDLE : CrewAnim.A_AIM) : (turning ? CrewAnim.A_AIM : CrewAnim.A_IDLE);
   }
