@@ -242,6 +242,8 @@ public final class Crew {
   public void stationTop(int node) { double[] p = sq.nav.nodes.get(node); x = p[0]; y = p[1]; mode = M_STAND; dest = node; wait = sq.rnd.nextDouble() * 3; path = new int[0]; idle(); }
   public void setWatch() { watch = true; mode = M_WATCH; wait = sq.rnd.nextDouble() * 3; }
   /** in the game the interior is not seen: a sailor shows on the weather deck, climbing or in the air */
+  /** how much of him is seen: eases in and out, so a sailor who goes down a staircase fades into the hull instead of vanishing at the top */
+  public double fadeA = 0; public long fadeT = 0;
   public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || onTop || climbing || jumping); }
 
   void onAlarm(boolean on) {

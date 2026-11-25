@@ -746,7 +746,7 @@ final class YardInt {
       Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
       if (tool.equals("stair") || (tool.equals("sel") && "stair".equals(selK))) {
         u.head("STAIR STYLE"); int sk = stairKind; if (tool.equals("sel") && so != null) sk = (int) n(so, "kind");
-        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(6, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < 7; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i], i == sk); Yui.openMenu(m, x + w + 4, 150); }
+        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(7, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < cp.draw.GfxInside.STAIR_KINDS.length; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i], i == sk); Yui.openMenu(m, x + w + 4, 150); }
       }
       u.head("THICKNESS");
       int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);

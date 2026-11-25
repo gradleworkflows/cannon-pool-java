@@ -204,7 +204,7 @@ public final class GfxInside {
     double l = Math.hypot(x2 - x1, y2 - y1); if (l < 0.01) return; double nx = -(y2 - y1) / l * th / 2, ny = (x2 - x1) / l * th / 2;
     tpoly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, w, flat, shade, alpha, tf, Math.atan2(y2 - y1, x2 - x1), 0.4);
   }
-  public static final String[] STAIR_KINDS = { "Plain steps", "Open stair, turned balusters", "Closed stair, riser boards", "Companionway, manropes", "Carved newels, twisted balusters", "Scrolled iron rail", "Grand stair, panelled balustrade" };
+  public static final String[] STAIR_KINDS = { "Plain steps", "Open stair, turned balusters", "Closed stair, riser boards", "Companionway, manropes", "Carved newels, twisted balusters", "Scrolled iron rail", "Grand stair, panelled balustrade", "Ladder, two rails and rungs" };
   static final double[] BRASS = { 214, 170, 62 }, ROPE = { 196, 170, 116 }, IRON_DK = { 44, 46, 52 };
   /** a flat or textured n-gon (a ball, a knob) */
   static void tdisc(Painter dr, double cx, double cy, double r, int w, double[] flat, double shade, boolean tx, double al, Tf tf) {
@@ -233,7 +233,14 @@ public final class GfxInside {
   static void stair(Painter dr, Stair s, boolean good, double a, Tf tf) {
     Timbers.Timber tm = Timbers.structOf(s.w); double[] wood = good ? tm.col : c(160, 60, 52), tread = good ? tm.col : c(200, 84, 70);
     double len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); if (len < 1) return; int n = (int) Math.max(2, Math.round(len / 9)); long ra = Math.round(a); int w = s.w; boolean tx = good; double ang = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
-    int kind = good ? Math.max(0, Math.min(6, s.kind)) : 0; double RH = 22;            // the rail stands RH above the steps
+    int kind = good ? Math.max(0, Math.min(7, s.kind)) : 0; double RH = 22;            // the rail stands RH above the steps
+    if (kind == 7) {                                                                       // a ladder: two rails (near and far) and a rung every 9 px
+      double lx = s.x1 - s.x0, ly = s.y1 - s.y0, ll = Math.hypot(lx, ly), px = -ly / ll * 3.2, py = lx / ll * 3.2;
+      tbar(dr, s.x0 - px, s.y0 - py, s.x1 - px, s.y1 - py, 1.8, w, wood, 0.6, tx, a, tf);
+      for (int k = 0; k <= n; k++) { double t = (double) k / n, x = s.x0 + lx * t, y = s.y0 + ly * t; tbar(dr, x - px, y - py, x + px, y + py, 1.3, w, tread, 1.0, tx, a, tf); }
+      tbar(dr, s.x0 + px, s.y0 + py, s.x1 + px, s.y1 + py, 1.8, w, wood, 0.95, tx, a, tf);
+      return;
+    }
     if (kind == 0) {
       tbar(dr, s.x0, s.y0, s.x1, s.y1, 4, w, wood, 0.8, tx, a, tf);
       for (int k = 1; k < n; k++) { double t = (double) k / n, x = s.x0 + (s.x1 - s.x0) * t, y = s.y0 + (s.y1 - s.y0) * t; tbar(dr, x - 4, y, x + 4, y, 2.4, w, tread, tm.iron ? 1.15 : 1.05, tx, a, tf); }

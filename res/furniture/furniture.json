@@ -152,6 +152,14 @@
    "w": 7.0,
    "h": 17.5,
    "anchor": "bottom"
+  },
+  "weapon_rack": {
+   "file": "weapon_rack.png",
+   "src_w": 320,
+   "src_h": 320,
+   "w": 40.0,
+   "h": 40.0,
+   "anchor": "bottom"
   }
  }
 }

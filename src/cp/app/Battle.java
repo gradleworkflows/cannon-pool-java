@@ -195,6 +195,22 @@ public final class Battle {
     else { double a = Math.atan2(sy - 360, sx - 640), ex = 640 + Math.cos(a) * 540, ey = 360 + Math.sin(a) * 280, c = Math.cos(a), s = Math.sin(a);
       ui.rects.fill(new double[][] { { ex + c * 26, ey + s * 26 }, { ex - c * 14 - s * 18, ey - s * 14 + c * 18 }, { ex - c * 14 + s * 18, ey - s * 14 - c * 18 } }, col[0], col[1], col[2], 255); ui.text(ex - c * 60, ey - s * 40 - 8, 14, "CARTOGRAPHY ROOM", col, true); }
   }
+  // ---- the weapon rack (optional furniture): the captain, standing at it, changes his weapon among the ones in the stores
+  Design.Furn nearRack(Squad sq) {
+    if (sq == null || sq.captain == null || sq.helm || sq.body == null || sq.body.idz == null) return null; Crew c = sq.captain;
+    for (Design.Furn f : sq.body.idz.furn) if (f.t.equals("weapon_rack") && Math.abs(c.x - f.x) < 34 && Math.abs(c.y - f.y) < 24) return f; return null;
+  }
+  List<Weapon> rackChoices(Crew c) { ArrayList<Weapon> l = new ArrayList<>(); for (Weapon w : Weapon.all()) if (!w.prop && (Roster.R.stock(w.id) > 0 || w == c.main)) l.add(w); return l; }
+  void rackCycle(Squad sq) {
+    Crew c = sq.captain; List<Weapon> l = rackChoices(c); if (l.isEmpty()) { World.S.say("The rack is empty: no weapons in the stores"); return; }
+    int i = l.indexOf(c.main), n = i + 1 >= l.size() ? -1 : i + 1; Weapon w = n < 0 ? null : l.get(n);
+    if (c.main != null && Roster.R != null) Roster.R.stock.merge(c.main.id, 1, Integer::sum); if (w != null) Roster.R.stock.merge(w.id, -1, Integer::sum); Roster.R.dirty = true;
+    c.arm(w, c.off); World.S.say(w == null ? "Bare hands" : "Weapon: " + w.name);
+  }
+  void rackHud(World S) {
+    Squad sq = capSquad(S); if (nearRack(sq) == null || holdOpen || crewOpen) return; Weapon cur = sq.captain.main;
+    ui.plate(500, 636, 280, 40, new double[] { 90, 90, 90 }, false, false, false); ui.text(640, 646, 16, Settings.keyName(useKey) + "   Weapon: " + (cur == null ? "bare hands" : cur.name) + "  (next)", Ui.CREAM, true);
+  }
   public int useKey = com.badlogic.gdx.Input.Keys.G;
   /** the captain is alive and away from the wheel: the keys are his */
   public boolean walking() { World S = World.S; Squad q = S == null ? null : capSquad(S); return q != null && !q.helm; }
@@ -217,6 +233,7 @@ public final class Battle {
     if (press && !hover && !sq.helm && !holdOpen && !crewOpen) { double[] w = wheelScreen(S, sq); if (w != null && Math.hypot(in.cx - w[0], in.cy - w[1]) < 26 * Math.max(0.7, cam.z) + 12) { toggleHelm(S, sq); press = false; } }
     sq.wheelTurn = gi.dirIn;
     if (campaign && in.use && !holdOpen && !crewOpen && !S.over) { if (inCarto(sq)) action = "map"; else if (cartoRoom() != null) S.say("The chart table is in the cartography room: leave the helm and walk there"); }
+    if (in.use && !holdOpen && !crewOpen && !S.over && nearRack(sq) != null) rackCycle(sq);
     if (sq.helm) return;
     gi.dirIn = 0; gi.furlEdge = false; gi.mouseDown = false; sq.wheelTurn = 0;
     sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run;
@@ -318,7 +335,7 @@ public final class Battle {
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
     ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);
     if (aimOn) drawAim(S);
-    campaignHud(S);
+    campaignHud(S); rackHud(S);
     drawHud(S, p); if (fleet) drawFleet(S);
     ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
     ui.plate(TR_X, TR_Y, TR_W, TR_H, new double[] { 43, 95, 143 }, aimOn, false, false); ui.text(TR_X + TR_W / 2, TR_Y + 4, 12, aimOn ? "AIM LINES ON" : "AIM LINES", Ui.CREAM, true);

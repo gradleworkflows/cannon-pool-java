@@ -3135,5 +3135,12 @@
    "h": 128,
    "file": "STEX_27.png"
   }
- ]
+ ],
+ "Furn_weapon_rack": {
+  "w": 320,
+  "h": 320,
+  "ox": 160.0,
+  "oy": 320.0,
+  "file": "OBJ_furn_weapon_rack.png"
+ }
 }
