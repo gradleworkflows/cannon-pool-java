@@ -725,7 +725,7 @@ public final class Combat {
     double[] dg = Ballistics.dragFor(ct, am); double rec = Jx.tr(ct.rec) ? ct.rec : 1;
     double ix = -ball.vx / dg[1] * ball.mass * 0.1 * rec / VMUL, iy = -ball.vy / dg[1] * ball.mass * 0.1 * rec / VMUL;
     double dvm = Jx.hypot(ix, iy) / b.M, dvCap = 2.5 * rec; if (dvm > dvCap) { ix *= dvCap / dvm; iy *= dvCap / dvm; }
-    b.applyImpulse(ix, iy, pv[0], pv[1]);
+    b.applyImpulse(ix * RECOIL_SHIP, iy * RECOIL_SHIP, pv[0], pv[1]);
     ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL * Math.min(1, Math.pow(ct.mass / 0.03, 0.25)) * massF(ct, ball.mass); ball.r = r0 * cal; ball.k = dg[0];       // a light gun hits softer (a swivel at about 40%, a culverin 96%); it goes by the weight of the piece, not the bore: a long heavy gun can have a small bore and still hit hard
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
@@ -803,6 +803,8 @@ public final class Combat {
   public static void resetCaches() { AI_SOL.clear(); AI_REACH.clear(); }
   public static final class Sol { public double aim, v, ang; public boolean wait; }
   static final Sol WAIT = new Sol(); static { WAIT.wait = true; }
+  /** how much of a gun's kick reaches the ship: a broadside of thirty guns used to shove the ship back faster than its sails or oars could bring it forward, so the firing ships drifted apart until only the longest gun could still reach (and no one could ever come alongside to board) */
+  public static double RECOIL_SHIP = Double.parseDouble(System.getenv().getOrDefault("CP_RECOIL", "0.3"));
   public static double AI_SPREAD = 2.5;
   /** the share of shots that still land at distance d (px): a long shot is mostly wasted, so standing far off is no longer the winning place and the ships come to grips */
   public static double accF(double d) { double q = d / 3100; return 1 / (1 + q * q); }
