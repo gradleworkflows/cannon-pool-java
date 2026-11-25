@@ -319,6 +319,13 @@ public final class GfxInside {
         tdisc(dr, cx, cy, 1.1, 24, BRASS, 1, false, a, tf); }
     }
   }
+  /** how far behind the gun's mount point its breeching rope is bent on: the back of its carriage sprite (the old rule was a fixed half of the barrel length, which left the rope in the air behind a bombard whose bed is short) */
+  public static double ropeRear(cp.Data.Cannon t) {
+    double dflt = t.len * 0.52; if (t.art == null) return dflt; Art.Can A = Art.can(t.art); if (A == null) return dflt;
+    double s = t.len / Math.hypot(A.mx - A.px, A.my - A.py), rear = 0;
+    for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) { Art.Can c = k == null ? null : Art.can(k); if (c != null) rear = Math.max(rear, (c.w - c.px) * s); }
+    return rear <= 0 ? dflt : Math.max(0.25 * t.len, Math.min(0.6 * t.len, 0.85 * rear));
+  }
   /** the breeching rope and tackles of the deck guns, seen in the cutaway: bolts stay where the yard put them, the ropes follow the gun as it runs out and comes back, and a part rope hangs from its bolt */
   public static void gunRopes(Painter dr, cp.Body b, Tf tf, cp.Loose lo) {
     cp.Design d = b.idz; if (d == null) return;
@@ -326,7 +333,7 @@ public final class GfxInside {
       cp.Body.Gun g = b.cannons.get(i); cp.Design.Mount m = d.mounts.get(i); cp.Data.Cannon t = cp.Data.CANNONS[m.type]; if (!g.alive || t == null || m.band != cp.Design.NOBAND || m.free) continue;
       double f = Math.cos(Math.toRadians(cp.yard.YardDraw.dockAim(m.type, null))) >= 0 ? 1 : -1, len = t.len, ph = cp.Jx.tr(t.ph) ? t.ph : 18, th = Math.max(0.9, cp.Loose.ropeD(m, t) * 0.18), gx = g.mx + g.rx, gy = g.my;
       boolean bOff = lo != null && i < lo.ng && lo.gBrkOff[i], tOff = lo != null && i < lo.ng && lo.gTkOff[i]; double[] col = { 196, 170, 116 };
-      double cx = gx - f * len * 0.52, cy = gy - ph * 0.5, bx = m.x - f * (len * 0.52 + cp.Loose.RLEN + 8), by = m.y - 3, mx = (cx + bx) / 2, my = (cy + by) / 2 + 3 * (1 - Math.min(1, Math.hypot(cx - bx, cy - by) / (cp.Loose.RLEN + 8)));
+      double rr = ropeRear(t), cx = gx - f * rr, cy = gy - ph * 0.5, bx = m.x - f * (rr + cp.Loose.RLEN + 8), by = m.y - 3, mx = (cx + bx) / 2, my = (cy + by) / 2 + 3 * (1 - Math.min(1, Math.hypot(cx - bx, cy - by) / (cp.Loose.RLEN + 8)));
       if (bOff) { line(dr, bx, by, bx + f * 4, by + 9, th, rgb(col, 0.8), 255, tf); } else { line(dr, cx, cy, mx, my, th, rgb(col, 0.9), 255, tf); line(dr, mx, my, bx, by, th, rgb(col, 0.9), 255, tf); }
       if (!tOff) { line(dr, gx + f * len * 0.18, gy - 4, m.x + f * (len * 0.18 + 24), m.y - 2, th * 0.7, rgb(col, 0.85), 255, tf); line(dr, gx - f * len * 0.1, gy - 5, m.x - f * (len * 0.1 + 18), m.y - 2, th * 0.7, rgb(col, 0.85), 255, tf); }
       tdisc(dr, bx, by, 1.8, 0, new double[] { 40, 40, 46 }, 1, false, 255, tf); tdisc(dr, m.x + f * (len * 0.18 + 24), m.y - 2, 1.6, 0, new double[] { 40, 40, 46 }, 1, false, 255, tf);

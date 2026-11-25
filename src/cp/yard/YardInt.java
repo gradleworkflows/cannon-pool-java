@@ -484,7 +484,7 @@ final class YardInt {
       double f = Math.cos(Math.toRadians(YardDraw.dockAim(m.type, null))) >= 0 ? 1 : -1, len = t.len, ph = Jx.tr(t.ph) ? t.ph : 18, dd = Loose.ropeD(m, t), th = Math.max(1, dd * 0.22), hold = Loose.holdsSin(m, t);
       double[] col = m.free ? new double[] { 120, 120, 120 } : hold < 0.35 ? new double[] { 235, 70, 60 } : hold < 0.6 ? new double[] { 240, 150, 60 } : new double[] { 200, 172, 118 };
       if (!m.free) {
-        double sl = Nav.footSlope(d, m.x, m.y), cx = m.x - f * len * 0.52, cy = m.y - ph * 0.5 + sl * (cx0(m, f, len) - m.x), bx = m.x - f * (len * 0.52 + Loose.RLEN + 8), by = m.y - 3 + sl * (bx0(m, f, len) - m.x);
+        double sl = Nav.footSlope(d, m.x, m.y), rr = cp.draw.GfxInside.ropeRear(t), cx = m.x - f * rr, cy = m.y - ph * 0.5 + sl * (cx0(m, f, rr) - m.x), bx = m.x - f * (rr + Loose.RLEN + 8), by = m.y - 3 + sl * (bx0(m, f, rr) - m.x);
         y.ln(cx, cy, (cx + bx) / 2, (cy + by) / 2 + 3, th, col, 255, tf); y.ln((cx + bx) / 2, (cy + by) / 2 + 3, bx, by, th, col, 255, tf);
         double fx = m.x + f * len * 0.18, fy = m.y - 4 + sl * f * len * 0.18, gx2 = m.x + f * (len * 0.18 + 24), gy2 = m.y - 2 + sl * f * (len * 0.18 + 24); y.ln(fx, fy, gx2, gy2, th * 0.7, col, 255, tf);       // train tackle forward
         y.ln(m.x - f * len * 0.1, m.y - 5 - sl * f * len * 0.1, m.x - f * (len * 0.1 + 18), m.y - 2 - sl * f * (len * 0.1 + 18), th * 0.7, col, 255, tf);                                                  // side tackle (seen end-on, shown behind the carriage)
@@ -492,8 +492,8 @@ final class YardInt {
       }
     }
   }
-  static double cx0(Design.Mount m, double f, double len) { return m.x - f * len * 0.52; }
-  static double bx0(Design.Mount m, double f, double len) { return m.x - f * (len * 0.52 + Loose.RLEN + 8); }
+  static double cx0(Design.Mount m, double f, double rr) { return m.x - f * rr; }
+  static double bx0(Design.Mount m, double f, double rr) { return m.x - f * (rr + Loose.RLEN + 8); }
   void setGunRope(double v) { Map<String, Object> m = gunMap(mount); if (m == null) return; y.pushUndo(y.snap()); if (v <= 0) m.remove("rope"); else m.put("rope", v); y.refresh(true); }
   void setStairKind(int k) {
     stairKind = k; Map<String, Object> o = selItem(); if (o != null && selK.equals("stair")) { y.pushUndo(y.snap()); o.put("kind", (double) k); y.refresh(true); }
