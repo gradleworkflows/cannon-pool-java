@@ -154,6 +154,7 @@ public final class Battle {
     if (!guiOff && raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) return true;
     if (!guiOff && (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H) || ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H))) return true;
     if (!guiOff && capSquad(World.S) != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) return true;
+    if (!guiOff && !campaign && Ui.in(x, y, SE_X, AB_Y, AB_W, AB_H)) return true;      // the SEA tab (it was missing here, so a click on it never counted as a click on the interface)
     if (holdOpen || crewOpen || seaOpen) return true; if (!guiOff && (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H))) return true; if (dragSlot >= 0) return true;
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) return true; if (guiOff) return false;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H) || Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) return true;
