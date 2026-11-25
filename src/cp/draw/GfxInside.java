@@ -324,7 +324,7 @@ public final class GfxInside {
     double dflt = t.len * 0.52; if (t.art == null) return dflt; Art.Can A = Art.can(t.art); if (A == null) return dflt;
     double s = t.len / Math.hypot(A.mx - A.px, A.my - A.py), rear = 0;
     for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) { Art.Can c = k == null ? null : Art.can(k); if (c != null) rear = Math.max(rear, (c.w - c.px) * s); }
-    return rear <= 0 ? dflt : Math.max(0.25 * t.len, Math.min(0.6 * t.len, 0.85 * rear));
+    return rear <= 0 ? dflt : Math.max(0.25 * t.len, Math.min(0.6 * t.len, 0.7 * rear));
   }
   /** the breeching rope and tackles of the deck guns, seen in the cutaway: bolts stay where the yard put them, the ropes follow the gun as it runs out and comes back, and a part rope hangs from its bolt */
   public static void gunRopes(Painter dr, cp.Body b, Tf tf, cp.Loose lo) {
