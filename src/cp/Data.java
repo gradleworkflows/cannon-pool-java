@@ -289,6 +289,8 @@ public final class Data {
   static { for (int i = 0; i < HIST.length && i < CANNONS.length; i++) { Cannon c = CANNONS[i]; if (c == null || c.forged) continue; c.emin = HIST[i][0]; c.emax = HIST[i][1]; c.estep = HIST[i][2]; } }
   public static boolean fwdOnly(Cannon t, boolean hasBand) { return t.fwd || ("culverin".equals(t.art) && !hasBand) || "thanjavur".equals(t.art) || "dardanelles".equals(t.art) || t.name != null && t.name.startsWith("Mons Meg"); }      // guns that cannot be turned (no wheels: ramparts, carts, fixed frames) keep the direction they were set in the shipyard: the ship's bow
 
+  /** the angle a gun rests at when nobody has aimed it: 45 deg for the old default, but a lobbing gun that can rise to 40+ deg rests lower (a third of the way up its arc) so it does not point at the sky */
+  public static double restAim(Cannon t) { return t.emax >= 40 && t.emin < 45 && Jx.def(t.emin) ? t.emin + 0.4 * (t.emax - t.emin) : 45; }
   public static double portSize(Cannon t) { return t.wid + 8; }
   public static double bandBarrel(Cannon t, double aimDeg) { return t.len * (0.3 + 0.7 * Math.abs(Math.cos(aimDeg * RAD))); }
 

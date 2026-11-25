@@ -183,7 +183,7 @@ public abstract class YardDraw extends YardTools {
   }
   public static double dockAim(int type, Band bd) {
     if (bd != null) return -20; Cannon c = CANNONS[type]; if (c == null) return -45; String art = c.art == null ? "" : c.art;
-    return Data.clampAim(art.equals("culverin") || art.equals("rodman") ? -12 : art.equals("mallet") ? -45 : Jx.def(c.emin) && c.emin == c.emax ? -c.emin : -55, c);      // never steeper than the gun can elevate
+    return Data.clampAim(art.equals("culverin") || art.equals("rodman") ? -12 : art.equals("mallet") ? -45 : Jx.def(c.emin) && c.emin == c.emax ? -c.emin : c.emax >= 40 && c.emin < 45 ? -Data.restAim(c) : -55, c);      // never steeper than the gun can elevate
   }
   void drawBandGuides() {
     Gfx.Tf tf = tf(); Band bd = td.bands.get(band); double lo = 1e9, hi = -1e9; for (Block bl : td.blocks) for (double[] p : bl.pts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
