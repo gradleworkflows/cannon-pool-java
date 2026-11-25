@@ -121,7 +121,7 @@ public final class GfxShip {
     double el = Math.abs(aimDeg), er = Math.toRadians(el), tn = Math.tan(er), cs = Math.cos(er), half = Math.max(3, t.wid * 0.5), st = Math.max(1, t.quoinStep);
     double[] iron = { 58, 58, 64 }, lite = { 130, 132, 140 }, dark = { 26, 24, 28 }, wood = { 128, 90, 52 }, bolt = { 150, 150, 158 };
     Art.Can A = t.art == null ? null : Art.can(t.art); double rearB = A != null ? (A.w - A.px) * tl / Math.hypot(A.mx - A.px, A.my - A.py) : tl * 0.12;     // how far the barrel's tail lies behind its pivot
-    double h = Math.max(tl * 0.04, Math.min(tl * 0.2, rearB * 0.3)) + t.wid * 0.1, floor = -Math.max(10, t.ph() * 0.55), sw = Math.max(3, Math.min(tl * 0.02, t.ph() * 0.09) + 0.8);      // u: behind the pivot, v: up from it (deck coordinates, rotated by the deck's up)
+    double h = -tl * 0.2, floor = -Math.max(10, t.ph() * 0.55), sw = Math.max(3, Math.min(tl * 0.02, t.ph() * 0.09) + 0.8);      // u: behind the pivot, v: up from it (deck coordinates, rotated by the deck's up)
     java.util.function.DoubleUnaryOperator under = u -> -u * tn - half / cs;                                          // the underside of the barrel at u behind the pivot
     double vTop = under.applyAsDouble(h) - sw * 1.5;                                                                  // the screw head bears on an iron lug under the barrel
     double ox = wx, oy = wy; java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { ox + hx * u + upx * v, oy + hy * u + upy * v };
@@ -148,7 +148,7 @@ public final class GfxShip {
     double[] sa = P.apply(h, hv), sb = P.apply(h + Math.cos(drop) * L2, hv - Math.sin(drop) * L2 * 0.9 - sw);
     line(dr, sa[0], sa[1], sb[0], sb[1], Math.max(1.8, sw * 0.8), rgb(iron, 2.2), GA, tf); line(dr, sa[0], sa[1] - 0.5, sb[0], sb[1] - 0.5, Math.max(0.8, sw * 0.25), rgb(lite, 1), GA, tf); circle(dr, sb[0], sb[1], sw * 1.1, rgb(iron, 2.0), GA, tf, 8); circle(dr, sb[0], sb[1], sw * 0.45, rgb(dark, 0.6), GA, tf, 6);
     // the quoin: cut for the next step up, so it is one notch thicker than the gap; the crew drive it in when the screw has done and draw it back when the gun is raised again
-    double u1 = h - sw * 5 - tl * 0.02 + tl * 0.13 * e, len = Math.max(tl * 0.09, sw * 6), u2 = u1 + len, ang = Math.toRadians(Math.ceil(el / st) * st + st);
+    double u1 = tl * 0.04 + rearB * 0.2 + tl * 0.1 * e, len = Math.max(tl * 0.09, sw * 6), u2 = u1 + len, ang = Math.toRadians(Math.ceil(el / st) * st + st);
     double vb = Math.max(under.applyAsDouble(u1) - len * Math.tan(ang) * 0.55, floor + sw * 3.5);
     double[][] w = { P.apply(u1, under.applyAsDouble(u1)), P.apply(u1, vb), P.apply(u2, vb) }; poly(dr, w, rgb(wood, 1.05), GA, tf);
     for (int k = 1; k <= 3; k++) { double f = k / 4.0; double[] g = P.apply(u1 + len * f, vb), g4 = P.apply(u1 + len * f * 0.2, vb + (under.applyAsDouble(u1) - vb) * (1 - f * 0.55) * 0.9); line(dr, g[0], g[1], g4[0], g4[1], 0.8, rgb(wood, 0.62), GA, tf); }
@@ -206,8 +206,8 @@ public final class GfxShip {
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletScrew(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
-          if (t.screw && !"mallet".equals(t.art)) screwMount(dr, t, tl, px, py, wx, wy, dx, dy, upx, upy, s, tf, aimDeg);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
+          if (t.screw && !"mallet".equals(t.art)) screwMount(dr, t, tl, px, py, wx, wy, dx, dy, upx, upy, s, tf, aimDeg);
           if (Data.craneKey(t) != null && !NOCRANE && Carriage.has("crane_" + Data.craneKey(t))) { boolean behind = crane > 0.55; craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, behind ? 2 : 0); }
           return;
         }
