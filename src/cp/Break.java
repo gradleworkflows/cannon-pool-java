@@ -181,7 +181,7 @@ public final class Break {
   static void splinterHurt(World S, World.Splinter q) {
     double sp = Math.hypot(q.vx, q.vy); if (sp < 130) return;
     double area = Math.abs(Geo.polyArea(q.poly)), r = Math.sqrt(Math.max(area, 1));
-    double dmg = Math.min(40, 0.9 * Math.min(area, 400) / 60.0 * (sp / 300) * (sp / 300) + (area > 90 && sp > 400 ? 2 : 0)) * q.dmgK;
+    double dmg = Math.min(70, 0.9 * Math.min(area, 400) / 20.0 * (sp / 300) * (sp / 300) + (area > 90 && sp > 400 ? 4 : 0)) * q.dmgK;      // three times what it was: the shards of a hull hit were scratching crew for 1 to 2 hp, but in a real fight splinters were the main killer
     if (dmg < 0.8) return;
     for (Body b : S.bodies) {
       Squad sq = b.squad; if (sq == null) continue;
