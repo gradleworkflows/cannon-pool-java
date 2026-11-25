@@ -703,6 +703,8 @@ public final class Combat {
   }
 
   // ---------------------------------------------------------------- firing
+  /** how much harder a heavy ball hits than a long gun's: the damage of a hit followed only the shot type and the speed (which every gun reaches at the cap), so a 800 kg stone hit like a 7 kg iron ball. Now the weight counts, by its square root (a ball 100 times heavier hits 10 times harder); `kg` is the game's own ball mass, about a tenth of the real one for the stock guns, while the historical guns carry their real ball weight in ballKg */
+  public static double massF(Cannon ct, double gameKg) { double real = ct.ballKg > 0 ? ct.ballKg : gameKg * 10; return clamp(Math.sqrt(real / 7), 0.5, 10); }
   public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) {
     World S = W();
     if (S.balls.size() >= MAX_BALLS) { c.cd = 1; return; }
@@ -724,7 +726,7 @@ public final class Combat {
     double ix = -ball.vx / dg[1] * ball.mass * 0.1 * rec / VMUL, iy = -ball.vy / dg[1] * ball.mass * 0.1 * rec / VMUL;
     double dvm = Jx.hypot(ix, iy) / b.M, dvCap = 2.5 * rec; if (dvm > dvCap) { ix *= dvCap / dvm; iy *= dvCap / dvm; }
     b.applyImpulse(ix, iy, pv[0], pv[1]);
-    ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL * Math.min(1, Math.pow(ct.mass / 0.03, 0.25)); ball.r = r0 * cal; ball.k = dg[0];       // a light gun hits softer (a swivel at about 40%, a culverin 96%); it goes by the weight of the piece, not the bore: a long heavy gun can have a small bore and still hit hard
+    ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL * Math.min(1, Math.pow(ct.mass / 0.03, 0.25)) * massF(ct, ball.mass); ball.r = r0 * cal; ball.k = dg[0];       // a light gun hits softer (a swivel at about 40%, a culverin 96%); it goes by the weight of the piece, not the bore: a long heavy gun can have a small bore and still hit hard
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
@@ -801,6 +803,7 @@ public final class Combat {
   public static void resetCaches() { AI_SOL.clear(); AI_REACH.clear(); }
   public static final class Sol { public double aim, v, ang; public boolean wait; }
   static final Sol WAIT = new Sol(); static { WAIT.wait = true; }
+  public static double AI_SPREAD = 1.3;
   public static Sol aiAim(Body b, Body.Gun c, Body p, double sigmaDeg) {
     Cannon ct = CANNONS[c.type]; double vmax = aiVmax(c); double[] pv = b.cannonPos(c); double g = PXG, dir = Math.signum(p.x - pv[0]); if (dir == 0) dir = -1;
     double angd = c.base, e0 = ct.eMin() - dir * angd, e1 = ct.eMax() - dir * angd;          // the stops are on the ship: a heeled ship moves them in the world
@@ -821,7 +824,7 @@ public final class Combat {
       if (res == null) return null;
       tx = p.x + p.vx * res[2] * 0.8; ty = p.y + p.vy * res[2] * 0.8;
     }
-    double e1r = Rng.random(), e2r = Rng.random(); double err = (e1r + e2r - 1) * (sigmaDeg != 0 ? sigmaDeg : 3) * RAD * Math.sqrt(Math.abs(p.x - pv[0]) / 1000);
+    double e1r = Rng.random(), e2r = Rng.random(); double err = (e1r + e2r - 1) * (sigmaDeg != 0 ? sigmaDeg : 3) * RAD * AI_SPREAD * Math.max(0.5, Math.abs(p.x - pv[0]) / 1000);       // the miss grows with the range itself (it used to grow with its square root, so a distant gunner was nearly as good as a near one)
     Sol s = new Sol();
     if (e0 == e1) { s.aim = Math.atan2(-Math.sin(res[0]), dir * Math.cos(res[0])) / RAD; s.v = Math.min(vmax, res[1] * (1 + err * 2)); s.ang = res[0]; return s; }
     double ang = clamp(res[0] + err, Math.max(e0, 1) * RAD, Math.min(e1, 89) * RAD);

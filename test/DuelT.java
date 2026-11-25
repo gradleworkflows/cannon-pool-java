@@ -1,0 +1,20 @@
+import cp.*; import cp.app.*; import cp.draw.*; import com.badlogic.gdx.utils.*; import java.nio.file.*; import java.util.*;
+/** DuelT typeA typeB maxSec [hull=1] [mid=2500] : two copies of one hull, every gun swapped for the given gun types, both steered by the AI (a stand-in ship keeps the "player" slot) */
+public class DuelT {
+  static Design ship(JsonValue r, int hull, int type, boolean mirror) {
+    JsonValue s = r.get("ships").get(hull); JsonValue d = s.get(mirror ? "mirror" : "design");
+    for (JsonValue m = d.get("mounts").child; m != null; m = m.next) { m.get("type").set((double) type, null); }
+    return Design.from(d);
+  }
+  public static void main(String[] a) throws Exception {
+    Art.load("res/art"); Rng.seedM32(77); int ta = Integer.parseInt(a[0]), tb = Integer.parseInt(a[1]); double maxSec = Double.parseDouble(a[2]); int hull = a.length > 3 ? Integer.parseInt(a[3]) : 1; double mid = a.length > 4 ? Double.parseDouble(a[4]) : 2500;
+    JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json"))));
+    ArrayList<Game.Slot> A = new ArrayList<>(), B = new ArrayList<>(); A.add(new Game.Slot(ship(r, hull, ta, false), "A", false)); B.add(new Game.Slot(ship(r, hull, tb, true), "B", false));
+    JsonValue s0 = r.get("ships").get(hull); JsonValue d0 = s0.get("design"); d0.remove("mounts"); d0.addChild("mounts", new JsonValue(JsonValue.ValueType.array)); A.add(new Game.Slot(Design.from(d0), "stand-in", true));
+    JsonValue iv = s0.get("inv"); int[] inv = new int[iv.size]; for (int i = 0; i < inv.length; i++) inv[i] = 400;
+    Battle bt = new Battle(A, B, mid, 200, inv, 2000); InputState in = new InputState(); double dt = 1.0 / 30; int frames = (int) (maxSec / dt);
+    World S = World.S; Body ba = S.vsAllies.isEmpty() ? null : S.vsAllies.get(0), bb = S.vsFoes.get(0); String res = "draw"; double t = 0; double ha0 = Combat.hullFrac(ba), hb0 = Combat.hullFrac(bb);
+    for (int f = 0; f < frames; f++) { bt.frame(dt, in); t += dt; if (ba.sunk || ba.dead || bb.sunk || bb.dead) { res = (ba.sunk || ba.dead) && (bb.sunk || bb.dead) ? "both" : ba.sunk || ba.dead ? "B wins" : "A wins"; break; } }
+    System.out.println(String.format("A=%d B=%d: %s at %.0fs  hullA=%.2f hullB=%.2f  dist=%.0f m", ta, tb, res, t, Combat.hullFrac(ba), Combat.hullFrac(bb), Math.abs(ba.x - bb.x) / 28.2));
+  }
+}

@@ -235,7 +235,7 @@ public final class Game {
           if (sol == null || sol.wait) continue;
           c.aim = sol.aim; Combat.fire(b, c, 0, sol.v, sol.aim);
           c.cd = (4.5 + Rng.random() * 2.5) * CANNONS[c.type].reload;
-          A.sigma = Math.max(0.8, A.sigma * 0.85);
+          A.sigma = Math.max(1.0, A.sigma * 0.85);
           if (A.n > 2) A.gap = 0.3 + Rng.random() * 0.3;
         }
       }
