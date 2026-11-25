@@ -160,6 +160,22 @@
    "w": 40.0,
    "h": 40.0,
    "anchor": "bottom"
+  },
+  "oil_lamp": {
+   "file": "oil_lamp.png",
+   "src_w": 140,
+   "src_h": 220,
+   "w": 11.0,
+   "h": 17.3,
+   "anchor": "bottom"
+  },
+  "hanging_lamp": {
+   "file": "hanging_lamp.png",
+   "src_w": 120,
+   "src_h": 220,
+   "w": 12.0,
+   "h": 22.0,
+   "anchor": "top"
   }
  }
 }

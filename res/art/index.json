@@ -3760,6 +3760,20 @@
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_brass_1.png"
+  },
+  "Furn_oil_lamp": {
+   "w": 140,
+   "h": 220,
+   "ox": 70.0,
+   "oy": 220.0,
+   "file": "OBJ_furn_oil_lamp.png"
+  },
+  "Furn_hanging_lamp": {
+   "w": 120,
+   "h": 220,
+   "ox": 60.0,
+   "oy": 0.0,
+   "file": "OBJ_furn_hanging_lamp.png"
   }
  },
  "GUI_ART": {

@@ -56,6 +56,8 @@ public final class Furniture {
     new Type("ball_rack", "Cannonball rack", 36.7, 18.9, false, "wood", 3, "iron", 0.3),
     new Type("bar_rack", "Bar-shot rack (brass-edged)", 14.7, 42.0, false, "wood", 2, "bronze", 0.2),
     new Type("weapon_rack", "Weapon rack (the captain changes his weapon here)", 40.0, 40.0, false, "wood", 3, "iron", 0.3),
+    new Type("oil_lamp", "Brass oil lamp", 11.0, 17.3, false, "bronze", 0.3, "ceramic", 0.2),
+    new Type("hanging_lamp", "Ship's hanging lamp", 12.0, 22.0, true, "bronze", 0.4, "iron", 0.1),
     new Type("candle", "Brass candlestick", 7.0, 17.5, false, "bronze", 0.05),
     new Type("bar_rack_iron", "Bar-shot rack (iron-edged)", 14.7, 42.0, false, "wood", 2, "iron", 0.3) };
   static { for (Type t : TYPES) switch (t.id) {
@@ -84,6 +86,8 @@ public final class Furniture {
   public static double[] slotPos(int i) { return new double[] { SLOT_X[i % 5], SLOT_Y[(i / 5) % 2] }; }
   /** stowage units the furniture of a design holds */
   public static double stowage(Design d) { double n = 0; for (Design.Furn f : d.furn) { Type t = of(f.t); if (t != null) n += t.storage; } return n; }
+  /** light given by a piece: {radius px, strength 0..1, flame height as a fraction of the sprite (from its foot; hanging: from its hook), flicker 0..1}; null = none */
+  public static double[] light(Type t) { switch (t.id) { case "candle": return new double[] { 70, 0.55, 0.82, 0.9 }; case "oil_lamp": return new double[] { 120, 0.8, 0.62, 0.35 }; case "hanging_lamp": return new double[] { 140, 0.85, 0.62, 0.45 }; default: return null; } }
   public static Type of(String id) { for (Type t : TYPES) if (t.id.equals(id)) return t; return null; }
   public static String matName(String id) { switch (id) { case "wood": return "oak planks"; case "ceramic": return "crockery"; case "iron": return "cast iron"; case "bronze": return "bronze"; case "sand": return "sand"; default: return id; } }
   public static String costText(Type t) { StringBuilder sb = new StringBuilder(); for (Map.Entry<String, Double> e : t.cost.entrySet()) sb.append(sb.length() > 0 ? ", " : "").append(fmt(e.getValue())).append(' ').append(matName(e.getKey())); return sb.toString(); }

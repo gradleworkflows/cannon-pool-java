@@ -15,7 +15,7 @@ final class YardInt {
   static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
   static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
-  String mode = "build"; boolean showStress = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
+  String mode = "build"; boolean showStress = false, night = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
   void setMode(String m) { if (mode.equals(m)) return; gunZoomed = false; mode = m; tool = m.equals("rooms") ? "room" : "sel"; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.bsel = -1; y.infoKey = ""; }
   static final class IDrag { String k, h, snap; int i; boolean moved; double gx, gy; Map<String, Object> o0; ArrayList<Object[]> att = new ArrayList<>(); }
@@ -669,7 +669,7 @@ final class YardInt {
             weakWhat = w.k.equals("deck") ? "a deck" : w.k.equals("beam") ? "a beam" : w.k.equals("column") ? "the hull planking beside the gun (sideways recoil)" : w.k.equals("floor") ? "the hull under the deck it stands on" : w.k.equals("wall") ? "the hull wall where the support is fixed" : "the gun's own mounting"; } } catch (RuntimeException e) { weakPos = null; } }
       if (weakPos != null) { double[] q = y.dtf(weakPos[0], weakPos[1]); y.ring(q[0], q[1], 9, new double[] { 255, 60, 50 }, 255); y.ring(q[0], q[1], 6, new double[] { 255, 60, 50 }, 200); }
     }
-    GfxInside.furniture(dr0, d.furn, tf, 255);
+    GfxInside.furniture(dr0, d.furn, tf, 255); GfxInside.lighting(dr0, d, tf, night ? 1 : 0, null);
     if (rooms() && lockRoom >= 0 && lockRoom < d.rooms.size()) y.outline(d.rooms.get(lockRoom).pts, 3, new double[] { 255, 240, 90 }, 255, tf);
     GfxInside.beds(dr0, d.beds, tf, 255, nv.bedOk, d); GfxInside.stairs(dr0, d.stairs, tf, 255, nv.stairOk); GfxInside.hullDoors(dr0, d.hdoors, tf, 255);
     if (showNav) for (int i = 0; i < nv.nodes.size(); i++) { double[] p = nv.nodes.get(i); double[] q = y.dtf(p[0], p[1]); y.ring(q[0], q[1], 1.8, nv.reach[i] ? new double[] { 90, 230, 140 } : new double[] { 255, 120, 90 }, 200); for (Nav.Edge e : nv.adj.get(i)) if (e.to > i) { double[] r2 = nv.nodes.get(e.to); y.ln(p[0], p[1], r2[0], r2[1], 1, nv.reach[i] ? new double[] { 90, 230, 140 } : new double[] { 255, 120, 90 }, 150, tf); } }
@@ -729,6 +729,7 @@ final class YardInt {
         } else u.hint("Nothing holds it: it kicks back when fired and rolls with every wave.", new double[] { 255, 150, 90 }, 10.5);
       }
     }
+    if (rooms() && u.btn("Lighting preview: " + (night ? "NIGHT" : "DAY"), Yui.BTN, night)) night = !night;
     if (!rooms() && u.btn("Stress colours: " + (showStress ? "SHOWN" : "HIDDEN"), Yui.BTN, showStress)) showStress = !showStress;
     if (!rooms()) u.hint("Green is safe, yellow loaded, orange near the limit, red overloaded.", Yui.HINT, 10.5);
     u.head("TOOLS");

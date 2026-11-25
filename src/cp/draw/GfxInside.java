@@ -61,6 +61,29 @@ public final class GfxInside {
     double kx = (fl ? -1 : 1) * (w / ob.w), ky = h / ob.h; double[] og = fl ? P[1] : P[0];
     dr.tex(P, "obj:" + nm, 255, 255, 255, a, new double[] { kx * X[0], kx * X[1], ky * Y[0], ky * Y[1], og[0], og[1] });
   }
+  static boolean convex(double[][] P) { int n = P.length; double sg = 0; for (int i = 0; i < n; i++) { double[] a = P[i], b = P[(i + 1) % n], c = P[(i + 2) % n]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(z) < 1e-9) continue; if (sg == 0) sg = Math.signum(z); else if (Math.signum(z) != sg) return false; } return true; }
+  /** the light inside the hull: at night (dark 0..1) every room is dim; each lit candle or lamp warms the room it stands in with a flickering pool of light that stops at the room's walls, and its flame shines.
+   *  Called after the furniture. dark = 0 draws only the glow of the flames (a faint one by day). */
+  public static void lighting(Painter dr, Design d, Tf tf, double dark, cp.Loose lo) {
+    if (d == null) return; double tm = System.nanoTime() * 1e-9;
+    if (dark > 0.02) for (Design.Room r : d.rooms) poly(dr, r.pts, c(6, 9, 24), 255 * Math.min(0.72, dark * 0.72), tf);
+    if (d.furn == null) return; int fi = -1; ArrayList<Design.Furn> lit = new ArrayList<>();
+    for (Design.Furn f0 : d.furn) { fi++; Furniture.Type t = Furniture.of(f0.t); double[] L = t == null ? null : Furniture.light(t); if (L == null) continue;
+      if (lo != null && lo.nf == d.furn.size() && lo.fm[fi] == cp.Loose.GONE) continue;
+      double fx = f0.x + (lo != null && lo.nf == d.furn.size() ? lo.fx[fi] : 0), fy0 = f0.y + (lo != null && lo.nf == d.furn.size() ? lo.fy[fi] : 0);
+      double fy = t.hang ? fy0 + t.h * L[2] : fy0 - t.h * L[2];
+      double fl = 1 - L[3] * (0.12 * Math.sin(tm * 9 + f0.x * 1.7) + 0.08 * Math.sin(tm * 23.1 + f0.y) + 0.05 * Math.sin(tm * 5.3 + f0.x)); double str = L[1] * fl * (0.35 + 0.65 * Math.max(dark, 0.25));
+      lit.add(f0); Design.Room room = null; for (Design.Room r : d.rooms) if (r.contains(fx, fy)) { room = r; break; }
+      double[][] clip = room != null && convex(room.pts) ? room.pts : null; double R = L[0] * (0.96 + 0.04 * fl);
+      for (int k = 18; k >= 1; k--) {
+        double rr = R * k / 18.0, al = str * 255 * 0.075 * (1.0 - (k - 1) / 20.0); double[][] C = new double[28][]; for (int q = 0; q < 28; q++) C[q] = new double[] { fx + Math.cos(q * Math.PI / 14) * rr, fy + Math.sin(q * Math.PI / 14) * rr * 0.92 };
+        if (clip != null) { C = Bands.clipConvex(C, clip); if (C.length < 3) continue; }
+        poly(dr, C, k > 9 ? c(255, 170, 70) : c(255, 206, 120), al, tf);
+      }
+      double hr = 3.2 * fl; double[][] H = new double[10][]; for (int q = 0; q < 10; q++) H[q] = new double[] { fx + Math.cos(q * Math.PI / 5) * hr, fy + Math.sin(q * Math.PI / 5) * hr }; poly(dr, H, c(255, 236, 170), 150 * str + 60, tf);
+    }
+    if (lo == null && !lit.isEmpty() && dark > 0.02) furniture(dr, lit, tf, 255);   // the lamps themselves stay bright above the dimming
+  }
   static final double CELL = 12;
   /** a room's wall cover (wallpaper, wood panelling, marble...) and skirting board: pixel-art tiles repeated over the room, kept inside its outline; drawn over the planks, behind everything else */
   public static void papers(Painter dr, List<Design.Room> rooms, Tf tf, double a) {
@@ -184,7 +207,6 @@ public final class GfxInside {
       for (int k = 0; k < 4; k++) P[k] = aff(o, X, Y, cx + cr[k][0] * hw[0] * ux[0] + cr[k][1] * hw[1] * uy[0], cy + cr[k][0] * hw[0] * ux[1] + cr[k][1] * hw[1] * uy[1]);
       double[] og = P[fl2 > 0 ? 0 : 1]; double kx = fl2 * (t.w / ob.w), ky = t.h / ob.h;
       double[] m = { kx * (cs * X[0] + sp * Y[0]), kx * (cs * X[1] + sp * Y[1]), ky * (-sp * X[0] + cs * Y[0]), ky * (-sp * X[1] + cs * Y[1]), og[0], og[1] };
-      if (t.id.equals("candle")) { double fx = cx, fy = f.y - t.h * 0.82; double fk = 0.85 + 0.15 * Math.sin(System.nanoTime() * 1e-8 + f.x); for (int k = 3; k >= 1; k--) { double rr = 5 * k * fk; double[][] oc = new double[10][]; for (int q = 0; q < 10; q++) oc[q] = new double[] { fx + Math.cos(q * Math.PI / 5) * rr, fy + Math.sin(q * Math.PI / 5) * rr }; poly(dr, oc, c(255, 200, 90), a * 0.07, tf); } }
       dr.tex(P, "obj:Furn_" + t.id, 255, 255, 255, a, m);
       if (t.slots > 0 && lo != null && lo.rackN[fi] > 0 && lo.rackKind[fi] >= 0) {                              // the shot lying in the rack's grooves (the game's own ball pictures)
         String bn = cp.GunCrew.KINDS[lo.rackKind[fi]].obj; Art.Obj bo = Art.OBJ.get(bn); boolean bar = Furniture.barRack(t); if (bar) { bn = "BallRound"; bo = Art.OBJ.get(bn); } double bd = bar ? t.w * 0.5 : t.w * Furniture.SLOT_D, bdh = bd;   // a bar shot lies along z: seen end-on it is one ball of the dumbbell
