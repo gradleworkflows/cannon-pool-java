@@ -717,7 +717,7 @@ public final class Combat {
     String oname = ct.objs[ammoIdx < ct.objs.length ? ammoIdx : 0] != null ? ct.objs[ammoIdx < ct.objs.length ? ammoIdx : 0] : am.obj; double[] look = BALL_LOOK.get(oname);
     Ball ball = new Ball(); ball.obj = oname; ball.skin = am.skin; ball.x = pv[0] + Math.cos(ar) * (ml + 6); ball.y = pv[1] + Math.sin(ar) * (ml + 6);
     double r0 = look[1]; double cal = ct.cal != 0 ? ct.cal : 1; ball.vx = Math.cos(ar) * speed; ball.vy = Math.sin(ar) * speed;
-    ball.mass = ballMass(oname, r0 * cal);
+    ball.mass = ballMass(oname, r0 * cal) * ("stone".equals(am.mat) ? 2500.0 / 7200 : 1);       // the ball densities are iron's: a stone ball of the same size weighs a third
     double[] dg = Ballistics.dragFor(ct, am); double rec = Jx.tr(ct.rec) ? ct.rec : 1;
     double ix = -ball.vx / dg[1] * ball.mass * 0.1 * rec / VMUL, iy = -ball.vy / dg[1] * ball.mass * 0.1 * rec / VMUL;
     double dvm = Jx.hypot(ix, iy) / b.M, dvCap = 2.5 * rec; if (dvm > dvCap) { ix *= dvCap / dvm; iy *= dvCap / dvm; }
@@ -736,7 +736,7 @@ public final class Combat {
     Cannon ct = CANNONS[c.type]; if (ct.shell != null) return sel; if (Data.accepts(ct, AMMO_ITEMS[sel])) return sel;
     if (c.lastAmmo >= 0 && c.lastAmmo < AMMO_ITEMS.length && inv[c.lastAmmo] > 0 && Data.accepts(ct, AMMO_ITEMS[c.lastAmmo])) return c.lastAmmo;
     int best = -1, bd = 1 << 20, ties = 0;
-    for (int i = 0; i < AMMO_ITEMS.length; i++) { if (inv[i] <= 0 || !Data.accepts(ct, AMMO_ITEMS[i])) continue; int d = Math.abs(i - sel); if (d < bd) { bd = d; best = i; ties = 1; } else if (d == bd && Rng.random() < 1.0 / ++ties) best = i; }
+    for (int i = 0; i < AMMO_ITEMS.length; i++) { if (inv[i] <= 0 || !Data.accepts(ct, AMMO_ITEMS[i])) continue; int d = Math.abs(i - sel) + (AMMO_ITEMS[i].name.equals("Blank charge") ? 1000 : 0); if (d < bd) { bd = d; best = i; } }   // the nearest shot the gun takes; a blank charge (no ball) only when nothing else is left; ties go to the lower number, the same on every call, so the aim line and the shot agree
     return best >= 0 ? best : sel;
   }
   /** a forged gun can fail: it bursts when the design cannot take its charge, the shot can jam in the bore, and a shell can go off in the barrel (all of which blow the gun and hurt the ship). true when no shot leaves */

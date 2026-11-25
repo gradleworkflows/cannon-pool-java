@@ -178,7 +178,7 @@ public final class Game {
         Combat.fireLevel = 1; S.charge = 0;
       }
       if (atWill) { double[] tg = bAim != null ? bAim : null; if (tg == null) { Body fo = nearestFoe(S, p, p.x, p.y); if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 3000) tg = new double[] { fo.x, fo.y }; }       // loaded, cooled and aimed guns shoot on their own, each after a short reaction (quicker with a skilled crew), once the target is in their reach
-        if (tg != null) for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.svc && c.loaded && c.cd <= 0 && !S.gunOff[c.type] && aimed(c) && Rng.random() < dt * (0.6 + 1.4 * c.aimSkill) && inReach(S, p, c, tg[0], tg[1])) { Combat.fireLevel = 0.85; shoot(p, c, 0.7); Combat.fireLevel = 1; } }
+        if (tg != null) for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.svc && c.loaded && c.cd <= 0 && !S.gunOff[c.type] && aimed(c) && Rng.random() < dt * (0.6 + 1.4 * c.aimSkill) && inReach(S, p, c, tg[0], tg[1])) { Combat.fireLevel = 1; shoot(p, c, 1.0); } }       // the crew fire at full power, which is the power the aim line shows when no power is being charged (they used to fire at 0.7 and fall short of the line)
       for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.queued >= 0) {       // volleys waiting for their guns to be aimed
         if (!c.alive || S.t - c.queuedT > 12) { c.queued = -1; continue; } if (c.cd <= 0 && aimed(c) && !S.gunOff[c.type]) { Combat.fireLevel = 0.3 + 0.7 * c.queued; shoot(p, c, c.queued); Combat.fireLevel = 1; c.queued = -1; }
       }
