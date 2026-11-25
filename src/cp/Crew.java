@@ -200,6 +200,7 @@ public final class Crew {
           }
         }
       }
+      if (best >= 0 && nav.hole != null && best < nav.hole.length && nav.hole[best]) { best = -1; path = new int[0]; }   // the deck ahead is shot away: he stops at the edge
       if (best >= 0) { ea = from; eb = best; es = 0; pn = from; }
       else if (dx != 0 && pn >= 0 && doorAhead(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // out through a hull door
       else if (dx != 0 && pn >= 0 && nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // walking off the end of the weather deck

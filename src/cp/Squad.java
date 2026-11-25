@@ -301,7 +301,17 @@ public final class Squad {
     Crew best = null; double bd = 70; for (Crew c : crew) { if (c.mode == Crew.M_GUN || c.moving() || c.hp <= 0 || c.mode == Crew.M_FIGHT || c.mode == Crew.M_SLEEP || c.mode == Crew.M_DEAD) continue; double d = Math.hypot(c.x - g.mx, c.y - g.my); if (d < bd) { bd = d; best = c; } }
     if (best != null) best.fireCue(g);
   }
+  double holeT; 
+  /** mark the walkable nodes that have no live hull, deck or stair under them any more */
+  void refreshHoles(double dt) {
+    holeT -= dt; if (holeT > 0 || body == null || body.blocks.isEmpty()) return; holeT = 0.4; int n = nav.nodes.size(); if (nav.hole == null || nav.hole.length != n) nav.hole = new boolean[n];
+    for (int i = 0; i < n; i++) { double[] q = nav.nodes.get(i); if (q[2] == Nav.K_STAIR || q[2] == Nav.K_DECK) { nav.hole[i] = false; continue; } boolean held = false;
+      for (Body.Blk bl : body.blocks) if (bl.alive && (Geo.pointInPoly(bl.pts, q[0], q[1] + 8, 3) || Geo.pointInPoly(bl.pts, q[0], q[1] - 10, 3))) { held = true; break; }
+      if (!held) { Design z = body.idz != null ? body.idz : nav.d; for (Design.Deck e : z.decks) if (Interior.deckAt(e, q[0]) && Math.abs(Interior.dkTop(e, q[0]) - q[1]) < 6) { held = true; break; } }
+      nav.hole[i] = !held; }
+  }
   public void update(double dt) {
+    refreshHoles(dt);
     looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);

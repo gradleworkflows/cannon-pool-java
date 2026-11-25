@@ -229,6 +229,8 @@ public final class Nav {
 
   // ------------------------------------------------------------------ the way
   /** cheapest path between two nodes (node indexes, both ends included), empty when there is none */
+  /** nodes whose floor has been shot away (set by the squad; the way round them is found, none is walked onto) */
+  public boolean[] hole;
   public int[] path(int from, int to) {
     if (from < 0 || to < 0) return new int[0]; if (from == to) return new int[] { from };
     int n = nodes.size(); double[] g = new double[n]; int[] par = new int[n]; Arrays.fill(g, 1e18); Arrays.fill(par, -1); g[from] = 0;
@@ -237,7 +239,7 @@ public final class Nav {
     boolean[] done = new boolean[n];
     while (!pq.isEmpty()) {
       int a = (int) pq.poll()[1]; if (done[a]) continue; done[a] = true; if (a == to) break;
-      for (Edge e : adj.get(a)) { double ng = g[a] + e.cost; if (ng < g[e.to]) { g[e.to] = ng; par[e.to] = a; double[] p = nodes.get(e.to); pq.add(new double[] { ng + Math.hypot(p[0] - tp[0], p[1] - tp[1]), e.to }); } }
+      for (Edge e : adj.get(a)) { if (hole != null && e.to < hole.length && hole[e.to]) continue; double ng = g[a] + e.cost; if (ng < g[e.to]) { g[e.to] = ng; par[e.to] = a; double[] p = nodes.get(e.to); pq.add(new double[] { ng + Math.hypot(p[0] - tp[0], p[1] - tp[1]), e.to }); } }
     }
     if (par[to] < 0) return new int[0];
     ArrayList<Integer> r = new ArrayList<>(); for (int a = to; a >= 0; a = par[a]) r.add(a); int[] out = new int[r.size()]; for (int i = 0; i < out.length; i++) out[i] = r.get(out.length - 1 - i); return out;

@@ -34,7 +34,12 @@ public final class GunService {
   }
   /** the special guns have their own way of being served (animation names "rodman_ram", ...) */
   public static String keyOf(Body.Gun g) { if (g == null || g.type < 0 || g.type >= Data.CANNONS.length || Data.CANNONS[g.type] == null) return null; Data.Cannon c = Data.CANNONS[g.type]; return c.look != null ? c.look : c.name.startsWith("Basilisk") || c.name.startsWith("Queen Elizabeth") ? "basilisk" : c.name.startsWith("36-pounder") ? "heavy" : null; }
-  public int gunNode(Body.Gun g) { int n = sq.nav.nearest(g.mx, g.my + 10, 70); return n; }
+  /** the node a gun is served from: the nearest one the crew can actually walk to (the main piece of the ship), not a stray stair end or a cut-off pocket near the gun */
+  public int gunNode(Body.Gun g) {
+    int mc = sq.mainComp(), best = -1; double bd = 110 * 110, bs = 1e18;
+    for (int i = 0; i < sq.nav.nodes.size(); i++) { if (sq.comp[i] != mc || (sq.nav.hole != null && sq.nav.hole[i])) continue; double[] p = sq.nav.nodes.get(i); double dx = p[0] - g.mx, dy = p[1] - (g.my + 10), dd = dx * dx + dy * dy; if (dd >= bd) continue; double sc = dd + (p[2] == Nav.K_STAIR ? 900 : 0); if (sc < bs) { bs = sc; best = i; } }
+    return best >= 0 ? best : sq.nav.nearest(g.mx, g.my + 10, 70);
+  }
   /** the rack of the right sort within reach of a gun (or -1); mustHave: only one that holds shot of this kind */
   public int rackFor(Body.Gun g, GunCrew.Home h, int kind, boolean mustHave) {
     Design dz = sq.body.idz; Loose lo = sq.loose; if (dz == null || lo == null) return -1; int best = -1; double bd = 1e18;
@@ -49,6 +54,7 @@ public final class GunService {
   boolean busyRack(int fi) { for (Job j : jobs) if (j.rackI == fi) return true; return false; }
   public int shotIdx(Body.Gun g) { World S = World.S; int sel = g.lastAmmo >= 0 ? g.lastAmmo : 0; return Combat.pickAmmo(g, sel, S.inv); }
 
+  final HashMap<Body.Gun, Double> starve = new HashMap<>();   // how long a gun's load has waited for enough free hands
   boolean idleCrew(Crew c) { return c.canServe(); }
   /** the n sailors nearest to a node on its walkable piece, or null if there are not enough idle ones */
   public ArrayList<Crew> recruit(int node, int n) {
@@ -83,7 +89,8 @@ public final class GunService {
       if (ri >= 0) { j.rackI = ri; j.src = rackNode(ri); }
       else if (h == GunCrew.Home.FLOOR && g.pile > 0 && g.pileKind == kind) { j.floor = true; j.src = gn; }
       else { j.fromLocker = true; j.src = lockerNode(); if (j.src < 0) continue; }
-      if (j.src < 0) continue; ArrayList<Crew> team = recruit(gn, need); if (team == null) continue; start(j, team);
+      if (j.src < 0) continue; ArrayList<Crew> team = recruit(gn, need); if (team == null) { double w = starve.merge(g, 0.4, Double::sum); if (w > 8) for (int m = need - 1; team == null && m >= Math.max(1, need / 4); m--) team = recruit(gn, m); } if (team != null) starve.remove(g);       // too few free hands for a heavy shot: a smaller crew does it, slower, rather than nobody (a Rodman shot wants 8 men)
+      if (team == null) continue; j.n = need; start(j, team);
     }
     aimJobs(true, false); aimJobs(false, false);                        // then loading comes before turning barrels: the free sailors aim
     // keep the racks beside the guns filled, with the sailors who have nothing to load
@@ -151,7 +158,7 @@ public final class GunService {
           else if (step > 0) { g.stepAcc += r; while (g.stepAcc >= step && Math.abs(g.want - g.aim) > step * 0.5) { g.aim += Math.signum(d) * step; g.stepAcc -= step; } j.t = 0; }      // a quoin or a ratchet: the barrel jumps a notch at a time
           else { g.aim += Math.signum(d) * r; j.t = 0; }
           break; }
-        j.t += dt * cranePace(j); if (j.t < j.actT()) break;
+        j.t += dt * cranePace(j) * (j.refill ? 1 : Math.min(1.0, (double) j.team.size() / Math.max(1, j.n))); if (j.t < j.actT()) break;
         if (j.refill) { Loose lo2 = sq.loose; if (j.floor) { j.gun.pile += j.n; j.gun.pileKind = j.kind; } else { lo2.rackN[j.rackI] += j.n; lo2.rackKind[j.rackI] = j.kind; } refills++; }
         else { j.gun.loaded = true; loads++; if (j.fromLocker) lockerLoads++; }
         jobs.remove(j); for (Crew c : j.team) c.endGun(); break;
