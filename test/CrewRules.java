@@ -74,7 +74,7 @@ public class CrewRules {
     p.squad = q; S.balls.clear();
     // ---------- no deck under the feet: over the side
     Squad s5 = Squad.of(dA, p, 0, 77, null); p.squad = s5; Crew st5 = null; for (Crew c : s5.crew) { st5 = c; break; } int tn5 = s5.top.get(0); st5.stationTop(tn5); st5.onTop = true; st5.supT = 0;
-    for (Body.Blk bl : p.blocks) bl.alive = false; s5.update(0.2); s5.update(0.2); ck("a sailor with no hull under him falls into the sea", st5.inWater && S.swimmers.contains(st5) && s5.out.contains(st5) && !s5.crew.contains(st5));
+    Crew.DROP_DECK = 0; for (Body.Blk bl : p.blocks) bl.alive = false; s5.update(0.2); s5.update(0.2); ck("a sailor with no hull under him falls into the sea", st5.inWater && S.swimmers.contains(st5) && s5.out.contains(st5) && !s5.crew.contains(st5));
     for (Body.Blk bl : p.blocks) bl.alive = true;
     // ---------- the ship sinks: everybody leaves it, one roll each
     S.swimmers.clear(); Squad s6 = Squad.of(dA, p, 0, 78, null); p.squad = s6; int n6 = s6.crew.size(); p.sunk = true; for (int f = 0; f < 60 * 12; f++) s6.abandon(S, 1 / 60.0, p); p.sunk = false;

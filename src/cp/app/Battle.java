@@ -46,7 +46,7 @@ public final class Battle {
   // ---- layout of the buttons (virtual 1280 x 720)
   static final double EX_X = 1280 - 6 - 90, EX_Y = 6, EX_W = 90, EX_H = 26, AB_W = 100, AB_H = 22, AB_X = 640 - 50, AB_Y = 720 - 26;
   public static final double SL_W = 80, SL_H = 64, SL_G = 4, BAR_W = 10 * SL_W + 9 * SL_G + 10, BAR_X = 640 - BAR_W / 2, BAR_Y = 720 - 30 - SL_H - 10;
-  static final double GP_W = 250, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 30;
+  static final double GP_W = 300, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 30;
   double gpH() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
   static final double TR_X = 52, TR_Y = 6, TR_W = 96, TR_H = 22, SP_X = TR_X + TR_W + 6, SP_W = 70;
   /** time speed-up: 1x, 2x, 3x (the whole simulation: ships, crew, fire, shots, the clock of the day) */
@@ -398,7 +398,10 @@ public final class Battle {
       int t = gunTypes.get(k); int all = 0, alive = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.type == t) { all++; if (c.alive) { alive++; if (c.cd <= 0) ready++; } }
       boolean off = S.gunOff[t]; double ry = GP_Y + 8 + GH + AR + 4 + k * GROW;
       ui.plate(GP_X + 6, ry, GP_W - 12, GROW - 4, off ? new double[] { 138, 58, 47 } : alive > 0 ? new double[] { 47, 122, 76 } : new double[] { 43, 95, 143 }, false, false, false); if (alive == 0) ui.rect(GP_X + 6, ry, GP_W - 12, GROW - 4, new double[] { 0, 0, 0 }, 110);
-      ui.text(GP_X + 14, ry + 4, 14.5, (off ? "OFF   " : "ON    ") + CANNONS[t].name + "  " + alive + "/" + all + (off || alive == 0 ? "" : "  ready " + ready), WHITE, false);
+      String nm = CANNONS[t].name; double room = GP_W - 12 - 44 - 78, sz = Math.min(14.5, room / (0.52 * Math.max(1, nm.length()))); if (sz < 10) { sz = 10; int mc = (int) (room / (0.52 * sz)); if (nm.length() > mc) nm = nm.substring(0, Math.max(1, mc - 1)) + "."; }   // long names shrink, then are cut: the counts stay readable
+      ui.text(GP_X + 14, ry + 4, 14.5, off ? "OFF" : "ON", off ? new double[] { 255, 200, 190 } : new double[] { 200, 255, 215 }, false);
+      ui.text(GP_X + 50, ry + 4 + (14.5 - sz) / 2, sz, nm, WHITE, false);
+      ui.text(GP_X + GP_W - 14 - 70, ry + 4, 13, alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready), WHITE, false);
     }
     if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, AB[t], Ui.CREAM, true); }
     drawOverlay(S);

@@ -37,7 +37,7 @@ public final class Crew {
   public int pn = -1, ea = -1, eb = -1; public double es; public boolean helmLock; double pAtkCool;
   /** the captain's way of moving: 0 on the walking map, 1 on a ratline, 2 on the outside of the hull (with the boarding bill), 3 jumping or falling */
   public int pm; public boolean jumpReq; public Body.RopeRt lad; public double ladS;
-  public static final double FALL_SAFE = 70, FALL_DMG = 0.8;
+  public static final double FALL_SAFE = 70, FALL_DMG = 0.8; public static double DROP_DECK = 0.6;   // DROP_DECK: the chance that a sailor whose floor broke lands on the deck below (when there is one) instead of going through to the sea
   public String lastFall = "";
   /** tests: stand him on a node */
   public void settleForTest(int node) { settle(node); }
@@ -285,7 +285,7 @@ public final class Crew {
     if (raid >= 2) { raidFly(dt); return; }
     if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
     if (seatI >= 0 && mode != M_SEAT && mode != M_SIT) leaveSeat();
-    supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { fall(World.S, sq.body, 0); return; } }
+    supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { tumble(); return; } }
     if (dodgeBall != null && (dodgeBall.dead || dodgeBall.hit || dodgeBall.age > dodgeAge + 2.5)) { if (sailor != null) sailor.xp += Roster.XP_DODGE; dodgeBall = null; }
     if (dodgeT > 0 && mode != M_SLEEP) { dodgeT -= dt; if (moving()) follow(dt, true); else idle(); pose(dt); return; }
     if (mode != M_FIRE && fireF != null) fireF = null;
@@ -636,6 +636,21 @@ public final class Crew {
 
   // ------------------------------------------------------------------ cannonballs, falling, the water
   /** is there ship under the feet? (the hull blocks that are still alive) */
+  /** the floor broke under him: on a chance he drops onto a deck or floor still standing below him, otherwise (or when there is none) he falls to the sea. True when he stayed aboard */
+  public boolean tumble() {
+    Body b = sq.body; if (b != null && sq.rnd.nextDouble() < DROP_DECK) {
+      int best = -1; double by = 1e9;
+      for (int i = 0; i < sq.nav.nodes.size(); i++) { double[] q = sq.nav.nodes.get(i); if (q[2] == Nav.K_STAIR || Math.abs(q[0] - x) > 34 || q[1] < y + 16 || q[1] >= by) continue;
+        boolean held = q[2] == Nav.K_DECK; if (!held) for (Body.Blk bl : b.blocks) if (bl.alive && Geo.pointInPoly(bl.pts, q[0], q[1] + 8, 3)) { held = true; break; }
+        if (held) { best = i; by = q[1]; } }
+      if (best >= 0) {
+        double h = by - y; settle(best); mode = M_STAND; wait = 1.5; path = new int[0]; atk = null; tgt = null; hitT = 0.6; act = CrewAnim.A_HIT;
+        if (h > FALL_SAFE) { double dmg = Math.min(maxHp + 1, (h - FALL_SAFE) * FALL_DMG); hp -= dmg; lastFall = "Fell " + (int) h + " px: -" + (int) dmg + " hp"; if (hp <= 0) { hp = 0; die(); } }
+        return true;
+      }
+    }
+    fall(World.S, b, 0); return false;
+  }
   boolean supported() {
     Body b = sq.body; if (b == null || b.blocks.isEmpty()) return true;
     for (Body.Blk bl : b.blocks) if (bl.alive && (Geo.pointInPoly(bl.pts, x, y + 8, 3) || Geo.pointInPoly(bl.pts, x, y - 10, 3))) return true;

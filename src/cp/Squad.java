@@ -60,7 +60,7 @@ public final class Squad {
   void captainStep(double dt) {
     Crew c = captain; if (c == null) return; c.update(dt);
     if (c.dead() || c.inWater) { showInside = false; return; }
-    suppT -= dt; if (suppT <= 0) { suppT = 0.25; if (FALLS && body != null && c.pm == 0 && !c.supported()) { helm = true; c.jumpReq = false; c.fall(World.S, body, 0); showInside = false; return; } }   // the deck under him broke: he falls like any sailor
+    suppT -= dt; if (suppT <= 0) { suppT = 0.25; if (FALLS && body != null && c.pm == 0 && !c.supported()) { c.jumpReq = false; if (!c.tumble()) { helm = true; showInside = false; } return; } }   // the deck under him broke: he falls like any sailor
     wheelAng = wheelAng + (helm ? wheelTurn : 0) * 2.2 * dt;
     c.helmLock = helm; if (helm) { c.pn = wheelNode; c.ea = c.eb = -1; }
     c.jumpReq = !helm && capJump; capJump = false;
