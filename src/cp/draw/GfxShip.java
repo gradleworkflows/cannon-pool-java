@@ -119,22 +119,40 @@ public final class GfxShip {
   static void screwMount(Painter dr, Cannon t, double tl, double px, double py, double wx, double wy, double dx, double dy, double upx, double upy, double s, Tf tf, double aimDeg) {
     double e = SCREW, sd = dx >= 0 ? 1 : -1, hx = upy * sd, hy = -upx * sd;                                        // (hx,hy): along the deck, away from the muzzle
     double el = Math.abs(aimDeg), er = Math.toRadians(el), tn = Math.tan(er), cs = Math.cos(er), half = Math.max(3, t.wid * 0.5), st = Math.max(1, t.quoinStep);
-    double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 128, 90, 52 };
-    double h = tl * 0.30, floor = -Math.max(14, t.ph() * 0.55), sw = Math.max(2.2, tl * 0.016);                                  // u: behind the pivot, v: up from it (deck coordinates, rotated by the deck's up)
+    double[] iron = { 58, 58, 64 }, lite = { 130, 132, 140 }, dark = { 26, 24, 28 }, wood = { 128, 90, 52 }, bolt = { 150, 150, 158 };
+    Art.Can A = t.art == null ? null : Art.can(t.art); double rearB = A != null ? (A.w - A.px) * tl / Math.hypot(A.mx - A.px, A.my - A.py) : tl * 0.12;     // how far the barrel's tail lies behind its pivot
+    double h = Math.max(tl * 0.04, Math.min(tl * 0.2, rearB * 0.3)) + t.wid * 0.1, floor = -Math.max(10, t.ph() * 0.55), sw = Math.max(3, Math.min(tl * 0.02, t.ph() * 0.09) + 0.8);      // u: behind the pivot, v: up from it (deck coordinates, rotated by the deck's up)
     java.util.function.DoubleUnaryOperator under = u -> -u * tn - half / cs;                                          // the underside of the barrel at u behind the pivot
-    double vTop = under.applyAsDouble(h) - 1;                                                                        // the screw head bears on the barrel
-    double ox = wx, oy = wy; double[] X = { 0 };
-    java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { ox + hx * u + upx * v, oy + hy * u + upy * v };
-    double[] a0 = P.apply(h, floor), a1 = P.apply(h, vTop);
-    line(dr, a0[0], a0[1], a1[0], a1[1], sw * 2, rgb(iron, 0.8), GA, tf); double[] l0 = P.apply(h + sw * 0.4, floor), l1 = P.apply(h + sw * 0.4, vTop); line(dr, l0[0], l0[1], l1[0], l1[1], sw * 0.5, rgb(lite, 1), GA, tf);
-    double pitch = sw * 1.8, tot = vTop - floor, ph = (System.nanoTime() / 1e9) * 9 * e;
-    for (double d = ((ph * 0.9) % pitch + pitch) % pitch; d < tot; d += pitch) { double[] c0 = P.apply(h - sw, floor + d), c1 = P.apply(h + sw, floor + d); line(dr, c0[0], c0[1], c1[0], c1[1], Math.max(1, sw * 0.4), rgb(dark, 1.3), GA, tf); }
-    double[] hd = P.apply(h, vTop); circle(dr, hd[0], hd[1], sw * 1.5, rgb(iron, 1.7), GA, tf, 10);
-    double[] sp = P.apply(h, floor + tot * 0.25), spE = P.apply(h + tl * 0.17, floor + tot * 0.25 - tl * (0.05 + 0.04 * (1 - e))); line(dr, sp[0], sp[1], spE[0], spE[1], Math.max(1.4, sw * 0.6), rgb(iron, 2.2), GA, tf);      // the spanner in its socket
+    double vTop = under.applyAsDouble(h) - sw * 1.5;                                                                  // the screw head bears on an iron lug under the barrel
+    double ox = wx, oy = wy; java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { ox + hx * u + upx * v, oy + hy * u + upy * v };
+    // the iron lug riveted under the barrel, the cup the screw head turns in
+    double[] g0 = P.apply(h - sw * 3, under.applyAsDouble(h - sw * 3)), g1 = P.apply(h + sw * 3, under.applyAsDouble(h + sw * 3)), g2 = P.apply(h + sw * 2, vTop - sw * 0.2), g3 = P.apply(h - sw * 2, vTop - sw * 0.2);
+    poly(dr, new double[][] { g0, g1, g2, g3 }, rgb(iron, 1.3), GA, tf); line(dr, g0[0], g0[1], g1[0], g1[1], 1, rgb(lite, 0.8), GA, tf);
+    // the bracket plate on the bed with its flared collar, riveted down
+    double[] b0 = P.apply(h - sw * 3.2, floor), b1 = P.apply(h + sw * 3.2, floor), b2 = P.apply(h + sw * 2.4, floor + sw * 3.2), b3 = P.apply(h - sw * 2.4, floor + sw * 3.2);
+    // the threaded shaft: dark core, lit flank, the thread running round while it is worked
+    double[] a0 = P.apply(h, floor + sw * 1.5), a1 = P.apply(h, vTop);
+    line(dr, a0[0], a0[1], a1[0], a1[1], sw * 2, rgb(dark, 1.2), GA, tf); line(dr, a0[0], a0[1], a1[0], a1[1], sw * 1.6, rgb(iron, 0.9), GA, tf);
+    double pitch = sw * 1.5, tot = vTop - floor - sw * 1.5, ph = (System.nanoTime() / 1e9) * 9 * e + el * 0.9;
+    for (double d = ((ph * 0.35) % pitch + pitch) % pitch; d < tot; d += pitch) { double[] c0 = P.apply(h - sw * 0.85, floor + sw * 1.5 + d), c1 = P.apply(h + sw * 0.85, floor + sw * 1.5 + d + pitch * 0.45);
+      line(dr, c0[0], c0[1], c1[0], c1[1], Math.max(1, sw * 0.45), rgb(dark, 1.4), GA, tf); double[] d0 = P.apply(h - sw * 0.85, floor + sw * 1.5 + d + pitch * 0.5), d1 = P.apply(h + sw * 0.85, floor + sw * 1.5 + d + pitch * 0.95); line(dr, d0[0], d0[1], d1[0], d1[1], Math.max(0.8, sw * 0.3), rgb(lite, 1), GA, tf); }
+    double[] l0 = P.apply(h + sw * 0.55, floor + sw * 1.5), l1 = P.apply(h + sw * 0.55, vTop); line(dr, l0[0], l0[1], l1[0], l1[1], Math.max(0.8, sw * 0.28), rgb(lite, 1.1), GA, tf);
+    poly(dr, new double[][] { b0, b1, b2, b3 }, rgb(iron, 1.6), GA, tf); line(dr, b3[0], b3[1], b2[0], b2[1], Math.max(1, sw * 0.4), rgb(lite, 0.9), GA, tf);
+    for (int k = -1; k <= 1; k += 2) { double[] r = P.apply(h + k * sw * 2.4, floor + sw * 0.8); circle(dr, r[0], r[1], sw * 0.55, rgb(bolt, 1), GA, tf, 8); }
+    // the head: a square collar with socket holes, the cup under the lug
+    double hh = sw * 3.2, hv = vTop - sw * 0.6; double[] k0 = P.apply(h - sw * 1.9, hv - hh * 0.5), k1 = P.apply(h + sw * 1.9, hv - hh * 0.5), k2 = P.apply(h + sw * 1.9, hv + hh * 0.5), k3 = P.apply(h - sw * 1.9, hv + hh * 0.5);
+    poly(dr, new double[][] { k0, k1, k2, k3 }, rgb(iron, 1.8), GA, tf); line(dr, k3[0], k3[1], k2[0], k2[1], Math.max(1, sw * 0.35), rgb(lite, 1), GA, tf);
+    double[] so = P.apply(h + sw * 0.3 * Math.cos(ph), hv); circle(dr, so[0], so[1], sw * 0.55, rgb(dark, 0.7), GA, tf, 8);
+    // the long iron spanner stays in the socket and hangs lower the more the screw is down; it swings while it is worked
+    double L2 = Math.max(tl * 0.16, sw * 7), drop = Math.toRadians(8 + (1 - Math.min(1, el / 60)) * 40 + 8 * Math.sin(ph * 0.3) * e);
+    double[] sa = P.apply(h, hv), sb = P.apply(h + Math.cos(drop) * L2, hv - Math.sin(drop) * L2 * 0.9 - sw);
+    line(dr, sa[0], sa[1], sb[0], sb[1], Math.max(1.8, sw * 0.8), rgb(iron, 2.2), GA, tf); line(dr, sa[0], sa[1] - 0.5, sb[0], sb[1] - 0.5, Math.max(0.8, sw * 0.25), rgb(lite, 1), GA, tf); circle(dr, sb[0], sb[1], sw * 1.1, rgb(iron, 2.0), GA, tf, 8); circle(dr, sb[0], sb[1], sw * 0.45, rgb(dark, 0.6), GA, tf, 6);
     // the quoin: cut for the next step up, so it is one notch thicker than the gap; the crew drive it in when the screw has done and draw it back when the gun is raised again
-    double u1 = h * 0.45 + tl * 0.13 * e, len = tl * 0.12, u2 = u1 + len, vb = under.applyAsDouble(u1) - len * Math.tan(Math.toRadians(Math.ceil(el / st) * st + st)) * 0.55;
-    vb = Math.max(vb, floor + 2);
-    double[][] w = { P.apply(u1, under.applyAsDouble(u1)), P.apply(u1, vb), P.apply(u2, vb) }; poly(dr, w, rgb(wood, 1.05), GA, tf); line(dr, w[0][0], w[0][1], w[2][0], w[2][1], 1.2, rgb(wood, 0.6), GA, tf);
+    double u1 = h - sw * 5 - tl * 0.02 + tl * 0.13 * e, len = Math.max(tl * 0.09, sw * 6), u2 = u1 + len, ang = Math.toRadians(Math.ceil(el / st) * st + st);
+    double vb = Math.max(under.applyAsDouble(u1) - len * Math.tan(ang) * 0.55, floor + sw * 3.5);
+    double[][] w = { P.apply(u1, under.applyAsDouble(u1)), P.apply(u1, vb), P.apply(u2, vb) }; poly(dr, w, rgb(wood, 1.05), GA, tf);
+    for (int k = 1; k <= 3; k++) { double f = k / 4.0; double[] g = P.apply(u1 + len * f, vb), g4 = P.apply(u1 + len * f * 0.2, vb + (under.applyAsDouble(u1) - vb) * (1 - f * 0.55) * 0.9); line(dr, g[0], g[1], g4[0], g4[1], 0.8, rgb(wood, 0.62), GA, tf); }
+    line(dr, w[0][0], w[0][1], w[2][0], w[2][1], 1.2, rgb(wood, 0.6), GA, tf); double[] ring = P.apply(u2 + sw * 0.8, vb + sw * 0.5); circle(dr, ring[0], ring[1], sw * 0.9, rgb(iron, 1.7), GA, tf, 8);       // an iron ring in the thick end to haul it out by
   }
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
