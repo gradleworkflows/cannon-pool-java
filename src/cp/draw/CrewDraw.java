@@ -41,7 +41,7 @@ public final class CrewDraw {
       case CrewAnim.A_CRANK: p = "crank"; m = 0.5; break;
       case CrewAnim.A_AIM: { int r = Math.min(c.gunRole, 2);
         if ("rodman".equals(k)) { if (r == 0) { p = "ratchet_bar"; m = 2.0; } else { p = "crank"; m = 0.5; } }
-        else if ("mallet".equals(k)) { if (r == 1) { p = "mallet"; m = 0.5; } else { p = "crank"; m = 0.5; } }
+        else if ("mallet".equals(k) || c.screwGun) { if (r == 1) { p = "mallet"; m = 0.5; } else { p = "crank"; m = 0.5; } }
         else if ("jaivana".equals(k)) { p = null; }
         else if (r == 0) { p = "handspike"; m = 1.6; } else if (r == 2) { p = "quadrant"; m = 0.4; }
         break; }

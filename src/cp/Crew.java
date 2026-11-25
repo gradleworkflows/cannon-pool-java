@@ -380,8 +380,8 @@ public final class Crew {
   // ------------------------------------------------------------------ gun service (see GunService)
   public GunService.Job job; public boolean carry; public int carryKind = -1;
   boolean canServe() { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH || mode == M_MUSTER && sq.alarm) && sq == home && stam > 0.2 && hp > 0.3 * maxHp && sq.foe == null && foes().isEmpty(); }
-  public int gunRole; public String gunKey; public double fireT; public Body.Gun fireGun;
-  void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
+  public int gunRole; public String gunKey; public boolean screwGun; public double fireT; public Body.Gun fireGun;
+  void startGun(GunService.Job j, int node) { job = j; gunKey = GunService.keyOf(j.gun); screwGun = Data.CANNONS[j.gun.type].screw; carry = false; mode = M_GUN; atk = null; goTo(node); runs = true; }
   void carryOn(int kind) { carry = true; carryKind = kind; }
   void endGun() { stX = 0; job = null; carry = false; carryKind = -1; if (mode == M_GUN) { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; } idle(); atk = null; }
   void gunWork(double dt) {
@@ -391,7 +391,7 @@ public final class Crew {
     switch (j.step) {
       case 1: act = j.t > 0.65 * j.grabT() ? CrewAnim.A_LIFT : CrewAnim.A_GRAB; break;                       // stoop, then straighten up with the shot
       case 2: act = carry ? CrewAnim.A_HOLD : CrewAnim.A_IDLE; break;                                          // waiting for the rest of the team with the shot in his arms
-      case 3: if (j.aim) { if ("mallet".equals(GunService.keyOf(j.gun))) { malletAim(j); break; } act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } if (si == 5 && Data.CANNONS[j.gun.type].byHand) { stX *= Math.max(0, 1 - 4 * dt); act = CrewAnim.A_SHOVEL; break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
+      case 3: if (j.aim) { if ("mallet".equals(GunService.keyOf(j.gun)) || Data.CANNONS[j.gun.type].screw) { malletAim(j); break; } act = CrewAnim.A_AIM; break; } if (j.refill) { act = CrewAnim.A_GRAB; break; } int si = serveStep(j.t / j.actT(), craneGun(j.gun)); if (si == 5 && craneGun(j.gun)) { craneWork(j); break; } if (si == 5 && Data.CANNONS[j.gun.type].byHand) { stX *= Math.max(0, 1 - 4 * dt); act = CrewAnim.A_SHOVEL; break; } stX *= Math.max(0, 1 - 4 * dt); act = SERVE[si]; break;
       default: idle();
     }
   }

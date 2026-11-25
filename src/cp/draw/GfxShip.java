@@ -115,6 +115,27 @@ public final class GfxShip {
     double sx1 = hx, sy1 = hy2, ex = sx1 + lx0 * L2, ey = sy1 + ly0 * L2;
     line(dr, sx1, sy1, ex, ey, s * 2.2, rgb(bed, 2.6), GA, tf); line(dr, sx1, sy1 - s * 0.5, ex, ey - s * 0.5, s * 0.7, rgb(lite, 0.9), GA, tf); circle(dr, ex, ey, s * 2.4, rgb(bed, 2.2), GA, tf, 8);
   }
+  /** the elevating screw and quoin of the big lobbing guns (the Mallet has its own drawn parts): a screw stands on the bed under the breech and a wooden quoin, cut one notch bigger than the angle, is driven in beside it; the screw turns while the crew work it */
+  static void screwMount(Painter dr, Cannon t, double tl, double px, double py, double wx, double wy, double dx, double dy, double upx, double upy, double s, Tf tf, double aimDeg) {
+    double e = SCREW, sd = dx >= 0 ? 1 : -1, hx = upy * sd, hy = -upx * sd;                                        // (hx,hy): along the deck, away from the muzzle
+    double el = Math.abs(aimDeg), er = Math.toRadians(el), tn = Math.tan(er), cs = Math.cos(er), half = Math.max(3, t.wid * 0.5), st = Math.max(1, t.quoinStep);
+    double[] iron = { 58, 58, 64 }, lite = { 120, 122, 130 }, dark = { 30, 28, 30 }, wood = { 128, 90, 52 };
+    double h = tl * 0.30, floor = -Math.max(14, t.ph() * 0.55), sw = Math.max(2.2, tl * 0.016);                                  // u: behind the pivot, v: up from it (deck coordinates, rotated by the deck's up)
+    java.util.function.DoubleUnaryOperator under = u -> -u * tn - half / cs;                                          // the underside of the barrel at u behind the pivot
+    double vTop = under.applyAsDouble(h) - 1;                                                                        // the screw head bears on the barrel
+    double ox = wx, oy = wy; double[] X = { 0 };
+    java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { ox + hx * u + upx * v, oy + hy * u + upy * v };
+    double[] a0 = P.apply(h, floor), a1 = P.apply(h, vTop);
+    line(dr, a0[0], a0[1], a1[0], a1[1], sw * 2, rgb(iron, 0.8), GA, tf); double[] l0 = P.apply(h + sw * 0.4, floor), l1 = P.apply(h + sw * 0.4, vTop); line(dr, l0[0], l0[1], l1[0], l1[1], sw * 0.5, rgb(lite, 1), GA, tf);
+    double pitch = sw * 1.8, tot = vTop - floor, ph = (System.nanoTime() / 1e9) * 9 * e;
+    for (double d = ((ph * 0.9) % pitch + pitch) % pitch; d < tot; d += pitch) { double[] c0 = P.apply(h - sw, floor + d), c1 = P.apply(h + sw, floor + d); line(dr, c0[0], c0[1], c1[0], c1[1], Math.max(1, sw * 0.4), rgb(dark, 1.3), GA, tf); }
+    double[] hd = P.apply(h, vTop); circle(dr, hd[0], hd[1], sw * 1.5, rgb(iron, 1.7), GA, tf, 10);
+    double[] sp = P.apply(h, floor + tot * 0.25), spE = P.apply(h + tl * 0.17, floor + tot * 0.25 - tl * (0.05 + 0.04 * (1 - e))); line(dr, sp[0], sp[1], spE[0], spE[1], Math.max(1.4, sw * 0.6), rgb(iron, 2.2), GA, tf);      // the spanner in its socket
+    // the quoin: cut for the next step up, so it is one notch thicker than the gap; the crew drive it in when the screw has done and draw it back when the gun is raised again
+    double u1 = h * 0.45 + tl * 0.13 * e, len = tl * 0.12, u2 = u1 + len, vb = under.applyAsDouble(u1) - len * Math.tan(Math.toRadians(Math.ceil(el / st) * st + st)) * 0.55;
+    vb = Math.max(vb, floor + 2);
+    double[][] w = { P.apply(u1, under.applyAsDouble(u1)), P.apply(u1, vb), P.apply(u2, vb) }; poly(dr, w, rgb(wood, 1.05), GA, tf); line(dr, w[0][0], w[0][1], w[2][0], w[2][1], 1.2, rgb(wood, 0.6), GA, tf);
+  }
   /** the Mallet / Rodman crane: mode 0 = shell and crane, 1 = only the shell (drawn behind the barrel while it goes into the muzzle), 2 = only the crane */
   static void craneBlock(Painter dr, Cannon t, double tl, double ls, double ph0, double bx, double by, double wx, double wy, double dx, double dy, boolean mr, double s, double upx, double upy, Tf tf, double crane, double[] tn, int mode) {
     double sd = dx >= 0 ? 1 : -1; double[] vm = Gfx.spriteMouth(t.art, wx, wy, dx, dy, mr, s); double mox = vm != null ? vm[0] : wx + dx * tl, moy = vm != null ? vm[1] : wy + dy * tl, adx = vm != null ? vm[2] : dx, ady = vm != null ? vm[3] : dy, kv = vm != null ? Jx.hypot(mox - wx, moy - wy) / tl : 1; double mx = mox - bx, my = moy - by; Carriage.TX = (mx * -upy + my * upx) * sd; Carriage.TY = mx * upx + my * upy; Carriage.TM = ph0 + kv * tl * Math.sin(Math.toRadians(Math.max(t.eMax(), 0))); Carriage.TXM = ((wx - bx) * -upy + (wy - by) * upx) * sd + kv * tl * Math.cos(Math.toRadians(Math.max(t.eMin(), 0))); Carriage.BX = (adx * -upy + ady * upx) * sd; Carriage.BY = adx * upx + ady * upy; { double[] bl0 = t.shell != null ? Combat.BALL_LOOK.get(t.shell.obj) : null; Carriage.BR = bl0 != null ? Math.min(bl0[1] * (t.cal != 0 ? t.cal : 1) * ls, t.wid * ls * (t.art.equals("mallet") ? 0.37 : 0.34)) : t.wid * 0.25; }
@@ -167,6 +188,7 @@ public final class GfxShip {
         if (Gfx.sprite(dr, t.art, wx, wy, dx, dy, mr, s, tf, GA, tn)) {
           if (t.art2 != null) Gfx.sprite(dr, t.art2, px, py, lx, ly, mr, s, tf, GA, tn);
           if ("mallet".equals(t.art) && Art.can("mallet_c") != null) malletScrew(dr, px, py, wx, wy, dx, dy, lx, ly, mr, s, tf, aimDeg);
+          if (t.screw && !"mallet".equals(t.art)) screwMount(dr, t, tl, px, py, wx, wy, dx, dy, upx, upy, s, tf, aimDeg);
           if (t.art3 != null) Gfx.sprite(dr, t.art3, px, py, lx, ly, mr, s, tf, GA, tn);
           if (Data.craneKey(t) != null && !NOCRANE && Carriage.has("crane_" + Data.craneKey(t))) { boolean behind = crane > 0.55; craneBlock(dr, t, tl, ls, ph0, bx, by, wx, wy, dx, dy, mr, s, upx, upy, tf, crane, tn, behind ? 2 : 0); }
           return;

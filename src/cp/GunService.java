@@ -104,7 +104,7 @@ public final class GunService {
   boolean hasJob(Body.Gun g, boolean refill) { for (Job j : jobs) if (j.gun == g && j.refill == refill && !j.aim) return true; return false; }
   boolean hasAim(Body.Gun g) { for (Job j : jobs) if (j.gun == g && j.aim) return true; return false; }
   /** how many sailors it takes to turn this barrel by hand */
-  public static int aimTeam(Body.Gun g) { Data.Cannon ct = Data.CANNONS[g.type]; String k = keyOf(g); if ("rodman".equals(k)) return 4; if ("mallet".equals(k)) return 3; if ("jaivana".equals(k)) return 2; if ("basilisk".equals(k)) return 3;
+  public static int aimTeam(Body.Gun g) { Data.Cannon ct = Data.CANNONS[g.type]; String k = keyOf(g); if ("rodman".equals(k)) return 4; if ("mallet".equals(k) || ct.screw) return 3; if ("jaivana".equals(k)) return 2; if ("basilisk".equals(k)) return 3;
     Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; return GunCrew.serveCrew(GunCrew.shotKg(ct, Data.shotFor(ct, am))); }
   /** degrees per second a full team turns the barrel: small guns swing quickly, the heavy ones crawl */
   public static double aimRate(Body.Gun g) { Data.Cannon ct = Data.CANNONS[g.type]; Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; double kg = GunCrew.shotKg(ct, Data.shotFor(ct, am)); return Math.max(2.5, Math.min(60, 60 / (1 + kg / 12))); }
