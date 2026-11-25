@@ -30,7 +30,11 @@ public final class Interior {
     for (int i = 0; i < d.blocks.size(); i++) {
       double[] sp = vSpan(d.blocks.get(i).pts, x); if (sp == null || sp[1] - sp[0] < 30) continue;
       boolean under = false; for (int j = 0; j < d.blocks.size() && !under; j++) if (j != i && Geo.pointInPolyAny(d.blocks.get(j).pts, x, sp[1] + 3)) under = true;
-      if (under) continue;
+      if (under) {                                                        // a structure standing on another piece: its floor is the top of what carries it
+        double ty = -1e9; for (int j = 0; j < d.blocks.size(); j++) { if (j == i) continue; double[] s2 = vSpan(d.blocks.get(j).pts, x); if (s2 != null && s2[0] <= sp[1] + 3 && s2[1] > sp[1] && s2[0] > ty) ty = s2[0]; }
+        if (ty > sp[0] && ty - sp[0] >= 30 && ty <= sp[1] + 3) r.add(new double[] { ty, sp[0], i });
+        continue;
+      }
       double fy = sp[1] - Nav.FLOOR_IN; boolean low = true; double[] col = hullColumn(d, x); if (col != null && Math.abs(col[1] - sp[1]) < 4) low = false;     // the lowest floor of the ship is level 0 already
       if (low) r.add(new double[] { fy, sp[0], i });
     }
