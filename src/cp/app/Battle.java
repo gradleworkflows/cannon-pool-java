@@ -10,6 +10,8 @@ import static cp.Geo.clamp;
 public final class Battle {
   public static final double[] BLACK = { 0, 0, 0 }, WHITE = { 255, 255, 255 };
   static final String[] AB = { "ROUND", "HEAVY", "CHAIN", "KEG", "MORTAR", "CARCASS", "BAR", "RODMAN", "JAIVANA", "MALLET" };
+  /** the short name on a hotbar slot: the first ten kinds have their own, the later ones show their name cut to fit */
+  static String abbr(int t) { if (t >= 0 && t < AB.length) return AB[t]; String n = t >= 0 && t < AMMO_ITEMS.length ? AMMO_ITEMS[t].name.toUpperCase(Locale.ROOT) : "?"; int sp = n.indexOf(' '); if (sp > 2 && sp <= 9) n = n.substring(0, sp); return n.length() > 9 ? n.substring(0, 9) : n; }
   static final double[][] AC = { { 170, 176, 184 }, { 107, 113, 124 }, { 207, 208, 230 }, { 201, 138, 58 }, { 224, 102, 74 }, { 255, 165, 48 }, { 201, 207, 224 }, { 176, 132, 90 }, { 160, 138, 112 }, { 212, 98, 58 } };
 
   public final SceneView scene = new SceneView(); public final Ui ui = new Ui(); public Cam cam;
@@ -142,7 +144,7 @@ public final class Battle {
     ui.text(HS_X + 20, HSL_Y - 10, 11, "hotbar (keys 1-0): click a slot to put the chosen kind there", new double[] { 220, 205, 160 }, false);
     for (int k = 0; k < 10; k++) { double[] c = holdSlot(k); int t = invt.slots[k]; boolean has = t >= 0 && t != Data.KEG && t < AMMO_ITEMS.length && S.inv[t] > 0;
       ui.plate(c[0], c[1], HSL_W, HSL_H, new double[] { 43, 95, 143 }, has && t == S.ammo, false, false); ui.text(c[0] + 10, c[1] + 4, 10, String.valueOf((k + 1) % 10), new double[] { 255, 224, 150 }, false);
-      if (has) { ui.ammo(t, c[0] + 26, c[1] + HSL_H / 2, 24); ui.text(c[0] + 62, c[1] + 11, 12, AB[t], Ui.CREAM, true); } }
+      if (has) { ui.ammo(t, c[0] + 26, c[1] + HSL_H / 2, 24); ui.text(c[0] + 62, c[1] + 11, 12, abbr(t), Ui.CREAM, true); } }
     ui.plate(CL_X, CL_Y, CL_W, CL_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CL_X + CL_W / 2, CL_Y + 12, 20, "CLOSE", Ui.CREAM, true);
   }
   int slotAt(double x, double y) { if (!hbOpen || !Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10)) return -1; int i = (int) ((x - BAR_X - 5) / (SL_W + SL_G)); return i >= 0 && i < 10 ? i : -1; }
@@ -398,7 +400,7 @@ public final class Battle {
         double x = BAR_X + 5 + k * (SL_W + SL_G); int t = invt.slots[k];
         if (!avail(k)) { ui.inset(x, BAR_Y + 5, SL_W, SL_H, dragSlot >= 0 && slotAt(dragAt[0], dragAt[1]) == k); continue; }     // a type you do not have does not exist: just an empty slot
         ui.plate(x, BAR_Y + 5, SL_W, SL_H, new double[] { 43, 95, 143 }, t == S.ammo, false, false); if (k == dragSlot) ui.rect(x, BAR_Y + 5, SL_W, SL_H, new double[] { 0, 0, 0 }, 120);
-        ui.circle(x + SL_W / 2, BAR_Y + 5 + 12, 8.5, new double[] { 20, 12, 6 }, 255); ui.ammo(t, x + SL_W / 2, BAR_Y + 5 + 14, 26); ui.text(x + SL_W / 2, BAR_Y + 5 + 24, 12, AB[t], Ui.CREAM, true); ui.text(x + SL_W / 2, BAR_Y + 5 + 41, 16, String.valueOf(S.inv[t]), new double[] { 255, 224, 150 }, true);
+        ui.circle(x + SL_W / 2, BAR_Y + 5 + 12, 8.5, new double[] { 20, 12, 6 }, 255); ui.ammo(t, x + SL_W / 2, BAR_Y + 5 + 14, 26); ui.text(x + SL_W / 2, BAR_Y + 5 + 24, 12, abbr(t), Ui.CREAM, true); ui.text(x + SL_W / 2, BAR_Y + 5 + 41, 16, String.valueOf(S.inv[t]), new double[] { 255, 224, 150 }, true);
       }
       for (int k = 0; k < 10; k++) ui.text(BAR_X + 5 + k * (SL_W + SL_G) + 8, BAR_Y + 7, 10, String.valueOf((k + 1) % 10), new double[] { 255, 224, 150 }, false);
     }
@@ -413,7 +415,7 @@ public final class Battle {
       ui.text(GP_X + 50, ry + 4 + (14.5 - sz) / 2, sz, nm, WHITE, false);
       ui.text(GP_X + GP_W - 14 - 70, ry + 4, 13, alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready), WHITE, false);
     }
-    if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, AB[t], Ui.CREAM, true); }
+    if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, abbr(t), Ui.CREAM, true); }
     drawOverlay(S);
   }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
