@@ -198,8 +198,8 @@ public final class GfxInside {
     if (fl == null) return; if (lo != null && lo.nf != fl.size()) lo = null; int fi = -1; double[] o = tf.at(0, 0), ex = tf.at(1, 0), ey = tf.at(0, 1); double[] X = { ex[0] - o[0], ex[1] - o[1] }, Y = { ey[0] - o[0], ey[1] - o[1] };
     for (Design.Furn f0 : fl) { fi++; if (lo != null && lo.fm[fi] == cp.Loose.GONE) continue; Design.Furn f = f0; if (lo != null) { f = f0.copy(); f.x += lo.fx[fi]; f.y += lo.fy[fi]; }
       Furniture.Type t = Furniture.of(f.t); Art.Obj ob = t == null ? null : Art.OBJ.get("Furn_" + t.id); if (ob == null) continue;
-      double fa = lo == null ? 0 : lo.fa[fi], sp = Math.sin(fa), cs = Math.cos(fa), fl2 = f.flip ? -1 : 1;
-      double cx = f.x, cy = t.hang ? f.y + t.h / 2 : f.y - t.h / 2;                                         // the piece's middle
+      double ta0 = lo == null || lo.nf != fl.size() ? 0 : lo.ta[fi], fa = (lo == null ? 0 : lo.fa[fi]) + ta0, sp = Math.sin(fa), cs = Math.cos(fa), fl2 = f.flip ? -1 : 1;
+      double cx = f.x, cy = t.hang ? f.y + t.h / 2 : f.y - t.h / 2; if (ta0 != 0 && !t.hang) { cx += Math.sin(ta0) * t.h / 2; cy = f.y - Math.cos(ta0) * t.h / 2 - Math.abs(Math.sin(ta0)) * t.w / 2 * 0.9; }    // a lamp or candle tips about the edge of its base                                         // the piece's middle
       if (t.hang && lo != null && !Double.isNaN(lo.fpy[fi])) { double py = lo.fpy[fi], L = cy - py; cx = f.x + L * sp; cy = py + L * cs; }   // swung about the hook above
       else if (fa != 0) { /* tumbling: turns about its own middle */ }
       double[] ux = { cs, sp }, uy = { -sp, cs }, hw = { t.w / 2, t.h / 2 };

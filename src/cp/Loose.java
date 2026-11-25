@@ -28,6 +28,8 @@ public final class Loose {
   public static double holdsSin(Design.Mount m, Data.Cannon t) { return Math.min(1.5, tackleCap(m, t) / Math.max(1, Interior.gunWeight(t))); }
   /** lamps and candles: what each stands on (index of a table or chest; -1 the floor; -2 not worked out yet), where it sits on it, how fast it slides, and whether its flame is out */
   public final int[] lsup; public final double[] lrel, lvx; public final boolean[] out;
+  /** tipping of the lamps and candles: lean angle (rad, hull frame) and its rate, and the state: 0 standing, 1 toppling, 2 lying */
+  public final double[] ta, tw; public final int[] ts; final java.util.Random rnd = new java.util.Random(7);
   public final ArrayList<double[]> spills = new ArrayList<>();                         // {x, y, kind (0 candle, 1 oil lamp)} a lit lamp or candle that fell and landed
   public final ArrayList<String> news = new ArrayList<>();                            // what to tell the player (a rope parted, a gun went over the side)
   double prevW, alphaNow; boolean first = true;
@@ -41,9 +43,15 @@ public final class Loose {
     bx = new double[nb]; by = new double[nb]; bvx = new double[nb]; bvy = new double[nb]; bm = new int[nb]; bLoose = new boolean[nb];
     ng = d.mounts.size(); gx = new double[ng]; gy = new double[ng]; gvx = new double[ng]; gvy = new double[ng]; gBrk = new double[ng]; gTk = new double[ng]; gStill = new double[ng]; gm = new int[ng]; gLoose = new boolean[ng]; gBrkOff = new boolean[ng]; gTkOff = new boolean[ng];
     hp = new double[nb]; hw = new double[nb]; rackN = new int[nf]; rackKind = new int[nf]; java.util.Arrays.fill(rackKind, -1);
-    lsup = new int[nf]; java.util.Arrays.fill(lsup, -2); lrel = new double[nf]; lvx = new double[nf]; out = new boolean[nf];
+    ta = new double[nf]; tw = new double[nf]; ts = new int[nf]; lsup = new int[nf]; java.util.Arrays.fill(lsup, -2); lrel = new double[nf]; lvx = new double[nf]; out = new boolean[nf];
   }
   public boolean fits(Design dd) { return dd == d && d.furn.size() == nf && d.beds.size() == nb && d.mounts.size() == ng; }
+  /** a shock through the ship (a gun fired, a ball struck): every standing lamp and candle is knocked and rocks on its base; a tall narrow one may go over */
+  public void jolt(double k) {
+    for (int i = 0; i < nf; i++) { Design.Furn f = d.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || t.hang || Furniture.light(t) == null || ts[i] != 0 || out[i]) continue; tw[i] += (rnd.nextBoolean() ? 1 : -1) * k * (0.6 + rnd.nextDouble()) * 7 * 8.75 / Math.max(8, t.h * 0.5); }
+  }
+  /** the lean at which a lamp or candle goes over: its base is about half as wide as the piece is, so tall and thin ones go first */
+  static double tipLimit(Furniture.Type t) { return Math.atan(0.5 * t.w / (t.h * 0.5)); }
   /** the piece a lamp or candle stands on (its foot on the top of it), or -1 for the floor */
   int supportOf(int i) {
     Design.Furn f = d.furn.get(i); int best = -1; double bt = 1e18;
@@ -61,6 +69,11 @@ public final class Loose {
         if (Double.isNaN(fpy[i])) { double[] col = Interior.hullColumn(d, f.x); fpy[i] = col == null ? f.y - 40 : Nav.ceilingAbove(d, f.x, f.y + 1, col[0]); }
         double wn = 2.6, dm = 0.7, tgt = Math.max(-1.0, Math.min(1.0, ang)); fav[i] += (-wn * wn * (fa[i] - tgt) - dm * fav[i] - alpha) * dt; fa[i] += fav[i] * dt; if (Math.abs(fa[i]) > 1.1) { fa[i] = Math.signum(fa[i]) * 1.1; fav[i] *= -0.3; } continue; }
       double[] Lg = Furniture.light(t);
+      if (Lg != null && !out[i] && ts[i] < 2) {       // tipping: rocks on its base after a shock; over the limit (or on a steeply leaning deck) it topples
+        double lim = tipLimit(t);
+        if (ts[i] == 0) { tw[i] += (-196 * ta[i] - 6 * tw[i] - alpha * 0.5) * dt; ta[i] += tw[i] * dt; if (Math.abs(ta[i]) > lim || Math.abs(ang) > lim * 1.15) { ts[i] = 1; if (Math.abs(ta[i]) < 0.02) ta[i] = Math.signum(Math.abs(ang) > 0.01 ? ang : 1) * 0.03; tw[i] = Math.signum(ta[i]) * Math.max(0.5, Math.abs(tw[i])); } }
+        else { tw[i] += Math.signum(ta[i]) * 28 * dt; ta[i] += tw[i] * dt; if (Math.abs(ta[i]) >= 1.5) { ta[i] = Math.signum(ta[i]) * 1.5; ts[i] = 2; out[i] = true; spills.add(new double[] { f.x + fx[i] + Math.signum(ta[i]) * t.h * 0.4, f.y + fy[i], t.id.equals("candle") ? 0 : 1 }); } }
+      }
       if (Lg != null && lsup[i] == -2) { lsup[i] = supportOf(i); if (lsup[i] >= 0) lrel[i] = f.x - d.furn.get(lsup[i]).x; }
       if (Lg != null && lsup[i] >= 0) {                      // standing on a table or chest: it goes with it, slides on it when the deck leans, and goes off its edge
         int j = lsup[i]; Design.Furn g = d.furn.get(j); Furniture.Type tj = Furniture.of(g.t);
