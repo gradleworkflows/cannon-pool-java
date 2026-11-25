@@ -1,184 +1,226 @@
 #!/usr/bin/env python3
-"""Pixel-art tiles for room walls (wallpapers, wood cover, marble, granite) and skirting boards.
-Each id gets V variants (16x16 wall tiles, 16x8 skirting); the game repeats them and picks a variant per cell, like the port floors.
+"""High-resolution tiles for room walls (wallpapers, wood cover, marble, granite) and skirting boards.
+Wall tiles are 48x48 px, skirting 48x24 px (the game draws them 12 / 14 px wide, so about 4 art px per game px). All are tileable.
+Each id gets V variants; the game repeats them and picks a variant and a mirroring per cell, like the port floors.
 Writes res/art/OBJ_rt_<id>_<v>.png, registers them in res/art/index.json and writes src/cp/draw/RoomTiles.java (the catalogue)."""
-import json, random, os
-from PIL import Image
+import json, os, math
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def sh(c, k): return tuple(max(0, min(255, int(v * k))) for v in c[:3]) + (255,)
-def mk(w, h): return Image.new('RGBA', (w, h), (0, 0, 0, 0))
-def planks(rng, base, w=16, h=16, ph=4, grain=0.12, seam=0.62, knots=0):
-    im = mk(w, h); P = im.load()
-    for r in range(h // ph):
-        k = 0.92 + rng.random() * 0.16
-        for y in range(r * ph, (r + 1) * ph):
-            for x in range(w):
-                c = sh(base, k * (1.0 + (rng.random() - 0.5) * grain * 2 if rng.random() < 0.35 else k))
-                P[x, y] = c
-        for x in range(w): P[x, r * ph + ph - 1] = sh(base, seam); P[x, r * ph] = sh(base, 1.12)
-        # stagger: a butt joint
-        jx = rng.randrange(w); 
-        for y in range(r * ph, r * ph + ph - 1): P[jx, y] = sh(base, seam + 0.1)
+N = 48
+def smooth(t): return t * t * (3 - 2 * t)
+def noise(rng, w, h, cx, cy):
+    """tileable value noise, cx x cy lattice cells across the tile"""
+    g = rng.random((cy, cx)); ys = np.arange(h) * cy / h; xs = np.arange(w) * cx / w
+    y0 = ys.astype(int); x0 = xs.astype(int); fy = smooth(ys - y0)[:, None]; fx = smooth(xs - x0)[None, :]
+    y1 = (y0 + 1) % cy; x1 = (x0 + 1) % cx
+    a = g[y0][:, x0]; b = g[y0][:, x1]; c = g[y1][:, x0]; d = g[y1][:, x1]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+def fbm(rng, w, h, cx, cy, oct=4):
+    t = np.zeros((h, w)); amp = 1; tot = 0
+    for o in range(oct): t += amp * noise(rng, w, h, cx * 2 ** o, cy * 2 ** o); tot += amp; amp *= 0.5
+    return t / tot
+def colour(base): return np.array(base[:3], dtype=float)
+def img(a): return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+# ------------------------------------------------------------------ wood
+def grain(rng, w, h, horizontal=True):
+    """long streaks along the board, ring-like bands, a few pores"""
+    if horizontal: f = fbm(rng, w, h, 2, 14, 3); ring = np.sin((np.arange(h)[:, None] / h * 9 + f * 5) * math.pi * 2) * 0.5 + 0.5
+    else: f = fbm(rng, w, h, 14, 2, 3); ring = np.sin((np.arange(w)[None, :] / w * 9 + f * 5) * math.pi * 2) * 0.5 + 0.5
+    pores = (rng.random((h, w)) < 0.035) * 0.5
+    return 0.7 * f + 0.3 * ring - pores * 0.4
+def planks(rng, base, rows=3, knots=0):
+    w = h = N; out = np.zeros((h, w, 3)); ph = h // rows
+    for r in range(rows):
+        g = grain(rng, w, ph, True); k = 0.86 + rng.random() * 0.22
+        plank = colour(base)[None, None, :] * (k * (0.8 + 0.4 * g))[..., None]
+        plank = plank * np.linspace(1.0, 0.95, ph)[:, None, None]
+        plank[0] *= 1.18; plank[1] *= 1.07; plank[-1] *= 0.55; plank[-2] *= 0.8
+        jx = rng.integers(8, w - 8)
+        plank[2:-1, jx] *= 0.55; plank[2:-1, (jx + 1) % w] *= 1.1
+        for nx in (jx - 5, jx + 6):
+            if 0 <= nx < w: plank[ph // 2, nx] *= 0.4
+        out[r * ph:(r + 1) * ph] = plank
     for _ in range(knots):
-        x, y = rng.randrange(2, w - 2), rng.randrange(1, h - 1); P[x, y] = sh(base, 0.5); P[x + 1, y] = sh(base, 0.62)
-    return im
-def vboards(rng, base, w=16, h=16, bw=4):
-    im = mk(w, h); P = im.load()
-    for b in range(w // bw):
-        k = 0.92 + rng.random() * 0.16
-        for x in range(b * bw, (b + 1) * bw):
-            for y in range(h): P[x, y] = sh(base, k * (0.95 + rng.random() * 0.1))
-        for y in range(h): P[b * bw + bw - 1, y] = sh(base, 0.62); P[b * bw, y] = sh(base, 1.1)
-    return im
-def panel(rng, base, trim=None, w=16, h=16):
-    """a raised panel: a frame of rails and stiles with a sunk centre (wainscot)"""
-    im = mk(w, h); P = im.load()
-    for y in range(h):
-        for x in range(w):
-            edge = min(x, y, w - 1 - x, h - 1 - y)
-            if edge < 2: c = sh(base, 1.12 if (x < 2 or y < 2) else 0.85)
-            elif edge == 2: c = sh(base, 0.6)
-            elif edge == 3: c = sh(base, 0.78 if (x == 3 or y == 3) else 1.18)
-            else: c = sh(base, 0.97 + (rng.random() - 0.5) * 0.08)
-            P[x, y] = c
-    if trim:
-        for i in range(1, w - 1): P[i, 1] = trim; P[i, h - 2] = trim; P[1, i] = trim; P[w - 2, i] = trim
-    return im
-def marble(rng, base, vein, w=16, h=16, nv=1, bright=1.0):
-    im = mk(w, h); P = im.load()
-    bl = [[rng.random() for _ in range(4)] for _ in range(4)]      # soft clouds, repeating (4x4 cells, blended)
-    for y in range(h):
-        for x in range(w):
-            a = bl[(y // 4) % 4][(x // 4) % 4]; P[x, y] = sh(base, bright * (0.95 + a * 0.08 + (rng.random() - 0.5) * 0.03))
-    for _ in range(nv):   # a thin vein that wanders mostly one way and wraps round the tile edges so the tiles join
-        x, y = rng.randrange(w), rng.randrange(h); dx, dy = rng.choice([(1, 1), (1, 0), (0, 1), (1, -1)])
-        for _ in range(rng.randrange(18, 34)):
-            P[x % w, y % h] = sh(vein, 0.9 + rng.random() * 0.3)
-            if rng.random() < 0.18: P[(x + dy) % w, (y - dx) % h] = sh(vein, 1.35)
-            x += dx; y += dy
-            if rng.random() < 0.1: dy += rng.choice([-1, 1]); dy = max(-1, min(1, dy))
-    return im
-def granite(rng, base, cols, w=16, h=16):
-    im = mk(w, h); P = im.load()
-    for y in range(h):
-        for x in range(w):
-            r = rng.random(); P[x, y] = sh(base, 0.93 + rng.random() * 0.14) if r < 0.6 else sh(rng.choice(cols), 0.9 + rng.random() * 0.2)
-    return im
-BM = {  # tiny motif bitmaps, 1 = motif colour
- 'damask': ["0000000110000000","0000001111000000","0000011111100000","0000001111000000","0000000110000000","0000000110000000","0001000110001000","0011100110011100","0111110110111110","0011100110011100","0001000110001000","0000000110000000","0000001111000000","0000011111100000","0000001111000000","0000000110000000"],
- 'floral': ["0000000000000000","0000011000000000","0000111100000100","0000011000001110","0000001000000100","0000001000000100","0011001100000000","0111100100000000","0011000100000000","0000000100001100","0000000000011110","0000000000001100","0000000001001000","0000000001110000","0000000000000000","0000000000000000"],
-}
+        kx, ky = rng.integers(8, w - 8), rng.integers(6, h - 6)
+        yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx - kx) / 1.8, yy - ky)
+        out = out * np.where(d < 4, 0.62 + 0.38 * (d / 4) ** 0.7, 1.0)[..., None]
+    return out
+def vboards(rng, base, cols=4):
+    w = h = N; out = np.zeros((h, w, 3)); bw = w // cols
+    for c in range(cols):
+        g = grain(rng, bw, h, False); k = 0.86 + rng.random() * 0.22
+        b = colour(base)[None, None, :] * (k * (0.8 + 0.4 * g))[..., None]
+        b[:, 0] *= 1.18; b[:, 1] *= 1.07; b[:, -1] *= 0.55; b[:, -2] *= 0.8
+        out[:, c * bw:(c + 1) * bw] = b
+    return out
+def panel(rng, base, trim=None):
+    w = h = N; yy, xx = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(xx, yy), np.minimum(w - 1 - xx, h - 1 - yy))
+    g = grain(rng, w, h, True); wood = colour(base)[None, None, :] * (0.88 + 0.24 * g)[..., None]
+    out = wood.copy()
+    frame = e < 6; mould = (e >= 6) & (e < 9); centre = e >= 9
+    lit = ((xx < w / 2) & (xx <= yy)) | ((yy < h / 2) & (yy < xx))   # light from the top left
+    out = np.where(frame[..., None], wood * np.where(lit, 1.12, 0.9)[..., None], out)
+    out = np.where(mould[..., None], wood * np.where(lit, 0.62, 1.22)[..., None], out)
+    out = np.where(centre[..., None], wood * 0.88 * (1 + 0.1 * np.where(lit, -1, 1)[..., None] * (e < 11)[..., None]), out)
+    out[e == 0] *= 0.5
+    if trim is not None:
+        t = colour(trim); line = (e == 4) | (e == 5)
+        out = np.where(line[..., None], t[None, None, :] * np.where(e == 4, 1.15, 0.8)[..., None], out)
+        for cx, cy in ((9, 9), (w - 10, 9), (9, h - 10), (w - 10, h - 10)):
+            d = np.hypot(xx - cx, yy - cy); out = np.where((d < 2.2)[..., None], t[None, None, :] * (1.2 - d / 4)[..., None], out)
+    return out
+# ------------------------------------------------------------------ stone
+def marble(rng, base, vein, bright=1.0, w=N, h=N):
+    f = fbm(rng, w, h, 2, 2, 4); out = colour(base)[None, None, :] * (bright * (0.9 + 0.2 * f))[..., None]
+    yy, xx = np.mgrid[0:h, 0:w]
+    for fa, fb, wid, strength in ((1, 1, 0.16, 0.9), (2, 1, 0.09, 0.6), (1, 2, 0.05, 0.45)):
+        warp = fbm(rng, w, h, 3, 3, 4) * 2.4
+        s = (xx / w * fa + yy / h * fb) * 2 * math.pi + warp * 2 * math.pi + rng.random() * 6
+        v = np.abs(np.sin(s / 2)); m = np.clip(1 - v / wid, 0, 1) ** 1.5 * strength
+        m = m * (0.6 + 0.8 * fbm(rng, w, h, 3, 3, 3))
+        out = out * (1 - m[..., None]) + colour(vein)[None, None, :] * m[..., None]
+    return out
+def granite(rng, base, cols, w=N, h=N):
+    f = fbm(rng, w, h, 4, 4, 4); out = colour(base)[None, None, :] * (0.82 + 0.3 * f)[..., None]
+    for col, dens, size in ((cols[0], 0.14, 1), (cols[1], 0.10, 1), (cols[-1], 0.05, 2)):
+        m = (rng.random((h, w)) < dens).astype(float)
+        if size > 1: m = np.array(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) / 255.0
+        out = out * (1 - 0.8 * m[..., None]) + colour(col)[None, None, :] * 0.8 * m[..., None] * (0.8 + 0.4 * rng.random((h, w)))[..., None]
+    return out
+# ------------------------------------------------------------------ papers
+S = 4   # supersampling for the motifs
+def canvas(bg, noise_amt, rng):
+    f = fbm(rng, N, N, 6, 6, 3); return colour(bg)[None, None, :] * (1 + (f - 0.5) * noise_amt)[..., None]
+def to_big(a): return Image.fromarray(np.clip(np.kron(a, np.ones((S, S, 1))), 0, 255).astype(np.uint8), 'RGB')
+def from_big(im): return np.array(im.resize((N, N), Image.LANCZOS)).astype(float)
+def wrap_draw(draw_fn, big):
+    d = ImageDraw.Draw(big); M = N * S
+    for ox in (-M, 0, M):
+        for oy in (-M, 0, M): draw_fn(d, ox, oy)
+def tup(c, k): return tuple(max(0, min(255, int(v * k))) for v in c[:3])
 def paper(rng, bg, fg, kind, fg2=None):
-    im = mk(16, 16); P = im.load()
-    for y in range(16):
-        for x in range(16): P[x, y] = sh(bg, 0.98 + rng.random() * 0.04)
+    base = canvas(bg, 0.10, rng); big = to_big(base); d = ImageDraw.Draw(big); M = N * S; f = tuple(fg)
     if kind == 'stripe':
-        for x in range(16):
-            if (x // 2) % 2 == 0:
-                for y in range(16): P[x, y] = sh(fg, 0.96 + rng.random() * 0.08)
-            if x % 8 == 0 or x % 8 == 7:
-                for y in range(16): P[x, y] = sh(bg, 1.1)
+        P = 12 * S
+        for k in range(4):
+            x0 = k * P
+            d.rectangle([x0 + 2 * S, 0, x0 + 8 * S - 1, M], fill=f)
+            d.rectangle([x0 + 2 * S, 0, x0 + 3 * S - 1, M], fill=tup(fg, 0.72)); d.rectangle([x0 + 7 * S, 0, x0 + 8 * S - 1, M], fill=tup(fg, 1.18))
+            d.rectangle([x0 + 10 * S, 0, x0 + 10 * S + S // 2, M], fill=tup(bg, 0.86))
     elif kind == 'check':
-        for y in range(16):
-            for x in range(16):
-                if ((x // 4) + (y // 4)) % 2 == 0: P[x, y] = sh(fg, 0.95 + rng.random() * 0.1)
+        for i in range(4):
+            for j in range(4):
+                if (i + j) % 2 == 0: d.rectangle([i * M // 4, j * M // 4, (i + 1) * M // 4 - 1, (j + 1) * M // 4 - 1], fill=f)
+        for i in range(5): d.line([i * M // 4, 0, i * M // 4, M], fill=tup(fg, 0.75), width=S // 2 + 1); d.line([0, i * M // 4, M, i * M // 4], fill=tup(fg, 0.75), width=S // 2 + 1)
     elif kind == 'dots':
-        for cy in (3, 11):
-            for cx in (3, 11):
-                for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): P[cx + dx, cy + dy] = fg
-        for cx, cy in ((7, 7), (15, 15), (7, 15), (15, 7)): P[cx % 16, cy % 16] = sh(fg, 0.85)
+        def dot(d, ox, oy):
+            for cx, cy, r in ((M // 4, M // 4, 6), (3 * M // 4, 3 * M // 4, 6), (3 * M // 4, M // 4, 3), (M // 4, 3 * M // 4, 3)):
+                d.ellipse([ox + cx - r * S, oy + cy - r * S, ox + cx + r * S, oy + cy + r * S], fill=f)
+                d.ellipse([ox + cx - r * S * 0.6, oy + cy - r * S * 0.7, ox + cx - r * S * 0.1, oy + cy - r * S * 0.2], fill=tup(fg, 1.25))
+        wrap_draw(dot, big)
+    elif kind == 'damask':
+        def motif(d, ox, oy):
+            for cx, cy in ((M // 2, M // 2), (0, 0), (M, 0), (0, M), (M, M)):
+                for sgn in (-1, 1):
+                    pts = [(cx + sgn * 2 * S, cy - 18 * S), (cx + sgn * 12 * S, cy - 9 * S), (cx + sgn * 14 * S, cy), (cx + sgn * 8 * S, cy + 9 * S), (cx + sgn * 2 * S, cy + 3 * S)]
+                    d.polygon([(ox + x, oy + y) for x, y in pts], fill=f)
+                    d.ellipse([ox + cx + sgn * 14 * S - 4 * S, oy + cy - 18 * S - 4 * S, ox + cx + sgn * 14 * S + 4 * S, oy + cy - 18 * S + 4 * S], fill=f)
+                d.polygon([(ox + cx, oy + cy - 22 * S), (ox + cx + 6 * S, oy + cy - 6 * S), (ox + cx, oy + cy + 12 * S), (ox + cx - 6 * S, oy + cy - 6 * S)], fill=tup(fg, 0.85))
+                d.ellipse([ox + cx - 2 * S, oy + cy - 8 * S, ox + cx + 2 * S, oy + cy - 4 * S], fill=tuple(int(c) for c in bg))
+        wrap_draw(motif, big)
+    elif kind == 'floral':
+        leaf = (110, 150, 96); gold = fg2 or (236, 200, 110)
+        def rose(d, ox, oy):
+            for cx, cy, s in ((M // 4, M // 4, 1.0), (3 * M // 4, 3 * M // 4, 0.85)):
+                for a in range(5):
+                    ang = a * 2 * math.pi / 5; px, py = cx + math.cos(ang) * 6 * S * s, cy + math.sin(ang) * 6 * S * s
+                    d.ellipse([ox + px - 6 * S * s, oy + py - 6 * S * s, ox + px + 6 * S * s, oy + py + 6 * S * s], fill=f)
+                d.ellipse([ox + cx - 4 * S * s, oy + cy - 4 * S * s, ox + cx + 4 * S * s, oy + cy + 4 * S * s], fill=tup(fg, 0.8)); d.ellipse([ox + cx - 2 * S * s, oy + cy - 2 * S * s, ox + cx + 2 * S * s, oy + cy + 2 * S * s], fill=gold)
+                for sgn in (-1, 1): d.polygon([(ox + cx + sgn * 10 * S, oy + cy + 12 * S), (ox + cx + sgn * 22 * S, oy + cy + 8 * S), (ox + cx + sgn * 12 * S, oy + cy + 20 * S)], fill=leaf)
+            for cx, cy in ((3 * M // 4, M // 4), (M // 4, 3 * M // 4)):
+                d.ellipse([ox + cx - 3 * S, oy + cy - 3 * S, ox + cx + 3 * S, oy + cy + 3 * S], fill=gold)
+        wrap_draw(rose, big)
     else:
-        for y, row in enumerate(BM[kind]):
-            for x, ch in enumerate(row):
-                if ch == '1': P[x, y] = fg
-        if kind == 'floral':
-            for y, row in enumerate(BM[kind]):
-                for x, ch in enumerate(row):
-                    if ch == '1' and y in (3, 4) and x in (5, 6, 7) : P[x, y] = fg2 or fg
-    return im
-def gilt_edges(im, col):
-    P = im.load()
-    for i in range(im.width): P[i, 0] = col; P[i, im.height - 1] = col
-    return im
-GL = {'glyph_eye': ["0000000000000000","0000011111100000","0001100000011000","0010001111000100","0100011111100010","0100011001100010","0100011111100010","0010001111000100","0001100000011000","0000011111100000","0000000000000000","0000000000000000","0000000000000000","0000000000000000","0000000000000000","0000000000000000"]}
-def skirt_plain(rng, base, w=16, h=8, cap=1.15):
-    im = mk(w, h); P = im.load()
-    for y in range(h):
-        for x in range(w):
-            k = cap if y == 0 else (0.7 if y == h - 1 else 1.0 - (y > 5) * 0.12 + (rng.random() - 0.5) * 0.08)
-            P[x, y] = sh(base, k)
-    for x in range(w): P[x, 2] = sh(base, 0.78); P[x, 3] = sh(base, 1.08)
-    return im
-def skirt_marble(rng, base, vein):
-    im = marble(rng, base, vein, 16, 8, 1, 1.0); P = im.load()
-    for x in range(16): P[x, 0] = sh(base, 1.2); P[x, 7] = sh(base, 0.7); P[x, 1] = sh(base, 1.1)
-    return im
+        for i in range(6):
+            for j in range(6):
+                cx, cy = int((i + 0.5) * M / 6), int((j + 0.5) * M / 6); r = 2 * S; d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=f)
+    return from_big(big)
+# ------------------------------------------------------------------ skirting (48 x 24)
+SW, SH = 48, 24
+def profile(h, cap=1.2):
+    y = np.arange(h) / h; k = 1.0 + 0.2 * np.sin(y * math.pi * 3 + 0.4); k[: h // 8] = cap; k[h // 8: h // 6] = 0.78; k[-h // 8:] = 0.66; k[-1] = 0.5
+    return k
+def skirt_wood(rng, base, w=SW, h=SH):
+    g = grain(rng, w, h, True); return colour(base)[None, None, :] * ((0.86 + 0.28 * g) * profile(h)[:, None])[..., None]
 def skirt_gold(rng, base, gold):
-    im = skirt_plain(rng, base); P = im.load()
-    for x in range(16): P[x, 0] = gold; P[x, 1] = sh(gold, 0.8); P[x, 6] = gold; P[x, 7] = sh(gold, 0.6)
-    for x in range(1, 16, 4): P[x, 3] = gold; P[x, 4] = sh(gold, 0.8)
-    return im
-def skirt_iron(rng, base):
-    im = mk(16, 8); P = im.load()
-    for y in range(8):
-        for x in range(16): P[x, y] = sh(base, 1.2 if y == 0 else 0.65 if y == 7 else 0.95 + (rng.random() - 0.5) * 0.08)
-    for x in (2, 10): 
-        P[x, 3] = sh(base, 1.5); P[x + 1, 3] = sh(base, 0.8); P[x, 4] = sh(base, 0.7)
-    return im
+    a = skirt_wood(rng, base); g = colour(gold)
+    for y, k in ((1, 1.2), (2, 0.9), (3, 0.6), (SH - 5, 1.2), (SH - 4, 0.9), (SH - 3, 0.6)): a[y] = g * k
+    for x in range(3, SW, 8):
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                if abs(dx) + abs(dy) <= 2: a[SH // 2 + dy, (x + dx) % SW] = g * (1.15 - 0.1 * (abs(dx) + abs(dy)))
+    return a
 def skirt_carved(rng, base):
-    im = skirt_plain(rng, base, cap=1.05); P = im.load()
-    for x in range(1, 15):   # a carved zigzag with a lozenge every 8 px (voodoo band)
-        y = 3 + (1 if (x % 4) in (1, 2) else 0); P[x, y] = sh(base, 0.45)
-    for cx in (3, 11):
-        for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)): P[cx + dx, 3 + dy + 1] = sh(base, 0.4)
-        P[cx, 4] = sh(base, 1.35)
-    return im
-OUT = []  # (id, name, kind, variants, avg)
-def save(i, name, kind, imgs):
-    for v, im in enumerate(imgs): im.save(os.path.join(R, 'res/art', 'OBJ_rt_%s_%d.png' % (i, v)))
-    n = 0; s = [0, 0, 0]
-    for im in imgs:
-        for p in im.getdata(): s = [s[k] + p[k] for k in range(3)]; n += 1
-    OUT.append((i, name, kind, len(imgs), [int(x / n) for x in s], imgs[0].size))
-def variants(f, n=4, seed=1):
-    return [f(random.Random(seed * 100 + k)) for k in range(n)]
-# ---- wall covers
-save('paper_cream', 'Cream paper', 'wall', variants(lambda r: paper(r, (232, 222, 196), (214, 202, 176), 'dots'), 2))
-save('paper_green', 'Green striped paper', 'wall', variants(lambda r: paper(r, (200, 214, 170), (128, 164, 112), 'stripe'), 2))
-save('paper_red', 'Red striped paper', 'wall', variants(lambda r: paper(r, (228, 208, 180), (170, 70, 64), 'stripe'), 2))
-save('paper_damask', 'Blue damask paper', 'wall', variants(lambda r: paper(r, (150, 170, 204), (96, 120, 168), 'damask'), 2))
-save('paper_floral', 'Rose floral paper', 'wall', variants(lambda r: paper(r, (232, 214, 196), (198, 100, 116), 'floral', (236, 200, 110)), 2))
-save('paper_check', 'Brown check paper', 'wall', variants(lambda r: paper(r, (204, 174, 130), (150, 112, 76), 'check'), 2))
-save('paper_dots', 'Ochre dotted paper', 'wall', variants(lambda r: paper(r, (222, 200, 152), (176, 130, 60), 'dots'), 2))
-for i, n, b, kn in (('oak', 'Oak planking', (150, 108, 62), 1), ('mahogany', 'Mahogany planking', (112, 52, 36), 0), ('teak', 'Teak planking', (176, 132, 70), 0), ('pine', 'Pale pine planking', (212, 176, 120), 2), ('ebony', 'Ebony planking', (52, 40, 36), 0), ('ironwood', 'Ironwood planking', (84, 58, 46), 0)):
-    save('wood_' + i, n, 'wall', variants(lambda r, b=b, kn=kn: planks(r, b, knots=kn), 4, 7))
+    a = skirt_wood(rng, base); c = colour(base); yy, xx = np.mgrid[0:SH, 0:SW]
+    zig = np.abs(((xx % 8) - 4)) + 7; band = ((yy > 5) & (yy < SH - 6))[..., None]
+    a = np.where((np.abs(yy - zig - 2) < 1.2)[..., None] & band, c * 0.35, a)
+    a = np.where((np.abs(yy - zig - 3.5) < 0.9)[..., None] & band, c * 1.35, a)
+    for cx in (12, 36):
+        d = np.abs(xx - cx) + np.abs(yy - SH // 2)
+        a = np.where(((d >= 6) & (d < 8))[..., None], c * 0.3, a); a = np.where((d < 6)[..., None], c * (0.55 + 0.1 * d[..., None]), a)
+        a = np.where((d < 2)[..., None], c * 1.45, a)
+    return a
+def skirt_stone(rng, base, vein, kind):
+    a = marble(rng, base, vein, 1.0, SW, SH) if kind == 'marble' else granite(rng, base, vein, SW, SH)
+    return a * (profile(SH, 1.25) * 0.9 + 0.1)[:, None, None]
+def skirt_metal(rng, base):
+    c = colour(base); f = fbm(rng, SW, SH, 6, 3, 3); a = c[None, None, :] * ((0.9 + 0.2 * f) * profile(SH, 1.3)[:, None])[..., None]
+    yy, xx = np.mgrid[0:SH, 0:SW]
+    for cx in (6, 18, 30, 42):
+        d = np.hypot(xx - cx, yy - SH // 2); a = np.where((d < 3)[..., None], c * (0.7 + 0.8 * np.clip(1 - np.hypot(xx - cx + 1, yy - SH // 2 + 1) / 3, 0, 1))[..., None], a)
+        a = np.where(((d >= 3) & (d < 4))[..., None], c * 0.45, a)
+    return a
+# ------------------------------------------------------------------ build
+OUT = []
+def save(i, name, kind, arrs):
+    for v, a in enumerate(arrs): img(a).save(os.path.join(R, 'res/art', 'OBJ_rt_%s_%d.png' % (i, v)))
+    avg = [int(np.mean([np.clip(a[..., c], 0, 255).mean() for a in arrs])) for c in range(3)]
+    OUT.append((i, name, kind, len(arrs), avg, (arrs[0].shape[1], arrs[0].shape[0])))
+def V(f, n=4, seed=1): return [f(np.random.default_rng(seed * 1000 + k)) for k in range(n)]
+save('paper_cream', 'Cream lattice paper', 'wall', V(lambda r: paper(r, (232, 222, 196), (214, 202, 176), 'lattice'), 2))
+save('paper_green', 'Green striped paper', 'wall', V(lambda r: paper(r, (200, 214, 170), (128, 164, 112), 'stripe'), 2))
+save('paper_red', 'Red striped paper', 'wall', V(lambda r: paper(r, (228, 208, 180), (170, 70, 64), 'stripe'), 2))
+save('paper_damask', 'Blue damask paper', 'wall', V(lambda r: paper(r, (150, 170, 204), (96, 120, 168), 'damask'), 2))
+save('paper_floral', 'Rose floral paper', 'wall', V(lambda r: paper(r, (232, 214, 196), (198, 100, 116), 'floral', (236, 200, 110)), 2))
+save('paper_check', 'Brown check paper', 'wall', V(lambda r: paper(r, (204, 174, 130), (150, 112, 76), 'check'), 2))
+save('paper_dots', 'Ochre dotted paper', 'wall', V(lambda r: paper(r, (222, 200, 152), (176, 130, 60), 'dots'), 2))
+for i, n, b, kn in (('oak', 'Oak planking', (150, 108, 62), 1), ('mahogany', 'Mahogany planking', (112, 52, 36), 0), ('teak', 'Teak planking', (176, 132, 70), 0), ('pine', 'Pale pine planking', (212, 176, 120), 2), ('ebony', 'Ebony planking', (58, 44, 40), 0), ('ironwood', 'Ironwood planking', (92, 62, 48), 0)):
+    save('wood_' + i, n, 'wall', V(lambda r, b=b, kn=kn: planks(r, b, 3, kn), 4, 7))
 for i, n, b in (('oak', 'Oak boards (upright)', (150, 108, 62)), ('pine', 'Pine boards (upright)', (212, 176, 120)), ('mahogany', 'Mahogany boards (upright)', (112, 52, 36))):
-    save('board_' + i, n, 'wall', variants(lambda r, b=b: vboards(r, b), 4, 9))
-for i, n, b, t in (('oak', 'Oak wainscot panels', (150, 108, 62), None), ('mahogany', 'Mahogany wainscot panels', (112, 52, 36), None), ('ironwood_gilt', 'Ironwood panels, gold trim', (84, 58, 46), (214, 176, 70, 255)), ('ebony_gilt', 'Ebony panels, gold trim', (52, 40, 36), (214, 176, 70, 255)), ('teak_brass', 'Teak panels, brass trim', (176, 132, 70), (190, 150, 60, 255))):
-    save('panel_' + i, n, 'wall', variants(lambda r, b=b, t=t: panel(r, b, t), 2, 11))
-save('marble_white', 'White marble', 'wall', variants(lambda r: marble(r, (232, 232, 226), (168, 170, 178, 255)), 6, 21))
-save('marble_black', 'Black marble', 'wall', variants(lambda r: marble(r, (46, 46, 52), (190, 190, 196, 255)), 6, 23))
-save('marble_green', 'Green marble', 'wall', variants(lambda r: marble(r, (70, 118, 92), (200, 224, 208, 255)), 6, 25))
-save('marble_rose', 'Rose marble', 'wall', variants(lambda r: marble(r, (214, 170, 164), (150, 100, 102, 255)), 6, 27))
-save('granite_grey', 'Grey granite', 'wall', variants(lambda r: granite(r, (128, 128, 130), [(60, 60, 64), (200, 200, 204), (150, 140, 130)]), 6, 31))
-save('granite_red', 'Red granite', 'wall', variants(lambda r: granite(r, (150, 84, 76), [(70, 40, 40), (226, 190, 170), (200, 140, 120)]), 6, 33))
-# ---- skirting boards (16x8)
-SK = []
-def sk(i, n, imgs): save('skirt_' + i, n, 'skirt', imgs)
-sk('pine', 'Pine skirting', variants(lambda r: skirt_plain(r, (212, 176, 120)), 3, 41))
-sk('oak', 'Oak skirting', variants(lambda r: skirt_plain(r, (150, 108, 62)), 3, 43))
-sk('mahogany', 'Mahogany skirting', variants(lambda r: skirt_plain(r, (112, 52, 36)), 3, 45))
-sk('ebony', 'Ebony skirting', variants(lambda r: skirt_plain(r, (52, 40, 36)), 3, 47))
-sk('ironwood', 'Ironwood skirting', variants(lambda r: skirt_plain(r, (84, 58, 46)), 3, 49))
-sk('ironwood_carved', 'Carved ironwood skirting (voodoo)', variants(lambda r: skirt_carved(r, (84, 58, 46)), 3, 51))
-sk('oak_gilt', 'Oak skirting, gold trim', variants(lambda r: skirt_gold(r, (150, 108, 62), (222, 184, 78, 255)), 2, 53))
-sk('ebony_gilt', 'Ebony skirting, gold trim', variants(lambda r: skirt_gold(r, (52, 40, 36), (222, 184, 78, 255)), 2, 55))
-sk('marble_white', 'White marble skirting', variants(lambda r: skirt_marble(r, (232, 232, 226), (150, 152, 160, 255)), 4, 57))
-sk('marble_black', 'Black marble skirting', variants(lambda r: skirt_marble(r, (46, 46, 52), (200, 200, 205, 255)), 4, 59))
-sk('granite', 'Granite skirting', variants(lambda r: granite(r, (128, 128, 130), [(60, 60, 64), (200, 200, 204)], 16, 8), 4, 61))
-sk('iron', 'Riveted iron skirting', variants(lambda r: skirt_iron(r, (96, 100, 110)), 2, 63))
-sk('brass', 'Brass skirting', variants(lambda r: skirt_iron(r, (196, 158, 70)), 2, 65))
-# ---- register + catalogue
+    save('board_' + i, n, 'wall', V(lambda r, b=b: vboards(r, b), 4, 9))
+for i, n, b, t in (('oak', 'Oak wainscot panels', (150, 108, 62), None), ('mahogany', 'Mahogany wainscot panels', (112, 52, 36), None), ('ironwood_gilt', 'Ironwood panels, gold trim', (92, 62, 48), (214, 176, 70)), ('ebony_gilt', 'Ebony panels, gold trim', (58, 44, 40), (214, 176, 70)), ('teak_brass', 'Teak panels, brass trim', (176, 132, 70), (190, 150, 60))):
+    save('panel_' + i, n, 'wall', V(lambda r, b=b, t=t: panel(r, b, t), 2, 11))
+save('marble_white', 'White marble', 'wall', V(lambda r: marble(r, (236, 236, 230), (120, 124, 136)), 6, 21))
+save('marble_black', 'Black marble', 'wall', V(lambda r: marble(r, (40, 40, 46), (210, 210, 216)), 6, 23))
+save('marble_green', 'Green marble', 'wall', V(lambda r: marble(r, (62, 112, 86), (222, 238, 226)), 6, 25))
+save('marble_rose', 'Rose marble', 'wall', V(lambda r: marble(r, (218, 172, 166), (130, 78, 82)), 6, 27))
+save('granite_grey', 'Grey granite', 'wall', V(lambda r: granite(r, (128, 128, 130), [(50, 50, 56), (206, 206, 210), (150, 138, 128)]), 6, 31))
+save('granite_red', 'Red granite', 'wall', V(lambda r: granite(r, (150, 84, 76), [(60, 34, 34), (232, 196, 176), (200, 140, 120)]), 6, 33))
+def sk(i, n, arrs): save('skirt_' + i, n, 'skirt', arrs)
+sk('pine', 'Pine skirting', V(lambda r: skirt_wood(r, (212, 176, 120)), 3, 41))
+sk('oak', 'Oak skirting', V(lambda r: skirt_wood(r, (150, 108, 62)), 3, 43))
+sk('mahogany', 'Mahogany skirting', V(lambda r: skirt_wood(r, (112, 52, 36)), 3, 45))
+sk('ebony', 'Ebony skirting', V(lambda r: skirt_wood(r, (58, 44, 40)), 3, 47))
+sk('ironwood', 'Ironwood skirting', V(lambda r: skirt_wood(r, (92, 62, 48)), 3, 49))
+sk('ironwood_carved', 'Carved ironwood skirting (voodoo)', V(lambda r: skirt_carved(r, (92, 62, 48)), 2, 51))
+sk('oak_gilt', 'Oak skirting, gold trim', V(lambda r: skirt_gold(r, (150, 108, 62), (222, 184, 78)), 2, 53))
+sk('ebony_gilt', 'Ebony skirting, gold trim', V(lambda r: skirt_gold(r, (58, 44, 40), (222, 184, 78)), 2, 55))
+sk('marble_white', 'White marble skirting', V(lambda r: skirt_stone(r, (236, 236, 230), (120, 124, 136), 'marble'), 4, 57))
+sk('marble_black', 'Black marble skirting', V(lambda r: skirt_stone(r, (40, 40, 46), (210, 210, 216), 'marble'), 4, 59))
+sk('granite', 'Granite skirting', V(lambda r: skirt_stone(r, (128, 128, 130), [(50, 50, 56), (206, 206, 210)], 'granite'), 4, 61))
+sk('iron', 'Riveted iron skirting', V(lambda r: skirt_metal(r, (100, 104, 114)), 2, 63))
+sk('brass', 'Brass skirting', V(lambda r: skirt_metal(r, (200, 160, 72)), 2, 65))
 p = os.path.join(R, 'res/art/index.json'); ix = json.load(open(p)); tgt = ix['OBJ_ART']
 for i, n, kind, nv, avg, sz in OUT:
     for v in range(nv): tgt['RT_%s_%d' % (i, v)] = {"w": sz[0], "h": sz[1], "ox": 0.0, "oy": 0.0, "file": "OBJ_rt_%s_%d.png" % (i, v)}

@@ -2824,792 +2824,792 @@
    "file": "OBJ_furn_candle.png"
   },
   "RT_paper_cream_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_cream_0.png"
   },
   "RT_paper_cream_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_cream_1.png"
   },
   "RT_paper_green_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_green_0.png"
   },
   "RT_paper_green_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_green_1.png"
   },
   "RT_paper_red_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_red_0.png"
   },
   "RT_paper_red_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_red_1.png"
   },
   "RT_paper_damask_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_damask_0.png"
   },
   "RT_paper_damask_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_damask_1.png"
   },
   "RT_paper_floral_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_floral_0.png"
   },
   "RT_paper_floral_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_floral_1.png"
   },
   "RT_paper_check_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_check_0.png"
   },
   "RT_paper_check_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_check_1.png"
   },
   "RT_paper_dots_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_dots_0.png"
   },
   "RT_paper_dots_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_paper_dots_1.png"
   },
   "RT_wood_oak_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_oak_0.png"
   },
   "RT_wood_oak_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_oak_1.png"
   },
   "RT_wood_oak_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_oak_2.png"
   },
   "RT_wood_oak_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_oak_3.png"
   },
   "RT_wood_mahogany_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_mahogany_0.png"
   },
   "RT_wood_mahogany_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_mahogany_1.png"
   },
   "RT_wood_mahogany_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_mahogany_2.png"
   },
   "RT_wood_mahogany_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_mahogany_3.png"
   },
   "RT_wood_teak_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_teak_0.png"
   },
   "RT_wood_teak_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_teak_1.png"
   },
   "RT_wood_teak_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_teak_2.png"
   },
   "RT_wood_teak_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_teak_3.png"
   },
   "RT_wood_pine_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_pine_0.png"
   },
   "RT_wood_pine_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_pine_1.png"
   },
   "RT_wood_pine_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_pine_2.png"
   },
   "RT_wood_pine_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_pine_3.png"
   },
   "RT_wood_ebony_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ebony_0.png"
   },
   "RT_wood_ebony_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ebony_1.png"
   },
   "RT_wood_ebony_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ebony_2.png"
   },
   "RT_wood_ebony_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ebony_3.png"
   },
   "RT_wood_ironwood_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ironwood_0.png"
   },
   "RT_wood_ironwood_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ironwood_1.png"
   },
   "RT_wood_ironwood_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ironwood_2.png"
   },
   "RT_wood_ironwood_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_wood_ironwood_3.png"
   },
   "RT_board_oak_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_oak_0.png"
   },
   "RT_board_oak_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_oak_1.png"
   },
   "RT_board_oak_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_oak_2.png"
   },
   "RT_board_oak_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_oak_3.png"
   },
   "RT_board_pine_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_pine_0.png"
   },
   "RT_board_pine_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_pine_1.png"
   },
   "RT_board_pine_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_pine_2.png"
   },
   "RT_board_pine_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_pine_3.png"
   },
   "RT_board_mahogany_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_mahogany_0.png"
   },
   "RT_board_mahogany_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_mahogany_1.png"
   },
   "RT_board_mahogany_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_mahogany_2.png"
   },
   "RT_board_mahogany_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_board_mahogany_3.png"
   },
   "RT_panel_oak_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_oak_0.png"
   },
   "RT_panel_oak_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_oak_1.png"
   },
   "RT_panel_mahogany_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_mahogany_0.png"
   },
   "RT_panel_mahogany_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_mahogany_1.png"
   },
   "RT_panel_ironwood_gilt_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_ironwood_gilt_0.png"
   },
   "RT_panel_ironwood_gilt_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_ironwood_gilt_1.png"
   },
   "RT_panel_ebony_gilt_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_ebony_gilt_0.png"
   },
   "RT_panel_ebony_gilt_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_ebony_gilt_1.png"
   },
   "RT_panel_teak_brass_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_teak_brass_0.png"
   },
   "RT_panel_teak_brass_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_panel_teak_brass_1.png"
   },
   "RT_marble_white_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_0.png"
   },
   "RT_marble_white_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_1.png"
   },
   "RT_marble_white_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_2.png"
   },
   "RT_marble_white_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_3.png"
   },
   "RT_marble_white_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_4.png"
   },
   "RT_marble_white_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_white_5.png"
   },
   "RT_marble_black_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_0.png"
   },
   "RT_marble_black_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_1.png"
   },
   "RT_marble_black_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_2.png"
   },
   "RT_marble_black_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_3.png"
   },
   "RT_marble_black_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_4.png"
   },
   "RT_marble_black_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_black_5.png"
   },
   "RT_marble_green_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_0.png"
   },
   "RT_marble_green_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_1.png"
   },
   "RT_marble_green_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_2.png"
   },
   "RT_marble_green_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_3.png"
   },
   "RT_marble_green_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_4.png"
   },
   "RT_marble_green_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_green_5.png"
   },
   "RT_marble_rose_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_0.png"
   },
   "RT_marble_rose_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_1.png"
   },
   "RT_marble_rose_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_2.png"
   },
   "RT_marble_rose_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_3.png"
   },
   "RT_marble_rose_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_4.png"
   },
   "RT_marble_rose_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_marble_rose_5.png"
   },
   "RT_granite_grey_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_0.png"
   },
   "RT_granite_grey_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_1.png"
   },
   "RT_granite_grey_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_2.png"
   },
   "RT_granite_grey_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_3.png"
   },
   "RT_granite_grey_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_4.png"
   },
   "RT_granite_grey_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_grey_5.png"
   },
   "RT_granite_red_0": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_0.png"
   },
   "RT_granite_red_1": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_1.png"
   },
   "RT_granite_red_2": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_2.png"
   },
   "RT_granite_red_3": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_3.png"
   },
   "RT_granite_red_4": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_4.png"
   },
   "RT_granite_red_5": {
-   "w": 16,
-   "h": 16,
+   "w": 48,
+   "h": 48,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_granite_red_5.png"
   },
   "RT_skirt_pine_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_pine_0.png"
   },
   "RT_skirt_pine_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_pine_1.png"
   },
   "RT_skirt_pine_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_pine_2.png"
   },
   "RT_skirt_oak_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_oak_0.png"
   },
   "RT_skirt_oak_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_oak_1.png"
   },
   "RT_skirt_oak_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_oak_2.png"
   },
   "RT_skirt_mahogany_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_mahogany_0.png"
   },
   "RT_skirt_mahogany_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_mahogany_1.png"
   },
   "RT_skirt_mahogany_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_mahogany_2.png"
   },
   "RT_skirt_ebony_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ebony_0.png"
   },
   "RT_skirt_ebony_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ebony_1.png"
   },
   "RT_skirt_ebony_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ebony_2.png"
   },
   "RT_skirt_ironwood_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ironwood_0.png"
   },
   "RT_skirt_ironwood_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ironwood_1.png"
   },
   "RT_skirt_ironwood_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ironwood_2.png"
   },
   "RT_skirt_ironwood_carved_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ironwood_carved_0.png"
   },
   "RT_skirt_ironwood_carved_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ironwood_carved_1.png"
@@ -3622,141 +3622,141 @@
    "file": "OBJ_rt_skirt_ironwood_carved_2.png"
   },
   "RT_skirt_oak_gilt_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_oak_gilt_0.png"
   },
   "RT_skirt_oak_gilt_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_oak_gilt_1.png"
   },
   "RT_skirt_ebony_gilt_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ebony_gilt_0.png"
   },
   "RT_skirt_ebony_gilt_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_ebony_gilt_1.png"
   },
   "RT_skirt_marble_white_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_white_0.png"
   },
   "RT_skirt_marble_white_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_white_1.png"
   },
   "RT_skirt_marble_white_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_white_2.png"
   },
   "RT_skirt_marble_white_3": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_white_3.png"
   },
   "RT_skirt_marble_black_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_black_0.png"
   },
   "RT_skirt_marble_black_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_black_1.png"
   },
   "RT_skirt_marble_black_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_black_2.png"
   },
   "RT_skirt_marble_black_3": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_marble_black_3.png"
   },
   "RT_skirt_granite_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_granite_0.png"
   },
   "RT_skirt_granite_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_granite_1.png"
   },
   "RT_skirt_granite_2": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_granite_2.png"
   },
   "RT_skirt_granite_3": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_granite_3.png"
   },
   "RT_skirt_iron_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_iron_0.png"
   },
   "RT_skirt_iron_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_iron_1.png"
   },
   "RT_skirt_brass_0": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_brass_0.png"
   },
   "RT_skirt_brass_1": {
-   "w": 16,
-   "h": 8,
+   "w": 48,
+   "h": 24,
    "ox": 0.0,
    "oy": 0.0,
    "file": "OBJ_rt_skirt_brass_1.png"
