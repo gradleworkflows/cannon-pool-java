@@ -117,7 +117,7 @@ public abstract class YardDraw extends YardTools {
 
   /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */
   /** the bow / stern views are hidden until they can be edited */
-  public static boolean SHOW_END_VIEWS = false;
+  public static boolean SHOW_END_VIEWS = true;
   public static final double END_GAP = 60, OFF_Y = 2 * LIM_Y + END_GAP;
   public static double endCx(boolean stern) { return stern ? LIM_X / 2 : -LIM_X / 2; }
   /** the highest point of the ship seen end-on: {z, y}; null without hull or masts */
