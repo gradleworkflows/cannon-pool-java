@@ -9,7 +9,8 @@ public final class Ui {
   public final Batch2 rects = new Batch2(); public final ArrayList<Text> texts = new ArrayList<>();
   /** The safety net for every screen: a text that would run out of the button, the panel or the screen it was put on is set smaller (down to 8.5) and, if it still does not fit, cut with "..".
    *  Called once per frame by the renderer after all drawing; texts that were already fitted are left alone. */
-  public void fitTexts() {
+  public void fitTexts() { fitTexts0(); if (AUDIT) audit(); }
+  void fitTexts0() {
     for (int i = 0; i < texts.size(); i++) {
       Text t = texts.get(i); if (t.s == null || t.s.isEmpty() || t.fitted) continue; if (t.col == SHADOW) continue; t.fitted = true;
       double ay = t.y + t.size * 0.6, l = 4, r = 1276, top = 0, bot = 720; double[] best = null, bp = null; double ba = 1e18, bpa = 1e18;
@@ -28,6 +29,13 @@ public final class Ui {
       if (t.x != ox || t.y != oy || t.size != os || !t.s.equals(old)) { if (i > 0) { Text sh = texts.get(i - 1); if (sh.col == SHADOW && sh.s != null && sh.s.equals(old) && sh.size == os) { sh.size = t.size; sh.s = t.s; sh.x += t.x - ox; sh.y += t.y - oy; } } }
     }
   }
+  static final boolean AUDIT = System.getenv("CP_TEXT_AUDIT") != null; static final java.util.HashSet<String> AUDITED = new java.util.HashSet<>();
+  /** debugging aid (env CP_TEXT_AUDIT=1): prints every text that still leaves the screen or its plate after fitTexts */
+  void audit() {
+    for (Text t : texts) { if (t.s == null || t.col == SHADOW) continue; for (String ln : t.s.split("\n")) { double w = t.head ? headWidth(ln, t.size) : textWidth(ln, t.size), x0 = t.center ? t.x - w / 2 : t.x, x1 = x0 + w; double ay = t.y + t.size * 0.6, ba = 1e18; double[] pl = null;
+      for (double[] p : platesDrawn) if (t.x >= p[0] && t.x <= p[0] + p[2] && ay >= p[1] && ay <= p[1] + p[3] && p[2] * p[3] < ba) { ba = p[2] * p[3]; pl = p; }
+      String why = x0 < -1 || x1 > 1281 ? "screen" : pl != null && (x0 < pl[0] - 1 || x1 > pl[0] + pl[2] + 1) ? "plate" : null;
+      if (why != null && AUDITED.add(ln)) System.out.println("TEXT " + why + " x=" + (int) x0 + ".." + (int) x1 + " y=" + (int) t.y + " size=" + String.format("%.1f", t.size) + " \"" + ln + "\""); } } }
   public void clear() { rects.clear(); texts.clear(); panelsDrawn.clear(); platesDrawn.clear(); }
   public void rect(double x, double y, double w, double h, double[] fill, double a) { rects.fill(new double[][] { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } }, fill[0], fill[1], fill[2], a); }
   public void box(double x, double y, double w, double h, double[] fill, double a, double[] border, double bw) { rect(x - bw, y - bw, w + 2 * bw, h + 2 * bw, border, 255); rect(x, y, w, h, fill, a); }
