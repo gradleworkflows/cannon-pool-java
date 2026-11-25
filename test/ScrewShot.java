@@ -1,0 +1,2 @@
+import cp.*; import cp.draw.*; import javax.imageio.ImageIO;
+public class ScrewShot { public static void main(String[] a) throws Exception { Art.load("res/art"); Weapon.load(); Batch2 b = new Batch2(); GfxShip.SCREW = 0; GfxShip.cannon(b, 0, 0, -Double.parseDouble(a[2]), Integer.parseInt(a[1]), 0, null, 1, 0, -1, null); SoftRaster sr = new SoftRaster(900, 500); sr.clear(150, 200, 235); sr.view(Double.parseDouble(a[4]), -30, Double.parseDouble(a[3])); sr.draw(b, null); ImageIO.write(sr.image(), "png", new java.io.File(a[0])); } }
