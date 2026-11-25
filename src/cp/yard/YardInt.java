@@ -67,7 +67,10 @@ final class YardInt {
   void addFurn(Design d, double[] lp) {
     if (lockRoom < 0 || lockRoom >= d.rooms.size()) { y.flash("Open a room from the list first (the camera goes there)"); return; }
     Furniture.Type t = Furniture.of(furnType); if (t == null) return; Design.Room r = d.rooms.get(lockRoom); double x = Math.round(lp[0]), yy;
-    if (t.hang) yy = Math.round(lp[1]); else { yy = Nav.surfaceNear(d, x, lp[1], 24); if (Double.isNaN(yy)) { y.flash("Click a floor or a deck: " + t.name.toLowerCase() + " stands on it"); return; } yy = Math.round(yy * 10) / 10.0; }
+    double[] lt0 = Furniture.light(t); int onj = -1; double ontop = 0;
+    if (lt0 != null && !t.hang) for (Design.Furn g : d.furn) { Furniture.Type tj = Furniture.of(g.t); if (tj == null || tj.hang || Furniture.light(tj) != null) continue; double top = g.y - tj.h + 2; if (Math.abs(x - g.x) <= tj.w / 2 && lp[1] > top - 22 && lp[1] < g.y) { if (onj < 0 || top < ontop) { onj = 1; ontop = top; } } }
+    if (onj >= 0) yy = Math.round(ontop * 10) / 10.0;                // a lamp or candle clicked above a table or chest stands on top of it
+    else if (t.hang) yy = Math.round(lp[1]); else { yy = Nav.surfaceNear(d, x, lp[1], 24); if (Double.isNaN(yy)) { y.flash("Click a floor or a deck: " + t.name.toLowerCase() + " stands on it"); return; } yy = Math.round(yy * 10) / 10.0; }
     Design.Furn nf = new Design.Furn(); nf.x = x; nf.y = yy; double[] bx = furnBox(nf, t); double my = (bx[1] + bx[3]) / 2;
     for (double px : new double[] { x - t.w / 2 + 2, x, x + t.w / 2 - 2 }) if (!r.contains(px, my)) { y.flash("It does not fit in this room"); return; }
     if (d.furn.size() >= 150) { y.flash("Most furniture allowed: 150"); return; }

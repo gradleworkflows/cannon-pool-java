@@ -69,7 +69,7 @@ public final class GfxInside {
     if (dark > 0.02) for (Design.Room r : d.rooms) poly(dr, r.pts, c(6, 9, 24), 255 * Math.min(0.72, dark * 0.72), tf);
     if (d.furn == null) return; int fi = -1; ArrayList<Design.Furn> lit = new ArrayList<>();
     for (Design.Furn f0 : d.furn) { fi++; Furniture.Type t = Furniture.of(f0.t); double[] L = t == null ? null : Furniture.light(t); if (L == null) continue;
-      if (lo != null && lo.nf == d.furn.size() && lo.fm[fi] == cp.Loose.GONE) continue;
+      if (lo != null && lo.nf == d.furn.size() && (lo.fm[fi] == cp.Loose.GONE || lo.out[fi])) continue;
       double fx = f0.x + (lo != null && lo.nf == d.furn.size() ? lo.fx[fi] : 0), fy0 = f0.y + (lo != null && lo.nf == d.furn.size() ? lo.fy[fi] : 0);
       double fy = t.hang ? fy0 + t.h * L[2] : fy0 - t.h * L[2];
       double fl = 1 - L[3] * (0.12 * Math.sin(tm * 9 + f0.x * 1.7) + 0.08 * Math.sin(tm * 23.1 + f0.y) + 0.05 * Math.sin(tm * 5.3 + f0.x)); double str = L[1] * fl * (0.35 + 0.65 * Math.max(dark, 0.25));

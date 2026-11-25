@@ -283,6 +283,12 @@ public final class Squad {
     loose.stepGuns(body, dt, body.ang, body.w, (x, y) -> solidAt(x, y), loose.alphaNow);
     for (int i = 0; i < loose.ng && i < body.cannons.size(); i++) { Body.Gun g = body.cannons.get(i); if (!g.loose || !g.alive || Math.abs(loose.gvx[i]) < 25) continue; double kg = Interior.gunWeight(Data.CANNONS[g.type]);   // a rolling gun crushes whoever is in its way
       for (Crew c : crew) if (c.hp > 0 && Math.abs(c.x - g.mx) < 12 && Math.abs(c.y - g.my) < 22) c.splinterHit(Math.min(60, kg * Math.abs(loose.gvx[i]) * dt * 0.01)); }
+    for (double[] sp : loose.spills) {   // a lit lamp or candle fell and landed: the planking under it may catch
+      boolean oil = sp[2] > 0.5; Body.Blk bl = null; for (double dy : new double[] { 3, 8, -2 }) { for (Body.Blk k : body.blocks) if (k.alive && Geo.pointInPoly(k.pts, sp[0], sp[1] + dy, 3)) { bl = k; break; } if (bl != null) break; }
+      double[] w = body.worldOf(sp[0], sp[1]); boolean wet = World.S != null && w[1] > World.S.surfaceY(w[0]);
+      if (bl != null && !wet && Rng.random() < (oil ? 0.8 : 0.55)) { Combat.ignite(body, "block", bl, oil ? new double[] { 14, 0.5, 55, 2.0 } : new double[] { 9, 0.4, 40, 1.5 }); if (body.player && World.S != null) World.S.say(oil ? "An oil lamp fell and the deck is on fire!" : "A candle fell and the planking is alight!"); }
+      else if (body.player && World.S != null) World.S.say(oil ? "An oil lamp fell and went out" : "A candle fell and went out"); }
+    loose.spills.clear();
     for (String m : loose.news) if (body.player && World.S != null) World.S.say(m); loose.news.clear();
     for (double[] h : loose.hits) {   // a heavy piece struck the hull hard: the planking there may break (more with size and speed)
       Body.Blk bl = null; double lx = h[0] + h[2] * 6, ly = h[1] + h[3] * 6; for (Body.Blk k : body.blocks) if (k.alive && Geo.pointInPoly(k.pts, lx, ly, 3)) { bl = k; break; }
