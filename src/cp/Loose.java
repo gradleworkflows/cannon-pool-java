@@ -94,7 +94,7 @@ public final class Loose {
       double kg = Math.max(1, Interior.gunWeight(t)); boolean wh = wheeled(t); double x0 = m.x, y0 = m.y;
       double gxn = x0 + gx[i], sl = (Nav.surfaceNear(d, gxn + 4, y0 + gy[i], 12) - Nav.surfaceNear(d, gxn - 4, y0 + gy[i], 12)) / 8;      // the floor under it may itself slope (a curved hull bottom, a leaning deck): that adds to the heel of the ship
       double th = ang + (Double.isNaN(sl) ? 0 : Math.atan(Math.max(-2, Math.min(2, sl)))), sEff = Math.sin(th), cEff = Math.cos(th);
-      g.rx *= Math.exp(-5 * dt); if (Math.abs(g.rx) < 0.05) g.rx = 0;
+      g.rx *= Math.exp(-(gLoose[i] ? 5 : 2.0) * dt); if (Math.abs(g.rx) < 0.05) g.rx = 0; g.kick *= Math.exp(-3.5 * dt); if (g.kick < 0.03) g.kick = 0;
       if (!gLoose[i]) {
         if (Double.isNaN(Nav.surfaceNear(d, x0 + gx[i], y0 + gy[i], 8))) continue;                // not standing on a floor (a rampart, a gallery): nothing to slide on
         if (m.free) { gLoose[i] = true; gm[i] = REST; }

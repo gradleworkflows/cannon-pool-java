@@ -73,7 +73,7 @@ public final class ShipView {
       Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
       if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }      // seen from inside there is no dark port: the carriage shows
       
-      double[] up = deckUp(b, cn, cs, sn); double sh0 = shown(cn); GfxShip.CRANE = cn.crane; GfxShip.CKEY = System.identityHashCode(cn) + ":"; GfxShip.SCREW = cn.type == 9 ? GfxShip.screwStep(GfxShip.CKEY, !Double.isNaN(cn.want) && Math.abs(cn.aim - cn.want) > 0.05) : 0; GfxShip.cannon(dyn, base[0], base[1], sh0, cn.type, b.team, null, 1, up[0], up[1], null);
+      double[] up = deckUp(b, cn, cs, sn); double sh0 = shown(cn); if (cn.kick > 0) sh0 -= Math.signum(Math.cos(Math.toRadians(sh0))) * cn.kick; GfxShip.CRANE = cn.crane; GfxShip.CKEY = System.identityHashCode(cn) + ":"; GfxShip.SCREW = cn.type == 9 ? GfxShip.screwStep(GfxShip.CKEY, !Double.isNaN(cn.want) && Math.abs(cn.aim - cn.want) > 0.05) : 0; GfxShip.cannon(dyn, base[0], base[1], sh0, cn.type, b.team, null, 1, up[0], up[1], null);
     }
     if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
     if (b.squad != null) CrewDraw.drawSquad(dyn, b.squad, a);
