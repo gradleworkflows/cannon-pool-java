@@ -722,7 +722,7 @@ public final class Combat {
     double ix = -ball.vx / dg[1] * ball.mass * 0.1 * rec / VMUL, iy = -ball.vy / dg[1] * ball.mass * 0.1 * rec / VMUL;
     double dvm = Jx.hypot(ix, iy) / b.M, dvCap = 2.5 * rec; if (dvm > dvCap) { ix *= dvCap / dvm; iy *= dvCap / dvm; }
     b.applyImpulse(ix, iy, pv[0], pv[1]);
-    ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL; ball.r = r0 * cal; ball.k = dg[0];
+    ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL * Math.min(1, Math.pow(cal, 2.2));       // a small bore throws a small ball: under the 1.0 bore the blow falls off fast (a swivel hits at about 40% of a culverin), never more than before ball.r = r0 * cal; ball.k = dg[0];
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;
     if (am.pellets > 0 && am.fuse == 0) scatter(S.balls, ball.x, ball.y, ball.vx, ball.vy, am, ball.team, ball.dmul, r0 * cal, dg[0], Math.min(am.pellets, MAX_BALLS - S.balls.size() - 1));       // canister, grape, langrage: the shot is a handful of pellets from the muzzle
