@@ -315,10 +315,10 @@ final class YardInt {
   }
   void addStair(Design d, double[] a, double[] b2) {
     double[] p = stairEnd(d, a[0], a[1]), q = stairEnd(d, b2[0], b2[1]);
-    if (p == null || q == null) { y.flash("Both ends of a stair must rest on a floor, a deck or the top deck with room for a sailor (48 px of headroom)"); return; }
+    if (p == null || q == null) { y.flash("The " + (p == null ? "first" : "second") + " end is not on a walkable surface: a stair rests on a floor, a deck top, the edge of a hull piece or the top deck, with 48 px of headroom (beams and walls cannot hold one; end it on a deck or the hull)"); return; }
     if (p[1] < q[1]) { double[] t = p; p = q; q = t; }
     if (p[1] - q[1] < 22) { double[] hi = a[1] < b2[1] ? a : b2, lo = hi == a ? b2 : a; double[] ft = stairEnd(d, lo[0], lo[1]); double[] up = ft == null ? null : stairTopAbove(d, hi[0], hi[1], ft[1], 22); if (up != null) { p = ft; q = up; } }
-    String why = Quarters.stairShape(p[0], p[1], q[0], q[1]); if (!why.isEmpty()) { y.flash(why); return; }
+    String why = Quarters.stairShape(p[0], p[1], q[0], q[1], stairKind == 7); if (!why.isEmpty()) { y.flash(why); return; }
     if (!Quarters.stairInside(d, p[0], p[1], q[0], q[1])) { y.flash("A stair must lie inside the hull"); return; }
     if (d.stairs.size() >= Nav.MAX_STAIRS) { y.flash("Most stairs allowed: " + Nav.MAX_STAIRS); return; }
     y.pushUndo(y.snap()); { Map<String, Object> sm = Quarters.stair(p[0], Math.round(p[1] * 10) / 10.0, q[0], Math.round(q[1] * 10) / 10.0); sm.put("w", (double) wood); sm.put("kind", (double) stairKind); y.list("stairs").add(sm); } selK = "stair"; selI = y.count("stairs") - 1; y.refresh(true);

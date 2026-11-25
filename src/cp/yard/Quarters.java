@@ -24,10 +24,12 @@ public final class Quarters {
     return true;
   }
   /** a stair is steep enough to fit but not a ladder, not a flat ramp */
-  public static String stairShape(double x0, double y0, double x1, double y1) {
+  public static String stairShape(double x0, double y0, double x1, double y1) { return stairShape(x0, y0, x1, y1, false); }
+  /** a ladder (the ladder style) may be as steep as you like, up to straight up */
+  public static String stairShape(double x0, double y0, double x1, double y1, boolean ladder) {
     double rise = y0 - y1, run = Math.abs(x1 - x0);
     if (rise < 22) return "A stair must climb at least 22 px";
-    if (run < rise * 0.35) return "Too steep for a stair: give it more run";
+    if (!ladder && run < rise * 0.35) return "Too steep for a stair: give it more run, or pick the ladder style (steep stairs are ladders)"; if (false) return "Too steep for a stair: give it more run";
     if (run > rise * 3.5) return "Too flat: use the floor";
     return "";
   }
