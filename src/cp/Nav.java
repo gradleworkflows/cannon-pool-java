@@ -135,9 +135,23 @@ public final class Nav {
   }
   /** the closest node of any kind within maxD (-1 if none) */
   public int nearest(double x, double y, double maxD) {
+    if (gridN != nodes.size()) buildGrid();
     int best = -1; double bd = maxD * maxD;
-    for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); double dd = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (dd < bd) { bd = dd; best = i; } }
+    int cx0 = (int) Math.floor((x - maxD) / GC), cx1 = (int) Math.floor((x + maxD) / GC), cy0 = (int) Math.floor((y - maxD) / GC), cy1 = (int) Math.floor((y + maxD) / GC);
+    if ((long) (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 400) { for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); double dd = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (dd < bd) { bd = dd; best = i; } } return best; }
+    for (int cx = cx0; cx <= cx1; cx++) for (int cy = cy0; cy <= cy1; cy++) {
+      int[] c = grid.get(((long) cx << 32) ^ (cy & 0xffffffffL)); if (c == null) continue;
+      for (int i : c) { double[] p = nodes.get(i); double dd = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (dd < bd || (dd == bd && best >= 0 && i < best)) { bd = dd; best = i; } }
+    }
     return best;
+  }
+  static final double GC = 64;
+  int gridN = -1; final HashMap<Long, int[]> grid = new HashMap<>();
+  void buildGrid() {
+    grid.clear(); HashMap<Long, ArrayList<Integer>> t = new HashMap<>();
+    for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); long k = ((long) (int) Math.floor(p[0] / GC) << 32) ^ ((int) Math.floor(p[1] / GC) & 0xffffffffL); t.computeIfAbsent(k, z -> new ArrayList<>()).add(i); }
+    for (var e : t.entrySet()) { int[] a = new int[e.getValue().size()]; for (int i = 0; i < a.length; i++) a[i] = e.getValue().get(i); grid.put(e.getKey(), a); }
+    gridN = nodes.size();
   }
 
   public Nav(Design d) {
