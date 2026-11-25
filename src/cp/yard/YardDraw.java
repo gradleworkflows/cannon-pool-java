@@ -126,8 +126,6 @@ public abstract class YardDraw extends YardTools {
     for (Mast m : td.masts) { double t = m.y - m.h; if (t < best) { best = t; bz = m.z; } }
     return best > 1e17 ? null : new double[] { bz, best };
   }
-  /** half the beam at height y (a default shape from the side hull: the deck line is widest, the keel narrow) */
-  double halfBeam(double y, double top, double bot, double len) { double u = bot > top ? Math.max(0, Math.min(1, (y - top) / (bot - top))) : 0; return len * 0.09 * (1 - 0.65 * u * u); }
   /** the two purple dots: the bow and the stern */
   void drawEndMarkers() {
     String[] ks = { "bow", "stern" }; for (int i = 0; i < 2; i++) { if (!(d.get(ks[i]) instanceof List)) continue; List<Object> pt = L(d.get(ks[i])); if (pt.size() < 2) continue; double[] q = dtf(n(pt.get(0), 0), n(pt.get(1), 0));
@@ -149,6 +147,7 @@ public abstract class YardDraw extends YardTools {
         Gfx.poly(ui.rects, hp, new double[] { 120, 85, 55 }, 150, tf); outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
         for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = halfBeam(m.y, top, bot, len); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
       }
+      for (Design.Mount m : td.mounts) if (m.band == Design.NOBAND || m.band < 0) { double[] q = dtf(cx + m.z, m.y + OFF_Y); Gfx.circle(ui.rects, cx + m.z, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); ring(q[0], q[1], 8, new double[] { 255, 200, 120 }, 255); }   // deck guns: drag across the beam
       for (Mast m : td.masts) {
         double mx = cx + m.z, w = Math.max(3, m.pw); Gfx.poly(ui.rects, new double[][] { { mx - w / 2, m.y + OFF_Y }, { mx + w / 2, m.y + OFF_Y }, { mx + w / 2, m.y - m.h + OFF_Y }, { mx - w / 2, m.y - m.h + OFF_Y } }, new double[] { 150, 110, 70 }, 255, tf);
         int nt = Math.max(1, m.tiers); for (int i = 0; i < nt; i++) { double yy = m.y - m.h * (0.9 - 0.7 * i / nt) + OFF_Y; ln(mx - m.h * 0.18, yy, mx + m.h * 0.18, yy, 3, new double[] { 235, 230, 210 }, 255, tf); }   // yards, sails edge-on

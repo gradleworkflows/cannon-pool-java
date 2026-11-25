@@ -48,7 +48,31 @@ public abstract class YardTools extends YardBase {
   }
   double[] ptOf(String k) { List<Object> pt = L(d.get(k)); return new double[] { n(pt.get(0), 0), n(pt.get(1), 0) }; }
   // ---- press
+  /** half the beam at height y (a default shape from the side hull: the deck line is widest, the keel narrow) */
+  double halfBeam(double y, double top, double bot, double len) { double u = bot > top ? Math.max(0, Math.min(1, (y - top) / (bot - top))) : 0; return len * 0.09 * (1 - 0.65 * u * u); }
+  /** half the beam at height y, from the side hull (the limit for something stood across the beam in the end views) */
+  double beamHalf(double y) {
+    double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18; for (int i = 0; i < count("blocks"); i++) for (double[] p : pts(i)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
+    return x1 > x0 ? Math.max(8, halfBeam(Math.max(top, Math.min(bot, y)), top, bot, x1 - x0)) : LIM_X / 4;
+  }
+  /** BOW / STERN views: drag a mast or a deck gun sideways across the beam (its z). Returns true when the press was taken. */
+  boolean endPress(double[] lp) {
+    if (lp[1] < YardDraw.OFF_Y - LIM_Y - 4) return false;
+    double cx = YardDraw.endCx(lp[0] > 0), tol = 12 / zoom; int hk = -1, hi = -1; double bd = 1e18;
+    for (int i = 0; i < count("masts"); i++) { Map<String, Object> k = item("masts", i); if (k == null) continue; double mx = cx + n(k, "z", 0), y0 = n(k, "y", 0) + YardDraw.OFF_Y, y1 = y0 - n(k, "h", 0), dx = Math.abs(lp[0] - mx);
+      if (dx < Math.max(tol, n(k, "pw", 6)) && lp[1] > y1 - tol && lp[1] < y0 + tol && dx < bd) { bd = dx; hk = 0; hi = i; } }
+    for (int i = 0; i < count("mounts"); i++) { Map<String, Object> k = item("mounts", i); if (k == null || k.get("band") != null && n(k, "band", -1) >= 0) continue; double dd = Math.hypot(lp[0] - cx - n(k, "z", 0), lp[1] - n(k, "y", 0) - YardDraw.OFF_Y);
+      if (dd < tol * 1.2 && dd < bd) { bd = dd; hk = 1; hi = i; } }
+    if (hk < 0) { flash("BOW / STERN view: drag a mast or a deck cannon sideways to place it across the beam"); return true; }
+    Drag dr = new Drag(); dr.type = "endz"; dr.idx = hi; dr.k = hk; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; drag = dr; return true;
+  }
+  void endDrag(Drag dr, double[] lp) {
+    Map<String, Object> k = item(dr.k == 0 ? "masts" : "mounts", dr.idx); if (k == null) { drag = null; return; }
+    double lim = Math.min(LIM_X / 2, beamHalf(n(k, "y", 0))); double z = Math.max(-lim, Math.min(lim, in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)));
+    if (Math.abs(z) < 4) z = 0; k.put("z", Double.valueOf(z)); infoKey = "";
+  }
   public void onPress(double mx, double my) {
+    { sync(); if (!isMulti() && endPress(dinv(mx, my))) return; }
     if (tool.equals("view")) return;
     sync(); double[] lp = dinv(mx, my); double R = 10 / zoom;
     if (!isMulti() && in.shift && !in.ctrl && !tool.equals("rope") && !(tool.equals("bands") && (bpt || btp))) { msSeedHook(); flash("Multi-select ON: Shift+click adds / removes, drag moves the group, D duplicates, M leaves"); }
@@ -367,6 +391,7 @@ public abstract class YardTools extends YardBase {
   // ---- dragging
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
+    if (dr.type.equals("endz")) { endDrag(dr, lp); return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
     if (rigDrag(dr, lp, mx)) return;
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battDrag(dr, lp); return; }
@@ -463,6 +488,7 @@ public abstract class YardTools extends YardBase {
 
   @Override public void onRelease() {
     Drag dr = drag; if (dr == null) return; drag = null; sync();
+    if (dr.type.equals("endz")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);
