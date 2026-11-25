@@ -124,7 +124,9 @@ public final class Game {
   public static final double AIM_TOL = 0.8;
   static void shoot(Body p, Body.Gun c, double charge) {
     World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = Data.shotFor(ct, ai);
-    Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * 2);
+    Body fo = nearestFoe(S, p, p.x, p.y); double dist = fo == null ? 0 : Math.hypot(fo.x - p.x, fo.y - p.y);       // a smoothbore scatters more the farther the target: at long range many shots fall short or over (a good crew keeps it tighter)
+    double spread = 2 + 1.1 * (dist / 1000) * (1.3 - 0.6 * c.aimSkill);
+    Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * spread);
   }
   public static void update(double dt, Input in) {
     World S = W(); Body p = S.player;
