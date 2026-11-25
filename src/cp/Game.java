@@ -55,6 +55,19 @@ public final class Game {
   public static boolean PEACE;
   /** true: crews choose targets and aim on their own; false: they aim at the mouse, with an error that shrinks with their skill */
   public static boolean AUTO_AIM = true;
+  /** battle order: the enemy's strongest gun (power x shot size) on the nearest enemy ship, or the ship itself if it has none left */
+  public static double[] battleAim(World S, Body p) {
+    Body fo = nearestFoe(S, p, p.x, p.y); if (fo == null) return null; Body.Gun best = null; double bs = -1;
+    for (Body.Gun g : fo.cannons) if (g.alive) { Cannon ct = CANNONS[g.type]; double sc = ct.dmg * ct.cal; if (sc > bs) { bs = sc; best = g; } }
+    if (best != null) { double[] q = fo.cannonPos(best); return new double[] { q[0], q[1] }; }
+    return new double[] { fo.x, fo.y };
+  }
+  /** can this gun's shot reach the point at full power, at some elevation it can set */
+  public static boolean inReach(World S, Body p, Body.Gun c, double tx, double ty) {
+    Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am = Data.shotFor(ct, ai); double[] dg = Ballistics.dragFor(ct, am); double[] pv = p.cannonPos(c);
+    double v = Math.min(Ballistics.VCAP, am.spd * ct.spd * VMUL * dg[1] * 1000); return Ballistics.dragSolve(dg[0], v, ct.eMin(), ct.eMax(), Math.abs(tx - pv[0]), pv[1] - ty) != null;
+  }
+
   static final double MAX_ERR = 7;       // degrees of miss for the clumsiest crew when aiming at the mouse
   /** the nearest living enemy of this ship, or null */
   public static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }
@@ -128,10 +141,11 @@ public final class Game {
       dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
-      boolean atWill = p.squad != null && !p.squad.helm, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
+      boolean atWill = p.squad != null && (!p.squad.helm || p.squad.battle), check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
+      double[] bAim = p.squad != null && p.squad.battle ? battleAim(S, p) : null;      // battle order: everybody lays on the enemy's strongest gun
       for (Body.Gun c : p.cannons) {
         if (!c.alive) continue; if (in.noAim && !(AUTO_AIM || atWill || check)) continue; if (p.squad == null && p.idz != null && !p.idz.beds.isEmpty()) continue;      // the crew is not aboard yet: the guns keep the direction they were built in (they used to snap to the cursor or the enemy on the first frame)
-        double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } }
+        double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { if (bAim != null) { tx = bAim[0]; ty = bAim[1]; } else { Body fo = nearestFoe(S, p, pv[0], pv[1]); if (fo != null) { tx = fo.x; ty = fo.y; } } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse
           int ai0 = Combat.pickAmmo(c, S.ammo, S.inv); Ammo am0 = Data.shotFor(ac, ai0); double[] dg0 = Ballistics.dragFor(ac, am0);
@@ -161,8 +175,8 @@ public final class Game {
         for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.cd <= 0 && !S.gunOff[c.type]) { if (aimed(c)) shoot(p, c, S.charge); else { c.queued = S.charge; c.queuedT = S.t; } }     // a gun not yet turned to the mouse fires as soon as its crew has aimed it
         Combat.fireLevel = 1; S.charge = 0;
       }
-      if (atWill) { Body fo = nearestFoe(S, p, p.x, p.y);       // loaded, cooled and aimed guns shoot on their own, each after a short reaction (quicker with a skilled crew)
-        if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 3000) for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.svc && c.loaded && c.cd <= 0 && !S.gunOff[c.type] && aimed(c) && Rng.random() < dt * (0.6 + 1.4 * c.aimSkill)) { Combat.fireLevel = 0.85; shoot(p, c, 0.7); Combat.fireLevel = 1; } }
+      if (atWill) { double[] tg = bAim != null ? bAim : null; if (tg == null) { Body fo = nearestFoe(S, p, p.x, p.y); if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 3000) tg = new double[] { fo.x, fo.y }; }       // loaded, cooled and aimed guns shoot on their own, each after a short reaction (quicker with a skilled crew), once the target is in their reach
+        if (tg != null) for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.alive && c.svc && c.loaded && c.cd <= 0 && !S.gunOff[c.type] && aimed(c) && Rng.random() < dt * (0.6 + 1.4 * c.aimSkill) && inReach(S, p, c, tg[0], tg[1])) { Combat.fireLevel = 0.85; shoot(p, c, 0.7); Combat.fireLevel = 1; } }
       for (Body.Gun c : new ArrayList<>(p.cannons)) if (c.queued >= 0) {       // volleys waiting for their guns to be aimed
         if (!c.alive || S.t - c.queuedT > 12) { c.queued = -1; continue; } if (c.cd <= 0 && aimed(c) && !S.gunOff[c.type]) { Combat.fireLevel = 0.3 + 0.7 * c.queued; shoot(p, c, c.queued); Combat.fireLevel = 1; c.queued = -1; }
       }

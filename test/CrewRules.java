@@ -73,7 +73,7 @@ public class CrewRules {
     System.out.println("   dodges: unskilled " + dodged[0] + " / skilled " + dodged[1] + " of 80"); ck("an unskilled sailor never sees the ball", dodged[0] == 0); ck("a skilled sailor usually steps aside", dodged[1] > 40);
     p.squad = q; S.balls.clear();
     // ---------- no deck under the feet: over the side
-    Squad s5 = Squad.of(dA, p, 0, 77, null); p.squad = s5; Crew st5 = null; for (Crew c : s5.crew) { st5 = c; break; } int tn5 = s5.top.get(0); st5.stationTop(tn5); st5.onTop = true; st5.supT = 0;
+    Squad s5 = Squad.of(dA, p, 0, 77, null); p.squad = s5; Crew st5 = null; for (Crew c : s5.crew) { st5 = c; break; } int tn5 = s5.top.get(s5.top.size() / 2); st5.stationTop(tn5); st5.onTop = true; st5.supT = 0;
     Crew.DROP_DECK = 0; for (Body.Blk bl : p.blocks) bl.alive = false; s5.update(0.2); s5.update(0.2); ck("a sailor with no hull under him falls into the sea", st5.inWater && S.swimmers.contains(st5) && s5.out.contains(st5) && !s5.crew.contains(st5));
     for (Body.Blk bl : p.blocks) bl.alive = true;
     // ---------- the ship sinks: everybody leaves it, one roll each

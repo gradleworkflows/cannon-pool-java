@@ -175,7 +175,7 @@ public final class Nav {
         double[] a = P[e], b = P[(e + 1) % P.length]; double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < STEP * 2 || Math.abs(dy) <= MAX_SLOPE * Math.abs(dx)) continue;
         int k = (int) Math.ceil(len / STEP), last = -1, first = -1;
         for (int j = 0; j <= k; j++) { double t = (double) j / k; double ex = a[0] + dx * t, ey = a[1] + dy * t; int n = add(ex, ey, K_DECK, d.decks.size() + 2 + bi); if (last >= 0) link(last, n, -1); else first = n; last = n; }
-        for (int end : new int[] { first, last }) { double[] q = nodes.get(end); int m = -1; double bd = STEP + 4; for (int i = 0; i < first; i++) { double[] o = nodes.get(i); double dd = Math.hypot(o[0] - q[0], o[1] - q[1]); if (dd < bd) { bd = dd; m = i; } } if (m >= 0) link(end, m, -1); }
+        for (int end : new int[] { first, last }) { double[] q = nodes.get(end); int m = -1; double bd = STEP + 4; for (int i = 0; i < first; i++) { double[] o = nodes.get(i); double dd = Math.hypot(o[0] - q[0], o[1] - q[1]); if (dd < bd && Math.abs(o[1] - q[1]) <= 8) { bd = dd; m = i; } } if (m >= 0) link(end, m, -1); }
       }
     }
     prev = -1; px = 0; int topLvl = d.decks.size() + 1;
@@ -196,7 +196,11 @@ public final class Nav {
     }
     // what can walk to the weather deck
     reach = new boolean[nodes.size()]; ArrayDeque<Integer> q = new ArrayDeque<>();
-    for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP) { reach[i] = true; q.add(i); }
+    { int[] tc = new int[nodes.size()]; Arrays.fill(tc, -1); int nt = 0, bestC = -1, bestN = 0;       // the way to the top means the ship's main weather deck (its largest run of top nodes), not a castle roof that nobody can climb to
+      for (int i = 0; i < nodes.size(); i++) { if (nodes.get(i)[2] != K_TOP || tc[i] >= 0) continue; int n = 0; ArrayDeque<Integer> tq = new ArrayDeque<>(); tq.add(i); tc[i] = nt;
+        while (!tq.isEmpty()) { int a = tq.poll(); n++; for (Edge e : adj.get(a)) if (tc[e.to] < 0 && nodes.get(e.to)[2] == K_TOP) { tc[e.to] = nt; tq.add(e.to); } }
+        if (n > bestN) { bestN = n; bestC = nt; } nt++; }
+      for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP && tc[i] == bestC) { reach[i] = true; q.add(i); } }
     while (!q.isEmpty()) { int a = q.poll(); for (Edge e : adj.get(a)) if (!reach[e.to]) { reach[e.to] = true; q.add(e.to); } }
     bedNode = new int[d.beds.size()]; bedOk = new boolean[d.beds.size()];
     bedWhy = new String[d.beds.size()];

@@ -48,7 +48,7 @@ public final class Loose {
   public boolean fits(Design dd) { return dd == d && d.furn.size() == nf && d.beds.size() == nb && d.mounts.size() == ng; }
   /** a shock through the ship (a gun fired, a ball struck): every standing lamp and candle is knocked and rocks on its base; a tall narrow one may go over */
   public void jolt(double k) {
-    for (int i = 0; i < nf; i++) { Design.Furn f = d.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || t.hang || Furniture.light(t) == null || ts[i] != 0 || out[i]) continue; tw[i] += (rnd.nextBoolean() ? 1 : -1) * k * (0.6 + rnd.nextDouble()) * 7 * 8.75 / Math.max(8, t.h * 0.5); }
+    for (int i = 0; i < nf && i < d.furn.size(); i++) { Design.Furn f = d.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || t.hang || Furniture.light(t) == null || ts[i] != 0 || out[i]) continue; tw[i] += (rnd.nextBoolean() ? 1 : -1) * k * (0.6 + rnd.nextDouble()) * 7 * 8.75 / Math.max(8, t.h * 0.5); }
   }
   /** the lean at which a lamp or candle goes over: its base is about half as wide as the piece is, so tall and thin ones go first */
   static double tipLimit(Furniture.Type t) { return Math.atan(0.5 * t.w / (t.h * 0.5)); }

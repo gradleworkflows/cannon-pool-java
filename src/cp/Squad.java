@@ -12,7 +12,7 @@ public final class Squad {
   public final ArrayList<Crew> out = new ArrayList<>();                 // crew that went over the side (they swim on in the world, but still belong here)
   public Squad foe;                                                    // the squad this one fights (same coordinate frame for now; boarding maps it later)
   /** the captain's standing orders for the gun crews: the share of the crew that may work guns (0.1..1), the n best-skilled sailors who get the guns first (0 = anybody), and a check-aim order (seconds left) that makes the gunners work out the enemy's bearing without the captain at the helm */
-  public double gunShare = 0.5; public int gunBest; public double checkAimT;
+  public double gunShare = 0.5; public int gunBest; public double checkAimT; public boolean battle;      // battle: the captain has ordered the gun crews to aim at the enemy's strongest guns and fire on their own when in range
   public boolean alarm, showInside, allHands, held; /* held: the captain called all hands: they stay at their posts until he stands them down */ public double t, alarmT, rotaT; public final Random rnd;
   /** how dark it is (0 day, 1 night), set by the battle from the sky; the crew sleep only at night, in turns */
   public static double DARK = 1;

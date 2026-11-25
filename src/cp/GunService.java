@@ -9,7 +9,7 @@ import cp.Data.*;
  *    REFILL fetch shot from the locker, carry them to a rack beside a gun (or drop them on the floor for chain shot)
  *  A team is as big as the shot needs (GunCrew.haulTeam to carry it, GunCrew.serveCrew to load it). Animations are placeholders (A_GRAB, A_CARRY, A_HAUL, A_LOAD). */
 public final class GunService {
-  public static final class Job {
+  public static final class Job { double far;
     public Body.Gun gun; public int kind, n = 1, rackI = -1, src, dst, step; public double kg, t; public boolean refill, dead, floor, aim; public final ArrayList<Crew> team = new ArrayList<>();
     public boolean fromLocker;
     public double grabT() { return 0.9 + kg / 40; }
@@ -137,6 +137,8 @@ public final class GunService {
         for (Crew c : j.team) c.carryOn(j.kind); j.step = 2; j.t = 0; for (Crew c : j.team) c.goTo(j.dst); break;
       case 2: if (all) { j.step = 3; j.t = 0; } break;
       case 3: if (!all) break;
+        { Body.Gun g0 = j.gun; double reach = Math.max(60, Data.CANNONS[g0.type].len * 0.9); boolean near = true; for (Crew c : j.team) if (Math.abs(c.x - g0.mx) > reach || Math.abs(c.y - g0.my) > 90) near = false;       // the work is done beside the gun: a crew that stopped short (no way through, or sent to the wrong floor) does nothing, and gives up after a while
+          if (!near) { j.far += dt; if (j.far > 4) { abort(j); return; } for (Crew c : j.team) if (!c.moving()) c.goTo(j.src < 0 ? j.dst : (j.aim ? j.dst : j.dst)); break; } j.far = 0; }
         if (j.aim) {                                                                     // turn the barrel: the team's speed, the whole team's worth only when it is all there
           Body.Gun g = j.gun; double d = g.want - g.aim, r = aimRate(g) * Math.min(1.0, (double) j.team.size() / Math.max(1, j.n)) * dt; double sp = 0; for (Crew c : j.team) sp += c.endurance(); r *= sp / j.team.size(); double sk = 0; for (Crew c : j.team) sk += c.skill; g.aimSkill = sk / j.team.size();      // the crew's skill decides how well they work the angle out
           if (Double.isNaN(g.want)) { j.t += dt; if (j.t > 0.6) { aims++; jobs.remove(j); for (Crew c : j.team) c.endGun(); } break; }
