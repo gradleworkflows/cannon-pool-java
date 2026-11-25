@@ -649,11 +649,13 @@ public final class Combat {
     if (hit.kind.equals("cannon")) hitCannon(b, hit.c, am.dmg * scale * am.can * ball.dmul);
     else if (hit.kind.equals("mast")) hitMast(b, hit.k, am.dmg * scale * 1.2 * orOne(am.mast) * ball.dmul);
     else {
-      double dm = am.dmg * scale * am.hull * ball.dmul, hp0 = hit.bl.hp; cleave(b, ball, hit.px, hit.py, Jx.hypot(vbx, vby)); if (!hit.bl.alive) return false; hitBlock(b, hit.bl, dm, new double[] { hit.px, hit.py });
+      double dmFull = am.dmg * scale * am.hull * ball.dmul, hp0 = hit.bl.hp; cleave(b, ball, hit.px, hit.py, Jx.hypot(vbx, vby)); if (!hit.bl.alive) return false;
+      double cross = Math.PI * ball.r * ball.r / Math.max(1, hit.bl.area), dm = dmFull * clamp(cross / 0.2, 0.1, 1);      // a small ball does not break a whole timber: it drills a deep local hole (the punch below takes the full energy) and the block only gives way once it is weakened
+      hitBlock(b, hit.bl, dm, new double[] { hit.px, hit.py });
       if (!hit.bl.alive && dm - hp0 >= 0.25 * dm) {       // the block was smashed and the ball still has most of its energy: it goes on to the next one, slower (a heavy, fast ball cuts through a whole hull this way)
         double f = passF(dm, hp0); ball.hit = false; ball.vx = vbx * f; ball.vy = vby * f; S.fx(hit.px, hit.py, 0.5, 0.2, "255;230;170"); return false;
       }
-      Break.punch(b, hit.bl, hit.px, hit.py, ball.r, vbx, vby, dm);
+      Break.punch(b, hit.bl, hit.px, hit.py, ball.r, vbx, vby, dmFull);
       if (Break.lastThrough && Break.lastLeft > 0.03) {       // it came out on the other side with energy left: it goes on (slower) and can hit what is behind
         double f = clamp(Math.sqrt(Break.lastLeft), 0.3, 0.95); ball.hit = false; ball.vx = vbx * f; ball.vy = vby * f;
         ball.ex0 = hit.px; ball.ey0 = hit.py; ball.skipR = Break.lastDepth + 2 * Break.lastRE + 2 * ball.r + 20; ball.skipBody = b; S.fx(hit.px, hit.py, 0.5, 0.2, "255;230;170"); return false;
