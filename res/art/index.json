@@ -2815,6 +2815,13 @@
    "ox": 26.0,
    "oy": 27.0,
    "file": "OBJ_am_PaixhansShell.png"
+  },
+  "Furn_candle": {
+   "w": 96,
+   "h": 240,
+   "ox": 48.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_candle.png"
   }
  },
  "GUI_ART": {

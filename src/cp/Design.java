@@ -52,10 +52,10 @@ public final class Design {
   }
   /** a named area of the interior (kitchen, dining room...) for the rooms that later features will use */
   public static final class Room {
-    public double x0, y0, x1, y1; public String type = "other"; public double[][] pts;
+    public double x0, y0, x1, y1; public String type = "other", paper = "none"; public double[][] pts;
     public void box() { x0 = y0 = 1e18; x1 = y1 = -1e18; for (double[] p : pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
     public boolean contains(double x, double y) { if (x < x0 || x > x1 || y < y0 || y > y1) return false; boolean in = false; for (int i = 0, k = pts.length - 1; i < pts.length; k = i++) if ((pts[i][1] > y) != (pts[k][1] > y) && x < (pts[k][0] - pts[i][0]) * (y - pts[i][1]) / (pts[k][1] - pts[i][1]) + pts[i][0]) in = !in; return in; }
-    public Room copy() { Room r = new Room(); r.type = type; r.pts = new double[pts.length][]; for (int i = 0; i < pts.length; i++) r.pts[i] = pts[i].clone(); r.box(); return r; }
+    public Room copy() { Room r = new Room(); r.type = type; r.paper = paper; r.pts = new double[pts.length][]; for (int i = 0; i < pts.length; i++) r.pts[i] = pts[i].clone(); r.box(); return r; }
   }
   /** room zones: {id, name, required ("1"/"0")}. The hold stores (magazines, lockers...) are batteries instead: STORE_TYPES */
   public static final String[][] ROOM_TYPES = {
@@ -117,7 +117,7 @@ public final class Design {
     for (JsonValue c : list(j, "stairs")) { Stair k = new Stair(); k.x0 = num(c, "x0"); k.y0 = num(c, "y0"); k.x1 = num(c, "x1"); k.y1 = num(c, "y1"); k.w = (int) num(c, "w", 0); k.kind = (int) num(c, "kind", 0); d.stairs.add(k); }
     for (JsonValue c : list(j, "hdoors")) { HDoor k = new HDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.face = num(c, "face", 1) < 0 ? -1 : 1; d.hdoors.add(k); }
     for (JsonValue c : list(j, "furn")) { Furn f = new Furn(); f.t = str(c, "t", ""); f.x = num(c, "x"); f.y = num(c, "y"); f.flip = bool(c, "flip"); if (Furniture.of(f.t) != null) d.furn.add(f); }
-    for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }
+    for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.paper = str(c, "paper", "none"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }
     d.crew = (int) num(j, "crew", -1);
     for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));
     for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.tn = num(c, "tn", 0); d.ropes.add(r); }

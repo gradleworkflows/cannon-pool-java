@@ -658,6 +658,7 @@ final class YardInt {
     if (rooms()) for (int i = 0; i < d.batts.size(); i++) { Design.Batt bt = d.batts.get(i); double[] c = { 255, 210, 70 }; double[][] q = { { bt.x0, bt.y0 }, { bt.x1, bt.y0 }, { bt.x1, bt.y1 }, { bt.x0, bt.y1 } };
       Gfx.poly(dr0, q, c, 45, tf); y.outline(q, tool.equals("ammo") && i == y.bsel ? 3 : 1.4, c, 220, tf); double[] s0 = y.dtf((bt.x0 + bt.x1) / 2, (bt.y0 + bt.y1) / 2); ui.text(s0[0], s0[1], 11, storeName(bt.kind), new double[] { 255, 255, 255 }, true); }
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
+    GfxInside.papers(dr0, d.rooms, tf, 255);
     GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     if (mount >= 0 && mount < d.mounts.size()) {                         // what really limits the selected gun, even when it is not a deck or beam (the map above shows only those)
@@ -807,6 +808,10 @@ final class YardInt {
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); int fc = 0; for (Design.Furn f : d.furn) if (roomOfFurn(d, f) == i) fc++;
       if (u.btn((i + 1) + ".  " + Design.roomName(r.type) + (fc > 0 ? "   (" + fc + " pieces)" : ""), Yui.BTN, lockRoom == i)) focusRoom(i); }
     if (lockRoom >= 0) {
+      u.head("WALLPAPER");
+      { String[] pn = new String[GfxInside.PAPERS.length]; int pc = 0; Map<String, Object> ro = lockRoom < y.list("rooms").size() ? O(y.list("rooms").get(lockRoom)) : null; String cp0 = ro == null || ro.get("paper") == null ? "none" : String.valueOf(ro.get("paper"));
+        for (int i = 0; i < pn.length; i++) { pn[i] = GfxInside.PAPERS[i][1]; if (GfxInside.PAPERS[i][0].equals(cp0)) pc = i; }
+        int pg = u.grid(pn, 2, pc); if (pg >= 0 && ro != null) { y.pushUndo(y.snap()); ro.put("paper", GfxInside.PAPERS[pg][0]); y.refresh(true); } }
       u.head("FURNITURE");
       if (u.btn("Leave the room (see the whole ship)", Yui.BROWN, false)) unlockRoom();
       for (Furniture.Type t : Furniture.TYPES) { String lack = Furniture.lacks(t); if (u.btn(t.name + "  -  " + Furniture.costText(t) + (lack.isEmpty() ? "" : "  (missing: " + lack + ")"), lack.isEmpty() ? Yui.BTN : new double[] { 110, 60, 52 }, furnType.equals(t.id))) { furnType = t.id; tool = "furn"; } }

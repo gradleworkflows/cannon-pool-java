@@ -47,6 +47,53 @@ public final class GfxInside {
   static double[] sc(double u) { return Double.isNaN(u) ? null : u < 0.5 ? c(70, 190, 110) : u < 0.8 ? c(230, 200, 70) : u < 1 ? c(245, 140, 50) : c(240, 60, 50); }
   /** decks and beams; parts = the convex pieces of the hull (a deck is cut to the hull's shape); hot = {deck, beam} stress 0..1+ (heat view) */
   public static void interior(Painter dr, List<Deck> decks, List<Beam> beams, Tf tf, double a, List<ExpPart> parts, double[][] hot) { interior(dr, decks, beams, null, tf, a, parts, hot); }
+  /** wallpapers: id, name, background, motif colour, motif kind */
+  public static final String[][] PAPERS = { { "none", "No wallpaper" }, { "cream", "Cream paper" }, { "stripe_green", "Green stripes" }, { "stripe_red", "Red stripes" }, { "damask", "Blue damask" }, { "floral", "Rose floral" }, { "check", "Brown check" }, { "dots", "Ochre dots" } };
+  /** a room's wallpaper, drawn over the planks behind everything else; made of small tiles kept inside the room's outline */
+  public static void papers(Painter dr, List<Design.Room> rooms, Tf tf, double a) {
+    if (rooms == null) return;
+    for (Design.Room r : rooms) {
+      String id = r.paper == null ? "none" : r.paper; if (id.equals("none")) continue;
+      double[] bg, fg; switch (id) {
+        case "stripe_green": bg = c(196, 214, 168); fg = c(120, 160, 110); break; case "stripe_red": bg = c(226, 206, 178); fg = c(168, 70, 62); break;
+        case "damask": bg = c(150, 170, 200); fg = c(94, 118, 164); break; case "floral": bg = c(232, 214, 196); fg = c(196, 100, 116); break;
+        case "check": bg = c(200, 170, 128); fg = c(140, 104, 70); break; case "dots": bg = c(222, 200, 150); fg = c(176, 130, 60); break; default: bg = c(232, 222, 198); fg = c(214, 202, 176);
+      }
+      double S = 6, x0 = Math.floor(r.x0 / S) * S, y0 = Math.floor(r.y0 / S) * S;
+      for (double x = x0; x < r.x1; x += S) for (double y = y0; y < r.y1; y += S) {
+        if (!(r.contains(x + 0.5, y + 0.5) && r.contains(x + S - 0.5, y + 0.5) && r.contains(x + 0.5, y + S - 0.5) && r.contains(x + S - 0.5, y + S - 0.5))) continue;
+        int i = (int) Math.round(x / S), j = (int) Math.round(y / S);
+        poly(dr, new double[][] { { x, y }, { x + S, y }, { x + S, y + S }, { x, y + S } }, bg, a, tf);
+        double cx = x + S / 2, cy = y + S / 2;
+        switch (id) {
+          case "stripe_green": case "stripe_red": if (i % 2 == 0) poly(dr, new double[][] { { x + 1, y }, { x + S - 1, y }, { x + S - 1, y + S }, { x + 1, y + S } }, fg, a, tf); break;
+          case "check": if ((i + j) % 2 == 0) poly(dr, new double[][] { { x, y }, { x + S, y }, { x + S, y + S }, { x, y + S } }, fg, a * 0.7, tf); break;
+          case "dots": if ((i + j) % 2 == 0) poly(dr, new double[][] { { cx - 1.2, cy - 1.2 }, { cx + 1.2, cy - 1.2 }, { cx + 1.2, cy + 1.2 }, { cx - 1.2, cy + 1.2 } }, fg, a, tf); break;
+          case "damask": if ((i + j) % 2 == 0) { poly(dr, new double[][] { { cx, cy - 2.6 }, { cx + 2, cy }, { cx, cy + 2.6 }, { cx - 2, cy } }, fg, a, tf); poly(dr, new double[][] { { cx, cy - 1 }, { cx + 0.8, cy }, { cx, cy + 1 }, { cx - 0.8, cy } }, bg, a, tf); } else poly(dr, new double[][] { { cx - 0.8, cy - 0.8 }, { cx + 0.8, cy - 0.8 }, { cx + 0.8, cy + 0.8 }, { cx - 0.8, cy + 0.8 } }, fg, a * 0.8, tf); break;
+          case "floral": if ((i + 2 * j) % 3 == 0) { for (int k = 0; k < 4; k++) { double an = k * Math.PI / 2 + 0.4, px = cx + Math.cos(an) * 1.5, py = cy + Math.sin(an) * 1.5; poly(dr, new double[][] { { px - 1, py - 1 }, { px + 1, py - 1 }, { px + 1, py + 1 }, { px - 1, py + 1 } }, fg, a, tf); } poly(dr, new double[][] { { cx - 0.7, cy - 0.7 }, { cx + 0.7, cy - 0.7 }, { cx + 0.7, cy + 0.7 }, { cx - 0.7, cy + 0.7 } }, c(236, 200, 110), a, tf); } else if ((i + 2 * j) % 3 == 1) poly(dr, new double[][] { { cx - 1, cy + 0.5 }, { cx + 1, cy - 0.5 }, { cx + 1, cy + 0.6 }, { cx - 1, cy + 1.6 } }, c(112, 150, 98), a, tf); break;
+          default: if ((i * 7 + j * 3) % 5 == 0) poly(dr, new double[][] { { cx - 0.6, cy - 0.6 }, { cx + 0.6, cy - 0.6 }, { cx + 0.6, cy + 0.6 }, { cx - 0.6, cy + 0.6 } }, fg, a, tf);
+        }
+      }
+    }
+  }
+  /** feet of the crew (design coordinates) that open the doors they come near; null in the yard (doors show half open) */
+  public static List<double[]> crewPts = null;
+  static final IdentityHashMap<double[], double[]> DOORST = new IdentityHashMap<>();
+  /** a plank door in its doorway, seen from the side: shut it is a slab in the wall; a sailor coming near swings it open (a leaf of upright boards beside the wall, foreshortened as it swings), and it closes behind him */
+  static void doorLeaf(Painter dr, double[] e, double[] p0, double[] p1, double nx, double ny, double[] col, double a, Tf tf) {
+    double[] st = DOORST.get(e); long now = System.nanoTime(); if (st == null) { st = new double[] { 0, now }; DOORST.put(e, st); }
+    double dt = Math.min(0.1, (now - st[1]) * 1e-9); st[1] = now; double mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, tgt = 0;
+    if (crewPts == null) tgt = 0.6; else for (double[] q : crewPts) if (Math.abs(q[0] - mx) < 26 && q[1] > Math.min(p0[1], p1[1]) - 10 && q[1] < Math.max(p0[1], p1[1]) + 24) { tgt = 1; break; }
+    st[0] += Math.max(-dt * 2.5, Math.min(dt * 2.5, tgt - st[0])); double o = st[0];
+    double sg = nx >= 0 ? 1 : -1, ty = Math.min(p0[1], p1[1]), by = Math.max(p0[1], p1[1]);
+    if (o < 0.08) { double w = 1.6; poly(dr, new double[][] { { mx - w, ty }, { mx + w, ty }, { mx + w, by }, { mx - w, by } }, rgb(col, 0.9), a, tf); for (int k = 1; k < 4; k++) line(dr, mx - w, ty + (by - ty) * k / 4, mx + w, ty + (by - ty) * k / 4, 0.5, rgb(col, 0.5), a, tf); return; }
+    double W = 19 * o, x0 = mx, x1 = mx + sg * W;
+    poly(dr, new double[][] { { x0, ty }, { x1, ty }, { x1, by }, { x0, by } }, rgb(col, 0.95), a, tf);
+    for (int k = 1; k < 5; k++) { double xx = x0 + (x1 - x0) * k / 5; line(dr, xx, ty, xx, by, 0.6, rgb(col, 0.5), a, tf); }
+    line(dr, x0, ty, x1, ty, 1.0, rgb(col, 1.3), a, tf); line(dr, x0, by, x1, by, 1.0, rgb(col, 0.45), a, tf); line(dr, x1, ty, x1, by, 1.2, rgb(col, 0.5), a, tf);
+    for (int k = 0; k < 2; k++) { double yy = k == 0 ? ty + (by - ty) * 0.18 : by - (by - ty) * 0.18; line(dr, x0, yy, x0 + sg * Math.min(6, W), yy, 1.4, c(70, 66, 62), a, tf); }
+    double hy = ty + (by - ty) * 0.52; poly(dr, new double[][] { { x1 - sg * Math.min(3.2, W), hy - 1 }, { x1 - sg * Math.min(1.4, W), hy - 1 }, { x1 - sg * Math.min(1.4, W), hy + 1 }, { x1 - sg * Math.min(3.2, W), hy + 1 } }, c(200, 164, 72), a, tf);
+  }
   /** wooden walls: a panel of boards (horizontal seams), cut to the hull like a beam; drawn behind the beams */
   static void walls(Painter dr, List<Design.Wall> walls, Tf tf, double a, List<ExpPart> parts) {
     for (Design.Wall W : walls) {
@@ -59,6 +106,7 @@ public final class GfxInside {
         for (int i = 1; i * 11.0 < u1 - 1; i++) { double u = i * 11.0; if (u <= u0 + 1) continue; double cx = W.a[0] + dx * u, cy = W.a[1] + dy * u; line(dr, cx + nx, cy + ny, cx - nx, cy - ny, 0.9, rgb(m.col, 0.45), a, tf); }
       }
       for (double[] e : W.doors) for (double f : new double[] { e[0], e[1] }) { double u = f * l, cx = W.a[0] + dx * u, cy = W.a[1] + dy * u, ex = -dx * 2.5 * (f == e[0] ? 1 : -1) * 0, k = 1.6; line(dr, cx + nx * 1.5, cy + ny * 1.5, cx - nx * 1.5, cy - ny * 1.5, 2.2, rgb(m.col, 1.15), a, tf); }
+      if (Math.abs(dx) < 0.5) for (double[] e : W.doors) doorLeaf(dr, e, new double[] { W.a[0] + dx * e[0] * l, W.a[1] + dy * e[0] * l }, new double[] { W.a[0] + dx * e[1] * l, W.a[1] + dy * e[1] * l }, nx, ny, m.col, a, tf);
     }
   }
   public static void interior(Painter dr, List<Deck> decks, List<Beam> beams, List<Design.Wall> walls, Tf tf, double a, List<ExpPart> parts, double[][] hot) {
@@ -127,6 +175,7 @@ public final class GfxInside {
       for (int k = 0; k < 4; k++) P[k] = aff(o, X, Y, cx + cr[k][0] * hw[0] * ux[0] + cr[k][1] * hw[1] * uy[0], cy + cr[k][0] * hw[0] * ux[1] + cr[k][1] * hw[1] * uy[1]);
       double[] og = P[fl2 > 0 ? 0 : 1]; double kx = fl2 * (t.w / ob.w), ky = t.h / ob.h;
       double[] m = { kx * (cs * X[0] + sp * Y[0]), kx * (cs * X[1] + sp * Y[1]), ky * (-sp * X[0] + cs * Y[0]), ky * (-sp * X[1] + cs * Y[1]), og[0], og[1] };
+      if (t.id.equals("candle")) { double fx = cx, fy = f.y - t.h * 0.82; double fk = 0.85 + 0.15 * Math.sin(System.nanoTime() * 1e-8 + f.x); for (int k = 3; k >= 1; k--) { double rr = 5 * k * fk; double[][] oc = new double[10][]; for (int q = 0; q < 10; q++) oc[q] = new double[] { fx + Math.cos(q * Math.PI / 5) * rr, fy + Math.sin(q * Math.PI / 5) * rr }; poly(dr, oc, c(255, 200, 90), a * 0.07, tf); } }
       dr.tex(P, "obj:Furn_" + t.id, 255, 255, 255, a, m);
       if (t.slots > 0 && lo != null && lo.rackN[fi] > 0 && lo.rackKind[fi] >= 0) {                              // the shot lying in the rack's grooves (the game's own ball pictures)
         String bn = cp.GunCrew.KINDS[lo.rackKind[fi]].obj; Art.Obj bo = Art.OBJ.get(bn); boolean bar = Furniture.barRack(t); if (bar) { bn = "BallRound"; bo = Art.OBJ.get(bn); } double bd = bar ? t.w * 0.5 : t.w * Furniture.SLOT_D, bdh = bd;   // a bar shot lies along z: seen end-on it is one ball of the dumbbell

@@ -144,6 +144,14 @@
    "w": 23.8,
    "h": 21.2,
    "anchor": "bottom"
+  },
+  "candle": {
+   "file": "candle.png",
+   "src_w": 96,
+   "src_h": 240,
+   "w": 7.0,
+   "h": 17.5,
+   "anchor": "bottom"
   }
  }
 }

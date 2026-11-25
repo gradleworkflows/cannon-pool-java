@@ -55,6 +55,7 @@ public final class Furniture {
     new Type("settle_bench", "Settle bench", 36.7, 27.1, false, "wood", 3),
     new Type("ball_rack", "Cannonball rack", 36.7, 18.9, false, "wood", 3, "iron", 0.3),
     new Type("bar_rack", "Bar-shot rack (brass-edged)", 14.7, 42.0, false, "wood", 2, "bronze", 0.2),
+    new Type("candle", "Brass candlestick", 7.0, 17.5, false, "bronze", 0.05),
     new Type("bar_rack_iron", "Bar-shot rack (iron-edged)", 14.7, 42.0, false, "wood", 2, "iron", 0.3) };
   static { for (Type t : TYPES) switch (t.id) {
       case "armchair": t.seat = true; t.comfort = 1.6; break; case "settle_bench": t.seat = true; t.comfort = 1.2; break;

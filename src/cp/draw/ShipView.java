@@ -90,7 +90,7 @@ public final class ShipView {
       if (pt.tex >= 0 && texPoly(dyn, pt.pts, pt.tex, pt.tint, 1.0, 255, hm, tf)) { poly(dyn, pt.pts, c(255, 236, 205), 92, tf); continue; }
       poly(dyn, pt.pts, c((int) Math.min(255, base[0] * 0.62 + 70), (int) Math.min(255, base[1] * 0.62 + 62), (int) Math.min(255, base[2] * 0.62 + 52)), 255, tf);
     }
-    Design d = b.idz; GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose);
+    Design d = b.idz; GfxInside.papers(dyn, d.rooms, tf, 255); { java.util.ArrayList<double[]> cp0 = new java.util.ArrayList<>(); for (cp.Crew cw : b.squad.crew) cp0.add(new double[] { cw.x, cw.y }); GfxInside.crewPts = cp0; } GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.crewPts = null; GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose);
     GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk); GfxInside.gunRopes(dyn, b, tf, b.squad.loose);
     carriages(b, tf);
   }
