@@ -8,7 +8,7 @@ import java.util.*;
  *  The terrain itself is made from this by PortGen (same file, same seed = same island). */
 public final class PortDef {
   public static final class Bld {
-    public String type = "house", label, action, wall = "S_stone_wall_beige", roof = "S_roof_tiles_terracotta"; public boolean sign, awning, chimney, decor;
+    public int floors; public String type = "house", label, action, wall = "S_stone_wall_beige", roof = "S_roof_tiles_terracotta"; public boolean sign, awning, chimney, decor;
     public double x, w = 240, h = 170, door = 0.5, roofH = -1; public String[] stock = new String[0];
   }
   public String id, name, culture = "free", tagline = ""; public long seed = 1;

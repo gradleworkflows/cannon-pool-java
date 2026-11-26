@@ -30,6 +30,8 @@ public class IslandT {
     ps.capX = ps.def.dockX + ps.def.dockLen - 60; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 700; for (int i = 0; i < 30; i++) ps.step(0.02, k -> false); ps.camX = ps.capX - 700; shot(ps, a[0] + "_pier.png"); System.out.println("fort " + I.fortX + " z " + I.fortZ);
     ps.capX = cx + 300; ps.camX = ps.capX - 640; for (int z = I.hz; z < I.castleZ - 4; z++) { ps.capZ = z; } shot(ps, a[0] + "_castle.png"); ps.capX = I.fortX - 640; ps.camX = I.fortX - 640 - 300; ps.capZ = I.hz; shot(ps, a[0] + "_fort.png"); must(!Double.isNaN(I.fortX) && I.height(I.fortX, I.fortZ) > 30 && I.height(I.fortX, I.hz) < 0, "fort islet stands in the sea behind the ship lane"); must(I.city(I.fortZ).stream().anyMatch(b -> b.kind == 4) && I.city(I.castleZ).stream().anyMatch(b -> b.kind == 3), "fort and castle exist"); System.out.println("castle " + cx + " z " + I.castleZ);
     ps.capX = cx + 300; ps.capZ = I.hz; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; ps.hour = 18; shot(ps, a[0] + "_eve.png"); ps.hour = 12; ps.scene.weather = Weather.fair(); shot(ps, a[0] + "_noon.png");
+    { int[] fc = new int[6]; int ind = 0, all = 0; for (int z = I.hz + 1; z < I.L; z++) for (Island.B b : I.city(z)) if (b.kind <= 1) { fc[b.floors]++; all++; if (b.ind) ind++; } System.out.println("floors histogram " + Arrays.toString(fc) + " workshops " + ind + " of " + all); must(fc[3] + fc[4] + fc[5] > 10 && fc[5] > 0 && fc[1] > 10, "dense core has 3-5 storeys, outskirts 1-2"); }
+    ps.capZ = I.hz + 1; ps.capX = ps.def.townL + 5200; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_tall.png");
     System.out.println("ALL OK");
   }
 }

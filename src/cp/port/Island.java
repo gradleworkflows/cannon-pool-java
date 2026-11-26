@@ -8,7 +8,7 @@ public final class Island {
   public final PortGen g; public final int L, hz; final long seed;
   private double[][] cache; private int cacheLen = -1; private final HashMap<Integer, ArrayList<PortGen.Prop>> propCache = new HashMap<>();
   /** a building of the city on one layer: kind 0 house, 1 tall house, 2 tower, 3 the king's castle, 4 the fort on its islet */
-  public static final class B { public int z, kind, wall, roof; public double x, w, h; }
+  public static final class B { public int z, kind, wall, roof, floors; public boolean ind; public double x, w, h; }
   private final HashMap<Integer, ArrayList<B>> cityMap = new HashMap<>(); private boolean cityDone;
   public double fortX = Double.NaN; public int fortZ, fortR = 5; public double castleX; public int castleZ;
   /** a fort islet in the sea just behind the ship's lane, when the sea strip is long enough to hold it */
@@ -57,7 +57,12 @@ public final class Island {
       while (x < x1) {
         double w = 150 + PortGen.hash(s, k++) * 110, g0 = height(x, z), g1 = height(x + w, z);
         if (Math.min(g0, g1) >= 20 && Math.abs(g0 - g1) <= 22 && PortGen.hash(s, k++) < dens && !(z >= castleZ - 1 && z <= castleZ + 1 && x + w > castleX - 30 && x < castleX + 790)) {
-          B b = new B(); b.z = z; b.x = x; double r = PortGen.hash(s, k++); b.kind = r < 0.2 ? 1 : r < 0.25 ? 2 : 0; b.w = b.kind == 2 ? 70 : w; b.h = b.kind == 2 ? 240 + PortGen.hash(s, k++) * 90 : b.kind == 1 ? 250 + PortGen.hash(s, k++) * 110 : 140 + PortGen.hash(s, k++) * 100;
+          B b = new B(); b.z = z; b.x = x; double r = PortGen.hash(s, k++); b.kind = r < 0.05 ? 2 : 0; b.ind = b.kind == 0 && PortGen.hash(s, k++) < 0.09;
+          if (b.kind == 2) { b.w = 70; b.h = 240 + PortGen.hash(s, k++) * 90; }
+          else {   b.w = w; // dense core, near the street: three to five storeys (1800s cities); the outskirts and the far hills stay at one or two
+            double mid = (x0 + x1) / 2, half = (x1 - x0) / 2, core = PortGen.ss(1 - Math.abs(x + w / 2 - mid) / half) * (1 - 0.55 * (z - hz) / (zEnd - hz + 1.0)); int maxF = 2 + (int) Math.round(core * 3.0 * (0.6 + 0.4 * PortGen.hash(s, k++)));
+            b.floors = b.ind ? 1 + (int) (PortGen.hash(s, k++) * 2) : 1 + (int) (PortGen.hash(s, k++) * maxF * 1.0 + 0.5 * core); b.floors = Math.max(1, Math.min(5, b.floors)); if (!b.ind && core > 0.55 && b.floors < 3 && PortGen.hash(s, k++) < 0.6) b.floors = 3 + (int) (PortGen.hash(s, k++) * (1 + 2 * core));
+            b.floors = Math.min(5, b.floors); b.h = 30 + b.floors * 110; if (b.floors >= 3) b.kind = 1; if (b.floors >= 4) b.w = Math.max(b.w, 190); }
           b.wall = (int) (PortGen.hash(s, k++) * 12); b.roof = (int) (PortGen.hash(s, k++) * 6); add(b); x += b.w + 8 + PortGen.hash(s, k++) * 30;
         } else x += 50 + PortGen.hash(s, k++) * 70;
       }

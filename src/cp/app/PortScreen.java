@@ -149,7 +149,7 @@ public final class PortScreen {
   void realBldg(cp.port.Island.B b, int z) {
     double xa = sx(b.x); if (xa + b.w < -60 || xa > W + 60) return;
     if (b.kind <= 1) {
-      PortDef.Bld n = new PortDef.Bld(); n.type = "house"; n.wall = WALLK[b.wall % WALLK.length]; n.roof = ROOFK[b.roof % ROOFK.length]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
+      PortDef.Bld n = new PortDef.Bld(); n.type = b.ind ? "workshop" : "house"; n.floors = b.floors; n.wall = WALLK[b.wall % WALLK.length]; n.roof = ROOFK[b.roof % ROOFK.length]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
       double g = Math.min(isl.height(b.x, z), isl.height(b.x + b.w, z)) - 2; bBase = g; building(n); bBase = Double.NaN;
       if (b.kind == 0 && (b.wall + b.roof) % 3 != 0) fence(b.x - 6, b.x + b.w + 6, g, (b.wall + b.roof) % 3 == 1 ? "N_iron_fence" : "N_fence_picket");     // a garden fence along the front
       return;
@@ -178,10 +178,10 @@ public final class PortScreen {
       case 0: case 1: {
         tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); tq(xa - 3, yb - 8 * sc, xb + 3, yb + 8, "port:N_ashlar_grey", ks, haze, STONE); tq(xa - 5, yt - 2, xb + 5, yt + 8 * sc + 2, "port:N_ashlar_light", ks, haze, STONE);
         tt(new double[][] { { xa - 10, yt + 6 }, { xm, yt - (w * 0.4 + 10) * sc }, { xb + 10, yt + 6 } }, rk, kr, haze, TILE);
-        int rows = Math.max(1, (int) (hh / (80 * sc + 1))), cols = w > 190 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.5) * hh / rows; if (r == rows - 1 && q == cols / 2) continue;
+        int rows = b.floors > 0 ? b.floors : Math.max(1, (int) (hh / (80 * sc + 1))), cols = w > 190 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.5) * hh / rows; if (r == rows - 1 && q == cols / 2) continue;
           Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wh = 64 * sc, ww = wh * WT.w / WT.h; pic("P_window_shutters", wx, wy + wh / 2, wh, false, 1, 255); if (haze > 0.01) rect(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
           else { rect(wx - 12 * sc - 3, wy - 18 * sc - 3, wx + 12 * sc + 3, wy + 18 * sc + 3, 96, 84, 74, 255); rect(wx - 12 * sc, wy - 18 * sc, wx + 12 * sc, wy + 18 * sc, dk[0], dk[1], dk[2], 255); } }
-        double dh = Math.min(70 * sc + 10, hh * 0.6); rect(xm - 17 * sc - 3, yb - dh - 3, xm + 17 * sc + 3, yb + 6, 70 * (1 - haze) + hzCol[0] * haze, 52 * (1 - haze) + hzCol[1] * haze, 40 * (1 - haze) + hzCol[2] * haze, 255); tq(xm - 17 * sc, yb - dh, xm + 17 * sc, yb + 6, "port:N_planks_dark_nails", 0.45 * sc, haze, dk); break; }
+        double ddh = (b.ind ? 130 : 110) * sc; Art.Tex DT = Art.tex(b.ind ? "port:P_door_double" : "port:P_door_arched"); if (DT != null) { double dww = ddh * DT.w / DT.h; pic(b.ind ? "P_door_double" : "P_door_arched", xm, yb + 6, ddh, false, 1, 255); if (haze > 0.01) rect(xm - dww / 2, yb + 6 - ddh, xm + dww / 2, yb + 6, hzCol[0], hzCol[1], hzCol[2], 255 * haze); } break; }
       case 2: {
         tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); for (int k = 0; k < 4; k++) tq(xa + k * w / 4, yt - 9 * sc - 2, xa + k * w / 4 + w / 8, yt, wk, ks, haze, STONE);
         tt(new double[][] { { xa + 2, yt - 9 * sc - 2 }, { xm, yt - 9 * sc - 2 - w * 1.1 * sc }, { xb - 2, yt - 9 * sc - 2 } }, rk, kr, haze, TILE); rect(xm - 3, yt + hh * 0.3, xm + 3, yt + hh * 0.3 + 20 * sc + 2, dk[0], dk[1], dk[2], 255); break; }
@@ -422,17 +422,17 @@ public final class PortScreen {
     quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
     for (int c = 0; c < 2; c++) rect(c == 0 ? x0 - 3 : x1 - 6, top, c == 0 ? x0 + 6 : x1 + 3, base, 96, 84, 74, 255);                                                         // corner quoins
     // storeys: a floor is about 125 px (the captain is 100 px), each with its row of windows; the stone string course is the floor slab between two floors
-    int floors = Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(140, fh * 0.9), dx = x0 + b.w * b.door, winH = Math.min(76, fh * 0.52);
+    int floors = b.floors > 0 ? b.floors : Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(140, fh * 0.9), dx = x0 + b.w * b.door, winH = Math.min(76, fh * 0.52);
     int cols = Math.max(2, (int) Math.floor((b.w - 60) / 135.0)); double colW = (b.w - 60) / cols;
     for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.24;
       for (int c = 0; c < cols; c++) { double wx = x0 + 30 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 80) continue;
         pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
     for (int f = 1; f < floors; f++) { double fy = base - f * fh; quadTex("port:S_stone_blocks_grey", x0 - 4, fy - 7, x1 + 4, fy + 6, 0.5, x0, fy, 215, 205, 192, 255); rect(x0 - 4, fy + 6, x1 + 4, fy + 11, 0, 0, 0, 60); rect(x0 - 4, fy - 7, x1 + 4, fy - 5, 255, 255, 255, 60); rect(x0 - 4, fy - 12, x1 + 4, fy - 7, 0, 0, 0, 22); }
-    if (floors > 1 && b.label == null && !b.type.equals("warehouse") && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
+    if (floors > 1 && b.label == null && !PortLayout.industrial(b.type) && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
     quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
     // door
-    if (b.type.equals("warehouse")) { quadTex("port:L_door_planks_braced", dx - 62, base - dh, dx + 62, base, 0.36, dx - 62, base - dh, 215, 205, 190, 255); rect(dx - 64, base - dh - 4, dx + 64, base - dh, 60, 46, 36, 255); rect(dx - 1.5, base - dh, dx + 1.5, base, 30, 22, 16, 255); }
-    else pic("P_door_double", dx, base + 1, dh, false, 1, 255);
+    if (PortLayout.industrial(b.type)) pic("P_door_double", dx, base + 1, dh, false, 1, 255);      // shipyards, warehouses, workshops: the big double doors
+    else pic("P_door_arched", dx, base + 1, Math.min(125, fh * 1.05), false, 1, 255);                  // houses, shops, taverns: a normal door
     if (b.awning) { double ay = base - dh - 10; fill(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, 0, 0, 0, 0); if (Art.tex("port:L_awning_striped_blue") != null) ui.rects.tex(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, "port:L_awning_striped_blue", 255, 255, 255, 255, new double[] { 0.4, 0, 0, 0.4, dx - 82, ay }); rect(dx - 82, ay + 32, dx + 82, ay + 36, 0, 0, 0, 70); }
     // roof
     double[][] R = { { x0 - 18, top + 6 }, { cx, top - roofH }, { x1 + 18, top + 6 } };
