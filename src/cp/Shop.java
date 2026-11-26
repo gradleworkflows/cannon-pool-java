@@ -29,8 +29,10 @@ public final class Shop {
   static final HashMap<Integer, List<Item>> CACHE = new HashMap<>();
   /** the items of a part that the current market stocks */
   public static List<Item> items(int tab) {
-    List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id)) l.add(i); return l;
+    List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id) && discovered(i)) l.add(i); return l;
   }
+  /** shot and guns are not on sale until a blacksmith has made one for the player (Smiths, Known) */
+  static boolean discovered(Item i) { return i.type < 0 || (i.tab == AMMO ? Known.ammo(i.type) : i.tab == HEAVY ? Known.gun(i.type) : true); }
   /** which guns take this shot: not every gun can fire every shot */
   static String firedByLine(Data.Ammo a) {
     List<Data.Cannon> l = Data.firedBy(a); int total = 0; for (Data.Cannon c : Data.CANNONS) if (c != null) total++; if (l.size() >= total) return "Fired by every gun.";

@@ -15,7 +15,7 @@ public final class PortEditor {
   public PortLayout.Piece pending; final ArrayDeque<String> undo = new ArrayDeque<>(); String dragSnap;
   static final double[] GOLD = { 255, 232, 156 }, GREY = { 90, 90, 90 }, CREAM = Ui.CREAM;
   static final double GRID = 10;
-  static final String[] LABELS = { "Shop", "Tavern", "Warehouse", "Shipyard", "Harbourmaster", "Customs House", "Chandler", "Inn", "Bank", "Chapel" }, ACTIONS = { "", "shop", "crew", "hold", "yard" };
+  static final String[] LABELS = { "Shop", "Tavern", "Warehouse", "Shipyard", "Harbourmaster", "Customs House", "Chandler", "Inn", "Bank", "Chapel", "Blacksmith" }, ACTIONS = { "", "shop", "crew", "hold", "yard", "smith" };
   static final double[][] COLS = { { 255, 255, 255 }, { 70, 62, 56 }, { 176, 164, 148 }, { 96, 84, 74 }, { 150, 70, 50 }, { 90, 120, 70 }, { 40, 34, 30 }, { 0, 0, 0 } };
   final ArrayList<String> items = new ArrayList<>();
   public PortEditor(PortScreen ps) { this.ps = ps; }

@@ -56,8 +56,8 @@ public final class PortScreen {
     else for (PortDef.Bld b : def.buildings) if (b.action != null) { double dx = b.x - b.w / 2 + b.w * b.door, d = Math.abs(capX - dx); if (d < best) { best = d; nearAction = b.action; nearText = verb(b); near = b.label == null ? b.type : b.label; nearX = dx; } }
     double dd = Math.abs(capX - sailX()); if (dd < best) { best = dd; nearAction = "sail"; nearText = "Set sail"; near = "Your ship"; nearX = sailX(); }
   }
-  static String verb(String action, String label) { switch (action) { case "shop": case "crew": case "yard": return "Enter the " + label; case "hold": return "Open the " + label; default: return label; } }
-  static String verb(PortDef.Bld b) { switch (b.action) { case "shop": return "Enter the " + b.label; case "crew": return "Enter the " + b.label; case "hold": return "Open the " + b.label; case "yard": return "Enter the " + b.label; default: return b.label; } }
+  static String verb(String action, String label) { switch (action) { case "shop": case "crew": case "yard": case "smith": return "Enter the " + label; case "hold": return "Open the " + label; default: return label; } }
+  static String verb(PortDef.Bld b) { switch (b.action) { case "shop": case "smith": return "Enter the " + b.label; case "crew": return "Enter the " + b.label; case "hold": return "Open the " + b.label; case "yard": return "Enter the " + b.label; default: return b.label; } }
 
   /** one frame; returns an action word when the captain used a door, else null */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key, IntPredicate held) {

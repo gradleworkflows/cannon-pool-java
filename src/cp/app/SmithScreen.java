@@ -1,0 +1,57 @@
+package cp.app;
+
+import cp.*;
+import java.util.*;
+
+/** The blacksmith of a port (immediate mode, 1280 x 720): the smiths who work here on the left, the pieces the chosen one can make on the right, with his fee per piece. Pay, and he makes it:
+ *  shot is ready at once in the warehouse, a gun takes days (it appears with the finished guns). The first piece made teaches you what it is. */
+public final class SmithScreen {
+  public Runnable changed = () -> {}; public int sel = 0, qtyIdx = 0, tab = 0; String portId = ""; int danger = 2; List<Smiths.Smith> smiths = new ArrayList<>(); double off; boolean down, pressed; double mx, my; Ui ui; String msg = ""; double msgT; boolean fresh = true;
+  static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, DIM = { 200, 186, 150 };
+  static final int[] QTY = { 1, 5, 20 };
+  boolean over(double x, double y, double w, double h) { return Ui.in(mx, my, x, y, w, h); }
+  boolean btn(double x, double y, double w, double h, String label, double[] role, boolean on, double size) {
+    boolean hot = over(x, y, w, h); ui.plate(x, y, w, h, role, on, hot, hot && down); double fs = ui.fit(label, size, w, h); ui.text(x + w / 2, y + (h - fs) / 2 - 1, fs, label, Ui.CREAM, true); return hot && pressed;
+  }
+  public void open(String id, int dng) { portId = id == null ? "home" : id; danger = dng; smiths = Smiths.at(portId, dng); sel = 0; off = 0; msg = ""; fresh = false; }
+  /** the pieces this smith can make, in order: shot, then guns by difficulty; unknown ones too (he tells you what he can do) */
+  List<String> pieces(Smiths.Smith s) {
+    ArrayList<String> l = new ArrayList<>();
+    if (tab == 0) { for (int i = 0; i < Data.AMMO_ITEMS.length; i++) { String k = Smiths.ammoKey(i); if (Smiths.canMake(s, k)) l.add(k); } }
+    else { for (int i = 0; i < Data.CANNONS.length; i++) if (Data.CANNONS[i] != null && !Data.CANNONS[i].forged) { String k = Smiths.gunKey(i); if (Smiths.canMake(s, k)) l.add(k); } l.sort(Comparator.comparingDouble(Smiths::difficulty)); }
+    return l;
+  }
+  public boolean frame(Ui ui, double mx, double my, boolean down, boolean pressed, double wheel, Inventory inv, String portId, int danger) {
+    this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; if (msgT > 0) msgT -= 1 / 60.0; boolean close = false;
+    if (fresh || !(portId == null ? "home" : portId).equals(this.portId)) open(portId, danger);
+    ui.image("bg_hold", 0, 0, 1280, 720, 255); ui.rect(0, 0, 1280, 720, new double[] { 6, 4, 4 }, 120);
+    ui.panel(40, 8, 1200, 100, 240); ui.text(640, 40, 26, "THE BLACKSMITH  -  " + this.portId.toUpperCase(), GOLD, true);
+    ui.text(640, 74, 13, "gold: " + Shop.gold() + (Shop.INFINITE ? "  (testing)" : "") + "   -   a smith makes what his skill allows; the great pieces only a specialist can make", Ui.CREAM, true);
+    ui.panel(40, 118, 400, 520, 235);
+    for (int i = 0; i < smiths.size(); i++) {
+      Smiths.Smith s = smiths.get(i); double y = 138 + i * 88; if (y + 80 > 630) break; boolean hot = over(60, y, 360, 80); ui.plate(60, y, 360, 80, OAK, i == sel, hot, hot && down); if (hot && pressed) { sel = i; off = 0; }
+      ui.text(72, y + 6, 15, s.name, Ui.CREAM, false); ui.text(72, y + 29, 12, s.title(), DIM, false);
+      ui.gauge(72, y + 52, 120, 10, s.skill, new double[] { 220, 170, 50 }, new double[] { 22, 30, 20 }, Ui.EDGE, 1); ui.text(200, y + 50, 11, "skill " + Math.round(s.skill * 100) + "%", DIM, false);
+      if (s.special()) ui.text(250, y + 30, 11, "knows a trade of his own", GOLD, false);
+    }
+    ui.panel(460, 118, 780, 520, 235);
+    if (sel >= smiths.size()) sel = 0; Smiths.Smith s = smiths.get(sel);
+    if (btn(480, 130, 120, 32, "SHOT", OAK, tab == 0, 13)) { tab = 0; off = 0; } if (btn(606, 130, 120, 32, "GUNS", OAK, tab == 1, 13)) { tab = 1; off = 0; }
+    for (int q = 0; q < QTY.length; q++) if (btn(1020 + q * 70, 130, 64, 32, "x" + QTY[q], OAK, q == qtyIdx, 13)) qtyIdx = q;
+    if (s.special()) ui.text(860, 142, 12, "Specialist: " + Smiths.nameOf(s.trade), GOLD, true);
+    List<String> L = pieces(s); final double ROW = 58; double vis = 470 - 54, total = L.size() * ROW, maxO = Math.max(0, total - vis); if (over(460, 118, 780, 520)) off += Math.signum(wheel) * ROW; off = Math.max(0, Math.min(maxO, off));
+    for (int i = 0; i < L.size(); i++) {
+      double y = 176 + i * ROW - off; if (y < 170 || y + ROW > 630) continue; String k = L.get(i); int idx = Integer.parseInt(k.substring(2)); boolean ammo = k.charAt(0) == 'a';
+      ui.plate(480, y, 740, ROW - 6, OAK, false, false, false);
+      if (ammo) ui.ammo(idx, 512, y + 25, 38); else ui.text(512, y + 18, 20, "o", DIM, true);
+      boolean known = ammo ? Known.ammo(idx) : Known.gun(idx);
+      ui.text(550, y + 6, 14, Smiths.nameOf(k), Ui.CREAM, false); ui.text(550, y + 30, 11, (known ? "known" : "you have never had this made") + (Smiths.niche(k) ? "   -   a legendary piece" : "") + (Smiths.days(k) > 0 ? "   -   " + Smiths.days(k) + " days" : "   -   made while you wait"), known ? DIM : GOLD, false);
+      ui.text(930, y + 8, 14, Smiths.fee(s, k) + " gold each", GOLD, false);
+      if (btn(1060, y + 6, 150, ROW - 18, "ORDER x" + QTY[qtyIdx], GREEN, false, 14)) { String e = Smiths.order(s, k, QTY[qtyIdx], Roster.R, inv); msg = e.isEmpty() ? s.name + " gets to work on " + QTY[qtyIdx] + " x " + Smiths.nameOf(k) : e; msgT = 6; changed.run(); }
+    }
+    if (L.isEmpty()) ui.text(850, 360, 16, "Nothing of this kind is within his skill.", new double[] { 255, 224, 150 }, true);
+    if (msgT > 0) ui.text(640, 656, 15, msg, new double[] { 255, 224, 150 }, true);
+    if (btn(540, 668, 200, 44, "BACK", GREEN, false, 20)) close = true;
+    return close;
+  }
+}
