@@ -519,6 +519,16 @@ public final class Combat {
     }
   }
   /** a ball so big it takes the sail off its corners: the sheets and tacks tied to it go (stretch, then rip) */
+  /** a ball through a sail at (lx, ly) in the hull's frame: where it goes through the place a sheet or tack is tied to a corner, that line is torn away and the corner falls free (the cloth hangs from what still holds) */
+  public static void cornerHit(Body b, Mast k, int si, Sails.Shape sh, double lx, double ly, double r, double bx, double by, double vx, double vy) {
+    if (si >= sh.corners.size()) return; double[][] cs = sh.corners.get(si); int mi = b.masts.indexOf(k);
+    for (int j = 0; j < cs.length; j++) {
+      if (Jx.hypot(cs[j][0] - lx, cs[j][1] - ly) > r * 1.1 + 9) continue; int have = k.ccut != null && si < k.ccut.length ? k.ccut[si] : 0; if ((have >> j & 1) != 0) continue;
+      for (Body.RopeRt rp : b.ropes) if (rp.alive && rp.snap <= 0 && rp.corners != null) for (int[] c : rp.corners) if (c[0] == mi && c[1] == si && c[2] == j) { startRip(b, rp, bx, by, vx, vy, 0.12); break; }
+      int[] cc = k.ccut != null && k.ccut.length == sh.sails.size() ? k.ccut.clone() : new int[sh.sails.size()]; cc[si] |= 1 << j; k.ccut = cc; b.dirty = true;
+      if (b.player) W().say("A sail corner is torn loose!");
+    }
+  }
   static void cutSailCorners(Body b, Mast k, int si, double bx, double by, double vx, double vy) {
     int mi = b.masts.indexOf(k);
     for (Body.RopeRt rp : b.ropes) if (rp.alive && rp.snap <= 0 && rp.corners != null) for (int[] c : rp.corners) if (c[0] == mi && c[1] == si) { startRip(b, rp, bx, by, vx, vy, 0.12); break; }
@@ -591,7 +601,7 @@ public final class Combat {
         if (!k.alive) continue;
         if (!Sails.isFixed(k) && (Math.abs(lx - k.x) > k.h * 2.2 || ly > k.y || ly < k.y - k.h - 20)) continue;
         if (Sails.isFixed(k) && Math.abs(lx - k.x) > k.h * 2.2) continue;
-        List<double[][]> sls = Sails.mastShape(k, b.facing, S.t, S.wind, false).sails;
+        Sails.Shape shp = Sails.mastShape(k, b.facing, S.t, S.wind, false); List<double[][]> sls = shp.sails;
         for (int si = 0; si < sls.size(); si++) {
           double[][] sp = sls.get(si); List<Object> key = Arrays.asList(k, si);
           if (ball.torn != null && ball.torn.contains(key)) continue;
@@ -601,6 +611,7 @@ public final class Combat {
             if (sty == 6) cutSailCorners(b, k, si, bx, by, ball.vx, ball.vy);
             clothShreds(k, si, bx, by, ball.vx, ball.vy, ball.r); double loss = clamp(0.06 * th * 8 / Math.max(4, ball.r), 0.015, 0.10); ball.vx *= 1 - loss; ball.vy *= 1 - loss;
             if (k.holes.size() < 64) { double[] bb = Cut.bbOf(sp); double uu = (lx - bb[0]) / Math.max(1, bb[2] - bb[0]), vv = (ly - bb[1]) / Math.max(1, bb[3] - bb[1]); addHoles(k, si, sty, uu, vv, ball.r * 0.95, (bb[2] - bb[0]), (bb[3] - bb[1])); }
+            cornerHit(b, k, si, shp, lx, ly, ball.r, bx, by, ball.vx, ball.vy);
             if (k.alive && !k.sailGone && !Sails.goneAt(k, si) && (st[si] >= 1 || Sails.openFrac(k, si) >= 0.6)) sailBreakOne(b, k, si);
           }
         }
