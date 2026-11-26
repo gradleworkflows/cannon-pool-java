@@ -19,7 +19,14 @@ public class SmithT {
     chk("a master charges more than a village smith for the same piece", Smiths.fee(master, Smiths.gunKey(2)) > Smiths.fee(village, Smiths.ammoKey(0)) && Smiths.fee(master, Smiths.ammoKey(0)) > Smiths.fee(village, Smiths.ammoKey(0)));
     Roster R = new Roster(); Inventory inv = new Inventory(); int w0 = inv.warehouse[2];
     String e = Smiths.order(master, Smiths.ammoKey(2), 30, R, inv); chk("ordering 30 chain shot works and teaches it (" + e + ")", e.isEmpty() && inv.warehouse[2] == w0 + 30 && Known.ammo(2));
+    Known.reset(); String lg = Smiths.order(master, Smiths.gunKey(2), 2, R, inv); chk("a stranger is refused a long gun (trust): " + lg, !lg.isEmpty() && !Known.gun(2));
+    Known.spend(Smiths.id(master), 300); chk("buying from him builds trust (level " + Known.trust(Smiths.id(master)) + ")", Known.trust(Smiths.id(master)) == 2);
     e = Smiths.order(master, Smiths.gunKey(2), 2, R, inv); chk("ordering 2 long guns queues them and teaches the gun", e.isEmpty() && R.ready.getOrDefault(2, 0) == 2 && Known.gun(2));
+    String sh = Smiths.nicheKeys().stream().filter(k -> k.charAt(0) == 'a').findFirst().get(); chk("a rare shot is hinted, not named, and only its specialist can make it", Smiths.rarity(sh) == 2 && !Smiths.canMake(master, sh) && Smiths.hint(sh).length() > 5);
+    Smiths.Smith odd = null; for (int p = 0; p < 400 && odd == null; p++) for (Smiths.Smith x : Smiths.at("z" + p, 3)) if (x.special() && x.trade.charAt(0) == 'a' && x.skill < 0.5) odd = x;
+    chk("a low-skill specialist can be the one maker of a rare shot", odd != null && Smiths.canMake(odd, odd.trade) && Smiths.fee(odd, odd.trade) > 0);
+    String r0 = Smiths.order(odd, odd.trade, 1, R, inv); chk("his trade needs trust 3 (" + r0 + ")", !r0.isEmpty()); Known.spend(Smiths.id(odd), 900);
+    chk("after enough custom he makes it, and it becomes known", Smiths.order(odd, odd.trade, 1, R, inv).isEmpty() && Known.ammo(Integer.parseInt(odd.trade.substring(2))));
     chk("a village smith's refusal is explained", !Smiths.order(village, Smiths.gunKey(11), 1, R, inv).isEmpty());
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
   }

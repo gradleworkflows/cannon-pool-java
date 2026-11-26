@@ -21,5 +21,14 @@ public final class Known {
   static String bits(boolean[] a) { StringBuilder s = new StringBuilder(); for (boolean b : a) s.append(b ? '1' : '0'); return s.toString(); }
   public static void load(String am, String gn) { fill(ammo, am); fill(gun, gn); }
   static void fill(boolean[] a, String s) { if (s == null) return; for (int i = 0; i < a.length && i < s.length(); i++) if (s.charAt(i) == '1') a[i] = true; }
-  public static void reset() { Arrays.fill(ammo, false); Arrays.fill(gun, false); }
+  /** gold the player has spent with each smith (key: port/name): it builds his trust */
+  static final Map<String, Double> spent = new HashMap<>();
+  public static final double[] TRUST_AT = { 0, 40, 200, 800, 2500 };
+  public static final String[] TRUST_NAME = { "a stranger", "a customer", "a regular", "trusted", "a confidant" };
+  public static double spent(String smith) { return spent.getOrDefault(smith, 0.0); }
+  public static void spend(String smith, double gold) { spent.merge(smith, gold, Double::sum); }
+  public static int trust(String smith) { double g = spent(smith); int l = 0; for (int i = 1; i < TRUST_AT.length; i++) if (g >= TRUST_AT[i]) l = i; return l; }
+  public static String trustJson() { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Double> e : spent.entrySet()) b.append(e.getKey().replace(';', ' ').replace('=', ' ')).append('=').append(Math.round(e.getValue())).append(';'); return b.toString(); }
+  public static void loadTrust(String t) { if (t == null) return; for (String part : t.split(";")) { int i = part.lastIndexOf('='); if (i > 0) try { spent.put(part.substring(0, i), Double.parseDouble(part.substring(i + 1))); } catch (NumberFormatException e) { } } }
+  public static void reset() { Arrays.fill(ammo, false); Arrays.fill(gun, false); spent.clear(); }
 }
