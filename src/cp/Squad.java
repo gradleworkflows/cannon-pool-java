@@ -202,6 +202,23 @@ public final class Squad {
     for (Crew c : crew) { if (!c.canKeg()) continue; int h = c.here(); if (h < 0 || comp[h] != comp[mag]) continue; double d = Math.abs(c.x - mp[0]) + 2 * Math.abs(c.y - mp[1]); if (d < bd) { bd = d; best = c; } }
     if (best != null) { kegQ.remove(0); best.startKeg(mag, edge, dir); }
   }
+  // ------------------------------------------------------------------ leak duty
+  double ldT;
+  /** idle sailors (the carpenter first) go to a hole under the waterline and plug it; a big leak takes two */
+  void leakDuty(double dt) {
+    ldT -= dt; if (ldT > 0 || body == null || body.leaks == null || body.leaks.isEmpty() || body.sunk) return; ldT = 0.6;
+    int busy = 0, awake = 0; for (Crew c : crew) { if (c.mode == Crew.M_PLUG) busy++; if (!c.dead() && c.mode != Crew.M_SLEEP) awake++; }
+    for (Body.Leak l : new ArrayList<>(body.leaks)) {
+      double[] P = body.worldOf(l.x, l.y); if (P[1] <= World.S.surfaceY(P[0]) - 6) continue;       // only holes the sea is coming through
+      int have = 0; for (Crew c : crew) if (c.plugL == l) have++; int need = (l.A > 120 ? 2 : 1) - have; if (need <= 0) continue;
+      int node = nav.nearest(l.x, l.y, 60); if (node < 0 || !nav.reach[node]) continue; double[] np = nav.nodes.get(node);
+      for (int n = 0; n < need && busy < Math.max(2, awake * 0.3); n++) {
+        Crew best = null; double bd = 1e18;
+        for (Crew c : crew) { if (c.plugL != null || !c.canPlug()) continue; int h = c.here(); if (h < 0 || comp[h] != comp[node]) continue; double d = Math.abs(c.x - np[0]) + 2 * Math.abs(c.y - np[1]) - (c.sailor != null && "carpenter".equals(c.sailor.job) ? 400 : 0); if (d < bd) { bd = d; best = c; } }
+        if (best == null) break; best.startPlug(l, node); busy++;
+      }
+    }
+  }
   // ------------------------------------------------------------------ fire duty
   double fdT;
   boolean inRoom(Blk bl) { Design d = body == null ? null : body.idz; if (d != null) for (Design.Room r : d.rooms) if (r.contains(bl.gx, bl.gy)) return true; return false; }
@@ -312,7 +329,7 @@ public final class Squad {
   }
   public void update(double dt) {
     refreshHoles(dt);
-    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)

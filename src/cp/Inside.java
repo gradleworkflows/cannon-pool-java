@@ -179,7 +179,7 @@ public final class Inside {
     if (b.ckOn) checkSome(b, 3);
     if (b.leaks == null || b.leaks.isEmpty()) return;
     b.leakT += dt;
-    if (b.player && !b.sunk) { double pl = Jobs.plug(W().jobQ) * dt; if (pl > 0) for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); }   // the carpenter plugs the leaks
+    if (b.player && !b.sunk) { double pl = Jobs.plug(W().jobQ) * 0.5 * dt; if (pl > 0) for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); }   // the carpenter plugs the leaks
     else if (!b.player && !b.sunk && !b.debris && b.squad != null) { int n = 0, tot = 0; for (Crew c : b.squad.everyone()) { tot++; if (!c.dead() && !c.inWater) n++; }       // an enemy ship's hands patch holes too: slower than a master carpenter, and only as long as it has men left
       double pl = tot == 0 ? 0 : 0.004 * Math.min(1, n / 6.0) * (double) n / tot * dt; if (pl > 0) { for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); } }
     if (b.leakT > 1.5) { b.leakT = 0; b.leaks.removeIf(l -> { for (Body.Blk bl : b.blocks) if (bl.alive && ptNearPoly(bl.pts, l.x, l.y, 40)) return false; return true; }); }

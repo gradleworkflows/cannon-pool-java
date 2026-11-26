@@ -7,7 +7,7 @@ import java.util.*;
  *  the few on watch wander the lower decks; with an enemy squad near, pick a target, close in to the range the weapon suits and fight; flee when badly hurt.
  *  The weapon state (bare hands, sword, sword and pistol, pistol only) picks the attacks and the animation. */
 public final class Crew {
-  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15, M_COOK = 16, M_CARE = 17;
+  public static final int M_SLEEP = 0, M_MUSTER = 1, M_STAND = 2, M_WATCH = 3, M_FIGHT = 4, M_FLEE = 5, M_RETURN = 6, M_DEAD = 7, M_WATER = 8, M_RAID = 9, M_FIRE = 10, M_KEG = 11, M_PLAYER = 12, M_SEAT = 13, M_SIT = 14, M_GUN = 15, M_COOK = 16, M_CARE = 17, M_PLUG = 18;
   public static final double WALK = 34, RUN = 62, STAIR = 24;
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
@@ -334,7 +334,8 @@ public final class Crew {
     if (dodgeBall != null && (dodgeBall.dead || dodgeBall.hit || dodgeBall.age > dodgeAge + 2.5)) { if (sailor != null) sailor.xp += Roster.XP_DODGE; dodgeBall = null; }
     if (dodgeT > 0 && mode != M_SLEEP) { dodgeT -= dt; if (moving()) follow(dt, true); else idle(); pose(dt); return; }
     if (mode != M_FIRE && fireF != null) fireF = null;
-    if (mode != M_FIRE && mode != M_WATER) stam = Math.min(1, stam + (mode == M_SLEEP ? 0.07 : moving() ? 0 : 0.025 + (mode == M_SIT ? 0.05 * comfort() : 0)) * endurance() * dt);
+    if (mode != M_PLUG && plugL != null) plugL = null;
+    if (mode != M_FIRE && mode != M_PLUG && mode != M_WATER) stam = Math.min(1, stam + (mode == M_SLEEP ? 0.07 : moving() ? 0 : 0.025 + (mode == M_SIT ? 0.05 * comfort() : 0)) * endurance() * dt);
     onTop = checkTop(); if (mode == M_SLEEP) rest += dt; else if (mode != M_DEAD && mode != M_RAID) labor += dt;
     switch (mode) {
       case M_SLEEP: if ((sq.alarm && sq.alarmT >= wakeAt) || (!sq.alarm && (sq.allHands || Squad.DARK < 0.5 || rest >= Squad.SLEEP_T) && rest >= 0.3 * (id % 8))) { labor = 0; rest = 0; mode = M_MUSTER; int n = sq.pickTop(this); goTo(n); runs = true; } break;
@@ -348,6 +349,7 @@ public final class Crew {
       case M_FIGHT: fight(dt); break;
       case M_RAID: raidWalk(dt); break;
       case M_FIRE: fireWork(dt); break;
+      case M_PLUG: plugWork(dt); break;
       case M_KEG: kegWork(dt); break;
       case M_GUN: gunWork(dt); break;
       case M_COOK: cookWork(dt); break;
@@ -495,6 +497,21 @@ public final class Crew {
   // ------------------------------------------------------------------ fire duty
   /** how well this sailor stands hard labour: his job, his skill and his health */
   public double endurance() { double sk = sailor != null ? sailor.skill() : 0.3; return (sailor != null ? Jobs.endurance(sailor.job) : 1.0) * (0.7 + 0.6 * sk) * (sailor != null ? sailor.vigor() : 1); }
+  public Body.Leak plugL; int plugNode = -1; double plugT; public static int plugged;
+  boolean canPlug() { return canFightFire() && stam > 0.3; }
+  void startPlug(Body.Leak l, int node) { plugL = l; plugNode = node; plugT = 0; mode = M_PLUG; atk = null; goTo(node); runs = true; }
+  void endPlug() { plugL = null; mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; }
+  /** a leak is sealed by hands at the hole: wedges, oakum and a hammer. The carpenter works twice as fast; a tired sailor slower */
+  void plugWork(double dt) {
+    Body b = sq.body; Body.Leak l = plugL;
+    if (l == null || b == null || b.leaks == null || !b.leaks.contains(l)) { endPlug(); return; }
+    if (moving()) { follow(dt, true); return; }
+    if (stam < 0.1) { endPlug(); wait = 6; return; }
+    double sk = sailor != null ? sailor.skill() : 0.3, sf = 0.4 + 0.6 * stam, job = sailor != null && "carpenter".equals(sailor.job) ? 2 : 1;
+    face = l.x >= x ? 1 : -1; act = CrewAnim.A_RELOAD; plugT += dt; u = (plugT % 0.7) / 0.7; stam = Math.max(0, stam - 0.012 / endurance() * dt);
+    double k = 0.05 * (0.6 + 0.8 * sk) * sf * job * dt; l.A *= 1 - k; l.r = Math.sqrt(l.A / Math.PI);
+    if (l.A < 6) { b.leaks.remove(l); plugged++; if (sailor != null) sailor.xp += Roster.XP_HIT * 0.5; if (b.player) World.S.say("A leak is plugged"); b.intDirty = true; endPlug(); }
+  }
   boolean canFightFire() { return !dead() && (mode == M_STAND || mode == M_WATCH) && sq == home && stam > 0.4 && hp > 0.4 * maxHp && sq.foe == null && foes().isEmpty(); }
   void startFire(Body.Fire f, int node, boolean sand) { fireF = f; fireNode = node; fireSand = sand; sandPaid = false; sandT = 0; mode = M_FIRE; atk = null; goTo(node); runs = true; }
   void endFire() { fireF = null; mode = watch ? M_WATCH : M_STAND; wait = 2 + sq.rnd.nextDouble() * 2; idle(); atk = null; }
