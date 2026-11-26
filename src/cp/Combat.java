@@ -308,7 +308,7 @@ public final class Combat {
     if (b.player) S.say("The sails are shot to ribbons!");
   }
   public static void cannonBreak(Body b, Body.Gun cn) {
-    if (!cn.alive) return; cn.alive = false; b.dirty = true;
+    if (!cn.alive) return; if (System.getenv("CP_GUNTRACE") != null) new Throwable("gun break").printStackTrace(System.out); cn.alive = false; b.dirty = true;
     Cannon t = CANNONS[cn.type]; double len = cn.band != Design.NOBAND ? bandBarrel(t, cn.aim) : t.len; double[] p = b.cannonPos(cn); double a = cn.aim * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, w = t.wid / 2;
     W().fx(p[0], p[1], 0.9, 0.3, "255;160;60");
     DebPiece d = new DebPiece(); d.mat = "metal";
