@@ -272,6 +272,9 @@ public final class PortScreen {
     foundation(xa + w * 0.02, xb - w * 0.02, yb, z, sc, lift, haze);
     tq(xa + w * 0.08, wt, xb - w * 0.08, yb + 26, "port:N_ashlar_grey", ks, haze, STONE); crenels(xa + w * 0.08, xb - w * 0.08, wt, "port:N_ashlar_light", sc, haze); stripR(xa + w * 0.08, wt + 24 * sc, xb - w * 0.08, wt + 27 * sc, "N_ashlar_light", 160, 152, 142, haze);
     for (int k = 0; k < 5; k++) { double gx = xa + w * (0.2 + 0.15 * k); if (Math.abs(gx - (xa + w * 0.5)) < 110) continue; rectC(gx - 14, wt + 44 * sc, gx + 14, wt + 66 * sc + 2, 22, 22, 26, haze); rectC(gx + 14, wt + 50 * sc, gx + 44, wt + 60 * sc + 2, 54, 54, 60, haze); }   // gun ports with a barrel poking out
+    shade(xa + w * 0.08, wt, xb - w * 0.08, yb, 26 * (1 - haze), true);
+    for (int k = 0; k < 2; k++) { double px = xa + w * (k == 0 ? 0.5 - 0.1 : 0.5 + 0.07); tq(px, wt + 8 * sc, px + 14, yb + 26, "port:N_ashlar_light", ks, haze, STONE); shade(px + 10, wt + 8 * sc, px + 18, yb, 50 * (1 - haze), false); }
+    { Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wy = yb - 48 * sc; pic("P_window_shutters", xa + w * 0.5 - 70, wy, 46 * sc, false, 1, 255); pic("P_window_shutters", xa + w * 0.5 + 70, wy, 46 * sc, false, 1, 255); } }
     tower(xa + w * 0.5, 190, yb, 340, sc, haze, "N_slate_panel", true, 26); flag(xa + w * 0.5, yb - 340 * sc - 190 * 1.35 * sc - 22, sc, haze);
     tower(xa + w * 0.09, 150, yb, 190, sc, haze, "N_roof_terracotta_worn", false, 26); tower(xa + w * 0.91, 150, yb, 190, sc, haze, "N_roof_terracotta_worn", false, 26);
     Art.Tex DT = Art.tex("port:P_door_double"); double dh = 105 * sc; if (DT != null) { double dw = dh * DT.w / DT.h, dx = xa + w * 0.34; pic("P_door_double", dx, yb + 1, dh, false, 1, 255); if (haze > 0.01) rect(dx - dw / 2, yb - dh, dx + dw / 2, yb, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
