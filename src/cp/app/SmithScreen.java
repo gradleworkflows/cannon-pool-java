@@ -30,9 +30,9 @@ public final class SmithScreen {
     ui.panel(40, 118, 400, 520, 235);
     for (int i = 0; i < smiths.size(); i++) {
       Smiths.Smith s = smiths.get(i); double y = 138 + i * 88; if (y + 80 > 630) break; boolean hot = over(60, y, 360, 80); ui.plate(60, y, 360, 80, OAK, i == sel, hot, hot && down); if (hot && pressed) { sel = i; off = 0; }
-      ui.text(72, y + 6, 15, s.name, Ui.CREAM, false); ui.text(72, y + 27, 12, s.title(), DIM, false);
+      ui.text(72, y + 6, 15, s.name, Ui.CREAM, false); ui.text(72, y + 31, 12, s.title(), DIM, false);
       ui.gauge(72, y + 52, 120, 10, s.skill, new double[] { 220, 170, 50 }, new double[] { 22, 30, 20 }, Ui.EDGE, 1); ui.text(200, y + 50, 11, "skill " + Math.round(s.skill * 100) + "%", DIM, false);
-      int tl = Known.trust(Smiths.id(s)); ui.text(200, y + 64, 11, "sees you as " + Known.TRUST_NAME[tl], tl >= 3 ? GOLD : DIM, false);
+      int tl = Known.trust(Smiths.id(s)); ui.text(280, y + 52, 11, Known.TRUST_NAME[tl], tl >= 3 ? GOLD : DIM, false);
       if (s.special()) ui.text(250, y + 30, 11, "knows a trade of his own", GOLD, false);
     }
     ui.panel(460, 118, 780, 520, 235);
