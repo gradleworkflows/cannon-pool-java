@@ -307,6 +307,12 @@ public final class Combat {
     for (ArrayList<DebPiece> pcs : per) for (ArrayList<DebPiece> half : tearHalves(pcs)) spawnDebris(b, half, c, 10 + Rng.random() * 4, 0.5 + Rng.random() * 0.8);       // every sail falls on its own, in a couple of ragged rags
     if (b.player) S.say("The sails are shot to ribbons!");
   }
+  /** the yard of sail yi is shot through: the sail comes down with it and hangs, bunched, from the ropes tied at its lower corners; it draws next to nothing now */
+  public static void yardBreak(Body b, Mast k, int yi, double bx, double by) {
+    if (!k.alive || Sails.ybrAt(k, yi)) return; World S = W(); int n = Math.max(Math.max(yi + 1, k.ybr != null ? k.ybr.length : 0), k.tiers);
+    boolean[] y = k.ybr != null && k.ybr.length == n ? k.ybr.clone() : java.util.Arrays.copyOf(k.ybr != null ? k.ybr : new boolean[0], n); y[yi] = true; k.ybr = y; b.dirty = true; b.rigDirty = true;
+    S.fx(bx, by, 0.5, 0.3, "255;220;160"); if (b.player) S.say("A yard is shot through, the sail comes down!");
+  }
   /** one sail of a mast is shot to ribbons (worn through, or more hole than cloth): it falls in rags, the sheets tied to its corners are cut, the other sails stay and keep drawing */
   public static void sailBreakOne(Body b, Mast k, int si) {
     if (!k.alive || k.sailGone) return; World S = W(); java.util.function.Function<double[], double[]> L = p -> b.worldOf(p[0], p[1]);
@@ -614,6 +620,15 @@ public final class Combat {
             cornerHit(b, k, si, shp, lx, ly, ball.r, bx, by, ball.vx, ball.vy);
             if (k.alive && !k.sailGone && !Sails.goneAt(k, si) && (st[si] >= 1 || Sails.openFrac(k, si) >= 0.6)) sailBreakOne(b, k, si);
           }
+        }
+        if (k.alive && !Sails.isRopeSail(k) && !Sails.isFixed(k)) for (double[] yd : shp.yards) {      // a yard (the spar a sail hangs from) is a thin stick across the mast: a ball that crosses it can break it, and the sail comes down with it
+          int yi = (int) yd[5]; List<Object> yk = Arrays.asList(k, "yard" + yi); if (Sails.ybrAt(k, yi) || (ball.torn != null && ball.torn.contains(yk))) continue;
+          double th = yd[4] != 0 ? yd[4] : 2.6; if (distSeg(lx, ly, new double[] { yd[0], yd[1] }, new double[] { yd[2], yd[3] })[0] > r + th / 2 + 0.5) continue;
+          if (ball.torn == null) ball.torn = new HashSet<>(); ball.torn.add(yk);
+          if (Rng.random() >= mastP(ball, k, k.y - ly, r)) continue;       // it crossed beside the spar, not through it
+          double sc0 = clamp(ball.last / 650, 0.25, 2.6) * (ball.team == 1 ? 0.75 : 1), dm0 = ball.ammo.dmg * sc0 * 1.2 * orOne(ball.ammo.mast) * ball.dmul;
+          double[] yh = k.ydmg != null && k.ydmg.length > yi ? k.ydmg : (k.ydmg = k.ydmg == null ? new double[Math.max(4, yi + 1)] : java.util.Arrays.copyOf(k.ydmg, yi + 1)); yh[yi] += dm0;
+          if (yh[yi] >= Sails.yardHp(k, yi)) yardBreak(b, k, yi, bx, by);
         }
       }
     }

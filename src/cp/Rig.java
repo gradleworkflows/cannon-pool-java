@@ -135,13 +135,18 @@ public final class Rig {
   public static void sailPower(Mast m, String rig) {
     double a = 0, p = 0; ArrayList<Double> sl = new ArrayList<>();
     if (m.sailGone) { m.sailF = 0; m.slackS = new double[0]; return; }
-    int si0 = -1;
+    int si0 = -1; int[] cc = m.ccut != null && m.ccut.length == m.sails.size() ? m.ccut.clone() : new int[m.sails.size()]; boolean ccChanged = false;
     for (Mast.SailRt s : m.sails) {
       si0++; if (Sails.goneAt(m, si0)) { sl.add(0.0); s.f = 0; continue; }       // a sail shot away on its own draws nothing and has no corners to lose
-      int n = s.att.length, lost = 0; for (boolean v : s.att) if (!v) lost++; double f = 1 - 2 * CORNER_LOSS * lost / n;
+      int n = s.att.length, lost = 0; double loss = 0; for (int c = 0; c < n; c++) if (!s.att[c]) { lost++; boolean was = s.tied0 != null && c < s.tied0.length && s.tied0[c];
+        loss += (was ? 1.0 : 0.5) / n;      // a corner that had its sheet and lost it lets the wind blow the sail back: half of the sail's drive for each of the two, and with both gone the sail is useless
+        if (was && (cc[si0] >> c & 1) == 0) { cc[si0] |= 1 << c; ccChanged = true; } }
+      double f = 1 - loss;
       if ((rig.equals("staysail") || rig.equals("jibsail")) && lost == n) f = 0.15;
-      a += s.area; p += s.area * f; sl.add((double) lost / n); s.f = f;
+      if (Sails.ybrAt(m, si0)) f = Math.min(f, 0.08);
+      a += s.area; p += s.area * Math.max(0, f); sl.add((double) lost / n); s.f = f;
     }
+    if (ccChanged) m.ccut = cc;
     m.slackS = new double[sl.size()]; for (int i = 0; i < m.slackS.length; i++) m.slackS[i] = sl.get(i);
     m.sailF = a > 0 ? p / a : 1;
   }

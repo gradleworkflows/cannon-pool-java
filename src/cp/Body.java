@@ -86,7 +86,7 @@ public final class Body {
     for (Design.Win w : design.windows) { WinRt r = new WinRt(); r.x = w.x; r.y = w.y; r.w = w.w; r.h = w.h; r.s = w.s; r.fl = w.fl; r.d = w.d; r.a = w.a; r.host = hostBlock(b.blocks, w.x, w.y); b.windows.add(r); }
     for (Mast k : design.masts) {
       Mast m = k.copy(); m.alive = true; m.hp = Sails.mastHp(k); m.maxHp = m.hp; m.phi = 0; m.om = 0; m.rust = 1 + 0.3 * Math.sin(k.x * 12.9898 + k.h * 78.233); m.tear = 0; m.holes = new ArrayList<>(); m.host = hostBlock(b.blocks, k.x, k.y);
-      m.pulls = null; m.slackS = null; m.sailGone = false; m.sgone = null; m.stear = null; m.ccut = null; m.sailF = Double.NaN; b.masts.add(m);
+      m.pulls = null; m.slackS = null; m.sailGone = false; m.sgone = null; m.stear = null; m.ccut = null; m.ybr = null; m.ydmg = null; m.sailF = Double.NaN; b.masts.add(m);
     }
     Rig.RopeInfo info = Rig.ropeInfo(design.blocks, design.masts, design.ropes, b.facing);
     for (Rig.IRope r : info.ropes) {
@@ -97,7 +97,7 @@ public final class Body {
       Mast k = b.masts.get(i), im = info.masts.get(i); k.pulls = im.pulls; k.sails = new ArrayList<>();
       for (Mast.SailRt sa : im.sails) { Mast.SailRt s = new Mast.SailRt(); s.c = sa.c; s.att = new boolean[sa.c.length]; s.area = sa.area; k.sails.add(s); }
     }
-    Rig.rigRecompute(b);
+    Rig.rigRecompute(b); for (Mast k : b.masts) if (k.sails != null) for (Mast.SailRt s : k.sails) s.tied0 = s.att.clone();
     b.computeProps(true);
     b.rad = 50; for (Blk bl : b.blocks) for (double[] p : bl.pts) b.rad = Math.max(b.rad, Jx.hypot(p[0] - b.cx, p[1] - b.cy));
     for (Mast k : b.masts) { double[] tp = Sails.mastTip(k, b.facing); b.rad = Math.max(b.rad, Math.max(Jx.hypot(tp[0] - b.cx, tp[1] - b.cy), Jx.hypot(k.x - b.cx, k.y - b.cy) + (Sails.isFixed(k) ? k.h * 0.4 : 0))); }

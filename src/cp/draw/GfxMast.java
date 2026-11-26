@@ -105,8 +105,9 @@ public final class GfxMast {
         if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; poly(dr, s, rgb(sflat, k), 255, tf); }
       }
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
-      if (hs.isEmpty()) ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
-      else edgeWithHoles(dr, s, hs, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), tf);
+      double tr = m.stear != null && si < m.stear.length ? m.stear[si] : 0; int lb = m.ccut != null && si < m.ccut.length ? m.ccut[si] : 0;
+      if (hs.isEmpty() && tr < 0.12 && lb == 0) ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
+      else edgeWithHoles(dr, s, hs, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
     }
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
@@ -156,16 +157,20 @@ public final class GfxMast {
     Object[] refs = { m.rig, m.sgone, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.cs, m.xt, m.sct };
     RestEnt e = REST.get(m);
     if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }
-    Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; mc.ccut = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;
+    Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; mc.ccut = null; mc.ybr = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;
   }
-  /** the sail's edge line, but not across a hole: where the cloth is gone at the edge (a corner shot away) there is no edge to draw */
-  static void edgeWithHoles(Painter dr, double[][] s, List<double[][]> holes, double th, double[] col, Tf tf) {
-    ArrayList<double[]> run = new ArrayList<>(); int n = s.length;
+  /** the sail's edge line (the rope sewn along the edge of the cloth), broken: it is not drawn across a hole, nor near a corner that was torn loose, and a sail worn thin has its edge rope parted here and there */
+  static void edgeWithHoles(Painter dr, double[][] s, List<double[][]> holes, double th, double[] col, Tf tf, double tear, int loose, double[][] corners, int seed) {
+    ArrayList<double[]> run = new ArrayList<>(); int n = s.length, k = 0;
+    double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (double[] p : s) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } double near = 0.2 * Math.max(x1 - x0, y1 - y0), gap = Math.max(0, Math.min(0.75, (tear - 0.1) * 0.9));
     for (int i = 0; i < n; i++) {
       double[] a = s[i], b = s[(i + 1) % n]; int steps = Math.max(1, (int) Math.ceil(Jx.hypot(b[0] - a[0], b[1] - a[1]) / 5));
       for (int q = 0; q <= steps; q++) {
         if (q == steps && i < n - 1) break;            // the next edge starts with this point
         double x = a[0] + (b[0] - a[0]) * q / steps, y = a[1] + (b[1] - a[1]) * q / steps; boolean in = false; for (double[][] h : holes) if (Geo.pointInPolyAny(h, x, y)) { in = true; break; }
+        if (!in && corners != null) for (int j = 0; j < corners.length && !in; j++) if ((loose >> j & 1) != 0 && Jx.hypot(corners[j][0] - x, corners[j][1] - y) < near) in = true;
+        if (!in && gap > 0) { double h = Math.abs(Math.sin((k / 3) * 12.9898 + seed * 78.233 + 1.7) * 43758.5453); in = (h - Math.floor(h)) < gap; }
+        k++;
         if (in) { if (run.size() > 1) ribbon(dr, run.toArray(new double[0][]), th, col, 255, tf); run.clear(); } else run.add(new double[] { x, y });
       }
     }

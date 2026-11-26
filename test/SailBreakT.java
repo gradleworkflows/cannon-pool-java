@@ -22,6 +22,14 @@ public class SailBreakT { static int bad = 0; static void ck(String n, boolean o
   double p3 = Sails.sailPowerArea(k); ck("its drive is gone, the others' is not (" + String.format("%.3f", p3 / p0) + ")", p3 < 0.9 * p0 && p3 > 0.2 * p0);
   for (int i = 0; i < 10; i++) bt.frame(1 / 60.0, in);
   ShipView v = new ShipView(); GfxCloth.setView(b.x, b.y - 100, 2560, 1440, 0.5); v.updateDynamic(b, S); ck("the ship still draws", v.dyn.n > 0);
+  // a ball through the place a sheet is tied: the rope goes, the corner is loose, that sail loses half its drive; the other corner too and it is useless
+  { Mast k2 = null; for (int i = 0; i < b.masts.size(); i++) { Mast m = b.masts.get(i); if (m.alive && !m.sailGone && m != k && m.sails != null && m.sails.size() >= 1 && m.sails.get(0).tied0 != null && (m.sails.get(0).tied0[0] || m.sails.get(0).tied0[1])) { k2 = m; break; } }
+    if (k2 == null) System.out.println("(no mast with tied sheets to test)"); else { Sails.Shape s2 = Sails.mastShape(k2, b.facing, S.t, S.wind, false); double f0 = k2.sails.get(0).f; double[][] cs = s2.corners.get(0);
+      int ci = k2.sails.get(0).tied0[0] ? 0 : 1; double[] w = b.worldOf(cs[ci][0], cs[ci][1]); Combat.cornerHit(b, k2, 0, s2, cs[ci][0], cs[ci][1], 3, w[0], w[1], 300, 0);
+      for (int i = 0; i < 40; i++) bt.frame(1 / 60.0, in); double f1 = k2.sails.get(0).f;
+      ck("a sheet shot away at a corner: that sail keeps half its drive (" + String.format("%.2f -> %.2f", f0, f1) + ")", Math.abs(f1 - 0.5 * f0) < 0.06 && (k2.ccut[0] >> ci & 1) == 1);
+      int cj = 1 - ci; if (k2.sails.get(0).tied0[cj]) { Combat.cornerHit(b, k2, 0, s2, cs[cj][0], cs[cj][1], 3, w[0], w[1], 300, 0); for (int i = 0; i < 40; i++) bt.frame(1 / 60.0, in); ck("both sheets gone: the sail is useless (" + String.format("%.2f", k2.sails.get(0).f) + ")", k2.sails.get(0).f < 0.05); } } }
+  { double before = Sails.sailPowerArea(k); Combat.yardBreak(b, k, 1, b.x, b.y); ck("a broken yard: the sail that hung from it gives next to nothing", Sails.ybrAt(k, 1) && Sails.sailPowerArea(k) < before - 0.1 * before); }
   for (int i = 1; i < n; i++) Combat.sailBreakOne(b, k, i);
   ck("all gone: the mast has no sail", k.sailGone); ck("no drive left", Sails.sailPowerArea(k) * 0 == 0 && Sails.sailLive(k) == 0);
   for (int i = 0; i < 10; i++) bt.frame(1 / 60.0, in); v.updateDynamic(b, S);

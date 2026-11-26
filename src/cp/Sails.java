@@ -98,14 +98,22 @@ public final class Sails {
     double X(double fwd) { return bx + fwd * f; }
     void setS(int n) { sl = m.slackS != null && n < m.slackS.length && m.slackS[n] != 0 ? m.slackS[n] : 0; bm = 1 - 0.45 * sl; }
     /** this sail, not the whole mast's cloth, is gone: its place in the list stays (the holes and tints go by sail number) but holds no cloth */
-    /** a corner torn loose (the sheet or tack hit where it was tied, the cloth torn out around it): that corner falls and swings in toward the mast, and the cloth hangs from what still holds */
+    /** a corner that lost its sheet or tack: nothing holds it, the wind blows it back (downwind) and it flogs; with no wind it just falls. Both corners gone and the sail streams from its yard like a flag */
     double[][] droop(int si, double[][] pts) {
       if (m.ccut == null || si >= m.ccut.length || m.ccut[si] == 0 || pts.length < 3 || si >= out.corners.size()) return pts;
       double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (double[] p : pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-      double W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2, sig = 0.32 * Math.hypot(W, H); double[][] cs = out.corners.get(si);
-      for (int j = 0; j < cs.length; j++) if ((m.ccut[si] >> j & 1) != 0) { double[] P = cs[j]; double sg = Math.signum(cx - P[0]); if (sg == 0) sg = 1;
-        for (double[] p : pts) { double d2 = (p[0] - P[0]) * (p[0] - P[0]) + (p[1] - P[1]) * (p[1] - P[1]), vt = Math.max(0, Math.min(1, (p[1] - y0) / Math.max(1, H))), w = Math.exp(-d2 / (2 * sig * sig)) * vt * vt; p[0] += sg * 0.2 * W * w; p[1] += 0.32 * H * w; } }
+      double W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2, sig = 0.34 * Math.hypot(W, H), s1 = 0.25 + 0.75 * Math.min(1, sp); double[][] cs = out.corners.get(si);
+      for (int j = 0; j < cs.length; j++) if ((m.ccut[si] >> j & 1) != 0) { double[] P = cs[j]; double lee = dir != 0 ? Math.signum(dir) : Math.signum(cx - P[0]); if (lee == 0) lee = 1;
+        for (double[] p : pts) { double d2 = (p[0] - P[0]) * (p[0] - P[0]) + (p[1] - P[1]) * (p[1] - P[1]), vt = Math.max(0, Math.min(1, (p[1] - y0) / Math.max(1, H))), w = Math.exp(-d2 / (2 * sig * sig)) * vt * vt;
+          double fl = Math.sin(t * 6.1 + p[0] * 0.05 + j * 2) * 0.05 * H * s1 * w;
+          p[0] += lee * 0.55 * W * s1 * w; p[1] += H * (0.34 - 0.16 * s1) * w + fl; } }
       return pts;
+    }
+    /** the sail whose yard broke: it falls with it and hangs, bunched, from the ropes still tied at its lower corners (the head comes down to a little above the foot) */
+    void collapse(double[][] pts, int foldsFrom, double ytop, double Hs) {
+      double top = ytop + 0.6 * Hs;
+      java.util.function.Consumer<double[]> fall = p -> { double v = Math.max(0, Math.min(1, (p[1] - ytop) / Math.max(1, Hs))); p[1] = top + (p[1] - ytop) * 0.4 + Math.sin(p[0] * 0.09 + t * 2.4) * 0.03 * Hs * (1 - v); p[0] += Math.sin(p[1] * 0.07 + t * 2.0) * 0.02 * Hs * (1 - v); };
+      for (double[] p : pts) fall.accept(p); for (int k = foldsFrom; k < out.folds.size(); k++) for (double[] p : out.folds.get(k)) fall.accept(p);
     }
     boolean pgone(int i) { return !m.sailGone && goneAt(m, i); }
     double flutter(double ph, double amp) { return amp * (1 + 1.6 * sl) * Math.sin(t * 2.7 + ph); }
@@ -131,8 +139,13 @@ public final class Sails {
       double u0 = 1e300, u1 = -1e300; for (double[] p : cs.v) if (p[1] <= wmin + 0.04) { u0 = Math.min(u0, p[0]); u1 = Math.max(u1, p[0]); }
       if (u1 - u0 < 0.3) { double c = (u0 + u1) / 2; u0 = c - 0.15; u1 = c + 0.15; }
       double yy = fr.ytop + wmin * Hs;
+      final int yf = out.yards.size();
       if (cs.sp != null) { for (Object[] ab : cs.sp) { double[] p = custEnd(cs, fr, f, ab[0]), q = custEnd(cs, fr, f, ab[1]); if (p != null && q != null && Jx.hypot(q[0] - p[0], q[1] - p[1]) > 1) out.yards.add(yard(p[0], p[1], q[0], q[1], 2.8, i)); } }
       else out.yards.add(yard(fr.cx + f * u0 * W / 2, yy, fr.cx + f * u1 * W / 2, yy, 2.6, i));
+      final boolean yb = ybrAt(m, i) && !m.sailGone; double yTop = 1e18, yBot = -1e18, xl = 1e18, xr = -1e18; for (double[] q : wv) { yTop = Math.min(yTop, q[1]); yBot = Math.max(yBot, q[1]); }
+      if (yb) { for (double[] q : wv) if (q[1] <= yTop + 0.12 * (yBot - yTop)) { xl = Math.min(xl, q[0]); xr = Math.max(xr, q[0]); }
+        while (out.yards.size() > yf) out.yards.remove(out.yards.size() - 1); double yH = yTop + 0.6 * (yBot - yTop) - 3, sag = (xr - xl) * 0.1;       // the broken yard hangs in two halves from the head of the fallen sail
+        out.yards.add(yard(xl, yH, xl + (xr - xl) * 0.47, yH + sag, 2.6, i)); out.yards.add(yard(xl + (xr - xl) * 0.57, yH + sag * 0.8, xr, yH, 2.6, i)); }
       // the two lowest corners (largest w), left-to-right (stable sort like JS)
       Integer[] idx = new Integer[nv]; for (int q = 0; q < nv; q++) idx[q] = q; final double[][] cv = cs.v;
       Arrays.sort(idx, (a, b) -> Double.compare(cv[b][1], cv[a][1]));
@@ -156,7 +169,7 @@ public final class Sails {
       ArrayList<double[]> raw = new ArrayList<>();
       for (int j = 0; j < nv; j++) { double[][] e = custEdge(csf, fr, f, j, 8); for (int q = 0; q < e.length - 1; q++) raw.add(e[q]); }
       double[][] pts = new double[raw.size()][]; for (int q = 0; q < pts.length; q++) pts[q] = wind.apply(raw.get(q)[0], raw.get(q)[1]);
-      out.sails.add(droop(i, pts));
+      final int fk0 = out.folds.size(); out.sails.add(droop(i, pts));
       for (double u : new double[] { -0.5, 0, 0.5 }) {
         double x = fr.cx + f * u * W / 2; ArrayList<Double> ys = new ArrayList<>();
         for (int q = 0; q < raw.size(); q++) { double[] a = raw.get(q), b = raw.get((q + 1) % raw.size()); if ((a[0] - x) * (b[0] - x) < 0) ys.add(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); }
@@ -166,6 +179,7 @@ public final class Sails {
           double[][] ln = new double[7][]; for (int k = 0; k <= 6; k++) ln[k] = wind.apply(x, y0 + (y1 - y0) * k / 6); out.folds.add(ln);
         }
       }
+      if (yb) collapse(out.sails.get(out.sails.size() - 1), fk0, yTop, yBot - yTop);
     }
 
     double[][] squarePanel(double ax, double Wy, double ytop, double Hs, double bulge, int si, boolean jib) {
@@ -206,14 +220,17 @@ public final class Sails {
         for (int i = 0; i < n; i++) {
           if (hasCust(m, i)) { customSail(i); continue; }
           double topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true); double ytop = by - h * U.at(topU), Hs = h * (U.at(topU) - U.at(botU)), Wy = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i);
-          out.yards.add(yard(bx - Wy * 0.53, ytop, bx + Wy * 0.53, ytop, 2.6, i));
+          boolean yb = ybrAt(m, i) && !m.sailGone;
+          if (yb) { double yH = ytop + 0.6 * Hs - 3, sag = Wy * 0.1;       // the broken yard hangs in two halves from the head of the fallen sail
+            out.yards.add(yard(bx - Wy * 0.53, yH, bx - Wy * 0.03, yH + sag, 2.6, i)); out.yards.add(yard(bx + Wy * 0.07, yH + sag * 0.8, bx + Wy * 0.53, yH, 2.6, i)); }
+          else out.yards.add(yard(bx - Wy * 0.53, ytop, bx + Wy * 0.53, ytop, 2.6, i));
           out.corners.add(new double[][] { { bx - Wy / 2 * (1 - 0.14 * 0), ytop + Hs }, { bx + Wy / 2, ytop + Hs } });
           setS(i);
           if (m.sailGone) continue;
           if (pgone(i)) { out.sails.add(new double[0][]); continue; }
           if (furled) { out.bundles.add(new double[] { bx - Wy * 0.5, ytop + 2.5, bx + Wy * 0.5, ytop + 2.5, 5 }); continue; }
           double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
-          squarePanel(bx, Wy, ytop, Hs, bulge, i, false);
+          int fk = out.folds.size(); double[][] sp0 = squarePanel(bx, Wy, ytop, Hs, bulge, i, false); if (yb) collapse(sp0, fk, ytop, Hs);
         }
       } else if ((rig.equals("lateen") || rig.equals("gaff")) && hasCust(m, 0)) {
         customSail(0);
@@ -333,7 +350,7 @@ public final class Sails {
   /** per sail: px^2 of canvas and the "yard weight" (spar length x base thickness), from the maths at zero wind */
   public static SailArea[] sailAreas(Mast m) {
     Key k = key(m); SailArea[] r = saCache.get(k); if (r != null) return r;
-    Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.sgone = null; f.ccut = null; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
+    Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.sgone = null; f.ccut = null; f.ybr = null; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
     Shape sh = mastShape(f, 1, 0, null, false); double fwd = m.rig.equals("jib") ? 1 / JIB_SQ : 1;
     r = new SailArea[sh.sails.size()]; for (int i = 0; i < r.length; i++) { r[i] = new SailArea(); r[i].a = Math.abs(Geo.polyArea(sh.sails.get(i))) * fwd; }
     for (double[] y : sh.yards) { int i = (int) y[5]; if (i < r.length) r[i].cov += Jx.hypot(y[2] - y[0], y[3] - y[1]) * y[4] * fwd; }
@@ -346,6 +363,10 @@ public final class Sails {
   public static double[] tearOf(Mast m, int n) { if (m.stear == null || m.stear.length != n) m.stear = m.stear == null ? new double[n] : java.util.Arrays.copyOf(m.stear, n); return m.stear; }
   /** the mast's own tear figure (shown as the cloth's darkening, kept for saved designs) follows the sails that are left */
   public static void syncTear(Mast m) { if (m.stear == null) return; double t = 0; int n = 0; for (int i = 0; i < m.stear.length; i++) if (!goneAt(m, i)) { t += m.stear[i]; n++; } m.tear = n > 0 ? t / n : 0; }
+  /** the yard of sail i is broken: the sail has come down and hangs from its lower corners */
+  public static boolean ybrAt(Mast m, int i) { return m.ybr != null && i >= 0 && i < m.ybr.length && m.ybr[i]; }
+  /** what a spar takes before it breaks (hit points): a yard is a thinner stick than the mast it crosses */
+  public static double yardHp(Mast m, int i) { double t = yardThick(m, i); return Math.max(12, 0.2 * mastHp(m) * t * t); }
   /** sail i of this mast was shot away on its own */
   public static boolean goneAt(Mast m, int i) { return m.sgone != null && i >= 0 && i < m.sgone.length && m.sgone[i]; }
   /** the share of sail si's cloth that its holes have taken away (the holes widen with time where wind or fire work on them) */
@@ -355,7 +376,7 @@ public final class Sails {
     return t / Math.max(1, a[si].a);
   }
   /** the drive a sail keeps: the cloth is not there where the holes are, the ragged edges spill a little more wind, and a sail worn thin flogs */
-  public static double keep(Mast m, int si) { double w = m.stear != null && si < m.stear.length ? clamp(m.stear[si], 0, 1) : 0; return (1 - clamp(1.3 * openFrac(m, si), 0, 0.97)) * (1 - 0.5 * w * w); }   // the open cloth, and the fraying and flogging of what is left around the holes (up to half at the end)
+  public static double keep(Mast m, int si) { if (ybrAt(m, si)) return 0.08; double w = m.stear != null && si < m.stear.length ? clamp(m.stear[si], 0, 1) : 0; return (1 - clamp(1.3 * openFrac(m, si), 0, 0.97)) * (1 - 0.5 * w * w); }   // the open cloth, and the fraying and flogging of what is left around the holes (up to half at the end)
   /** the canvas of the mast that still draws (px^2): sails shot away give nothing, holes take their share */
   public static double sailLive(Mast m) { if (m == null || m.sailGone) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) if (!goneAt(m, i)) t += a[i].a * keep(m, i); return t; }
   public static double sailPowerArea(Mast m) { if (m == null) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) if (!goneAt(m, i)) t += a[i].a * yardFactor(a[i], yardThick(m, i)) * clothFactor(sailThick(m, i)) * keep(m, i); return t; }
