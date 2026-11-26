@@ -879,6 +879,223 @@
     "iron",
     "wrought"
    ]
+  },
+  {
+   "id": "N_brick_red_old",
+   "file": "tex_N_brick_red_old.png",
+   "w": 166,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_slate_blocks_dark",
+   "file": "tex_N_slate_blocks_dark.png",
+   "w": 165,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_sand_prints",
+   "file": "tex_N_sand_prints.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_stone_rough_grey",
+   "file": "tex_N_stone_rough_grey.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_rope_thick",
+   "file": "tex_N_rope_thick.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_rope_dark",
+   "file": "tex_N_rope_dark.png",
+   "w": 165,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_chain_big",
+   "file": "tex_N_chain_big.png",
+   "w": 165,
+   "h": 180,
+   "tileable": false
+  },
+  {
+   "id": "N_fence_picket",
+   "file": "tex_N_fence_picket.png",
+   "w": 166,
+   "h": 180,
+   "tileable": false
+  },
+  {
+   "id": "N_brick_soot",
+   "file": "tex_N_brick_soot.png",
+   "w": 166,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_ashlar_grey",
+   "file": "tex_N_ashlar_grey.png",
+   "w": 165,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_cobble_alley",
+   "file": "tex_N_cobble_alley.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_plaster_peeled",
+   "file": "tex_N_plaster_peeled.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_roof_terracotta_worn",
+   "file": "tex_N_roof_terracotta_worn.png",
+   "w": 164,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_planks_grey",
+   "file": "tex_N_planks_grey.png",
+   "w": 165,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_cobble_grey",
+   "file": "tex_N_cobble_grey.png",
+   "w": 165,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_slate_panel",
+   "file": "tex_N_slate_panel.png",
+   "w": 166,
+   "h": 180,
+   "tileable": true
+  },
+  {
+   "id": "N_iron_fence",
+   "file": "tex_N_iron_fence.png",
+   "w": 166,
+   "h": 181,
+   "tileable": false
+  },
+  {
+   "id": "N_pavers_mossy",
+   "file": "tex_N_pavers_mossy.png",
+   "w": 165,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_planks_vertical",
+   "file": "tex_N_planks_vertical.png",
+   "w": 164,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_brick_red_b",
+   "file": "tex_N_brick_red_b.png",
+   "w": 164,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_brick_red_big",
+   "file": "tex_N_brick_red_big.png",
+   "w": 164,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_rubble_wall",
+   "file": "tex_N_rubble_wall.png",
+   "w": 165,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_planks_dark_a",
+   "file": "tex_N_planks_dark_a.png",
+   "w": 165,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_planks_dark_nails",
+   "file": "tex_N_planks_dark_nails.png",
+   "w": 166,
+   "h": 181,
+   "tileable": true
+  },
+  {
+   "id": "N_cobble_small",
+   "file": "tex_N_cobble_small.png",
+   "w": 166,
+   "h": 182,
+   "tileable": true
+  },
+  {
+   "id": "N_chain_thin",
+   "file": "tex_N_chain_thin.png",
+   "w": 165,
+   "h": 182,
+   "tileable": false
+  },
+  {
+   "id": "N_sand_b",
+   "file": "tex_N_sand_b.png",
+   "w": 164,
+   "h": 182,
+   "tileable": true
+  },
+  {
+   "id": "N_ashlar_light",
+   "file": "tex_N_ashlar_light.png",
+   "w": 164,
+   "h": 182,
+   "tileable": true
+  },
+  {
+   "id": "N_post_wood",
+   "file": "tex_N_post_wood.png",
+   "w": 164,
+   "h": 182,
+   "tileable": false
+  },
+  {
+   "id": "N_baluster",
+   "file": "tex_N_baluster.png",
+   "w": 165,
+   "h": 182,
+   "tileable": false
+  },
+  {
+   "id": "N_brick_c",
+   "file": "tex_N_brick_c.png",
+   "w": 165,
+   "h": 182,
+   "tileable": true
   }
  ]
 }

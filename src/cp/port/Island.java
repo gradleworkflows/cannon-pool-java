@@ -58,7 +58,7 @@ public final class Island {
         double w = 150 + PortGen.hash(s, k++) * 110, g0 = height(x, z), g1 = height(x + w, z);
         if (Math.min(g0, g1) >= 20 && Math.abs(g0 - g1) <= 22 && PortGen.hash(s, k++) < dens && !(z >= castleZ - 1 && z <= castleZ + 1 && x + w > castleX - 30 && x < castleX + 790)) {
           B b = new B(); b.z = z; b.x = x; double r = PortGen.hash(s, k++); b.kind = r < 0.2 ? 1 : r < 0.25 ? 2 : 0; b.w = b.kind == 2 ? 70 : w; b.h = b.kind == 2 ? 240 + PortGen.hash(s, k++) * 90 : b.kind == 1 ? 250 + PortGen.hash(s, k++) * 110 : 140 + PortGen.hash(s, k++) * 100;
-          b.wall = (int) (PortGen.hash(s, k++) * 5); b.roof = (int) (PortGen.hash(s, k++) * 4); add(b); x += b.w + 8 + PortGen.hash(s, k++) * 30;
+          b.wall = (int) (PortGen.hash(s, k++) * 12); b.roof = (int) (PortGen.hash(s, k++) * 6); add(b); x += b.w + 8 + PortGen.hash(s, k++) * 30;
         } else x += 50 + PortGen.hash(s, k++) * 70;
       }
     }
