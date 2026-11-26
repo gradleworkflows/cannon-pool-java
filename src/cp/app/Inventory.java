@@ -12,7 +12,9 @@ public final class Inventory {
   /** stock for a new game (until the shop exists): balls per type */
   public static final int[] START = new int[N]; static { int[] s0 = { 600, 150, 120, 80, 40, 40, 100, 30, 30, 20 }; for (int i = 0; i < N; i++) START[i] = i < s0.length ? s0[i] : 20; }
   public Inventory() { restock(); for (int i = 0; i < HOT; i++) slots[i] = i; }
-  public void restock() { for (int i = 0; i < N; i++) warehouse[i] = Math.max(warehouse[i], START[i]); }
+  public void restock() { for (int i = 0; i < N; i++) if (i < cp.Known.START_AMMO || cp.Known.ammo(i)) warehouse[i] = Math.max(warehouse[i], START[i]); refresh(); }
+  /** what the player owns is known: a kind of shot in the hold or warehouse, a gun in stock */
+  public void refresh() { for (int i = 0; i < N; i++) if (warehouse[i] + hold[i] > 0) cp.Known.seeAmmo(i); for (int i = 0; i < cannons.length; i++) if (cannons[i] > 0) cp.Known.seeGun(i); }
   public static double units(int[] a) { double u = 0; for (int i = 0; i < N; i++) u += a[i] * Data.AMMO_META[i][0]; return u; }
   public static int total(int[] a) { int t = 0; for (int v : a) t += v; return t; }
   public double used() { return units(hold); }
@@ -40,13 +42,13 @@ public final class Inventory {
   }
   public int slotOf(int type) { for (int k = 0; k < HOT; k++) if (slots[k] == type) return k; return -1; }
   public String toJson() {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("hold", arr(hold)); m.put("warehouse", arr(warehouse)); m.put("slots", arr(slots)); m.put("cannons", arr(cannons)); return Js.str(m);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("hold", arr(hold)); m.put("warehouse", arr(warehouse)); m.put("slots", arr(slots)); m.put("cannons", arr(cannons)); m.put("seenA", cp.Known.ammoJson()); m.put("seenG", cp.Known.gunJson()); return Js.str(m);
   }
   static List<Object> arr(int[] a) { ArrayList<Object> l = new ArrayList<>(); for (int v : a) l.add((double) v); return l; }
   public void fromJson(String json) {
     try {
       Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return;
-      read(m.get("hold"), hold, 0, 100000); read(m.get("warehouse"), warehouse, 0, 1000000); read(m.get("slots"), slots, -1, N - 1); read(m.get("cannons"), cannons, 0, 100000);
+      read(m.get("hold"), hold, 0, 100000); read(m.get("warehouse"), warehouse, 0, 1000000); read(m.get("slots"), slots, -1, N - 1); read(m.get("cannons"), cannons, 0, 100000); cp.Known.load(m.get("seenA") instanceof String ? (String) m.get("seenA") : null, m.get("seenG") instanceof String ? (String) m.get("seenG") : null); refresh();
       boolean[] seen = new boolean[N]; for (int k = 0; k < HOT; k++) { if (slots[k] >= 0 && seen[slots[k]]) slots[k] = -1; else if (slots[k] >= 0) seen[slots[k]] = true; }
     } catch (RuntimeException e) { /* a bad file keeps the starting stock */ }
   }

@@ -15,7 +15,7 @@ public class WikiShot {
     ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   static java.awt.Font uiFont; static java.awt.Font uiFont() { if (uiFont == null) { try { uiFont = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, new java.io.File("tools/TidalWraithPolished.ttf")); } catch (Exception e) { uiFont = new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 12); } } return uiFont; }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { Known.seeGun(10);
     pre = a[0]; Art.load("res/art"); Rng.seedM32(5);
     JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json"))));
     final String starter = r.get("ships").child.get("design").toJson(JsonWriter.OutputType.json);

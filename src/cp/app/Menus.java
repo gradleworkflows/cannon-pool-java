@@ -317,7 +317,7 @@ public final class Menus {
     ui.text(640, 134, 15, "Ship: " + (sh < names.size() ? names.get(sh) : "?") + String.format(Locale.ROOT, "     hold space used %.0f of %d units", inv.used(), cap), Ui.BRASS_HI, true);
     ui.text(442, 160, 13, "WAREHOUSE  (click: send to the hold)", SUB, true); ui.text(842, 160, 13, "HOLD  (click: back to the warehouse)", SUB, true);
     final int COLS = 5, ROWS = 4, P = 72, S0 = 66; ArrayList<Integer> wh = new ArrayList<>(), hd = new ArrayList<>();
-    for (int i = 0; i < Inventory.N; i++) { if (inv.warehouse[i] > 0) wh.add(i); if (inv.hold[i] > 0) hd.add(i); }
+    inv.refresh(); for (int i = 0; i < Inventory.N; i++) { if (!cp.Known.ammo(i)) continue; if (inv.warehouse[i] > 0) wh.add(i); if (inv.hold[i] > 0) hd.add(i); }
     int most = Math.max(wh.size(), hd.size()), pages = Math.max(0, (most + COLS - 1) / COLS - ROWS); hOff = pages == 0 ? 0 : (int) Math.max(0, Math.min(pages, hOff + Math.signum(wheel)));
     hHover = -1; double[] gx = { 262, 662 };
     for (int g = 0; g < 2; g++) {

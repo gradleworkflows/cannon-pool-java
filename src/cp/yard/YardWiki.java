@@ -99,7 +99,7 @@ public final class YardWiki {
   }
   /** the game weighs a gun in units of 100 tons (the culverin, 2.5 tons, is 0.025) */
   static String tons(double tn) { return tn >= 0.2 ? (Math.abs(tn - Math.rint(tn)) < 0.05 ? String.format(Locale.ROOT, "%.0f tons", tn) : String.format(Locale.ROOT, "%.1f tons", tn)) : String.format(Locale.ROOT, "%.0f kg", tn * 1000); }
-  boolean known(int i) { return true; }       // later: the historical guns are hidden until their plans are found
+  boolean known(int i) { return Known.gun(i); }       // later: the historical guns are hidden until their plans are found
 
   public void update(double dt) {
     YIn in = y.in; in.textFocus = false;

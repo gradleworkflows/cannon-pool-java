@@ -207,7 +207,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   static final String YARD_FILE = "CannonPool_yard.json";
   void openYard() { yard = new Yard(yardHost); yard.gal = gallery; yin.edge.clear(); yin.typed.setLength(0); yPrev = false; }
   void yardFrame(double dt) {
-    Input g = Gdx.input; YIn y = yin;
+    Input g = Gdx.input; YIn y = yin; invt.refresh();
     boolean down = in.mouse; y.mx = in.cx; y.my = in.cy; y.pressed = down && !yPrev; y.released = !down && yPrev; y.down = down; yPrev = down; y.mid = in.mid; { boolean rd = g.isButtonPressed(Input.Buttons.RIGHT); y.rpressed = rd && !rPrev; rPrev = rd; }
     y.shift = g.isKeyPressed(Input.Keys.SHIFT_LEFT) || g.isKeyPressed(Input.Keys.SHIFT_RIGHT); y.ctrl = g.isKeyPressed(Input.Keys.CONTROL_LEFT) || g.isKeyPressed(Input.Keys.CONTROL_RIGHT);
     y.space = g.isKeyPressed(Input.Keys.SPACE); y.left = g.isKeyPressed(Input.Keys.LEFT); y.right = g.isKeyPressed(Input.Keys.RIGHT); y.up = g.isKeyPressed(Input.Keys.UP); y.downKey = g.isKeyPressed(Input.Keys.DOWN);
