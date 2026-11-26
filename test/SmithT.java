@@ -46,7 +46,7 @@ public class SmithT {
     { Smiths.mainPort = "capital"; Known.reset(); Smiths.Smith dl = null; for (Smiths.Smith x : Smiths.at("capital", 1)) if (x.dealer()) dl = x; chk("the main port has a foundry agent", dl != null);
       Smiths.Smith sp2 = null; for (int p = 0; p < 300 && sp2 == null; p++) for (Smiths.Smith x : Smiths.at("far" + p, 5)) if (x.special() && x.trade.equals(Smiths.gunKey(11))) sp2 = x;
       String g11 = Smiths.gunKey(11); chk("the agent can sell the Rodman, far dearer than the specialist (" + Smiths.fee(dl, g11) + " vs " + (sp2 == null ? "-" : "" + Smiths.fee(sp2, g11)) + ")", Smiths.canMake(dl, g11) && (sp2 == null || Smiths.fee(dl, g11) > Smiths.fee(sp2, g11) * 0.9) && Smiths.fee(dl, g11) >= Smiths.base(g11) * 9);
-      Roster R3 = new Roster(); Known.spend(Smiths.id(dl), 300); stockDay(R3, dl, g11); R3.metal.clear(); chk("he needs no metal from you", Smiths.materials(g11, dl).isEmpty());
+      Roster R3 = new Roster(); chk("a stranger cannot buy the Rodman from the agent", !Smiths.trusted(dl, g11) && Smiths.toNext(dl) > 0); Known.spend(Smiths.id(dl), 8000); stockDay(R3, dl, g11); R3.metal.clear(); chk("he needs no metal from you", Smiths.materials(g11, dl).isEmpty());
       for (int d = 0; d < 400; d += 6) if (Smiths.have(dl, g11, d)) { R3.day = d; break; } String er = Smiths.order(dl, g11, 1, R3, new Inventory()); chk("trusted a little, you can buy a Rodman from him (" + er + ")", er.isEmpty() && Known.gun(11));
       Smiths.mainPort = "home"; }
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");

@@ -52,7 +52,12 @@ public final class Smiths {
   }
   static Smith plain(Smith s) { Smith p = new Smith(); p.port = s.port; p.name = s.name; p.skill = s.skill; return p; }
   /** is the customer trusted enough? (the smith must also be able to make it: canMake) */
-  public static boolean trusted(Smith s, String key) { return Known.trust(id(s)) >= tier(s, key); }
+  /** the agent of the main port wants forty times the custom of any other smith before he trusts you (he deals in fortunes) */
+  public static final double DEALER_SCALE = 40;
+  public static int trustOf(Smith s) { if (!s.dealer()) return Known.trust(id(s)); double g = Known.spent(id(s)) / DEALER_SCALE; int l = 0; for (int i = 1; i < Known.TRUST_AT.length; i++) if (g >= Known.TRUST_AT[i]) l = i; return l; }
+  /** gold still to spend with him for the next level (0 at the top) */
+  public static long toNext(Smith s) { int l = trustOf(s); if (l >= Known.TRUST_AT.length - 1) return 0; return Math.round(Math.max(0, Known.TRUST_AT[l + 1] * (s.dealer() ? DEALER_SCALE : 1) - Known.spent(id(s)))); }
+  public static boolean trusted(Smith s, String key) { return trustOf(s) >= tier(s, key); }
   /** a vague word about a piece, for the pieces you are not yet trusted with: enough to make you want to know */
   public static String hint(String key) {
     if (key.charAt(0) == 'w') return "\"a blade of a better kind...\""; if (key.charAt(0) == 'f') return "\"ironwork fit for a captain's rail...\""; int i = Integer.parseInt(key.substring(2));

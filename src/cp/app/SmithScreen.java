@@ -38,7 +38,7 @@ public final class SmithScreen {
       Smiths.Smith s = vis0.get(i); double y = 138 + i * 88; if (y + 80 > 630) break; boolean hot = over(60, y, 360, 80); ui.plate(60, y, 360, 80, OAK, i == sel, hot, hot && down); if (hot && pressed) { sel = i; off = 0; }
       ui.text(72, y + 6, 15, s.name, Ui.CREAM, false); ui.text(72, y + 31, 12, s.title(), DIM, false);
       ui.gauge(72, y + 52, 120, 10, s.skill, new double[] { 220, 170, 50 }, new double[] { 22, 30, 20 }, Ui.EDGE, 1); ui.text(200, y + 50, 11, "skill " + Math.round(s.skill * 100) + "%", DIM, false);
-      int tl = Known.trust(Smiths.id(s)); ui.text(280, y + 52, 11, Known.TRUST_NAME[tl], tl >= 3 ? GOLD : DIM, false);
+      int tl = Smiths.trustOf(s); ui.text(280, y + 52, 11, Known.TRUST_NAME[tl], tl >= 3 ? GOLD : DIM, false); if (s.dealer() && Smiths.toNext(s) > 0) ui.text(72, y + 66, 10, Smiths.toNext(s) + " gold more to be trusted further", DIM, false);
       if (s.special()) ui.text(250, y + 30, 11, "knows a trade of his own", GOLD, false);
     }
     ui.panel(460, 118, 780, 520, 235);
@@ -46,7 +46,7 @@ public final class SmithScreen {
     if (btn(60, 590, 360, 40, "ASK AROUND THE TAVERN", OAK, false, 13)) { msg = Smiths.askAround(this.portId, danger, rng); msgT = 9; }
     for (int t = 0; t < TABS.length; t++) if (btn(480 + t * 106, 130, 100, 32, TABS[t], OAK, tab == t, 12)) { tab = t; off = 0; }
     for (int q = 0; q < QTY.length; q++) if (btn(1050 + q * 62, 130, 56, 32, "x" + QTY[q], OAK, q == qtyIdx, 13)) qtyIdx = q;
-    List<String> L = pieces(s); int tl = Known.trust(Smiths.id(s)); int hidden = 0; ArrayList<String> shown = new ArrayList<>();
+    List<String> L = pieces(s); int tl = Smiths.trustOf(s); int hidden = 0; ArrayList<String> shown = new ArrayList<>();
     for (String k : L) { if (Smiths.tier(s, k) <= tl + 1 || Known.ammo(Integer.parseInt(k.substring(2))) && k.charAt(0) == 'a' || k.charAt(0) == 'g' && Known.gun(Integer.parseInt(k.substring(2)))) shown.add(k); else hidden++; }
     shown.sort(Comparator.comparingInt((String k) -> Smiths.tier(s, k)));
     final double ROW = 58; double vis = 470 - 54, total = (shown.size() + (hidden > 0 ? 1 : 0)) * ROW, maxO = Math.max(0, total - vis); if (over(460, 118, 780, 520)) off += Math.signum(wheel) * ROW; off = Math.max(0, Math.min(maxO, off));
@@ -61,7 +61,7 @@ public final class SmithScreen {
       int tr = Smiths.trend(s.port, k, day); ui.text(930, y + 8, 14, Smiths.price(s, k, day) + " gold " + (tr > 0 ? "up" : tr < 0 ? "down" : ""), tr > 0 ? new double[] { 255, 150, 120 } : tr < 0 ? new double[] { 150, 230, 150 } : GOLD, false);
       if (!ok) { ui.text(1135, y + 18, 12, "not yet trusted", DIM, true); continue; }
       if (!stock) { ui.text(1135, y + 18, 12, "none to be had this week", DIM, true); continue; }
-      if (btn(1060, y + 6, 150, ROW - 18, "ORDER x" + QTY[qtyIdx], GREEN, false, 14)) { String e = Smiths.order(s, k, QTY[qtyIdx], Roster.R, inv); msg = e.isEmpty() ? s.name + " gets to work on " + QTY[qtyIdx] + " x " + Smiths.nameOf(k) + (Known.trust(Smiths.id(s)) > tl ? "   -   he looks at you differently now" : "") : e; msgT = 6; changed.run(); }
+      if (btn(1060, y + 6, 150, ROW - 18, "ORDER x" + QTY[qtyIdx], GREEN, false, 14)) { String e = Smiths.order(s, k, QTY[qtyIdx], Roster.R, inv); msg = e.isEmpty() ? s.name + " gets to work on " + QTY[qtyIdx] + " x " + Smiths.nameOf(k) + (Smiths.trustOf(s) > tl ? "   -   he looks at you differently now" : "") : e; msgT = 6; changed.run(); }
     }
     if (hidden > 0) { double y = 176 + shown.size() * ROW - off; if (y >= 170 && y + ROW <= 630) ui.text(850, y + 18, 13, "He hints at " + hidden + " more thing" + (hidden == 1 ? "" : "s") + " he does not show to strangers...", DIM, true); }
     if (tl >= 2) { String r = Smiths.rumour(s); if (r != null) ui.text(850, 624, 11, r, DIM, true); }
