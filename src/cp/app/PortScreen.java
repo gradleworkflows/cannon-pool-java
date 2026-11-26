@@ -84,13 +84,19 @@ public final class PortScreen {
     if (Art.tex(key) == null) { ui.rects.fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r * 0.6, g * 0.6, b * 0.6, a); return; }
     ui.rects.tex(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, r, g, b, a, new double[] { k, 0, 0, k, ax, ay });
   }
-  void fill(double[][] P, double r, double g, double b, double a) { ui.rects.fill(P, r, g, b, a); }
+  boolean bk;      // true while the far layers are drawn: into the scene's back layer (behind the sea and the ship) instead of over everything
+  void fill(double[][] P, double r, double g, double b, double a) {
+    if (!bk) { ui.rects.fill(P, r, g, b, a); return; }
+    double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = sc(P[i][0], P[i][1]); scene.back.fill(Q, r, g, b, a);
+  }
   void rect(double x0, double y0, double x1, double y1, double r, double g, double b, double a) { fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r, g, b, a); }
   /** a picture standing on a point: bottom centre at (x, y), `h` tall, tinted */
   void pic(String id, double x, double y, double h, boolean flip, double tint, double a) {
     String key = "port:" + id; Art.Tex T = Art.tex(key); if (T == null) return; double w = h * T.w / T.h, x0 = x - w / 2, y0 = y - h, kx = w / T.w, ky = h / T.h;
     double[] m = flip ? new double[] { -kx, 0, 0, ky, x0 + w, y0 } : new double[] { kx, 0, 0, ky, x0, y0 };
-    ui.rects.tex(new double[][] { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } }, key, 255 * tint, 255 * tint, 255 * tint, a, m);
+    double[][] Pq = { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } };
+    if (bk) { for (int i = 0; i < 4; i++) Pq[i] = sc(Pq[i][0], Pq[i][1]); m = new double[] { m[0] / Z, m[1] / Z, m[2] / Z, m[3] / Z, (m[4] + camX) / Z, Data.SEA + (m[5] - SEA) / Z }; scene.back.tex(Pq, key, 255 * tint, 255 * tint, 255 * tint, a, m); return; }
+    ui.rects.tex(Pq, key, 255 * tint, 255 * tint, 255 * tint, a, m);
   }
   void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
 
@@ -112,11 +118,11 @@ public final class PortScreen {
   }
   /** the layers around the one he stands on, from the one shared terrain: farther ones (z above his) rise behind, smaller and hazier; nearer ones lie in front, faded so they never hide him */
   void ghosts(boolean far) {
-    if (far) { for (int d = Math.min(9, isl.L - 1 - capZ); d >= 1; d--) ghost(capZ + d, d, true); } else for (int d = Math.min(3, capZ); d >= 1; d--) ghost(capZ - d, d, false);
+    if (far) { bk = true; for (int d = Math.min(16, isl.L - 1 - capZ); d >= 1; d--) ghost(capZ + d, d, true); bk = false; } else for (int d = Math.min(3, capZ); d >= 1; d--) ghost(capZ - d, d, false);
   }
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
   void ghost(int z, int d, boolean far) {
-    double[] h = isl.layer(z), hzc = { 150, 176, 206 }; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 9 : -d * 12, haze = far ? Math.min(0.85, d * 0.11) : 0, a = far ? 255 : 100.0 / d, dk = dark();
+    double[] h = isl.layer(z), hzc = { 150, 176, 206 }; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 9 : -d * 12, haze = far ? Math.min(0.8, d * 0.07) : 0, a = far ? 255 : 100.0 / d, dk = dark();
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + W + 16) / S));
     for (int i = i0; i <= i1; i++) {
@@ -124,8 +130,37 @@ public final class PortScreen {
       fill(new double[][] { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, earth[0], earth[1], earth[2], a);
       fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } }, grass[0], grass[1], grass[2], a);
     }
+    for (cp.port.Island.B b : isl.city(z)) bldg(b, z, sc, lift, haze, a);
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
       pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.1 * haze), a * (1 - 0.5 * haze)); }
+  }
+  /** one building of the city on a faded layer: plain shapes, tinted toward the haze the farther the layer is */
+  void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
+    double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return; double[] hzc = { 150, 176, 206 };
+    double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind >= 3 ? Math.max(g0, g1) : Math.min(g0, g1) - 2, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
+    double[] wl = WALLS[b.wall % 5], rf = ROOFS[b.roof % 4], st = { 168, 160, 150 }, dk = { 60, 66, 84 }, fl = { 190, 50, 44 };
+    double[][] c = { wl, rf, st, dk, fl }; double[][] m = new double[5][3]; for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) m[i][j] = mix(c[i][j], hzc[j], haze);
+    switch (b.kind) {
+      case 0: case 1: {
+        rect(xa, yt, xb, yb + 6, m[0][0], m[0][1], m[0][2], a); fill(new double[][] { { xa - 7, yt + 2 }, { xm, yt - (w * 0.4 + 8) * sc }, { xb + 7, yt + 2 } }, m[1][0], m[1][1], m[1][2], a);
+        int rows = Math.max(1, (int) (hh / (58 * sc + 1))), cols = w > 110 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.45) * hh / rows; if (r == rows - 1 && q == cols / 2) continue; rect(wx - 5 * sc - 1, wy - 8 * sc - 1, wx + 5 * sc + 1, wy + 8 * sc + 1, m[3][0], m[3][1], m[3][2], a); }
+        rect(xm - 6 * sc - 1, yb - 26 * sc, xm + 6 * sc + 1, yb + 6, m[3][0], m[3][1], m[3][2], a); break; }
+      case 2: {
+        rect(xa, yt, xb, yb + 6, m[2][0], m[2][1], m[2][2], a); for (int k = 0; k < 4; k++) rect(xa + k * w / 4, yt - 9 * sc - 2, xa + k * w / 4 + w / 8, yt, m[2][0], m[2][1], m[2][2], a);
+        fill(new double[][] { { xa + 2, yt - 9 * sc - 2 }, { xm, yt - 9 * sc - 2 - w * 1.1 * sc }, { xb - 2, yt - 9 * sc - 2 } }, m[1][0], m[1][1], m[1][2], a); rect(xm - 2, yt + hh * 0.3, xm + 2, yt + hh * 0.3 + 18 * sc + 2, m[3][0], m[3][1], m[3][2], a); break; }
+      case 3: {
+        double wallTop = yb - hh * 0.42;
+        rect(xa, wallTop, xb, yb + 200, m[2][0], m[2][1], m[2][2], a);                                   // the curtain wall, standing on a plinth that reaches the ground
+        for (double x = xa; x < xb; x += 22) rect(x, wallTop - 11 * sc - 2, x + 11, wallTop, m[2][0], m[2][1], m[2][2], a);
+        rect(xa + w * 0.34, yt, xa + w * 0.66, wallTop, m[0][0], m[0][1], m[0][2], a); for (double x = xa + w * 0.34; x < xa + w * 0.66; x += 20) rect(x, yt - 11 * sc - 2, x + 10, yt, m[0][0], m[0][1], m[0][2], a);
+        double[] tx = { 0, w * 0.2, w * 0.74, w * 0.9 }; for (int k = 0; k < 4; k++) { double ta = xa + tx[k], tw = w * 0.1, tt = yb - hh * (k == 1 || k == 2 ? 0.8 : 0.66); rect(ta, tt, ta + tw, yb + 200, m[2][0], m[2][1], m[2][2], a); fill(new double[][] { { ta - 4, tt }, { ta + tw / 2, tt - tw * 1.3 * sc - 14 }, { ta + tw + 4, tt } }, m[1][0], m[1][1], m[1][2], a); }
+        for (int r = 0; r < 3; r++) for (int q = 0; q < 4; q++) rect(xa + w * (0.38 + q * 0.065), yt + 24 * sc + r * 36 * sc, xa + w * (0.38 + q * 0.065) + 8, yt + 24 * sc + r * 36 * sc + 18 * sc, m[3][0], m[3][1], m[3][2], a);
+        rect(xm - 24 * sc - 4, yb - 70 * sc, xm + 24 * sc + 4, yb + 6, m[3][0], m[3][1], m[3][2], a); rect(xm - 1, yt - 70 * sc, xm + 1, yt - 11 * sc, m[3][0], m[3][1], m[3][2], a); fill(new double[][] { { xm + 1, yt - 70 * sc }, { xm + 40, yt - 58 * sc }, { xm + 1, yt - 46 * sc } }, m[4][0], m[4][1], m[4][2], a); break; }
+      default: {
+        rect(xa, yt, xb, yb + 200, m[2][0], m[2][1], m[2][2], a); for (double x = xa; x < xb; x += 18) rect(x, yt - 8 * sc - 2, x + 9, yt, m[2][0], m[2][1], m[2][2], a);
+        for (int k = 0; k < 2; k++) { double ta = k == 0 ? xa - 6 : xb - 40, tt = yb - hh * 1.9; rect(ta, tt, ta + 46, yb + 200, m[2][0], m[2][1], m[2][2], a); fill(new double[][] { { ta - 4, tt }, { ta + 23, tt - 54 * sc - 12 }, { ta + 50, tt } }, m[1][0], m[1][1], m[1][2], a); }
+        rect(xm - 1, yt - 60 * sc, xm + 1, yt - 8 * sc, m[3][0], m[3][1], m[3][2], a); fill(new double[][] { { xm + 1, yt - 60 * sc }, { xm + 30, yt - 50 * sc }, { xm + 1, yt - 40 * sc } }, m[4][0], m[4][1], m[4][2], a); rect(xm - 14, yb - 36 * sc, xm + 14, yb + 6, m[3][0], m[3][1], m[3][2], a); }
+    }
   }
   /** at night the harbour darkens and the windows light up: a tint over everything, then a warm glow and a lit pane per window (the lamps found while the houses were drawn) */
   void night() {

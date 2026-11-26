@@ -7,11 +7,17 @@ import java.util.*;
 public final class Island {
   public final PortGen g; public final int L, hz; final long seed;
   private double[][] cache; private int cacheLen = -1; private final HashMap<Integer, ArrayList<PortGen.Prop>> propCache = new HashMap<>();
+  /** a building of the city on one layer: kind 0 house, 1 tall house, 2 tower, 3 the king's castle, 4 the fort on its islet */
+  public static final class B { public int z, kind, wall, roof; public double x, w, h; }
+  private final HashMap<Integer, ArrayList<B>> cityMap = new HashMap<>(); private boolean cityDone;
+  public double fortX = Double.NaN; public int fortZ, fortR = 5; public double castleX; public int castleZ;
+  /** a fort islet in the sea just behind the ship's lane, when the sea strip is long enough to hold it */
+  void placeFort() { fortX = Double.NaN; double fx = g.d.seaRight ? g.d.dockX + g.d.dockLen + 1100 : g.d.dockX - 1100; if (fx > 300 && fx < g.h.length * PortGen.STEP - 400 && g.h[(int) (fx / PortGen.STEP)] < -30) { fortX = fx; fortZ = hz + 3 + fortR; } }
   public Island(PortGen g) {
-    this.g = g; seed = g.d.seed * 977 + 13; L = 20 + (int) (PortGen.hash(seed, 1) * 21); hz = Math.max(5, L / 4); cache = new double[L][];
+    this.g = g; seed = g.d.seed * 977 + 13; L = 20 + (int) (PortGen.hash(seed, 1) * 21); hz = Math.max(5, L / 4); cache = new double[L][]; placeFort();
   }
   /** the cached layers go stale when the harbour strip is dredged or extended */
-  public void reset() { cache = new double[L][]; cacheLen = -1; propCache.clear(); }
+  public void reset() { cache = new double[L][]; cacheLen = -1; propCache.clear(); cityMap.clear(); cityDone = false; placeFort(); }
   static double lat(long s, int ix, int iz) { return PortGen.hash(s, ix * 7919L + iz * 104729L) * 2 - 1; }
   /** smooth 2D value noise (-1..1): about 250 px across, 4 footsteps deep */
   static double noise2(long s, double x, double z) {
@@ -21,7 +27,7 @@ public final class Island {
   /** the ground heights of layer z, one per PortGen.STEP, same length as the harbour strip */
   public double[] layer(int z) {
     z = Math.max(0, Math.min(L - 1, z)); if (z == hz) return g.h;
-    if (cacheLen != g.h.length) { cache = new double[L][]; cacheLen = g.h.length; propCache.clear(); }
+    if (cacheLen != g.h.length) { cache = new double[L][]; cacheLen = g.h.length; propCache.clear(); cityMap.clear(); cityDone = false; placeFort(); }
     double[] a = cache[z]; if (a != null) return a;
     a = new double[g.h.length]; int dz = z - hz; double adz = Math.abs(dz), edge = PortGen.ss(z / (double) hz) * PortGen.ss((L - 1 - z) / (0.7 * (L - 1 - hz)));
     for (int i = 0; i < a.length; i++) {
@@ -31,17 +37,41 @@ public final class Island {
       double sea = -(70 + 18 * PortGen.fbm(g.d.seed + 9, x * 0.004));
       a[i] = h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW;
     }
+    if (!Double.isNaN(fortX) && z >= fortZ - fortR && z <= fortZ + fortR) { double dzz = (z - fortZ) / (double) fortR; for (int i = 0; i < a.length; i++) { double dx = (i * PortGen.STEP - fortX) / 330, r2 = dx * dx + dzz * dzz; if (r2 < 1) a[i] = Math.max(a[i], -30 + 130 * (1 - r2)); } }   // the islet
     return cache[z] = a;
   }
   public double height(double x, int z) { double[] h = layer(z); double t = Math.max(0, Math.min(h.length - 1.001, x / PortGen.STEP)); int i = (int) t; double f = t - i; return h[i] * (1 - f) + h[i + 1] * f; }
   /** where feet can stand: the harbour layer has the pier boards, every other layer only the ground */
   public double walk(double x, int z) { return z == hz ? g.walk(x) : height(x, z); }
+  /** the buildings standing on layer z: the city climbing inland behind the main street, the castle far back on the high ground, the fort on its islet */
+  public List<B> city(int z) {
+    layer(z); if (!cityDone) { cityDone = true; buildCity(); } ArrayList<B> l = cityMap.get(z); return l == null ? Collections.<B>emptyList() : l;
+  }
+  void add(B b) { cityMap.computeIfAbsent(b.z, k -> new ArrayList<>()).add(b); }
+  void buildCity() {
+    PortDef d = g.d; int zEnd = hz + (int) ((L - 1 - hz) * 0.8); double x0 = d.townL - 200, x1 = d.townR + 200;
+    castleZ = Math.min(L - 3, hz + (int) ((L - 1 - hz) * 0.72)); double best = -1e9; castleX = (d.townL + d.townR) / 2.0;
+    for (double x = d.townL; x < d.townR - 760; x += 40) { double m = 1e9; for (double xx = x; xx <= x + 760; xx += 80) m = Math.min(m, height(xx, castleZ)); if (m > best) { best = m; castleX = x; } }
+    for (int z = hz + 1; z <= zEnd; z++) {
+      double dens = 1 - 0.45 * (z - hz) / (zEnd - hz + 1.0); long s = seed * 53 + z * 977L; int k = 0; double x = x0 + PortGen.hash(s, k++) * 60;
+      while (x < x1) {
+        double w = 80 + PortGen.hash(s, k++) * 70, g0 = height(x, z), g1 = height(x + w, z);
+        if (Math.min(g0, g1) >= 20 && Math.abs(g0 - g1) <= 22 && PortGen.hash(s, k++) < dens && !(z >= castleZ - 1 && z <= castleZ + 1 && x + w > castleX - 30 && x < castleX + 790)) {
+          B b = new B(); b.z = z; b.x = x; double r = PortGen.hash(s, k++); b.kind = r < 0.2 ? 1 : r < 0.25 ? 2 : 0; b.w = b.kind == 1 ? w * 0.75 : b.kind == 2 ? 56 : w; b.h = b.kind == 2 ? 190 + PortGen.hash(s, k++) * 80 : b.kind == 1 ? 190 + PortGen.hash(s, k++) * 110 : 90 + PortGen.hash(s, k++) * 80;
+          b.wall = (int) (PortGen.hash(s, k++) * 5); b.roof = (int) (PortGen.hash(s, k++) * 4); add(b); x += b.w + 6 + PortGen.hash(s, k++) * 26;
+        } else x += 40 + PortGen.hash(s, k++) * 60;
+      }
+    }
+    B c = new B(); c.z = castleZ; c.kind = 3; c.x = castleX; c.w = 760; c.h = 420; c.wall = 3; c.roof = 1; add(c);
+    if (!Double.isNaN(fortX)) { B f = new B(); f.z = fortZ; f.kind = 4; f.w = 300; f.x = fortX - 150; f.h = 78; f.wall = 3; f.roof = 0; add(f); }
+  }
+  boolean built(int z, double x) { for (B b : city(z)) if (x > b.x - 12 && x < b.x + b.w + 12) return true; return false; }
   /** trees, rocks and bushes of a layer other than the harbour (those of the harbour are PortGen.props) */
   public List<PortGen.Prop> props(int z) {
     if (z == hz) return g.props; layer(z); ArrayList<PortGen.Prop> l = propCache.get(z); if (l != null) return l; l = new ArrayList<>(); propCache.put(z, l);
     long s = seed * 31 + z * 131L; int k = 0; ArrayList<String> trees = new ArrayList<>(Arrays.asList(g.d.trees));
     for (double x = g.leftShore - 60; x < g.rightShore + 60; x += (60 + PortGen.hash(s, k++) * 150) / Math.max(0.2, g.d.treeDensity)) {
-      double h = height(x, z); if (h < 24) continue; boolean tree = !trees.isEmpty() && PortGen.hash(s, k++) < 0.7;
+      double h = height(x, z); if (h < 24 || built(z, x)) continue; boolean tree = !trees.isEmpty() && PortGen.hash(s, k++) < 0.7;
       PortGen.Prop p = new PortGen.Prop(); p.key = tree ? trees.get((int) (PortGen.hash(s, k++) * trees.size())) : (PortGen.hash(s, k++) < 0.5 ? "P_bush_round" : "P_rock_grey_med");
       p.x = x; p.h = h; p.flip = PortGen.hash(s, k++) < 0.5; p.tint = 0.88 + 0.16 * PortGen.hash(s, k++); l.add(p);
     }
