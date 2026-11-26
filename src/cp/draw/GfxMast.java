@@ -73,7 +73,7 @@ public final class GfxMast {
     if (!Sails.isRopeSail(m)) ribbonLoop(dr, sh.pole, 1.4, rgb(POLEc, 0.55), 255, tf);
     fittings(dr, m, tf, YARDc);
     Sails.Shape restSh = null;
-    if (wind != null) { Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; restSh = Sails.mastShape(mc, facing, 0, null, false); }
+    if (wind != null) restSh = restShape(m, facing);
     final Sails.Shape rest = restSh; boolean[] flat = { false };
     final double kk = k; double lean = Sails.leans(m) || Sails.isRopeSail(m) || m.rig.equals("sprittop") ? 0 : m.phi;
     sailLoop:
@@ -144,6 +144,16 @@ public final class GfxMast {
       }
     }
     if (sh.flag != null) poly(dr, sh.flag, rgb(FLAG, 1), 255, tf);
+  }
+  /** the sail's shape in still air: it changes only when the mast itself does (a new rig, a cut, a tear), so it is kept between frames */
+  static final class RestEnt { double[] sc; Object[] refs; Sails.Shape shape; }
+  static final java.util.WeakHashMap<Mast, RestEnt> REST = new java.util.WeakHashMap<>();
+  static Sails.Shape restShape(Mast m, double facing) {
+    double[] sc = { m.x, m.y, m.h, m.z, m.pw, m.sw, m.flip ? 1 : 0, m.rg, m.phi, m.om, m.rust, m.cutH, m.tear, m.tiers, m.sailGone ? 1 : 0, m.sty, m.wood, facing };
+    Object[] refs = { m.rig, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.cs, m.xt, m.sct };
+    RestEnt e = REST.get(m);
+    if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }
+    Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;
   }
   static double[] rgbMul(double[] c, double k) { return new double[] { c[0] * k, c[1] * k, c[2] * k }; }
 

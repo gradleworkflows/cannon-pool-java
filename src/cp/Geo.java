@@ -85,10 +85,14 @@ public final class Geo {
   public static final class Part { public final double[][] pts; public final boolean[] inner; public Part(double[][] pts, boolean[] inner) { this.pts = pts; this.inner = inner; } }
   private static final HashMap<String, List<Part>> CP = new HashMap<>();
 
-  public static List<Part> convexPartsNC(double[][] pts0) { String key = Arrays.deepToString(pts0); boolean had = CP.containsKey(key); List<Part> r = convexParts(pts0); if (!had) CP.remove(key); return r; }
+  /** the convex parts of a polygon without the cache (a sail's outline changes every frame: building the cache key as text would cost more than the cut) */
+  public static List<Part> convexPartsNC(double[][] pts0) { return convexParts0(pts0); }
   public static List<Part> convexParts(double[][] pts0) {
     String key = Arrays.deepToString(pts0);
     List<Part> hit = CP.get(key); if (hit != null) return hit;
+    List<Part> out = convexParts0(pts0); if (CP.size() > 400) CP.clear(); CP.put(key, out); return out;
+  }
+  static List<Part> convexParts0(double[][] pts0) {
     double[][] P = normalizePoly(copy(pts0));
     int n = P.length;
     List<Part> out;
@@ -140,8 +144,6 @@ public final class Geo {
         }
       }
     }
-    if (CP.size() > 400) CP.clear();
-    CP.put(key, out);
     return out;
   }
   private static double cross3(double[][] P, int a, int b, int c) { return (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]) - (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]); }

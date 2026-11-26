@@ -46,13 +46,33 @@ public final class ShipView {
   }
   /** the sail outlines of this frame, ship-local (for shadows) */
   public final ArrayList<double[][]> sails = new ArrayList<>();
+  /** how often a mast's sails are re-cut (per second); the cloth moves slowly, the hull under it moves every frame. 0 = every frame */
+  public static double SAIL_HZ = 20;
+  static final class MastMesh { final Batch2 mesh = new Batch2(); final ArrayList<double[][]> sails = new ArrayList<>(); long bucket = Long.MIN_VALUE, sig; }
+  final ArrayList<MastMesh> mm = new ArrayList<>(); final double mastOff = Math.random();
+  /** the masts and sails: each mast is cut in ship-local coordinates only when something about it changed or a twentieth of a second has gone by (the masts take turns, so no frame carries them all), and put onto the ship as it is now */
+  void masts(Body b, World S, Gfx.Tf tfm) {
+    boolean fur = S.furled && b.player; long gs = mix(mix(1469598103934665603L, fur ? 1 : 0), Math.round(Math.log(Math.max(1e-3, GfxCloth.VIEW.z)) * 6)); gs = mix(gs, b.facing > 0 ? 1 : 0);
+    while (mm.size() < b.masts.size()) mm.add(new MastMesh());
+    double[] w0 = tfm.at(0, 0), w1 = tfm.at(1, 0), w2 = tfm.at(0, 1); double[] xf = { w1[0] - w0[0], w1[1] - w0[1], w2[0] - w0[0], w2[1] - w0[1], w0[0], w0[1] };
+    sails.clear(); int nm = Math.max(1, b.masts.size());
+    for (int i = 0; i < b.masts.size(); i++) {
+      Mast k = b.masts.get(i); if (!k.alive) continue; MastMesh q = mm.get(i);
+      long sg = mix(gs, k.sailGone ? 1 : 0); sg = mix(sg, k.holes.size()); sg = mix(sg, hbits(k.tear)); sg = mix(sg, k.pulls == null ? 0 : k.pulls.size()); sg = mix(sg, hbits(k.cutH));
+      long bucket = SAIL_HZ <= 0 ? 1 + (long) (S.t * 1e6) : (long) Math.floor(S.t * SAIL_HZ + mastOff + (double) i / nm);
+      if (bucket != q.bucket || sg != q.sig) {
+        q.bucket = bucket; q.sig = sg; q.mesh.clear(); q.sails.clear(); GfxMast.SAILS = q.sails; boolean on = GfxCloth.VIEW.on; GfxCloth.VIEW.on = false; Gfx.Tf id = (x, y) -> new double[] { x, y };
+        try { GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
+      }
+      sails.addAll(q.sails); dyn.pasteXf(q.mesh, xf);
+    }
+  }
   /** rebuild the moving parts (world coordinates) */
   public void updateDynamic(Body b, World S) {
     dyn.clear(); Tf tfm = (x, y) -> b.worldOf(x, y); double a = 255;
     if (b.squad != null && b.squad.showInside && b.idz != null) cutaway(b, tfm);
     if (b.idz != null && !b.idz.hdoors.isEmpty()) GfxInside.hullDoors(dyn, b.idz.hdoors, tfm, 255);
-    sails.clear(); GfxMast.SAILS = sails;
-    try { for (Mast k : b.masts) if (k.alive) GfxMast.mast(dyn, k, b.facing, tfm, S.t, S.wind, S.furled && b.player, k.tear, k.holes); } finally { GfxMast.SAILS = null; }
+    masts(b, S, tfm);
     for (int ri = 0; ri < b.ropes.size(); ri++) {
       RopeRt r = b.ropes.get(ri); if (!r.alive) continue;
       if ((r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;

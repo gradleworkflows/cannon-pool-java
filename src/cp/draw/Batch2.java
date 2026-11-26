@@ -26,6 +26,13 @@ public final class Batch2 implements Painter {
     for (Run r : runs) { int a = Math.max(r.first, n0), b = Math.min(r.first + r.count, n); if (b > a) { t.add(r.tex); c.add(b - a); } }
     g.tex = t.toArray(new String[0]); g.cnt = new int[c.size()]; for (int i = 0; i < g.cnt.length; i++) g.cnt[i] = c.get(i); return g;
   }
+  /** another mesh pasted in through an affine map {a, b, c, d, tx, ty}: x' = a x + c y + tx, y' = b x + d y + ty (a ship-local mesh put onto the ship where it is now) */
+  public void pasteXf(Batch2 o, double[] m) {
+    if (o.n == 0) return; ensure(o.n); float a = (float) m[0], b = (float) m[1], c = (float) m[2], d = (float) m[3], tx = (float) m[4], ty = (float) m[5];
+    for (Run r : o.runs) { if (r.count == 0) continue; Run q = run("white".equals(r.tex) ? null : r.tex);
+      for (int i = r.first; i < r.first + r.count; i++) { int s = i * STRIDE, t = n * STRIDE; float x = o.v[s], y = o.v[s + 1]; v[t] = a * x + c * y + tx; v[t + 1] = b * x + d * y + ty; v[t + 2] = o.v[s + 2]; v[t + 3] = o.v[s + 3]; v[t + 4] = o.v[s + 4]; v[t + 5] = o.v[s + 5]; n++; }
+      q.count += r.count; }
+  }
   /** the next vertices start a run of their own (so a captured piece begins and ends on a run boundary) */
   public void cut() { cur = null; }
   public void paste(Seg g) {
