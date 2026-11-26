@@ -371,8 +371,16 @@ public final class Game {
     else if (p.squad.lastRaidClimb == 1 && p.squad.noBill > 0) S.say("The enemy deck is too high: nobody has a boarding bill (equip them in the CREW screen)");
     return n;
   }
+  /** a ship whose crew was beaten and boarded is a prize: it waits in the port to be kept, stripped or sold (SHOP > PRIZES) */
+  static void takePrizes(World S) {
+    ArrayList<Body> foes = new ArrayList<>(); if (S.vsFoes != null) foes.addAll(S.vsFoes); if (S.vsEnemy != null && !foes.contains(S.vsEnemy)) foes.add(S.vsEnemy);
+    for (Body f : foes) { if (f == null || !f.captured || f.sunk || f.design == null || f.design.raw == null || f.team == (S.player == null ? -1 : S.player.team)) continue;
+      try { Roster.Prize z = new Roster.Prize(); z.name = f.label != null ? String.valueOf(f.label) : "Captured ship"; z.json = f.design.raw.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json); z.cost = cp.yard.Analysis.stats(f.design).cost; z.hull = Combat.hullFrac(f); z.id = System.nanoTime();
+        int n = 0; for (Body.Gun c : f.cannons) if (c.alive) n++; z.gunTypes = new int[n]; n = 0; for (Body.Gun c : f.cannons) if (c.alive) z.gunTypes[n++] = c.type;
+        Roster.R.prizes.add(z); Roster.R.dirty = true; S.say("PRIZE: '" + z.name + "' is yours. See it in the SHOP (PRIZES)."); } catch (RuntimeException ex) { /* a prize that cannot be priced is lost */ } }
+  }
   public static void settleCrew() {
-    World S = W(); if (S.crewDone) return; S.crewDone = true; S.saved = true;
+    World S = W(); if (S.crewDone) return; S.crewDone = true; S.saved = true; if ("won".equals(S.result)) takePrizes(S);
     Body p = S.player; if (p == null || p.squad == null) return;
     ArrayList<Roster.Sailor> live = new ArrayList<>(), dead = new ArrayList<>();
     for (Crew c : p.squad.everyone()) { if (c.sailor == null || c.sailor.id < 0) continue; if (c.dead()) dead.add(c.sailor); else live.add(c.sailor); }

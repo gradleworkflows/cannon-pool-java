@@ -233,6 +233,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     @Override public void reload() { loadGalleries(); }
     @Override public void quit() { Gdx.app.exit(); }
     @Override public void settingsChanged() { applySettings(true); }
+    @Override public void keepShip(String name, String json) { try { Dsg.Ship sh = new Dsg.Ship(); sh.name = name; sh.design = cp.yard.Js.O(cp.yard.Js.parse(json)); sh.saved = System.currentTimeMillis(); gallery.ships.add(sh); ships.add(Gallery.Entry.of(sh)); Gdx.files.external(GALLERY_FILE).writeString(gallery.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* the prize stays in the shop */ } }
     @Override public String note() { return note; }
   };
   int appliedRes = -1;

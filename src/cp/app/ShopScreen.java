@@ -60,13 +60,13 @@ public final class ShopScreen {
     ui.panel(40, 8, 1200, 100, 240); ui.text(640, 40, 26, "THE SHOP  -  " + Shop.market.name.toUpperCase(), GOLD, true);
     ui.text(640, 74, 13, "gold: " + Shop.gold() + (Shop.INFINITE ? "  (testing)" : "") + "   -   you sell back at " + Math.round(Shop.market.sell * 100) + "% of the price", Ui.CREAM, true);
     // the parts
-    for (int t = 0; t < Shop.TABS.length; t++) if (btn(40, 110 + t * 46, 196, 40, Shop.TABS[t], OAK, t == tab, 14)) { tab = t; sel = -1; off = 0; }
+    for (int t = 0; t < Shop.TABS.length; t++) if (btn(40, 110 + t * 40, 196, 36, Shop.TABS[t], OAK, t == tab, 14)) { tab = t; sel = -1; off = 0; }
     ui.text(138, 490, 12, "AMOUNT PER CLICK", DIM, true);
     for (int q = 0; q < QTY.length; q++) if (btn(40 + q * 68, 510, 60, 34, "x" + QTY[q], OAK, q == qtyIdx, 14)) qtyIdx = q;
     ui.text(138, 566, 12, "stores:", DIM, true);
     ui.text(138, 584, 12, "ammunition in the warehouse", DIM, true); ui.text(138, 600, 12, "weapons in the crew's stock", DIM, true);
     ui.panel(LX, LY, LW, LH, 235);
-    if (tab == Shop.CREW) crewList(wheel); else wares(wheel);
+    if (tab == Shop.PRIZES) prizeList(); else if (tab == Shop.CREW) crewList(wheel); else wares(wheel);
     ui.panel(RX, LY, RW, LH, 235); detail();
     if (msgT > 0) ui.text(640, 626, 15, msg, new double[] { 255, 224, 150 }, true);
     if (btn(540, 656, 200, 44, "BACK", GREEN, false, 20)) close = true;
@@ -111,8 +111,31 @@ public final class ShopScreen {
     }
   }
 
+  /** captured ships: keep one whole (it goes to the shipyard's gallery), strip its guns into the hold, or sell it */
+  public java.util.function.BiConsumer<String, String> keep;
+  void prizeList() {
+    List<Roster.Prize> L = Roster.R.prizes; if (sel >= L.size()) sel = -1;
+    ui.text(LX + 26, LY + 24, 14, "Ships taken in battle. Keep one, strip its guns, or sell it for parts.", Ui.CREAM, false);
+    if (L.isEmpty()) { ui.text(LX + LW / 2, LY + 220, 18, "No prizes yet. Beat a crew, board the ship and it is yours.", new double[] { 255, 224, 150 }, true); return; }
+    for (int i = 0; i < L.size(); i++) {
+      double y = LY + 52 + i * 62; if (y + 58 > LY + LH - 20) break; Roster.Prize z = L.get(i);
+      boolean hot = over(LX + 22, y, LW - 60, 58); ui.plate(LX + 22, y, LW - 60, 58, OAK, i == sel, hot, hot && down); if (hot && pressed) sel = i;
+      ui.text(LX + 34, y + 6, 15, z.name, Ui.CREAM, false); ui.text(LX + 34, y + 30, 12, z.gunTypes.length + " guns  hull " + Math.round(z.hull * 100) + "%  worth " + Math.round(Shop.market.sell * (z.hullValue() + z.gunValue())) + " gold", DIM, false);
+      if (btn(LX + 300, y + 8, 84, 42, "KEEP", GREEN, false, 13)) { if (keep != null) keep.accept(z.name, z.json); L.remove(i); Roster.R.dirty = true; say("'" + z.name + "' joins your ships in the shipyard."); sel = -1; changed.run(); break; }
+      boolean hg = z.gunTypes.length > 0; if (btn(LX + 388, y + 8, 84, 42, "GUNS", hg ? OAK : new double[] { 70, 60, 50 }, false, 13) && hg) { for (int t : z.gunTypes) inv.cannons[t]++; say(z.gunTypes.length + " guns go to your stores."); z.gunTypes = new int[0]; Roster.R.dirty = true; changed.run(); }
+      if (btn(LX + 476, y + 8, 84, 42, "SELL", RED, false, 13)) { long got = Math.round(Shop.market.sell * (z.hullValue() + z.gunValue())); Shop.earnPublic(got); L.remove(i); Roster.R.dirty = true; say("Sold '" + z.name + "' for " + got + " gold" + (Shop.INFINITE ? " (no gold kept while testing)" : "") + "."); sel = -1; changed.run(); break; }
+    }
+  }
+
   void detail() {
     double x = RX + 20, y = LY + 16;
+    if (tab == Shop.PRIZES) {
+      List<Roster.Prize> L = Roster.R.prizes; if (sel < 0 || sel >= L.size()) { ui.text(RX + RW / 2, LY + 200, 16, "Choose a prize.", new double[] { 255, 224, 150 }, true); return; }
+      Roster.Prize z = L.get(sel); ui.text(x, y, 20, z.name, GOLD, false);
+      ui.text(x, y + 40, 13, "hull and fittings: " + Math.round(Shop.market.sell * z.hullValue()) + " gold", Ui.CREAM, false); ui.text(x, y + 62, 13, "guns (" + z.gunTypes.length + "): " + Math.round(Shop.market.sell * z.gunValue()) + " gold", Ui.CREAM, false);
+      ui.text(x, y + 96, 12, "KEEP: the ship goes to the shipyard gallery,", DIM, false); ui.text(x, y + 112, 12, "guns and all, ready to sail or refit.", DIM, false);
+      ui.text(x, y + 136, 12, "GUNS: its guns go to your stores (the ship is", DIM, false); ui.text(x, y + 152, 12, "worth less without them).  SELL: everything.", DIM, false); return;
+    }
     if (tab == Shop.CREW) {
       if (sel < 0 || sel >= Shop.recruits.size()) { ui.text(RX + RW / 2, LY + 200, 16, "Choose a sailor.", new double[] { 255, 224, 150 }, true); return; }
       Shop.Recruit c = Shop.recruits.get(sel); Roster.Sailor s = c.s; ui.text(x, y, 20, s.name, GOLD, false); ui.text(x, y + 30, 14, s.rank(), Ui.CREAM, false);

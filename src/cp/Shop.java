@@ -7,11 +7,11 @@ import java.util.*;
  *  Gold is unlimited while testing (INFINITE); the purse is Roster.gold so loot can fill it later. */
 public final class Shop {
   private Shop() {}
-  public static final String[] TABS = { "AMMUNITION", "HANDHELD ARMS", "HEAVY ARMAMENT", "CREW", "GOODS", "CONSUMABLES", "EXPERIMENTAL", "EXOTIC" };
+  public static final String[] TABS = { "AMMUNITION", "HANDHELD ARMS", "HEAVY ARMAMENT", "CREW", "GOODS", "CONSUMABLES", "EXPERIMENTAL", "EXOTIC", "PRIZES" };
   public static final String[] NOTES = { "", "", "", "", "Trade goods and cargo will be sold here.", "Food, spices and every other consumable will be sold here.", "Experimental devices will be sold here.", "Exotic wares will be sold here." };
   public static boolean INFINITE = true;
   public static Market market = Market.PORT;
-  public static final int AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
+  public static final int PRIZES = 8, AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
   public static final String[] AMMO_NAMES_PUB = names();
   static String[] names() { String[] n = new String[Data.AMMO_ITEMS.length]; String[] f = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" }; for (int i = 0; i < n.length; i++) n[i] = i < f.length ? f[i] : Data.AMMO_ITEMS[i].name; return n; }
   static final String[] AMMO_NAMES = AMMO_NAMES_PUB;
@@ -86,6 +86,7 @@ public final class Shop {
   }
   public static String gold() { return INFINITE ? "unlimited" : String.valueOf((long) Roster.R.gold); }
   static boolean pay(long c) { if (INFINITE) return true; if (Roster.R.gold < c) return false; Roster.R.gold -= c; return true; }
+  public static void earnPublic(long c) { earn(c); }
   static void earn(long c) { if (!INFINITE) Roster.R.gold += c; }
   /** buy n of an item into the stores; returns a message */
   public static String buy(Item it, int n, Inventory inv) {

@@ -12,6 +12,7 @@ public final class Menus {
     void duel(int mine, int foe, double dist); void fleet(List<Integer> mine, List<Integer> foes, int you, double mid, double gap); void endless(int mine);
     void shipyard(); void reload(); void quit();
     void settingsChanged();                   // apply and save
+    default void keepShip(String name, String designJson) {}      // a prize ship goes into the shipyard's gallery
     String note();
     void campaign(boolean fresh); boolean hasCampaign(); void campaignSail();   // the campaign: start (or continue) it; sail out of the port it lies in
     int crewCap();                            // the bunks of the ship you sail (how many sailors can go aboard)
@@ -64,7 +65,7 @@ public final class Menus {
   void crew() { crewScr.atSea = false; crewScr.cap = host.crewCap(); if (crewScr.frame(ui, mx, my, down, pressed, Math.signum(wheel))) { host.settingsChanged(); go(home()); } }
 
   public final ShopScreen shopScr = new ShopScreen();
-  void shop() { shopScr.changed = host::settingsChanged; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
+  void shop() { shopScr.changed = host::settingsChanged; shopScr.keep = host::keepShip; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
 
   // ---- main menu
   /** the whole menu picture with the plank buttons cut out as separate pictures drawn on top: they rise a little under the mouse and sink, darker, when pressed */
