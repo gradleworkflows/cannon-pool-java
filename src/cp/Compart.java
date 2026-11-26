@@ -10,7 +10,14 @@ public final class Compart {
   public double ox, oy; public int nx, ny; public int[] id;       // cell -> room (-1: no hull there)
   public int n; public double[] w, capEff; public int[] cells;     // per room: water (mass units), room under the sea (mass units), number of cells
   public double[] ccx, ccy;                                       // per cell centre, local
-  double refresh; String sig;
+  double refresh; String sig; public int[][] links = new int[0][];     // per stair: {lower room, upper room}
+  /** water finds its level through the stairs: whatever the upper room holds runs down into the lower room first; when the lower room is full (up to the sea outside it) the rest stays up or rises into the upper one */
+  public void flow(double dt) {
+    double k = Math.min(1, dt * 1.5);
+    for (int[] e : links) { int lo = e[0], hi = e[1];
+      double down = Math.min(w[hi], Math.max(0, capEff[lo] - w[lo])) * k; w[hi] -= down; w[lo] += down;                    // down first
+      double up = Math.min(w[lo] - capEff[lo], Math.max(0, capEff[hi] - w[hi])) * k; if (up > 0) { w[lo] -= up; w[hi] += up; } }   // a full lower room pushes the surplus up
+  }
 
   /** the signature of what splits the rooms: rebuild when it changes */
   static String sigOf(Body b) {
@@ -51,9 +58,11 @@ public final class Compart {
       if (i + 1 < c.nx && in[k + 1] && !parted(bar, c.ccx[k], c.ccy[k], c.ccx[k + 1], c.ccy[k + 1])) union(par, k, k + 1);
       if (j + 1 < c.ny && in[k + c.nx] && !parted(bar, c.ccx[k], c.ccy[k], c.ccx[k + c.nx], c.ccy[k + c.nx])) union(par, k, k + c.nx);
     }
-    if (z != null) for (Design.Stair t : z.stairs) { int a = c.cellAt(t.x0, t.y0 - 6), d = c.cellAt(t.x1, t.y1 - 6); if (a >= 0 && d >= 0 && in[a] && in[d]) union(par, a, d); }
+    ArrayList<int[]> st = new ArrayList<>();      // a stair does not merge its two rooms: water runs down it into the lower room first (see flow)
+    if (z != null) for (Design.Stair t : z.stairs) { int a = c.cellAt(t.x0, t.y0 - 6), d = c.cellAt(t.x1, t.y1 - 6); if (a >= 0 && d >= 0 && in[a] && in[d]) st.add(t.y0 > t.y1 ? new int[] { a, d } : new int[] { d, a }); }
     HashMap<Integer, Integer> rooms = new HashMap<>(); int nr = 0;
     for (int k = 0; k < N; k++) if (in[k]) { int r = find(par, k); Integer q = rooms.get(r); if (q == null) { q = nr++; rooms.put(r, q); } c.id[k] = q; }
+    ArrayList<int[]> lk = new ArrayList<>(); for (int[] e : st) { int lo = c.id[e[0]], hi = c.id[e[1]]; if (lo != hi) lk.add(new int[] { lo, hi }); } c.links = lk.toArray(new int[0][]);
     c.n = nr; c.w = new double[nr]; c.capEff = new double[nr]; c.cells = new int[nr]; for (int k = 0; k < N; k++) if (c.id[k] >= 0) c.cells[c.id[k]]++;
     if (old != null && old.id != null && old.id.length == N) {            // the water stays where it was: each old room hands its water to the new rooms by the cells they share
       int[][] share = new int[old.n][c.n]; for (int k = 0; k < N; k++) if (old.id[k] >= 0 && c.id[k] >= 0) share[old.id[k]][c.id[k]]++;

@@ -180,6 +180,8 @@ public final class Inside {
     if (b.leaks == null || b.leaks.isEmpty()) return;
     b.leakT += dt;
     if (b.player && !b.sunk) { double pl = Jobs.plug(W().jobQ) * dt; if (pl > 0) for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); }   // the carpenter plugs the leaks
+    else if (!b.player && !b.sunk && !b.debris && b.squad != null) { int n = 0, tot = 0; for (Crew c : b.squad.everyone()) { tot++; if (!c.dead() && !c.inWater) n++; }       // an enemy ship's hands patch holes too: slower than a master carpenter, and only as long as it has men left
+      double pl = tot == 0 ? 0 : 0.004 * Math.min(1, n / 6.0) * (double) n / tot * dt; if (pl > 0) { for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); } }
     if (b.leakT > 1.5) { b.leakT = 0; b.leaks.removeIf(l -> { for (Body.Blk bl : b.blocks) if (bl.alive && ptNearPoly(bl.pts, l.x, l.y, 40)) return false; return true; }); }
     double inflow = 0; int wet = 0; double c0 = b.wres * Math.min(1, WRES_REF / Math.max(1, b.wres));
     Compart C = b.leaks.isEmpty() ? b.comp : Compart.of(b);
@@ -195,6 +197,7 @@ public final class Inside {
       double dw = 0;
       if (room != null) { for (int r = 0; r < C.n; r++) { double add = Math.max(0, Math.min(room[r], C.capEff[r] - C.w[r])); C.w[r] += add; dw += add; } b.water = Math.min(b.wres * 1.25, C.total()); }   // each room takes water only up to the sea outside it
       else { dw = c0 * inflow * dt; b.water = Math.min(b.wres * 1.25, b.water + dw); }
+      if (C != null) C.flow(dt);
       b.wAcc += dw;
       if (b.wAcc > 0.004 * b.wres) { b.wAcc = 0; b.dirty = true; }
       if (!b.sunk && !b.debris && b.water > b.wres * 1.1) Combat.sinkBody(b);
