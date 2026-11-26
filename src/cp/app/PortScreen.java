@@ -101,11 +101,11 @@ public final class PortScreen {
   void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
 
   void draw() {
-    scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
+    scene.back.clear(); hzCol = skyHaze(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128, hzCol[0], 0.55), mix(150, hzCol[1], 0.55), mix(176, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96, hzCol[0], 0.35), mix(128, hzCol[1], 0.35), mix(128, hzCol[2], 0.35) });
     // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
-    if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    if (capZ != isl.hz) { ghosts(true); terrain(); for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
+    if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
+    if (capZ != isl.hz) { ghosts(true); terrain(); for (cp.port.Island.B b : isl.city(capZ)) realBldg(b, capZ); for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
     ghosts(true); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
@@ -118,11 +118,14 @@ public final class PortScreen {
   }
   /** the layers around the one he stands on, from the one shared terrain: farther ones (z above his) rise behind, smaller and hazier; nearer ones lie in front, faded so they never hide him */
   void ghosts(boolean far) {
-    if (far) { bk = true; for (int d = Math.min(16, isl.L - 1 - capZ); d >= 1; d--) ghost(capZ + d, d, true); bk = false; } else for (int d = Math.min(3, capZ); d >= 1; d--) ghost(capZ - d, d, false);
+    hzCol = skyHaze(); if (far) { bk = true; for (int d = Math.min(16, isl.L - 1 - capZ); d >= 1; d--) ghost(capZ + d, d, true); bk = false; } else for (int d = Math.min(3, capZ); d >= 1; d--) ghost(capZ - d, d, false);
   }
+  /** the colour distant things melt into: the horizon of the sky as it is now (hour, storm, lightning), 0..255 */
+  double[] hzCol = { 150, 176, 206 };
+  double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); return new double[] { k.hor[0] * 255, k.hor[1] * 255, k.hor[2] * 255 }; }
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
   void ghost(int z, int d, boolean far) {
-    double[] h = isl.layer(z), hzc = { 150, 176, 206 }; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 9 : -d * 12, haze = far ? Math.min(0.8, d * 0.07) : 0, a = far ? 255 : 100.0 / d, dk = dark();
+    double[] h = isl.layer(z), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 9 : -d * 12, haze = far ? Math.min(0.8, d * 0.07) : 0, a = far ? 255 : 100.0 / d, dk = dark();
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + W + 16) / S));
     for (int i = i0; i <= i1; i++) {
@@ -131,12 +134,26 @@ public final class PortScreen {
       fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } }, grass[0], grass[1], grass[2], a);
     }
     if (far) for (cp.port.Island.B b : isl.city(z)) bldg(b, z, sc, lift, haze, a);                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
+    if (!far) return;                                                                                       // the faded near layers: only the ground strip, never trees showing through things
+    if (haze > 0.4) return;                                                                                  // plants cannot melt into the haze (a picture can only be darkened): the far ones are left out, the houses and the ground carry the distance
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
-      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.1 * haze), far ? 255 : a); }
+      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.3 * haze), far ? 255 : a); }
   }
   /** one building of the city on a faded layer: plain shapes, tinted toward the haze the farther the layer is */
+  /** the city building as a full building (the same art as the harbour's), standing on layer z: what the placeholder in the distance becomes when the captain steps into its layer */
+  void realBldg(cp.port.Island.B b, int z) {
+    double xa = sx(b.x); if (xa + b.w < -60 || xa > W + 60) return;
+    if (b.kind <= 1) {
+      PortDef.Bld n = new PortDef.Bld(); n.type = "house"; n.wall = WALLK[b.wall % 5]; n.roof = ROOFK[b.roof % 4]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
+      bBase = Math.min(isl.height(b.x, z), isl.height(b.x + b.w, z)) - 2; building(n); bBase = Double.NaN; return;
+    }
+    real = true; bldg(b, z, 1, 0, 0, 255); real = false;
+  }
+  boolean real;   // bldg(): stone and roofs from the real textures instead of flat colours
+  void srect(double x0, double y0, double x1, double y1, double[] c, double a) { if (real && Art.tex("port:S_stone_blocks_grey") != null) { quadTex("port:S_stone_blocks_grey", x0, y0, x1, y1, 0.55, x0, y0, 200, 194, 186, a); rect(x0, y0, x0 + 4, y1, 0, 0, 0, 40); } else rect(x0, y0, x1, y1, c[0], c[1], c[2], a); }
+  void rtri(double[][] R, double[] c, double a) { if (real && Art.tex("port:S_roof_tiles_terracotta") != null) { ui.rects.tex(R, "port:S_roof_tiles_terracotta", 230, 220, 214, a, new double[] { 0.5, 0, 0, 0.5, R[0][0], R[1][1] }); ui.line(R[0][0], R[0][1], R[1][0], R[1][1], 3, new double[] { 52, 34, 24 }, 255); ui.line(R[1][0], R[1][1], R[2][0], R[2][1], 3, new double[] { 52, 34, 24 }, 255); } else fill(R, c[0], c[1], c[2], a); }
   void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
-    double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return; double[] hzc = { 150, 176, 206 };
+    double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return; double[] hzc = hzCol;
     double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind >= 3 ? Math.max(g0, g1) : Math.min(g0, g1) - 2, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
     double[] wl = WALLS[b.wall % 5], rf = ROOFS[b.roof % 4], st = { 168, 160, 150 }, dk = { 60, 66, 84 }, fl = { 190, 50, 44 };
     double[][] c = { wl, rf, st, dk, fl }; double[][] m = new double[5][3]; for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) m[i][j] = mix(c[i][j], hzc[j], haze);
@@ -146,19 +163,19 @@ public final class PortScreen {
         int rows = Math.max(1, (int) (hh / (58 * sc + 1))), cols = w > 110 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.45) * hh / rows; if (r == rows - 1 && q == cols / 2) continue; rect(wx - 5 * sc - 1, wy - 8 * sc - 1, wx + 5 * sc + 1, wy + 8 * sc + 1, m[3][0], m[3][1], m[3][2], a); }
         rect(xm - 6 * sc - 1, yb - 26 * sc, xm + 6 * sc + 1, yb + 6, m[3][0], m[3][1], m[3][2], a); break; }
       case 2: {
-        rect(xa, yt, xb, yb + 6, m[2][0], m[2][1], m[2][2], a); for (int k = 0; k < 4; k++) rect(xa + k * w / 4, yt - 9 * sc - 2, xa + k * w / 4 + w / 8, yt, m[2][0], m[2][1], m[2][2], a);
-        fill(new double[][] { { xa + 2, yt - 9 * sc - 2 }, { xm, yt - 9 * sc - 2 - w * 1.1 * sc }, { xb - 2, yt - 9 * sc - 2 } }, m[1][0], m[1][1], m[1][2], a); rect(xm - 2, yt + hh * 0.3, xm + 2, yt + hh * 0.3 + 18 * sc + 2, m[3][0], m[3][1], m[3][2], a); break; }
+        srect(xa, yt, xb, yb + 6, m[2], a); for (int k = 0; k < 4; k++) srect(xa + k * w / 4, yt - 9 * sc - 2, xa + k * w / 4 + w / 8, yt, m[2], a);
+        rtri(new double[][] { { xa + 2, yt - 9 * sc - 2 }, { xm, yt - 9 * sc - 2 - w * 1.1 * sc }, { xb - 2, yt - 9 * sc - 2 } }, m[1], a); rect(xm - 2, yt + hh * 0.3, xm + 2, yt + hh * 0.3 + 18 * sc + 2, m[3][0], m[3][1], m[3][2], a); break; }
       case 3: {
         double wallTop = yb - hh * 0.42;
-        rect(xa, wallTop, xb, yb + 200, m[2][0], m[2][1], m[2][2], a);                                   // the curtain wall, standing on a plinth that reaches the ground
-        for (double x = xa; x < xb; x += 22) rect(x, wallTop - 11 * sc - 2, x + 11, wallTop, m[2][0], m[2][1], m[2][2], a);
+        srect(xa, wallTop, xb, yb + 200, m[2], a);                                   // the curtain wall, standing on a plinth that reaches the ground
+        for (double x = xa; x < xb; x += 22) srect(x, wallTop - 11 * sc - 2, x + 11, wallTop, m[2], a);
         rect(xa + w * 0.34, yt, xa + w * 0.66, wallTop, m[0][0], m[0][1], m[0][2], a); for (double x = xa + w * 0.34; x < xa + w * 0.66; x += 20) rect(x, yt - 11 * sc - 2, x + 10, yt, m[0][0], m[0][1], m[0][2], a);
-        double[] tx = { 0, w * 0.2, w * 0.74, w * 0.9 }; for (int k = 0; k < 4; k++) { double ta = xa + tx[k], tw = w * 0.1, tt = yb - hh * (k == 1 || k == 2 ? 0.8 : 0.66); rect(ta, tt, ta + tw, yb + 200, m[2][0], m[2][1], m[2][2], a); fill(new double[][] { { ta - 4, tt }, { ta + tw / 2, tt - tw * 1.3 * sc - 14 }, { ta + tw + 4, tt } }, m[1][0], m[1][1], m[1][2], a); }
+        double[] tx = { 0, w * 0.2, w * 0.74, w * 0.9 }; for (int k = 0; k < 4; k++) { double ta = xa + tx[k], tw = w * 0.1, tt = yb - hh * (k == 1 || k == 2 ? 0.8 : 0.66); srect(ta, tt, ta + tw, yb + 200, m[2], a); rtri(new double[][] { { ta - 4, tt }, { ta + tw / 2, tt - tw * 1.3 * sc - 14 }, { ta + tw + 4, tt } }, m[1], a); }
         for (int r = 0; r < 3; r++) for (int q = 0; q < 4; q++) rect(xa + w * (0.38 + q * 0.065), yt + 24 * sc + r * 36 * sc, xa + w * (0.38 + q * 0.065) + 8, yt + 24 * sc + r * 36 * sc + 18 * sc, m[3][0], m[3][1], m[3][2], a);
         rect(xm - 24 * sc - 4, yb - 70 * sc, xm + 24 * sc + 4, yb + 6, m[3][0], m[3][1], m[3][2], a); rect(xm - 1, yt - 70 * sc, xm + 1, yt - 11 * sc, m[3][0], m[3][1], m[3][2], a); fill(new double[][] { { xm + 1, yt - 70 * sc }, { xm + 40, yt - 58 * sc }, { xm + 1, yt - 46 * sc } }, m[4][0], m[4][1], m[4][2], a); break; }
       default: {
-        rect(xa, yt, xb, yb + 200, m[2][0], m[2][1], m[2][2], a); for (double x = xa; x < xb; x += 18) rect(x, yt - 8 * sc - 2, x + 9, yt, m[2][0], m[2][1], m[2][2], a);
-        for (int k = 0; k < 2; k++) { double ta = k == 0 ? xa - 6 : xb - 40, tt = yb - hh * 1.9; rect(ta, tt, ta + 46, yb + 200, m[2][0], m[2][1], m[2][2], a); fill(new double[][] { { ta - 4, tt }, { ta + 23, tt - 54 * sc - 12 }, { ta + 50, tt } }, m[1][0], m[1][1], m[1][2], a); }
+        srect(xa, yt, xb, yb + 200, m[2], a); for (double x = xa; x < xb; x += 18) srect(x, yt - 8 * sc - 2, x + 9, yt, m[2], a);
+        for (int k = 0; k < 2; k++) { double ta = k == 0 ? xa - 6 : xb - 40, tt = yb - hh * 1.9; srect(ta, tt, ta + 46, yb + 200, m[2], a); rtri(new double[][] { { ta - 4, tt }, { ta + 23, tt - 54 * sc - 12 }, { ta + 50, tt } }, m[1], a); }
         rect(xm - 1, yt - 60 * sc, xm + 1, yt - 8 * sc, m[3][0], m[3][1], m[3][2], a); fill(new double[][] { { xm + 1, yt - 60 * sc }, { xm + 30, yt - 50 * sc }, { xm + 1, yt - 40 * sc } }, m[4][0], m[4][1], m[4][2], a); rect(xm - 14, yb - 36 * sc, xm + 14, yb + 6, m[3][0], m[3][1], m[3][2], a); }
     }
   }
@@ -371,8 +388,9 @@ public final class PortScreen {
 
   // ---- a building: stone footing, wall, windows, door, roof (with a chimney and smoke), awning, sign and name board
   final java.util.ArrayList<double[]> lamps = new java.util.ArrayList<>(); double darkAt = -99, darkV; public double dark() { if (darkAt != hour) { darkAt = hour; darkV = cp.draw.Lights.dark(hour); } return darkV; }
+  double bBase = Double.NaN;      // set while a city building of another layer is drawn in full: the height its floor stands at
   void building(PortDef.Bld b) {
-    double g = gen.height(b.x), x0 = sx(b.x - b.w / 2), x1 = sx(b.x + b.w / 2), cx = (x0 + x1) / 2, base = sy(g), top = base - b.h;
+    double g = Double.isNaN(bBase) ? gen.height(b.x) : bBase, x0 = sx(b.x - b.w / 2), x1 = sx(b.x + b.w / 2), cx = (x0 + x1) / 2, base = sy(g), top = base - b.h;
     if (b.type.equals("lighthouse")) { lighthouse(b, g); return; }
     double roofH = b.roofH > 0 ? b.roofH : Math.min(b.w * 0.22, 100), rk = b.roof.contains("L_") ? 0.4 : 0.5;
     if (b.chimney) { double chx = cx + b.w * 0.2; quadTex("port:S_stone_blocks_grey", chx - 12, top - roofH - 8, chx + 12, top - roofH * 0.2, 0.4, chx, top, 190, 180, 170, 255); rect(chx - 15, top - roofH - 12, chx + 15, top - roofH - 5, 70, 60, 54, 255);
