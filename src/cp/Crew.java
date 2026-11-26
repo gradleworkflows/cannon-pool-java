@@ -73,7 +73,8 @@ public final class Crew {
   void airStep(double dt, double dx, double dy, boolean run) {
     double want = dx * (run ? RUN : WALK) * K() * 1.1; vx += (want - vx) * Math.min(1, 7 * dt); vy = Math.min(900, vy + Data.PXG * dt); noGrabT -= dt; if (dx != 0) face = dx > 0 ? 1 : -1;
     double nx = x + vx * dt, ny = y + vy * dt; if (!openAt(nx, y - 22)) { nx = x; vx = 0; }
-    else if (y > sq.topY(nx) + 8 && inHull(x, y - 22) != inHull(nx, y - 22) && !wallGap(nx, y - 22)) { nx = x; vx = 0; }       // the planking of the hull is a wall: in or out only through a door or an opening, from above only by the deck's openings (stairs)
+    else if (inHull(x, y - 22) != inHull(nx, y - 22) && !wallGap(nx, y - 22)) { nx = x; vx = 0; }
+    else if (nx != x && inHull(x, y - 22) != inHull(nx + Math.signum(nx - x) * 6, y - 22) && !wallGap(nx + Math.signum(nx - x) * 6, y - 22)) { nx = x; vx = 0; }       // a hand's breadth from a wall he stops: he never slides down the very line of the planking into the corner where a wall meets a floor       // the planking of the hull is a wall: in or out only through a door or an opening, from above only by the deck's openings (stairs)
     if (vy > 0 && y > sq.topY(nx) + 8 && !inHull(nx, y - 22) && inHull(nx, ny - 22) && !wallGap(nx, ny - 22)) {       // dropping onto the hull's planking from outside (the sloped bow, the side above the water): it is a wall, not a way in; he slides off it outwards
       double out = 0; for (int k = 1; k <= 10 && out == 0; k++) for (int sg = -1; sg <= 1; sg += 2) if (!inHull(nx + sg * k * 4, ny - 22)) { out = sg; break; }
       nx = x + (out == 0 ? 0 : out * Math.max(2, 120 * dt)); ny = y; vy = Math.min(vy, 60); vx = out * 40;
@@ -81,7 +82,7 @@ public final class Crew {
     if (vy < 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 && nx <= g.x1) { double sy = g.yAt(nx); if (y - BODY_H >= sy - 1 && ny - BODY_H < sy) { ny = sy + BODY_H + 0.5; vy = 0; break; } }
     Squad.Seg hit = null; double hy = 1e18;
     if (vy > 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 - 3 && nx <= g.x1 + 3) { double sy = g.yAt(Math.max(g.x0, Math.min(g.x1, nx))); if (y <= sy + 4 && ny >= sy && sy < hy) { hy = sy; hit = g; } }
-    x = nx; y = ny; peakY = Math.min(peakY, y); actT += dt; u = Math.min(1, actT * 2.2); act = CrewAnim.A_JUMP; onTop = y <= sq.topY(x) + 6;
+    x = nx; y = ny; peakY = Math.min(peakY, y); actT += dt; u = Math.min(1, actT * 2.2); act = CrewAnim.A_JUMP; onTop = !covered();
     if (hit != null) {
       double h = hy - peakY; y = hy; x = Math.max(hit.x0, Math.min(hit.x1, x)); ea = hit.a; eb = hit.b; es = hit.x1 == hit.x0 ? 0 : (x - hit.x0) / (hit.x1 - hit.x0); pn = es < 0.5 ? hit.a : hit.b; pm = 0; jumping = false; vx = vy = 0; act = CrewAnim.A_IDLE; lastFall = "";
       if (h > FALL_SAFE) { double dmg = Math.min(maxHp + 1, (h - FALL_SAFE) * FALL_DMG); hp -= dmg; lastFall = "Fell " + (int) h + " px: -" + (int) dmg + " hp"; World.S.say(lastFall); if (hp <= 0) { hp = 0; die(); return; } hitT = 0.6; act = CrewAnim.A_HIT; }
@@ -180,11 +181,12 @@ public final class Crew {
     boolean wasIn = behindHull(px, py);
     playerUpdate0(dt, dx, dy, run, attack);
     if (!wasIn && behindHull(x, y) && !wallGap(x, y - 22) && !wallGap(px, py - 22) && !(ea >= 0 && (sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea) || sq.ladderEdge(ea, eb) || sq.ladderEdge(eb, ea)))) {
-      x = px; y = py; vx = Math.min(0, pvx); vy = Math.min(pvy, 0); es = pes; ea = pea; eb = peb; pn = ppn; pm = ppm; climbing = pcl; jumping = pjm; lad = pl; ladS = pls; ladD = pld;      // the planking is a wall: the captain gets inside only by a stair, a ladder, a door or an opening, never any other way
+      boolean fell = ppm == 3 || pjm;
+      x = px; y = py; vx = Math.min(0, pvx); vy = Math.min(pvy, 0); es = pes; ea = pea; eb = peb; pn = ppn; pm = ppm; climbing = pcl; jumping = pjm; lad = pl; ladS = pls; ladD = pld; if (fell) { int n = outerNode(px, py, 90); if (n >= 0) { jumping = false; pm = 0; climbing = false; vx = vy = 0; settle(n); } }      // the planking is a wall: the captain gets inside only by a stair, a ladder, a door or an opening, never any other way
     }
   }
   /** behind the planking of the hull: below the weather deck and inside the outline */
-  boolean behindHull(double px, double py) { return sq.body != null && py > sq.topY(px) + 8 && inHull(px, py - 22); }
+  boolean behindHull(double px, double py) { return sq.body != null && inHull(px, py - 22); }   // his head inside the outline: the outline is the planking, on top and on the sides alike (a well deck far below the highest point is open air, not inside)
   void playerUpdate0(double dt, double dx, double dy, boolean run, int attack) {
     Nav nav = sq.nav; onTop = checkTop(); pAtkCool = Math.max(0, pAtkCool - dt);
     if (atk != null) {                                                        // a swing in progress: he stands and finishes it
@@ -346,8 +348,12 @@ public final class Crew {
     if (fireT > 0) { fireT -= dt; if (mode == M_GUN || moving() || mode == M_FIGHT || mode == M_DEAD || mode == M_SLEEP) fireT = 0; else { act = CrewAnim.A_FIRE; if (fireGun != null) face = fireGun.mx >= x ? 1 : -1; } }
     pose(dt);
   }
-  boolean checkTop() {
-    int n = here(); if (n < 0) return false; double[] p = sq.nav.nodes.get(n); return p[2] == Nav.K_TOP && Math.abs(p[1] - y) < 4;
+  boolean checkTop() { return !covered(); }
+  /** the hull is over his head: some planking above him (more than a head's height up), so he is inside the ship. A well deck, a recess or the weather deck has nothing above it: he is in the open there, however far below the ship's highest point he stands */
+  public boolean covered() {
+    Body b = sq.body; if (b == null) return false; double lim = y - 26;
+    for (Block bl : sq.nav.d.blocks) { double[][] P = bl.pts; for (int i = 0; i < P.length; i++) { double[] a = P[i], c2 = P[(i + 1) % P.length]; if ((a[0] - x) * (c2[0] - x) > 0 || a[0] == c2[0]) continue; double yy = a[1] + (c2[1] - a[1]) * (x - a[0]) / (c2[0] - a[0]); if (yy < lim) return true; } }
+    return false;
   }
   public Object blend;   // the picture blend between clips (CaptainSprite.Blend)
   public int seatI = -1; double sitT;
