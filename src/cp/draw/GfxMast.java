@@ -105,7 +105,8 @@ public final class GfxMast {
         if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; poly(dr, s, rgb(sflat, k), 255, tf); }
       }
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
-      ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
+      if (hs.isEmpty()) ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
+      else edgeWithHoles(dr, s, hs, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), tf);
     }
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
@@ -131,13 +132,14 @@ public final class GfxMast {
         double[][] h = hp.get(hi); double[] hl = hd.get(hi); int n = h.length; double r = hl[2] != 0 ? hl[2] : 4, sd = hl[3] != 0 ? hl[3] : 0.5, cx = 0, cy = 0; for (double[] q : h) { cx += q[0]; cy += q[1]; } cx /= n; cy /= n;
         double[][] out = new double[n][], tip = new double[n][]; double[] wd = new double[n];
         for (int i = 0; i < n; i++) { double dx = h[i][0] - cx, dy = h[i][1] - cy, l = Math.max(1e-6, Jx.hypot(dx, dy)); out[i] = new double[] { dx / l, dy / l }; wd[i] = r * (0.1 + 0.3 * Math.abs(Math.sin(sd * 91 + i * 4.7))); }
+        for (int i = 0; i < n; i++) { double w0 = wd[i]; double f = 1; while (f > 0.2 && !Geo.pointInPolyAny(s, h[i][0] + out[i][0] * w0 * f, h[i][1] + out[i][1] * w0 * f)) f *= 0.5; wd[i] = f > 0.2 ? w0 * f : 0; }   // the torn rim is cloth: it stays on the sail (a hole at a corner or an edge does not drag the outline out to wrap around it)
         for (int i = 0; i < n; i++) {
           int j = (i + 1) % n; double mx = (h[i][0] + h[j][0]) / 2, my = (h[i][1] + h[j][1]) / 2; boolean inside = false;
           for (int hj = 0; hj < hp.size() && !inside; hj++) if (hj != hi && Geo.pointInPolyAny(hp.get(hj), mx, my)) inside = true;
-          if (inside) continue;
+          if (inside || !Geo.pointInPolyAny(s, mx, my)) continue;
           double tone = 0.88 + 0.1 * Math.sin(sd * 33 + i * 2.9);
           poly(dr, new double[][] { h[i], h[j], { h[j][0] + out[j][0] * wd[j], h[j][1] + out[j][1] * wd[j] }, { h[i][0] + out[i][0] * wd[i], h[i][1] + out[i][1] * wd[i] } }, rgb(base, k * tone), 255, tf);
-          if (Math.sin(sd * 57 + i * 3.1) > 0.15) {       // a loose thread of cloth hanging from the rim
+          if (Math.sin(sd * 57 + i * 3.1) > 0.15 && Geo.pointInPolyAny(s, h[i][0] + out[i][0] * (wd[i] + r * 0.4), h[i][1] + out[i][1] * (wd[i] + r * 0.4) + r * 0.3)) {       // a loose thread of cloth hanging from the rim
             double L = r * (0.35 + 0.6 * Math.abs(Math.sin(sd * 13 + i))), tx = h[i][0] + out[i][0] * (wd[i] + L * 0.6), ty = h[i][1] + out[i][1] * (wd[i] + L * 0.6) + L * 0.6;
             line(dr, h[i][0] + out[i][0] * wd[i] * 0.6, h[i][1] + out[i][1] * wd[i] * 0.6, tx, ty, Math.max(0.5, r * 0.07), rgb(base, k * 0.9), 255, tf);
           }
@@ -155,6 +157,19 @@ public final class GfxMast {
     RestEnt e = REST.get(m);
     if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }
     Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;
+  }
+  /** the sail's edge line, but not across a hole: where the cloth is gone at the edge (a corner shot away) there is no edge to draw */
+  static void edgeWithHoles(Painter dr, double[][] s, List<double[][]> holes, double th, double[] col, Tf tf) {
+    ArrayList<double[]> run = new ArrayList<>(); int n = s.length;
+    for (int i = 0; i < n; i++) {
+      double[] a = s[i], b = s[(i + 1) % n]; int steps = Math.max(1, (int) Math.ceil(Jx.hypot(b[0] - a[0], b[1] - a[1]) / 5));
+      for (int q = 0; q <= steps; q++) {
+        if (q == steps && i < n - 1) break;            // the next edge starts with this point
+        double x = a[0] + (b[0] - a[0]) * q / steps, y = a[1] + (b[1] - a[1]) * q / steps; boolean in = false; for (double[][] h : holes) if (Geo.pointInPolyAny(h, x, y)) { in = true; break; }
+        if (in) { if (run.size() > 1) ribbon(dr, run.toArray(new double[0][]), th, col, 255, tf); run.clear(); } else run.add(new double[] { x, y });
+      }
+    }
+    if (run.size() > 1) ribbon(dr, run.toArray(new double[0][]), th, col, 255, tf);
   }
   static double[] rgbMul(double[] c, double k) { return new double[] { c[0] * k, c[1] * k, c[2] * k }; }
 
