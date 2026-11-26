@@ -9,7 +9,7 @@ import cp.Body.Blk;
 public final class Combat {
   private Combat() {}
   static World W() { return World.S; }
-  public static final double THRUST = 140, IMPACT = 0.55, ROPE_CUT_P = 0.2, BIG_BLOCK = 900, HOLE_P = 0.15, LEAK_EVERY = 20, LEAK_BASE = 0.4;
+  public static final double THRUST = Double.parseDouble(System.getenv().getOrDefault("CP_THRUST", "500")),  IMPACT = 0.55, ROPE_CUT_P = 0.2, BIG_BLOCK = 900, HOLE_P = 0.15, LEAK_EVERY = 20, LEAK_BASE = 0.4;
   public static final int MAX_BALLS = 800;
 
   public static final class Pic { public String key; public double x, y, dx, dy, s; public boolean used; }
