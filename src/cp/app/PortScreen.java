@@ -12,7 +12,7 @@ import java.util.function.IntPredicate;
 public final class PortScreen {
   static final double SEA = 590, W = 1280, CREAM_A = 255;
   static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
-  public PortDef def; public PortGen gen; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
+  public PortDef def; public PortGen gen; public cp.port.Island isl; public int capZ; double zCool; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
   /** the harbour's own sea: your ship (the shipyard's current design) floats in the real battle world and is drawn by the battle's renderer; the captain is drawn here with the same figure and animation as aboard */
   public Design ship; public final SceneView scene = new SceneView(); World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
   final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
@@ -21,7 +21,7 @@ public final class PortScreen {
   double lane(double wx) { return PortGen.ss((wx - def.townL) / 160) * PortGen.ss((def.townR - wx) / 160); }
   public PortLayout layout; public PortEditor editor;
   double dtLast; public PortScreen() { }
-  public void open(PortDef d) { def = d; gen = new PortGen(d); layout = loadLayout(d.id); if (editor != null) editor.reset(); world = null; capX = d.seaRight ? d.dockX - 300 : Math.max(d.dockX + 60, gen.leftShore + 280); capH = gen.walk(capX); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
+  public void open(PortDef d) { def = d; gen = new PortGen(d); isl = new cp.port.Island(gen); capZ = isl.hz; layout = loadLayout(d.id); if (editor != null) editor.reset(); world = null; capX = d.seaRight ? d.dockX - 300 : Math.max(d.dockX + 60, gen.leftShore + 280); capH = isl.walk(capX, capZ); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
   /** the saved layout of a port: the player's own file first, then the one shipped with the game; null = the procedural town */
   public static String layoutFile(String id) { return System.getProperty("user.home") + java.io.File.separator + "CannonPool_port_" + id + ".json"; }
   static PortLayout loadLayout(String id) {
@@ -44,8 +44,11 @@ public final class PortScreen {
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
     double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * dt)), stepX = Math.abs(nx - capX);
-    if (def != null && gen.walk(nx) - capH > Nav.MAX_SLOPE * stepX + 4 && stepX > 0) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it
-    capX = nx; double g = gen.walk(capX);
+    if (def != null && (isl.walk(nx, capZ) - capH > Nav.MAX_SLOPE * stepX + 4 || capZ != isl.hz && isl.walk(nx, capZ) < 2) && stepX > 0) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it
+    capX = nx; zCool -= dt;
+    boolean zi = held.test(Input.Keys.W) || held.test(Input.Keys.UP), zo = held.test(Input.Keys.S) || held.test(Input.Keys.DOWN);
+    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= 2 && tg - capH <= 40) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into the sea
+    double g = isl.walk(capX, capZ);
     if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
     else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
     camX += (clampCam(capX - W / 2 + face * 90) - camX) * Math.min(1, dt * 4);
@@ -55,6 +58,7 @@ public final class PortScreen {
     if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (!p.action.isEmpty()) { double dx = p.x + p.w / 2, d = Math.abs(capX - dx); if (d < best) { best = d; nearAction = p.action; nearText = verb(p.action, p.label); near = p.label; nearX = dx; } } }
     else for (PortDef.Bld b : def.buildings) if (b.action != null) { double dx = b.x - b.w / 2 + b.w * b.door, d = Math.abs(capX - dx); if (d < best) { best = d; nearAction = b.action; nearText = verb(b); near = b.label == null ? b.type : b.label; nearX = dx; } }
     double dd = Math.abs(capX - sailX()); if (dd < best) { best = dd; nearAction = "sail"; nearText = "Set sail"; near = "Your ship"; nearX = sailX(); }
+    if (capZ != isl.hz) { near = null; nearAction = null; }                                                                                            // the doors and the ship are on the harbour layer
   }
   static String verb(String action, String label) { switch (action) { case "shop": case "crew": case "yard": case "smith": return "Enter the " + label; case "hold": return "Open the " + label; default: return label; } }
   static String verb(PortDef.Bld b) { switch (b.action) { case "shop": case "smith": return "Enter the " + b.label; case "crew": return "Enter the " + b.label; case "hold": return "Open the " + b.label; case "yard": return "Enter the " + b.label; default: return b.label; } }
@@ -95,7 +99,8 @@ public final class PortScreen {
     distantTown(0.55, 250, 1.3, 0.55, 3); distantTown(0.78, 150, 1.7, 0.32, 11);
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    terrain(); pier();
+    if (capZ != isl.hz) { ghosts(true); terrain(); for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
+    ghosts(true); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
@@ -103,7 +108,24 @@ public final class PortScreen {
     captain();
     for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
     }
-    night(); if (editor == null || !editor.active) hud();
+    ghosts(false); night(); if (editor == null || !editor.active) hud();
+  }
+  /** the layers around the one he stands on, from the one shared terrain: farther ones (z above his) rise behind, smaller and hazier; nearer ones lie in front, faded so they never hide him */
+  void ghosts(boolean far) {
+    if (far) { for (int d = Math.min(9, isl.L - 1 - capZ); d >= 1; d--) ghost(capZ + d, d, true); } else for (int d = Math.min(3, capZ); d >= 1; d--) ghost(capZ - d, d, false);
+  }
+  static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
+  void ghost(int z, int d, boolean far) {
+    double[] h = isl.layer(z), hzc = { 150, 176, 206 }; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 9 : -d * 12, haze = far ? Math.min(0.85, d * 0.11) : 0, a = far ? 255 : 100.0 / d, dk = dark();
+    double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
+    int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + W + 16) / S));
+    for (int i = i0; i <= i1; i++) {
+      if (h[i] < 0 && h[i + 1] < 0) continue; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? 722 : Math.max(ya, yb) + 34;
+      fill(new double[][] { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, earth[0], earth[1], earth[2], a);
+      fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } }, grass[0], grass[1], grass[2], a);
+    }
+    for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
+      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.1 * haze), a * (1 - 0.5 * haze)); }
   }
   /** at night the harbour darkens and the windows light up: a tint over everything, then a warm glow and a lit pane per window (the lamps found while the houses were drawn) */
   void night() {
@@ -213,14 +235,14 @@ public final class PortScreen {
   /** where the ship lies: left of the pier end, far enough out that the keel clears the sea bed and no hull is inside the island */
   void mooring() {
     if (def.seaRight) { moorX = def.dockX + def.dockLen + 30 + shipHalf; gen.extend(moorX + shipHalf + W + 400); def.width = Math.max(def.width, gen.h.length * PortGen.STEP); gen.dredge(def.dockX + def.dockLen, Math.max(1000, shipDraft * 2 + 300));   /* a big harbour: the water is deep, whatever monster comes in */ camMin = 0; camMax = Math.max(def.width - W, moorX + shipHalf + 80 - W); return; }
-    gen.dredge(def.dockX, shipDraft + 14);                                    // the keel never meets the sea bed
+    gen.dredge(def.dockX, shipDraft + 14); isl.reset();                                    // the keel never meets the sea bed
     moorX = def.dockX - 30 - shipHalf; camMin = Math.min(0, moorX - shipHalf - 80);
   }
   /** the ground: every column from the surface down, sand / rock / earth chosen by height and slope, with a grass or sand cap and darker layers below */
   void terrain() {
     double S = PortGen.STEP; int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(gen.h.length - 2, (int) ((camX + W + 16) / S));
     for (int i = i0; i <= i1; i++) {
-      double xa = i * S - camX, xb = xa + S, ha = gen.h[i], hb = gen.h[i + 1], hm = (ha + hb) / 2, slope = Math.abs(hb - ha) / S, ya = sy(ha), yb = sy(hb);
+      double[] hl = isl.layer(capZ); double xa = i * S - camX, xb = xa + S, ha = hl[i], hb = hl[i + 1], hm = (ha + hb) / 2, slope = Math.abs(hb - ha) / S, ya = sy(ha), yb = sy(hb);
       // earth under everything, darker with depth
       if (Art.tex("port:S_ground_dirt") != null) landLayers(xa, xb, ya, yb, hm, slope);
       else {
@@ -303,7 +325,7 @@ public final class PortScreen {
   /** the ground under his feet as the figure sees it (figure units, forward = the way he faces): each foot stands on the terrain under it; a drop of more than 40 px is an edge, not ground */
   CaptainSprite.Ground footGround(double y0) {
     final double fx = capX, fy = capH, fc = face >= 0 ? 1 : -1;
-    return xf -> { double h = gen.walk(fx + fc * xf * Z), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
+    return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
   }
   void captain() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
@@ -364,6 +386,6 @@ public final class PortScreen {
 
   void hud() {
     ui.panel(40, 12, 380, 70, 255); ui.text(230, 22, 24, def.name, GOLD, true); String sub = Ui.clip(def.tagline, 12, 320); ui.text(230, 54, 12, sub, DIM, true);
-    ui.text(640, 698, 13, "A / D  walk     Shift  run     E  enter a door     Esc  leave the port", new double[] { 236, 228, 200 }, true);
+    ui.text(640, 698, 13, "A / D  walk     W / S  step in / out (" + (capZ + 1) + " of " + isl.L + ")     Shift  run     E  enter a door     Esc  leave the port", new double[] { 236, 228, 200 }, true);
   }
 }
