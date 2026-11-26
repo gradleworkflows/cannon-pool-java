@@ -56,7 +56,7 @@ public final class SmithScreen {
       ui.plate(480, y, 740, ROW - 6, OAK, false, false, false);
       if (reveal) { if (ammo) ui.ammo(idx, 512, y + 25, 38); else ui.text(512, y + 18, 20, "o", DIM, true); } else ui.text(512, y + 14, 26, "?", GOLD, true);
       if (!reveal) { ui.text(550, y + 6, 14, "? ? ?", GOLD, false); ui.text(550, y + 30, 11, Smiths.hint(k) + "   -   not yet: buy more from him", DIM, false); continue; }
-      int day = (int) Roster.R.day; boolean stock = Smiths.have(s, k, day); String mt = Smiths.materialsText(k);
+      int day = (int) Roster.R.day; boolean stock = Smiths.have(s, k, day); String mt = Smiths.materialsText(k, s);
       ui.text(550, y + 6, 14, Smiths.nameOf(k), Ui.CREAM, false); ui.text(550, y + 30, 11, (known ? "known" : "never had this made") + (Smiths.niche(k) ? "   -   his own trade, rare" : "") + (Smiths.days(k) > 0 ? "   -   " + Smiths.days(k) + " days" : "   -   while you wait") + (mt.isEmpty() ? "" : "   -   bring him " + mt), known ? DIM : GOLD, false);
       int tr = Smiths.trend(s.port, k, day); ui.text(930, y + 8, 14, Smiths.price(s, k, day) + " gold " + (tr > 0 ? "up" : tr < 0 ? "down" : ""), tr > 0 ? new double[] { 255, 150, 120 } : tr < 0 ? new double[] { 150, 230, 150 } : GOLD, false);
       if (!ok) { ui.text(1135, y + 18, 12, "not yet trusted", DIM, true); continue; }

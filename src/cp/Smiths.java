@@ -15,7 +15,8 @@ public final class Smiths {
     public boolean special() { return trade != null; }
     /** lives in a forgotten place: not on any list until the player has heard of him (ASK AROUND) */
     public boolean hidden() { return special() && !Known.heard(Smiths.id(this)); }
-    public String title() { return special() ? "Specialist" : cat.equals("ammo") ? "Ammunition smith" : cat.equals("gun") ? "Gunsmith" : cat.equals("arms") ? "Armourer" : cat.equals("fence") ? "Railing smith" : skill >= 0.85 ? "Master smith" : skill >= 0.55 ? "Journeyman smith" : "Village smith"; }
+    public boolean dealer() { return cat.equals("dealer"); }
+    public String title() { return dealer() ? "Royal foundry agent" : special() ? "Specialist" : cat.equals("ammo") ? "Ammunition smith" : cat.equals("gun") ? "Gunsmith" : cat.equals("arms") ? "Armourer" : cat.equals("fence") ? "Railing smith" : skill >= 0.85 ? "Master smith" : skill >= 0.55 ? "Journeyman smith" : "Village smith"; }
   }
   /** pieces nobody but a specialist can make: the great historic guns and their own shot */
   public static final Set<Integer> LEGEND_GUNS = new LinkedHashSet<>(Arrays.asList(9, 10, 11, 29, 30, 33, 34, 36, 37, 41, 43, 44));
@@ -45,9 +46,11 @@ public final class Smiths {
   public static String id(Smith s) { return s.port + "/" + s.name; }
   /** the trust (0..4) a smith needs to have in the customer before he makes a piece: grows with how hard it is; the specialist's own trade asks for 3 */
   public static int tier(Smith s, String key) {
+    if (s.dealer()) return niche(key) ? 2 : Math.max(0, tier(plain(s), key) - 1);
     if (key.equals(s.trade)) return 3; if (rarity(key) == 1) return 2; double d = difficulty(key);
     return d < 0.2 ? 0 : d < 0.35 ? 1 : d < 0.55 ? 2 : d < 0.75 ? 3 : 4;
   }
+  static Smith plain(Smith s) { Smith p = new Smith(); p.port = s.port; p.name = s.name; p.skill = s.skill; return p; }
   /** is the customer trusted enough? (the smith must also be able to make it: canMake) */
   public static boolean trusted(Smith s, String key) { return Known.trust(id(s)) >= tier(s, key); }
   /** a vague word about a piece, for the pieces you are not yet trusted with: enough to make you want to know */
@@ -70,30 +73,36 @@ public final class Smiths {
   }
   static final java.util.Map<String, String> KIND = new HashMap<>(); static { KIND.put("ammo", "a"); KIND.put("gun", "g"); KIND.put("arms", "w"); KIND.put("fence", "f"); }
   public static boolean canMake(Smith s, String key) {
+    if (s.dealer()) return true;                                                                              // the agent of the main port sells anything, at a price
     if (niche(key)) return key.equals(s.trade); String k = key.substring(0, 1); double d = difficulty(key);
     if (!s.cat.isEmpty()) return k.equals(KIND.get(s.cat)) && d <= Math.min(0.9, s.skill + 0.12);           // a trade smith is better at his own kind of work and makes nothing else
     if (s.special()) return key.equals(s.trade) || (k.equals("a") || k.equals("g")) && d <= s.skill;
     return (k.equals("a") || k.equals("g") || s.skill >= 0.85) && d <= s.skill;                              // a general smith does shot and guns; only a master turns his hand to arms and railings
   }
   /** the metal a piece eats (quintals each): the prototypes and legendary guns want steel and bronze hauled to the smith, not just gold */
-  public static Map<String, Double> materials(String key) {
-    LinkedHashMap<String, Double> m = new LinkedHashMap<>(); if (!niche(key)) return m; double d = difficulty(key);
+  public static Map<String, Double> materials(String key) { return materials(key, null); }
+  public static Map<String, Double> materials(String key, Smith forSmith) {
+    LinkedHashMap<String, Double> m = new LinkedHashMap<>(); if (!niche(key) || forSmith != null && forSmith.dealer()) return m; double d = difficulty(key);       // the agent finds the metal himself (it is in the price) double d = difficulty(key);
     if (key.charAt(0) == 'g') { m.put("steel", Math.ceil(4 + 20 * d)); m.put("bronze", Math.ceil(2 + 8 * d)); } else if (d >= 0.7) m.put("iron", Math.ceil(1 + 4 * d)); return m;
   }
-  public static String materialsText(String key) { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Double> e : materials(key).entrySet()) b.append(b.length() > 0 ? ", " : "").append(Math.round(e.getValue())).append(" ").append(Forge.metal(e.getKey()).name.toLowerCase()); return b.toString(); }
+  public static String materialsText(String key) { return materialsText(key, null); }
+  public static String materialsText(String key, Smith sm) { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Double> e : materials(key, sm).entrySet()) b.append(b.length() > 0 ? ", " : "").append(Math.round(e.getValue())).append(" ").append(Forge.metal(e.getKey()).name.toLowerCase()); return b.toString(); }
 
   /** one more rumour for a customer of a trusted smith: that somebody, far away, works with a rare piece (the piece itself stays a hint) */
   public static String rumour(Smith s) { List<String> n = nicheKeys(); if (n.isEmpty()) return null; Random r = new Random(id(s).hashCode()); String k = n.get(r.nextInt(n.size())); return "He has heard of a smith in dangerous waters who works on " + hint(k).replace("\"", "") + ""; }
   /** gold per piece from this smith */
-  public static long fee(Smith s, String key) { double m = !s.cat.isEmpty() ? 0.8 + 3.0 * s.skill * s.skill : s.special() ? 2.2 + 2.5 * s.skill : 0.7 + 3.5 * s.skill * s.skill; if (key.equals(s.trade)) m *= 1.8; return Math.max(1, Math.round(base(key) * m)); }
+  public static long fee(Smith s, String key) { if (s.dealer()) return Math.max(1, Math.round(base(key) * (niche(key) ? (key.charAt(0) == 'g' ? 9 : 6) : 2.5))); double m = !s.cat.isEmpty() ? 0.8 + 3.0 * s.skill * s.skill : s.special() ? 2.2 + 2.5 * s.skill : 0.7 + 3.5 * s.skill * s.skill; if (key.equals(s.trade)) m *= 1.8; return Math.max(1, Math.round(base(key) * m)); }
   /** the days a piece takes (0 for shot, which is made while you wait) */
   public static int days(String key) { return key.charAt(0) == 'a' ? 0 : key.charAt(0) == 'w' ? 1 + (int) (3 * difficulty(key)) : (int) Math.ceil(2 + 14 * difficulty(key)); }
 
   static final String[] FIRST = { "Anselm", "Berta", "Corvin", "Dagny", "Edric", "Fenna", "Gorm", "Hilde", "Ivo", "Jorun", "Kasimir", "Liesl", "Mathis", "Nils", "Osric", "Petra", "Rurik", "Sigrid", "Tomas", "Ulf", "Wendel", "Yrsa" };
   static final String[] LAST = { "Ironhand", "Blackanvil", "Coalbeard", "Hammerlin", "Forgeborn", "Ashgrove", "Slagmoor", "Redtongs", "Bellfounder", "Quenchwater", "Stonehearth", "Greyfile" };
   /** the smiths of a port; danger = how dangerous its waters are (1 safe .. 5 forgotten and wild) */
+  /** the main port (the capital): its foundry agent sells even the legendary guns, for a fortune */
+  public static String mainPort = "home";
   public static List<Smith> at(String portId, int danger) {
     Random r = new Random(portId.hashCode() * 2654435761L + 17); ArrayList<Smith> l = new ArrayList<>();
+    if (portId.equals(mainPort)) { Smith d = mk(r, portId, 1.0); d.cat = "dealer"; l.add(d); }
     Smith v = mk(r, portId, 0.2 + 0.3 * r.nextDouble()); l.add(v);                                                                     // every port has a village smith
     if (r.nextDouble() < (danger <= 2 ? 0.75 : 0.35)) l.add(mk(r, portId, 0.55 + 0.25 * r.nextDouble()));
     if (r.nextDouble() < (danger <= 2 ? 0.7 : 0.25)) l.add(mk(r, portId, 0.85 + 0.13 * r.nextDouble()));                              // masters: dear, but the safe ports have them
@@ -112,7 +121,7 @@ public final class Smiths {
   /** up (+1), down (-1) or steady (0) over the next days */
   public static int trend(String port, String key, int day) { double d = mult(port, key, day + 5) - mult(port, key, day); return d > 0.08 ? 1 : d < -0.08 ? -1 : 0; }
   /** does he have the metal and the time for it this week? The rarer the piece, the likelier he has not */
-  public static boolean have(Smith s, String key, int day) { double p = niche(key) ? (key.charAt(0) == 'g' ? 0.35 : 0.5) : rarity(key) == 1 ? 0.75 : 0.95; return noise(id(s), key, Math.floorDiv(day, 6)) < p; }
+  public static boolean have(Smith s, String key, int day) { double p = s.dealer() && niche(key) ? 0.25 : niche(key) ? (key.charAt(0) == 'g' ? 0.35 : 0.5) : rarity(key) == 1 ? 0.75 : 0.95; return noise(id(s), key, Math.floorDiv(day, 6)) < p; }
   public static long price(Smith s, String key, int day) { return Math.max(1, Math.round(fee(s, key) * mult(s.port, key, day))); }
 
   // ------------------------------------------------------------------ rumours: the specialists are not on any list until somebody mentions them
@@ -131,9 +140,9 @@ public final class Smiths {
     if (n < 1) return "How many?"; if (!canMake(s, key)) return s.name + " cannot make " + nameOf(key) + (niche(key) ? ": only a specialist can." : ": that is not his work or too hard for him.");
     if (!trusted(s, key)) return s.name + " does not know you well enough for that.";
     int day = R == null ? 0 : (int) R.day; if (!have(s, key, day)) return s.name + " has no stock or time for that this week. Try again in a few days.";
-    for (Map.Entry<String, Double> e : materials(key).entrySet()) if (R.metalOf(e.getKey()) < e.getValue() * n) return s.name + " wants " + Math.round(e.getValue() * n) + " quintals of " + Forge.metal(e.getKey()).name.toLowerCase() + " hauled to him for this (you have " + Math.round(R.metalOf(e.getKey())) + ").";
+    for (Map.Entry<String, Double> e : materials(key, s).entrySet()) if (R.metalOf(e.getKey()) < e.getValue() * n) return s.name + " wants " + Math.round(e.getValue() * n) + " quintals of " + Forge.metal(e.getKey()).name.toLowerCase() + " hauled to him for this (you have " + Math.round(R.metalOf(e.getKey())) + ").";
     long cost = price(s, key, day) * n; if (!Shop.INFINITE && R.gold < cost) return "Not enough gold (" + cost + " needed)";
-    for (Map.Entry<String, Double> e : materials(key).entrySet()) R.addMetal(e.getKey(), -e.getValue() * n);
+    for (Map.Entry<String, Double> e : materials(key, s).entrySet()) R.addMetal(e.getKey(), -e.getValue() * n);
     if (!Shop.INFINITE) R.gold -= cost; Known.spend(id(s), cost); char k = key.charAt(0);
     if (k == 'a') { int i = Integer.parseInt(key.substring(2)); inv.warehouse[i] += n; Known.seeAmmo(i); }
     else if (k == 'g') { int i = Integer.parseInt(key.substring(2)); R.ready.merge(i, n, Integer::sum); Known.seeGun(i); R.dirty = true; }

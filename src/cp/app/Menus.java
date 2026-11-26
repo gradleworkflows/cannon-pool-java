@@ -67,7 +67,7 @@ public final class Menus {
   void crew() { crewScr.atSea = false; crewScr.cap = host.crewCap(); if (crewScr.frame(ui, mx, my, down, pressed, Math.signum(wheel))) { host.settingsChanged(); go(home()); } }
 
   public final ShopScreen shopScr = new ShopScreen(); public final SmithScreen smithScr = new SmithScreen();
-  void smith() { cp.Smiths.world = host.ports(); String id = portScr.def != null ? portScr.def.id : "home"; smithScr.changed = host::settingsChanged; if (smithScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory(), id, host.portDanger(id))) { host.settingsChanged(); smithScr.fresh = true; go(home()); } }
+  void smith() { cp.Smiths.world = host.ports(); if (!cp.Smiths.world.isEmpty()) cp.Smiths.mainPort = cp.Smiths.world.get(0)[0]; String id = portScr.def != null ? portScr.def.id : "home"; smithScr.changed = host::settingsChanged; if (smithScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory(), id, host.portDanger(id))) { host.settingsChanged(); smithScr.fresh = true; go(home()); } }
   void shop() { shopScr.changed = host::settingsChanged; shopScr.keep = host::keepShip; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
 
   // ---- main menu
