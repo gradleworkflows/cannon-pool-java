@@ -216,14 +216,14 @@ public final class PortScreen {
   }
   /** an arched window: stone frame with a keystone and a sill, dark glass with a sky glint, a cross of mullions and open wooden shutters either side (cx centre, yb bottom, h tall) */
   void win(double cx, double yb, double h, double sc, double haze) {
-    double w = h * 0.46, x0 = cx - w / 2, yt = yb - h, r = w / 2, ys = yt + r;
+    double w = h * 0.5, x0 = cx - w / 2, yt = yb - h, r = w / 2, ys = yt + r;
     // soft contact shadow the frame throws on the wall, then the stone frame (textured, with a darker outer joint)
     shade(x0 - 7, yt - 5, x0 + w + 9, yb + 8, 22 * (1 - haze), false);
-    polyC(arch(cx, ys, r + 6, yb + 5, 12), 40, 36, 33, haze); tt(arch(cx, ys, r + 5, yb + 4, 12), "port:N_ashlar_light", 0.5 * sc, haze, STONE);
+    polyC(arch(cx, ys, r + 8, yb + 6, 12), 52, 48, 44, haze); tt(arch(cx, ys, r + 7, yb + 5, 12), "port:N_ashlar_light", 0.5 * sc, haze, STONE);
     // glass: a sky reflection fading from pale at the top to deep blue at the sill, lead-came diamonds over it
     double[][] in = arch(cx, ys, r, yb, 12); polyC(in, 18, 26, 40, haze);
-    int bands = 7; for (int k = 0; k < bands; k++) { double ya = yt + h * k / bands, yz = yt + h * (k + 1) / bands, f = 1 - k / (double) bands; rectCClip(x0 + 1.5, Math.max(ya, ys), x0 + w - 1.5, Math.min(yz, yb - 1), cx, ys, r - 1.5, 40 + 70 * f * f, 62 + 70 * f * f, 92 + 60 * f * f, haze); }
-    for (int k = -3; k <= 3; k++) { double a = cx + k * w / 4; polyC(new double[][] { { a - 0.5, yt + 2 }, { a + 0.5, yt + 2 }, { a + 0.5 + w * 0.25, yb - 2 }, { a - 0.5 + w * 0.25, yb - 2 } }, 30, 28, 26, haze); polyC(new double[][] { { a - 0.5, yt + 2 }, { a + 0.5, yt + 2 }, { a + 0.5 - w * 0.25, yb - 2 }, { a - 0.5 - w * 0.25, yb - 2 } }, 30, 28, 26, haze); }
+    int bands = 7; for (int k = 0; k < bands; k++) { double ya = yt + h * k / bands, yz = yt + h * (k + 1) / bands, f = 1 - k / (double) bands; rectCClip(x0 + 1.5, ya, x0 + w - 1.5, Math.min(yz, yb - 1), cx, ys, r - 1.5, 58 + 95 * f * f, 84 + 95 * f * f, 116 + 80 * f * f, haze); }
+    for (int k = -1; k <= 1; k += 2) rectC(cx + k * w * 0.25 - 0.5, ys + 2, cx + k * w * 0.25 + 0.5, yb - 2, 40, 36, 32, haze); for (int k = 1; k <= 2; k++) rectC(x0 + 1.5, yt + h * k / 3.0 - 0.7, x0 + w - 1.5, yt + h * k / 3.0 + 0.7, 40, 36, 32, haze);
     rectC(cx - 1.4, yt + 2, cx + 1.4, yb - 2, 44, 40, 36, haze); rectC(x0 + 1.5, ys + r * 0.5 - 1.4, x0 + w - 1.5, ys + r * 0.5 + 1.4, 44, 40, 36, haze);
     // the reveal: the wall's thickness shades the left and the top of the opening
     shade(x0 + 1.5, ys, x0 + 5, yb - 1, 70 * (1 - haze), false); shade(x0 + 1.5, ys - 2, x0 + w - 1.5, ys + 4, 55 * (1 - haze), false);
@@ -231,7 +231,7 @@ public final class PortScreen {
     tq(x0 - 6, yb, x0 + w + 6, yb + 5 * sc + 2, "port:N_ashlar_light", 0.5 * sc, haze, STONE); shade(x0 - 6, yb + 5 * sc + 2, x0 + w + 6, yb + 10 * sc + 4, 50 * (1 - haze), true); rectC(x0 - 6, yb, x0 + w + 6, yb + 1.2, 235, 230, 220, haze);
     tt(new double[][] { { cx - 5, yt - 11 }, { cx + 5, yt - 11 }, { cx + 6, yt + 1 }, { cx - 6, yt + 1 } }, "port:N_ashlar_grey", 0.5 * sc, haze, STONE); rectC(cx - 5, yt - 11, cx + 5, yt - 10, 220, 215, 205, haze);
     // open shutters: planks with a cross-brace, hinges and a lit edge
-    for (int k = 0; k < 2; k++) { double sw = w * 0.36, sx0 = k == 0 ? x0 - 7 - sw : x0 + w + 7, sx1 = sx0 + sw; tq(sx0, ys, sx1, yb, "port:N_planks_vertical", 0.45 * sc, haze, STONE); shade(sx0, ys, sx1, yb, 28 * (1 - haze), false);
+    for (int k = 0; k < 2; k++) { double sw = w * 0.42, sx0 = k == 0 ? x0 - 7 - sw : x0 + w + 7, sx1 = sx0 + sw; tq(sx0, ys, sx1, yb, "port:N_planks_vertical", 0.34 * sc, haze, STONE); shade(k == 0 ? sx0 : sx0, ys, k == 0 ? sx0 + 3 : sx1, yb, 30 * (1 - haze), false);
       for (double y = ys + 8; y < yb; y += (yb - ys) / 3) rectC(sx0, y, sx1, y + 3 * sc + 1, 52, 36, 24, haze); polyC(new double[][] { { sx0, ys + 8 }, { sx1, yb - (yb - ys) / 3 }, { sx1, yb - (yb - ys) / 3 + 3 }, { sx0, ys + 11 } }, 52, 36, 24, haze);
       rectC(sx0, ys, sx1, ys + 1.2, 200, 170, 130, haze); rectC(k == 0 ? sx1 - 2 : sx0, ys, k == 0 ? sx1 : sx0 + 2, yb, 22, 16, 12, haze); for (int q = 0; q < 2; q++) { double hy = ys + 12 + q * (yb - ys - 28); rectC(k == 0 ? sx1 - 9 : sx0, hy, k == 0 ? sx1 : sx0 + 9, hy + 3, 30, 30, 34, haze); } }
   }
