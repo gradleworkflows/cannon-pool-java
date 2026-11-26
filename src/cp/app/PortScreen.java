@@ -217,22 +217,24 @@ public final class PortScreen {
   /** a house window whose look follows the wall: bare stone gets oak frames and brown shutters, plaster gets a whitewashed frame and painted green shutters, brick gets dark wood and rust-red shutters; glass is warm and grey-green, not castle blue */
   void houseWin(double cx, double yb, double h, double sc, double haze, int wall) {
     int cls = (wall == 1 || wall == 7) ? 1 : (wall == 2 || wall == 4 || wall == 5 || wall == 6 || wall == 8 || wall == 11) ? 2 : 0;
-    double w = h * 0.6, x0 = cx - w / 2, yt = yb - h * 0.95;
-    double[] fr = cls == 1 ? new double[] { 232, 226, 214 } : cls == 2 ? new double[] { 70, 50, 38 } : new double[] { 150, 104, 62 };
-    double[] sh = cls == 1 ? new double[] { 74, 108, 86 } : cls == 2 ? new double[] { 120, 52, 40 } : new double[] { 118, 78, 46 };
-    double[] gl = cls == 1 ? new double[] { 150, 172, 168 } : cls == 2 ? new double[] { 168, 160, 128 } : new double[] { 150, 176, 196 };
-    shade(x0 - 5, yt - 4, x0 + w + 5, yb + 7, 20 * (1 - haze), false);
-    rectC(x0 - 3.5, yt - 3.5, x0 + w + 3.5, yb + 3.5, fr[0] * 0.55, fr[1] * 0.55, fr[2] * 0.55, haze); rectC(x0 - 3, yt - 3, x0 + w + 3, yb + 3, fr[0], fr[1], fr[2], haze);
-    int n = 5; for (int k = 0; k < n; k++) { double f = k / (double) (n - 1); rectC(x0, yt + h * 0.95 * k / n, x0 + w, yt + h * 0.95 * (k + 1) / n, gl[0] * (1.12 - 0.4 * f), gl[1] * (1.12 - 0.4 * f), gl[2] * (1.12 - 0.35 * f), haze); }
-    polyC(new double[][] { { x0 + 2, yb - 2 }, { x0 + 2 + w * 0.28, yt + 2 }, { x0 + 2 + w * 0.44, yt + 2 }, { x0 + 2 + w * 0.16, yb - 2 } }, gl[0] * 1.15, gl[1] * 1.15, gl[2] * 1.12, haze);
-    rectC(cx - 0.9, yt, cx + 0.9, yb, fr[0] * 0.7, fr[1] * 0.7, fr[2] * 0.7, haze); rectC(x0, (yt + yb) / 2 - 0.9, x0 + w, (yt + yb) / 2 + 0.9, fr[0] * 0.7, fr[1] * 0.7, fr[2] * 0.7, haze);
-    shade(x0, yt, x0 + w, yt + 5 * sc + 2, 45 * (1 - haze), false); shade(x0, yt, x0 + 3, yb, 40 * (1 - haze), false);
-    rectC(x0 - 6, yb + 3, x0 + w + 6, yb + 7 * sc + 3, fr[0] * 0.92, fr[1] * 0.92, fr[2] * 0.92, haze); shade(x0 - 6, yb + 7 * sc + 3, x0 + w + 6, yb + 11 * sc + 4, 45 * (1 - haze), true);
-    for (int k = 0; k < 2; k++) { double sw = w * 0.42, sx0 = k == 0 ? x0 - 4 - sw : x0 + w + 4, sx1 = sx0 + sw;
-      if (cls == 0) { tq(sx0, yt - 3, sx1, yb + 3, "port:N_planks_vertical", 0.34 * sc, haze, STONE); } else rectC(sx0, yt - 3, sx1, yb + 3, sh[0], sh[1], sh[2], haze);
-      for (double x = sx0 + sw / 4; x < sx1 - 1; x += sw / 4) rectC(x, yt - 3, x + 0.8, yb + 3, sh[0] * 0.55, sh[1] * 0.55, sh[2] * 0.55, haze);
-      for (double yy = yt - 3 + (yb - yt) / 3; yy < yb; yy += (yb - yt) / 3) rectC(sx0, yy, sx1, yy + 2 * sc + 0.8, sh[0] * 0.6, sh[1] * 0.6, sh[2] * 0.6, haze);
-      rectC(sx0, yt - 3, sx1, yt - 2, 255, 240, 215, haze * 0 + 0); shade(k == 0 ? sx1 - 3 : sx0, yt - 3, k == 0 ? sx1 : sx0 + 3, yb + 3, 55 * (1 - haze), false); }
+    // an 1800s sash window: tall and narrow, six panes over six, thin painted frame, stone lintel and sill, slim panelled shutters
+    h *= 0.9; double w = h * 0.4, x0 = cx - w / 2, yt = yb - h;
+    double[] fr = cls == 1 ? new double[] { 226, 222, 212 } : cls == 2 ? new double[] { 214, 208, 196 } : new double[] { 222, 216, 200 };
+    double[] sh = cls == 1 ? new double[] { 64, 92, 76 } : cls == 2 ? new double[] { 54, 70, 60 } : new double[] { 84, 62, 44 };
+    double[] gl = cls == 1 ? new double[] { 60, 72, 80 } : cls == 2 ? new double[] { 66, 70, 74 } : new double[] { 58, 72, 86 };
+    shade(x0 - 4, yt - 3, x0 + w + 4, yb + 5, 18 * (1 - haze), false);
+    rectC(x0 - 2, yt - 2, x0 + w + 2, yb + 2, fr[0] * 0.5, fr[1] * 0.5, fr[2] * 0.5, haze); rectC(x0 - 1.5, yt - 1.5, x0 + w + 1.5, yb + 1.5, fr[0], fr[1], fr[2], haze);
+    int n = 6; for (int k = 0; k < n; k++) { double f = k / (double) (n - 1); rectC(x0 + 1.2, yt + 1.2 + (h - 2.4) * k / n, x0 + w - 1.2, yt + 1.2 + (h - 2.4) * (k + 1) / n, gl[0] + 55 * (1 - f), gl[1] + 60 * (1 - f), gl[2] + 62 * (1 - f), haze); }
+    polyC(new double[][] { { x0 + 1.2, yb * 0.3 + yt * 0.7 + h * 0.3 }, { x0 + w * 0.55, yt + 1.2 }, { x0 + w * 0.8, yt + 1.2 }, { x0 + 1.2, yt + h * 0.62 } }, 190, 205, 215, haze * 0.0 + haze);
+    for (int k = 1; k < 3; k++) rectC(x0 + w * k / 3.0 - 0.5, yt + 1, x0 + w * k / 3.0 + 0.5, yb - 1, fr[0], fr[1], fr[2], haze);
+    for (int k = 1; k < 6; k++) { double yy = yt + h * k / 6.0; rectC(x0 + 1, yy - (k == 3 ? 1.1 : 0.5), x0 + w - 1, yy + (k == 3 ? 1.1 : 0.5), fr[0], fr[1], fr[2], haze); }
+    shade(x0 + 1.2, yt + 1.2, x0 + w - 1.2, yt + 5 * sc + 1.5, 40 * (1 - haze), false);
+    tq(x0 - 4, yt - 5 * sc - 2, x0 + w + 4, yt - 2, "port:N_ashlar_light", 0.4 * sc, haze, STONE); shade(x0 - 4, yt - 2, x0 + w + 4, yt + 1, 40 * (1 - haze), false);
+    tq(x0 - 5, yb + 1.5, x0 + w + 5, yb + 4 * sc + 3, "port:N_ashlar_light", 0.4 * sc, haze, STONE); shade(x0 - 5, yb + 4 * sc + 3, x0 + w + 5, yb + 8 * sc + 3, 42 * (1 - haze), true);
+    for (int k = 0; k < 2; k++) { double sw = w * 0.34, sx0 = k == 0 ? x0 - 2.5 - sw : x0 + w + 2.5, sx1 = sx0 + sw;
+      rectC(sx0, yt - 1, sx1, yb + 1, sh[0] * 0.5, sh[1] * 0.5, sh[2] * 0.5, haze); rectC(sx0 + 0.8, yt - 0.2, sx1 - 0.8, yb + 0.2, sh[0], sh[1], sh[2], haze);
+      rectC(sx0 + 2, yt + 2, sx1 - 2, yt + h * 0.45, sh[0] * 0.78, sh[1] * 0.78, sh[2] * 0.78, haze); rectC(sx0 + 2, yt + h * 0.52, sx1 - 2, yb - 2, sh[0] * 0.78, sh[1] * 0.78, sh[2] * 0.78, haze);
+      shade(k == 0 ? sx1 - 2 : sx0, yt - 1, k == 0 ? sx1 : sx0 + 2, yb + 1, 50 * (1 - haze), false); }
   }
   /** an arched window: stone frame with a keystone and a sill, dark glass with a sky glint, a cross of mullions and open wooden shutters either side (cx centre, yb bottom, h tall) */
   void win(double cx, double yb, double h, double sc, double haze) {
