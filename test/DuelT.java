@@ -15,6 +15,6 @@ public class DuelT {
     Battle bt = new Battle(A, B, mid, 200, inv, 2000); InputState in = new InputState(); double dt = 1.0 / 30; int frames = (int) (maxSec / dt);
     World S = World.S; Body ba = S.vsAllies.isEmpty() ? null : S.vsAllies.get(0), bb = S.vsFoes.get(0); String res = "draw"; double t = 0; double ha0 = Combat.hullFrac(ba), hb0 = Combat.hullFrac(bb);
     for (int f = 0; f < frames; f++) { bt.frame(dt, in); t += dt; if (System.getenv("TRACE") != null && f % 300 == 0) System.out.println(String.format("t=%.0f dist=%.0f m holdA=%.0f holdB=%.0f M=%.0f vxA=%.1f vxB=%.1f", t, Math.abs(ba.x - bb.x) / 28.2, ba.ai.hold / 28.2, bb.ai.hold / 28.2, ba.M, ba.vx, bb.vx)); if (ba.sunk || ba.dead || bb.sunk || bb.dead) { res = (ba.sunk || ba.dead) && (bb.sunk || bb.dead) ? "both" : ba.sunk || ba.dead ? "B wins" : "A wins"; break; } }
-    System.out.println(String.format("A=%d B=%d: %s at %.0fs  hullA=%.2f hullB=%.2f  dist=%.0f m", ta, tb, res, t, Combat.hullFrac(ba), Combat.hullFrac(bb), Math.abs(ba.x - bb.x) / 28.2));
+    System.out.println(String.format("why: A water=%.1f/%.1f under=%.1f lift=%.2f M=%.0f | B water=%.1f/%.1f M=%.0f", ba.water, ba.wres, ba.under, ba.lift, ba.M, bb.water, bb.wres, bb.M)); System.out.println(String.format("A=%d B=%d: %s at %.0fs  hullA=%.2f hullB=%.2f  dist=%.0f m", ta, tb, res, t, Combat.hullFrac(ba), Combat.hullFrac(bb), Math.abs(ba.x - bb.x) / 28.2));
   }
 }
