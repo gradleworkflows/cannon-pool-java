@@ -130,9 +130,9 @@ public final class PortScreen {
       fill(new double[][] { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, earth[0], earth[1], earth[2], a);
       fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } }, grass[0], grass[1], grass[2], a);
     }
-    for (cp.port.Island.B b : isl.city(z)) bldg(b, z, sc, lift, haze, a);
+    if (far) for (cp.port.Island.B b : isl.city(z)) bldg(b, z, sc, lift, haze, a);                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
-      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.1 * haze), a * (1 - 0.5 * haze)); }
+      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.1 * haze), far ? 255 : a); }
   }
   /** one building of the city on a faded layer: plain shapes, tinted toward the haze the farther the layer is */
   void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
