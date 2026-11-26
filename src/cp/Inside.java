@@ -160,6 +160,7 @@ public final class Inside {
     }
   }
 
+  public static final double WRES_REF = 45;
   public static void addLeak(Body b, double wx, double wy, double r) {
     double[] L = b.localOf(wx, wy); double A = Math.PI * r * r;
     for (Body.Leak l : b.leaks) if (Jx.hypot(l.x - L[0], l.y - L[1]) < Math.max(l.r, r) * 0.9) { l.A = Math.min(3500, l.A + A * 0.6); l.r = Math.sqrt(l.A / Math.PI); return; }
@@ -188,7 +189,8 @@ public final class Inside {
     }
     b.wetLeaks = wet;
     if (inflow > 0) {
-      double dw = b.wres * inflow * dt; b.water = Math.min(b.wres * 1.25, b.water + dw); b.wAcc += dw;
+      double dw = b.wres * Math.min(1, WRES_REF / Math.max(1, b.wres)) * inflow * dt;   // a hole lets in so much WATER, not so much of the hull's own capacity: a ship with ten times the reserve takes ten times as long to fill (the stock hulls, up to WRES_REF, are unchanged)
+       b.water = Math.min(b.wres * 1.25, b.water + dw); b.wAcc += dw;
       if (b.wAcc > 0.004 * b.wres) { b.wAcc = 0; b.dirty = true; }
       if (!b.sunk && !b.debris && b.water > b.wres * 1.1) Combat.sinkBody(b);
     }
