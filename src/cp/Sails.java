@@ -79,7 +79,7 @@ public final class Sails {
     double[][] out = new double[n + 1][]; for (int i = 0; i <= n; i++) { double t = (double) i / n, u = 1 - t; out[i] = new double[] { u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1] }; } return out;
   }
 
-  public static final class Wind { public double dir, speed; public Wind(double d, double s) { dir = d; speed = s; } }
+  public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
     public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
     public double[][] flag; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
@@ -91,29 +91,35 @@ public final class Sails {
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { return new ShapeMaker(m, facing, t, wind, furled).make(); }
 
   static final class ShapeMaker {
-    final Mast m; final double f, bx, by, h, dir, sp, pw, t; final boolean furled; double sl = 0, bm = 1; final Shape out = new Shape();
+    final Mast m; final double f, bx, by, h, dir, sp, pw, t, gu; final boolean furled; double sl = 0, bm = 1; final Shape out = new Shape();
     ShapeMaker(Mast m, double facing, double t, Wind wind, boolean furled) {
-      this.m = m; this.f = facing != 0 ? facing : 1; this.t = t; this.furled = furled; bx = m.x; by = m.y; h = m.h; dir = wind != null ? wind.dir : 0; sp = wind != null ? clamp(wind.speed, 0, 1.2) : 0; pw = (m.pw != 0 ? m.pw : 7) / 2;
+      this.m = m; this.f = facing != 0 ? facing : 1; this.t = t; this.furled = furled; bx = m.x; by = m.y; h = m.h; dir = wind != null ? wind.dir : 0; sp = wind != null ? clamp(wind.speed, 0, 1.2) : 0; gu = wind != null ? clamp(wind.gust, 0, 1) : 0.5; pw = (m.pw != 0 ? m.pw : 7) / 2;
     }
     double X(double fwd) { return bx + fwd * f; }
     void setS(int n) { sl = m.slackS != null && n < m.slackS.length && m.slackS[n] != 0 ? m.slackS[n] : 0; bm = 1 - 0.45 * sl; }
     /** this sail, not the whole mast's cloth, is gone: its place in the list stays (the holes and tints go by sail number) but holds no cloth */
     /** a corner that lost its sheet or tack: nothing holds it, the wind blows it back (downwind) and it flogs; with no wind it just falls. Both corners gone and the sail streams from its yard like a flag */
+    /** wind getting under loose cloth: it is pushed up slowly, then drops back fast, over and over; the wave travels along the cloth (ph), faster and harder with the wind, and gusts make it heave. 0 = hanging, 1 = fully lifted */
+    double lift(double ph, double power) {
+      double w = 2.2 + 6.5 * Math.min(1, sp) + 1.5 * gu, c = (t * w + ph) / (2 * Math.PI), u = c - Math.floor(c), r = 0.68;
+      double v = u < r ? u / r : 1 - (u - r) / (1 - r); v = v * v * (3 - 2 * v);
+      double a = Math.min(1, sp * 1.25) * (0.35 + 0.9 * gu) * power; return Math.min(1.15, v * a);
+    }
     double[][] droop(int si, double[][] pts) {
       if (m.ccut == null || si >= m.ccut.length || m.ccut[si] == 0 || pts.length < 3 || si >= out.corners.size()) return pts;
       double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (double[] p : pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
       double W = x1 - x0, H = y1 - y0, cx = (x0 + x1) / 2, sig = 0.34 * Math.hypot(W, H), s1 = 0.25 + 0.75 * Math.min(1, sp); double[][] cs = out.corners.get(si);
       for (int j = 0; j < cs.length; j++) if ((m.ccut[si] >> j & 1) != 0) { double[] P = cs[j]; double lee = dir != 0 ? Math.signum(dir) : Math.signum(cx - P[0]); if (lee == 0) lee = 1; boolean windward = dir != 0 && Math.signum(P[0] - cx) == -lee; double reach = dir == 0 ? 0.2 : windward ? 0.62 : 0.26;       // the corner on the side the wind comes from is whipped right across the sail; the other is already downwind and only streams out
         for (double[] p : pts) { double d2 = (p[0] - P[0]) * (p[0] - P[0]) + (p[1] - P[1]) * (p[1] - P[1]), vt = Math.max(0, Math.min(1, (p[1] - y0) / Math.max(1, H))), w = Math.exp(-d2 / (2 * sig * sig)) * vt * vt;
-          double fl = Math.sin(t * 6.1 + p[0] * 0.05 + j * 2) * 0.05 * H * s1 * w;
-          p[0] += lee * reach * W * s1 * w; p[1] += H * (0.34 - 0.16 * s1) * w + fl; } }
+          double lf = lift(p[0] * 0.045 + j * 2.1 + si, windward ? 1 : 0.7), fl = Math.sin(t * 6.1 + p[0] * 0.05 + j * 2) * 0.03 * H * s1 * w;
+          p[0] += lee * (reach + 0.12 * lf) * W * s1 * w; p[1] += H * (0.34 - 0.16 * s1 - 0.3 * lf) * w + fl; } }
       return pts;
     }
     /** the sail whose yard broke: it falls with it and hangs, bunched, from the ropes still tied at its lower corners (the head comes down to a little above the foot) */
     void collapse(double[][] pts, int foldsFrom, double ytop, double Hs) {
       double top = ytop + 0.6 * Hs;
       double wx0 = 1e18, wx1 = -1e18; for (double[] p : pts) { wx0 = Math.min(wx0, p[0]); wx1 = Math.max(wx1, p[0]); } final double bw = wx1 - wx0, s1 = 0.25 + 0.75 * Math.min(1, sp), lee = dir != 0 ? Math.signum(dir) : 0;      // the wind blows the fallen cloth out downwind from its lower corners: the stronger, the further, and none in a calm
-      java.util.function.Consumer<double[]> fall = p -> { double v = Math.max(0, Math.min(1, (p[1] - ytop) / Math.max(1, Hs))); p[1] = top + (p[1] - ytop) * 0.4 + Math.sin(p[0] * 0.09 + t * 2.4) * 0.03 * Hs * (1 - v) * (0.4 + s1); p[0] += Math.sin(p[1] * 0.07 + t * 2.0) * 0.02 * Hs * (1 - v) * (0.4 + s1) + lee * 0.3 * bw * sp * (1 - v) * (1 - v); };
+      java.util.function.Consumer<double[]> fall = p -> { double v = Math.max(0, Math.min(1, (p[1] - ytop) / Math.max(1, Hs))); p[1] = top - lift(p[0] * 0.05 + (p[1] - ytop) * 0.02, 1) * 0.3 * Hs * (1 - v) + (p[1] - ytop) * 0.4 + Math.sin(p[0] * 0.09 + t * 2.4) * 0.03 * Hs * (1 - v) * (0.4 + s1); p[0] += Math.sin(p[1] * 0.07 + t * 2.0) * 0.02 * Hs * (1 - v) * (0.4 + s1) + lee * 0.3 * bw * sp * (1 - v) * (1 - v); };
       for (double[] p : pts) fall.accept(p); for (int k = foldsFrom; k < out.folds.size(); k++) for (double[] p : out.folds.get(k)) fall.accept(p);
     }
     boolean pgone(int i) { return !m.sailGone && goneAt(m, i); }

@@ -116,7 +116,10 @@ public final class Game {
   static void wind(double dt) {
     World S = W(); Sails.Wind W = S.wind; S.windT += dt;
     if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 45 + Rng.random() * 45; S.say("The wind has turned!"); } }
-    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase * S.weather.windK() + 0.15 * Math.sin(S.t * 0.2), W.speed + dt * 0.3); }
+    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase * S.weather.windK() + 0.15 * Math.sin(S.t * 0.2) + 0.2 * (W.gust - 0.5), W.speed + dt * 0.3); }
+    // gusts and lulls: the wind strength wanders, now and then a squall hits
+    S.gustT -= dt; if (S.gustT <= 0) { S.gustTo = Rng.random() < 0.2 ? 0.9 + 0.1 * Rng.random() : Rng.random() * 0.8; S.gustT = 0.8 + Rng.random() * 3.5; }
+    W.gust += (S.gustTo - W.gust) * Math.min(1, dt * (S.gustTo > W.gust ? 2.2 : 0.8));
   }
   static void physicsStep(double dt) {
     World S = W();
