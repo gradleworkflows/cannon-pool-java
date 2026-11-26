@@ -705,12 +705,13 @@ public final class Combat {
   // ---------------------------------------------------------------- firing
   /** how much harder a heavy ball hits than a long gun's: the damage of a hit followed only the shot type and the speed (which every gun reaches at the cap), so a 800 kg stone hit like a 7 kg iron ball. Now the weight counts, by its square root (a ball 100 times heavier hits 10 times harder); `kg` is the game's own ball mass, about a tenth of the real one for the stock guns, while the historical guns carry their real ball weight in ballKg */
   public static double massF(Cannon ct, double gameKg) { double real = ct.ballKg > 0 ? ct.ballKg : gameKg * 10; return clamp(Math.sqrt(real / 7), 0.5, 10); }
-  public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) {
+  public static int FIRED_P, FIRED_E; public static final int[] RET = new int[4];
+  public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) { if (b.team == 0) FIRED_P++; else FIRED_E++;
     World S = W();
-    if (S.balls.size() >= MAX_BALLS) { c.cd = 1; return; }
-    if (c.loose) { c.cd = 0.4; return; }                                  // a gun adrift on the deck cannot be fired
+    if (S.balls.size() >= MAX_BALLS) { RET[0]++; c.cd = 1; return; }
+    if (c.loose) { RET[1]++; c.cd = 0.4; return; }                                  // a gun adrift on the deck cannot be fired
     Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, ammoIdx); double[] pv = b.cannonPos(c); double ar = aimDeg * RAD, ml = c.band != Design.NOBAND ? bandBarrel(ct, aimDeg) : ct.len;
-    if (!Data.accepts(ct, am)) { c.cd = 0.3; if (b.player && (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5)) { S.noAmmoT = S.t; S.say("The " + ct.name + " cannot fire " + am.name.toLowerCase() + "! Pick another ammo"); } return; }
+    if (!Data.accepts(ct, am)) { RET[2]++; c.cd = 0.3; if (b.player && (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5)) { S.noAmmoT = S.t; S.say("The " + ct.name + " cannot fire " + am.name.toLowerCase() + "! Pick another ammo"); } return; }
     if (b.player) {
       int ii = Arrays.asList(AMMO_ITEMS).indexOf(am);
       if (!(S.inv[ii] > 0)) { c.cd = 0.3; if (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5) { S.noAmmoT = S.t; S.say("Out of " + am.name + "! Pick another ammo (keys 1-9, 0 or the ammo bar)"); } return; }
@@ -768,16 +769,24 @@ public final class Combat {
   public static double chargeTime(List<Body.Gun> guns) { double w = 0, t = 0; for (Body.Gun c : guns) { Cannon ct = CANNONS[c.type]; w += ct.mass; t += ct.mass * chargeSecs(ct); } return w != 0 ? t / w : 1.1; }
 
   // ---------------------------------------------------------------- the enemy's tactics
-  public static double aiVmax(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, 0); return Math.min(Ballistics.VCAP, am.spd * ct.spd * VMUL * Ballistics.dragFor(ct, am)[1] * 1000); }
+  private static final java.util.HashMap<Cannon, Integer> AI_AMMO = new java.util.HashMap<>();
+  /** the shot the AI loads: the gun's own shot if it has one, else the first plain shot it accepts (the historic guns refuse the ordinary round shot, so index 0 made the AI fire nothing from them) */
+  public static int aiAmmo(Cannon ct) {
+    Integer r = AI_AMMO.get(ct); if (r != null) return r;
+    int pick = -1; for (int i = 0; i < Data.AMMO_ITEMS.length && pick < 0; i++) { Ammo a = Data.AMMO_ITEMS[i]; if (a.gun >= 0 && Data.accepts(ct, a)) pick = i; }
+    for (int i = 0; i < Data.AMMO_ITEMS.length && pick < 0; i++) { Ammo a = Data.AMMO_ITEMS[i]; if (Data.accepts(ct, a) && a.pellets == 0 && a.rig == 0 && a.blast == null && !a.name.toLowerCase().contains("blank")) pick = i; }
+    if (pick < 0) pick = 0; AI_AMMO.put(ct, pick); return pick;
+  }
+  public static double aiVmax(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, aiAmmo(ct)); return Math.min(Ballistics.VCAP, am.spd * ct.spd * VMUL * Ballistics.dragFor(ct, am)[1] * 1000); }
   static final HashMap<Integer, Double> AI_REACH = new HashMap<>();
   public static double aiGunReach(Body.Gun c) { Double r = AI_REACH.get(c.type); if (r == null) { r = aiGunReach0(c); AI_REACH.put(c.type, r); } return r; }
   static double aiGunReach0(Body.Gun c) {
     Cannon ct = CANNONS[c.type]; double v = aiVmax(c), e = Math.min(45, ct.eMax()), e0 = Math.max(ct.eMin(), 5), ee = Math.max(e, e0);
-    double kd = Ballistics.dragFor(ct, Data.shotFor(ct, 0))[0];
+    double kd = Ballistics.dragFor(ct, Data.shotFor(ct, aiAmmo(ct)))[0];
     if (kd > 0) { double[] f = Ballistics.ballFlight(kd, v, ee * RAD, 0, true); return f != null ? f[0] : 0; }
     return v * v * Math.sin(2 * ee * RAD) / PXG;
   }
-  static double aiGunWeight(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, 0); return ct.dmg * (1 + 8 * ct.mass) * (ct.cal != 0 ? ct.cal : 1) / Math.max(0.3, am.reload * ct.reload); }
+  static double aiGunWeight(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, aiAmmo(ct)); return ct.dmg * (1 + 8 * ct.mass) * (ct.cal != 0 ? ct.cal : 1) / Math.max(0.3, am.reload * ct.reload); }
   public static void aiThink(Body e, Body p) {
     Body.Ai A = e.ai; ArrayList<Body.AiGun> mine = new ArrayList<>();
     for (Body.Gun c : e.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = aiGunReach(c) * 0.92; g.w = aiGunWeight(c); mine.add(g); }
@@ -815,7 +824,7 @@ public final class Combat {
     double tx = p.x, ty = p.y; double[] res = null;
     for (int pass = 0; pass < 2; pass++) {
       double ddx = Math.max(10, Math.abs(tx - pv[0])), up = pv[1] - ty; res = null;
-      double kd = Ballistics.dragFor(ct, Data.shotFor(ct, 0))[0];
+      double kd = Ballistics.dragFor(ct, Data.shotFor(ct, aiAmmo(ct)))[0];
       if (kd > 0) { res = aiSolve(c, kd, vmax, e0, e1, ddx, up); if (res == AI_WAIT) return WAIT; }
       else if (e0 == e1) {
         double th = e0 * RAD, den = 2 * Math.pow(Math.cos(th), 2) * (ddx * Math.tan(th) - up); if (den <= 0) return null;
