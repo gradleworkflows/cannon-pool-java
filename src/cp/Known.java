@@ -30,5 +30,11 @@ public final class Known {
   public static int trust(String smith) { double g = spent(smith); int l = 0; for (int i = 1; i < TRUST_AT.length; i++) if (g >= TRUST_AT[i]) l = i; return l; }
   public static String trustJson() { StringBuilder b = new StringBuilder(); for (Map.Entry<String, Double> e : spent.entrySet()) b.append(e.getKey().replace(';', ' ').replace('=', ' ')).append('=').append(Math.round(e.getValue())).append(';'); return b.toString(); }
   public static void loadTrust(String t) { if (t == null) return; for (String part : t.split(";")) { int i = part.lastIndexOf('='); if (i > 0) try { spent.put(part.substring(0, i), Double.parseDouble(part.substring(i + 1))); } catch (NumberFormatException e) { } } }
-  public static void reset() { Arrays.fill(ammo, false); Arrays.fill(gun, false); spent.clear(); }
+  static final Set<String> heard = new HashSet<>();
+  /** smiths in forgotten places the player has heard of (their key port/name) */
+  public static boolean heard(String smith) { return heard.contains(smith); }
+  public static void hear(String smith) { heard.add(smith); }
+  public static String heardJson() { StringBuilder b = new StringBuilder(); for (String h : heard) b.append(h.replace(';', ' ')).append(';'); return b.toString(); }
+  public static void loadHeard(String t) { if (t == null) return; for (String p : t.split(";")) if (!p.isEmpty()) heard.add(p); }
+  public static void reset() { Arrays.fill(ammo, false); Arrays.fill(gun, false); spent.clear(); heard.clear(); }
 }

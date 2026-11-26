@@ -15,6 +15,7 @@ public final class Menus {
     default void keepShip(String name, String designJson) {}      // a prize ship goes into the shipyard's gallery
     String note();
     void campaign(boolean fresh); boolean hasCampaign(); void campaignSail();   // the campaign: start (or continue) it; sail out of the port it lies in
+    default java.util.List<String[]> ports() { return java.util.Collections.emptyList(); }      // {port id, danger} of every port on the chart: rumours point to them
     default int portDanger(String portId) { return 2; }      // how dangerous the waters of a port are (1..5): the smiths who live there depend on it
     int crewCap();                            // the bunks of the ship you sail (how many sailors can go aboard)
   }
@@ -66,7 +67,7 @@ public final class Menus {
   void crew() { crewScr.atSea = false; crewScr.cap = host.crewCap(); if (crewScr.frame(ui, mx, my, down, pressed, Math.signum(wheel))) { host.settingsChanged(); go(home()); } }
 
   public final ShopScreen shopScr = new ShopScreen(); public final SmithScreen smithScr = new SmithScreen();
-  void smith() { String id = portScr.def != null ? portScr.def.id : "home"; smithScr.changed = host::settingsChanged; if (smithScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory(), id, host.portDanger(id))) { host.settingsChanged(); smithScr.fresh = true; go(home()); } }
+  void smith() { cp.Smiths.world = host.ports(); String id = portScr.def != null ? portScr.def.id : "home"; smithScr.changed = host::settingsChanged; if (smithScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory(), id, host.portDanger(id))) { host.settingsChanged(); smithScr.fresh = true; go(home()); } }
   void shop() { shopScr.changed = host::settingsChanged; shopScr.keep = host::keepShip; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
 
   // ---- main menu

@@ -42,13 +42,13 @@ public final class Inventory {
   }
   public int slotOf(int type) { for (int k = 0; k < HOT; k++) if (slots[k] == type) return k; return -1; }
   public String toJson() {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("hold", arr(hold)); m.put("warehouse", arr(warehouse)); m.put("slots", arr(slots)); m.put("cannons", arr(cannons)); m.put("seenA", cp.Known.ammoJson()); m.put("seenG", cp.Known.gunJson()); m.put("trust", cp.Known.trustJson()); return Js.str(m);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("hold", arr(hold)); m.put("warehouse", arr(warehouse)); m.put("slots", arr(slots)); m.put("cannons", arr(cannons)); m.put("seenA", cp.Known.ammoJson()); m.put("seenG", cp.Known.gunJson()); m.put("trust", cp.Known.trustJson()); m.put("heard", cp.Known.heardJson()); return Js.str(m);
   }
   static List<Object> arr(int[] a) { ArrayList<Object> l = new ArrayList<>(); for (int v : a) l.add((double) v); return l; }
   public void fromJson(String json) {
     try {
       Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return;
-      read(m.get("hold"), hold, 0, 100000); read(m.get("warehouse"), warehouse, 0, 1000000); read(m.get("slots"), slots, -1, N - 1); read(m.get("cannons"), cannons, 0, 100000); cp.Known.loadTrust(m.get("trust") instanceof String ? (String) m.get("trust") : null); cp.Known.load(m.get("seenA") instanceof String ? (String) m.get("seenA") : null, m.get("seenG") instanceof String ? (String) m.get("seenG") : null); refresh();
+      read(m.get("hold"), hold, 0, 100000); read(m.get("warehouse"), warehouse, 0, 1000000); read(m.get("slots"), slots, -1, N - 1); read(m.get("cannons"), cannons, 0, 100000); cp.Known.loadHeard(m.get("heard") instanceof String ? (String) m.get("heard") : null); cp.Known.loadTrust(m.get("trust") instanceof String ? (String) m.get("trust") : null); cp.Known.load(m.get("seenA") instanceof String ? (String) m.get("seenA") : null, m.get("seenG") instanceof String ? (String) m.get("seenG") : null); refresh();
       boolean[] seen = new boolean[N]; for (int k = 0; k < HOT; k++) { if (slots[k] >= 0 && seen[slots[k]]) slots[k] = -1; else if (slots[k] >= 0) seen[slots[k]] = true; }
     } catch (RuntimeException e) { /* a bad file keeps the starting stock */ }
   }
