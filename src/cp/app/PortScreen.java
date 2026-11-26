@@ -217,15 +217,28 @@ public final class PortScreen {
   /** an arched window: stone frame with a keystone and a sill, dark glass with a sky glint, a cross of mullions and open wooden shutters either side (cx centre, yb bottom, h tall) */
   void win(double cx, double yb, double h, double sc, double haze) {
     double w = h * 0.46, x0 = cx - w / 2, yt = yb - h, r = w / 2, ys = yt + r;
-    double[][] out = arch(cx, ys, r + 5, yb + 4, 10), in = arch(cx, ys, r, yb, 10);
-    tt(out, "port:N_ashlar_light", 0.5 * sc, haze, STONE);
-    polyC(in, 22, 30, 44, haze);
-    double[][] gl = arch(cx, ys + 2, r - 3, yb - 4, 10); polyC(gl, 52, 76, 104, haze);
-    polyC(new double[][] { { x0 + 3, yb - 6 }, { x0 + 3 + w * 0.3, yt + r }, { x0 + 3 + w * 0.5, yt + r }, { x0 + 3 + w * 0.2, yb - 6 } }, 120, 150, 175, haze);
-    rectC(cx - 1.2, yt + 3, cx + 1.2, yb - 3, 40, 34, 28, haze); rectC(x0 + 2, ys + r * 0.55 - 1, x0 + w - 2, ys + r * 0.55 + 1, 40, 34, 28, haze);
-    rectC(x0 - 5, yb, x0 + w + 5, yb + 4 * sc + 2, 168, 160, 150, haze); rectC(x0 - 5, yb + 4 * sc + 2, x0 + w + 5, yb + 6 * sc + 3, 60, 56, 52, haze);
-    tt(new double[][] { { cx - 4, yt - 9 }, { cx + 4, yt - 9 }, { cx + 5, yt + 1 }, { cx - 5, yt + 1 } }, "port:N_ashlar_grey", 0.5 * sc, haze, STONE);
-    for (int k = 0; k < 2; k++) { double sx0 = k == 0 ? x0 - 5 - w * 0.34 : x0 + w + 5, sx1 = sx0 + w * 0.34; tq(sx0, ys - 2, sx1, yb, "port:N_planks_dark_a", 0.5 * sc, haze, STONE); rectC(sx0, ys - 2, sx1, ys, 30, 22, 16, haze); rectC(sx0, yb - 2, sx1, yb, 30, 22, 16, haze); rectC(k == 0 ? sx0 : sx1 - 2, ys - 2, k == 0 ? sx0 + 2 : sx1, yb, 30, 22, 16, haze); }
+    // soft contact shadow the frame throws on the wall, then the stone frame (textured, with a darker outer joint)
+    shade(x0 - 7, yt - 5, x0 + w + 9, yb + 8, 22 * (1 - haze), false);
+    polyC(arch(cx, ys, r + 6, yb + 5, 12), 40, 36, 33, haze); tt(arch(cx, ys, r + 5, yb + 4, 12), "port:N_ashlar_light", 0.5 * sc, haze, STONE);
+    // glass: a sky reflection fading from pale at the top to deep blue at the sill, lead-came diamonds over it
+    double[][] in = arch(cx, ys, r, yb, 12); polyC(in, 18, 26, 40, haze);
+    int bands = 7; for (int k = 0; k < bands; k++) { double ya = yt + h * k / bands, yz = yt + h * (k + 1) / bands, f = 1 - k / (double) bands; rectCClip(x0 + 1.5, Math.max(ya, ys), x0 + w - 1.5, Math.min(yz, yb - 1), cx, ys, r - 1.5, 40 + 70 * f * f, 62 + 70 * f * f, 92 + 60 * f * f, haze); }
+    for (int k = -3; k <= 3; k++) { double a = cx + k * w / 4; polyC(new double[][] { { a - 0.5, yt + 2 }, { a + 0.5, yt + 2 }, { a + 0.5 + w * 0.25, yb - 2 }, { a - 0.5 + w * 0.25, yb - 2 } }, 30, 28, 26, haze); polyC(new double[][] { { a - 0.5, yt + 2 }, { a + 0.5, yt + 2 }, { a + 0.5 - w * 0.25, yb - 2 }, { a - 0.5 - w * 0.25, yb - 2 } }, 30, 28, 26, haze); }
+    rectC(cx - 1.4, yt + 2, cx + 1.4, yb - 2, 44, 40, 36, haze); rectC(x0 + 1.5, ys + r * 0.5 - 1.4, x0 + w - 1.5, ys + r * 0.5 + 1.4, 44, 40, 36, haze);
+    // the reveal: the wall's thickness shades the left and the top of the opening
+    shade(x0 + 1.5, ys, x0 + 5, yb - 1, 70 * (1 - haze), false); shade(x0 + 1.5, ys - 2, x0 + w - 1.5, ys + 4, 55 * (1 - haze), false);
+    // projecting sill with its shadow, and a keystone
+    tq(x0 - 6, yb, x0 + w + 6, yb + 5 * sc + 2, "port:N_ashlar_light", 0.5 * sc, haze, STONE); shade(x0 - 6, yb + 5 * sc + 2, x0 + w + 6, yb + 10 * sc + 4, 50 * (1 - haze), true); rectC(x0 - 6, yb, x0 + w + 6, yb + 1.2, 235, 230, 220, haze);
+    tt(new double[][] { { cx - 5, yt - 11 }, { cx + 5, yt - 11 }, { cx + 6, yt + 1 }, { cx - 6, yt + 1 } }, "port:N_ashlar_grey", 0.5 * sc, haze, STONE); rectC(cx - 5, yt - 11, cx + 5, yt - 10, 220, 215, 205, haze);
+    // open shutters: planks with a cross-brace, hinges and a lit edge
+    for (int k = 0; k < 2; k++) { double sw = w * 0.36, sx0 = k == 0 ? x0 - 7 - sw : x0 + w + 7, sx1 = sx0 + sw; tq(sx0, ys, sx1, yb, "port:N_planks_vertical", 0.45 * sc, haze, STONE); shade(sx0, ys, sx1, yb, 28 * (1 - haze), false);
+      for (double y = ys + 8; y < yb; y += (yb - ys) / 3) rectC(sx0, y, sx1, y + 3 * sc + 1, 52, 36, 24, haze); polyC(new double[][] { { sx0, ys + 8 }, { sx1, yb - (yb - ys) / 3 }, { sx1, yb - (yb - ys) / 3 + 3 }, { sx0, ys + 11 } }, 52, 36, 24, haze);
+      rectC(sx0, ys, sx1, ys + 1.2, 200, 170, 130, haze); rectC(k == 0 ? sx1 - 2 : sx0, ys, k == 0 ? sx1 : sx0 + 2, yb, 22, 16, 12, haze); for (int q = 0; q < 2; q++) { double hy = ys + 12 + q * (yb - ys - 28); rectC(k == 0 ? sx1 - 9 : sx0, hy, k == 0 ? sx1 : sx0 + 9, hy + 3, 30, 30, 34, haze); } }
+  }
+  /** a flat colour bar clipped to the round-topped window opening: only the part inside the arch's curve is drawn */
+  void rectCClip(double xa, double ya, double xb, double yb, double cx, double ys, double r, double cr, double cg, double cb, double haze) {
+    if (yb <= ya) return; double y0 = ya, y1 = yb; if (y0 < ys) { double dy = ys - y0; if (dy >= r) return; double hw = Math.sqrt(r * r - dy * dy); xa = Math.max(xa, cx - hw); xb = Math.min(xb, cx + hw); }
+    if (xb > xa) rectC(xa, y0, xb, y1, cr, cg, cb, haze);
   }
   /** a round-headed arch polygon: centre cx, the curve's centre height ys, radius r, down to ybot */
   double[][] arch(double cx, double ys, double r, double ybot, int n) {
