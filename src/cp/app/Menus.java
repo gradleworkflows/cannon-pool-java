@@ -308,29 +308,36 @@ public final class Menus {
     return false;
   }
   // ---- hold & warehouse
-  int hOff;
+  int hOff, hStep = 1, hHover = -1; double hFull;
+  /** inventory style: two grids of slots (the warehouse, the hold), one slot per kind with its picture and count. A click moves the chosen amount across; the wheel scrolls the rows. */
   void hold() {
     title("Hold & warehouse", "the hold goes to sea with your ship and keeps what is left after a battle; the rest waits in the warehouse");
     Inventory inv = host.inventory(); List<String> names = host.shipNames(); int sh = teamA.isEmpty() ? 0 : teamA.get(Math.min(you, teamA.size() - 1)), cap = host.holdCap(sh);
     ui.panel(240, 120, 800, 470, 255);
-    ui.text(640, 136, 15, "Ship: " + (sh < names.size() ? names.get(sh) : "?") + String.format(Locale.ROOT, "     hold space used %.0f of %d units", inv.used(), cap), Ui.BRASS_HI, true);
-    ui.text(430, 160, 13, "WAREHOUSE", SUB, true); ui.text(880, 160, 13, "HOLD", SUB, true); ui.text(650, 160, 13, "drag: share of each kind kept in the hold", SUB, true);
-    ArrayList<Integer> own = new ArrayList<>(); for (int i = 0; i < Inventory.N; i++) if (inv.warehouse[i] + inv.hold[i] > 0) own.add(i);
-    final int ROWS = 11; if (own.size() > ROWS) hOff = (int) Math.max(0, Math.min(own.size() - ROWS, hOff + Math.signum(wheel))); else hOff = 0;
-    if (own.size() > ROWS) ui.text(650, 574, 12, "wheel: more kinds (" + (hOff + 1) + "-" + Math.min(own.size(), hOff + ROWS) + " of " + own.size() + ")", SUB, true);
-    for (int r = 0; r < ROWS && hOff + r < own.size(); r++) {
-      int i = own.get(hOff + r); String nm = cp.Data.AMMO_ITEMS[i].name;
-      double y = 182 + r * 34, sx = 480, sw = 340, sh2 = 28; int tot = inv.warehouse[i] + inv.hold[i];
-      ui.text(262, y + 6, 14, nm, Ui.CREAM, false); ui.text(400, y + 6, 15, String.valueOf(inv.warehouse[i]), new double[] { 255, 224, 150 }, false);
-      double f = tot == 0 ? 0 : inv.hold[i] / (double) tot; String id = "h" + i; boolean hot = tot > 0 && over(sx, y, sw, sh2), act = id.equals(activeSlider);
-      ui.inset(sx, y, sw, sh2, act);
-      if (tot > 0) { ui.rect(sx + 3, y + 3, Math.max(0, (sw - 6) * (1 - f)), sh2 - 6, new double[] { 60, 96, 140 }, 150); ui.rect(sx + 3 + (sw - 6) * (1 - f), y + 3, Math.max(0, (sw - 6) * f), sh2 - 6, new double[] { 170, 112, 40 }, 150); }
-      ui.plate(sx + 2 + (sw - 14) * f, y, 10, sh2, OAK, act, hot, act);
-      ui.text(sx + sw / 2, y + 5, 14, Math.round((1 - f) * 100) + "% warehouse   -   " + Math.round(f * 100) + "% hold", Ui.CREAM, true);
-      if (hot && pressed) activeSlider = id;
-      if (act && down && tot > 0) { double p = Math.max(0, Math.min(1, (mx - sx - 6) / (sw - 12))); int want = (int) Math.round(p * tot); if (want != inv.hold[i]) inv.move(i, want - inv.hold[i], cap); }
-      ui.text(850, y + 6, 15, String.valueOf(inv.hold[i]), new double[] { 255, 224, 150 }, false);
+    ui.text(640, 134, 15, "Ship: " + (sh < names.size() ? names.get(sh) : "?") + String.format(Locale.ROOT, "     hold space used %.0f of %d units", inv.used(), cap), Ui.BRASS_HI, true);
+    ui.text(442, 160, 13, "WAREHOUSE  (click: send to the hold)", SUB, true); ui.text(842, 160, 13, "HOLD  (click: back to the warehouse)", SUB, true);
+    final int COLS = 5, ROWS = 4, P = 72, S0 = 66; ArrayList<Integer> wh = new ArrayList<>(), hd = new ArrayList<>();
+    for (int i = 0; i < Inventory.N; i++) { if (inv.warehouse[i] > 0) wh.add(i); if (inv.hold[i] > 0) hd.add(i); }
+    int most = Math.max(wh.size(), hd.size()), pages = Math.max(0, (most + COLS - 1) / COLS - ROWS); hOff = pages == 0 ? 0 : (int) Math.max(0, Math.min(pages, hOff + Math.signum(wheel)));
+    hHover = -1; double[] gx = { 262, 662 };
+    for (int g = 0; g < 2; g++) {
+      ArrayList<Integer> L = g == 0 ? wh : hd;
+      for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) {
+        int k = (hOff + r) * COLS + c, i = k < L.size() ? L.get(k) : -1; double x = gx[g] + c * P, y = 180 + r * P; boolean hot = i >= 0 && over(x, y, S0, S0);
+        ui.inset(x, y, S0, S0, hot);
+        if (i < 0) continue; if (hot) hHover = i;
+        ui.ammo(i, x + S0 / 2, y + S0 / 2 - 4, 44);
+        int n = g == 0 ? inv.warehouse[i] : inv.hold[i]; { String ns = String.valueOf(n); double tw = Ui.textWidth(ns, 13) + 8; ui.rect(x + S0 - tw - 2, y + S0 - 19, tw, 16, new double[] { 20, 14, 8 }, 190); ui.text(x + S0 - 2 - tw / 2, y + S0 - 18, 13, ns, new double[] { 255, 224, 150 }, true); }
+        if (hot && pressed) { int mv = g == 0 ? inv.move(i, hStep, cap) : inv.move(i, -hStep, cap); if (g == 0 && mv == 0) hFull = 1.2; host.settingsChanged(); }
+      }
     }
+    if (pages > 0) ui.text(640, 548, 12, "wheel: more rows", SUB, true);
+    ui.text(410, 481, 13, "amount per click:", SUB, true);
+    int[] steps = { 1, 10, 100, 100000 }; String[] sn = { "1", "10", "100", "All" };
+    for (int k = 0; k < 4; k++) if (btn(540 + k * 62 - 40, 474, 56, 26, sn[k], steps[k] == hStep ? GREEN : OAK, false, 13)) hStep = steps[k];
+    if (hFull > 0) { hFull -= 1.0 / 60; ui.text(640, 530, 14, "The hold is full: nothing more fits", new double[] { 255, 140, 120 }, true); }
+    if (hHover >= 0) { cp.Data.Ammo am = cp.Data.AMMO_ITEMS[hHover]; ui.text(640, 512, 15, am.name + String.format(Locale.ROOT, "   -   %.1f unit%s each   -   warehouse %d   hold %d", cp.Data.AMMO_META[hHover][0], cp.Data.AMMO_META[hHover][0] == 1 ? "" : "s", inv.warehouse[hHover], inv.hold[hHover]), Ui.CREAM, true); }
+    else ui.text(640, 512, 13, "point at a kind to see its size and counts", DIM, true);
     if (btn(250, 600, 230, 48, "Free restock (until the shop)", OAK, false, 14)) { inv.restock(); host.settingsChanged(); }
     if (btn(500, 600, 230, 48, "Done", GREEN, false, 20)) { host.settingsChanged(); go(home()); }
   }
