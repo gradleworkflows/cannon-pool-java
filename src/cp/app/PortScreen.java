@@ -188,7 +188,7 @@ public final class PortScreen {
     double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return;
     double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind >= 3 ? maxGround(b, z) : Math.min(g0, g1) - 2, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
     String wk = b.kind == 3 ? "port:N_ashlar_grey" : b.kind == 4 ? "port:N_rubble_wall" : b.kind == 2 ? "port:N_stone_rough_grey" : "port:" + WALLK[b.wall % WALLK.length], rk = b.kind >= 3 ? "port:N_slate_panel" : "port:" + ROOFK[b.roof % ROOFK.length];
-    double ks = 0.55 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
+    double ks = 0.42 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
     switch (b.kind) {
       case 0: case 1: {
         tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); tq(xa - 3, yb - 8 * sc, xb + 3, yb + 8, "port:N_ashlar_grey", ks, haze, STONE); tq(xa - 5, yt - 2, xb + 5, yt + 8 * sc + 2, "port:N_ashlar_light", ks, haze, STONE);
@@ -266,11 +266,11 @@ public final class PortScreen {
   void crenels(double xa, double xb, double y, String key, double sc, double haze) { double mw = 26, gap = 17, mh = 22 * sc + 2; for (double x = xa; x + mw <= xb + 0.1; x += mw + gap) tq(x, y - mh, x + mw, y + 1, key, 0.55 * sc, haze, STONE); }
   /** a round-looking tower: body, a projecting band with crenels or a cone roof, arrow slits; cx centre, w wide, h tall above the ground yb */
   void tower(double cx, double w, double yb, double h, double sc, double haze, String roof, boolean cone, double depth) {
-    double xl = cx - w / 2, yt = yb - h * sc, ks = 0.55 * sc;
+    double xl = cx - w / 2, yt = yb - h * sc, ks = 0.42 * sc;
     tq(xl, yt, xl + w, yb + depth, "port:N_ashlar_light", ks, haze, STONE); shade(xl + w * 0.62, yt, xl + w, yb + depth, 38 * (1 - haze), false); stripR(xl, yt, xl + 2, yb + depth, "N_ashlar_grey", 120, 115, 110, haze); stripR(xl + w - 2, yt, xl + w, yb + depth, "N_ashlar_grey", 120, 115, 110, haze);
     tq(xl - 9, yt - 2, xl + w + 9, yt + 24 * sc + 2, "port:N_ashlar_grey", ks, haze, STONE);
     for (double x = xl - 6; x < xl + w + 6; x += 16) rectC(x, yt + 24 * sc + 2, x + 8, yt + 36 * sc + 2, 90, 86, 80, haze);                     // the corbels under the band
-    if (cone) tt(new double[][] { { xl - 12, yt - 2 }, { cx, yt - 2 - w * 1.35 * sc - 20 }, { xl + w + 12, yt - 2 } }, "port:" + roof, 0.5 * sc, haze, TILE); else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
+    if (cone) tt(new double[][] { { xl - 12, yt - 2 }, { cx, yt - 2 - w * 1.35 * sc - 20 }, { xl + w + 12, yt - 2 } }, "port:" + roof, (roof.contains("terracotta") ? 0.26 : 0.2) * sc, haze, TILE); else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
   }
   void banner(double x, double y, double h, double r, double g, double b, double sc, double haze) {
     polyC(new double[][] { { x, y }, { x + 34 * sc + 4, y }, { x + 34 * sc + 4, y + h * sc }, { x + 17 * sc + 2, y + (h - 16) * sc }, { x, y + h * sc } }, r, g, b, haze); rectC(x - 3, y - 3, x + 34 * sc + 7, y + 2, 70, 56, 40, haze);
@@ -278,7 +278,7 @@ public final class PortScreen {
   void flag(double x, double yTop, double sc, double haze) { rectC(x - 1.5, yTop, x + 1.5, yTop + 70 * sc, 50, 44, 38, haze); polyC(new double[][] { { x + 1.5, yTop }, { x + 52 * sc + 6, yTop + 11 * sc }, { x + 1.5, yTop + 24 * sc } }, 190, 50, 44, haze); }
   /** the king's castle: rock plinth, curtain wall with buttresses, four towers, a great keep with a spire, a gatehouse with its arch, portcullis and banners (w px wide, standing on yb) */
   void castle(double xa, double yb, double w, double sc, double haze, int z, double lift) {
-    double xb = xa + w, ks = 0.55 * sc, wallH = 210 * sc, wt = yb - wallH;
+    double xb = xa + w, ks = 0.42 * sc, wallH = 210 * sc, wt = yb - wallH;
     foundation(xa + w * 0.02, xb - w * 0.02, yb, z, sc, lift, haze);
     // the keep behind everything: tall, crenelled, windows in rows, a spire
     double kx = xa + w * 0.5, kw = 430, kh = 640 * sc, kt = yb - kh;
@@ -309,7 +309,7 @@ public final class PortScreen {
   }
   /** the fort on its islet: rock base, a thick low wall with crenels and gun ports, two bastions, a central tower with a cone roof and a flag, a gate */
   void fort(double xa, double yb, double w, double sc, double haze, int z, double lift) {
-    double xb = xa + w, ks = 0.55 * sc, wallH = 110 * sc, wt = yb - wallH;
+    double xb = xa + w, ks = 0.42 * sc, wallH = 110 * sc, wt = yb - wallH;
     foundation(xa + w * 0.02, xb - w * 0.02, yb, z, sc, lift, haze);
     tq(xa + w * 0.08, wt, xb - w * 0.08, yb + 26, "port:N_ashlar_grey", ks, haze, STONE); crenels(xa + w * 0.08, xb - w * 0.08, wt, "port:N_ashlar_light", sc, haze); stripR(xa + w * 0.08, wt + 24 * sc, xb - w * 0.08, wt + 27 * sc, "N_ashlar_light", 160, 152, 142, haze);
     for (int k = 0; k < 5; k++) { double gx = xa + w * (0.2 + 0.15 * k); if (Math.abs(gx - (xa + w * 0.5)) < 110) continue; rectC(gx - 14, wt + 44 * sc, gx + 14, wt + 66 * sc + 2, 22, 22, 26, haze); rectC(gx + 14, wt + 50 * sc, gx + 44, wt + 60 * sc + 2, 54, 54, 60, haze); }   // gun ports with a barrel poking out
