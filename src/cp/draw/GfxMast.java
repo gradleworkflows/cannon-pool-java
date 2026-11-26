@@ -154,7 +154,7 @@ public final class GfxMast {
   static final java.util.WeakHashMap<Mast, RestEnt> REST = new java.util.WeakHashMap<>();
   static Sails.Shape restShape(Mast m, double facing) {
     double[] sc = { m.x, m.y, m.h, m.z, m.pw, m.sw, m.flip ? 1 : 0, m.rg, m.phi, m.om, m.rust, m.cutH, m.tear, m.tiers, m.sailGone ? 1 : 0, m.sty, m.wood, facing };
-    Object[] refs = { m.rig, m.sgone, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.cs, m.xt, m.sct };
+    Object[] refs = { m.rig, m.sgone, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.stx, m.cs, m.xt, m.sct };
     RestEnt e = REST.get(m);
     if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }
     Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; mc.ccut = null; mc.ybr = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;

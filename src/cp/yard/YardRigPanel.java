@@ -46,8 +46,11 @@ public abstract class YardRigPanel extends YardRigTools {
     if (y.sliderStarted) slSnap = snap();
     if (y.sliderChanged) { fill(k, "swh", si, null); setAt(k, "swh", si, wv / 100 != 0 ? (Object) (wv / 100) : null); boolean any = false; for (Object o : L(k.get("swh"))) if (o != null) any = true; if (!any) k.remove("swh"); infoKey = ""; }
     if (y.sliderEnded && slSnap != null) { String after = snap(); if (!after.equals(slSnap)) pushUndo(slSnap); slSnap = null; refresh(true); }
+    List<Object> stx = L(k.get("stx")); int t0 = stx != null && si < stx.size() ? (int) n(stx.get(si), 0) : 0;
+    if (y.btn("Cloth texture: " + (t0 <= 0 ? "by the sail's shape" : "weave " + t0) + "  (click: next)")) { pushUndo(snap()); int nt = (t0 + 1) % 4; fill(k, "stx", si, null); setAt(k, "stx", si, nt == 0 ? null : (Object) (double) nt); boolean any = false; for (Object o : L(k.get("stx"))) if (o != null) any = true; if (!any) k.remove("stx"); infoKey = ""; refresh(true); }
     if (y.btn("Reset sail colour")) withMast((kk, dd) -> {
       List<Object> a = L(kk.get("sct")); if (a != null && si < a.size()) { a.set(si, null); boolean any = false; for (Object o : a) if (o != null) any = true; if (!any) kk.remove("sct"); }
+      List<Object> c2 = L(kk.get("stx")); if (c2 != null && si < c2.size()) { c2.set(si, null); boolean any = false; for (Object o : c2) if (o != null) any = true; if (!any) kk.remove("stx"); }
       List<Object> b = L(kk.get("swh")); if (b != null && si < b.size()) { b.set(si, null); boolean any = false; for (Object o : b) if (o != null) any = true; if (!any) kk.remove("swh"); } });
   }
   void sailTuning(Yui y, boolean mastTool, boolean special) {

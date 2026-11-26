@@ -191,6 +191,7 @@ public final class Combat {
   }
 
   public static int sailTexIdx(Mast m, int si) {
+    if (m.stx != null && si < m.stx.length && m.stx[si] >= 1) return (int) Math.min(m.stx[si], 3) - 1;                  // the yard chose this sail's cloth
     if (Sails.hasCust(m, si)) {
       double[][] v = m.cs[si].v; if (v.length == 3) return 2;
       double y0 = 1e18, y1 = -1e18; for (double[] p : v) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }

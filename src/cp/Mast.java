@@ -26,7 +26,7 @@ public final class Mast {
   public static final class SailRt { public double[][] c; public boolean[] att, tied0; public double area, f; }   // tied0: the corners that had a sheet or tack when the ship was made
 
   public double x, y, h; public String rig = "square"; public int tiers = 1;
-  public double pw = 7, sw = 1; public double[] ss, ys, sx, sv, so, swh; public int sty; public boolean flip; public double rg = 1; public int wood = Integer.MIN_VALUE;
+  public double pw = 7, sw = 1; public double[] ss, ys, sx, sv, so, swh, stx; public int sty; public boolean flip; public double rg = 1; public int wood = Integer.MIN_VALUE;
   public double phi, om, rust = 1; public Cust[] cs; public ArrayList<Xt> xt;
   // live state
   public boolean alive = true, sailGone; public double cutH, hp, maxHp, tear, sailF = Double.NaN, rigLoad, wload;
@@ -38,7 +38,7 @@ public final class Mast {
   public static Mast from(JsonValue j) {
     Mast m = new Mast(); m.z = num(j, "z", 0); m.x = num(j, "x", 0); m.y = num(j, "y", 0); m.h = num(j, "h", 0); m.rig = str(j, "rig", "square"); m.tiers = (int) num(j, "tiers", 1); if (m.tiers == 0) m.tiers = 1;
     double pw = num(j, "pw", 0); m.pw = pw != 0 ? pw : 7; double sw = num(j, "sw", 0); m.sw = sw != 0 ? sw : 1; m.ss = numArr(j.get("ss")); m.ys = numArr(j.get("ys")); m.sx = numArr(j.get("sx")); m.sv = numArr(j.get("sv")); m.so = numArr(j.get("so"));
-    m.flip = bool(j, "flip"); double rg = num(j, "rg", 0); m.rg = rg != 0 ? rg : 1; if (has(j, "wood")) m.wood = (int) num(j, "wood"); m.sty = (int) num(j, "sty", 0); m.swh = numArr(j.get("swh"));
+    m.flip = bool(j, "flip"); double rg = num(j, "rg", 0); m.rg = rg != 0 ? rg : 1; if (has(j, "wood")) m.wood = (int) num(j, "wood"); m.sty = (int) num(j, "sty", 0); m.swh = numArr(j.get("swh")); m.stx = numArr(j.get("stx"));
     m.phi = num(j, "phi", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
     if (has(j, "cs")) { JsonValue c = j.get("cs"); m.cs = new Cust[c.size]; int i = 0; for (JsonValue q = c.child; q != null; q = q.next) m.cs[i++] = Cust.from(q); }
     if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); m.xt.add(x); } }
@@ -48,7 +48,7 @@ public final class Mast {
   }
   /** a copy of the design-level fields (live state is not copied, the way the JS spreads {x, y, h, rig...}) */
   public Mast copy() {
-    Mast m = new Mast(); m.z = z; m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.swh = swh;
+    Mast m = new Mast(); m.z = z; m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.swh = swh; m.stx = stx;
     m.phi = phi; m.om = om; m.rust = rust; m.cs = cs; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; m.sgone = sgone; m.ccut = ccut; m.ybr = ybr; return m;
   }
 }
