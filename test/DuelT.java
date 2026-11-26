@@ -3,7 +3,7 @@ import cp.*; import cp.app.*; import cp.draw.*; import com.badlogic.gdx.utils.*;
 public class DuelT {
   static Design ship(JsonValue r, int hull, int type, boolean mirror) {
     JsonValue s = r.get("ships").get(hull); JsonValue d = s.get(mirror ? "mirror" : "design");
-    for (JsonValue m = d.get("mounts").child; m != null; m = m.next) { m.get("type").set((double) type, null); }
+    int keep = Integer.parseInt(System.getenv().getOrDefault("GUNS", "999")), k = 0; JsonValue prev = null; for (JsonValue m = d.get("mounts").child; m != null; m = m.next) { if (k++ >= keep) { if (prev != null) prev.next = null; break; } m.get("type").set((double) type, null); prev = m; }
     return Design.from(d);
   }
   public static void main(String[] a) throws Exception {
