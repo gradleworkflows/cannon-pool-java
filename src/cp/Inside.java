@@ -181,16 +181,21 @@ public final class Inside {
     b.leakT += dt;
     if (b.player && !b.sunk) { double pl = Jobs.plug(W().jobQ) * dt; if (pl > 0) for (Body.Leak l : b.leaks) { l.A *= 1 - pl; l.r = Math.sqrt(l.A / Math.PI); } b.leaks.removeIf(l -> l.A < 6); }   // the carpenter plugs the leaks
     if (b.leakT > 1.5) { b.leakT = 0; b.leaks.removeIf(l -> { for (Body.Blk bl : b.blocks) if (bl.alive && ptNearPoly(bl.pts, l.x, l.y, 40)) return false; return true; }); }
-    double inflow = 0; int wet = 0;
+    double inflow = 0; int wet = 0; double c0 = b.wres * Math.min(1, WRES_REF / Math.max(1, b.wres));
+    Compart C = b.leaks.isEmpty() ? b.comp : Compart.of(b);
+    double[] room = null; if (C != null && !b.leaks.isEmpty()) { room = new double[C.n]; C.refresh -= dt; if (C.refresh <= 0) { C.refresh = 0.5; C.sea(b); } }
     for (Body.Leak l : b.leaks) {
       double[] P = b.worldOf(l.x, l.y); double d = P[1] - W().surfaceY(P[0]); if (d <= 0) continue;
-      wet++; inflow += LEAK_K * 314 * Math.pow(l.A / 314, 0.8) * Math.sqrt(d + 6) * (b.player ? Jobs.inflow(W().jobQ) : 1);
+      wet++; double q = LEAK_K * 314 * Math.pow(l.A / 314, 0.8) * Math.sqrt(d + 6) * (b.player ? Jobs.inflow(W().jobQ) : 1); inflow += q;
+      if (room != null) { int r = C.roomAt(l.x, l.y); if (r >= 0) room[r] += c0 * q * dt; }
       if (Rng.random() < dt * 2) W().fx(P[0], P[1], 0.15, 0.12, "190;225;245");
     }
     b.wetLeaks = wet;
     if (inflow > 0) {
-      double dw = b.wres * Math.min(1, WRES_REF / Math.max(1, b.wres)) * inflow * dt;   // a hole lets in so much WATER, not so much of the hull's own capacity: a ship with ten times the reserve takes ten times as long to fill (the stock hulls, up to WRES_REF, are unchanged)
-       b.water = Math.min(b.wres * 1.25, b.water + dw); b.wAcc += dw;
+      double dw = 0;
+      if (room != null) { for (int r = 0; r < C.n; r++) { double add = Math.max(0, Math.min(room[r], C.capEff[r] - C.w[r])); C.w[r] += add; dw += add; } b.water = Math.min(b.wres * 1.25, C.total()); }   // each room takes water only up to the sea outside it
+      else { dw = c0 * inflow * dt; b.water = Math.min(b.wres * 1.25, b.water + dw); }
+      b.wAcc += dw;
       if (b.wAcc > 0.004 * b.wres) { b.wAcc = 0; b.dirty = true; }
       if (!b.sunk && !b.debris && b.water > b.wres * 1.1) Combat.sinkBody(b);
     }

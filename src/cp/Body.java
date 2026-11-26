@@ -42,7 +42,7 @@ public final class Body {
   public boolean captured, sunk, debris, dead, player, ally, dirty, rigDirty, linkCheck, intDirty, ckOn; public int ckPos; public double sinkT, under, lift = 1, age, maxHp, life, thick = 1, rad, hw = Double.NaN;
   public Ai ai = new Ai(); public int facing = 1; public ArrayList<Mast> masts = new ArrayList<>(); public ArrayList<Band> bands = new ArrayList<>(); public ArrayList<WinRt> windows = new ArrayList<>(); public ArrayList<RailRt> rails = new ArrayList<>();
   public ArrayList<Batt> batts = new ArrayList<>(); public double battT; public ArrayList<PaintRt> paint = new ArrayList<>(); public ArrayList<RopeRt> ropes = new ArrayList<>();
-  public ArrayList<double[][]> voids = new ArrayList<>(); public int voidVer, silVer; public ArrayList<Leak> leaks = new ArrayList<>(); public double water, wAcc, leakT, wx, wy, wres; public int wetLeaks;
+  public ArrayList<double[][]> voids = new ArrayList<>(); public int voidVer, silVer; public ArrayList<Leak> leaks = new ArrayList<>(); public Compart comp; public double water, wAcc, leakT, wx, wy, wres; public int wetLeaks;
   public List<Block> sil; public ArrayList<double[][]> outline = new ArrayList<>(); public Design idz; public Squad squad; public ArrayList<double[]> links; public HashMap<String, Object> bpCache = new HashMap<>(); public double[][] dummy; public ArrayList<Hang> hang = new ArrayList<>(); public ArrayList<Fire> fires = new ArrayList<>(); public double elecT = 1e9, elecQ; public HashSet<Object> shocked = new HashSet<>(); public double sparkT;
   public Lag lag; public String label; public double groanT;
   public List<ExpPart> silParts; public Object innerCache;
