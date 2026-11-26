@@ -191,8 +191,8 @@ public final class PortScreen {
       case 0: case 1: {
         tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); tq(xa - 3, yb - 8 * sc, xb + 3, yb + 8, "port:N_ashlar_grey", ks, haze, STONE); tq(xa - 5, yt - 2, xb + 5, yt + 8 * sc + 2, "port:N_ashlar_light", ks, haze, STONE);
         tt(new double[][] { { xa - 10, yt + 6 }, { xm, yt - (w * 0.4 + 10) * sc }, { xb + 10, yt + 6 } }, rk, kr, haze, TILE);
-        String rkn = rk.substring(5); roofTrim(xa - 10, xb + 10, yt + 6, xm, yt - (w * 0.4 + 10) * sc, 6 * sc + 1, rkn, 120, 108, 100, haze); stripR(xa - 10, yt + 6, xb + 10, yt + 6 + 6 * sc + 1, rkn, 130, 118, 110, haze);
-        stripR(xa, yt + 6 * sc + 2, xa + 6 * sc + 1, yb + 6, "N_ashlar_light", 205, 196, 186, haze); stripR(xb - 6 * sc - 1, yt + 6 * sc + 2, xb, yb + 6, "N_ashlar_light", 205, 196, 186, haze);
+        String rkn = rk.substring(5); roofTrim(xa - 10, xb + 10, yt + 6, xm, yt - (w * 0.4 + 10) * sc, 3.5 * sc + 0.5, rkn, 120, 108, 100, haze); stripR(xa - 10, yt + 6, xb + 10, yt + 6 + 3.5 * sc + 0.5, rkn, 130, 118, 110, haze);
+        stripR(xa, yt + 4 * sc + 1, xa + 3.5 * sc + 0.5, yb + 6, "N_ashlar_light", 205, 196, 186, haze); stripR(xb - 3.5 * sc - 0.5, yt + 4 * sc + 1, xb, yb + 6, "N_ashlar_light", 205, 196, 186, haze);
         int rows = b.floors > 0 ? b.floors : Math.max(1, (int) (hh / (80 * sc + 1))), cols = w > 190 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.5) * hh / rows; if (r == rows - 1 && q == cols / 2) continue;
           Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wh = 64 * sc, ww = wh * WT.w / WT.h; pic("P_window_shutters", wx, wy + wh / 2, wh, false, 1, 255); if (haze > 0.01) rect(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
           else { rect(wx - 12 * sc - 3, wy - 18 * sc - 3, wx + 12 * sc + 3, wy + 18 * sc + 3, 96, 84, 74, 255); rect(wx - 12 * sc, wy - 18 * sc, wx + 12 * sc, wy + 18 * sc, dk[0], dk[1], dk[2], 255); } }
@@ -269,8 +269,8 @@ public final class PortScreen {
       case "patch": case "pic": drawTexBox(p, X0, YT, X1, YB); if (p.key.contains("window") && dark() > 0.15) lamps.add(new double[] { (X0 + X1) / 2, (YT + YB) / 2 }); break;
       case "gable": { double cx = (X0 + X1) / 2; double[][] R = { { X0, YB }, { cx, YT }, { X1, YB } };
         if (Art.tex("port:" + p.key) != null) ui.rects.tex(R, "port:" + p.key, c[0] * 236 / 255, c[1] * 228 / 255, c[2] * 222 / 255, 255, new double[] { p.k, 0, 0, p.k, X0, YT }); else fill(R, 150, 70, 50, 255);
-        fill(new double[][] { { cx, YT }, { X1, YB }, { X1 - 48, YB } }, 0, 0, 0, 30); roofTrim(X0, X1, YB, cx, YT, 7, p.key, 120, 108, 100, 0);      // the roof's own texture, darker
-        stripR(X0, YB - 1, X1, YB + 6, p.key, 130, 118, 110, 0); rect(X0, YB + 4, X1, YB + 7, 0, 0, 0, 60); break; }
+        fill(new double[][] { { cx, YT }, { X1, YB }, { X1 - 48, YB } }, 0, 0, 0, 30); roofTrim(X0, X1, YB, cx, YT, 4, p.key, 120, 108, 100, 0);      // the roof's own texture, darker
+        stripR(X0, YB - 1, X1, YB + 3, p.key, 130, 118, 110, 0); rect(X0, YB + 4, X1, YB + 7, 0, 0, 0, 60); break; }
       case "label": rect(X0 - 2, YT - 2, X1 + 2, YB + 2, 30, 20, 14, 255); wood(X0, YT, X1, YB, false, 1.1); rect(X0, YT, X1, YT + 3, 255, 255, 255, 40); ui.text((X0 + X1) / 2, YT + 3, 15, p.label, GOLD, true); break;
       case "railing": railing(X0, YT, X1, YB); break;
       case "lighthouse": { PortDef.Bld b = new PortDef.Bld(); b.x = p.x + p.w / 2; b.w = p.w; b.h = Math.max(40, p.h - 80); b.wall = p.key.isEmpty() ? "S_stone_wall_beige" : p.key; lighthouse(b, p.y + 10); break; }
@@ -438,7 +438,7 @@ public final class PortScreen {
     quadTex("port:" + b.wall, x0, top, x1, base, 0.62, x0, top, 236, 232, 226, 255);
     rect(x0, top, x0 + 7, base, 0, 0, 0, 44); rect(x1 - 7, top, x1, base, 0, 0, 0, 30); rect(x0, base - 30, x1, base, 0, 0, 0, 26);
     quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
-    for (int c = 0; c < 2; c++) stripR(c == 0 ? x0 : x1 - 7, top + 12, c == 0 ? x0 + 7 : x1, base, "N_ashlar_light", 205, 196, 186, 0);                                                         // corner quoins
+    for (int c = 0; c < 2; c++) stripR(c == 0 ? x0 : x1 - 4, top + 10, c == 0 ? x0 + 4 : x1, base, "N_ashlar_light", 205, 196, 186, 0);                                                         // corner quoins
     // storeys: a floor is about 125 px (the captain is 100 px), each with its row of windows; the stone string course is the floor slab between two floors
     int floors = b.floors > 0 ? b.floors : Math.max(1, (int) Math.round((b.h - 30) / 125.0)); double fh = (b.h - 30) / floors, dh = Math.min(140, fh * 0.9), dx = x0 + b.w * b.door, winH = Math.min(76, fh * 0.52);
     int cols = Math.max(2, (int) Math.floor((b.w - 60) / 135.0)); double colW = (b.w - 60) / cols;
@@ -456,7 +456,7 @@ public final class PortScreen {
     double[][] R = { { x0 - 18, top + 6 }, { cx, top - roofH }, { x1 + 18, top + 6 } };
     if (Art.tex("port:" + b.roof) != null) ui.rects.tex(R, "port:" + b.roof, 236, 228, 222, 255, new double[] { rk, 0, 0, rk, x0, top }); else fill(R, 150, 70, 50, 255);
     fill(new double[][] { { cx, top - roofH }, { x1 + 18, top + 6 }, { x1 - 30, top + 6 } }, 0, 0, 0, 30);
-    roofTrim(x0 - 18, x1 + 18, top + 6, cx, top - roofH, 7, b.roof, 120, 108, 100, 0); stripR(x0 - 18, top + 6, x1 + 18, top + 12, b.roof, 130, 118, 110, 0); rect(x0 - 18, top + 10, x1 + 18, top + 13, 0, 0, 0, 60);
+    roofTrim(x0 - 18, x1 + 18, top + 6, cx, top - roofH, 4, b.roof, 120, 108, 100, 0); stripR(x0 - 18, top + 6, x1 + 18, top + 10, b.roof, 130, 118, 110, 0); rect(x0 - 18, top + 10, x1 + 18, top + 13, 0, 0, 0, 60);
     if (b.type.equals("shipyard")) stocks(b, x1, base);
     if (b.sign) pic("P_hanging_sign", x1 - 16, base - b.h * 0.42 + 60, 58, false, 1, 255);
     if (b.label != null) { double fs = 15, bw = Ui.textWidth(b.label, fs) + 24, by = base - dh - 34 - (b.awning ? 26 : 0); rect(dx - bw / 2 - 2, by - 2, dx + bw / 2 + 2, by + 22, 30, 20, 14, 255); wood(dx - bw / 2, by, dx + bw / 2, by + 20, false, 1.1); rect(dx - bw / 2, by, dx + bw / 2, by + 3, 255, 255, 255, 40); ui.text(dx, by + 3, fs, b.label, GOLD, true); }
