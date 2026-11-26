@@ -34,6 +34,7 @@ public class IslandT {
     { int[] fc = new int[6]; int ind = 0, all = 0; for (int z = I.hz + 1; z < I.L; z++) for (Island.B b : I.city(z)) if (b.kind <= 1) { fc[b.floors]++; all++; if (b.ind) ind++; } System.out.println("floors histogram " + Arrays.toString(fc) + " workshops " + ind + " of " + all); must(fc[3] + fc[4] + fc[5] > 10 && fc[5] > 0 && fc[1] > 10, "dense core has 3-5 storeys, outskirts 1-2"); }
     ps.capZ = I.hz + 1; ps.capX = ps.def.townL + 5200; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_tall.png");
     ships = false; ps.capZ = I.hz; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_far.png");
+    { double sx = ps.def.seaRight ? ps.def.dockX + 900 : ps.def.dockX - 900; ps.capZ = I.hz; ps.capX = sx; ps.capH = 0; ps.camX = I.castleX + I.CASTLE_W / 2.0 - 640; shot(ps, a[0] + "_castle_sea.png"); }
     ps.capZ = I.castleZ - 1; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_near.png");
     ps.capZ = I.castleZ; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 1000; shot(ps, a[0] + "_castle_on.png");
     ps.capZ = I.fortZ - 4; ps.capX = I.fortX; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_fort_near.png");

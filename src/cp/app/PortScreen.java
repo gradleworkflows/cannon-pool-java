@@ -141,7 +141,7 @@ public final class PortScreen {
       if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], a * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], a * haze); }
       else { fill(E, earth[0], earth[1], earth[2], a); fill(G, grass[0], grass[1], grass[2], a); }
     }
-    if (far) for (cp.port.Island.B b : isl.city(z)) bldg(b, z, sc, lift, haze, a);                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
+    if (far) for (cp.port.Island.B b : isl.city(z)) { boolean big = b.kind >= 3; bldg(b, z, sc, lift + (big ? 300 * sc : 0), big ? Math.min(haze, 0.42) : haze, a); }                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
     if (!far) return;                                                                                       // the faded near layers: only the ground strip, never trees showing through things
     if (haze > 0.4) return;                                                                                  // plants cannot melt into the haze (a picture can only be darkened): the far ones are left out, the houses and the ground carry the distance
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
