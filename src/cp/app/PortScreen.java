@@ -96,7 +96,7 @@ public final class PortScreen {
 
   void draw() {
     scene.back.clear(); mountains(0.18, 150, 110, 0xA1, new double[] { 128, 150, 176 }); mountains(0.38, 90, 70, 0xB2, new double[] { 96, 128, 128 });
-    distantTown(0.55, 250, 1.3, 0.55, 3); distantTown(0.78, 150, 1.7, 0.32, 11);
+    // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
     if (capZ != isl.hz) { ghosts(true); terrain(); for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
