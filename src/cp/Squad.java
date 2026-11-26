@@ -337,8 +337,8 @@ public final class Squad {
     }
   }
   /** the edge is a ladder (a stair of the ladder style): climbed hand over hand, slowly */
-  boolean ladderEdge(int a, int b) { if (a < 0 || b < 0 || nav.d == null) return false; for (Nav.Edge e : nav.adj.get(a)) if (e.to == b) return e.stair >= 0 && e.stair < nav.d.stairs.size() && nav.d.stairs.get(e.stair).kind == 7; return false; }
-  boolean stairEdge(int a, int b) { if (a < 0 || b < 0) return false; for (Nav.Edge e : nav.adj.get(a)) if (e.to == b) return e.stair >= 0; return false; }
+  public boolean ladderEdge(int a, int b) { if (a < 0 || b < 0 || nav.d == null) return false; for (Nav.Edge e : nav.adj.get(a)) if (e.to == b) return e.stair >= 0 && e.stair < nav.d.stairs.size() && nav.d.stairs.get(e.stair).kind == 7; return false; }
+  public boolean stairEdge(int a, int b) { if (a < 0 || b < 0) return false; for (Nav.Edge e : nav.adj.get(a)) if (e.to == b) return e.stair >= 0; return false; }
   int pickTop(Crew me) {
     int h = me.here(); if (top.isEmpty() || h < 0) return -1; int best = -1; double bd = -1;
     for (int k = 0; k < 14; k++) {                                       // the spot farthest from the others out of a few random ones (they spread along the deck)

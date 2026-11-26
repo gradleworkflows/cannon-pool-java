@@ -127,12 +127,20 @@ public final class Crew {
     if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_HANG; runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
     double R = 15 * K(), mv = -dy * 30 * K() * dt;   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
     if (dy != 0 || ladD < 0) { ladD += mv; } ladD = Math.max(-1, Math.min(len + R, ladD)); ladS = Math.max(0, Math.min(1, ladD0(len, R)));
-    if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = sq.nav.nearest(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }
+    if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = outerNode(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }   // the foot of a ratline: onto the deck or the ground outside, never through the planking to a place inside the hull
     if (ladS > 1) ladS = 1;
     double off = 40 * Math.min(1, ladS * len / 30); x = lo[0] + (hi[0] - lo[0]) * ladS; y = lo[1] + (hi[1] - lo[1]) * ladS + off;
     if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; }   // the hull is solid: the rope cannot take him through the planking act = CrewAnim.A_CLIMB; if (dy != 0) phase = ladD / R * 2 * Math.PI; u = 0.5; pose(dt);
   }
   double ladD;
+  /** the nearest walking place to a point that is not behind the hull's planking (a place inside the hull is reached only by a stair, a ladder, a door or an opening, never by stepping off a rope) */
+  int outerNode(double px, double py, double r) {
+    int best = -1; double bd = r * r; Nav nav = sq.nav;
+    for (int n = 0; n < nav.nodes.size(); n++) { double[] q = nav.nodes.get(n); double d = (q[0] - px) * (q[0] - px) + (q[1] - py) * (q[1] - py); if (d >= bd) continue;
+      if (q[1] > sq.topY(q[0]) + 8 && inHull(q[0], q[1] - 22) && !wallGap(q[0], q[1] - 22)) continue;     // inside the hull, no way through here
+      bd = d; best = n; }
+    return best;
+  }
   /** the rope distance shown: whole rungs, the last one taken by a quick pull in the second half of each cycle */
   double ladD0(double len, double R) { double n = Math.floor(ladD / R), f = ladD / R - n, e = f < 0.5 ? 0 : (f - 0.5) * 2; e = e * e * (3 - 2 * e); return Math.max(0, (n + e) * R) / len; }
   /** let go: into the air with this speed (a push off the ladder, or just falling) */
@@ -168,6 +176,16 @@ public final class Crew {
   public int captainNode() { return ea >= 0 ? (es < 0.5 ? ea : eb) : pn; }
   /** one step of the captain: dx = -1 / 0 / 1 along the deck, dy = -1 up / 1 down (stairs and ladders), run, and an attack asked for this frame (-1 none, 0 slash, 1 overhead, 2 thrust) */
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
+    double px = x, py = y, pvx = vx, pvy = vy, pes = es, pls = ladS, pld = ladD; int pea = ea, peb = eb, ppn = pn, ppm = pm; boolean pcl = climbing, pjm = jumping; Body.RopeRt pl = lad;
+    boolean wasIn = behindHull(px, py);
+    playerUpdate0(dt, dx, dy, run, attack);
+    if (!wasIn && behindHull(x, y) && !wallGap(x, y - 22) && !wallGap(px, py - 22) && !(ea >= 0 && (sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea) || sq.ladderEdge(ea, eb) || sq.ladderEdge(eb, ea)))) {
+      x = px; y = py; vx = Math.min(0, pvx); vy = Math.min(pvy, 0); es = pes; ea = pea; eb = peb; pn = ppn; pm = ppm; climbing = pcl; jumping = pjm; lad = pl; ladS = pls; ladD = pld;      // the planking is a wall: the captain gets inside only by a stair, a ladder, a door or an opening, never any other way
+    }
+  }
+  /** behind the planking of the hull: below the weather deck and inside the outline */
+  boolean behindHull(double px, double py) { return sq.body != null && py > sq.topY(px) + 8 && inHull(px, py - 22); }
+  void playerUpdate0(double dt, double dx, double dy, boolean run, int attack) {
     Nav nav = sq.nav; onTop = checkTop(); pAtkCool = Math.max(0, pAtkCool - dt);
     if (atk != null) {                                                        // a swing in progress: he stands and finishes it
       attacking(dt); if (atk == null) { pAtkCool = 0.12; act = CrewAnim.A_GUARD; } pose(dt); return;
