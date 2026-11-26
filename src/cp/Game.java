@@ -362,15 +362,20 @@ public final class Game {
   /** boarding hooks haul the two hulls together (they close at up to about 5 m/s) and hold them there for a while so the boarders can cross */
   static void grappleTick(World S, double dt) {
     Body a = S.grapA, b = S.grapB; if (a == null) return;
+    S.grapFade = Math.max(0, S.grapFade - dt);
     if (b == null || a.sunk || b.sunk || a.dead || b.dead || S.over || (S.grapT -= dt) <= 0) { S.grapA = S.grapB = null; return; }
-    double gap = Raid.gap(a, b), dir = Math.signum(b.x - a.x == 0 ? 1 : b.x - a.x), rel = (b.vx - a.vx) * dir;      // rel < 0: closing
+    double gap = Raid.gap(a, b);
+    if (gap > Raid.GRAPPLE * 1.15) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say("The grappling hooks snap: the ships drift apart"); return; }     // drifted too far: the lines part
+    Body foe = a.player ? b : a; int hands = 0; if (foe.squad != null && !foe.captured) for (Crew c : foe.squad.crew) if (!c.dead() && !c.inWater) hands++;
+    if (hands > 0) { S.grapCut -= dt * Math.min(1, hands / 6.0); if (S.grapCut <= 0) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say("The enemy cut the grappling hooks!"); return; } }       // the other crew hack at the lines: fewer hands, slower
+    double dir = Math.signum(b.x - a.x == 0 ? 1 : b.x - a.x), rel = (b.vx - a.vx) * dir;      // rel < 0: closing
     if (gap > Raid.ALONG * 0.55) { double vc = clamp(gap * 0.4, 40, 140), d = vc + rel; if (d > 0) { double ma = a.M, mb = b.M, k = clamp(3 * dt, 0, 1) * d / (ma + mb); a.vx += dir * k * mb; b.vx -= dir * k * ma; } }
     else if (rel < 0) { double k = clamp(4 * dt, 0, 1) * -rel / 2; a.vx -= dir * k; b.vx += dir * k; }       // touching: take the closing speed out so they lie together
   }
   public static int raid() {
     World S = W(); Body p = S.player; if (p == null || p.squad == null || S.over) return 0; Body t = Raid.target(S, p); if (t == null) return 0;
     int n = p.squad.raid(t);
-    if (Raid.gap(p, t) > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = p; S.grapB = t; S.grapT = 50; S.say("GRAPPLING HOOKS AWAY: hauling the ships together"); }
+    if (Raid.gap(p, t) > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = p; S.grapB = t; S.grapT = 50; S.grapCut = 20 + Rng.random() * 20; S.grapFade = 0; S.say("GRAPPLING HOOKS AWAY: hauling the ships together"); }
     if (n > 0) S.say("BOARDERS AWAY!  " + n + " sailors go over" + (p.squad.noBill > 0 ? "   (" + p.squad.noBill + " stay: no boarding bill to climb)" : ""));
     else if (p.squad.lastRaidClimb == 1 && p.squad.noBill > 0) S.say("The enemy deck is too high: nobody has a boarding bill (equip them in the CREW screen)");
     return n;

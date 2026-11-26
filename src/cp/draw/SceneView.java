@@ -36,7 +36,7 @@ public final class SceneView {
     shade.clear(); if (sky && weather.darkness() < 0.5) Shadows.shade(shade, S.bodies, views, hour, cx, w);
     top.clear(); add.clear(); shots.clear(); puffs.clear();
     CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
-    splinters(S); dangles(S);
+    splinters(S); dangles(S); grapples(S);
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
     if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);
       for (World.Fx f : S.fxList) if (f.life > 0 && f.t < 0.4) lights.add(f.x, f.y, 70 * Math.min(2.5, f.scale + 0.5), 0.6, 255, 170, 80, 0.1); }
@@ -87,6 +87,19 @@ public final class SceneView {
   static double corner(double cs, double sn, double u, double v, int axis) { return axis == 0 ? cs * u - sn * v : sn * u + cs * v; }
   static double[] parseColor(String s) { String[] p = s.split(";"); return new double[] { Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2]) }; }
 
+  /** the boarding hooks: three lines from the rail of one hull to the other, taut when the ships are hauled close, slack and swinging when far; after a cut they sink */
+  void grapples(World S) {
+    Body a = S.grapA, b = S.grapB; double fade = 1;
+    if (a != null && b != null) { double[] A = Raid.bounds(a), B = Raid.bounds(b); boolean right = (B[0] + B[2]) > (A[0] + A[2]); double ax = right ? A[2] : A[0], bx = right ? B[0] : B[2], ay = Raid.deckY(a) + 2, by = Raid.deckY(b) + 2; S.grapEnds = new double[] { ax, ay, bx, by }; }
+    else if (S.grapFade > 0 && S.grapEnds != null) fade = S.grapFade / 1.5; else return;
+    double[] e = S.grapEnds; double span = Math.abs(e[2] - e[0]), slack = a != null ? clamp(span / 450, 0.02, 0.35) : 0.35; double drop = (1 - fade) * 60;
+    for (int k = 0; k < 3; k++) {
+      double oy = k * 5 - 5, sag = span * slack * (0.8 + 0.2 * k) + 3; double px = e[0], py = e[1] + oy;
+      for (int i = 1; i <= 14; i++) { double u = i / 14.0, x = e[0] + (e[2] - e[0]) * u, y = e[1] + oy + (e[3] - e[1]) * u + Math.sin(Math.PI * u) * (sag + drop) + Math.sin(S.t * 1.7 + k + u * 5) * 1.2 * (1 - 2 * Math.abs(u - 0.5));
+        if (!Gfx.rope(top, px, py, x, y, 2.4, new double[] { 190, 168, 128 }, 255, null, (i + k) % 3 * 0.33)) line(top, px, py, x, y, 2, new double[] { 168, 140, 96 }, 255, null); px = x; py = y; }
+      line(top, e[0] - 3, e[1] + oy - 2, e[0] + 3, e[1] + oy + 2, 3, new double[] { 70, 70, 78 }, 255, null); line(top, e[2] - 3, e[3] + oy - 2, e[2] + 3, e[3] + oy + 2, 3, new double[] { 70, 70, 78 }, 255, null);    // the iron hooks
+    }
+  }
   void dangles(World S) {
     for (World.Dangle d : S.dang) {
       double al = d.age > d.life - 2 ? clamp((d.life - d.age) / 2, 0, 1) : 1; double ph = 0;
