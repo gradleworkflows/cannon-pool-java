@@ -65,7 +65,7 @@ public final class GfxMast {
   public static ArrayList<double[][]> SAILS;
   /** draw one mast; tf maps ship-local -> output coordinates */
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) {
-    Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k = 1 - 0.35 * clamp(tear, 0, 1);
+    Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
     Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
     double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;
     if (Sails.isRopeSail(m)) { double[] tp = Sails.mastTip(m, facing); if (!Gfx.rope(dr, m.x, m.y, tp[0], tp[1], 3, null, 255, tf, 0.3)) line(dr, m.x, m.y, tp[0], tp[1], 1.8, c(205, 170, 105), 255, tf); }
@@ -75,10 +75,11 @@ public final class GfxMast {
     Sails.Shape restSh = null;
     if (wind != null) restSh = restShape(m, facing);
     final Sails.Shape rest = restSh; boolean[] flat = { false };
-    final double kk = k; double lean = Sails.leans(m) || Sails.isRopeSail(m) || m.rig.equals("sprittop") ? 0 : m.phi;
+    final double kk = k0; double lean = Sails.leans(m) || Sails.isRopeSail(m) || m.rig.equals("sprittop") ? 0 : m.phi;
     sailLoop:
     for (int si = 0; si < sh.sails.size(); si++) {
-      double[][] s = sh.sails.get(si); final int fsi = si; if (SAILS != null && s != null && s.length >= 3) SAILS.add(s);
+      double[][] s = sh.sails.get(si); final int fsi = si; if (s == null || s.length < 3) continue;       // a sail shot away on its own: its place is empty
+      final double k = m.stear != null && si < m.stear.length ? 1 - 0.35 * clamp(m.stear[si], 0, 1) : k0; if (SAILS != null && s != null && s.length >= 3) SAILS.add(s);
       double[] stint = m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;
       double[] sflat = stint != null ? new double[] { SAIL[0] * stint[0] / 255, SAIL[1] * stint[1] / 255, SAIL[2] * stint[2] / 255 } : SAIL;
       ArrayList<double[][]> hs = new ArrayList<>();
@@ -106,7 +107,7 @@ public final class GfxMast {
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
       ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
     }
-    double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k * 0.412;
+    double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
     for (double[] b : sh.bundles) {
       double L = Jx.hypot(b[2] - b[0], b[3] - b[1]); Art.Can A = Art.can("furl"); double[] fl = b[2] < b[0] ? new double[] { b[2], b[3], b[0], b[1] } : new double[] { b[0], b[1], b[2], b[3] };
@@ -122,7 +123,7 @@ public final class GfxMast {
       for (int q = 0; q <= 6; q++) { double x = X0 + (2 * w * q) / 6; line(dr, x, py - 7, x, py, 0.8, rgb(YARDc, 1), 255, tf); }
     }
     if (holes != null) for (int si = 0; si < sh.sails.size(); si++) {      // torn cloth rims: the sail's own colour, a little lighter, frayed; not where another hole already took the cloth away
-      double[][] s = sh.sails.get(si); ArrayList<double[][]> hp = new ArrayList<>(); ArrayList<double[]> hd = new ArrayList<>();
+      double[][] s = sh.sails.get(si); if (s == null || s.length < 3) continue; final double k = m.stear != null && si < m.stear.length ? 1 - 0.35 * clamp(m.stear[si], 0, 1) : k0; ArrayList<double[][]> hp = new ArrayList<>(); ArrayList<double[]> hd = new ArrayList<>();
       for (double[] hl : holes) if ((hl.length > 4 ? (int) hl[4] : 0) == si) { hp.add(Combat.sailHolePoly(s, hl)); hd.add(hl); }
       double[] st = m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;
       double[] base = st != null ? new double[] { SAIL[0] * st[0] / 255, SAIL[1] * st[1] / 255, SAIL[2] * st[2] / 255 } : SAIL;
@@ -150,7 +151,7 @@ public final class GfxMast {
   static final java.util.WeakHashMap<Mast, RestEnt> REST = new java.util.WeakHashMap<>();
   static Sails.Shape restShape(Mast m, double facing) {
     double[] sc = { m.x, m.y, m.h, m.z, m.pw, m.sw, m.flip ? 1 : 0, m.rg, m.phi, m.om, m.rust, m.cutH, m.tear, m.tiers, m.sailGone ? 1 : 0, m.sty, m.wood, facing };
-    Object[] refs = { m.rig, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.cs, m.xt, m.sct };
+    Object[] refs = { m.rig, m.sgone, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.cs, m.xt, m.sct };
     RestEnt e = REST.get(m);
     if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }
     Mast mc = m.copy(); mc.pulls = null; mc.slackS = null; e = new RestEnt(); e.sc = sc; e.refs = refs; e.shape = Sails.mastShape(mc, facing, 0, null, false); REST.put(m, e); return e.shape;

@@ -97,6 +97,8 @@ public final class Sails {
     }
     double X(double fwd) { return bx + fwd * f; }
     void setS(int n) { sl = m.slackS != null && n < m.slackS.length && m.slackS[n] != 0 ? m.slackS[n] : 0; bm = 1 - 0.45 * sl; }
+    /** this sail, not the whole mast's cloth, is gone: its place in the list stays (the holes and tints go by sail number) but holds no cloth */
+    boolean pgone(int i) { return !m.sailGone && goneAt(m, i); }
     double flutter(double ph, double amp) { return amp * (1 + 1.6 * sl) * Math.sin(t * 2.7 + ph); }
     double[] yard(double a, double b, double c, double d, double th, int i) { return new double[] { a, b, c, d, th, i }; }
 
@@ -132,6 +134,7 @@ public final class Sails {
       if (cs.rg != null) for (int j : cs.rg) if (j >= 0 && j < wv.length) out.rings.add(wv[j]);
       setS(i);
       if (m.sailGone) return;
+      if (pgone(i)) { out.sails.add(new double[0][]); return; }
       if (furled) { out.bundles.add(new double[] { fr.cx + f * u0 * W / 2, yy + 2.5, fr.cx + f * u1 * W / 2, yy + 2.5, 5 }); return; }
       final double bulge = bm * dir * 0.22 * W * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
       final double fW = W, fHs = Hs;
@@ -198,6 +201,7 @@ public final class Sails {
           out.corners.add(new double[][] { { bx - Wy / 2 * (1 - 0.14 * 0), ytop + Hs }, { bx + Wy / 2, ytop + Hs } });
           setS(i);
           if (m.sailGone) continue;
+          if (pgone(i)) { out.sails.add(new double[0][]); continue; }
           if (furled) { out.bundles.add(new double[] { bx - Wy * 0.5, ytop + 2.5, bx + Wy * 0.5, ytop + 2.5, 5 }); continue; }
           double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
           squarePanel(bx, Wy, ytop, Hs, bulge, i, false);
@@ -320,7 +324,7 @@ public final class Sails {
   /** per sail: px^2 of canvas and the "yard weight" (spar length x base thickness), from the maths at zero wind */
   public static SailArea[] sailAreas(Mast m) {
     Key k = key(m); SailArea[] r = saCache.get(k); if (r != null) return r;
-    Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
+    Mast f = m.copy(); f.x = 0; f.y = 0; f.phi = 0; f.pulls = null; f.slackS = null; f.sailGone = false; f.sgone = null; f.so = null; f.ss = null; f.ys = null; f.flip = false; f.pw = 7;
     Shape sh = mastShape(f, 1, 0, null, false); double fwd = m.rig.equals("jib") ? 1 / JIB_SQ : 1;
     r = new SailArea[sh.sails.size()]; for (int i = 0; i < r.length; i++) { r[i] = new SailArea(); r[i].a = Math.abs(Geo.polyArea(sh.sails.get(i))) * fwd; }
     for (double[] y : sh.yards) { int i = (int) y[5]; if (i < r.length) r[i].cov += Jx.hypot(y[2] - y[0], y[3] - y[1]) * y[4] * fwd; }
@@ -329,7 +333,23 @@ public final class Sails {
   public static double sailArea(Mast m) { double t = 0; if (m != null) for (SailArea o : sailAreas(m)) t += o.a; return t; }
   public static double yardFactor(SailArea o, double ys) { return clamp(1 - 2 * o.cov * (ys - 1) / Math.max(1, o.a), 0.2, 1.2); }
   public static double clothFactor(double ss) { return 1 / (1 + 0.25 * (ss - 1)); }
-  public static double sailPowerArea(Mast m) { if (m == null) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) t += a[i].a * yardFactor(a[i], yardThick(m, i)) * clothFactor(sailThick(m, i)); return t; }
+  /** the damage of each sail of the mast (0 = whole, 1 = shot to ribbons), made when first needed */
+  public static double[] tearOf(Mast m, int n) { if (m.stear == null || m.stear.length != n) m.stear = m.stear == null ? new double[n] : java.util.Arrays.copyOf(m.stear, n); return m.stear; }
+  /** the mast's own tear figure (shown as the cloth's darkening, kept for saved designs) follows the sails that are left */
+  public static void syncTear(Mast m) { if (m.stear == null) return; double t = 0; int n = 0; for (int i = 0; i < m.stear.length; i++) if (!goneAt(m, i)) { t += m.stear[i]; n++; } m.tear = n > 0 ? t / n : 0; }
+  /** sail i of this mast was shot away on its own */
+  public static boolean goneAt(Mast m, int i) { return m.sgone != null && i >= 0 && i < m.sgone.length && m.sgone[i]; }
+  /** the share of sail si's cloth that its holes have taken away (the holes widen with time where wind or fire work on them) */
+  public static double openFrac(Mast m, int si) {
+    if (m == null || m.holes == null || m.holes.isEmpty()) return 0; SailArea[] a = sailAreas(m); if (si < 0 || si >= a.length) return 0; double t = 0, now = World.S != null ? World.S.t : 0;
+    for (double[] hl : m.holes) { if ((hl.length > 4 ? (int) hl[4] : 0) != si) continue; double r = hl[2] != 0 ? hl[2] : 4, ax = hl.length > 7 ? hl[5] : 1, ay = hl.length > 7 ? hl[7] : 1, gm = 1; if (hl.length > 10 && hl[9] > 0) gm = Math.min(hl[10], 1 + hl[9] * Math.max(0, now - hl[8])); t += Math.PI * r * r * ax * ay * 0.81 * gm * gm; }
+    return t / Math.max(1, a[si].a);
+  }
+  /** the drive a sail keeps: the cloth is not there where the holes are, the ragged edges spill a little more wind, and a sail worn thin flogs */
+  public static double keep(Mast m, int si) { double w = m.stear != null && si < m.stear.length ? clamp(m.stear[si], 0, 1) : 0; return (1 - clamp(1.3 * openFrac(m, si), 0, 0.97)) * (1 - 0.5 * w * w); }   // the open cloth, and the fraying and flogging of what is left around the holes (up to half at the end)
+  /** the canvas of the mast that still draws (px^2): sails shot away give nothing, holes take their share */
+  public static double sailLive(Mast m) { if (m == null || m.sailGone) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) if (!goneAt(m, i)) t += a[i].a * keep(m, i); return t; }
+  public static double sailPowerArea(Mast m) { if (m == null) return 0; double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) if (!goneAt(m, i)) t += a[i].a * yardFactor(a[i], yardThick(m, i)) * clothFactor(sailThick(m, i)) * keep(m, i); return t; }
   public static double sailWeighted(Mast m) { double t = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) t += a[i].a * sailThick(m, i); return t; }
   public static double mastMass(Mast m) {
     double cov = 0; SailArea[] a = sailAreas(m); for (int i = 0; i < a.length; i++) cov += a[i].cov * (yardThick(m, i) - 1);

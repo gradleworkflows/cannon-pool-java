@@ -30,6 +30,7 @@ public final class Mast {
   public double phi, om, rust = 1; public Cust[] cs; public ArrayList<Xt> xt;
   // live state
   public boolean alive = true, sailGone; public double cutH, hp, maxHp, tear, sailF = Double.NaN, rigLoad, wload;
+  public boolean[] sgone; public double[] stear;   // per sail (copy-on-write for sgone): a sail shot away on its own, the damage each sail has taken
   public double[] slackS; public ArrayList<double[]> pulls; public ArrayList<SailRt> sails;
   public ArrayList<double[]> holes = new ArrayList<>(); public Body.Blk host; public double[][] sct; public double[] sctRaw;
 
@@ -48,6 +49,6 @@ public final class Mast {
   /** a copy of the design-level fields (live state is not copied, the way the JS spreads {x, y, h, rig...}) */
   public Mast copy() {
     Mast m = new Mast(); m.z = z; m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.swh = swh;
-    m.phi = phi; m.om = om; m.rust = rust; m.cs = cs; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; return m;
+    m.phi = phi; m.om = om; m.rust = rust; m.cs = cs; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; m.sgone = sgone; return m;
   }
 }

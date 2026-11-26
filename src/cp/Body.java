@@ -86,7 +86,7 @@ public final class Body {
     for (Design.Win w : design.windows) { WinRt r = new WinRt(); r.x = w.x; r.y = w.y; r.w = w.w; r.h = w.h; r.s = w.s; r.fl = w.fl; r.d = w.d; r.a = w.a; r.host = hostBlock(b.blocks, w.x, w.y); b.windows.add(r); }
     for (Mast k : design.masts) {
       Mast m = k.copy(); m.alive = true; m.hp = Sails.mastHp(k); m.maxHp = m.hp; m.phi = 0; m.om = 0; m.rust = 1 + 0.3 * Math.sin(k.x * 12.9898 + k.h * 78.233); m.tear = 0; m.holes = new ArrayList<>(); m.host = hostBlock(b.blocks, k.x, k.y);
-      m.pulls = null; m.slackS = null; m.sailGone = false; m.sailF = Double.NaN; b.masts.add(m);
+      m.pulls = null; m.slackS = null; m.sailGone = false; m.sgone = null; m.stear = null; m.sailF = Double.NaN; b.masts.add(m);
     }
     Rig.RopeInfo info = Rig.ropeInfo(design.blocks, design.masts, design.ropes, b.facing);
     for (Rig.IRope r : info.ropes) {

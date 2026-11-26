@@ -219,7 +219,7 @@ public final class Combat {
   public static ArrayList<DebPiece> clothPieces(Body b, Mast k, List<double[][]> sails, java.util.function.Function<double[], double[]> L, int only) {
     ArrayList<DebPiece> out = new ArrayList<>();
     for (int si = only; si <= only && si < sails.size(); si++) {
-      double[][] sp = sails.get(si); ArrayList<double[][]> pcs = new ArrayList<>(); pcs.add(convexHull(mapL(sp, L)));
+      double[][] sp = sails.get(si); if (sp == null || sp.length < 3) continue; ArrayList<double[][]> pcs = new ArrayList<>(); pcs.add(convexHull(mapL(sp, L)));
       for (double[] hl : k.holes) {
         if ((hl.length > 4 ? hl[4] : 0) != si || pcs.size() > 60) continue;
         double[][] h = mapL(sailHolePoly(sp, hl), L); ArrayList<double[][]> nx = new ArrayList<>();
@@ -306,6 +306,21 @@ public final class Combat {
     cutRopes(b, rp -> (rp.ea != null && "sail".equals(rp.ea.t) && rp.ea.mi == idx) || (rp.eb != null && "sail".equals(rp.eb.t) && rp.eb.mi == idx), c);
     for (ArrayList<DebPiece> pcs : per) for (ArrayList<DebPiece> half : tearHalves(pcs)) spawnDebris(b, half, c, 10 + Rng.random() * 4, 0.5 + Rng.random() * 0.8);       // every sail falls on its own, in a couple of ragged rags
     if (b.player) S.say("The sails are shot to ribbons!");
+  }
+  /** one sail of a mast is shot to ribbons (worn through, or more hole than cloth): it falls in rags, the sheets tied to its corners are cut, the other sails stay and keep drawing */
+  public static void sailBreakOne(Body b, Mast k, int si) {
+    if (!k.alive || k.sailGone) return; World S = W(); java.util.function.Function<double[], double[]> L = p -> b.worldOf(p[0], p[1]);
+    Sails.Shape sh = Sails.mastShape(k, b.facing, S.t, S.wind, false); if (si < 0 || si >= sh.sails.size() || Sails.goneAt(k, si)) return;
+    ArrayList<DebPiece> pcs = clothPieces(b, k, sh.sails, L, si); int n = sh.sails.size();
+    boolean[] g = k.sgone != null && k.sgone.length == n ? k.sgone.clone() : new boolean[n]; g[si] = true; k.sgone = g;
+    int left = 0; for (boolean v : g) if (!v) left++; if (left == 0) k.sailGone = true;
+    for (int i = k.holes.size() - 1; i >= 0; i--) if ((k.holes.get(i).length > 4 ? (int) k.holes.get(i)[4] : 0) == si) k.holes.remove(i);
+    Sails.syncTear(k); b.dirty = true; b.rigDirty = true; int idx = b.masts.indexOf(k);
+    double[][] cn = si < sh.corners.size() ? sh.corners.get(si) : new double[0][]; double[] c = L.apply(Sails.mastCom(k, b.facing)); if (!pcs.isEmpty()) { double[] q = pcs.get(0).pts[0]; c = q; }
+    S.fx(c[0], c[1], 0.6, 0.3, "240;235;220");
+    cutRopes(b, rp -> { for (Body.End e : new Body.End[] { rp.ea, rp.eb }) if (e != null && !e.h && "sail".equals(e.t) && e.mi == idx) { double[] q = Rig.ropeEndLocal(b, e); for (double[] cp : cn) if (Jx.hypot(cp[0] - q[0], cp[1] - q[1]) <= Rig.CORNER_TOL + 4) return true; } return false; }, c);
+    for (ArrayList<DebPiece> half : tearHalves(pcs)) spawnDebris(b, half, c, 10 + Rng.random() * 4, 0.5 + Rng.random() * 0.8);
+    if (b.player) S.say(left == 0 ? "The sails are shot to ribbons!" : "A sail is shot to ribbons!");
   }
   public static void cannonBreak(Body b, Body.Gun cn) {
     if (!cn.alive) return; if (System.getenv("CP_GUNTRACE") != null) new Throwable("gun break").printStackTrace(System.out); cn.alive = false; b.dirty = true;
@@ -582,10 +597,11 @@ public final class Combat {
           if (ball.torn != null && ball.torn.contains(key)) continue;
           if (pointInPolyAny(sp, lx, ly)) {      // cloth does not stop a ball: it goes through, a little slower, and one hole at a time wears the sail out
             if (ball.torn == null) ball.torn = new HashSet<>(); ball.torn.add(key); double th = Sails.sailThick(k, si);
-            int sty = tearStyle(ball); k.tear = Math.min(1, k.tear + SAIL_TEAR * TEAR_MUL[sty] * clamp(ball.r / 8, 0.6, 2) / th / Math.max(1, sls.size()) + (sty == 6 ? 0.2 : 0)); if (sty == 6) cutSailCorners(b, k, si, bx, by, ball.vx, ball.vy);
-            if (k.tear >= 1) sailBreak(b, k);
+            int sty = tearStyle(ball); double[] st = Sails.tearOf(k, sls.size()); st[si] = Math.min(1, st[si] + SAIL_TEAR * TEAR_MUL[sty] * clamp(ball.r / 8, 0.6, 2) / th + (sty == 6 ? 0.2 : 0)); Sails.syncTear(k);       // each sail wears on its own
+            if (sty == 6) cutSailCorners(b, k, si, bx, by, ball.vx, ball.vy);
             clothShreds(k, si, bx, by, ball.vx, ball.vy, ball.r); double loss = clamp(0.06 * th * 8 / Math.max(4, ball.r), 0.015, 0.10); ball.vx *= 1 - loss; ball.vy *= 1 - loss;
             if (k.holes.size() < 64) { double[] bb = Cut.bbOf(sp); double uu = (lx - bb[0]) / Math.max(1, bb[2] - bb[0]), vv = (ly - bb[1]) / Math.max(1, bb[3] - bb[1]); addHoles(k, si, sty, uu, vv, ball.r * 0.95, (bb[2] - bb[0]), (bb[3] - bb[1])); }
+            if (k.alive && !k.sailGone && !Sails.goneAt(k, si) && (st[si] >= 1 || Sails.openFrac(k, si) >= 0.6)) sailBreakOne(b, k, si);
           }
         }
       }
