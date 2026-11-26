@@ -7,6 +7,7 @@ public class HoleShot { static double c0(Body b, Mast k, int si) { return b.x; }
   for (int i = 0; i < 60; i++) bt.frame(1 / 60.0, in); World S = World.S; Body b = S.player; Mast k = b.masts.get(Integer.parseInt(a[1])); int si = Integer.parseInt(a[2]);
   double u = Double.parseDouble(a[3]), v = Double.parseDouble(a[4]), rad = a.length > 5 ? Double.parseDouble(a[5]) : 9;
   k.holes.add(new double[] { u, v, rad, 0.37, si, 1, 0, 1, S.t, 0, 1 });
+  if (System.getenv("WIND") != null) { S.wind.speed = Double.parseDouble(System.getenv("WIND")); if (System.getenv("WDIR") != null) S.wind.dir = Double.parseDouble(System.getenv("WDIR")); }
   if (a.length > 6 && a[6].equals("yard")) Combat.yardBreak(b, k, si, c0(b, k, si), c1(b, k, si));
   else if (a.length > 6 && a[6].startsWith("loose")) { int n = Sails.mastShape(k, b.facing, S.t, S.wind, false).sails.size(); int[] cc = new int[n]; cc[si] = a[6].equals("loose1") ? 2 : 3; k.ccut = cc; if (a.length > 7) { double[] tr = Sails.tearOf(k, n); tr[si] = Double.parseDouble(a[7]); } }
   else if (a.length > 6) { Sails.Shape s0 = Sails.mastShape(k, b.facing, S.t, S.wind, false); double[] b0 = Cut.bbOf(s0.sails.get(si)); double lx = b0[0] + u * (b0[2] - b0[0]), ly = b0[1] + v * (b0[3] - b0[1]); double[] w = b.worldOf(lx, ly); Combat.cornerHit(b, k, si, s0, lx, ly, rad, w[0], w[1], 300, 0); }

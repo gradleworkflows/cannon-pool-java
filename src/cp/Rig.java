@@ -143,7 +143,6 @@ public final class Rig {
         if (was && (cc[si0] >> c & 1) == 0) { cc[si0] |= 1 << c; ccChanged = true; } }
       double f = 1 - loss;
       if ((rig.equals("staysail") || rig.equals("jibsail")) && lost == n) f = 0.15;
-      if (Sails.ybrAt(m, si0)) f = Math.min(f, 0.08);
       a += s.area; p += s.area * Math.max(0, f); sl.add((double) lost / n); s.f = f;
     }
     if (ccChanged) m.ccut = cc;
@@ -174,7 +173,7 @@ public final class Rig {
     for (Mast m : b.masts) {
       if (!m.alive) continue;
       Rigd r = RIGS.get(m.rig); double eff = dir == 0 ? r.down * 0.3 : (dir * wind.dir > 0 ? r.down : r.up);
-      double Ae = (sailPowerArea(m) / 1000) * eff * (Double.isNaN(m.sailF) ? 1 : m.sailF) * Math.max(0, Math.cos(m.phi));
+      double Ae = (sailPowerArea(m) / 1000) * eff * sailFAt(m, wind.speed) * Math.max(0, Math.cos(m.phi));
       list.add(new Object[] { m, Ae }); total += Ae;
     }
     if (total <= 0.0001) return out;
@@ -192,7 +191,7 @@ public final class Rig {
   public static double ropeGauge(Body b, Body.RopeRt r) { double g = 1; for (int i : r.mm) if (i < b.masts.size() && b.masts.get(i) != null) g = Math.max(g, b.masts.get(i).rg != 0 ? b.masts.get(i).rg : 1); return "shroud".equals(r.t) ? g * 1.25 : g; }
   public static double mastLoad(Mast k, Wind wind, boolean furled) {
     if (wind == null) return 0;
-    return LOAD_K * (sailLive(k) / 1000) * (Double.isNaN(k.sailF) ? 1 : k.sailF) * wind.speed * wind.dir * (furled ? 0.1 : 1);
+    return LOAD_K * (sailLive(k) / 1000) * sailFAt(k, wind.speed) * wind.speed * wind.dir * (furled ? 0.1 : 1);
   }
   public static double[] ropeEndLocal(Body b, Body.End e) {
     if (e.h) return new double[] { e.x, e.y };
