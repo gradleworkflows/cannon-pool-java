@@ -234,7 +234,7 @@ public final class Game {
           Combat.Sol sol = Combat.aiAim(b, c, tg, A.sigma);
           if (sol == null || sol.wait) continue;
           c.aim = sol.aim; Combat.fire(b, c, 0, sol.v, sol.aim);
-          c.cd = (4.5 + Rng.random() * 2.5) * CANNONS[c.type].reload;
+          { double rl = CANNONS[c.type].reload, f = 1 / (1 + (rl / 4) * (rl / 4)); c.cd = (1.2 + ((4.5 + Rng.random() * 2.5) - 1.2) * f) * rl; }   // light guns keep the AI's pause; the heavy historic guns fire at about their real loading pace
           A.sigma = Math.max(1.0, A.sigma * 0.85);
           if (A.n > 2) A.gap = 0.3 + Rng.random() * 0.3;
         }

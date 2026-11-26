@@ -9,7 +9,7 @@ public class GunTable {
       Data.Ammo am = Data.shotFor(c, 0); Body.Gun g = new Body.Gun(); g.type = c.index;
       String on = c.objs[0] != null ? c.objs[0] : am.obj; double[] look = BL.get(on); double cal = c.cal != 0 ? c.cal : 1; double kg = look == null ? 0 : (double) bm.invoke(null, on, look[1] * cal) * ("stone".equals(am.mat) ? 2500.0 / 7200 : 1);
       double v = Combat.aiVmax(g), reach = Combat.aiGunReach(g), rl = am.reload * c.reload, ke = 0.5 * kg * Math.pow(v / 28.2, 2) / 1000, dm = c.dmg * Data.DMG_MUL * Math.min(1, Math.pow(c.mass / 0.03, 0.25));
-      System.out.println("   ammo " + am.name + " dmg=" + am.dmg + " hull=" + am.hull + " rel=" + am.reload + " spd=" + am.spd + " cannon.spd=" + c.spd + " pellets=" + am.pellets);
-      System.out.println(String.format("%-4d %-30s %6.0f %7.0f %6.1f %6.1f %8.0f %6.2f %7.1f %8.0f", c.index, c.name, v, reach / 28.2, c.ballKg > 0 ? c.ballKg : kg, rl, ke, dm, ke / Math.max(0.1, rl), c.eMax())); }
+      if (false) System.out.println("   ammo " + am.name + " dmg=" + am.dmg + " hull=" + am.hull + " rel=" + am.reload + " spd=" + am.spd + " cannon.spd=" + c.spd + " pellets=" + am.pellets);
+      double mf = Combat.massF(c, kg), hit = am.dmg * 2.6 * am.hull * dm * mf; System.out.println(String.format("%-4d %-30s reach %4.0f m  mass %7.1f  cost %7.0f  reload %5.1f  massF %5.2f  hit %6.0f  dps %6.1f  dps/cost*1000 %5.2f", c.index, c.name, reach / 28.2, c.mass, c.cost, rl, mf, hit, hit / (5.75 * rl), 1000 * hit / (5.75 * rl) / Math.max(1, c.cost))); }
   }
 }
