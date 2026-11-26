@@ -16,9 +16,10 @@ public final class CrewDraw {
     for (int pass = 0; pass < 2; pass++) for (Crew c : all) {
       if ((c.dead() ? 0 : 1) != pass || !c.rig.init) continue;
       { long nw = System.nanoTime(); double dtf = c.fadeT == 0 ? 0.016 : Math.min(0.1, (nw - c.fadeT) * 1e-9); if (pass == 0 || c.fadeT != nw) { c.fadeT = nw; c.fadeA = Math.max(0, Math.min(1, c.fadeA + (c.visible() ? 1 : -1) * dtf * 2.2)); } if (c.dead() && c.visible()) c.fadeA = 1; }
+      double hd = sq.showInside ? -1 : c.hatchDepth(), hf = 1; if (hd >= 0 && hd < Crew.HATCH_SHOW) { c.fadeA = 1; hf = 1 - Math.max(0, hd - 4) / (Crew.HATCH_SHOW - 4); }   // down a hatch: seen to the chest, then gone below the deck
       if (c.fadeA < 0.02) continue;
       double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX, c.y), CrewRig.S(c.face, 1)));
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha * c.fadeA;
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c == sq.captain ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;

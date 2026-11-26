@@ -249,7 +249,18 @@ public final class Crew {
   /** in the game the interior is not seen: a sailor shows on the weather deck, climbing or in the air */
   /** how much of him is seen: eases in and out, so a sailor who goes down a staircase fades into the hull instead of vanishing at the top */
   public double fadeA = 0; public long fadeT = 0;
-  public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || onTop || climbing || jumping); }
+  /** on a stair that comes up to the top deck: how far the feet are below the deck line (px), else -1. The head shows above the deck for the first stretch of a stair, so the sailor walks down into the hatch (and comes up out of it) instead of fading in and out */
+  public double hatchDepth() {
+    if (sq == null || sq.body == null || dead()) return -1; double top = sq.topY(x);
+    Design z = sq.body.idz != null ? sq.body.idz : sq.nav.d;
+    for (Design.Stair st : z.stairs) { double lo = Math.min(st.x0, st.x1), hi = Math.max(st.x0, st.x1); if (hi - lo < 1 || x < lo - 3 || x > hi + 3) continue;
+      double sy = st.y0 + (st.y1 - st.y0) * (x - st.x0) / (st.x1 - st.x0 == 0 ? 1 : st.x1 - st.x0); if (Math.abs(sy - y) > 10) continue;
+      if (Math.min(st.y0, st.y1) > top + 8) continue;      // not a stair that reaches the weather deck
+      double d = y - top; return d < -6 ? -1 : Math.max(0, d); }
+    return -1;
+  }
+  public static final double HATCH_SHOW = 46;
+  public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || onTop || climbing || jumping || hatchDepth() >= 0 && hatchDepth() < HATCH_SHOW); }
 
   void onAlarm(boolean on) {
     if (dead() || mode == M_RAID || sq != home) return;
