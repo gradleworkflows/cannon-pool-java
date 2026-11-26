@@ -242,6 +242,9 @@ public final class Data {
     for (int i : new int[] { 0, 1, 28, 29, 31, 32, 33, 36, 37, 38, 47, 48, 50, 53, 65, 66, 67, 68, 69 }) CANNONS[i].metal = "bronze";
     for (int i : new int[] { 9, 10, 30, 34, 35, 39, 40, 41, 42, 46 }) if (CANNONS[i] != null) CANNONS[i].metal = "wrought iron";
     CANNONS[54].metal = "steel";
+    // the price follows the metal: a gun was bought by the tonne (cast iron about 150 per tonne, hooped wrought iron more for the smith's work, bronze about five times iron); one game mass unit is 100 tonnes.
+    // The heavy guns are not weakened, they cost what their metal cost (a price is only ever raised to that floor)
+    for (Cannon c : CANNONS) if (c != null && c.mass >= 0.05) { double perT = "bronze".equals(c.metal) ? 480 : "wrought iron".equals(c.metal) ? 220 : 150; c.cost = Math.max(c.cost, Math.round(c.mass * 100 * perT / 10) * 10); }
     { double[][] fast = { { 4, 2.0 }, { 29, 2.0 }, { 30, 2.33 }, { 31, 1.6 }, { 32, 1.26 }, { 33, 1.6 }, { 34, 1.65 }, { 35, 1.8 }, { 36, 2.0 }, { 37, 2.16 }, { 38, 1.6 }, { 39, 1.6 }, { 40, 1.6 }, { 41, 1.22 }, { 42, 1.6 }, { 45, 1.6 }, { 46, 1.6 }, { 51, 1.6 } };
       for (double[] f : fast) if (CANNONS[(int) f[0]] != null) CANNONS[(int) f[0]].spd *= f[1]; }       // the bombards and the old great guns reached only 800-1700 px (a ship is 1400 long): scaled so each carries about 4000 px, as far as a culverin or a long gun
     { double[][] bal = { { 3, 1.404 }, { 6, 1.181 }, { 8, 1.181 }, { 10, 0.463 }, { 11, 0.942 }, { 44, 0.845 }, { 48, 0.877 }, { 49, 0.793 }, { 53, 0.793 }, { 54, 0.812 }, { 55, 0.943 }, { 71, 0.873 }, { 72, 0.992 }, { 73, 0.843 } };
