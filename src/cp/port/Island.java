@@ -10,6 +10,7 @@ public final class Island {
   /** a building of the city on one layer: kind 0 house, 1 tall house, 2 tower, 3 the king's castle, 4 the fort on its islet */
   public static final class B { public int z, kind, wall, roof, floors; public boolean ind; public double x, w, h; }
   private final HashMap<Integer, ArrayList<B>> cityMap = new HashMap<>(); private boolean cityDone;
+  public static final double CASTLE_W = 1700, FORT_W = 900;
   public double fortX = Double.NaN; public int fortZ, fortR = 5; public double castleX; public int castleZ;
   /** a fort islet in the sea just behind the ship's lane, when the sea strip is long enough to hold it */
   void placeFort() { fortX = Double.NaN; double fx = g.d.seaRight ? g.d.dockX + g.d.dockLen + 1100 : g.d.dockX - 1100; if (fx > 300 && fx < g.h.length * PortGen.STEP - 400 && g.h[(int) (fx / PortGen.STEP)] < -30) { fortX = fx; fortZ = hz + 3 + fortR; } }
@@ -37,7 +38,7 @@ public final class Island {
       double sea = -(70 + 18 * PortGen.fbm(g.d.seed + 9, x * 0.004));
       a[i] = h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW;
     }
-    if (!Double.isNaN(fortX) && z >= fortZ - fortR && z <= fortZ + fortR) { double dzz = (z - fortZ) / (double) fortR; for (int i = 0; i < a.length; i++) { double dx = (i * PortGen.STEP - fortX) / 330, r2 = dx * dx + dzz * dzz; if (r2 < 1) a[i] = Math.max(a[i], -30 + 130 * (1 - r2)); } }   // the islet
+    if (!Double.isNaN(fortX) && z >= fortZ - fortR && z <= fortZ + fortR) { double dzz = (z - fortZ) / (double) fortR; for (int i = 0; i < a.length; i++) { double dx = (i * PortGen.STEP - fortX) / 560, r2 = dx * dx + dzz * dzz; if (r2 < 1) a[i] = Math.max(a[i], -30 + 130 * (1 - r2)); } }   // the islet
     return cache[z] = a;
   }
   public double height(double x, int z) { double[] h = layer(z); double t = Math.max(0, Math.min(h.length - 1.001, x / PortGen.STEP)); int i = (int) t; double f = t - i; return h[i] * (1 - f) + h[i + 1] * f; }
@@ -51,12 +52,12 @@ public final class Island {
   void buildCity() {
     PortDef d = g.d; int zEnd = hz + (int) ((L - 1 - hz) * 0.8); double x0 = d.townL - 200, x1 = d.townR + 200;
     castleZ = Math.min(L - 3, hz + (int) ((L - 1 - hz) * 0.72)); double best = -1e9; castleX = (d.townL + d.townR) / 2.0;
-    for (double x = d.townL; x < d.townR - 760; x += 40) { double m = 1e9; for (double xx = x; xx <= x + 760; xx += 80) m = Math.min(m, height(xx, castleZ)); if (m > best) { best = m; castleX = x; } }
+    for (double x = d.townL; x < d.townR - CASTLE_W; x += 40) { double m = 1e9; for (double xx = x; xx <= x + CASTLE_W; xx += 100) m = Math.min(m, height(xx, castleZ)); if (m > best) { best = m; castleX = x; } }
     for (int z = hz + 1; z <= zEnd; z++) {
       double dens = 1 - 0.45 * (z - hz) / (zEnd - hz + 1.0); long s = seed * 53 + z * 977L; int k = 0; double x = x0 + PortGen.hash(s, k++) * 60;
       while (x < x1) {
         double w = 150 + PortGen.hash(s, k++) * 110, g0 = height(x, z), g1 = height(x + w, z);
-        if (Math.min(g0, g1) >= 20 && Math.abs(g0 - g1) <= 22 && PortGen.hash(s, k++) < dens && !(z >= castleZ - 1 && z <= castleZ + 1 && x + w > castleX - 30 && x < castleX + 790)) {
+        if (Math.min(g0, g1) >= 20 && Math.abs(g0 - g1) <= 22 && PortGen.hash(s, k++) < dens && !(z >= castleZ - 1 && z <= castleZ + 1 && x + w > castleX - 40 && x < castleX + CASTLE_W + 40)) {
           B b = new B(); b.z = z; b.x = x; double r = PortGen.hash(s, k++); b.kind = r < 0.05 ? 2 : 0; b.ind = b.kind == 0 && PortGen.hash(s, k++) < 0.09;
           if (b.kind == 2) { b.w = 70; b.h = 240 + PortGen.hash(s, k++) * 90; }
           else {   b.w = w; // dense core, near the street: three to five storeys (1800s cities); the outskirts and the far hills stay at one or two
@@ -67,8 +68,8 @@ public final class Island {
         } else x += 50 + PortGen.hash(s, k++) * 70;
       }
     }
-    B c = new B(); c.z = castleZ; c.kind = 3; c.x = castleX; c.w = 760; c.h = 420; c.wall = 3; c.roof = 1; add(c);
-    if (!Double.isNaN(fortX)) { B f = new B(); f.z = fortZ; f.kind = 4; f.w = 300; f.x = fortX - 150; f.h = 78; f.wall = 3; f.roof = 0; add(f); }
+    B c = new B(); c.z = castleZ; c.kind = 3; c.x = castleX; c.w = CASTLE_W; c.h = 900; c.wall = 3; c.roof = 1; add(c);
+    if (!Double.isNaN(fortX)) { B f = new B(); f.z = fortZ; f.kind = 4; f.w = FORT_W; f.x = fortX - FORT_W / 2; f.h = 330; f.wall = 3; f.roof = 0; add(f); }
   }
   boolean built(int z, double x) { for (B b : city(z)) if (x > b.x - 12 && x < b.x + b.w + 12) return true; return false; }
   /** trees, rocks and bushes of a layer other than the harbour (those of the harbour are PortGen.props) */

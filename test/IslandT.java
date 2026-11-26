@@ -2,10 +2,11 @@ import com.badlogic.gdx.utils.*; import cp.*; import cp.yard.*; import cp.app.*;
 /** the island as stacked z-layers: layer count, the harbour layer unchanged, footsteps in and out, shot per layer. IslandT outPrefix */
 public class IslandT {
   static void must(boolean ok, String what) { if (!ok) { System.out.println("FAIL " + what); System.exit(1); } System.out.println("ok " + what); }
+  static boolean ships = true;
   static void shot(PortScreen ps, String out) throws Exception {
     Ui ui = new Ui(); ps.dtOverride = 0.0; ps.frame(ui, 0, 0, false, false, -1, k -> false);
     SceneView sv = ps.scene; SoftRaster sr = new SoftRaster(1280, 720); sr.clear(150, 200, 235);
-    if (ps.ship != null) { sr.view(sv.camX, sv.camY, sv.zoom); sr.draw(sv.back, null); sr.draw(sv.waterBack, null); for (SceneView.ShipDraw d : sv.ships) { sr.draw(d.v.stat, d.v.model, d.alpha / 255, false); sr.draw(d.v.dyn, null, d.alpha / 255, false); } sr.draw(sv.top, null); sr.draw(sv.waterFront, null); }
+    if (ps.ship != null) { sr.view(sv.camX, sv.camY, sv.zoom); sr.draw(sv.back, null); sr.draw(sv.waterBack, null); if (ships) for (SceneView.ShipDraw d : sv.ships) { sr.draw(d.v.stat, d.v.model, d.alpha / 255, false); sr.draw(d.v.dyn, null, d.alpha / 255, false); } sr.draw(sv.top, null); sr.draw(sv.waterFront, null); }
     sr.view(640, 360, 1); sr.draw(ui.rects, null); java.awt.image.BufferedImage im = sr.image(); Graphics2D g = im.createGraphics();
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
@@ -32,6 +33,11 @@ public class IslandT {
     ps.capX = cx + 300; ps.capZ = I.hz; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; ps.hour = 18; shot(ps, a[0] + "_eve.png"); ps.hour = 12; ps.scene.weather = Weather.fair(); shot(ps, a[0] + "_noon.png");
     { int[] fc = new int[6]; int ind = 0, all = 0; for (int z = I.hz + 1; z < I.L; z++) for (Island.B b : I.city(z)) if (b.kind <= 1) { fc[b.floors]++; all++; if (b.ind) ind++; } System.out.println("floors histogram " + Arrays.toString(fc) + " workshops " + ind + " of " + all); must(fc[3] + fc[4] + fc[5] > 10 && fc[5] > 0 && fc[1] > 10, "dense core has 3-5 storeys, outskirts 1-2"); }
     ps.capZ = I.hz + 1; ps.capX = ps.def.townL + 5200; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_tall.png");
+    ships = false; ps.capZ = I.hz; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_far.png");
+    ps.capZ = I.castleZ - 1; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_near.png");
+    ps.capZ = I.castleZ; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 1000; shot(ps, a[0] + "_castle_on.png");
+    ps.capZ = I.fortZ - 4; ps.capX = I.fortX; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_fort_near.png");
+    ps.capZ = I.hz; ps.capX = ps.def.dockX + ps.def.dockLen - 60; ps.capH = I.walk(ps.capX, I.hz); ps.camX = I.fortX - 640; shot(ps, a[0] + "_fort_far.png");
     System.out.println("ALL OK");
   }
 }
