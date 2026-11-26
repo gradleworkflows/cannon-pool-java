@@ -385,6 +385,13 @@ public final class PortScreen {
   }
   static double[] mix(double[] a, double[] b, double t) { return new double[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t }; }
   // ---- pieces (a PortLayout): one box each, in world pixels
+  final java.util.IdentityHashMap<PortLayout.Piece, Integer> winWall = new java.util.IdentityHashMap<>();
+  /** the wall texture behind a baked window: the layout patch that contains it, as an index into WALLK (0 when none) */
+  int wallIdxAt(PortLayout.Piece w) {
+    Integer c = winWall.get(w); if (c != null) return c; int r = 0; double cx = w.x + w.w / 2, cy = w.y + w.h / 2;
+    for (PortLayout.Piece q : layout.pieces) if (q.type.equals("patch") && cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h) { int i = java.util.Arrays.asList(WALLK).indexOf(q.key); if (i >= 0) { r = i; break; } }
+    winWall.put(w, r); return r;
+  }
   public void piece(PortLayout.Piece p) {
     double X0 = sx(p.x), X1 = sx(p.x + p.w), YB = sy(p.y), YT = sy(p.y + p.h); if (X1 < -300 || X0 > W + 300) return; double[] c = p.col; double a = p.a;
     switch (p.type) {
@@ -392,7 +399,7 @@ public final class PortScreen {
         else if (a >= 254 && c[0] == 70 && c[1] == 60 && c[2] == 54) stripR(X0, YT, X1, YB, ROCK, 150, 142, 134, 0);                  // chimney cap
         else if (a >= 254 && c[0] == 60 && c[1] == 46 && c[2] == 36) stripR(X0, YT, X1, YB, WOOD, 150, 130, 115, 0);                  // door lintel
         else rect(X0, YT, X1, YB, c[0], c[1], c[2], a); break;
-      case "patch": case "pic": drawTexBox(p, X0, YT, X1, YB); if (p.key.contains("window") && dark() > 0.15) lamps.add(new double[] { (X0 + X1) / 2, (YT + YB) / 2 }); break;
+      case "patch": case "pic": if (p.type.equals("pic") && "P_window_shutters".equals(p.key)) { houseWin((X0 + X1) / 2, YB, (YB - YT) * 1.1, 1, 0, wallIdxAt(p)); if (dark() > 0.15) lamps.add(new double[] { (X0 + X1) / 2, (YT + YB) / 2 }); break; } drawTexBox(p, X0, YT, X1, YB); if (p.key.contains("window") && dark() > 0.15) lamps.add(new double[] { (X0 + X1) / 2, (YT + YB) / 2 }); break;
       case "gable": { double cx = (X0 + X1) / 2; double[][] R = { { X0, YB }, { cx, YT }, { X1, YB } };
         if (Art.tex("port:" + p.key) != null) ui.rects.tex(R, "port:" + p.key, c[0] * 236 / 255, c[1] * 228 / 255, c[2] * 222 / 255, 255, new double[] { p.k, 0, 0, p.k, X0, YT }); else fill(R, 150, 70, 50, 255);
         fill(new double[][] { { cx, YT }, { X1, YB }, { X1 - 48, YB } }, 0, 0, 0, 30); roofTrim(X0, X1, YB, cx, YT, 2, p.key, 120, 108, 100, 0);      // the roof's own texture, darker
@@ -570,7 +577,7 @@ public final class PortScreen {
     int cols = Math.max(2, (int) Math.floor((b.w - 60) / 135.0)); double colW = (b.w - 60) / cols;
     for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.24;
       for (int c = 0; c < cols; c++) { double wx = x0 + 30 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 80) continue;
-        pic("P_window_shutters", wx, wy, winH, false, 1, 255); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
+        houseWin(wx, wy, winH * 1.15, 1, 0, Math.max(0, java.util.Arrays.asList(WALLK).indexOf(b.wall))); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
     for (int f = 1; f < floors; f++) { double fy = base - f * fh; quadTex("port:S_stone_blocks_grey", x0 - 4, fy - 7, x1 + 4, fy + 6, 0.5, x0, fy, 215, 205, 192, 255); rect(x0 - 4, fy + 6, x1 + 4, fy + 11, 0, 0, 0, 60); rect(x0 - 4, fy - 7, x1 + 4, fy - 5, 255, 255, 255, 60); rect(x0 - 4, fy - 12, x1 + 4, fy - 7, 0, 0, 0, 22); }
     if (floors > 1 && b.label == null && !PortLayout.industrial(b.type) && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
     quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
