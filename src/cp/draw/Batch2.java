@@ -18,6 +18,20 @@ public final class Batch2 implements Painter {
   public int version;                            // counts clear()s: a renderer re-uploads when it changed
   public void clear() { n = 0; runs.clear(); cur = null; version++; }
   public boolean isEmpty() { return n == 0; }
+  /** a finished piece of mesh (its vertices and the picture runs they use), kept to be pasted again when what made it has not changed */
+  public static final class Seg { float[] v; int n; String[] tex; int[] cnt; }
+  /** the piece drawn since vertex n0 */
+  public Seg capture(int n0) {
+    Seg g = new Seg(); g.n = n - n0; g.v = Arrays.copyOfRange(v, n0 * STRIDE, n * STRIDE); ArrayList<String> t = new ArrayList<>(); ArrayList<Integer> c = new ArrayList<>();
+    for (Run r : runs) { int a = Math.max(r.first, n0), b = Math.min(r.first + r.count, n); if (b > a) { t.add(r.tex); c.add(b - a); } }
+    g.tex = t.toArray(new String[0]); g.cnt = new int[c.size()]; for (int i = 0; i < g.cnt.length; i++) g.cnt[i] = c.get(i); return g;
+  }
+  /** the next vertices start a run of their own (so a captured piece begins and ends on a run boundary) */
+  public void cut() { cur = null; }
+  public void paste(Seg g) {
+    ensure(g.n); int o = 0;
+    for (int i = 0; i < g.tex.length; i++) { Run r = run("white".equals(g.tex[i]) ? null : g.tex[i]); System.arraycopy(g.v, o * STRIDE, v, n * STRIDE, g.cnt[i] * STRIDE); n += g.cnt[i]; r.count += g.cnt[i]; o += g.cnt[i]; }
+  }
 
   Run run(String tex) {
     if (tex == null) { if (cur == null) { cur = new Run(); cur.tex = "white"; cur.first = n; runs.add(cur); } return cur; }

@@ -337,11 +337,20 @@ public final class GfxShip {
   }
   /** the paint, balustrades, bands and windows of a ship as depth-sorted operations */
   public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m) { addDecor(L, dr, paint, rails, wins, blocks, bands, tf, z, a, m, null); }
-  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache) {
+  /** the mesh of each band kept between rebuilds: a band depends only on which blocks are alive and their outlines, not on their damage, so a hit that only wears a plank does not redo it */
+  public static final class BandMesh { public long key; final java.util.IdentityHashMap<Band, Object[]> m = new java.util.IdentityHashMap<>(); }
+  static void bandCached(BandMesh bm, Painter dr, Band b, Runnable draw) {
+    if (bm == null || !(dr instanceof Batch2)) { draw.run(); return; }
+    Batch2 B = (Batch2) dr; Object[] e = bm.m.get(b);
+    if (e != null && (Long) e[0] == bm.key) { B.paste((Batch2.Seg) e[1]); return; }
+    int n0 = B.n; B.cut(); draw.run(); bm.m.put(b, new Object[] { bm.key, B.capture(n0) });
+  }
+  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache) { addDecor(L, dr, paint, rails, wins, blocks, bands, tf, z, a, m, cache, null); }
+  public static void addDecor(Layers L, Painter dr, List<PaintRt> paint, List<RailRt> rails, List<WinRt> wins, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache, BandMesh bm) {
     if (paint != null) for (PaintRt p : paint) L.add(dPaint(p), K_PAINT, () -> paintOne(dr, p, a, tf, m));
     if (rails != null) for (RailRt r : rails) L.add(dRail(r.d), K_RAIL, () -> rails(dr, java.util.Collections.singletonList(r), tf, z, a));
     if (wins != null) for (WinRt w : wins) L.add(dWin(w.d), K_WIN, () -> windows(dr, java.util.Collections.singletonList(w), tf, z, a));
-    if (bands != null && !bands.isEmpty()) for (Band b : bands) L.add(dBand(b.d), K_BAND, () -> bands(dr, blocks, java.util.Collections.singletonList(b), tf, z, a, m, cache));
+    if (bands != null && !bands.isEmpty()) for (Band b : bands) L.add(dBand(b.d), K_BAND, () -> bandCached(bm, dr, b, () -> bands(dr, blocks, java.util.Collections.singletonList(b), tf, z, a, m, cache)));
   }
   public static final double[][] BALUSTER = svg("-0.3,0 -0.3,-0.14 -0.55,-0.24 -0.55,-0.46 -0.28,-0.58 -0.3,-0.78 -0.45,-0.82 -0.45,-1 0.45,-1 0.45,-0.82 0.3,-0.78 0.28,-0.58 0.55,-0.46 0.55,-0.24 0.3,-0.14 0.3,0");
   public static final double[][] FINIAL = svg("0,-6.2 2.2,-5.6 3.2,-3.8 2.6,-1.8 3.4,-0.6 3.4,1.2 -3.4,1.2 -3.4,-0.6 -2.6,-1.8 -3.2,-3.8 -2.2,-5.6");
