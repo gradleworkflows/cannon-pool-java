@@ -206,6 +206,7 @@ public final class Crew {
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
     double v = (run ? RUN : WALK) * K() * slopeF(dx); boolean moved = false, onStair = false;
+    final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
     if (ea < 0) {                                                             // standing on a node: pick the edge that best follows the wish
       if (pn < 0) pn = nav.nearest(x, y, 60); if (pn < 0) { pose(dt); return; }
@@ -227,17 +228,20 @@ public final class Crew {
       if (best >= 0 && nav.hole != null && best < nav.hole.length && nav.hole[best]) { best = -1; path = new int[0]; }   // the deck ahead is shot away: he stops at the edge
       if (best >= 0) { ea = from; eb = best; es = 0; pn = from; }
       else if (dx != 0 && pn >= 0 && doorAhead(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // out through a hull door
-      else if (dx != 0 && pn >= 0 && nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dx)) { takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }   // walking off the end of the weather deck
+      else if (dx != 0 && pn >= 0 && nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dx)) {   // walking off the end of the weather deck: unless a wall of the hull is right there, then he just stands
+        if (wallAhead(dx)) { x = nav.nodes.get(pn)[0]; y = nav.nodes.get(pn)[1]; face = dx > 0 ? 1 : -1; act = CrewAnim.A_IDLE; runs = false; pose(dt); return; }
+        takeoff(dx, run, 0); airStep(dt, dx, dy, run); return; }
     }
     if (ea >= 0) {
       double[] a = nav.nodes.get(ea), q = nav.nodes.get(eb); double vx = q[0] - a[0], vy = q[1] - a[1], l = Math.max(1e-6, Math.hypot(vx, vy)), m = dx * vx / l + dy * vy / l * 0.7;
       double dir = m > 0.2 ? 1 : m < -0.2 ? -1 : 0; onStair = sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea);
       es += dir * v * dt / l; moved = dir != 0;
-      if (es >= 1) { es = 0; pn = eb; ea = eb = -1; x = q[0]; y = q[1]; }
-      else if (es <= 0) { es = 0; pn = ea; ea = eb = -1; x = a[0]; y = a[1]; }
+      if (es >= 1) { es = 0; pn = eb; ea = eb = -1; x = q[0]; y = q[1]; if (nav.nodes.get(pn)[2] != Nav.K_STAIR) onStair = false; }       // stepped off the stair onto the floor: the walking pose, not another stair step
+      else if (es <= 0) { es = 0; pn = ea; ea = eb = -1; x = a[0]; y = a[1]; if (nav.nodes.get(pn)[2] != Nav.K_STAIR) onStair = false; }
       else { x = a[0] + vx * es; y = a[1] + vy * es; }
     } else { double[] a = nav.nodes.get(pn); x = a[0]; y = a[1]; }
     if (dx != 0) face = dx > 0 ? 1 : -1;
+    if (moved && Math.hypot(x - px0, y - py0) < 0.02) moved = false;           // pushing against an end or a corner: he stands, he does not walk on the spot
     if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair && sq.ladderEdge(ea >= 0 ? ea : pn, ea >= 0 ? eb : pn) ? CrewAnim.A_CLIMB : onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
     pose(dt);
   }
@@ -247,6 +251,11 @@ public final class Crew {
   public double slope() {
     if (ea < 0 || eb < 0 || sq == null) return 0; double[] a = sq.nav.nodes.get(ea), q = sq.nav.nodes.get(eb), vx = { q[0] - a[0] };
     if (Math.abs(vx[0]) < 3) return 0; return Math.max(-Nav.MAX_SLOPE, Math.min(Nav.MAX_SLOPE, (q[1] - a[1]) / vx[0]));
+  }
+  /** a wall of the hull right in front of him at the height of his body: nothing to step into */
+  boolean wallAhead(double dx) {
+    double nx = x + Math.signum(dx) * 9, hy = y - 22; if (!openAt(nx, hy)) return true;
+    return inHull(x, hy) != inHull(nx, hy) && !wallGap(nx, hy) || inHull(x, hy) != inHull(x + Math.signum(dx) * 15, hy) && !wallGap(x + Math.signum(dx) * 15, hy);
   }
   boolean stairNear() { Nav nav = sq.nav; for (int k = 0; k < nav.nodes.size(); k++) { double[] q = nav.nodes.get(k); if (Math.abs(q[0] - x) < 12 && Math.abs(q[1] - y) < 10) for (Nav.Edge e : nav.adj.get(k)) if (sq.stairEdge(k, e.to) || sq.stairEdge(e.to, k)) return true; } return false; }
   /** a sword attack: 0 slash, 1 overhead cut, 2 thrust, 3 backhand, 4 rising cut, 5 pommel strike (the weapon's own attacks; a weapon that lacks one uses the nearest it has) */
