@@ -27,6 +27,8 @@ public final class World {
   public int score, wave = 1; public double gold, earned, spawnT = 6; public boolean grace = true; public double underT;
   public boolean vs; public double vsDist = 1600, vsMid = 1200, vsGap = 150, vsSpan; public ArrayList<Body> vsFoes, vsAllies; public Body vsEnemy;
   public int[] inv = new int[Data.AMMO_ITEMS.length]; public int ammo; public boolean[] gunOff = new boolean[Data.CANNONS.length]; public double noAmmoT, aiBudget; public boolean hbDirty;
+  /** boarding hooks: the two ships being hauled together, and for how long they hold */
+  public Body grapA, grapB; public double grapT;
   public ArrayList<Crew> swimmers = new ArrayList<>(), flyers = new ArrayList<>(); public boolean saved, crewDone;      // sailors in the water; saved = the battle ended before the doomed ones went under
   public ArrayList<Combat.Ball> balls = new ArrayList<>(); public ArrayList<double[]> muzzles = new ArrayList<>(), seaHits = new ArrayList<>();        public ArrayList<double[]> flames = new ArrayList<>();        // burning places to show this frame: {x, y, size, dt}        // muzzle blasts to show: {x, y, aimRad, cannonType, length}
   public ArrayList<Combat.Lost> lost = new ArrayList<>();

@@ -7,6 +7,8 @@ public final class Raid {
   public static final double MAXHP = 0.5;
   /** the hulls must be this close (px) to jump across: about 4 m of water between them */
   public static final double ALONG = 110;
+  /** boarding hooks reach this far (px, about 50 m): the boarders go to the rail and the ships are hauled together */
+  public static final double GRAPPLE = 1500;
   /** the enemy's deck must be this much higher (px, about 1.2 m) than ours before the boarders have to climb instead of jumping */
   public static final double CLIMB_MIN = 30;
 
@@ -32,7 +34,7 @@ public final class Raid {
   /** can this ship send boarders at that one now? Any time the enemy is afloat and within boarding range (the hull does not matter). */
   public static boolean can(Body me, Body e) {
     if (e == me || e.team == me.team || e.debris || e.sunk || e.dead || e.captured || e.squad == null || e.squad.top.isEmpty() || e.squad.living() == 0) return false;
-    return alongside(me, e);
+    return gap(me, e) <= GRAPPLE;
   }
   static double cacheT = -1; static Body cacheFor, cacheTo;
   /** the enemy this ship could board right now (the nearest one), or null */

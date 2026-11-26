@@ -211,7 +211,7 @@ public final class Game {
     }
 
     // --- bodies ---
-    S.aiBudget = 1;
+    S.aiBudget = 1; grappleTick(S, dt);
     for (int bi = 0; bi < S.bodies.size(); bi++) {
       Body b = S.bodies.get(bi); b.age += dt; double th = b == p ? thr : 0;
       Body tg = !b.player && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;
@@ -355,9 +355,18 @@ public final class Game {
   }
   /** the end of the fight (or leaving it): the dead leave the roster, the living (including the rescued) gain experience; the doomed who had not gone under are saved */
   /** the player sends everyone who can fight over to the enemy ship that is weak and alongside; returns how many went */
+  /** boarding hooks haul the two hulls together (they close at up to about 5 m/s) and hold them there for a while so the boarders can cross */
+  static void grappleTick(World S, double dt) {
+    Body a = S.grapA, b = S.grapB; if (a == null) return;
+    if (b == null || a.sunk || b.sunk || a.dead || b.dead || S.over || (S.grapT -= dt) <= 0) { S.grapA = S.grapB = null; return; }
+    double gap = Raid.gap(a, b), dir = Math.signum(b.x - a.x == 0 ? 1 : b.x - a.x), rel = (b.vx - a.vx) * dir;      // rel < 0: closing
+    if (gap > Raid.ALONG * 0.55) { double vc = clamp(gap * 0.4, 40, 140), d = vc + rel; if (d > 0) { double ma = a.M, mb = b.M, k = clamp(3 * dt, 0, 1) * d / (ma + mb); a.vx += dir * k * mb; b.vx -= dir * k * ma; } }
+    else if (rel < 0) { double k = clamp(4 * dt, 0, 1) * -rel / 2; a.vx -= dir * k; b.vx += dir * k; }       // touching: take the closing speed out so they lie together
+  }
   public static int raid() {
     World S = W(); Body p = S.player; if (p == null || p.squad == null || S.over) return 0; Body t = Raid.target(S, p); if (t == null) return 0;
     int n = p.squad.raid(t);
+    if (Raid.gap(p, t) > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = p; S.grapB = t; S.grapT = 50; S.say("GRAPPLING HOOKS AWAY: hauling the ships together"); }
     if (n > 0) S.say("BOARDERS AWAY!  " + n + " sailors go over" + (p.squad.noBill > 0 ? "   (" + p.squad.noBill + " stay: no boarding bill to climb)" : ""));
     else if (p.squad.lastRaidClimb == 1 && p.squad.noBill > 0) S.say("The enemy deck is too high: nobody has a boarding bill (equip them in the CREW screen)");
     return n;
