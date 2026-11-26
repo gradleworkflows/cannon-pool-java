@@ -28,7 +28,7 @@ public class IslandT {
     ps.capZ = I.hz; ps.capH = I.walk(ps.capX, ps.capZ); shot(ps, a[0] + "_harbour.png");
     ps.capZ = I.hz; double cx = I.castleX; ps.capX = ps.def.townL + 3000; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; shot(ps, a[0] + "_town.png");
     ps.capX = ps.def.dockX + ps.def.dockLen - 60; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 700; for (int i = 0; i < 30; i++) ps.step(0.02, k -> false); ps.camX = ps.capX - 700; shot(ps, a[0] + "_pier.png"); System.out.println("fort " + I.fortX + " z " + I.fortZ);
-    ps.capX = cx + 300; ps.camX = ps.capX - 640; for (int z = I.hz; z < I.castleZ - 4; z++) { ps.capZ = z; } shot(ps, a[0] + "_castle.png"); ps.capX = I.fortX - 640; ps.camX = I.fortX - 640 - 300; ps.capZ = I.hz; shot(ps, a[0] + "_fort.png"); must(!Double.isNaN(I.fortX) && I.height(I.fortX, I.fortZ) > 30 && I.height(I.fortX, I.hz) < 0, "fort islet stands in the sea behind the ship lane"); must(I.city(I.fortZ).size() == 1 && I.city(I.castleZ).stream().anyMatch(b -> b.kind == 3), "fort and castle exist"); System.out.println("castle " + cx + " z " + I.castleZ);
+    ps.capX = cx + 300; ps.camX = ps.capX - 640; for (int z = I.hz; z < I.castleZ - 4; z++) { ps.capZ = z; } shot(ps, a[0] + "_castle.png"); ps.capX = I.fortX - 640; ps.camX = I.fortX - 640 - 300; ps.capZ = I.hz; shot(ps, a[0] + "_fort.png"); must(!Double.isNaN(I.fortX) && I.height(I.fortX, I.fortZ) > 30 && I.height(I.fortX, I.hz) < 0, "fort islet stands in the sea behind the ship lane"); must(I.city(I.fortZ).stream().anyMatch(b -> b.kind == 4) && I.city(I.castleZ).stream().anyMatch(b -> b.kind == 3), "fort and castle exist"); System.out.println("castle " + cx + " z " + I.castleZ);
     System.out.println("ALL OK");
   }
 }
