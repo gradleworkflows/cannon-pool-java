@@ -2,6 +2,13 @@ import cp.*; import cp.app.*; import cp.draw.*; import com.badlogic.gdx.utils.*;
 /** DuelT typeA typeB maxSec [hull=1] [mid=2500] : two copies of one hull, every gun swapped for the given gun types, both steered by the AI (a stand-in ship keeps the "player" slot) */
 public class DuelT {
   static Design ship(JsonValue r, int hull, int type, boolean mirror) {
+    if (System.getenv("HULLFILE") != null) try {   // a stripped hull from a file (no guns), then GUNS guns of the type on its deck slots
+      JsonValue f = new JsonReader().parse(new String(Files.readAllBytes(Paths.get(System.getenv("HULLFILE"))))), sl = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/vodoo_slots.json")))); JsonValue d = f.get("design"); int keep = Integer.parseInt(System.getenv().getOrDefault("GUNS", "4")), k = 0;
+      JsonValue arr = new JsonValue(JsonValue.ValueType.array); for (JsonValue m = sl.child; m != null && k < keep; m = m.next, k++) { JsonValue o = new JsonValue(JsonValue.ValueType.object); o.addChild("x", new JsonValue((double) (mirror ? -m.getDouble("x") : m.getDouble("x")))); o.addChild("y", new JsonValue((double) m.getDouble("y"))); o.addChild("type", new JsonValue((double) type)); o.addChild("band", new JsonValue((double) m.getInt("band"))); arr.addChild(o); }
+      d.remove("mounts"); d.addChild("mounts", arr);
+      if (mirror) for (JsonValue bl = d.get("blocks").child; bl != null; bl = bl.next) for (JsonValue pt = bl.get("pts").child; pt != null; pt = pt.next) pt.child.set(-pt.child.asDouble(), null);   // the foe: the hull turned the other way
+      return Design.from(d);
+    } catch (Exception e) { throw new RuntimeException(e); }
     JsonValue s = r.get("ships").get(hull); JsonValue d = s.get(mirror ? "mirror" : "design");
     int keep = Integer.parseInt(System.getenv().getOrDefault("GUNS", "999")), k = 0; JsonValue prev = null; for (JsonValue m = d.get("mounts").child; m != null; m = m.next) { if (k++ >= keep) { if (prev != null) prev.next = null; break; } m.get("type").set((double) type, null); prev = m; }
     return Design.from(d);
