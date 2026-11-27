@@ -24,7 +24,8 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0xce, 0xc0, 0xa0): ('bone', 1.0, 0.55, False, None),
   (0x96, 0x7c, 0x56): ('cord', 1.0, 0.60, False, None),
   (0xa4, 0xa8, 0xac): ('steel', 1.0, 0.85, False, (235, 235, 240)),   # bright hilt steel: round bars, rings, quillons
-  (0x8c, 0x90, 0x96): ('wire', 1.0, 0.85, False, None),               # wire-wrapped grip
+  (0x8c, 0x90, 0x96): ('wire', 1.0, 0.85, False, None, 'lathe'),       # wire grip: a true cylinder (round across, never rounded at its ends)
+  (0xb0, 0xb4, 0xb8): ('steel', 1.0, 0.85, False, (235, 235, 240), 'facet8'),   # faceted turned part (a barrel pommel): 8 flat facets               # wire-wrapped grip
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 
@@ -37,7 +38,7 @@ def shade(src, scale=3, seed=1):
     img = np.zeros((H, W, 3), np.float32); alpha = np.zeros((H, W), np.float32); z = np.zeros((H, W), np.float32)
     big = cv2.resize(ok.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); big = cv2.GaussianBlur(big, (0, 0), SD * 1.1); allm = big > .5
     for ki, kc in enumerate(KEYS):
-        mat, rnd, lvl, conc, tone = KEYS[kc]; m0 = (idx == ki) & ok
+        mat, rnd, lvl, conc, tone = KEYS[kc][:5]; mode = KEYS[kc][5] if len(KEYS[kc]) > 5 else None; m0 = (idx == ki) & ok
         if mat == 'groove': continue
         if mat == 'steel': m0 = m0 | ((idx == list(KEYS).index((0x8e, 0x98, 0xa4))) & ok)
         if not m0.any(): continue
@@ -48,7 +49,14 @@ def shade(src, scale=3, seed=1):
         loc = cv2.dilate(dt, np.ones((int(SD * 14) | 1,) * 2, np.uint8)); loc = np.maximum(loc, 1.0)
         t = np.clip(dt / loc, 0, 1); prof = np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)); flat = np.minimum(1, t / max(.12, 1 - rnd))
         hgt = (rnd * prof + (1 - rnd) * flat) * np.minimum(loc, 7 * SD) + lvl * 6 * SD
-        hgt = cv2.GaussianBlur(hgt, (0, 0), SD * 1.4)
+        if mode:   # turned parts: the height depends only on the distance from the axis, row by row, so the ends are flat cuts and the sides are a true cylinder / faceted barrel
+            xs = np.arange(W)[None, :]; has = mm.any(1); x0 = mm.argmax(1).astype(np.float32); x1 = (W - 1 - mm[:, ::-1].argmax(1)).astype(np.float32)
+            hw = np.maximum((x1 - x0) / 2 + .5, 1)[:, None]; cc = ((x0 + x1) / 2)[:, None]; sv = np.clip((xs - cc) / hw, -.999, .999)
+            if mode.startswith('facet'):
+                n_ = int(mode[5:]); th = np.arcsin(sv); dl = np.pi / n_; tc = (np.floor(th / dl) + .5) * dl; hh = hw / np.cos(tc) - sv * hw * np.tan(tc); hh = np.minimum(hh, hw)
+            else: hh = hw * np.sqrt(1 - sv ** 2)
+            hgt = np.where(has[:, None], hh, 0).astype(np.float32) * .9 + lvl * 6 * SD
+        hgt = cv2.GaussianBlur(hgt, (0, 0), SD * (0.35 if mode else 1.4))
         if mat == 'steel':
             gm = cv2.resize(((idx == list(KEYS).index((0x8e, 0x98, 0xa4))) & ok).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
             if gm.any(): hgt -= 3.2 * SD * cv2.GaussianBlur(gm, (0, 0), SD * 1.6) / max(1e-3, cv2.GaussianBlur(gm, (0, 0), SD * 1.6).max())
@@ -64,7 +72,7 @@ def shade(src, scale=3, seed=1):
         if M.get('tex'): base = 1 + M['tt'] * wf.tile(M['tex'], H, W, seed) * 2.2
         if M.get('grain'): g = wf.noise(H, max(2, W // 6 + 1), 3 * S, seed); g = cv2.resize(g, (W, H)); base = 1 + .11 * np.sin(np.arange(W)[None, :] * .5 / S * 3 + g * 7) + .25 * (wf.noise(H, W, 14 * S, seed) - .5)
         if M.get('leather'): base = 1 + .5 * (wf.noise(H, W, 2 * S, seed) - .5) + .3 * (wf.noise(H, W, 7 * S, seed + 3) - .5)
-        if M.get('wire'): base = 1 + .30 * np.sin((np.arange(H)[:, None] * 2.2 + np.arange(W)[None, :] * 2.2) / S) * np.sin((np.arange(H)[:, None] * 2.2 - np.arange(W)[None, :] * 2.2) / S)
+        if M.get('wire'): base = 1 + .32 * np.sin(np.arange(H)[:, None] * 2 * np.pi / (1.1 * SD) + np.arange(W)[None, :] * .25 / SD) + 0 * np.arange(W)[None, :]
         if M.get('cord'): base = 1 + .35 * np.sin(np.arange(H)[:, None] * 2.7 / S + np.arange(W)[None, :] * .5 / S)
         rgbm = col[None, None] * (base * (.34 + .78 * dif))[..., None] + 255 * M['spec'] * (sp ** M['sh'])[..., None] * .55
         img = np.where(mm[..., None], rgbm, img); alpha = np.maximum(alpha, mm.astype(np.float32))
