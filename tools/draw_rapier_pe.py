@@ -6,7 +6,7 @@ import subprocess, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__)); import weaponforge as wf
 PE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe.py'); S = '/tmp/rapier/s'; os.makedirs('/tmp/rapier', exist_ok=True)
 if os.path.exists(S): os.remove(S)
-K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['back', 'mid', 'front']
+K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['blade', 'back', 'mid', 'front']
 def run(c):
     r = subprocess.run(['python3', PE, S, c], capture_output=True, text=True)
     if r.returncode or 'ERROR' in r.stdout + r.stderr: print((r.stdout + r.stderr)[-600:]); raise SystemExit(1)
@@ -24,9 +24,10 @@ run('new %d %d' % (208 * K, 488 * K))
 for n in LAYERS: run('layer %s' % n)
 def on(n): run('use %s' % n)
 # BACK: the blade (slim, swollen ricasso, to a needle point) and the flat strap loop that circles it
-on('back')
+on('blade')
 bl = [(0.115, -0.0085), (0.150, -0.0085), (0.158, -0.0095), (0.172, -0.0085), (0.60, -0.0075), (0.95, -0.0035), (1.04, 0.0), (0.95, 0.0035), (0.60, 0.0075), (0.172, 0.0085), (0.158, 0.0095), (0.150, 0.0085), (0.115, 0.0085)]
 sp = wf.spline(bl, 8); run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in sp))
+on('back')
 bar([(140, 655), (210, 630), (330, 645), (470, 690), (570, 750), (615, 830), (600, 905), (520, 940), (420, 942)], 4)             # the flat strap loop, upper edge to the right
 bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)                                                            # ...and its far side, back to the quillon bar
 # MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
