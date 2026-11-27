@@ -23,6 +23,8 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0x46, 0x30, 0x1e): ('leather', 1.0, 0.55, False, None),
   (0xce, 0xc0, 0xa0): ('bone', 1.0, 0.55, False, None),
   (0x96, 0x7c, 0x56): ('cord', 1.0, 0.60, False, None),
+  (0xa4, 0xa8, 0xac): ('steel', 1.0, 0.85, False, (235, 235, 240)),   # bright hilt steel: round bars, rings, quillons
+  (0x8c, 0x90, 0x96): ('wire', 1.0, 0.85, False, None),               # wire-wrapped grip
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 
@@ -60,6 +62,7 @@ def shade(src, scale=3, seed=1):
         if M.get('tex'): base = 1 + M['tt'] * wf.tile(M['tex'], H, W, seed) * 2.2
         if M.get('grain'): g = wf.noise(H, max(2, W // 6 + 1), 3 * S, seed); g = cv2.resize(g, (W, H)); base = 1 + .11 * np.sin(np.arange(W)[None, :] * .5 / S * 3 + g * 7) + .25 * (wf.noise(H, W, 14 * S, seed) - .5)
         if M.get('leather'): base = 1 + .5 * (wf.noise(H, W, 2 * S, seed) - .5) + .3 * (wf.noise(H, W, 7 * S, seed + 3) - .5)
+        if M.get('wire'): base = 1 + .30 * np.sin((np.arange(H)[:, None] * 2.2 + np.arange(W)[None, :] * 2.2) / S) * np.sin((np.arange(H)[:, None] * 2.2 - np.arange(W)[None, :] * 2.2) / S)
         if M.get('cord'): base = 1 + .35 * np.sin(np.arange(H)[:, None] * 2.7 / S + np.arange(W)[None, :] * .5 / S)
         rgbm = col[None, None] * (base * (.34 + .78 * dif))[..., None] + 255 * M['spec'] * (sp ** M['sh'])[..., None] * .55
         img = np.where(mm[..., None], rgbm, img); alpha = np.maximum(alpha, mm.astype(np.float32))

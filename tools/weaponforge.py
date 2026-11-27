@@ -27,6 +27,7 @@ MAT = {  # base colour, specular strength, shininess, texture file / procedural 
   'wood':   dict(c=(122,82,48),   spec=.12, sh=8,  tex=None, tt=0, grain=True),
   'leather':dict(c=(70,46,30),    spec=.18, sh=10, tex=None, tt=0, leather=True),
   'bone':   dict(c=(206,192,160), spec=.25, sh=14, tex=None, tt=0, grain=True),
+  'wire':   dict(c=(150,154,160),  spec=.9, sh=50, tex=None, tt=0, wire=True),
   'cord':   dict(c=(150,124,86),  spec=.05, sh=4,  tex=None, tt=0, cord=True),
 }
 LIGHT = np.array([-0.55, -0.60, 0.58]); LIGHT /= np.linalg.norm(LIGHT)
