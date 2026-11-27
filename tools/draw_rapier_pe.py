@@ -33,14 +33,14 @@ bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)            
 # MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
 on('4_ferrule_soft')
 poly('#a8acb0', [(334, 640), (442, 640), (442, 668), (334, 668)], sharp=True)    # a ferrule closing the grip's lower end
-on('3_handle')   # pommel and grip are ONE turned piece: same axis, same width where they meet, shaded together
-poly('#b0b4b8', [(347, 130), (415, 130), (428, 146), (433, 170), (434, 215), (432, 250), (431, 264), (331, 264), (329, 250), (328, 215), (329, 170), (334, 146)], sharp=True)    # the pommel end of the handle: faceted, swelling a little, then running straight into the grip
-poly('#8c9096', [(331, 262), (431, 262), (437, 330), (438, 450), (437, 560), (433, 650), (340, 650), (326, 560), (325, 450), (326, 330)], sharp=True)    # the wire-wrapped grip, the same width as the pommel where they meet
+on('3_handle')   # a BALL pommel and the grip are ONE turned piece: the grip tapers a little toward the top, then turns into a ball
+poly('#8c9096', [(345, 232), (417, 232), (424, 300), (427, 450), (428, 560), (428, 650), (334, 650), (334, 560), (335, 450), (338, 300)], sharp=True)    # the wire-wrapped grip, tapering up to the ball
+poly('#a8acb0', [(381, 134), (387, 134), (393, 135), (399, 137), (405, 139), (410, 142), (415, 145), (420, 149), (424, 153), (428, 158), (431, 163), (434, 168), (436, 174), (438, 180), (439, 186), (439, 192), (439, 198), (438, 204), (436, 210), (434, 216), (431, 221), (428, 226), (424, 231), (420, 235), (415, 239), (410, 242), (405, 245), (399, 247), (393, 249), (387, 250), (381, 250), (375, 250), (369, 249), (363, 247), (357, 245), (352, 242), (347, 239), (342, 235), (338, 231), (334, 226), (331, 221), (328, 216), (326, 210), (324, 204), (323, 198), (323, 192), (323, 186), (324, 180), (326, 174), (328, 168), (331, 163), (334, 158), (338, 153), (342, 149), (347, 145), (352, 142), (357, 139), (363, 137), (369, 135), (375, 134)], sharp=True)    # the ball: a true sphere, smooth steel
 on('6_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
 on('7_bow')
-bar([(426, 186), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
+bar([(434, 190), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
 on('8_wire')
 bar([(520, 668), (400, 700), (260, 722), (160, 748), (126, 795), (170, 845), (250, 900), (330, 940)], 3)                       # side wire loop: from the bow's end, across the blade, round the far side to the quillon bar
 for n in LAYERS: run('save /tmp/rapier/%s.png %s' % (n, n))
