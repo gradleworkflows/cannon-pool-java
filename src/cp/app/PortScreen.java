@@ -670,10 +670,12 @@ public final class PortScreen {
   }
 
   // ------------------------------------------------------------------ the gray village's men
-  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase; int fig, wpn; boolean left, flee; final Object[] blend = new Object[1]; }
+  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase, wind, blockT, hold, bold = 1; int fig, wpn; boolean left, flee, swung; final Object[] blend = new Object[1]; }
   final java.util.Random rnd = new java.util.Random(); public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
   boolean inGray(double x) { return !Double.isNaN(isl.grayX0) && x >= isl.grayX0 && x <= isl.grayX1; }
   /** the carried pieces tempt the men of the gray village: they come at you; F strikes (the arming sword); beat them off and keep the pieces, lose and they take them */
+  /** per weapon: reach, windup, cooldown, damage min, damage spread, speed (bill: long and slow; sabre: even; dirk: short and quick) */
+  static final double[][] TW = { { 62, 0.48, 1.25, 11, 5, 98 }, { 52, 0.36, 0.95, 8, 4, 108 }, { 36, 0.22, 0.6, 5, 3, 128 } };
   public void ambushStep(double dt, boolean strike) {
     if (isl == null) return; atkT = Math.max(0, atkT - dt); hurtT = Math.max(0, hurtT - dt); msgT = Math.max(0, msgT - dt);
     if (!Double.isNaN(isl.grayX0) && (capX < isl.grayX0 - 700 || capX > isl.grayX1 + 700)) { if (thugs.isEmpty()) { ambushDone = false; spawned = false; } }
@@ -685,15 +687,35 @@ public final class PortScreen {
     }
     if (strike && atkT <= 0 && capHp > 0) {
       atkT = 0.45; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > -20 && d < 85 && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
-      if (best != null) { best.hp -= 22 + 8 * Math.random(); best.hitT = 0.25; best.x += (face >= 0 ? 1 : -1) * 28; if (best.hp <= 0) best.dead = 0.001; }
+      if (best != null) {
+        double dmg = 22 + 8 * Math.random();
+        if (best.wind <= 0 && best.blockT <= 0 && Math.random() < 0.28) { best.blockT = 0.3; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 6; }   // he guards: little harm, no stagger
+        else { best.hitT = 0.25; best.wind = 0; best.swung = false; best.x += (face >= 0 ? 1 : -1) * 28; best.cd = Math.max(best.cd, 0.45); }          // a clean hit breaks his swing
+        best.hp -= dmg; if (best.hp <= 0) best.dead = 0.001;
+        else if (best.hp < 12 && Math.random() < 0.6 * best.bold) best.flee = true;                                                                    // hurt badly: he loses his nerve
+      }
     }
     for (int i = thugs.size() - 1; i >= 0; i--) {
       Thug th = thugs.get(i); th.hitT = Math.max(0, th.hitT - dt); th.cd -= dt;
       if (th.dead > 0) { th.dead += dt; if (th.dead > 0.9) thugs.remove(i); continue; }
       if (th.flee) { th.x += (th.left ? 1 : -1) * 150 * dt; th.phase += dt * 9; if (Math.abs(th.x - capX) > 1400) thugs.remove(i); continue; }
-      double d = capX - th.x; th.left = d < 0; double sp = Math.abs(d) > 250 ? 150 : 105;
-      if (Math.abs(d) > 52) { th.x += Math.signum(d) * sp * dt; th.phase += dt * 9; }
-      else if (th.cd <= 0 && capHp > 0) { capHp -= 8 + 4 * Math.random(); hurtT = 0.3; th.cd = 0.95; }
+      double[] w = TW[th.wpn]; double d = capX - th.x, ad = Math.abs(d); th.left = d < 0; th.blockT = Math.max(0, th.blockT - dt);
+      if (th.hitT > 0) continue;                                                                            // staggered
+      // nerve: a mate down shakes him
+      int down = 0, alive = 0; for (Thug o : thugs) { if (o.dead > 0) down++; else if (!o.flee) alive++; }
+      if (down >= 2 && alive <= 1 && th.hp < 26 && Math.random() < 0.3 * dt * 4 * th.bold) { th.flee = true; continue; }
+      if (th.wind > 0) {                                                                                    // the swing: a telegraphed windup, he cannot move
+        th.wind -= dt;
+        if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) { capHp -= w[3] + w[4] * Math.random(); hurtT = 0.3; } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; }
+        continue;
+      }
+      // who else is on his side and closer: he waits and circles instead of stacking on the same spot
+      boolean crowded = false; for (Thug o : thugs) if (o != th && o.dead <= 0 && !o.flee && Math.signum(capX - o.x) == Math.signum(d) && Math.abs(capX - o.x) < ad + 4 && Math.abs(o.x - th.x) < 44) crowded = true;
+      double want = w[0] - 6;
+      if (crowded) { if (ad < want + 40) th.x -= Math.signum(d) * 40 * dt; th.phase += dt * 5; th.hold = 0.3; continue; }
+      if (ad > want) { double sp = ad > 250 ? 150 : w[5]; th.x += Math.signum(d) * sp * dt; th.phase += dt * 9; }
+      else if (th.cd <= 0 && capHp > 0) { th.wind = w[1]; th.swung = false; }
+      else if (ad < want - 14) { th.x -= Math.signum(d) * 55 * dt; th.phase += dt * 6; }                   // too close for his weapon: back off a step
     }
     if (spawned && capHp <= 0 && cp.Carry.count() > 0) {
       msg = "They beat you down and took everything you carried."; msgT = 7; cp.Carry.clear(); capHp = 35; ambushDone = true; for (Thug th : thugs) if (th.dead <= 0) th.flee = true;
