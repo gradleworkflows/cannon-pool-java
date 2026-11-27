@@ -10,7 +10,7 @@ def run(c):
 def px(p): return CX + p[1] * PPM, 8 * K + p[0] * PPM
 run('new %d %d' % (208 * K, 488 * K))
 # spine runs straight at the seat then curves toward the front (+v); the edge is the other side; a clipped back at the tip (a false edge)
-blade = [(0.115, -0.0140), (0.20, -0.0160), (0.40, -0.0110), (0.60, 0.0070), (0.74, 0.0300), (0.80, 0.0520), (0.792, 0.0560), (0.77, 0.0540), (0.60, 0.0370), (0.40, 0.0220), (0.20, 0.0165), (0.115, 0.0140)]
+blade = [(0.075, -0.0140), (0.20, -0.0160), (0.40, -0.0110), (0.60, 0.0070), (0.74, 0.0300), (0.80, 0.0520), (0.792, 0.0560), (0.77, 0.0540), (0.60, 0.0370), (0.40, 0.0220), (0.20, 0.0165), (0.075, 0.0140)]
 sp = wf.spline(blade, 10); run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in sp))
 fl = wf.open_spline([(0.17, 0.0), (0.40, 0.004), (0.60, 0.019), (0.74, 0.040)], 14); run('color #8e98a4; brush %d round; stroke %s' % (1 * K, ' '.join('%.1f %.1f' % px(q) for q in fl)))
 os.makedirs(os.path.join(os.path.dirname(__file__), 'parts'), exist_ok=True)

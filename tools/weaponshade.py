@@ -26,6 +26,7 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0xa4, 0xa8, 0xac): ('steel', 1.0, 0.85, False, (235, 235, 240)),   # bright hilt steel: round bars, rings, quillons
   (0x8c, 0x90, 0x96): ('wire', 1.0, 0.85, False, None, 'lathe'),       # wire grip: a true cylinder (round across, never rounded at its ends)
   (0xb0, 0xb4, 0xb8): ('steel', 1.0, 0.85, False, (235, 235, 240), 'facet8'),   # faceted turned part (a barrel pommel): 8 flat facets               # wire-wrapped grip
+  (0xa8, 0xac, 0xb0): ('steel', 1.0, 0.85, False, (235, 235, 240), 'lathe'),   # plain turned steel (necks, collars, ferrules): a true cylinder
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 
