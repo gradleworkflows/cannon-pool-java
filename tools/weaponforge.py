@@ -15,7 +15,7 @@ import sys, json, os
 import numpy as np, cv2
 from PIL import Image
 
-PXM = 130          # pixels per metre in the game's weapon atlas
+PXM = int(os.environ.get("WF_PXM", 130))   # pixels per metre (the game atlas is 130; render higher for big sprites)
 SS = 4             # supersampling
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, '..', 'res', 'art')
@@ -64,24 +64,33 @@ def render(spec, seed=1):
     toX = lambda v: cx + v*PXM*SS; toY = lambda u: 2*SS + u*PXM*SS
     for pi, part in enumerate(spec['parts']):
         m = np.zeros((H, W), np.uint8)
-        if 'turn' in part:
+        tubeR = None
+        if 'tube' in part:
+            pp = open_spline(part['tube']); r0 = part.get('r', .006); rr = np.interp(np.linspace(0, 1, len(pp)), np.linspace(0, 1, len(r0)), r0) if isinstance(r0, list) else np.full(len(pp), r0)
+            tubeR = np.zeros((H, W), np.float32); m = np.zeros((H, W), np.uint8)
+            for (u, v), r in zip(pp, rr):
+                c = (int(round(toX(v)*16)), int(round(toY(u)*16))); rad = int(round(r*PXM*SS*16))
+                cv2.circle(m, c, rad, 255, -1, lineType=cv2.LINE_AA, shift=4); cv2.circle(tubeR, (int(round(toX(v))), int(round(toY(u)))), max(1, int(round(r*PXM*SS))), float(r*PXM*SS), -1)
+            xy = None; round_ = 1.0; ridge = 0
+        elif 'turn' in part:
             prof = open_spline(part['turn']); pts = np.vstack([np.c_[prof[:, 1], prof[:, 0]], np.c_[-prof[::-1, 1], prof[::-1, 0]]])
             xy = np.c_[toX(pts[:, 0]), toY(pts[:, 1])]; round_ = 1.0; ridge = 0
         else:
             pts = spline(part["pts"]); xy = np.c_[toX(pts[:, 1]), toY(pts[:, 0])]; round_ = part.get('round', .5); ridge = part.get('ridge', 0)
-        cv2.fillPoly(m, [np.round(xy*16).astype(np.int32)], 255, lineType=cv2.LINE_AA, shift=4)
+        if xy is not None: cv2.fillPoly(m, [np.round(xy*16).astype(np.int32)], 255, lineType=cv2.LINE_AA, shift=4)
         mk = m > 127
         if not mk.any(): continue
         # height: a rounded cross-section from the distance to the edge, scaled by the local half-width across
         d = cv2.distanceTransform(mk.astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32)
         hw = np.zeros_like(d)
-        for y in range(H):
+        if tubeR is not None: hw = np.maximum(1.0, cv2.dilate(tubeR, np.ones((int(PXM*SS*.02)|1,)*2, np.uint8)))
+        for y in range(H if tubeR is None else 0):
             xs = np.where(mk[y])[0]
             if len(xs): hw[y, xs[0]:xs[-1]+1] = max(1.0, (xs[-1]-xs[0]+1)/2.)
         t = np.clip(d/np.maximum(hw, 1), 0, 1)
         prof = np.sqrt(np.clip(1-(1-t)**2, 0, 1))                       # a circle's cross-section
         flat = np.minimum(1, t/ max(.12, 1-round_))                      # a flat top with rounded bevels
-        hgt = (round_*prof + (1-round_)*flat) * np.minimum(hw, 5*SS*1.6)
+        hgt = (round_*prof + (1-round_)*flat) * (np.minimum(hw, 5*SS*1.6) if tubeR is None else hw)
         if ridge:
             cen = np.abs(np.arange(W)[None, :] - np.array([(np.where(mk[y])[0][[0, -1]].mean() if mk[y].any() else cx) for y in range(H)])[:, None])
             hgt += ridge*np.maximum(0, 1 - cen/(np.maximum(hw, 1)*.45)) * 1.4*SS*.5
@@ -90,7 +99,9 @@ def render(spec, seed=1):
         # shadow cast by what is already drawn beneath/over (ambient occlusion from the new part onto the old)
         occ = cv2.GaussianBlur(mk.astype(np.float32), (0, 0), SS*1.6); img *= (1 - .38*occ[..., None]*(alpha[..., None] > 0))
         # normals and light
-        gy, gx = np.gradient(hgt); n = np.dstack([-gx*1.4, -gy*1.4, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+        gy, gx = np.gradient(hgt)
+        if part.get('concave'): gx, gy = -gx, -gy
+        n = np.dstack([-gx*1.4, -gy*1.4, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
         dif = np.clip((n*LIGHT).sum(2), 0, 1); hv = LIGHT + np.array([0, 0, 1.]); hv /= np.linalg.norm(hv)
         spec_ = np.clip((n*hv).sum(2), 0, 1)
         mat = MAT[part['mat']]; col = np.array(mat['c'], np.float32)
