@@ -34,11 +34,11 @@ bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)            
 on('4_ferrule')
 poly('#a8acb0', [(334, 640), (442, 640), (442, 668), (334, 668)], sharp=True)    # a ferrule closing the grip's lower end
 on('5_pommel')
-poly('#b0b4b8', [(347, 130), (421, 130), (430, 154), (435, 190), (432, 224), (421, 243), (408, 253), (375, 256), (344, 251), (333, 238), (327, 204), (330, 162)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
+poly('#b0b4b8', [(347, 130), (415, 130), (427, 150), (433, 180), (431, 215), (426, 238), (422, 254), (340, 254), (336, 238), (331, 215), (329, 180), (335, 150)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
 on('2_neck')
-poly('#a8acb0', [(366, 246), (418, 246), (418, 276), (436, 276), (436, 296), (340, 296), (340, 276), (366, 276)], sharp=True)    # a plain neck under the pommel and a square collar the grip starts from
+poly('#a8acb0', [(340, 250), (434, 250), (440, 256), (440, 274), (434, 280), (340, 280), (334, 274), (334, 256)], sharp=True)    # a plain neck under the pommel and a square collar the grip starts from
 on('3_grip')
-poly('#8c9096', [(342, 298), (432, 298), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
+poly('#8c9096', [(342, 278), (432, 278), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
 on('6_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
