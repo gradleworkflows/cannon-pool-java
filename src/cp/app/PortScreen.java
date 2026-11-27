@@ -68,7 +68,7 @@ public final class PortScreen {
     this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
     double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; dtLast = dt; if (editor != null && editor.active) { harbour(dt); } else { step(dt, held); harbour(dt); }
     if (editor == null) editor = new PortEditor(this);
-    if (!editor.active) ambushStep(Math.min(dt, 0.05), key == Input.Keys.F, held != null && held.test(Input.Keys.Q));
+    if (!editor.active) ambushStep(Math.min(dt, 0.05), key == Input.Keys.F, held != null && held.test(Input.Keys.Q), key == Input.Keys.G);
     if (key == Input.Keys.F4 && !editor.active && cp.Forge.TEST_TOOLS) { editor.toggle(); key = -1; }
     if (editor.active) { t += Math.min(dt, 0.05); draw(); editor.frame(ui, mx, my, down, pressed, key, held); return null; }
     draw();
@@ -679,8 +679,12 @@ public final class PortScreen {
   public void ambushStep(double dt, boolean strike) { ambushStep(dt, strike, false); }
   /** the captain's guard: hold Q to block. It drains while held and with every blow it takes; at zero the guard breaks and he is open for a moment. It refills only when he lowers it. */
   public double guard = 1, guardBreak, guardRest, capPush, raiseCd, raiseUp; public boolean blocking;
-  static final double GUARD_DRAIN = 0.4, GUARD_REFILL = 0.35, BREAK_TIME = 1.0, RAISE_COST = 0.1, RAISE_TIME = 0.15, LOWER_CD = 0.45;
-  public void ambushStep(double dt, boolean strike, boolean blockKey) {
+  static final double GUARD_DRAIN = 0.4, GUARD_REFILL = 0.35, BREAK_TIME = 1.0, RAISE_COST = 0.1, RAISE_TIME = 0.22, LOWER_CD = 0.45;
+  public void ambushStep(double dt, boolean strike, boolean blockKey) { ambushStep(dt, strike, blockKey, false); }
+  /** a riposte window after a perfect parry: the next blow lands for more and cannot be guarded */
+  public double riposte;
+  public void ambushStep(double dt, boolean strike, boolean blockKey, boolean thrustKey) {
+    riposte = Math.max(0, riposte - dt); if (thrustKey) strike = true;
     guardBreak = Math.max(0, guardBreak - dt); guardRest = Math.max(0, guardRest - dt);
     boolean was = blocking; raiseCd = Math.max(0, raiseCd - dt);
     boolean up = blockKey && guardBreak <= 0 && guard > 0 && atkT <= 0 && !thugs.isEmpty();
@@ -699,13 +703,17 @@ public final class PortScreen {
     boolean tempt = cp.Carry.value() >= cp.Carry.TEMPT;
     if (tempt && inGray(capX) && thugs.isEmpty() && !ambushDone) {
       for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); { int n = CrewRig.count(), f; do f = rnd.nextInt(n); while (n > 1 && f == Crew.CAPTAIN_FIG); th.fig = f; th.wpn = rnd.nextInt(3); } th.left = th.x > capX; thugs.add(th); }
-      spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike   Q  guard"; msgT = 6;
+      spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike   Q  guard (tap in time to parry)   G  thrust"; msgT = 6;
     }
     if (strike && atkT <= 0 && capHp > 0) {
-      atkT = 0.45; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > -20 && d < 85 && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
+      boolean thrust = thrustKey; atkT = thrust ? 0.55 : 0.45; double reachC = thrust ? 108 : 85, dmgBase = thrust ? 15 : 22; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > (thrust ? 0 : -20) && d < reachC && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
       if (best != null) {
-        double dmg = 22 + 8 * Math.random();
-        if (best.wind <= 0 && best.blockT <= 0 && best.guardCd <= 0 && Math.random() < 0.35) { best.blockT = 0.3; best.guardCd = 1.4; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 10; }   // he guards: little harm, no stagger
+        double dmg = dmgBase + (thrust ? 5 : 8) * Math.random(); String tag = null;
+        if (riposte > 0) { dmg *= 1.6; riposte = 0; tag = "Riposte!"; best.blockT = 0; best.guardCd = 9; }
+        else if (best.wind > 0) { dmg *= 1.25; tag = "Stop-hit!"; }                                       // struck in the time of his swing: the swing is lost
+        else if (best.swung && best.cd > 0.3) { dmg *= 1.2; tag = "Caught him recovering"; }
+        if (tag != null) { msg = tag; msgT = 0.9; }
+        if (tag == null && best.blockT <= 0 && best.guardCd <= 0 && Math.random() < 0.35) { best.blockT = 0.3; best.guardCd = 1.4; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 10; }   // he guards: little harm, no stagger
         else { best.hitT = 0.25; best.wind = 0; best.swung = false; best.x += (face >= 0 ? 1 : -1) * 28; best.cd = Math.max(best.cd, 0.45); }          // a clean hit breaks his swing
         best.hp -= dmg; if (best.hp <= 0) best.dead = 0.001;
         else if (best.hp < 12 && Math.random() < 0.6 * best.bold) best.flee = true;                                                                    // hurt badly: he loses his nerve
@@ -724,16 +732,19 @@ public final class PortScreen {
         th.wind -= dt;
         if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) {
           double dmg = w[3] + w[4] * Math.random(), dir = Math.signum(capX - th.x);
-          if (blocking && raiseUp <= 0 && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
+          if (blocking && raiseUp > 0 && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                // a parry in time: no harm, his blade is beaten aside and he is open
+            th.hitT = 0.75; th.cd = 1.0; th.x -= dir * 16; riposte = 0.9; guard = Math.min(1, guard + 0.1); msg = "Parried!  strike now"; msgT = 0.9;
+          } else if (blocking && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
             capHp -= dmg * 0.15; capPush = dir * (th.wpn == 0 ? 170 : 110); th.x -= dir * 8; th.hitT = 0.18; guard -= 0.12 + (th.wpn == 0 ? 0.2 : 0.08);
             if (guard <= 0) { guard = 0; blocking = false; guardBreak = BREAK_TIME; msg = "Your guard broke!"; msgT = 1.2; }
-          } else { capHp -= dmg; hurtT = 0.3; capPush = dir * 50; } } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; }
+          } else { capHp -= dmg; hurtT = 0.3; capPush = dir * 50; } } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; if (Math.random() < 0.5) th.hold = 0.45; }
         continue;
       }
       // who else is on his side and closer: he waits and circles instead of stacking on the same spot
       boolean crowded = false; for (Thug o : thugs) if (o != th && o.dead <= 0 && !o.flee && Math.signum(capX - o.x) == Math.signum(d) && Math.abs(capX - o.x) < ad + 4 && Math.abs(o.x - th.x) < 44) crowded = true;
       double want = w[0] - 6;
-      if (crowded) { if (ad < want + 40) th.x -= Math.signum(d) * 40 * dt; th.phase += dt * 5; th.hold = 0.3; continue; }
+      if (th.hold > 0) { th.hold -= dt; if (ad < want + 30) { th.x -= Math.signum(d) * 90 * dt; th.phase += dt * 8; } continue; }   // hit and withdraw: he steps out of measure after his blow
+      if (crowded) { if (ad < want + 40) th.x -= Math.signum(d) * 40 * dt; th.phase += dt * 5; continue; }
       if (ad > want) { double sp = ad > 250 ? 150 : w[5]; th.x += Math.signum(d) * sp * dt; th.phase += dt * 9; }
       else if (th.cd <= 0 && capHp > 0) { th.wind = w[1]; th.swung = false; }
       else if (ad < want - 14) { th.x -= Math.signum(d) * 55 * dt; th.phase += dt * 6; }                   // too close for his weapon: back off a step

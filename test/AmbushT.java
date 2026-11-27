@@ -26,6 +26,14 @@ public class AmbushT {
     for (double t = 0; t < 12; t += 1 / 30.0) { ps.face = g1.x > ps.capX ? 1 : -1; ps.ambushStep(1 / 30.0, false, true); sawBlock |= ps.blocking; if (ps.guardBreak > 0) broke = true; minG = Math.min(minG, ps.guard); for (PortScreen.Thug th : ps.thugs) if (th != g1) th.x = ps.capX + 4000; }
     must(sawBlock, "holding the guard blocks"); must(broke, "the guard cannot be held forever (it broke)"); must(ps.capPush != 0 || ps.capX != x0, "blocked blows push the captain back (moved " + (ps.capX - x0) + ")");
     System.out.println("hp lost " + (hp0 - ps.capHp));
+    // technique: a parry in time opens a riposte; a stop-hit beats a swing; a thrust reaches further
+    Carry.clear(); Carry.add("longsword", 3); ps.thugs.clear(); ps.ambushDone = false; ps.spawned = false; ps.capX = I.grayX0 + 600; ps.capHp = 100; ps.guard = 1; ps.guardBreak = 0; ps.face = 1; ps.riposte = 0; ps.ambushStep(0.05, false, false); 
+    for (PortScreen.Thug th : ps.thugs) th.x = ps.capX + 4000; PortScreen.Thug p1 = ps.thugs.get(0); p1.wpn = 1; p1.x = ps.capX + 44; p1.cd = 0; p1.hp = 34; boolean parried = false; double hpA = ps.capHp;
+    for (double t = 0; t < 3 && !parried; t += 1 / 30.0) { ps.ambushStep(1 / 30.0, false, p1.wind > 0 && p1.wind < 0.12); parried = ps.riposte > 0; for (PortScreen.Thug th : ps.thugs) if (th != p1) th.x = ps.capX + 4000; }
+    must(parried && ps.capHp == hpA, "a parry in time takes no harm and opens a riposte (hp " + ps.capHp + ")");
+    double hp1 = p1.hp; ps.ambushStep(1 / 30.0, true); must(p1.hp < hp1 - 30, "the riposte hits hard (" + (hp1 - p1.hp) + ")");
+    ps.riposte = 0; for (int i = 0; i < 40; i++) ps.ambushStep(1 / 30.0, false); PortScreen.Thug p2 = ps.thugs.get(1); p2.wpn = 1; p2.hp = 34; p2.x = ps.capX + 96; p1.x = ps.capX + 4000; ps.face = 1; ps.ambushStep(1 / 30.0, true, false, false); must(p2.hp == 34, "a cut does not reach 96 px");
+    for (int i = 0; i < 40; i++) ps.ambushStep(1 / 30.0, false); p2.x = ps.capX + 96; p2.hp = 34; ps.ambushStep(1 / 30.0, false, false, true); must(p2.hp < 34, "a thrust reaches 96 px");
     System.out.println("ALL OK");
   }
 }
