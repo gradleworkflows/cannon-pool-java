@@ -247,6 +247,8 @@ public final class PortScreen {
     rectC(x0 - 3 * sc - 1, yt - 4 * sc - 1, x0 + w + 3 * sc + 1, yb + 2, 28, 22, 18, haze);
     tq(x0 - 2.5 * sc - 1, yt - 3.5 * sc - 1, x0 + w + 2.5 * sc + 1, yt - 1, "port:N_planks_dark_a", 0.4 * sc, haze, STONE);
     tq(x0 - 2.5 * sc - 1, yt - 1, x0 - 1, yb + 2, "port:N_planks_dark_a", 0.4 * sc, haze, STONE); tq(x0 + w + 1, yt - 1, x0 + w + 2.5 * sc + 1, yb + 2, "port:N_planks_dark_a", 0.4 * sc, haze, STONE);
+    shade(x0 - 2.5 * sc - 1, yt - 3.5 * sc - 1, x0 + w + 2.5 * sc + 1, yb + 2, 105 * (1 - haze), false);                 // the frame takes the same soot as the wall around it
+    for (int q = 1; q <= 3; q++) shade(x0 - 2.5 * sc - 1 - q * 2, yt - 3.5 * sc - 1 - q * 2, x0 + w + 2.5 * sc + 1 + q * 2, yb + 2, 26 * (1 - haze), false);   // and a soft shadow blends it into the wall
     rectC(x0, yt, x0 + w, yb, 18, 14, 10, haze);
     for (int k = 0; k < n; k++) {
       double hv = Math.abs(Math.sin((cx + k * 31.7) * 12.9898) * 43758.5453) % 1, px = x0 + k * pw, top = yt + (k % 3 == 1 ? 2 * hv * sc : 0), bot = yb - (hv > 0.8 ? hv * 6 * sc : 0);
