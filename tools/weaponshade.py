@@ -71,6 +71,40 @@ def shade(src, scale=3, seed=1):
     out = np.dstack([np.clip(img, 0, 255), alpha * 255]).astype(np.uint8)
     return out
 
+def layers(paths, scale=3, seed=1):
+    """paths run BACK to FRONT. Each is shaded on its own; a nearer layer covers the one behind it and throws a soft shadow on it,
+    so the picture always says which bar passes in front of which. Also returns the parts that are not joined to the main body."""
+    out = None
+    for i, pth in enumerate(paths):
+        im = shade(pth, scale, seed + i).astype(np.float32); a = im[..., 3:4] / 255.
+        if out is None: out = im.copy(); continue
+        m = im[..., 3]; sh = cv2.GaussianBlur(np.roll(np.roll(m, int(scale * 2.2), 0), int(scale * 1.6), 1) / 255., (0, 0), scale * 1.7)
+        under = out[..., 3:4] / 255.; out[..., :3] *= (1 - .55 * sh[..., None] * under)
+        out[..., :3] = out[..., :3] * (1 - a) + im[..., :3] * a; out[..., 3] = np.maximum(out[..., 3], im[..., 3])
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+def floating(paths, grow=2):
+    """pieces of the drawing that do not touch the biggest connected piece (loose bars hanging in the air). Returns [(x, y, pixels)] in drawing pixels."""
+    u = None
+    for pth in paths:
+        o = np.asarray(Image.open(pth).convert('RGBA'))[..., 3] > 127; u = o if u is None else (u | o)
+    k = cv2.dilate(u.astype(np.uint8), np.ones((grow * 2 + 1,) * 2, np.uint8)); n, lab, st, cen = cv2.connectedComponentsWithStats(k, connectivity=8)
+    if n <= 2: return []
+    big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA])); return [(int(cen[i][0]), int(cen[i][1]), int(st[i, cv2.CC_STAT_AREA])) for i in range(1, n) if i != big]
+
+def silhouette(paths, dst):
+    """the bare black outline of the whole drawing, for checking the structure before shading"""
+    u = None
+    for pth in paths:
+        o = np.asarray(Image.open(pth).convert('RGBA'))[..., 3] > 127; u = o if u is None else (u | o)
+    im = np.full(u.shape + (3,), 255, np.uint8); im[u] = 0; Image.fromarray(im).save(dst)
+
+if __name__ == '__main__' and len(sys.argv) > 2 and sys.argv[1] == '--layers':
+    # python3 tools/weaponshade.py --layers OUT.png SCALE back.png mid.png front.png
+    dst, sc, ps = sys.argv[2], int(sys.argv[3]), sys.argv[4:]
+    fl = floating(ps); print('FLOATING pieces (x, y, px):', fl if fl else 'none')
+    Image.fromarray(layers(ps, sc), 'RGBA').save(dst); silhouette(ps, dst.replace('.png', '_sil.png')); print(dst)
+    raise SystemExit
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]; sc = int(sys.argv[3]) if len(sys.argv) > 3 else 3
     Image.fromarray(shade(src, sc), 'RGBA').save(dst); print(dst)
