@@ -214,6 +214,17 @@ public final class PortScreen {
   void foundation(double xa, double xb, double yb, int z, double sc, double lift, double haze) {
     for (double x = xa; x < xb; x += 14) { double wx = x - 0 + camX, h = Math.max(0, isl.height(wx, z)), yg = SEA - h * sc - lift; if (yg > yb - 4) tq(x, yb - 6 * sc, x + 15, yg + 2, "port:N_rubble_wall", 0.6 * sc, haze, STONE); else tq(x, yb - 6 * sc, x + 15, yb + 26, "port:N_rubble_wall", 0.6 * sc, haze, STONE); }
   }
+  /** the sun's reflection on a pane: it follows the sun, so it slides and leans with its position across the sky, is warm and long when the sun is low, bright in clear sun, faint under cloud and gone at night */
+  void glint(double x0, double y0, double x1, double y1, double haze) {
+    cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash);
+    double v = k.sunV; if (v < 0.03 || y1 <= y0) return; double e = Math.max(0, Math.min(1, k.sunE / 0.56)), w = x1 - x0, hgt = y1 - y0;
+    double lean = (0.5 - k.sunX) * 1.6 * w, pos = 0.5 - (0.5 - k.sunX) * 0.7;                       // sun on the left: the streak sits on the left and leans that way
+    double sw = w * (0.16 + 0.12 * (1 - e)), cx = x0 + w * Math.max(0.2, Math.min(0.8, pos)), a = 150 * v * (0.35 + 0.65 * (1 - 0.6 * e)) * (1 - haze);
+    double r = 255, g = 255 * (0.82 + 0.18 * e), b = 255 * (0.62 + 0.38 * e); if (a < 6) return;
+    double xa = Math.max(x0, cx - sw / 2 - lean / 2), xb = Math.max(x0, cx + sw / 2 - lean / 2), xc = Math.min(x1, cx + sw / 2 + lean / 2), xd = Math.min(x1, cx - sw / 2 + lean / 2);
+    fill(new double[][] { { xa, y1 }, { xb, y1 }, { xc, y0 }, { xd, y0 } }, r, g, b, a);
+    fill(new double[][] { { xa + sw * 0.9, y1 }, { xb + sw * 1.3, y1 }, { xc + sw * 1.3, y0 }, { xd + sw * 0.9, y0 } }, r, g, b, a * 0.4);
+  }
   /** a house window whose look follows the wall: bare stone gets oak frames and brown shutters, plaster gets a whitewashed frame and painted green shutters, brick gets dark wood and rust-red shutters; glass is warm and grey-green, not castle blue */
   void houseWin(double cx, double yb, double h, double sc, double haze, int wall) {
     int cls = (wall == 1 || wall == 7) ? 1 : (wall == 2 || wall == 4 || wall == 5 || wall == 6 || wall == 8 || wall == 11) ? 2 : 0;
@@ -225,7 +236,7 @@ public final class PortScreen {
     shade(x0 - 4, yt - 3, x0 + w + 4, yb + 5, 18 * (1 - haze), false);
     rectC(x0 - 2, yt - 2, x0 + w + 2, yb + 2, fr[0] * 0.5, fr[1] * 0.5, fr[2] * 0.5, haze); rectC(x0 - 1.5, yt - 1.5, x0 + w + 1.5, yb + 1.5, fr[0], fr[1], fr[2], haze);
     int n = 6; for (int k = 0; k < n; k++) { double f = k / (double) (n - 1); rectC(x0 + 1.2, yt + 1.2 + (h - 2.4) * k / n, x0 + w - 1.2, yt + 1.2 + (h - 2.4) * (k + 1) / n, gl[0] + 55 * (1 - f), gl[1] + 60 * (1 - f), gl[2] + 62 * (1 - f), haze); }
-    polyC(new double[][] { { x0 + 1.2, yb * 0.3 + yt * 0.7 + h * 0.3 }, { x0 + w * 0.55, yt + 1.2 }, { x0 + w * 0.8, yt + 1.2 }, { x0 + 1.2, yt + h * 0.62 } }, 190, 205, 215, haze * 0.0 + haze);
+    glint(x0 + 1.2, yt + 1.2, x0 + w - 1.2, yb - 1.2, haze);
     for (int k = 1; k < 3; k++) rectC(x0 + w * k / 3.0 - 0.5, yt + 1, x0 + w * k / 3.0 + 0.5, yb - 1, fr[0], fr[1], fr[2], haze);
     for (int k = 1; k < 6; k++) { double yy = yt + h * k / 6.0; rectC(x0 + 1, yy - (k == 3 ? 1.1 : 0.5), x0 + w - 1, yy + (k == 3 ? 1.1 : 0.5), fr[0], fr[1], fr[2], haze); }
     shade(x0 + 1.2, yt + 1.2, x0 + w - 1.2, yt + 5 * sc + 1.5, 40 * (1 - haze), false);
@@ -245,6 +256,7 @@ public final class PortScreen {
     // glass: a sky reflection fading from pale at the top to deep blue at the sill, lead-came diamonds over it
     double[][] in = arch(cx, ys, r, yb, 12); polyC(in, 18, 26, 40, haze);
     int bands = 7; for (int k = 0; k < bands; k++) { double ya = yt + h * k / bands, yz = yt + h * (k + 1) / bands, f = 1 - k / (double) bands; rectCClip(x0 + 1.5, ya, x0 + w - 1.5, Math.min(yz, yb - 1), cx, ys, r - 1.5, 58 + 95 * f * f, 84 + 95 * f * f, 116 + 80 * f * f, haze); }
+    glint(x0 + 1.5, ys, x0 + w - 1.5, yb - 1.5, haze);
     for (int k = -1; k <= 1; k += 2) rectC(cx + k * w * 0.25 - 0.5, ys + 2, cx + k * w * 0.25 + 0.5, yb - 2, 40, 36, 32, haze); for (int k = 1; k <= 2; k++) rectC(x0 + 1.5, yt + h * k / 3.0 - 0.7, x0 + w - 1.5, yt + h * k / 3.0 + 0.7, 40, 36, 32, haze);
     rectC(cx - 1.4, yt + 2, cx + 1.4, yb - 2, 44, 40, 36, haze); rectC(x0 + 1.5, ys + r * 0.5 - 1.4, x0 + w - 1.5, ys + r * 0.5 + 1.4, 44, 40, 36, haze);
     // the reveal: the wall's thickness shades the left and the top of the opening
