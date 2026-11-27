@@ -1,44 +1,42 @@
-"""draws a swept-hilt rapier flat in the pixel editor, after a reference photo: python3 tools/draw_rapier_pe.py -> /tmp/rapier/rap.png
-The hilt is made of THIN ROUND BARS (quillons, knuckle bow, side loops, counterguard rings), each a pencil stroke; the shader turns every stroke into a tube."""
+"""draws a swept-hilt rapier flat in the pixel editor, TRACED from a side view of a reference 3D model (Thingiverse 5319565, "17th century rapier" by Horror-, CC BY) rendered with a metric grid.
+python3 tools/draw_rapier_pe.py -> /tmp/rapier/{back,mid,front}.png ; then  python3 tools/weaponshade.py --layers OUT.png 3 back.png mid.png front.png
+What the hilt really is (from the reference): a big faceted barrel pommel on top, a slim wire-wrapped grip, ONE round knuckle bow that leaves the pommel, bulges out to the side and comes back to the guard,
+two tilted side loops (a flat strap and a round wire) that circle the blade just under the guard, and a short round quillon bar across the blade base. The blade is slim, with a swollen ricasso."""
 import subprocess, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__)); import weaponforge as wf
 PE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe.py'); S = '/tmp/rapier/s'; os.makedirs('/tmp/rapier', exist_ok=True)
 if os.path.exists(S): os.remove(S)
-PPM = 440.0; CX = 104.0
-LAYERS = ['back', 'mid', 'front']
+PPM = 440.0; CX = 104.0; LAYERS = ['back', 'mid', 'front']
 def run(c):
     r = subprocess.run(['python3', PE, S, c], capture_output=True, text=True)
     if r.returncode or 'ERROR' in r.stdout + r.stderr: print((r.stdout + r.stderr)[-600:]); raise SystemExit(1)
+# reference-grid pixel (c, r) -> drawing pixel.  The grid image is 44 px per model unit, 1 unit = 8.7 mm; the axis of the blade is at c = 392
+GS = 44.0; U = 0.0087
+def g(c, r): return ((r - 129) / GS * U, (c - 392) / GS * U)                    # (u, v) in metres
 def px(p): return CX + p[1] * PPM, 8 + p[0] * PPM
-def poly(col, pts):
-    sp = wf.spline(pts, 10); run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % px(q) for q in sp)))
-def turn(col, prof):
-    p = wf.open_spline(prof, 14); xy = [px((u, r)) for u, r in p] + [px((u, -r)) for u, r in p][::-1]; run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % q for q in xy)))
-def bar(pts, b=5, col='#a4a8ac'):
-    sp = wf.open_spline(pts, 14); run('color %s; brush %d round; stroke %s' % (col, b, ' '.join('%.1f %.1f' % px(q) for q in sp)))
-def ring(cu, cv, ru, rv, b=5, a0=0, a1=360):
-    pts = [(cu + ru * math.sin(math.radians(a)), cv + rv * math.cos(math.radians(a))) for a in range(int(a0), int(a1) + 1, 6)]; run('color #a4a8ac; brush %d round; stroke %s' % (b, ' '.join('%.1f %.1f' % px(q) for q in pts)))
+def pts(cr): return [g(c, r) for c, r in cr]
+def poly(col, cr, n=10):
+    sp = wf.spline(pts(cr), n); run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % px(q) for q in sp)))
+def bar(cr, b=4, col='#a4a8ac', open_=True):
+    sp = wf.open_spline(pts(cr), 14) if open_ else wf.spline(pts(cr), 14); sp = list(sp) + ([] if open_ else [sp[0]])
+    run('color %s; brush %d round; stroke %s' % (col, b, ' '.join('%.1f %.1f' % px(q) for q in sp)))
 run('new 208 488')
 for n in LAYERS: run('layer %s' % n)
 def on(n): run('use %s' % n)
-# BACK: the blade, then the far quillon and far loop (they are behind the grip and the ring)
+# BACK: the blade (slim, swollen ricasso, to a needle point) and the flat strap loop that circles it
 on('back')
-poly('#c0c8d0', [[0.235,-0.0135],[0.60,-0.0105],[0.95,-0.0045],[1.04,0.0],[0.95,0.0045],[0.60,0.0105],[0.235,0.0135]])
-bar([[0.205,0.010],[0.208,0.080],[0.225,0.140],[0.250,0.160],[0.262,0.145]], 5)                 # far quillon (its tip may hang free: that is how a quillon ends)
-bar([[0.205,0.000],[0.140,0.030],[0.090,0.045],[0.062,0.030],[0.052,0.000]], 4)                  # far loop, ends INSIDE the pommel
-# MID: the grip, the pommel, the guard block and the ring with the dark opening
+bl = [(0.115, -0.0085), (0.150, -0.0085), (0.158, -0.0095), (0.172, -0.0085), (0.60, -0.0075), (0.95, -0.0035), (1.04, 0.0), (0.95, 0.0035), (0.60, 0.0075), (0.172, 0.0085), (0.158, 0.0095), (0.150, 0.0085), (0.115, 0.0085)]
+sp = wf.spline(bl, 8); run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in sp))
+bar([(140, 655), (210, 630), (330, 645), (470, 690), (570, 750), (615, 830), (600, 905), (520, 940), (420, 942)], 4)             # the flat strap loop, upper edge to the right
+bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)                                                            # ...and its far side, back to the quillon bar
+# MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
 on('mid')
-turn('#8c9096', [[0.052,0.0125],[0.08,0.0150],[0.115,0.0145],[0.150,0.0125],[0.200,0.0120]])      # the grip runs down INTO the guard block
-poly('#a4a8ac', [[0.0,-0.010],[0.006,-0.017],[0.030,-0.019],[0.052,-0.014],[0.050,0.014],[0.030,0.019],[0.006,0.017],[0.0,0.010]])
-poly('#606468', [[0.192,-0.020],[0.205,-0.026],[0.218,-0.020],[0.218,0.020],[0.205,0.026],[0.192,0.020]])
-poly('#202020', [[0.236,-0.044],[0.262,-0.050],[0.282,-0.020],[0.282,0.025],[0.262,0.050],[0.236,0.044],[0.230,0.0]])
-ring(0.255, 0.0, 0.052, 0.062, 6); ring(0.255, 0.0, 0.026, 0.032, 4)
-bar([[0.255,-0.062],[0.255,0.062]], 3); bar([[0.203,0.0],[0.307,0.0]], 3)
-bar([[0.205,0.0],[0.205,0.060],[0.240,0.062]], 4)                                                 # joins the ring to the guard block
-# FRONT: the near quillon, the knuckle bow and the side loop pass in front of the grip
+poly('#a4a8ac', [(330, 130), (440, 130), (456, 200), (452, 280), (428, 304), (372, 310), (318, 300), (306, 220), (312, 165)])      # faceted barrel pommel
+poly('#a4a8ac', [(352, 306), (424, 306), (428, 328), (434, 346), (340, 346), (346, 328)])                                     # neck
+poly('#8c9096', [(338, 342), (436, 342), (442, 420), (440, 520), (437, 650), (340, 650), (336, 520), (336, 420)])             # grip: swollen, wire wrapped
+bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
+# FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
 on('front')
-bar([[0.205,-0.010],[0.205,-0.075],[0.182,-0.135],[0.150,-0.170],[0.138,-0.160]], 5)
-bar([[0.196,-0.012],[0.155,-0.060],[0.105,-0.098],[0.060,-0.080],[0.050,-0.030],[0.050,-0.008]], 5)   # knuckle bow ends in the pommel
-bar([[0.162,-0.046],[0.130,-0.100],[0.090,-0.118],[0.064,-0.090]], 4)                              # side loop: starts ON the knuckle bow, ends on it again
-bar([[0.064,-0.090],[0.060,-0.080]], 4)
+bar([(445, 218), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
+bar([(520, 668), (400, 700), (260, 722), (160, 748), (126, 795), (170, 845), (250, 900), (330, 940)], 3)                       # side wire loop: from the bow's end, across the blade, round the far side to the quillon bar
 for n in LAYERS: run('save /tmp/rapier/%s.png %s' % (n, n))
