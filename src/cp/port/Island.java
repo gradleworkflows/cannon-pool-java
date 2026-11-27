@@ -64,7 +64,7 @@ public final class Island {
             double mid = (x0 + x1) / 2, half = (x1 - x0) / 2, core = PortGen.ss(1 - Math.abs(x + w / 2 - mid) / half) * (1 - 0.55 * (z - hz) / (zEnd - hz + 1.0)); int maxF = 2 + (int) Math.round(core * 3.0 * (0.6 + 0.4 * PortGen.hash(s, k++)));
             b.floors = b.ind ? 1 + (int) (PortGen.hash(s, k++) * 2) : 1 + (int) (PortGen.hash(s, k++) * maxF * 1.0 + 0.5 * core); b.floors = Math.max(1, Math.min(5, b.floors)); if (!b.ind && core > 0.55 && b.floors < 3 && PortGen.hash(s, k++) < 0.6) b.floors = 3 + (int) (PortGen.hash(s, k++) * (1 + 2 * core));
             b.floors = Math.min(5, b.floors); b.h = 30 + b.floors * 110; if (b.floors >= 3) b.kind = 1; if (b.floors >= 4) b.w = Math.max(b.w, 190); }
-          b.wall = (int) (PortGen.hash(s, k++) * 12); b.roof = (int) (PortGen.hash(s, k++) * 6); add(b); x += b.w + 8 + PortGen.hash(s, k++) * 30;
+          b.wall = (int) (PortGen.hash(s, k++) * 12); b.roof = (int) (PortGen.hash(s, k++) * 6); if (b.roof == 2) b.roof = 4; /* a big city: no thatch */ add(b); x += b.w + 8 + PortGen.hash(s, k++) * 30;
         } else x += 50 + PortGen.hash(s, k++) * 70;
       }
     }
