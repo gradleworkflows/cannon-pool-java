@@ -151,12 +151,25 @@ public final class PortScreen {
   void realBldg(cp.port.Island.B b, int z) {
     double xa = sx(b.x); if (xa + b.w < -60 || xa > W + 60) return;
     if (b.kind <= 1) {
-      PortDef.Bld n = new PortDef.Bld(); n.type = b.ind ? "workshop" : "house"; n.floors = b.floors; n.wall = WALLK[b.wall % WALLK.length]; n.roof = ROOFK[b.roof % ROOFK.length]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
+      PortDef.Bld n = new PortDef.Bld(); n.type = b.ind ? "workshop" : "house"; n.floors = b.floors; n.wall = WALLK[b.wall % WALLK.length]; n.roof = ROOFK[b.roof % ROOFK.length]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.worn = b.gray; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
       double g = Math.min(isl.height(b.x, z), isl.height(b.x + b.w, z)) - 2; bBase = g; building(n); bBase = Double.NaN;
-      if (b.kind == 0 && (b.wall + b.roof) % 3 != 0) fence(b.x - 6, b.x + b.w + 6, g, (b.wall + b.roof) % 3 == 1 ? "N_iron_fence" : "N_fence_picket");     // a garden fence along the front
+      if (b.kind == 0 && !b.gray && (b.wall + b.roof) % 3 != 0) fence(b.x - 6, b.x + b.w + 6, g, (b.wall + b.roof) % 3 == 1 ? "N_iron_fence" : "N_fence_picket");     // a garden fence along the front
       return;
     }
     bldg(b, z, 1, 0, 0, 255);
+  }
+  /** a fenced crop field standing on the layer's ground: wheat, cabbages or vines in furrowed soil, with a wooden fence at both ends */
+  void field(cp.port.Island.B b, int z, double sc, double lift, double haze, double xa) {
+    int type = b.wall % 3; double[] c1 = type == 0 ? new double[] { 202, 170, 72 } : type == 1 ? new double[] { 78, 128, 58 } : new double[] { 96, 112, 54 };
+    for (double dx = 0; dx < b.w; dx += 6) {
+      double wx = b.x + dx, gy = isl.height(wx, z), yg = SEA - gy * sc - lift, hsh = Math.abs(Math.sin((b.x + dx) * 12.9898 + b.z * 78.233) * 43758.5453) % 1, x = xa + dx;
+      tq(x, yg - 1, x + 7, yg + 9 * sc + 3, "port:S_ground_dirt", 0.5 * sc, haze, STONE); shade(x, yg + 5 * sc, x + 7, yg + 9 * sc + 3, 40 * (1 - haze), false);
+      double hh = (type == 0 ? 58 : type == 1 ? 24 : 48) * sc * (0.75 + 0.5 * hsh), t = 0.85 + 0.3 * hsh;
+      if (type == 1) polyC(new double[][] { { x + 1, yg }, { x + 3, yg - hh }, { x + 7, yg - hh * 0.9 }, { x + 9, yg } }, c1[0] * t, c1[1] * t, c1[2] * t, haze);
+      else { for (int q = 0; q < 3; q++) polyC(new double[][] { { x + q * 2, yg }, { x + q * 2 + 1.5, yg - hh * (0.8 + 0.2 * q / 2.0) }, { x + q * 2 + 3, yg } }, c1[0] * t, c1[1] * t, c1[2] * t, haze); if (type == 2 && dx % 27 < 9) rectC(x + 3, yg - hh - 4 * sc, x + 5, yg, 84, 60, 40, haze); }
+    }
+    for (int e = 0; e < 2; e++) { double wx = e == 0 ? b.x : b.x + b.w - 3, yg = SEA - isl.height(wx, z) * sc - lift, x = xa + (e == 0 ? 0 : b.w - 3); rectC(x, yg - 36 * sc, x + 3, yg + 2, 92, 66, 44, haze); }
+    double gy0 = SEA - isl.height(b.x, z) * sc - lift, gy1 = SEA - isl.height(b.x + b.w, z) * sc - lift; polyC(new double[][] { { xa, gy0 - 28 * sc }, { xa + b.w, gy1 - 28 * sc }, { xa + b.w, gy1 - 25 * sc }, { xa, gy0 - 25 * sc } }, 96, 70, 48, haze);
   }
   /** a run of fence panels standing on the ground from wx0 to wx1 */
   void fence(double wx0, double wx1, double ground, String id) { Art.Tex T = Art.tex("port:" + id); if (T == null) return; double h = id.contains("iron") ? 62 : 48, w = h * T.w / T.h; for (double x = wx0 + w / 2; x - w / 2 < wx1; x += w * 0.96) pic(id, sx(x), sy(ground) + 3, h, false, 1, 255); }
@@ -190,13 +203,14 @@ public final class PortScreen {
     String wk = b.kind == 3 ? "port:N_ashlar_grey" : b.kind == 4 ? "port:N_rubble_wall" : b.kind == 2 ? "port:N_stone_rough_grey" : "port:" + WALLK[b.wall % WALLK.length], rk = b.kind >= 3 ? "port:N_slate_panel" : "port:" + ROOFK[b.roof % ROOFK.length];
     double ks = 0.42 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
     switch (b.kind) {
+      case 5: field(b, z, sc, lift, haze, xa); break;
       case 0: case 1: {
-        tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); tq(xa - 3, yb - 8 * sc, xb + 3, yb + 8, "port:N_ashlar_grey", ks, haze, STONE); tq(xa - 5, yt - 2, xb + 5, yt + 8 * sc + 2, "port:N_ashlar_light", ks, haze, STONE);
+        tq(xa, yt, xb, yb + 6, wk, ks, haze, STONE); if (b.gray) shade(xa, yt, xb, yb + 6, 100 * (1 - haze), false); tq(xa - 3, yb - 8 * sc, xb + 3, yb + 8, "port:N_ashlar_grey", ks, haze, STONE); tq(xa - 5, yt - 2, xb + 5, yt + 8 * sc + 2, "port:N_ashlar_light", ks, haze, STONE);
         tt(new double[][] { { xa - 10, yt + 6 }, { xm, yt - (w * 0.4 + 10) * sc }, { xb + 10, yt + 6 } }, rk, kr, haze, TILE);
         String rkn = rk.substring(5); roofTrim(xa - 10, xb + 10, yt + 6, xm, yt - (w * 0.4 + 10) * sc, 1.5 * sc + 0.5, rkn, 120, 108, 100, haze); stripR(xa - 10, yt + 6, xb + 10, yt + 6 + 1.5 * sc + 0.5, rkn, 130, 118, 110, haze);
         stripR(xa, yt + 2 * sc + 1, xa + 1.5 * sc + 0.5, yb + 6, "N_ashlar_light", 205, 196, 186, haze); stripR(xb - 1.5 * sc - 0.5, yt + 2 * sc + 1, xb, yb + 6, "N_ashlar_light", 205, 196, 186, haze);
         int rows = b.floors > 0 ? b.floors : Math.max(1, (int) (hh / (80 * sc + 1))), cols = w > 190 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.5) * hh / rows; if (r == rows - 1 && q == cols / 2) continue;
-          Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wh = 64 * sc, ww = wh * WT.w / WT.h; houseWin(wx, wy + wh / 2, wh, sc, haze, b.wall); if (haze > 0.01) rect(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
+          Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wh = 64 * sc, ww = wh * WT.w / WT.h; houseWin(wx, wy + wh / 2, wh, sc, haze, b.gray ? -1 : b.wall); if (haze > 0.01) rect(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
           else { rect(wx - 12 * sc - 3, wy - 18 * sc - 3, wx + 12 * sc + 3, wy + 18 * sc + 3, 96, 84, 74, 255); rect(wx - 12 * sc, wy - 18 * sc, wx + 12 * sc, wy + 18 * sc, dk[0], dk[1], dk[2], 255); } }
         double ddh = (b.ind ? 130 : 110) * sc; Art.Tex DT = Art.tex(b.ind ? "port:P_door_double" : "port:P_door_arched"); if (DT != null) { double dww = ddh * DT.w / DT.h; pic(b.ind ? "P_door_double" : "P_door_arched", xm, yb + 6, ddh, false, 1, 255); if (haze > 0.01) rect(xm - dww / 2, yb + 6 - ddh, xm + dww / 2, yb + 6, hzCol[0], hzCol[1], hzCol[2], 255 * haze); } break; }
       case 2: {
@@ -227,7 +241,7 @@ public final class PortScreen {
   }
   /** a house window whose look follows the wall: bare stone gets oak frames and brown shutters, plaster gets a whitewashed frame and painted green shutters, brick gets dark wood and rust-red shutters; glass is warm and grey-green, not castle blue */
   void houseWin(double cx, double yb, double h, double sc, double haze, int wall) {
-    int cls = (wall == 1 || wall == 7) ? 1 : (wall == 2 || wall == 4 || wall == 5 || wall == 6 || wall == 8 || wall == 11) ? 2 : 0;
+    boolean worn = wall < 0; int cls = worn ? 2 : (wall == 1 || wall == 7) ? 1 : (wall == 2 || wall == 4 || wall == 5 || wall == 6 || wall == 8 || wall == 11) ? 2 : 0;
     // an 1800s sash window: tall and narrow, six panes over six, thin painted frame, stone lintel and sill, slim panelled shutters
     h *= 0.9; double w = h * 0.4, x0 = cx - w / 2, yt = yb - h;
     double[] fr = cls == 1 ? new double[] { 226, 222, 212 } : cls == 2 ? new double[] { 214, 208, 196 } : new double[] { 222, 216, 200 };
@@ -242,6 +256,7 @@ public final class PortScreen {
     shade(x0 + 1.2, yt + 1.2, x0 + w - 1.2, yt + 5 * sc + 1.5, 40 * (1 - haze), false);
     tq(x0 - 4, yt - 5 * sc - 2, x0 + w + 4, yt - 2, "port:N_ashlar_light", 0.4 * sc, haze, STONE); shade(x0 - 4, yt - 2, x0 + w + 4, yt + 1, 40 * (1 - haze), false);
     tq(x0 - 5, yb + 1.5, x0 + w + 5, yb + 4 * sc + 3, "port:N_ashlar_light", 0.4 * sc, haze, STONE); shade(x0 - 5, yb + 4 * sc + 3, x0 + w + 5, yb + 8 * sc + 3, 42 * (1 - haze), true);
+    if (worn) { shade(x0 - 3, yt - 3, x0 + w + 3, yb + 3, 70, false); double[] bl = { 74, 58, 44 }; for (int q = 0; q < 2; q++) { double by = yt + h * (0.22 + 0.4 * q) + (q == 0 ? 0 : 4); tq(x0 - 5, by, x0 + w + 5, by + 8 * sc + 2, "port:N_planks_dark_a", 0.34 * sc, haze, STONE); shade(x0 - 5, by + 8 * sc + 2, x0 + w + 5, by + 10 * sc + 4, 50, false); rectC(x0 - 5, by, x0 + w + 5, by + 1, 20, 14, 10, haze); } if (((int) (cx * 7) & 3) == 0) shade(x0, yt, x0 + w, yb, 55, false); return; }
     for (int k = 0; k < 2; k++) { double sw = w * 0.34, sx0 = k == 0 ? x0 - 2.5 - sw : x0 + w + 2.5, sx1 = sx0 + sw;
       rectC(sx0, yt - 1, sx1, yb + 1, sh[0] * 0.5, sh[1] * 0.5, sh[2] * 0.5, haze); rectC(sx0 + 0.8, yt - 0.2, sx1 - 0.8, yb + 0.2, sh[0], sh[1], sh[2], haze);
       rectC(sx0 + 2, yt + 2, sx1 - 2, yt + h * 0.45, sh[0] * 0.78, sh[1] * 0.78, sh[2] * 0.78, haze); rectC(sx0 + 2, yt + h * 0.52, sx1 - 2, yb - 2, sh[0] * 0.78, sh[1] * 0.78, sh[2] * 0.78, haze);
@@ -581,6 +596,7 @@ public final class PortScreen {
     if (b.chimney) { double chx = cx + b.w * 0.2; quadTex("port:S_stone_blocks_grey", chx - 12, top - roofH - 8, chx + 12, top - roofH * 0.2, 0.4, chx, top, 190, 180, 170, 255); stripR(chx - 15, top - roofH - 12, chx + 15, top - roofH - 5, ROCK, 150, 142, 134, 0);
       for (int s = 0; s < 3; s++) { double u = (t * 0.35 + s / 3.0) % 1; disc(chx + Math.sin(u * 6 + s) * 6 + u * 22, top - roofH - 14 - u * 60, 6 + u * 12, 220, 220, 220, 90 * (1 - u)); } }
     quadTex("port:" + b.wall, x0, top, x1, base, 0.62, x0, top, 236, 232, 226, 255);
+    if (b.worn) { rect(x0, top, x1, base, 18, 14, 10, 120); for (int k = 0; k < (int) (b.w / 38); k++) { double sx = x0 + 12 + ((k * 37 + (int) b.x) % 100) / 100.0 * (b.w - 24), sl = 40 + ((k * 53 + (int) b.x) % 90); for (int q = 0; q < 6; q++) rect(sx, top + 6 + sl * q / 6, sx + 5, top + 6 + sl * (q + 1) / 6, 10, 8, 6, 46 * (1 - q / 6.0)); } rect(x0, base - 46, x1, base, 14, 12, 8, 60); }
     rect(x0, top, x0 + 7, base, 0, 0, 0, 44); rect(x1 - 7, top, x1, base, 0, 0, 0, 30); rect(x0, base - 30, x1, base, 0, 0, 0, 26);
     quadTex("port:S_stone_blocks_grey", x0 - 4, base - 10, x1 + 4, base + 24, 0.55, x0, base, 190, 184, 176, 255); rect(x0 - 4, base - 10, x1 + 4, base - 7, 255, 255, 255, 40);
     for (int c = 0; c < 2; c++) stripR(c == 0 ? x0 : x1 - 2.5, top + 8, c == 0 ? x0 + 2.5 : x1, base, "N_ashlar_light", 205, 196, 186, 0);                                                         // corner quoins
@@ -589,9 +605,9 @@ public final class PortScreen {
     int cols = Math.max(2, (int) Math.floor((b.w - 60) / 135.0)); double colW = (b.w - 60) / cols;
     for (int f = 0; f < floors; f++) { double fy = base - f * fh, wy = fy - fh * 0.24;
       for (int c = 0; c < cols; c++) { double wx = x0 + 30 + (c + 0.5) * colW; if (f == 0 && Math.abs(wx - dx) < 80) continue;
-        houseWin(wx, wy, winH * 1.15, 1, 0, Math.max(0, java.util.Arrays.asList(WALLK).indexOf(b.wall))); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
+        houseWin(wx, wy, winH * 1.15, 1, 0, b.worn ? -1 : Math.max(0, java.util.Arrays.asList(WALLK).indexOf(b.wall))); if (dark() > 0.15) lamps.add(new double[] { wx, wy - winH * 0.5 }); } }
     for (int f = 1; f < floors; f++) { double fy = base - f * fh; quadTex("port:S_stone_blocks_grey", x0 - 4, fy - 7, x1 + 4, fy + 6, 0.5, x0, fy, 215, 205, 192, 255); rect(x0 - 4, fy + 6, x1 + 4, fy + 11, 0, 0, 0, 60); rect(x0 - 4, fy - 7, x1 + 4, fy - 5, 255, 255, 255, 60); rect(x0 - 4, fy - 12, x1 + 4, fy - 7, 0, 0, 0, 22); }
-    if (floors > 1 && b.label == null && !PortLayout.industrial(b.type) && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
+    if (floors > 1 && !b.worn && b.label == null && !PortLayout.industrial(b.type) && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
     quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
     // door
     if (PortLayout.industrial(b.type)) pic("P_door_double", dx, base + 1, dh, false, 1, 255);      // shipyards, warehouses, workshops: the big double doors

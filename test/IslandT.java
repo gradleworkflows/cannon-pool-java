@@ -35,6 +35,12 @@ public class IslandT {
     ps.capZ = I.hz + 1; ps.capX = ps.def.townL + 5200; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_tall.png");
     ships = false; ps.capZ = I.hz; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, I.hz); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_far.png");
     { double sx = ps.def.seaRight ? ps.def.dockX + 900 : ps.def.dockX - 900; ps.capZ = I.hz; ps.capX = sx; ps.capH = 0; ps.camX = I.castleX + I.CASTLE_W / 2.0 - 640; shot(ps, a[0] + "_castle_sea.png"); }
+    { int gray = 0, fields = 0, smith = 0, hamlet = 0; for (int z = 1; z < I.L; z++) for (cp.port.Island.B b : I.city(z)) { if (b.gray) gray++; if (b.kind == 5) fields++; if (b.smith) smith++; if (!b.gray && b.z > I.hz && b.kind == 0 && b.x > I.g.d.townR + 300) hamlet++; }
+      System.out.println("zones gray=" + gray + " fields=" + fields + " smith=" + smith + " eastHouses=" + hamlet + " grayX0=" + I.grayX0 + " grayZ0=" + I.grayZ0 + " L=" + I.L + " hz=" + I.hz);
+      if (gray < 8 || fields < 3 || smith != 1) throw new RuntimeException("zones missing");
+      ps.capZ = I.grayZ0 + 4; ps.capX = I.grayX0 + 600; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_gray.png");
+      for (int z = I.L - 2; z > I.hz; z--) for (cp.port.Island.B b : I.city(z)) if (b.kind == 5 && b.wall == 0) { ps.capZ = z; ps.capX = b.x + b.w / 2; ps.capH = I.walk(ps.capX, z); ps.camX = ps.capX - 640; shot(ps, a[0] + "_field.png"); z = 0; break; }
+      for (int z = 1; z < I.L; z++) for (cp.port.Island.B b : I.city(z)) if (b.smith) { ps.capZ = z; ps.capX = b.x + b.w / 2; ps.capH = I.walk(ps.capX, z); ps.camX = ps.capX - 640; shot(ps, a[0] + "_forge.png"); } }
     ps.capZ = I.castleZ - 1; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_near.png");
     ps.capZ = I.castleZ; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 1000; shot(ps, a[0] + "_castle_on.png");
     ps.capZ = I.fortZ - 4; ps.capX = I.fortX; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_fort_near.png");
