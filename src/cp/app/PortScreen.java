@@ -678,11 +678,17 @@ public final class PortScreen {
   static final double[][] TW = { { 62, 0.48, 1.25, 11, 5, 98 }, { 52, 0.36, 0.95, 8, 4, 108 }, { 36, 0.22, 0.6, 5, 3, 128 } };
   public void ambushStep(double dt, boolean strike) { ambushStep(dt, strike, false); }
   /** the captain's guard: hold Q to block. It drains while held and with every blow it takes; at zero the guard breaks and he is open for a moment. It refills only when he lowers it. */
-  public double guard = 1, guardBreak, guardRest, capPush; public boolean blocking;
-  static final double GUARD_DRAIN = 0.4, GUARD_REFILL = 0.35, BREAK_TIME = 1.0;
+  public double guard = 1, guardBreak, guardRest, capPush, raiseCd, raiseUp; public boolean blocking;
+  static final double GUARD_DRAIN = 0.4, GUARD_REFILL = 0.35, BREAK_TIME = 1.0, RAISE_COST = 0.1, RAISE_TIME = 0.15, LOWER_CD = 0.45;
   public void ambushStep(double dt, boolean strike, boolean blockKey) {
     guardBreak = Math.max(0, guardBreak - dt); guardRest = Math.max(0, guardRest - dt);
-    blocking = blockKey && guardBreak <= 0 && guard > 0 && atkT <= 0 && !thugs.isEmpty();
+    boolean was = blocking; raiseCd = Math.max(0, raiseCd - dt);
+    boolean up = blockKey && guardBreak <= 0 && guard > 0 && atkT <= 0 && !thugs.isEmpty();
+    if (up && !was && raiseCd > 0) up = false;                                                        // lowered just now: he cannot snap it back up
+    if (up && !was) { guard = Math.max(0, guard - RAISE_COST); raiseUp = RAISE_TIME; }                  // raising it costs wind, and it takes a moment to be set
+    if (!up && was) raiseCd = LOWER_CD;
+    raiseUp = Math.max(0, raiseUp - dt);
+    blocking = up;
     if (blocking) { guard -= GUARD_DRAIN * dt; guardRest = 0.5; if (guard <= 0) { guard = 0; blocking = false; guardBreak = BREAK_TIME; hurtT = 0.2; msg = "Your guard broke!"; msgT = 1.2; } }
     else if (guardRest <= 0 && guard < 1) guard = Math.min(1, guard + GUARD_REFILL * dt);
     if (Math.abs(capPush) > 1) { capX += capPush * dt; capPush *= Math.pow(0.002, dt); } else capPush = 0;
@@ -718,7 +724,7 @@ public final class PortScreen {
         th.wind -= dt;
         if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) {
           double dmg = w[3] + w[4] * Math.random(), dir = Math.signum(capX - th.x);
-          if (blocking && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
+          if (blocking && raiseUp <= 0 && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
             capHp -= dmg * 0.15; capPush = dir * (th.wpn == 0 ? 170 : 110); th.x -= dir * 8; th.hitT = 0.18; guard -= 0.12 + (th.wpn == 0 ? 0.2 : 0.08);
             if (guard <= 0) { guard = 0; blocking = false; guardBreak = BREAK_TIME; msg = "Your guard broke!"; msgT = 1.2; }
           } else { capHp -= dmg; hurtT = 0.3; capPush = dir * 50; } } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; }
