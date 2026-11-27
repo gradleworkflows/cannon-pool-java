@@ -30,6 +30,8 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0xc0, 0x98, 0x38): ('brass', 1.0, 0.85, False, None, 'lathe'),     # turned brass (caps, ferrules, rims)
   (0x4a, 0x32, 0x1f): ('leather', 1.0, 0.85, False, None, 'lathe'),   # a leather / cord wrapped grip, a true cylinder
   (0x58, 0x5c, 0x60): ('iron', 1.0, 0.85, False, None, 'lathe'),      # turned iron (a cup guard is a bowl turned about the blade axis)
+  (0x34, 0x28, 0x22): ('leather', 1.0, 0.85, False, (150, 150, 150), 'lathe'),   # dark (black) leather grip
+  (0xb0, 0x88, 0x30): ('brass', 1.0, 0.45, True, (255, 235, 180)),      # the hollow inside a brass cup: lit as a bowl
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 

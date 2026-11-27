@@ -13,12 +13,25 @@ def sym(prof, n=14):   # a turned profile [(u, half-width)] -> a closed outline 
 def poly(S, col, xy): run(S, 'color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % q for q in xy)))
 S = '/tmp/cup_s'
 if os.path.exists(S): os.remove(S)
-run(S, 'new %d %d' % (208 * K, 488 * K)); L = ['1_grip', '2_cap', '3_cup', '4_rim']
+run(S, 'new %d %d' % (208 * K, 488 * K)); L = ['1_flange', '2_cup', '3_hollow', '4_grip', '5_wire', '6_strap', '7_pommel']
 for n in L: run(S, 'layer ' + n)
-run(S, 'use 1_grip'); poly(S, '#4a321f', sym([(0.030, 0.0165), (0.060, 0.0185), (0.090, 0.0175), (0.118, 0.0160)]))                 # leather grip, a little swelling
-run(S, 'use 2_cap'); poly(S, '#c09838', sym([(0.000, 0.0100), (0.006, 0.0195), (0.020, 0.0225), (0.034, 0.0185), (0.040, 0.0170)]))   # brass cap
-run(S, 'use 3_cup'); poly(S, '#585c60', sym([(0.112, 0.0170), (0.124, 0.0330), (0.142, 0.0560), (0.162, 0.0660), (0.180, 0.0640), (0.190, 0.0600)]))   # the bowl: narrow at the grip, flaring to the mouth
-run(S, 'use 4_rim'); poly(S, '#585c60', sym([(0.184, 0.0605), (0.188, 0.0660), (0.197, 0.0675), (0.205, 0.0640), (0.203, 0.0585)]))   # the rolled rim
+import math
+def U(n): run(S, 'use ' + n)
+def bar(col, pts, b):
+    sp = wf.open_spline(pts, 14); run(S, 'color %s; brush %d round; stroke %s' % (col, int(round(b * K)), ' '.join('%.1f %.1f' % px(q) for q in sp)))
+# an 1860-pattern naval cutlass hilt (after a photo): a HALF-BOWL of brass on the knuckle side (+v) with its hollow facing us, a small flat flange on the other side,
+# a black leather grip with brass wire spirals going IN FRONT of the hollow, a tall brass acorn cap and a strap from the cap down to the bowl's rim
+U('1_flange'); poly(S, '#c8a040', [px(q) for q in wf.spline([(0.098, -0.004), (0.100, -0.030), (0.104, -0.052), (0.110, -0.046), (0.112, -0.020), (0.115, -0.004)], 10)])
+cx_u, cx_v, R = 0.150, 0.010, 0.056
+shell = [(cx_u - R * math.cos(math.radians(a_)), cx_v + R * math.sin(math.radians(a_))) for a_ in range(0, 181, 6)]
+U('2_cup'); poly(S, '#c8a040', [px(q) for q in shell])                                       # the outer half-dome
+hol = [(cx_u - (R - .009) * math.cos(math.radians(a_)), cx_v + (R - .009) * math.sin(math.radians(a_))) for a_ in range(0, 181, 6)]
+U('3_hollow'); poly(S, '#b08830', [px(q) for q in hol])                                      # the concave inside
+U('4_grip'); poly(S, '#342822', sym([(0.045, 0.0150), (0.065, 0.0175), (0.095, 0.0175), (0.124, 0.0155)]))      # black leather grip
+U('5_wire')
+for i in range(5): u0 = 0.054 + i * 0.0145; bar('#c8a040', [(u0, -0.0160), (u0 + 0.003, 0.0), (u0 + 0.007, 0.0160)], 2)   # brass wire spirals
+U('6_strap'); bar('#c8a040', [(0.046, 0.010), (0.060, 0.030), (0.084, 0.044), (0.107, 0.0465)], 2)          # strap from the cap to the rim
+U('7_pommel'); poly(S, '#c09838', sym([(0.000, 0.0045), (0.012, 0.0120), (0.026, 0.0165), (0.040, 0.0175), (0.050, 0.0150), (0.052, 0.0140)]))   # tall brass acorn cap
 for n in L: run(S, 'save %s %s' % (os.path.join(OUT, n + '.png'), n))
 # the blade: broad, curved, with a clipped (false-edge) tip
 B = '/tmp/cup_b'
