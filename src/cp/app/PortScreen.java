@@ -213,7 +213,7 @@ public final class PortScreen {
         int rows = b.floors > 0 ? b.floors : Math.max(1, (int) (hh / (80 * sc + 1))), cols = w > 190 ? 3 : 2; for (int r = 0; r < rows; r++) for (int q = 0; q < cols; q++) { double wx = xa + w * (q + 0.5) / cols, wy = yt + (r + 0.5) * hh / rows; if (r == rows - 1 && q == cols / 2) continue;
           Art.Tex WT = Art.tex("port:P_window_shutters"); if (WT != null) { double wh = 64 * sc, ww = wh * WT.w / WT.h; houseWin(wx, wy + wh / 2, wh, sc, haze, b.gray ? -1 : b.wall); if (haze > 0.01) rect(wx - ww / 2, wy - wh / 2, wx + ww / 2, wy + wh / 2, hzCol[0], hzCol[1], hzCol[2], 255 * haze); }
           else { rect(wx - 12 * sc - 3, wy - 18 * sc - 3, wx + 12 * sc + 3, wy + 18 * sc + 3, 96, 84, 74, 255); rect(wx - 12 * sc, wy - 18 * sc, wx + 12 * sc, wy + 18 * sc, dk[0], dk[1], dk[2], 255); } }
-        if (b.gray) { roughDoor(xm, yb + 1, b.ind ? 100 * sc : 52 * sc, (b.ind ? 126 : 112) * sc, sc, haze, b.ind); break; }
+        if (b.gray) { roughDoor(xm, yb + 1, b.ind ? 100 * sc : 52 * sc, (b.ind ? 140 : 132) * sc, sc, haze, b.ind); break; }
         double ddh = (b.ind ? 130 : 110) * sc; Art.Tex DT = Art.tex(b.ind ? "port:P_door_double" : "port:P_door_arched"); if (DT != null) { double dww = ddh * DT.w / DT.h; pic(b.ind ? "P_door_double" : "P_door_arched", xm, yb + 1, ddh, false, 1, 255); if (haze > 0.01) rect(xm - dww / 2, yb + 1 - ddh, xm + dww / 2, yb + 1, hzCol[0], hzCol[1], hzCol[2], 255 * haze); } break; }
       case 2: {
         tq(xa, yt, xb, yb + 1, wk, ks, haze, STONE); for (int k = 0; k < 4; k++) tq(xa + k * w / 4, yt - 9 * sc - 2, xa + k * w / 4 + w / 8, yt, wk, ks, haze, STONE);
@@ -635,7 +635,7 @@ public final class PortScreen {
     if (floors > 1 && !b.worn && b.label == null && !PortLayout.industrial(b.type) && Art.tex("port:N_baluster") != null) { double by = base - fh; quadTex("port:N_ashlar_light", dx - 76, by - 2, dx + 76, by + 8, 0.5, dx, by, 215, 205, 192, 255); pic("N_baluster", dx, by - 1, 50, false, 1, 255); }   // a balcony over the door
     quadTex("port:S_stone_blocks_grey", x0 - 7, top - 2, x1 + 7, top + 11, 0.5, x0, top, 215, 205, 192, 255); rect(x0 - 7, top + 11, x1 + 7, top + 16, 0, 0, 0, 55);   // cornice under the roof
     // door
-    if (b.worn) roughDoor(dx, base + 1, PortLayout.industrial(b.type) ? 100 : 52, PortLayout.industrial(b.type) ? dh : Math.min(118, fh * 1.0), 1, 0, PortLayout.industrial(b.type));
+    if (b.worn) roughDoor(dx, base + 1, PortLayout.industrial(b.type) ? 100 : 52, PortLayout.industrial(b.type) ? Math.min(140, fh * 1.06) : Math.min(132, fh), 1, 0, PortLayout.industrial(b.type));
     else if (PortLayout.industrial(b.type)) pic("P_door_double", dx, base + 1, dh, false, 1, 255);      // shipyards, warehouses, workshops: the big double doors
     else pic("P_door_arched", dx, base + 1, Math.min(125, fh * 1.05), false, 1, 255);                  // houses, shops, taverns: a normal door
     if (b.awning) { double ay = base - dh - 10; fill(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, 0, 0, 0, 0); if (Art.tex("port:L_awning_striped_blue") != null) ui.rects.tex(new double[][] { { dx - 70, ay }, { dx + 70, ay }, { dx + 82, ay + 34 }, { dx - 82, ay + 34 } }, "port:L_awning_striped_blue", 255, 255, 255, 255, new double[] { 0.4, 0, 0, 0.4, dx - 82, ay }); rect(dx - 82, ay + 32, dx + 82, ay + 36, 0, 0, 0, 70); }

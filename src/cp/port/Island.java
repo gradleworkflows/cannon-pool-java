@@ -85,7 +85,7 @@ public final class Island {
         double cell = Math.floor(x / 420), ch = PortGen.hash(seed * 13 + z * 7L, (long) cell), w = gray ? 110 + PortGen.hash(s, k++) * 90 : 120 + PortGen.hash(s, k++) * 90;
         double g0 = height(x, z), g1 = height(x + w, z);
         if (gray) {
-          if (Math.min(g0, g1) >= 18 && Math.abs(g0 - g1) <= 24 && PortGen.hash(s, k++) < 0.72) { B b = new B(); b.z = z; b.x = x; b.w = w; b.gray = true; b.floors = 1 + (int) (PortGen.hash(s, k++) * 1.7); b.h = 30 + b.floors * 110; b.kind = b.floors >= 3 ? 1 : 0; b.wall = grayWalls[(int) (PortGen.hash(s, k++) * grayWalls.length)]; b.roof = grayRoofs[(int) (PortGen.hash(s, k++) * grayRoofs.length)]; add(b); x += w + 4 + PortGen.hash(s, k++) * 16; }
+          if (Math.min(g0, g1) >= 18 && Math.abs(g0 - g1) <= 24 && PortGen.hash(s, k++) < 0.72) { B b = new B(); b.z = z; b.x = x; b.w = w; b.gray = true; b.floors = 1 + (int) (PortGen.hash(s, k++) * 1.7); b.h = 30 + b.floors * 132; b.kind = b.floors >= 3 ? 1 : 0; b.wall = grayWalls[(int) (PortGen.hash(s, k++) * grayWalls.length)]; b.roof = grayRoofs[(int) (PortGen.hash(s, k++) * grayRoofs.length)]; add(b); x += w + 4 + PortGen.hash(s, k++) * 16; }
           else x += 40 + PortGen.hash(s, k++) * 60; continue;
         }
         if (ch < 0.38) {   // a hamlet: small houses close together
@@ -98,7 +98,7 @@ public final class Island {
     }
     int fz = grayZ0 + (L - 2 - grayZ0) / 2; B best = null; for (B b : city(fz)) if (b.gray && b.kind == 0 && (best == null || Math.abs(b.x - (grayX0 + grayX1) / 2) < Math.abs(best.x - (grayX0 + grayX1) / 2))) best = b;
     if (best == null) for (int dz = -3; dz <= 3 && best == null; dz++) for (B b : city(Math.max(hz + 1, Math.min(L - 2, fz + dz)))) if (b.gray) { best = b; break; }
-    if (best != null) { best.smith = true; best.ind = true; best.floors = 1; best.h = 140; best.w = Math.max(best.w, 190); best.wall = 9; best.roof = 1; }
+    if (best != null) { best.smith = true; best.ind = true; best.floors = 1; best.h = 170; best.w = Math.max(best.w, 190); best.wall = 9; best.roof = 1; }
   }
   boolean built(int z, double x) { for (B b : city(z)) if (x > b.x - 12 && x < b.x + b.w + 12) return true; return false; }
   /** trees, rocks and bushes of a layer other than the harbour (those of the harbour are PortGen.props) */
