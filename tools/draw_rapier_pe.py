@@ -34,16 +34,16 @@ bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)            
 on('4_ferrule')
 poly('#a8acb0', [(334, 640), (442, 640), (442, 668), (334, 668)], sharp=True)    # a ferrule closing the grip's lower end
 on('5_pommel')
-poly('#b0b4b8', [(334, 130), (436, 130), (449, 165), (456, 215), (452, 265), (436, 292), (418, 306), (372, 310), (330, 303), (314, 285), (306, 235), (310, 175)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
+poly('#b0b4b8', [(347, 130), (421, 130), (430, 154), (435, 190), (432, 224), (421, 243), (408, 253), (375, 256), (344, 251), (333, 238), (327, 204), (330, 162)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
 on('2_neck')
-poly('#a8acb0', [(364, 292), (420, 292), (420, 346), (440, 346), (440, 366), (336, 366), (336, 346), (364, 346)], sharp=True)    # a plain neck under the pommel and a square collar the grip starts from
+poly('#a8acb0', [(366, 246), (418, 246), (418, 276), (436, 276), (436, 296), (340, 296), (340, 276), (366, 276)], sharp=True)    # a plain neck under the pommel and a square collar the grip starts from
 on('3_grip')
-poly('#8c9096', [(340, 368), (434, 368), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
+poly('#8c9096', [(342, 298), (432, 298), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
 on('6_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
 on('7_bow')
-bar([(445, 218), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
+bar([(424, 196), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
 on('8_wire')
 bar([(520, 668), (400, 700), (260, 722), (160, 748), (126, 795), (170, 845), (250, 900), (330, 940)], 3)                       # side wire loop: from the bow's end, across the blade, round the far side to the quillon bar
 for n in LAYERS: run('save /tmp/rapier/%s.png %s' % (n, n))
