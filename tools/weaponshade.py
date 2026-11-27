@@ -42,7 +42,7 @@ def shade(src, scale=3, seed=1):
         if mat == 'groove': continue
         if mat == 'steel': m0 = m0 | ((idx == list(KEYS).index((0x8e, 0x98, 0xa4))) & ok)
         if not m0.any(): continue
-        mm = cv2.GaussianBlur(cv2.resize(m0.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), SD * 1.1) > .5
+        mm = cv2.GaussianBlur(cv2.resize(m0.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), SD * (0.4 if mode else 1.1)) > .5
         mm &= allm | mm
         if not mm.any(): continue
         dt = cv2.distanceTransform(mm.astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32)
@@ -64,7 +64,7 @@ def shade(src, scale=3, seed=1):
         z = np.where(mm, hgt, z)
         gy, gx = np.gradient(hgt)
         if conc: gx, gy = -gx, -gy
-        n = np.dstack([-gx * 1.3, -gy * 1.3, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+        gk = 2.4 if (mode and mode.startswith('facet')) else 1.3; n = np.dstack([-gx * gk, -gy * gk, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
         dif = np.clip((n * wf.LIGHT).sum(2), 0, 1); hv = wf.LIGHT + np.array([0, 0, 1.]); hv /= np.linalg.norm(hv); sp = np.clip((n * hv).sum(2), 0, 1)
         M = wf.MAT[mat]; col = np.array(M['c'], np.float32)
         if tone: col = col * np.array(tone, np.float32) / 255.

@@ -15,8 +15,8 @@ GS = 44.0; U = 0.0087
 def g(c, r): return ((r - 129) / GS * U, (c - 392) / GS * U)                    # (u, v) in metres
 def px(p): return CX + p[1] * PPM, 8 * K + p[0] * PPM
 def pts(cr): return [g(c, r) for c, r in cr]
-def poly(col, cr, n=10):
-    sp = wf.spline(pts(cr), n); run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % px(q) for q in sp)))
+def poly(col, cr, n=10, sharp=False):
+    sp = pts(cr) if sharp else wf.spline(pts(cr), n); run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % px(q) for q in sp)))
 def bar(cr, b=4, col='#a4a8ac', open_=True):
     sp = wf.open_spline(pts(cr), 14) if open_ else wf.spline(pts(cr), 14); sp = list(sp) + ([] if open_ else [sp[0]])
     run('color %s; brush %d round; stroke %s' % (col, b * K, ' '.join('%.1f %.1f' % px(q) for q in sp)))
@@ -25,14 +25,14 @@ for n in LAYERS: run('layer %s' % n)
 def on(n): run('use %s' % n)
 # BACK: the blade (slim, swollen ricasso, to a needle point) and the flat strap loop that circles it
 on('blade')
-bl = [(0.115, -0.0085), (0.150, -0.0085), (0.158, -0.0095), (0.172, -0.0085), (0.60, -0.0075), (0.95, -0.0035), (1.04, 0.0), (0.95, 0.0035), (0.60, 0.0075), (0.172, 0.0085), (0.158, 0.0095), (0.150, 0.0085), (0.115, 0.0085)]
-sp = wf.spline(bl, 8); run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in sp))
+bl = [(0.115, -0.0088), (0.153, -0.0088), (0.153, -0.0078), (0.60, -0.0066), (0.95, -0.0030), (1.04, 0.0), (0.95, 0.0030), (0.60, 0.0066), (0.153, 0.0078), (0.153, 0.0088), (0.115, 0.0088)]
+run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in bl))
 on('back')
 bar([(140, 655), (210, 630), (330, 645), (470, 690), (570, 750), (615, 830), (600, 905), (520, 940), (420, 942)], 4)             # the flat strap loop, upper edge to the right
 bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)                                                            # ...and its far side, back to the quillon bar
 # MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
 on('mid')
-poly('#b0b4b8', [(330, 130), (440, 130), (456, 200), (452, 280), (428, 304), (372, 310), (318, 300), (306, 220), (312, 165)])      # faceted barrel pommel
+poly('#b0b4b8', [(334, 130), (436, 130), (449, 165), (456, 215), (452, 265), (436, 292), (418, 306), (372, 310), (330, 303), (314, 285), (306, 235), (310, 175)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
 poly('#a4a8ac', [(352, 306), (424, 306), (428, 328), (434, 346), (340, 346), (346, 328)])                                     # neck
 poly('#8c9096', [(338, 342), (436, 342), (442, 420), (440, 520), (437, 650), (340, 650), (336, 520), (336, 420)])             # grip: swollen, wire wrapped
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
