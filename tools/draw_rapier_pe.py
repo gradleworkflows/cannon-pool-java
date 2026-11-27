@@ -6,7 +6,7 @@ import subprocess, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__)); import weaponforge as wf
 PE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe.py'); S = '/tmp/rapier/s'; os.makedirs('/tmp/rapier', exist_ok=True)
 if os.path.exists(S): os.remove(S)
-K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['blade', 'back', 'mid', 'front']
+K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['blade', '1_strap', '2_neck', '3_grip', '4_pommel', '5_quillon', '6_bow', '7_wire']   # back to front: every piece on its own layer, so each is shaded by itself
 def run(c):
     r = subprocess.run(['python3', PE, S, c], capture_output=True, text=True)
     if r.returncode or 'ERROR' in r.stdout + r.stderr: print((r.stdout + r.stderr)[-600:]); raise SystemExit(1)
@@ -27,17 +27,21 @@ def on(n): run('use %s' % n)
 on('blade')
 bl = [(0.115, -0.0088), (0.153, -0.0088), (0.153, -0.0078), (0.60, -0.0066), (0.95, -0.0030), (1.04, 0.0), (0.95, 0.0030), (0.60, 0.0066), (0.153, 0.0078), (0.153, 0.0088), (0.115, 0.0088)]
 run('color #c0c8d0; poly %s fill' % ' '.join('%.1f %.1f' % px(q) for q in bl))
-on('back')
+on('1_strap')
 bar([(140, 655), (210, 630), (330, 645), (470, 690), (570, 750), (615, 830), (600, 905), (520, 940), (420, 942)], 4)             # the flat strap loop, upper edge to the right
 bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)                                                            # ...and its far side, back to the quillon bar
 # MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
-on('mid')
+on('4_pommel')
 poly('#b0b4b8', [(334, 130), (436, 130), (449, 165), (456, 215), (452, 265), (436, 292), (418, 306), (372, 310), (330, 303), (314, 285), (306, 235), (310, 175)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
+on('2_neck')
 poly('#a4a8ac', [(352, 306), (424, 306), (428, 328), (434, 346), (340, 346), (346, 328)])                                     # neck
+on('3_grip')
 poly('#8c9096', [(338, 342), (436, 342), (442, 420), (440, 520), (437, 650), (340, 650), (336, 520), (336, 420)])             # grip: swollen, wire wrapped
+on('5_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
-on('front')
+on('6_bow')
 bar([(445, 218), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
+on('7_wire')
 bar([(520, 668), (400, 700), (260, 722), (160, 748), (126, 795), (170, 845), (250, 900), (330, 940)], 3)                       # side wire loop: from the bow's end, across the blade, round the far side to the quillon bar
 for n in LAYERS: run('save /tmp/rapier/%s.png %s' % (n, n))
