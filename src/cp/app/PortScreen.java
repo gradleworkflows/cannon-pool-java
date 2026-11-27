@@ -670,8 +670,8 @@ public final class PortScreen {
   }
 
   // ------------------------------------------------------------------ the gray village's men
-  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase; int fig; boolean left, flee; final Object[] blend = new Object[1]; }
-  public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
+  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase; int fig, wpn; boolean left, flee; final Object[] blend = new Object[1]; }
+  final java.util.Random rnd = new java.util.Random(); public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
   boolean inGray(double x) { return !Double.isNaN(isl.grayX0) && x >= isl.grayX0 && x <= isl.grayX1; }
   /** the carried pieces tempt the men of the gray village: they come at you; F strikes (the arming sword); beat them off and keep the pieces, lose and they take them */
   public void ambushStep(double dt, boolean strike) {
@@ -680,7 +680,7 @@ public final class PortScreen {
     if (capHp < 100 && thugs.isEmpty()) capHp = Math.min(100, capHp + 6 * dt);
     boolean tempt = cp.Carry.value() >= cp.Carry.TEMPT;
     if (tempt && inGray(capX) && thugs.isEmpty() && !ambushDone) {
-      for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); th.fig = (k + (int) (capX / 97)) % 3 + (k % 2 == 0 ? 0 : 0); th.left = th.x > capX; thugs.add(th); }
+      for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); { int n = CrewRig.count(), f; do f = rnd.nextInt(n); while (n > 1 && f == Crew.CAPTAIN_FIG); th.fig = f; th.wpn = rnd.nextInt(3); } th.left = th.x > capX; thugs.add(th); }
       spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike"; msgT = 6;
     }
     if (strike && atkT <= 0 && capHp > 0) {
@@ -705,7 +705,7 @@ public final class PortScreen {
   void thugs() {
     CrewRig.load(); for (Thug th : thugs) {
       double x = sx(th.x), y = sy(isl.walk(th.x, capZ)) + 26 * lane(th.x), a = th.dead > 0 ? 255 * Math.max(0, 1 - th.dead / 0.9) : 255; ui.ellipseShadow(x, y + 2, 24);
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.fig % 3]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.fig % 3 == 1) lk.off = Weapon.get("dirk"); lk.tr = 150; lk.tg = 135; lk.tb = 130; lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.wpn]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.wpn == 2) lk.off = Weapon.get("dirk"); lk.tr = 150; lk.tg = 135; lk.tb = 130; lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
       CaptainSprite.walker(ui.rects, x, y, Z, th.left, !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee, th.flee, th.phase, t, th.blend, Math.min(0.05, dtLast), lk, xf -> 0);
     }
   }
