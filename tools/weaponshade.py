@@ -28,28 +28,30 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 
+D = float(os.environ.get('WS_D', 1))   # how many times bigger than the old 440 px/m drawings this drawing is: scales every smoothing size
+
 def shade(src, scale=3, seed=1):
     a = np.asarray(Image.open(src).convert('RGBA')); h, w = a.shape[:2]; rgb = a[..., :3].astype(int); op = a[..., 3] > 127
     keys = np.array(list(KEYS.keys())); d = ((rgb[:, :, None, :] - keys[None, None]) ** 2).sum(3); idx = d.argmin(2); ok = op & (d.min(2) < 60 ** 2)
-    S = scale; H, W = h * S, w * S; PX = wf.PXM
+    S = scale; SD = S * D; H, W = h * S, w * S; PX = wf.PXM
     img = np.zeros((H, W, 3), np.float32); alpha = np.zeros((H, W), np.float32); z = np.zeros((H, W), np.float32)
-    big = cv2.resize(ok.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); big = cv2.GaussianBlur(big, (0, 0), S * 1.1); allm = big > .5
+    big = cv2.resize(ok.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); big = cv2.GaussianBlur(big, (0, 0), SD * 1.1); allm = big > .5
     for ki, kc in enumerate(KEYS):
         mat, rnd, lvl, conc, tone = KEYS[kc]; m0 = (idx == ki) & ok
         if mat == 'groove': continue
         if mat == 'steel': m0 = m0 | ((idx == list(KEYS).index((0x8e, 0x98, 0xa4))) & ok)
         if not m0.any(): continue
-        mm = cv2.GaussianBlur(cv2.resize(m0.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), S * 1.1) > .5
+        mm = cv2.GaussianBlur(cv2.resize(m0.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), SD * 1.1) > .5
         mm &= allm | mm
         if not mm.any(): continue
         dt = cv2.distanceTransform(mm.astype(np.uint8), cv2.DIST_L2, 5).astype(np.float32)
-        loc = cv2.dilate(dt, np.ones((int(S * 14) | 1,) * 2, np.uint8)); loc = np.maximum(loc, 1.0)
+        loc = cv2.dilate(dt, np.ones((int(SD * 14) | 1,) * 2, np.uint8)); loc = np.maximum(loc, 1.0)
         t = np.clip(dt / loc, 0, 1); prof = np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)); flat = np.minimum(1, t / max(.12, 1 - rnd))
-        hgt = (rnd * prof + (1 - rnd) * flat) * np.minimum(loc, 7 * S) + lvl * 6 * S
-        hgt = cv2.GaussianBlur(hgt, (0, 0), S * 1.4)
+        hgt = (rnd * prof + (1 - rnd) * flat) * np.minimum(loc, 7 * SD) + lvl * 6 * SD
+        hgt = cv2.GaussianBlur(hgt, (0, 0), SD * 1.4)
         if mat == 'steel':
             gm = cv2.resize(((idx == list(KEYS).index((0x8e, 0x98, 0xa4))) & ok).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
-            if gm.any(): hgt -= 3.2 * S * cv2.GaussianBlur(gm, (0, 0), S * 1.6) / max(1e-3, cv2.GaussianBlur(gm, (0, 0), S * 1.6).max())
+            if gm.any(): hgt -= 3.2 * SD * cv2.GaussianBlur(gm, (0, 0), SD * 1.6) / max(1e-3, cv2.GaussianBlur(gm, (0, 0), SD * 1.6).max())
         hgt[~mm] = 0
         z = np.where(mm, hgt, z)
         gy, gx = np.gradient(hgt)
@@ -67,7 +69,7 @@ def shade(src, scale=3, seed=1):
         rgbm = col[None, None] * (base * (.34 + .78 * dif))[..., None] + 255 * M['spec'] * (sp ** M['sh'])[..., None] * .55
         img = np.where(mm[..., None], rgbm, img); alpha = np.maximum(alpha, mm.astype(np.float32))
     # shadows: a region that stands higher than its neighbour darkens the lower one beside it
-    hi = cv2.GaussianBlur(z, (0, 0), S * 2.2); occ = np.clip((hi - z) / (6 * S), 0, 1) * .45; img *= (1 - occ[..., None])
+    hi = cv2.GaussianBlur(z, (0, 0), SD * 2.2); occ = np.clip((hi - z) / (6 * SD), 0, 1) * .45; img *= (1 - occ[..., None])
     out = np.dstack([np.clip(img, 0, 255), alpha * 255]).astype(np.uint8)
     return out
 
@@ -78,7 +80,7 @@ def layers(paths, scale=3, seed=1):
     for i, pth in enumerate(paths):
         im = shade(pth, scale, seed + i).astype(np.float32); a = im[..., 3:4] / 255.
         if out is None: out = im.copy(); continue
-        m = im[..., 3]; sh = cv2.GaussianBlur(np.roll(np.roll(m, int(scale * 2.2), 0), int(scale * 1.6), 1) / 255., (0, 0), scale * 1.7)
+        m = im[..., 3]; sh = cv2.GaussianBlur(np.roll(np.roll(m, int(scale * D * 2.2), 0), int(scale * D * 1.6), 1) / 255., (0, 0), scale * D * 1.7)
         under = out[..., 3:4] / 255.; out[..., :3] *= (1 - .55 * sh[..., None] * under)
         out[..., :3] = out[..., :3] * (1 - a) + im[..., :3] * a; out[..., 3] = np.maximum(out[..., 3], im[..., 3])
     return np.clip(out, 0, 255).astype(np.uint8)

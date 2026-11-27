@@ -6,21 +6,21 @@ import subprocess, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__)); import weaponforge as wf
 PE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe.py'); S = '/tmp/rapier/s'; os.makedirs('/tmp/rapier', exist_ok=True)
 if os.path.exists(S): os.remove(S)
-PPM = 440.0; CX = 104.0; LAYERS = ['back', 'mid', 'front']
+K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['back', 'mid', 'front']
 def run(c):
     r = subprocess.run(['python3', PE, S, c], capture_output=True, text=True)
     if r.returncode or 'ERROR' in r.stdout + r.stderr: print((r.stdout + r.stderr)[-600:]); raise SystemExit(1)
 # reference-grid pixel (c, r) -> drawing pixel.  The grid image is 44 px per model unit, 1 unit = 8.7 mm; the axis of the blade is at c = 392
 GS = 44.0; U = 0.0087
 def g(c, r): return ((r - 129) / GS * U, (c - 392) / GS * U)                    # (u, v) in metres
-def px(p): return CX + p[1] * PPM, 8 + p[0] * PPM
+def px(p): return CX + p[1] * PPM, 8 * K + p[0] * PPM
 def pts(cr): return [g(c, r) for c, r in cr]
 def poly(col, cr, n=10):
     sp = wf.spline(pts(cr), n); run('color %s; poly %s fill' % (col, ' '.join('%.1f %.1f' % px(q) for q in sp)))
 def bar(cr, b=4, col='#a4a8ac', open_=True):
     sp = wf.open_spline(pts(cr), 14) if open_ else wf.spline(pts(cr), 14); sp = list(sp) + ([] if open_ else [sp[0]])
-    run('color %s; brush %d round; stroke %s' % (col, b, ' '.join('%.1f %.1f' % px(q) for q in sp)))
-run('new 208 488')
+    run('color %s; brush %d round; stroke %s' % (col, b * K, ' '.join('%.1f %.1f' % px(q) for q in sp)))
+run('new %d %d' % (208 * K, 488 * K))
 for n in LAYERS: run('layer %s' % n)
 def on(n): run('use %s' % n)
 # BACK: the blade (slim, swollen ricasso, to a needle point) and the flat strap loop that circles it
