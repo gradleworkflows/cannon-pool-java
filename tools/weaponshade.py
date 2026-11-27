@@ -52,6 +52,11 @@ def shade(src, scale=3, seed=1):
         hgt = (rnd * prof + (1 - rnd) * flat) * np.minimum(loc, 7 * SD) + lvl * 6 * SD
         if mode:   # turned parts: the height depends only on the distance from the axis, row by row, so the ends are flat cuts and the sides are a true cylinder / faceted barrel
             xs = np.arange(W)[None, :]; has = mm.any(1); x0 = mm.argmax(1).astype(np.float32); x1 = (W - 1 - mm[:, ::-1].argmax(1)).astype(np.float32)
+            if mode == 'lathe':   # turned silhouettes: smooth the edge row by row so the pixel steps of the drawing do not show as a jagged side
+                rows = np.where(has)[0]; k = max(1.0, SD * 1.6)
+                for arr in (x0, x1):
+                    seg = arr[rows]; arr[rows] = cv2.GaussianBlur(seg.reshape(-1, 1).astype(np.float32), (1, 0), 0, sigmaY=k, borderType=cv2.BORDER_REPLICATE).ravel() if len(seg) > 3 else seg
+                mm = has[:, None] & (xs >= x0[:, None] - .5) & (xs <= x1[:, None] + .5)
             hw = np.maximum((x1 - x0) / 2 + .5, 1)[:, None]; cc = ((x0 + x1) / 2)[:, None]; sv = np.clip((xs - cc) / hw, -.999, .999)
             if mode.startswith('facet'):
                 n_ = int(mode[5:]); th = np.arcsin(sv); dl = np.pi / n_; tc = (np.floor(th / dl) + .5) * dl; hh = hw / np.cos(tc) - sv * hw * np.tan(tc); hh = np.minimum(hh, hw)
