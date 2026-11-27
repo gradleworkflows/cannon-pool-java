@@ -27,6 +27,9 @@ KEYS = {  # key colour -> (material, round, level, concave, tone)
   (0x8c, 0x90, 0x96): ('wire', 1.0, 0.85, False, None, 'lathe'),       # wire grip: a true cylinder (round across, never rounded at its ends)
   (0xb0, 0xb4, 0xb8): ('steel', 1.0, 0.85, False, (235, 235, 240), 'facet8'),   # faceted turned part (a barrel pommel): 8 flat facets               # wire-wrapped grip
   (0xa8, 0xac, 0xb0): ('steel', 1.0, 0.85, False, (235, 235, 240), 'lathe'),   # plain turned steel (necks, collars, ferrules): a true cylinder
+  (0xc0, 0x98, 0x38): ('brass', 1.0, 0.85, False, None, 'lathe'),     # turned brass (caps, ferrules, rims)
+  (0x4a, 0x32, 0x1f): ('leather', 1.0, 0.85, False, None, 'lathe'),   # a leather / cord wrapped grip, a true cylinder
+  (0x58, 0x5c, 0x60): ('iron', 1.0, 0.85, False, None, 'lathe'),      # turned iron (a cup guard is a bowl turned about the blade axis)
   (0x20, 0x20, 0x20): ('iron', 1.0, 0.40, True, (125, 120, 116)),
 }
 
