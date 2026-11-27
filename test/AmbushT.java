@@ -20,6 +20,12 @@ public class AmbushT {
     ps.face = 1; for (double t = 0; t < 40 && !ps.thugs.isEmpty(); t += 1 / 30.0) { for (PortScreen.Thug th : ps.thugs) if (th.dead <= 0) ps.face = th.x > ps.capX ? 1 : -1; run(ps, 1 / 30.0, true); ps.capHp = Math.max(ps.capHp, 40); }
     must(ps.thugs.isEmpty() && Carry.count() == 3, "fighting back beats them off and keeps the pieces");
     Carry.deliver(R); must(Carry.count() == 0 && R.stock.getOrDefault("longsword", 0) >= before + 11, "boarding hands the carried pieces to the crew");
+    // the guard: it blocks, pushes back, cannot be held forever, and breaks
+    Carry.clear(); Carry.add("longsword", 3); ps.thugs.clear(); ps.ambushDone = false; ps.spawned = false; ps.capX = I.grayX0 + 600; ps.capHp = 100; ps.guard = 1; ps.guardBreak = 0; ps.face = 1; ps.ambushStep(0.05, false, false); must(ps.thugs.size() == 3, "gang for the guard test");
+    for (PortScreen.Thug th : ps.thugs) th.x = ps.capX + 4000; PortScreen.Thug g1 = ps.thugs.get(0); g1.x = ps.capX + 40; g1.wpn = 1; g1.cd = 0; double x0 = ps.capX, hp0 = ps.capHp; boolean sawBlock = false, broke = false; double minG = 1;
+    for (double t = 0; t < 12; t += 1 / 30.0) { ps.face = g1.x > ps.capX ? 1 : -1; ps.ambushStep(1 / 30.0, false, true); sawBlock |= ps.blocking; if (ps.guardBreak > 0) broke = true; minG = Math.min(minG, ps.guard); for (PortScreen.Thug th : ps.thugs) if (th != g1) th.x = ps.capX + 4000; }
+    must(sawBlock, "holding the guard blocks"); must(broke, "the guard cannot be held forever (it broke)"); must(ps.capPush != 0 || ps.capX != x0, "blocked blows push the captain back (moved " + (ps.capX - x0) + ")");
+    System.out.println("hp lost " + (hp0 - ps.capHp));
     System.out.println("ALL OK");
   }
 }

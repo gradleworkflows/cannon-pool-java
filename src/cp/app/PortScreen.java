@@ -68,7 +68,7 @@ public final class PortScreen {
     this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
     double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; dtLast = dt; if (editor != null && editor.active) { harbour(dt); } else { step(dt, held); harbour(dt); }
     if (editor == null) editor = new PortEditor(this);
-    if (!editor.active) ambushStep(Math.min(dt, 0.05), key == Input.Keys.F);
+    if (!editor.active) ambushStep(Math.min(dt, 0.05), key == Input.Keys.F, held != null && held.test(Input.Keys.Q));
     if (key == Input.Keys.F4 && !editor.active && cp.Forge.TEST_TOOLS) { editor.toggle(); key = -1; }
     if (editor.active) { t += Math.min(dt, 0.05); draw(); editor.frame(ui, mx, my, down, pressed, key, held); return null; }
     draw();
@@ -670,26 +670,36 @@ public final class PortScreen {
   }
 
   // ------------------------------------------------------------------ the gray village's men
-  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase, wind, blockT, hold, bold = 1; int fig, wpn; boolean left, flee, swung; final Object[] blend = new Object[1]; }
+  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase, wind, blockT, hold, bold = 1, guardCd; public int fig, wpn; boolean left, flee, swung; final Object[] blend = new Object[1]; }
   final java.util.Random rnd = new java.util.Random(); public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
   boolean inGray(double x) { return !Double.isNaN(isl.grayX0) && x >= isl.grayX0 && x <= isl.grayX1; }
   /** the carried pieces tempt the men of the gray village: they come at you; F strikes (the arming sword); beat them off and keep the pieces, lose and they take them */
   /** per weapon: reach, windup, cooldown, damage min, damage spread, speed (bill: long and slow; sabre: even; dirk: short and quick) */
   static final double[][] TW = { { 62, 0.48, 1.25, 11, 5, 98 }, { 52, 0.36, 0.95, 8, 4, 108 }, { 36, 0.22, 0.6, 5, 3, 128 } };
-  public void ambushStep(double dt, boolean strike) {
+  public void ambushStep(double dt, boolean strike) { ambushStep(dt, strike, false); }
+  /** the captain's guard: hold Q to block. It drains while held and with every blow it takes; at zero the guard breaks and he is open for a moment. It refills only when he lowers it. */
+  public double guard = 1, guardBreak, guardRest, capPush; public boolean blocking;
+  static final double GUARD_DRAIN = 0.4, GUARD_REFILL = 0.35, BREAK_TIME = 1.0;
+  public void ambushStep(double dt, boolean strike, boolean blockKey) {
+    guardBreak = Math.max(0, guardBreak - dt); guardRest = Math.max(0, guardRest - dt);
+    blocking = blockKey && guardBreak <= 0 && guard > 0 && atkT <= 0 && !thugs.isEmpty();
+    if (blocking) { guard -= GUARD_DRAIN * dt; guardRest = 0.5; if (guard <= 0) { guard = 0; blocking = false; guardBreak = BREAK_TIME; hurtT = 0.2; msg = "Your guard broke!"; msgT = 1.2; } }
+    else if (guardRest <= 0 && guard < 1) guard = Math.min(1, guard + GUARD_REFILL * dt);
+    if (Math.abs(capPush) > 1) { capX += capPush * dt; capPush *= Math.pow(0.002, dt); } else capPush = 0;
+    if (guardBreak > 0 || blocking) strike = false;                                                       // no swinging from behind the guard, nor while stunned
     if (isl == null) return; atkT = Math.max(0, atkT - dt); hurtT = Math.max(0, hurtT - dt); msgT = Math.max(0, msgT - dt);
     if (!Double.isNaN(isl.grayX0) && (capX < isl.grayX0 - 700 || capX > isl.grayX1 + 700)) { if (thugs.isEmpty()) { ambushDone = false; spawned = false; } }
     if (capHp < 100 && thugs.isEmpty()) capHp = Math.min(100, capHp + 6 * dt);
     boolean tempt = cp.Carry.value() >= cp.Carry.TEMPT;
     if (tempt && inGray(capX) && thugs.isEmpty() && !ambushDone) {
       for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); { int n = CrewRig.count(), f; do f = rnd.nextInt(n); while (n > 1 && f == Crew.CAPTAIN_FIG); th.fig = f; th.wpn = rnd.nextInt(3); } th.left = th.x > capX; thugs.add(th); }
-      spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike"; msgT = 6;
+      spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike   Q  guard"; msgT = 6;
     }
     if (strike && atkT <= 0 && capHp > 0) {
       atkT = 0.45; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > -20 && d < 85 && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
       if (best != null) {
         double dmg = 22 + 8 * Math.random();
-        if (best.wind <= 0 && best.blockT <= 0 && Math.random() < 0.28) { best.blockT = 0.3; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 6; }   // he guards: little harm, no stagger
+        if (best.wind <= 0 && best.blockT <= 0 && best.guardCd <= 0 && Math.random() < 0.35) { best.blockT = 0.3; best.guardCd = 1.4; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 10; }   // he guards: little harm, no stagger
         else { best.hitT = 0.25; best.wind = 0; best.swung = false; best.x += (face >= 0 ? 1 : -1) * 28; best.cd = Math.max(best.cd, 0.45); }          // a clean hit breaks his swing
         best.hp -= dmg; if (best.hp <= 0) best.dead = 0.001;
         else if (best.hp < 12 && Math.random() < 0.6 * best.bold) best.flee = true;                                                                    // hurt badly: he loses his nerve
@@ -699,14 +709,19 @@ public final class PortScreen {
       Thug th = thugs.get(i); th.hitT = Math.max(0, th.hitT - dt); th.cd -= dt;
       if (th.dead > 0) { th.dead += dt; if (th.dead > 0.9) thugs.remove(i); continue; }
       if (th.flee) { th.x += (th.left ? 1 : -1) * 150 * dt; th.phase += dt * 9; if (Math.abs(th.x - capX) > 1400) thugs.remove(i); continue; }
-      double[] w = TW[th.wpn]; double d = capX - th.x, ad = Math.abs(d); th.left = d < 0; th.blockT = Math.max(0, th.blockT - dt);
+      double[] w = TW[th.wpn]; double d = capX - th.x, ad = Math.abs(d); th.left = d < 0; th.blockT = Math.max(0, th.blockT - dt); th.guardCd = Math.max(0, th.guardCd - dt);
       if (th.hitT > 0) continue;                                                                            // staggered
       // nerve: a mate down shakes him
       int down = 0, alive = 0; for (Thug o : thugs) { if (o.dead > 0) down++; else if (!o.flee) alive++; }
       if (down >= 2 && alive <= 1 && th.hp < 26 && Math.random() < 0.3 * dt * 4 * th.bold) { th.flee = true; continue; }
       if (th.wind > 0) {                                                                                    // the swing: a telegraphed windup, he cannot move
         th.wind -= dt;
-        if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) { capHp -= w[3] + w[4] * Math.random(); hurtT = 0.3; } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; }
+        if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) {
+          double dmg = w[3] + w[4] * Math.random(), dir = Math.signum(capX - th.x);
+          if (blocking && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
+            capHp -= dmg * 0.15; capPush = dir * (th.wpn == 0 ? 170 : 110); th.x -= dir * 8; th.hitT = 0.18; guard -= 0.12 + (th.wpn == 0 ? 0.2 : 0.08);
+            if (guard <= 0) { guard = 0; blocking = false; guardBreak = BREAK_TIME; msg = "Your guard broke!"; msgT = 1.2; }
+          } else { capHp -= dmg; hurtT = 0.3; capPush = dir * 50; } } th.cd = w[2] * (0.8 + 0.5 * Math.random()); th.swung = true; }
         continue;
       }
       // who else is on his side and closer: he waits and circles instead of stacking on the same spot
@@ -735,7 +750,8 @@ public final class PortScreen {
     if (isl == null) return; double carried = cp.Carry.value();
     if (carried > 0) { boolean hot = carried >= cp.Carry.TEMPT && inGray(capX); ui.text(640, 92, 14, "Carrying " + cp.Carry.count() + " piece" + (cp.Carry.count() == 1 ? "" : "s") + " (worth " + Math.round(carried) + ")" + (hot ? "  -  they are watching" : ""), hot ? new double[] { 255, 150, 120 } : new double[] { 236, 228, 200 }, true); }
     if (!thugs.isEmpty() || capHp < 100) { ui.rects.fill(new double[][] { { 440, 112 }, { 840, 112 }, { 840, 122 }, { 440, 122 } }, 20, 14, 12, 220); double f = Math.max(0, capHp) / 100; ui.rects.fill(new double[][] { { 441, 113 }, { 441 + 398 * f, 113 }, { 441 + 398 * f, 121 }, { 441, 121 } }, 190, 50, 44, 255); }
-    if (msgT > 0 && !msg.isEmpty()) ui.text(640, 132, 17, msg, new double[] { 255, 236, 200 }, true);
+    if (!thugs.isEmpty() || guard < 1) { double f = guardBreak > 0 ? 1 - guardBreak / BREAK_TIME : guard; ui.rects.fill(new double[][] { { 440, 125 }, { 840, 125 }, { 840, 131 }, { 440, 131 } }, 20, 14, 12, 220); ui.rects.fill(new double[][] { { 441, 126 }, { 441 + 398 * f, 126 }, { 441 + 398 * f, 130 }, { 441, 130 } }, guardBreak > 0 ? 120 : 200, guardBreak > 0 ? 120 : 190, guardBreak > 0 ? 120 : 90, 255); }
+    if (msgT > 0 && !msg.isEmpty()) ui.text(640, 142, 17, msg, new double[] { 255, 236, 200 }, true);
   }
   void hud() {
     ambushHud();
