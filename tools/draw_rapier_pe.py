@@ -6,7 +6,7 @@ import subprocess, os, sys, math
 sys.path.insert(0, os.path.dirname(__file__)); import weaponforge as wf
 PE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pe.py'); S = '/tmp/rapier/s'; os.makedirs('/tmp/rapier', exist_ok=True)
 if os.path.exists(S): os.remove(S)
-K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['blade', '1_strap', '2_neck', '3_grip', '4_ferrule', '5_pommel', '6_quillon', '7_bow', '8_wire']   # back to front: every piece on its own layer, so each is shaded by itself
+K = 3; PPM = 440.0 * K; CX = 104.0 * K; LAYERS = ['blade', '1_strap', '3_handle', '4_ferrule_soft', '6_quillon', '7_bow', '8_wire']   # back to front: every piece on its own layer, so each is shaded by itself
 def run(c):
     r = subprocess.run(['python3', PE, S, c], capture_output=True, text=True)
     if r.returncode or 'ERROR' in r.stdout + r.stderr: print((r.stdout + r.stderr)[-600:]); raise SystemExit(1)
@@ -31,19 +31,16 @@ on('1_strap')
 bar([(140, 655), (210, 630), (330, 645), (470, 690), (570, 750), (615, 830), (600, 905), (520, 940), (420, 942)], 4)             # the flat strap loop, upper edge to the right
 bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)                                                            # ...and its far side, back to the quillon bar
 # MID: pommel, neck, grip (wire wrapped), the quillon bar at the blade base
-on('4_ferrule')
+on('4_ferrule_soft')
 poly('#a8acb0', [(334, 640), (442, 640), (442, 668), (334, 668)], sharp=True)    # a ferrule closing the grip's lower end
-on('5_pommel')
-poly('#b0b4b8', [(347, 130), (415, 130), (427, 150), (433, 180), (431, 215), (426, 238), (422, 254), (340, 254), (336, 238), (331, 215), (329, 180), (335, 150)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
-on('2_neck')
-poly('#a8acb0', [(340, 250), (434, 250), (440, 256), (440, 274), (434, 280), (340, 280), (334, 274), (334, 256)], sharp=True)    # a plain neck under the pommel and a square collar the grip starts from
-on('3_grip')
-poly('#8c9096', [(342, 278), (432, 278), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
+on('3_handle')   # pommel and grip are ONE turned piece: same axis, same width where they meet, shaded together
+poly('#b0b4b8', [(347, 130), (415, 130), (428, 146), (433, 170), (434, 215), (432, 250), (431, 264), (331, 264), (329, 250), (328, 215), (329, 170), (334, 146)], sharp=True)    # the pommel end of the handle: faceted, swelling a little, then running straight into the grip
+poly('#8c9096', [(331, 262), (431, 262), (437, 330), (438, 450), (437, 560), (433, 650), (340, 650), (326, 560), (325, 450), (326, 330)], sharp=True)    # the wire-wrapped grip, the same width as the pommel where they meet
 on('6_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
 on('7_bow')
-bar([(424, 196), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
+bar([(426, 186), (530, 215), (600, 265), (645, 350), (668, 450), (660, 540), (625, 600), (560, 640), (500, 665), (445, 690)], 5)      # knuckle bow
 on('8_wire')
 bar([(520, 668), (400, 700), (260, 722), (160, 748), (126, 795), (170, 845), (250, 900), (330, 940)], 3)                       # side wire loop: from the bow's end, across the blade, round the far side to the quillon bar
 for n in LAYERS: run('save /tmp/rapier/%s.png %s' % (n, n))

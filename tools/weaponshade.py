@@ -90,7 +90,8 @@ def layers(paths, scale=3, seed=1):
         im = shade(pth, scale, seed + i).astype(np.float32); a = im[..., 3:4] / 255.
         if out is None: out = im.copy(); continue
         m = im[..., 3]; sh = cv2.GaussianBlur(np.roll(np.roll(m, int(scale * D * 2.2), 0), int(scale * D * 1.6), 1) / 255., (0, 0), scale * D * 1.7)
-        under = out[..., 3:4] / 255.; out[..., :3] *= (1 - .55 * sh[..., None] * under)
+        under = out[..., 3:4] / 255.; k = .10 if '_soft' in os.path.basename(pth) else .55   # '_soft' pieces are joined to what is behind them (pommel, collar, ferrule): hardly any cast shadow, so no dark seam
+        out[..., :3] *= (1 - k * sh[..., None] * under)
         out[..., :3] = out[..., :3] * (1 - a) + im[..., :3] * a; out[..., 3] = np.maximum(out[..., 3], im[..., 3])
     return np.clip(out, 0, 255).astype(np.uint8)
 
