@@ -68,10 +68,12 @@ public final class PortScreen {
     this.ui = ui; this.mx = mx; this.my = my; if (def == null) return null;
     double now = System.nanoTime(), dt = dtOverride != null ? dtOverride : (lastNs == 0 ? 0 : (now - lastNs) / 1e9); lastNs = now; dtLast = dt; if (editor != null && editor.active) { harbour(dt); } else { step(dt, held); harbour(dt); }
     if (editor == null) editor = new PortEditor(this);
+    if (!editor.active) ambushStep(Math.min(dt, 0.05), key == Input.Keys.F);
     if (key == Input.Keys.F4 && !editor.active && cp.Forge.TEST_TOOLS) { editor.toggle(); key = -1; }
     if (editor.active) { t += Math.min(dt, 0.05); draw(); editor.frame(ui, mx, my, down, pressed, key, held); return null; }
     draw();
     String act = null;
+    if (nearAction != null && nearAction.equals("sail") && (key == Input.Keys.E || key == Input.Keys.ENTER) && cp.Carry.count() > 0) { cp.Carry.deliver(cp.Roster.R); msg = "You hand the carried pieces to the crew."; msgT = 4; }
     if (nearAction != null) { double px = 640 - 120, py = 636; boolean hot = Ui.in(mx, my, px, py, 240, 40); drawPrompt(px, py, hot && down, hot); if ((key == Input.Keys.E || key == Input.Keys.ENTER || (hot && pressed)) ) act = nearAction; }
     return act;
   }
@@ -112,13 +114,13 @@ public final class PortScreen {
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
     if (capZ != isl.hz) { ghosts(true); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind >= 3) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind < 3) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
-       for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
+       for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); thugs(); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
     ghosts(true); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
     for (PortDef.Bld b : def.buildings) if (!b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    captain();
+    thugs(); captain();
     for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
     }
     ghosts(false); night(); if (editor == null || !editor.active) hud();
@@ -608,7 +610,8 @@ public final class PortScreen {
   }
   void captain() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
-    CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255;
+    if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);
+    CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;
     if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;
     if (!rig.init) return; CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
   }
@@ -666,7 +669,54 @@ public final class PortScreen {
     fill(new double[][] { { cx - w1 - 6, base - hgt - 40 }, { cx, base - hgt - 70 }, { cx + w1 + 6, base - hgt - 40 } }, 62, 46, 40, 255); rect(cx - 3, base - hgt - 40, cx + 3, base - hgt - 6, 70, 56, 46, 255);
   }
 
+  // ------------------------------------------------------------------ the gray village's men
+  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase; int fig; boolean left, flee; final Object[] blend = new Object[1]; }
+  public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
+  boolean inGray(double x) { return !Double.isNaN(isl.grayX0) && x >= isl.grayX0 && x <= isl.grayX1; }
+  /** the carried pieces tempt the men of the gray village: they come at you; F strikes (the arming sword); beat them off and keep the pieces, lose and they take them */
+  public void ambushStep(double dt, boolean strike) {
+    if (isl == null) return; atkT = Math.max(0, atkT - dt); hurtT = Math.max(0, hurtT - dt); msgT = Math.max(0, msgT - dt);
+    if (!Double.isNaN(isl.grayX0) && (capX < isl.grayX0 - 700 || capX > isl.grayX1 + 700)) { if (thugs.isEmpty()) { ambushDone = false; spawned = false; } }
+    if (capHp < 100 && thugs.isEmpty()) capHp = Math.min(100, capHp + 6 * dt);
+    boolean tempt = cp.Carry.value() >= cp.Carry.TEMPT;
+    if (tempt && inGray(capX) && thugs.isEmpty() && !ambushDone) {
+      for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); th.fig = k % 3; th.left = th.x > capX; thugs.add(th); }
+      spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike"; msgT = 6;
+    }
+    if (strike && atkT <= 0 && capHp > 0) {
+      atkT = 0.45; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > -20 && d < 85 && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
+      if (best != null) { best.hp -= 22 + 8 * Math.random(); best.hitT = 0.25; best.x += (face >= 0 ? 1 : -1) * 28; if (best.hp <= 0) best.dead = 0.001; }
+    }
+    for (int i = thugs.size() - 1; i >= 0; i--) {
+      Thug th = thugs.get(i); th.hitT = Math.max(0, th.hitT - dt); th.cd -= dt;
+      if (th.dead > 0) { th.dead += dt; if (th.dead > 0.9) thugs.remove(i); continue; }
+      if (th.flee) { th.x += (th.left ? 1 : -1) * 150 * dt; th.phase += dt * 9; if (Math.abs(th.x - capX) > 1400) thugs.remove(i); continue; }
+      double d = capX - th.x; th.left = d < 0; double sp = Math.abs(d) > 250 ? 150 : 105;
+      if (Math.abs(d) > 52) { th.x += Math.signum(d) * sp * dt; th.phase += dt * 9; }
+      else if (th.cd <= 0 && capHp > 0) { capHp -= 8 + 4 * Math.random(); hurtT = 0.3; th.cd = 0.95; }
+    }
+    if (spawned && capHp <= 0 && cp.Carry.count() > 0) {
+      msg = "They beat you down and took everything you carried."; msgT = 7; cp.Carry.clear(); capHp = 35; ambushDone = true; for (Thug th : thugs) if (th.dead <= 0) th.flee = true;
+    } else if (spawned && !ambushDone) {
+      boolean any = false; for (Thug th : thugs) if (th.dead <= 0) any = true;
+      if (!any) { ambushDone = true; msg = "You beat them off. Get the pieces to your ship."; msgT = 6; }
+    }
+  }
+  void thugs() {
+    CrewRig.load(); for (Thug th : thugs) {
+      double x = sx(th.x), y = sy(isl.walk(th.x, capZ)) + 26 * lane(th.x), a = th.dead > 0 ? 255 * Math.max(0, 1 - th.dead / 0.9) : 255; ui.ellipseShadow(x, y + 2, 24);
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get("dirk"); lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
+      CaptainSprite.walker(ui.rects, x, y, Z, th.left, !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee, th.flee, th.phase, t, th.blend, Math.min(0.05, dtLast), lk, xf -> 0);
+    }
+  }
+  void ambushHud() {
+    if (isl == null) return; double carried = cp.Carry.value();
+    if (carried > 0) { boolean hot = carried >= cp.Carry.TEMPT && inGray(capX); ui.text(640, 92, 14, "Carrying " + cp.Carry.count() + " piece" + (cp.Carry.count() == 1 ? "" : "s") + " (worth " + Math.round(carried) + ")" + (hot ? "  -  they are watching" : ""), hot ? new double[] { 255, 150, 120 } : new double[] { 236, 228, 200 }, true); }
+    if (!thugs.isEmpty() || capHp < 100) { ui.rects.fill(new double[][] { { 440, 112 }, { 840, 112 }, { 840, 122 }, { 440, 122 } }, 20, 14, 12, 220); double f = Math.max(0, capHp) / 100; ui.rects.fill(new double[][] { { 441, 113 }, { 441 + 398 * f, 113 }, { 441 + 398 * f, 121 }, { 441, 121 } }, 190, 50, 44, 255); }
+    if (msgT > 0 && !msg.isEmpty()) ui.text(640, 132, 17, msg, new double[] { 255, 236, 200 }, true);
+  }
   void hud() {
+    ambushHud();
     ui.panel(40, 12, 380, 70, 255); ui.text(230, 22, 24, def.name, GOLD, true); String sub = Ui.clip(def.tagline, 12, 320); ui.text(230, 54, 12, sub, DIM, true);
     ui.text(640, 698, 13, "A / D  walk     W / S  step in / out (" + (capZ + 1) + " of " + isl.L + ")     Shift  run     E  enter a door     Esc  leave the port", new double[] { 236, 228, 200 }, true);
   }

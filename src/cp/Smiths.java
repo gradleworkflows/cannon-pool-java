@@ -11,12 +11,13 @@ public final class Smiths {
   private Smiths() {}
   public static final class Smith {
     public String name, port; public double skill, fee; public String trade;         // trade: the piece key only he can make (null = a general smith)
+    public boolean gray;                                                             // the old forge of the gray village: very cheap traditional blades, nothing else, and he trusts anyone's coin
     public String cat = "";                                                          // a smith with a speciality: "ammo", "gun", "arms" (handheld), "fence" (iron railings); "" = a general smith
     public boolean special() { return trade != null; }
     /** lives in a forgotten place: not on any list until the player has heard of him (ASK AROUND) */
     public boolean hidden() { return special() && !Known.heard(Smiths.id(this)); }
     public boolean dealer() { return cat.equals("dealer"); }
-    public String title() { return dealer() ? "Royal foundry agent" : special() ? "Specialist" : cat.equals("ammo") ? "Ammunition smith" : cat.equals("gun") ? "Gunsmith" : cat.equals("arms") ? "Armourer" : cat.equals("fence") ? "Railing smith" : skill >= 0.85 ? "Master smith" : skill >= 0.55 ? "Journeyman smith" : "Village smith"; }
+    public String title() { return gray ? "Old forge of the gray village" : dealer() ? "Royal foundry agent" : special() ? "Specialist" : cat.equals("ammo") ? "Ammunition smith" : cat.equals("gun") ? "Gunsmith" : cat.equals("arms") ? "Armourer" : cat.equals("fence") ? "Railing smith" : skill >= 0.85 ? "Master smith" : skill >= 0.55 ? "Journeyman smith" : "Village smith"; }
   }
   /** pieces nobody but a specialist can make: the great historic guns and their own shot */
   public static final Set<Integer> LEGEND_GUNS = new LinkedHashSet<>(Arrays.asList(9, 10, 11, 29, 30, 33, 34, 36, 37, 41, 43, 44));
@@ -57,7 +58,7 @@ public final class Smiths {
   public static int trustOf(Smith s) { if (!s.dealer()) return Known.trust(id(s)); double g = Known.spent(id(s)) / DEALER_SCALE; int l = 0; for (int i = 1; i < Known.TRUST_AT.length; i++) if (g >= Known.TRUST_AT[i]) l = i; return l; }
   /** gold still to spend with him for the next level (0 at the top) */
   public static long toNext(Smith s) { int l = trustOf(s); if (l >= Known.TRUST_AT.length - 1) return 0; return Math.round(Math.max(0, Known.TRUST_AT[l + 1] * (s.dealer() ? DEALER_SCALE : 1) - Known.spent(id(s)))); }
-  public static boolean trusted(Smith s, String key) { return trustOf(s) >= tier(s, key); }
+  public static boolean trusted(Smith s, String key) { return s.gray ||  trustOf(s) >= tier(s, key); }
   /** a vague word about a piece, for the pieces you are not yet trusted with: enough to make you want to know */
   public static String hint(String key) {
     if (key.charAt(0) == 'w') return "\"a blade of a better kind...\""; if (key.charAt(0) == 'f') return "\"ironwork fit for a captain's rail...\""; int i = Integer.parseInt(key.substring(2));
@@ -77,7 +78,10 @@ public final class Smiths {
     return k == 'a' ? Math.round(2 + Data.AMMO_META[i][1] * 2.5) : k == 'f' ? (Double) FENCES[i][1] : Math.max(10, Data.CANNONS[i].cost);
   }
   static final java.util.Map<String, String> KIND = new HashMap<>(); static { KIND.put("ammo", "a"); KIND.put("gun", "g"); KIND.put("arms", "w"); KIND.put("fence", "f"); }
+  /** the traditional, trustworthy blades the gray forge makes */
+  public static final Set<String> TRADITIONAL = new HashSet<>(Arrays.asList("arming", "longsword", "longsword2", "sabre", "spear", "dirk", "halberd"));
   public static boolean canMake(Smith s, String key) {
+    if (s.gray) return key.startsWith("w:") && TRADITIONAL.contains(key.substring(2));
     if (s.dealer()) return true;                                                                              // the agent of the main port sells anything, at a price
     if (niche(key)) return key.equals(s.trade); String k = key.substring(0, 1); double d = difficulty(key);
     if (!s.cat.isEmpty()) return k.equals(KIND.get(s.cat)) && d <= Math.min(0.9, s.skill + 0.12);           // a trade smith is better at his own kind of work and makes nothing else
@@ -96,7 +100,7 @@ public final class Smiths {
   /** one more rumour for a customer of a trusted smith: that somebody, far away, works with a rare piece (the piece itself stays a hint) */
   public static String rumour(Smith s) { List<String> n = nicheKeys(); if (n.isEmpty()) return null; Random r = new Random(id(s).hashCode()); String k = n.get(r.nextInt(n.size())); return "He has heard of a smith in dangerous waters who works on " + hint(k).replace("\"", "") + ""; }
   /** gold per piece from this smith */
-  public static long fee(Smith s, String key) { if (s.dealer()) return Math.max(1, Math.round(base(key) * (niche(key) ? (key.charAt(0) == 'g' ? 9 : 6) : 2.5))); double m = !s.cat.isEmpty() ? 0.8 + 3.0 * s.skill * s.skill : s.special() ? 2.2 + 2.5 * s.skill : 0.7 + 3.5 * s.skill * s.skill; if (key.equals(s.trade)) m *= 1.8; return Math.max(1, Math.round(base(key) * m)); }
+  public static long fee(Smith s, String key) { if (s.gray) return Math.max(1, Math.round(base(key) * 0.4)); if (s.dealer()) return Math.max(1, Math.round(base(key) * (niche(key) ? (key.charAt(0) == 'g' ? 9 : 6) : 2.5))); double m = !s.cat.isEmpty() ? 0.8 + 3.0 * s.skill * s.skill : s.special() ? 2.2 + 2.5 * s.skill : 0.7 + 3.5 * s.skill * s.skill; if (key.equals(s.trade)) m *= 1.8; return Math.max(1, Math.round(base(key) * m)); }
   /** the days a piece takes (0 for shot, which is made while you wait) */
   public static int days(String key) { return key.charAt(0) == 'a' ? 0 : key.charAt(0) == 'w' ? 1 + (int) (3 * difficulty(key)) : (int) Math.ceil(2 + 14 * difficulty(key)); }
 
@@ -115,6 +119,7 @@ public final class Smiths {
     if (danger >= 3 || danger == 2 && r.nextDouble() < 0.3) {                                                                         // the specialists live where it is dangerous, and nobody tells you where
       List<String> n = nicheKeys(); String trade = n.get(Math.floorMod(portId.hashCode(), n.size()));
       Smith p = mk(r, portId, 0.25 + 0.25 * r.nextDouble()); p.trade = trade; l.add(p); }
+    Smith g = mk(r, portId, 0.7); g.gray = true; g.cat = "arms"; g.name = "Old " + g.name.split(" ")[0]; l.add(g);                                // the gray village's forge: found only far from the harbour, cheap and traditional
     return l;
   }
   static Smith mk(Random r, String port, double skill) { Smith s = new Smith(); s.port = port; s.name = FIRST[r.nextInt(FIRST.length)] + " " + LAST[r.nextInt(LAST.length)]; s.skill = skill; return s; }
@@ -151,7 +156,7 @@ public final class Smiths {
     if (!Shop.INFINITE) R.gold -= cost; Known.spend(id(s), cost); char k = key.charAt(0);
     if (k == 'a') { int i = Integer.parseInt(key.substring(2)); inv.warehouse[i] += n; Known.seeAmmo(i); }
     else if (k == 'g') { int i = Integer.parseInt(key.substring(2)); R.ready.merge(i, n, Integer::sum); Known.seeGun(i); R.dirty = true; }
-    else if (k == 'w') { R.stock.merge(key.substring(2), n, Integer::sum); R.dirty = true; }
+    else if (k == 'w') { if (s.gray && n < Carry.BIG_ORDER) Carry.add(key.substring(2), n); else { R.stock.merge(key.substring(2), n, Integer::sum); R.dirty = true; } }
     else { R.stock.merge("fence:" + key.substring(2), n, Integer::sum); R.dirty = true; }
     return "";
   }

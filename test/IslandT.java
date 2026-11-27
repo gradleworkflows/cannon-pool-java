@@ -41,6 +41,7 @@ public class IslandT {
       ps.capZ = I.grayZ0 + 4; ps.capX = I.grayX0 + 600; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_gray.png");
       for (int z = I.L - 2; z > I.hz; z--) for (cp.port.Island.B b : I.city(z)) if (b.kind == 5 && b.wall == 0) { ps.capZ = z; ps.capX = b.x + b.w / 2; ps.capH = I.walk(ps.capX, z); ps.camX = ps.capX - 640; shot(ps, a[0] + "_field.png"); z = 0; break; }
       for (int z = 1; z < I.L; z++) for (cp.port.Island.B b : I.city(z)) if (b.smith) { ps.capZ = z; ps.capX = b.x + b.w / 2; ps.capH = I.walk(ps.capX, z); ps.camX = ps.capX - 640; shot(ps, a[0] + "_forge.png"); } }
+    { cp.Carry.clear(); cp.Carry.add("longsword", 3); ps.capZ = I.grayZ0 + 3; ps.capX = I.grayX0 + 700; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; ps.ambushStep(0.1, false); for (int i = 0; i < 40; i++) ps.ambushStep(1 / 30.0, false); shot(ps, a[0] + "_ambush.png"); cp.Carry.clear(); ps.thugs.clear(); }
     ps.capZ = I.castleZ - 1; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_castle_near.png");
     ps.capZ = I.castleZ; ps.capX = I.castleX + 850; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 1000; shot(ps, a[0] + "_castle_on.png");
     ps.capZ = I.fortZ - 4; ps.capX = I.fortX; ps.capH = I.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; shot(ps, a[0] + "_fort_near.png");
