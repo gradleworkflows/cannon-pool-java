@@ -34,9 +34,9 @@ bar([(140, 655), (128, 700), (140, 765), (225, 880), (330, 935)], 4)            
 on('4_pommel')
 poly('#b0b4b8', [(334, 130), (436, 130), (449, 165), (456, 215), (452, 265), (436, 292), (418, 306), (372, 310), (330, 303), (314, 285), (306, 235), (310, 175)], sharp=True)    # faceted barrel pommel: flat top, widest high up, tapering to the neck
 on('2_neck')
-poly('#a4a8ac', [(352, 306), (424, 306), (428, 328), (434, 346), (340, 346), (346, 328)])                                     # neck
+poly('#b0b4b8', [(358, 290), (426, 290), (430, 318), (443, 334), (445, 372), (333, 372), (335, 334), (352, 318)], sharp=True)    # neck: a waist under the pommel flaring into a collar that the grip starts from
 on('3_grip')
-poly('#8c9096', [(338, 342), (436, 342), (442, 420), (440, 520), (437, 650), (340, 650), (336, 520), (336, 420)])             # grip: swollen, wire wrapped
+poly('#8c9096', [(340, 368), (434, 368), (441, 420), (440, 520), (437, 650), (340, 650), (336, 520), (335, 420)], sharp=True)             # grip: swollen, wire wrapped
 on('5_quillon')
 bar([(330, 962), (410, 968), (485, 962)], 5)                                                                                  # the quillon bar across the blade base
 # FRONT: the round knuckle bow, from the pommel out to the side and back to the guard, and the round wire side loop across the blade
