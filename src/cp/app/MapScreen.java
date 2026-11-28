@@ -188,16 +188,39 @@ public final class MapScreen {
     s = from - phase; while (s < to) { double s0 = Math.max(from, s), s1 = Math.min(to, s + dash); if (s1 > s0) { double[] p = at(R, s0), q = at(R, s1); ui.line(sx(p[0]), sy(p[1]), sx(q[0]), sy(q[1]), w, col, a); } s += dash + gap; }
   }
   static final double[] ROUTE = { 238, 188, 64 }, DANGER = { 214, 84, 54 };
+  static final double[] INK_SAFE = { 62, 34, 16 }, INK_RISK = { 148, 34, 22 };
+  static double hash(int i) { double v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
+  /** the way drawn as a captain would ink it: a trail of uneven ink dots that wander a little off the true line, a cross for every day at sea and a red X where it ends
+   *  (what is behind the ship is a faint thin trail); no marching dashes, nothing a vector tool would draw */
+  void inkRoute(Ui ui, Route R, double done, boolean risk) {
+    double[] ink = risk ? INK_RISK : INK_SAFE; double sc = MW / cw;
+    // behind the ship: a faint thin trail
+    for (double s = 0, k = 0; s < done; s += 9, k++) { double[] q = wob(R, s, (int) k, 0.7); ui.circle(sx(q[0]), sy(q[1]), 1.0 + 0.5 * hash((int) k * 3 + 1), ink, 85); }
+    // ahead: dots of different sizes, every fifth a blot, a few specks beside them
+    int k = (int) (done / 13); double s = k * 13.0 + 13;
+    for (; s < R.len - 9; s += 11 + 6 * hash(k * 7 + 2), k++) { if (s < done) continue; double[] q = wob(R, s, k, 1.0); double r = 1.5 + 1.0 * hash(k * 5 + 3) + (k % 5 == 0 ? 0.9 : 0); ui.circle(sx(q[0]), sy(q[1]), r, ink, 225 + 25 * hash(k));
+      if (hash(k * 11 + 4) > 0.82) ui.circle(sx(q[0]) + (hash(k * 13) - 0.5) * 7, sy(q[1]) + (hash(k * 17) - 0.5) * 7, 0.7, ink, 150); }
+    // a cross for each day of the sail
+    for (double d = UNITS_PER_DAY; d < R.len - 20; d += UNITS_PER_DAY) { if (d < done) continue; double[] q = wob(R, d, (int) (d / 3), 0.5), a = at(R, d - 1), b = at(R, d + 1); double X = sx(q[0]), Y = sy(q[1]), ang = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0])) + 0.78 + (hash((int) d) - 0.5) * 0.2, c = Math.cos(ang), n = Math.sin(ang);
+      ui.line(X - c * 4.4, Y - n * 4.4, X + c * 4.6, Y + n * 4.6, 1.9, ink, 235); ui.line(X + n * 4.2, Y - c * 4.2, X - n * 4.6, Y + c * 4.6, 1.9, ink, 235); }
+    // the end: a red X drawn with two strokes of the pen
+    double[] e = R.pts.get(R.pts.size() - 1); double X = sx(e[0]), Y = sy(e[1]); double[] red = { 170, 28, 20 };
+    ui.line(X - 6.5, Y - 6, X + 6, Y + 6.5, 2.6, red, 245); ui.line(X + 6.2, Y - 6.4, X - 5.8, Y + 6.2, 2.6, red, 245); ui.circle(X - 6.5, Y - 6, 1.3, red, 200); ui.circle(X + 6.2, Y - 6.4, 1.2, red, 200);
+  }
+  /** a point of the way pushed sideways a little by a slow wander, so the trail is not a mathematical curve */
+  double[] wob(Route R, double s, int k, double amt) {
+    double[] p = at(R, s), a = at(R, s - 2), b = at(R, s + 2); double tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); if (l < 1e-9) return p; double nx = -ty / l, ny = tx / l;
+    double w = (2.2 * Math.sin(s * 0.043 + 1.3) + 1.1 * Math.sin(s * 0.117 + 0.4) + 0.5 * (hash(k) - 0.5) * 2) * amt / (MW / cw) * 0.5; return new double[] { p[0] + nx * w, p[1] + ny * w };
+  }
   /** draws the chart; returns null, "close" or "arrive:<port name>" (the ship sailed into a harbour). Set dt and the steering before the call. */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
     String act = advance();
     ui.rect(0, 0, 1280, 720, new double[] { 14, 10, 6 }, 255);
     ui.rect(MX - 6, MY - 6, MW + 12, MH + 12, new double[] { 110, 74, 30 }, 255); ui.image("map_chart", MX, MY, MW, MH, 255); fog(ui);
     // 1. the way: the part sailed already is thin, the part ahead is a marching dashed line; a flag marks open water chosen by a click
-    if (route != null && route.pts.size() > 1) { double[] col = route.danger ? DANGER : ROUTE; double ph = (System.nanoTime() / 1e9 * 14) % 17; double done = sailing ? prog : 0;
-      if (done > 1) dashed(ui, route, 0, done, 2, new double[] { 240, 232, 200 }, 120, 3, 5, 0);
-      dashed(ui, route, done, route.len, 3.2, col, 235, 10, 7, ph);
-      double[] e = route.pts.get(route.pts.size() - 1); if (goal != null) { double X = sx(e[0]), Y = sy(e[1]); ui.line(X, Y, X, Y - 20, 2, INK, 255); ui.rects.fill(new double[][] { { X, Y - 20 }, { X + 13, Y - 16 }, { X, Y - 12 } }, col[0], col[1], col[2], 255); ui.circle(X, Y, 3, INK, 255); } }
+    if (route != null && route.pts.size() > 1) { double[] col = route.danger ? INK_RISK : INK_SAFE; double done = sailing ? prog : 0;
+      inkRoute(ui, route, done, route.danger);
+      double[] e = route.pts.get(route.pts.size() - 1); if (goal != null) { double X = sx(e[0]), Y = sy(e[1]); ui.line(X, Y, X, Y - 20, 2, INK, 255); ui.rects.fill(new double[][] { { X, Y - 20 }, { X + 13, Y - 16 }, { X, Y - 12 } }, 170, 28, 20, 255); ui.circle(X, Y, 3, INK, 255); } }
     Port hov = portAt(mx, my);
     // 2. the places
     for (Port p : ports) { if (!shown(p)) continue; boolean here = camp != null && p.name.equals(camp.where), s = p == sel; double X = sx(p.x), Y = sy(p.y);
