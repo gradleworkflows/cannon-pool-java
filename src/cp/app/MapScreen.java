@@ -9,13 +9,14 @@ public final class MapScreen {
   public static final class Port { public String name, id, sea; public double x, y; public int gx, gy; }
   public static final class Sea { public String name; public int danger; public double x, y; }
   public static final class Land { public String name; public double x, y; }
-  static final double[] INK = { 40, 26, 12 }, CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, GREEN = { 47, 122, 76 }, GREY = { 90, 90, 90 }, OAK = { 43, 95, 143 }, RED = { 150, 40, 30 }, FOG = { 14, 18, 26 };
-  static final double FIT = 0.40, CX0 = 700, CY0 = 360;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
+  static final double[] FOGT = { 40, 44, 56 }, INK = { 40, 26, 12 }, CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, GREEN = { 47, 122, 76 }, GREY = { 90, 90, 90 }, OAK = { 43, 95, 143 }, RED = { 150, 40, 30 }, FOG = { 22, 26, 34 };
+  static final double FIT = 0.53, CX0 = 640, CY0 = 360, GS = 0.4, GM = 21;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
   public double zoom = 1, vcx = 1200, vcy = 800, wheel; public boolean viewInit, follow = true; boolean pdown, dragging; double px0, py0, lmx, lmy;
-  double scale() { return FIT * zoom; }
+  public double scale() { return FIT * zoom; }
   double wx(double X) { return vcx + (X - CX0) / scale(); } double wy(double Y) { return vcy + (Y - CY0) / scale(); }
-  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); vcx = Math.max(0, Math.min(cw, vcx)); vcy = Math.max(0, Math.min(ch, vcy)); }
-  void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(1, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
+  /** the view never leaves the chart and its gold frame: you are always looking at the map itself, however far you zoom or drag */
+  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); double sc = scale(), m = GM / sc; vcx = Math.max(CX0 / sc - m, Math.min(cw + m - (1280 - CX0) / sc, vcx)); vcy = Math.max(CY0 / sc - m, Math.min(ch + m - (720 - CY0) / sc, vcy)); }
+  public void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(1, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
   double[] shipAt() { if (camp == null) return new double[] { cw / 2, ch / 2 }; if (camp.atSea()) return new double[] { camp.x, camp.y }; Port d = at(camp.where); return d != null ? new double[] { d.x, d.y } : new double[] { camp.x, camp.y }; }
   public final List<Port> ports = new ArrayList<>(); public final List<Sea> seas = new ArrayList<>(); public final List<Land> lands = new ArrayList<>(); public int[][] grid; public int cell = 20, GW, GH; public double cw = 2400, ch = 1600;
   boolean[][] base;                                  // what the basic chart shows: the safe waters and the coast beside them
@@ -143,7 +144,7 @@ public final class MapScreen {
     if (camp == null || (steerX == 0 && steerY == 0)) return null; for (Port p : ports) if (shown(p) && Math.hypot(p.x - camp.x, p.y - camp.y) < 16) { if (built.contains(p.id)) { camp.x = p.x; camp.y = p.y; camp.discover(p.x, p.y, 110); return "arrive:" + p.name; } if (steerX != 0 || steerY != 0) banner = p.name + " has no harbour yet"; }
     return null;
   }
-  double sx(double x) { return CX0 + (x - vcx) * scale(); } double sy(double y) { return CY0 + (y - vcy) * scale(); }
+  public double sx(double x) { return CX0 + (x - vcx) * scale(); } public double sy(double y) { return CY0 + (y - vcy) * scale(); }
   public Port portAt(double mx, double my) { Port b = null; double bd = 14 * 14; for (Port p : ports) { if (!shown(p)) continue; double d = (sx(p.x) - mx) * (sx(p.x) - mx) + (sy(p.y) - my) * (sy(p.y) - my); if (d < bd) { bd = d; b = p; } } return b; }
   boolean btn(Ui ui, double x, double y, double w, double h, String s, double[] role, boolean on, double mx, double my, boolean down) {
     boolean hot = on && Ui.in(mx, my, x, y, w, h); ui.plate(x, y, w, h, on ? role : GREY, false, hot, hot && down); double fs = ui.fit(s, 17, w, h); ui.text(x + w / 2, y + (h - fs) / 2 - 1, fs, s, on ? CREAM : new double[] { 170, 170, 170 }, true); return hot;
@@ -170,7 +171,7 @@ public final class MapScreen {
         double a00 = in ? fogA[j0][i0] : 255, a10 = in ? fogA[j0][i1] : 255, a01 = in ? fogA[j1][i0] : 255, a11 = in ? fogA[j1][i1] : 255;
         boolean full = in && a00 > 253 && a10 > 253 && a01 > 253 && a11 > 253; double qx = X0 + (i + 0.5) * cwp, qy = Y0 + (j + 0.5) * chp;
         if (i < 0) { qx = X0; }
-        if (full && run < 0) run = i; if (run >= 0 && (!full || i == iHi)) { double x0 = run < 0 ? X0 : Math.max(X0, X0 + (run + 0.5) * cwp); double yy = Math.max(Y0, qy); ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); run = -1; }
+        if (full && run < 0) run = i; if (run >= 0 && (!full || i == iHi)) { double x0 = run < 0 ? X0 : Math.max(X0, X0 + (run + 0.5) * cwp); double yy = Math.max(Y0, qy); if (qx - x0 + 0.5 > 0) { if (cp.draw.Art.tex("gui:tile_greywood") != null) ui.rects.tex(Ui.quad(x0, yy, qx - x0 + 0.5, chp + 0.5), "gui:tile_greywood", FOGT[0], FOGT[1], FOGT[2], 255, Ui.ID); else ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); } run = -1; }
         if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(X0, qx), y = Math.max(Y0, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
@@ -218,14 +219,23 @@ public final class MapScreen {
     double[] p = at(R, s), a = at(R, s - 2), b = at(R, s + 2); double tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); if (l < 1e-9) return p; double nx = -ty / l, ny = tx / l;
     double w = (2.2 * Math.sin(s * 0.043 + 1.3) + 1.1 * Math.sin(s * 0.117 + 0.4) + 0.5 * (hash(k) - 0.5) * 2) * amt * 0.5 / scale(); return new double[] { p[0] + nx * w, p[1] + ny * w };
   }
-  /** the table of the chart room: dark oak, the chart lying on it with its shadow and a paper edge */
+  /** the chart itself, filling the screen (what lies past its edge is the gold frame) */
   void desk(Ui ui) {
-    ui.rect(0, 0, 1280, 720, new double[] { 30, 20, 12 }, 255); ui.wood(0, 0, 1280, 720, 28, new double[] { 170, 134, 100 }, 255);
+    ui.rect(0, 0, 1280, 720, new double[] { 60, 42, 14 }, 255);
     double X0 = sx(0), Y0 = sy(0), W = cw * scale(), H = ch * scale();
-    for (int i = 5; i >= 1; i--) { double g = i * 3; ui.rect(X0 - 9 - g + 7, Y0 - 9 - g + 11, W + 18 + 2 * g, H + 18 + 2 * g, new double[] { 0, 0, 0 }, 20); }
-    ui.rect(X0 - 10, Y0 - 10, W + 20, H + 20, new double[] { 208, 182, 130 }, 255); ui.rect(X0 - 4, Y0 - 4, W + 8, H + 8, new double[] { 118, 84, 40 }, 255);
     cp.draw.Art.Tex T = cp.draw.Art.tex("gui:map_chart"); if (T == null) return;
     double ix0 = Math.max(0, X0), iy0 = Math.max(0, Y0), ix1 = Math.min(1280, X0 + W), iy1 = Math.min(720, Y0 + H); if (ix1 > ix0 && iy1 > iy0) ui.rects.tex(Ui.quad(ix0, iy0, ix1 - ix0, iy1 - iy0), "gui:map_chart", 255, 255, 255, 255, new double[] { W / T.w, 0, 0, H / T.h, X0, Y0 });
+  }
+  /** the gold frame round the chart: plain rail tiled along the four sides and the carved corners of the ornament sheet */
+  void frame(Ui ui) {
+    if (!ui.hasFrame()) { return; }
+    double X0 = sx(0), Y0 = sy(0), W = cw * scale(), H = ch * scale(), s = GS, x = X0 - GM, y = Y0 - GM, w = W + 2 * GM, h = H + 2 * GM, t = 40 * s, th = 28 * s;
+    for (double u = 200 * s; u < w - 200 * s; u += t) { double d = Math.min(t, w - 200 * s - u); double X = x + u; if (X > 1290 || X + d < -10) continue;
+      if (y + 24 * s < 730 && y + 52 * s > -10) ui.part("gold", 250, 50, 250 + d / s, 78, X, y + 24 * s, d, th); if (y + h - 56 * s < 730 && y + h - 28 * s > -10) ui.part("gold", 250, 50, 250 + d / s, 78, X, y + h - 56 * s, d, th); }
+    for (double u = 250 * s; u < h - 250 * s; u += t) { double d = Math.min(t, h - 250 * s - u); double Y = y + u; if (Y > 730 || Y + d < -10) continue;
+      if (x + 19 * s < 1290 && x + 47 * s > -10) ui.partRot("gold", 250, 50, 250 + d / s, 78, x + 19 * s, Y, th, d); if (x + w - 50 * s < 1290 && x + w - 22 * s > -10) ui.partRot("gold", 250, 50, 250 + d / s, 78, x + w - 50 * s, Y, th, d); }
+    if (x < 400 && y < 300) ui.part("gold", 28, 26, 359, 310, x, y, 331 * s, 284 * s); if (x + w > 880 && y < 300) ui.part("gold", 415, 23, 740, 310, x + w - 325 * s, y - 3 * s, 325 * s, 287 * s);
+    if (x < 400 && y + h > 420) ui.part("gold", 27, 319, 358, 616, x, y + h - 297 * s, 331 * s, 297 * s); if (x + w > 880 && y + h > 420) ui.part("gold", 422, 319, 741, 615, x + w - 319 * s, y + h - 296 * s, 319 * s, 296 * s);
   }
   /** brass tacks in the four corners and the dark of a lamp-lit room towards the edges */
   void pins(Ui ui) {
@@ -239,8 +249,8 @@ public final class MapScreen {
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
     String act = advance();
     if (!viewInit) { viewInit = true; follow = true; zoom = 2.2; double[] sp = shipAt(); vcx = sp[0]; vcy = sp[1]; clampView(); }
-    if (follow) { double[] sp = shipAt(); double k = Math.min(1, 6 * dt); vcx += (sp[0] - vcx) * k; vcy += (sp[1] - vcy) * k; }
-    desk(ui); fog(ui); pins(ui);
+    if (follow) { double[] sp = shipAt(); double k = Math.min(1, 6 * dt); vcx += (sp[0] - vcx) * k; vcy += (sp[1] - vcy) * k; clampView(); }
+    desk(ui); fog(ui); frame(ui);
     // 1. the way: the part sailed already is thin, the part ahead is a marching dashed line; a flag marks open water chosen by a click
     if (route != null && route.pts.size() > 1) { double[] col = route.danger ? INK_RISK : INK_SAFE; double done = sailing ? prog : 0;
       inkRoute(ui, route, done, route.danger);
@@ -275,7 +285,7 @@ public final class MapScreen {
     if (pressed && !onPanel) { pdown = true; dragging = false; px0 = mx; py0 = my; }
     if (pdown && down) { if (!dragging && Math.hypot(mx - px0, my - py0) > 6) { dragging = true; follow = false; } if (dragging) { vcx -= (mx - lmx) / scale(); vcy -= (my - lmy) / scale(); clampView(); } }
     if (pdown && !down) { pdown = false; if (!dragging) { if (hov != null) select(hov); else { double cx = wx(mx), cy = wy(my); if (cx >= 0 && cy >= 0 && cx < cw && cy < ch && sea((int) (cx / cell), (int) (cy / cell))) goTo(cx, cy); else select(null); } } dragging = false; }
-    lmx = mx; lmy = my; vignette(ui);
+    lmx = mx; lmy = my;
     if (!banner.isEmpty()) { ui.rect(240, 21, 920, 30, INK, 200); ui.text(700, 27, 16, banner, GOLD, true); }
     ui.text(700, 700, 14, "Click a port or open water, then Set sail  -  steer by hand  -  wheel zooms, drag moves the chart  -  the rest is blank until you go there", new double[] { 236, 226, 186 }, true);
     if (key == com.badlogic.gdx.Input.Keys.ESCAPE) act = act != null ? act : "close";
