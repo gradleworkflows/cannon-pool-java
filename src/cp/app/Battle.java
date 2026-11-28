@@ -186,6 +186,7 @@ public final class Battle {
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) return true; if (guiOff) return false;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H) || Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) return true;
     if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) return true;
+    if (campaign && Ui.in(x, y, CO_X, CO_Y, CO_W, CO_H)) return true;
     if (fleet && Ui.in(x, y, 8, FL_Y, FL_W, fleetH())) return true;
     if (Ui.in(x, y, LP_X, 690 - LP_H, LP_W, LP_H) || Ui.in(x, y, RP_X, 690 - rpH, LP_W, rpH)) return true;
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H) || Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) return true;
@@ -213,6 +214,11 @@ public final class Battle {
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
     long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    if (campaign && camp != null && map != null && !paused && !S.over && S.player != null) {       // sailing by hand: the ship's run along the screen is a run along the compass heading on the chart
+      if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
+      double px = S.player.x; if (!Double.isNaN(lastPX)) { double d0 = px - lastPX; if (Math.abs(d0) < 400) voyAcc += d0; voyT += dt; if (voyT >= 1.0) { double d = voyAcc; voyAcc = 0; voyT = 0; voy.step(camp, map, S.heading, d); scene.hour = camp.hour;
+        if (voy.blocked) { S.player.vx = 0; if (S.msgT <= 0 || S.t - landT > 3) { landT = S.t; S.say("Land ahead: the way along this heading is shoal water. Turn the heading with , and ."); } }
+        if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y)); } } lastPX = px; }
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
@@ -224,11 +230,19 @@ public final class Battle {
   // ---- the captain: at the helm the keys and mouse are the ship's (sail, furl, fire); away from it he walks (A D, W S on stairs, Shift runs) and the left button is his sword
   boolean prevHelmKey;
   // ---- the campaign at sea: the cartography room holds the chart table; an arrow leads the new captain there
+  public Campaign camp; public MapScreen map; public final Voyage voy = new Voyage(); double lastPX = Double.NaN, landT = -9, voyAcc, voyT;
   public boolean campaign, arrowOn; boolean saidArrow; static final double CH_X = SP_X + SP_W + 6, CH_W = 84;
   public Design.Room cartoRoom() { Body p = World.S == null ? null : World.S.player; if (p == null || p.idz == null) return null; for (Design.Room r : p.idz.rooms) if ("cartography".equals(r.type)) return r; return null; }
   boolean inCarto(Squad sq) { Design.Room r = cartoRoom(); return r != null && sq != null && !sq.helm && (r.contains(sq.captain.x, sq.captain.y) || r.contains(sq.captain.x, sq.captain.y - 24)); }
+  // the compass: the heading, the sea and the wind on the chart (click the arrows, or hold , and . to turn)
+  static final double CO_X = CH_X + CH_W + 6, CO_Y = TR_Y, CO_W = 380, CO_H = TR_H;
+  void compassHud(World S) {
+    ui.plate(CO_X, CO_Y, CO_W, CO_H, new double[] { 43, 95, 143 }, false, false, false);
+    ui.text(CO_X + 12, CO_Y + 3, 13, "<", Ui.CREAM, false); ui.text(CO_X + CO_W - 18, CO_Y + 3, 13, ">", Ui.CREAM, false);
+    ui.text(CO_X + CO_W / 2, CO_Y + 4, 11, "HDG " + Voyage.degrees(S.heading) + " " + Voyage.name(S.heading) + "   " + (voy.sea.isEmpty() ? "" : voy.sea + " (" + voy.danger + ")   ") + "wind " + Game.compass(S.windAng), Ui.CREAM, true);
+  }
   void campaignHud(World S) {
-    if (!campaign) return; Squad sq = capSquad(S); Design.Room r = cartoRoom();
+    if (!campaign) return; compassHud(S); Squad sq = capSquad(S); Design.Room r = cartoRoom();
     if (r == null) { ui.plate(CH_X, TR_Y, CH_W, TR_H, new double[] { 47, 122, 76 }, false, false, false); ui.text(CH_X + CH_W / 2, TR_Y + 4, 12, "CHART", Ui.CREAM, true); return; }
     if (!saidArrow && arrowOn) { saidArrow = true; S.say("Night at sea, no sail in sight. Go and see the cartographer: follow the arrow (leave the helm first)"); }
     if (inCarto(sq)) { ui.plate(520, 636, 240, 40, new double[] { 90, 90, 90 }, false, false, false); ui.text(640, 646, 17, Settings.keyName(useKey) + "   Study the chart", Ui.CREAM, true); return; }
@@ -293,6 +307,7 @@ public final class Battle {
     if (Ui.in(x, y, GUI_X, GUI_Y, GUI_W, GUI_H)) { guiOff = !guiOff; return; }
     if (guiOff) return;
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H)) { aimOn = !aimOn; return; }
+    if (campaign && Ui.in(x, y, CO_X, CO_Y, CO_W, CO_H)) { if (x < CO_X + 40) camp.heading = World.S.heading = ((World.S.heading - Math.PI / 4) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); else if (x > CO_X + CO_W - 40) camp.heading = World.S.heading = (World.S.heading + Math.PI / 4) % (2 * Math.PI); return; }
     if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) { action = "map"; return; }
     if (Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) { speed = speed % 3 + 1; S.say("Speed " + speed + "x"); return; }
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H)) { if (!exitArmed) { exitArmed = true; exitT = S.t; } else action = "exit"; return; }

@@ -117,6 +117,7 @@ public final class Game {
   public static void wind(double dt) {
     World S = W(); Sails.Wind W = S.wind; S.windT += dt; double sev = S.weather.sev;
     if (!S.windInit) { S.windInit = true; for (int i = 0; i < S.wph.length; i++) S.wph[i] = Rng.random() * 6.28; S.windBase *= 0.8 + 0.4 * Rng.random(); if (Rng.random() < 0.5) W.dir = -W.dir; S.nextSquall = 20 + Rng.random() * 40; S.nextLull = 40 + Rng.random() * 80; S.windNext = 40 + Rng.random() * 80; }
+    if (S.chartWind && S.windInit) W.speed = S.windSp;       // on the chart the wind has a compass direction: W.speed is rebuilt below from the part that blows along the heading
     double base = S.windBase * S.weather.windK() * (1 + 0.16 * Math.sin(S.t * 0.071 + S.wph[0]) + 0.11 * Math.sin(S.t * 0.137 + S.wph[1]) + 0.07 * Math.sin(S.t * 0.293 + S.wph[2]));     // slow cycles with periods of 20 s to 90 s
     // a squall: the wind rises fast, holds, then dies away slowly
     S.nextSquall -= dt; if (S.nextSquall <= 0 && S.squallLeft <= 0) { S.squallDur = 6 + Rng.random() * 10; S.squallLeft = S.squallDur; S.squallAmp = (0.35 + 0.5 * Rng.random()) * (1 + 0.25 * sev); S.nextSquall = (30 + Rng.random() * 70) / (1 + 0.3 * sev); if (S.squallAmp > 0.7) S.say("A squall is coming!"); }
@@ -127,9 +128,12 @@ public final class Game {
     // gusts: short random pushes (in a storm they are bigger and quicker)
     S.gustT -= dt; if (S.gustT <= 0) { S.gustTo = Rng.random() < 0.2 + 0.05 * sev ? 0.9 + 0.1 * Rng.random() : Rng.random() * 0.8; S.gustT = (0.8 + Rng.random() * 3.5) / (1 + 0.15 * sev); }
     W.gust += (S.gustTo - W.gust) * Math.min(1, dt * (S.gustTo > W.gust ? 2.2 : 0.8));
-    if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 35 + Rng.random() * 90; S.say("The wind has turned!"); } }
+    if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { if (S.chartWind) S.windAng += (Rng.random() < 0.5 ? -1 : 1) * (0.6 + Rng.random() * 2.5); else W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 35 + Rng.random() * 90; S.say(S.chartWind ? "The wind has shifted to the " + compass(S.windAng) : "The wind has turned!"); } }
     else { if (S.windT > S.windNext) S.windFade = true; double tgt = Math.max(0.05, (base + sq * base + (0.2 + 0.08 * sev) * (W.gust - 0.5)) * (1 - lull)); W.speed += (tgt - W.speed) * Math.min(1, dt * (tgt > W.speed ? 0.9 : 0.5)); }
+    if (S.chartWind) { S.windSp = W.speed; double a = Math.cos(S.windAng - S.heading); W.dir = a >= 0 ? 1 : -1; W.speed = S.windSp * Math.max(0.22, Math.abs(a)); }     // wind across the heading barely drives the ship; dead ahead it is a headwind (dir against the way the ship points)
   }
+  /** the eight winds of the compass for an angle (0 east, pi/2 south: the chart has north up) */
+  public static String compass(double a) { String[] n = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }; int i = (int) Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8; return n[i]; }
   static void physicsStep(double dt) {
     World S = W();
     for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }

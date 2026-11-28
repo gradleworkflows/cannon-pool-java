@@ -10,7 +10,7 @@ public final class World {
   public final Weather weather = Weather.fair();             // the sky and the storms of this sea
   public double t;                                          // game clock
   public ArrayList<Body> bodies = new ArrayList<>();
-  public Sails.Wind wind = new Sails.Wind(1, 0.75); public double windBase = 0.8, windT, windNext = 50; public boolean windFade, windInit; public double[] wph = new double[3]; public double nextSquall = 30, squallLeft, squallDur = 1, squallAmp, nextLull = 60, lullLeft, lullDur = 1; public double gustT, gustTo = 0.5;
+  public Sails.Wind wind = new Sails.Wind(1, 0.75); public double windBase = 0.8, windT, windNext = 50; public boolean chartWind; public double heading, windAng, windSp = 0.8; public boolean windFade, windInit; public double[] wph = new double[3]; public double nextSquall = 30, squallLeft, squallDur = 1, squallAmp, nextLull = 60, lullLeft, lullDur = 1; public double gustT, gustTo = 0.5;
   public boolean furled;
   public Body player;
   public ArrayList<Fx> fxList = new ArrayList<>();

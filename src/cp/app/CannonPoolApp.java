@@ -58,6 +58,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     Input g = Gdx.input; in.left = g.isKeyPressed(st.key("sailL")) || g.isKeyPressed(Input.Keys.LEFT); in.right = g.isKeyPressed(st.key("sailR")) || g.isKeyPressed(Input.Keys.RIGHT);
     in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
     in.use = g.isKeyJustPressed(st.key("use")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
+    in.headL = g.isKeyPressed(Input.Keys.COMMA); in.headR = g.isKeyPressed(Input.Keys.PERIOD);
     in.furl = g.isKeyPressed(st.key("furl")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
     in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
     in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")); in.restart = g.isKeyPressed(st.key("restart"));
@@ -114,7 +115,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   Gallery.Entry campaignShip() { List<Gallery.Entry> L = all(); for (Gallery.Entry e : L) if (e.name.toLowerCase(java.util.Locale.ROOT).contains("schooner")) return e; return L.isEmpty() ? null : L.get(0); }
   void startSea() {
     Gallery.Entry e = campaignShip(); if (e == null) return; seed(); cp.Game.enemyByWave.clear(); for (JsonValue j = enemies.child; j != null; j = j.next) cp.Game.enemyByWave.add(Design.from(j));
-    cp.Game.PEACE = true; commitInventory(); battle = new Battle(e.design, loadHold(e), e.cap); battle.invt = invt; battle.campaign = true; battle.arrowOn = !camp.hasMap;
+    cp.Game.PEACE = true; commitInventory(); battle = new Battle(e.design, loadHold(e), e.cap); battle.invt = invt; battle.campaign = true; battle.camp = camp; if (mapScr == null) mapScr = new MapScreen(); battle.map = mapScr; World.S.chartWind = true; World.S.heading = camp.heading; World.S.windAng = Math.random() * 6.283; battle.arrowOn = !camp.hasMap;
     battle.scene.sky = true; battle.scene.hour = camp.hour; lastStart = this::startSea; mapOpen = false; applyWeather();
     if (!e.name.toLowerCase(java.util.Locale.ROOT).contains("schooner")) note = "No ship called Schooner in the gallery: sailing " + e.name + " (build the schooner in the shipyard and save it as Schooner)";
   }
