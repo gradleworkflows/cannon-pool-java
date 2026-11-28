@@ -137,31 +137,39 @@ public final class Break {
     if (!b.sunk && !b.debris && (f < (b.team == 0 ? 0.2 : 0.35) || !anyAlive)) Combat.sinkBody(b);
   }
   /** the joint widths (px of shared edge) tried when looking for pieces that hang by a thread, and the width a piece of the given area needs */
-  public static double neckAllowed(double area) { return 8 + 0.30 * Math.sqrt(Math.max(0, area)); }
+  /** the joint width (px) a piece of this area needs when its weight sits `lever` px from the joint: the strip is a beam, its strength grows with the square of its width, the load with weight times lever */
+  public static double neckAllowed(double area, double lever) { return 8 + 0.30 * Math.sqrt(Math.max(0, area) * (1 + Math.max(0, lever) / 150)); }
   public static void integrity(Body b) {
     if (b.debris || b.sunk) return;
     if (b.links == null) buildLinks(b);
     ArrayList<Comp> hard = hullComps(b, THIN_CUT); if (hard.isEmpty()) return;
     Comp main = hard.get(0); for (Comp c : hard) if (c.area > main.area) main = c;
     for (Comp c : hard) if (c != main) detachBlocks(b, c.blocks, 0.7);
-    // pieces joined only by thin strips: the old rule hung everything that a joint under THIN_HANG held; but a big piece (a bow, a stern) also needs a joint wide for its size, a strip of planking 20-40 px wide cannot carry it. So the pieces are merged where their joint is wide enough for the smaller of the two, and whatever stays apart from the main hull hangs and then breaks off.
+    // a piece hangs by a joint, and a joint carries by its width: how much weight, and how far out that weight sits (a long thin line that ends on a big blob breaks, the blob's weight times its distance bends it). The hull is taken as a tree of planks (the widest joints first), rooted in the main hull; every branch is a piece hanging on the joints that cross its boundary. A branch whose joints are narrower than neckAllowed(its area, its lever) breaks off, the biggest such branch first.
     ArrayList<Body.Hang> old = b.hang, list = new ArrayList<>(); HashSet<Blk> taken = new HashSet<>();
     ArrayList<Comp> oldC = new ArrayList<>(); for (Comp c : hullComps(b, THIN_HANG)) { boolean any = false; for (Blk x : c.blocks) if (x.alive) any = true; if (any) oldC.add(c); }
     if (oldC.isEmpty()) { b.hang = list; return; }
     Comp smain = oldC.get(0); for (Comp c : oldC) if (c.area > smain.area) smain = c;
-    ArrayList<Comp> base = new ArrayList<>(); for (int i = 0; i < b.blocks.size(); i++) { Blk x = b.blocks.get(i); if (!x.alive) continue; Comp c = new Comp(); c.blocks.add(x); c.ids.add(i); c.area = x.area; base.add(c); }
-    int n = base.size(); int[] grp = new int[n]; double[] area = new double[n]; for (int i = 0; i < n; i++) { grp[i] = i; area[i] = base.get(i).area; }
-    HashMap<Integer, Integer> of = new HashMap<>(); for (int i = 0; i < n; i++) of.put(base.get(i).ids.get(0), i);
-    for (int guard = 0; guard < 600; guard++) {                                  // always the joint that is strongest for its size first, so a thin strip between two big pieces is not mistaken for a firm joint between two small ones
-      HashMap<Long, Double> w = new HashMap<>();
-      for (double[] l : b.links) { int i = (int) l[0], j = (int) l[1]; if (!b.blocks.get(i).alive || !b.blocks.get(j).alive) continue; Integer ci = of.get(i), cj = of.get(j); if (ci == null || cj == null) continue; int gi = find(grp, ci), gj = find(grp, cj); if (gi == gj) continue; w.merge((long) Math.min(gi, gj) * 100000L + Math.max(gi, gj), l[2], Double::sum); }
-      double bestR = 1; int bi = -1, bj = -1;
-      for (Map.Entry<Long, Double> e : w.entrySet()) { int gi = (int) (e.getKey() / 100000L), gj = (int) (e.getKey() % 100000L); double r = e.getValue() / neckAllowed(Math.min(area[gi], area[gj])); if (r >= bestR) { bestR = r; bi = gi; bj = gj; } }
-      if (bi < 0) break; grp[bi] = bj; area[bj] += area[bi];
+    int nb = b.blocks.size(); double[][] cen = new double[nb][]; for (int i = 0; i < nb; i++) if (b.blocks.get(i).alive) cen[i] = polyCentroid(b.blocks.get(i).pts);
+    int root = -1; for (int id : smain.ids) if (root < 0 || b.blocks.get(id).area > b.blocks.get(root).area) root = id;
+    ArrayList<double[]> ls = new ArrayList<>(); for (double[] l : b.links) { int i = (int) l[0], j = (int) l[1]; if (l[2] > 0 && b.blocks.get(i).alive && b.blocks.get(j).alive) ls.add(l); }
+    ls.sort((p, q) -> Double.compare(q[2], p[2]));
+    int[] par = new int[nb]; for (int i = 0; i < nb; i++) par[i] = i; ArrayList<int[]> adj0 = new ArrayList<>(); ArrayList<ArrayList<Integer>> tadj = new ArrayList<>(); for (int i = 0; i < nb; i++) tadj.add(new ArrayList<>());
+    for (double[] l : ls) { int i = (int) l[0], j = (int) l[1]; int ri = find(par, i), rj = find(par, j); if (ri == rj) continue; par[ri] = rj; tadj.get(i).add(j); tadj.get(j).add(i); }
+    int[] tp = new int[nb]; Arrays.fill(tp, -2); int[] ord = new int[nb]; int no = 0; ArrayDeque<Integer> dq = new ArrayDeque<>(); tp[root] = -1; dq.add(root);
+    while (!dq.isEmpty()) { int u = dq.poll(); ord[no++] = u; for (int v : tadj.get(u)) if (tp[v] == -2) { tp[v] = u; dq.add(v); } }
+    double[] sa = new double[nb], sx = new double[nb], sy = new double[nb]; for (int k = no - 1; k >= 0; k--) { int u = ord[k]; double ar = b.blocks.get(u).area; sa[u] += ar; sx[u] += ar * cen[u][0]; sy[u] += ar * cen[u][1]; if (tp[u] >= 0) { sa[tp[u]] += sa[u]; sx[tp[u]] += sx[u]; sy[tp[u]] += sy[u]; } }
+    boolean[] bad = new boolean[nb];
+    for (int k = 1; k < no; k++) {
+      int u = ord[k]; HashSet<Integer> in = new HashSet<>(); ArrayDeque<Integer> st = new ArrayDeque<>(); st.add(u); in.add(u); while (!st.isEmpty()) { int x = st.poll(); for (int v : tadj.get(x)) if (tp[v] == x && in.add(v)) st.add(v); }
+      double cw = 0, jx = 0, jy = 0; for (double[] l : ls) { int i = (int) l[0], j = (int) l[1]; if (in.contains(i) != in.contains(j)) { cw += l[2]; jx += l[2] * (cen[i][0] + cen[j][0]) / 2; jy += l[2] * (cen[i][1] + cen[j][1]) / 2; } }
+      if (cw <= 0) { bad[u] = true; continue; }
+      double lever = Math.hypot(sx[u] / sa[u] - jx / cw, sy[u] / sa[u] - jy / cw); if (cw < neckAllowed(sa[u], lever)) bad[u] = true;
     }
-    LinkedHashMap<Integer, Comp> big = new LinkedHashMap<>(); for (int i = 0; i < n; i++) { int g = find(grp, i); Comp c = big.get(g); if (c == null) { c = new Comp(); big.put(g, c); } c.blocks.addAll(base.get(i).blocks); c.ids.addAll(base.get(i).ids); c.area += base.get(i).area; }
-    Comp mainG = null; for (Comp c : big.values()) if (mainG == null || c.area > mainG.area) mainG = c;
-    ArrayList<Comp> order = new ArrayList<>(); for (Comp c : big.values()) if (c != mainG) order.add(c); order.sort((p, q) -> Double.compare(q.area, p.area));
+    ArrayList<Comp> order = new ArrayList<>();
+    for (int k = 1; k < no; k++) { int u = ord[k]; if (!bad[u]) continue; boolean up = false; for (int x = tp[u]; x >= 0; x = tp[x]) if (bad[x]) { up = true; break; } if (up) continue;       // the outermost weak branch only: what hangs from it falls with it
+      Comp c = new Comp(); ArrayDeque<Integer> st = new ArrayDeque<>(); st.add(u); while (!st.isEmpty()) { int x = st.poll(); c.ids.add(x); c.blocks.add(b.blocks.get(x)); c.area += b.blocks.get(x).area; for (int v : tadj.get(x)) if (tp[v] == x) st.add(v); } order.add(c); }
+    order.sort((p, q) -> Double.compare(q.area, p.area));
     for (Comp c : oldC) if (c != smain) { boolean inside = false; for (Comp g : order) if (g.ids.containsAll(c.ids)) inside = true; if (!inside) order.add(c); }
     for (Comp c : order) {
       if (taken.contains(c.blocks.get(0))) continue;
