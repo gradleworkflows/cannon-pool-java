@@ -136,7 +136,7 @@ public final class Game {
     World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = Data.shotFor(ct, ai);
     Body fo = nearestFoe(S, p, p.x, p.y); double dist = fo == null ? 0 : Math.hypot(fo.x - p.x, fo.y - p.y);       // a smoothbore scatters more the farther the target: at long range many shots fall short or over (a good crew keeps it tighter)
     double spread = 2 + 1.1 * (dist / 1000) * (1.3 - 0.6 * c.aimSkill);
-    if (fo != null && !Combat.bears(p, ct, c, fo.x - p.cannonPos(c)[0])) { c.cd = 0.25; if (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5) { S.noAmmoT = S.t; S.say("The " + ct.name + " cannot bear: the enemy is too far off the beam. Close in, or use the chase guns"); } return; }
+    if (fo != null && !Combat.bears(p, ct, c, fo.x - p.cannonPos(c)[0])) { c.cd = 0.25; if (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5) { S.noAmmoT = S.t; S.say("The " + ct.name + (Combat.tooClose(p, ct, c, fo.x - p.cannonPos(c)[0]) ? " cannot bear: the enemy is too close. Open the range, or use the short guns" : " cannot bear: the enemy is too far off the beam. Close in, or use the chase guns")); } return; }
     Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * spread);
   }
   public static void update(double dt, Input in) {

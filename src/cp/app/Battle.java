@@ -487,7 +487,7 @@ public final class Battle {
     }
   }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
-  static final double AIM_WMIN = 1.5, AIM_WMAX = 3.6; static final double[] AIM_GOLD = { 255, 210, 122 }, AIM_HIT = { 255, 140, 100 }, AIM_EDGE = { 150, 96, 30 }, AIM_CORE = { 255, 246, 214 };
+  static final double AIM_WMIN = 1.5, AIM_WMAX = 3.6; static final double[] AIM_GOLD = { 255, 210, 122 }, AIM_HIT = { 255, 140, 100 }, AIM_EDGE = { 150, 96, 30 }, AIM_CORE = { 255, 246, 214 }, AIM_OUT = { 150, 150, 165 };
   void drawAim(World S) {
     if (S.player == null || S.over) return;
     boolean crewed = S.player.squad != null;      // the crews fire at will at full power: every armed gun shows where its crew is laying it (dim while it loads or cools)
@@ -503,7 +503,7 @@ public final class Battle {
     boolean light = L.size() > 60;                                          // many guns: a single stroke per dash
     double[] sxs = new double[256], sys = new double[256];
     for (Aim.Path q : L) {
-      double base = (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col = q.hitShip ? AIM_HIT : AIM_GOLD;
+      double base = (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col0 = q.hitShip ? AIM_HIT : AIM_GOLD, col = col0;
       int m = 0; for (int i = 0; i < q.n; i += stride) { if (i + stride >= q.n) i = q.n - 1; if (m == sxs.length) { sxs = java.util.Arrays.copyOf(sxs, m * 2); sys = java.util.Arrays.copyOf(sys, m * 2); } sxs[m] = 640 + (q.pts[2 * i] - cam.cx) * z; sys[m] = 360 + (q.pts[2 * i + 1] - cam.cy) * z; m++; }
       double tot = 0; for (int i = 1; i < m; i++) tot += Math.hypot(sxs[i] - sxs[i - 1], sys[i] - sys[i - 1]);
       double run = 0, period = dash + gap;
@@ -515,9 +515,12 @@ public final class Battle {
           double ph = (run + d) % period, len = ph < dash ? dash - ph : period - ph; if (len < 0.5) len = 0.5; double e = Math.min(l, d + len);
           if (ph < dash) { double a0 = d / l, a1 = e / l, u = tot > 0 ? (run + (d + e) * 0.5) / tot : 0;
             double fade = Math.min(0.55 + 0.45 * Math.min(1, u / 0.08), 1 - 0.82 * Math.pow(Math.min(1, u), 1.4));      // faint at the gun, full along the flight, almost (not quite) gone at the landing
+            double mxw = (x0 + (x1 - x0) * (a0 + a1) * 0.5 - 640) / z + cam.cx, dd = Math.abs(mxw - q.gx); boolean outW = dd < q.wmin || dd > q.wmax;       // outside the gun's effective window the line is grey and faint
+            if (outW) fade *= 0.4;
+            double[] dcol = outW ? AIM_OUT : col0;
             double al = Math.max(26, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
             if (!light) ui.line(ax, ay, bx, by, w * 1.7, AIM_EDGE, al * 0.45);
-            ui.line(ax, ay, bx, by, w, col, al);
+            ui.line(ax, ay, bx, by, w, dcol, al);
             if (!light) ui.line(ax, ay, bx, by, w * 0.35, AIM_CORE, al * 0.9); }
           d = e;
         }

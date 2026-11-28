@@ -456,11 +456,14 @@ public final class Combat {
     }
   }
   /** throw `n` pellets of `am.pel` from (x, y) around the direction of (vx, vy), spread over am.cone degrees, a little slower or faster each */
+  /** the pellets' drag against the load's: a big load (the Tsar's stones, the bombards' and mortars' shrapnel) must still carry, so it may be at most 1.4 x the ball's */
+  public static double pelDragPub(Ammo am) { return pelDrag(am); }
+  static double pelDrag(Ammo am) { double r = Ballistics.dragMul(am.pel) / Ballistics.dragMul(am); return am.kg >= 12 ? Math.min(r, 1.4) : r; }
   public static void scatter(List<Ball> out, double x, double y, double vx, double vy, Ammo am, int team, double dmul, double rShot, double k, int n) {
     double sp = Jx.hypot(vx, vy), a0 = Math.atan2(vy, vx); double[] look = BALL_LOOK.get("BallSmall"); double r = Math.max(3, rShot * 0.4);
     for (int i = 0; i < n; i++) {
       Ball p = new Ball(); double a = a0 + (Rng.random() - 0.5) * am.cone * RAD, v = sp * (0.8 + 0.25 * Rng.random());
-      p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k / Ballistics.dragMul(am) * Ballistics.dragMul(am.pel);       // the gun's drag, with the pellet's own mass and size
+      p.obj = "BallSmall"; p.x = x; p.y = y; p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; p.r = r; p.mass = ballMass("BallSmall", r); p.team = team; p.ammo = am.pel; p.dmul = dmul; p.k = k * pelDrag(am);       // the gun's drag, with the pellet's own mass and size
       if (am.pelSkins != null) p.skin = am.pelSkins[(int) (Rng.random() * am.pelSkins.length) % am.pelSkins.length]; p.gated = true; p.ox = x; p.v0 = v; p.ev = Math.atan2(-p.vy, Math.abs(p.vx)); p.roll = 0; p.spin = 0; p.a0 = Rng.random() * 360; p.last = v; out.add(p);
     }
   }
@@ -881,9 +884,17 @@ public final class Combat {
   }
   /** a ship's length (px), remembered */
   public static double shipLen(Body b) { if (b.lenC <= 0) { double x0 = 1e9, x1 = -1e9; for (Blk bl : b.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); } b.lenC = x1 > x0 ? x1 - x0 : 1400; } return b.lenC; }
-  /** how far along the track (px) a target may be and still bear on this gun */
-  public static double arcReach(Body b, Cannon ct, boolean chase) { if (ARC_K <= 0 || chase) return 1e9; return ARC_K * shipLen(b) * Math.tan(Math.min(arcDeg(ct), 86) * RAD); }
-  public static boolean bears(Body b, Cannon ct, Body.Gun c, double dx) { return Math.abs(dx) <= arcReach(b, ct, fwdOnly(ct, c.band != Design.NOBAND)); }
+  /** the long guns (culverin, long gun, the long heavy barrels): they bear at their full flight range, but not on a target that is too close */
+  public static boolean longGun(Cannon ct) { return ct.cls != Data.C_BO && ct.cls != Data.C_GI && ct.cls != Data.C_MO && ct.index != 0 && ct.index != 3 && ct.emin < 40 && (ct.index == 1 || ct.index == 2 || ct.spd >= 1.3 || ct.len > 160); }
+  public static double ARC_MIN = Double.parseDouble(System.getenv().getOrDefault("CP_ARC_MIN", "0.7"));
+  /** how near (px along the track) a target may be before this gun can no longer bear: only the long guns have one */
+  public static double minRange(Body b, Cannon ct, boolean chase) { if (ARC_K <= 0 || chase || !longGun(ct)) return 0; return ARC_MIN * shipLen(b); }
+  /** how far along the track (px) a target may be and still bear on this gun (a long gun: as far as it can throw) */
+  public static double arcReach(Body b, Cannon ct, boolean chase) { if (ARC_K <= 0 || chase || longGun(ct)) return 1e9; return ARC_K * shipLen(b) * Math.tan(Math.min(arcDeg(ct), 86) * RAD); }
+  public static boolean bears(Body b, Cannon ct, Body.Gun c, double dx) { boolean ch = fwdOnly(ct, c.band != Design.NOBAND); double a = Math.abs(dx); return a <= arcReach(b, ct, ch) && a >= minRange(b, ct, ch); }
+  public static boolean tooClose(Body b, Cannon ct, Body.Gun c, double dx) { return Math.abs(dx) < minRange(b, ct, fwdOnly(ct, c.band != Design.NOBAND)); }
+  /** {nearest, farthest} track distance at which this gun bears */
+  public static double[] window(Body b, Body.Gun c) { Cannon ct = CANNONS[c.type]; boolean ch = fwdOnly(ct, c.band != Design.NOBAND); return new double[] { minRange(b, ct, ch), arcReach(b, ct, ch) }; }
   /** what the AI counts as a gun's reach: the flight of its ball, and the arc */
   public static double aiReach(Body b, Body.Gun c) { Cannon ct = CANNONS[c.type]; return Math.min(aiGunReach(c), arcReach(b, ct, fwdOnly(ct, c.band != Design.NOBAND))); }
   public static double AI_SPREAD = 2.5;
