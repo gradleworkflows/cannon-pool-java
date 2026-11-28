@@ -11,6 +11,7 @@ public final class Battle {
   public static final double[] BLACK = { 0, 0, 0 }, WHITE = { 255, 255, 255 };
   static final String[] AB = { "ROUND", "HEAVY", "CHAIN", "KEG", "MORTAR", "CARCASS", "BAR", "RODMAN", "JAIVANA", "MALLET" };
   /** the short name on a hotbar slot: the first ten kinds have their own, the later ones show their name cut to fit */
+  static Body.Gun firstOf(Body p, int t) { for (Body.Gun c : p.cannons) if (c.type == t) return c; return null; }
   static String abbr(int t) { if (t >= 0 && t < AB.length) return AB[t]; String n = t >= 0 && t < AMMO_ITEMS.length ? AMMO_ITEMS[t].name.toUpperCase(Locale.ROOT) : "?"; int sp = n.indexOf(' '); if (sp > 2 && sp <= 9) n = n.substring(0, sp); return n.length() > 9 ? n.substring(0, 9) : n; }
   static final double[][] AC = { { 170, 176, 184 }, { 107, 113, 124 }, { 207, 208, 230 }, { 201, 138, 58 }, { 224, 102, 74 }, { 255, 165, 48 }, { 201, 207, 224 }, { 176, 132, 90 }, { 160, 138, 112 }, { 212, 98, 58 } };
 
@@ -40,7 +41,7 @@ public final class Battle {
   /** the endless mode: waves of enemies (Game.enemyByWave must be filled) */
   public Battle(Design mine, int[] inv, int invCap) { Game.initEndless(mine, inv, invCap); vs = false; start(); cam = new Cam(1); }
   void start() {
-    World S = World.S; S.gunOff = new boolean[CANNONS.length]; gunTypes.clear();
+    World S = World.S; S.gunOff = new boolean[CANNONS.length]; S.gunAmmo = World.newGunAmmo(); gpOff = 0; gunTypes.clear();
     for (Body.Gun c : S.player.cannons) if (!gunTypes.contains(c.type)) gunTypes.add(c.type);
   }
   public World S() { return World.S; }
@@ -48,8 +49,16 @@ public final class Battle {
   // ---- layout of the buttons (virtual 1280 x 720)
   static final double EX_X = 1280 - 6 - 90, EX_Y = 6, EX_W = 90, EX_H = 26, AB_W = 100, AB_H = 22, AB_X = 640 - 50, AB_Y = 720 - 26;
   public static final double SL_W = 80, SL_H = 64, SL_G = 4, BAR_W = 10 * SL_W + 9 * SL_G + 10, BAR_X = 640 - BAR_W / 2, BAR_Y = 720 - 30 - SL_H - 10;
-  static final double GP_W = 300, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 30;
-  double gpH() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
+  static final double GP_W = 300, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 54, GP_MAXH = 400;
+  InputState hudIn = new InputState(); public int gpOff;                                                                       // first gun kind shown (the wheel over the panel scrolls it)
+  double gpFull() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
+  double gpH() { return Math.min(GP_MAXH, gpFull()); }
+  public int gpRows() { return Math.max(1, (int) ((gpH() - 8 - GH - AR - 4 - 8) / GROW)); }
+  void gpClamp() { gpOff = Math.max(0, Math.min(Math.max(0, gunTypes.size() - gpRows()), gpOff)); }
+  /** the shots the hotbar holds that this kind of gun can fire */
+  public java.util.List<Integer> gunShots(int t) { java.util.List<Integer> l = new java.util.ArrayList<>(); for (int k = 0; k < invt.slots.length; k++) { int a = invt.slots[k]; if (a >= 0 && a != Data.KEG && a < AMMO_ITEMS.length && World.S.inv[a] > 0 && Data.accepts(CANNONS[t], AMMO_ITEMS[a]) && !l.contains(a)) l.add(a); } return l; }
+  /** the next shot for this kind of gun: auto (follows the selected hotbar shot), then each of the hotbar shots it can fire */
+  public void cycleGunAmmo(int t, int dir) { World S = World.S; java.util.List<Integer> l = gunShots(t); int cur = S.gunAmmo[t], i = cur < 0 ? -1 : l.indexOf(cur); int n = l.size() + 1, k = ((i + 1 + dir) % n + n) % n; S.gunAmmo[t] = k == 0 ? -1 : l.get(k - 1); }
   static final double TR_X = 52, TR_Y = 6, TR_W = 96, TR_H = 22, SP_X = TR_X + TR_W + 6, SP_W = 70;
   /** time speed-up: 1x, 2x, 3x (the whole simulation: ships, crew, fire, shots, the clock of the day) */
   public int speed = 1;
@@ -255,7 +264,7 @@ public final class Battle {
   }
   /** a weapon changed on the crew screen: the sailors of the ship take it at once */
   void rearm() { Body p = World.S.player; if (p == null || p.squad == null) return; for (Crew c : p.squad.everyone()) if (c.sailor != null && !c.dead()) c.arm(c.sailor.mainW(), c.sailor.offW()); }
-  void tap(double x, double y) {
+  public void tap(double x, double y) {
     World S = World.S;
     if (holdOpen) { holdTap(x, y); return; }
     if (crewOpen) return;
@@ -277,7 +286,8 @@ public final class Battle {
     if (Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) {
       double ry = y - GP_Y - 8 - GH;
       if (ry >= 0 && ry < AR) { boolean anyOn = false; for (int t : gunTypes) if (!S.gunOff[t]) anyOn = true; for (int t : gunTypes) S.gunOff[t] = anyOn; return; }
-      int k = (int) ((ry - AR - 4) / GROW); if (ry >= AR + 4 && k >= 0 && k < gunTypes.size()) S.gunOff[gunTypes.get(k)] ^= true;
+      gpClamp(); double rr = ry - AR - 4; int k = gpOff + (int) Math.floor(rr / GROW);
+      if (rr >= 0 && k >= 0 && k < gunTypes.size() && k < gpOff + gpRows()) { double sub = rr - (k - gpOff) * GROW; int t = gunTypes.get(k); if (sub >= 28) cycleGunAmmo(t, 1); else S.gunOff[t] ^= true; }
     }
   }
   static String bar(double v, int n) { int k = (int) Math.round(clamp(v, 0, 1) * n); StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(i < k ? '#' : '.'); return b.toString(); }
@@ -379,7 +389,7 @@ public final class Battle {
     if (ch) { wx.preview(); S.water.waveK = wx.waveK(); }
   }
   void drawUi(InputState in) {
-    World S = World.S; ui.clear(); Body p = S.player; double y0 = 8;
+    World S = World.S; ui.clear(); Body p = S.player; double y0 = 8; hudIn = in;
     if (holdOpen) { holdIn = in; drawHold(S); return; }
     if (crewOpen) { ui.grey = true; try { if (crewScr.frame(ui, in.cx, in.cy, in.mouse, pressNow, Math.signum(in.wheel))) crewOpen = false; } finally { ui.grey = false; } return; }
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
@@ -408,17 +418,24 @@ public final class Battle {
       }
       for (int k = 0; k < 10; k++) ui.text(BAR_X + 5 + k * (SL_W + SL_G) + 8, BAR_Y + 7, 10, String.valueOf((k + 1) % 10), new double[] { 255, 224, 150 }, false);
     }
-    double gh = gpH(); ui.panel(GP_X, GP_Y, GP_W, gh, 245); ui.text(GP_X + GP_W / 2, GP_Y + 8, 14, "GUNS  (click = on / off)", GOLD, true);
+    double gh = gpH(); if (gpFull() > GP_MAXH && Ui.in(hudIn.cx, hudIn.cy, GP_X, GP_Y, GP_W, gh) && hudIn.wheel != 0) gpOff += (int) Math.signum(hudIn.wheel); gpClamp();
+    ui.panel(GP_X, GP_Y, GP_W, gh, 245); ui.text(GP_X + GP_W / 2, GP_Y + 8, 14, gpFull() > GP_MAXH ? "GUNS  (click = on / off, wheel = scroll)" : "GUNS  (click = on / off)", GOLD, true);
     ui.plate(GP_X + 6, GP_Y + 8 + GH, GP_W - 12, AR - 2, new double[] { 43, 95, 143 }, false, false, false); ui.text(GP_X + GP_W / 2, GP_Y + 8 + GH + 6, 13, "ALL ON / OFF", Ui.CREAM, true);
-    for (int k = 0; k < gunTypes.size(); k++) {
+    int vis = gpRows(); double rx = GP_W - 12 - (gpFull() > GP_MAXH ? 8 : 0);
+    for (int k = gpOff; k < gunTypes.size() && k < gpOff + vis; k++) {
       int t = gunTypes.get(k); int all = 0, alive = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.type == t) { all++; if (c.alive) { alive++; if (c.cd <= 0) ready++; } }
-      boolean off = S.gunOff[t]; double ry = GP_Y + 8 + GH + AR + 4 + k * GROW;
-      ui.plate(GP_X + 6, ry, GP_W - 12, GROW - 4, off ? new double[] { 138, 58, 47 } : alive > 0 ? new double[] { 47, 122, 76 } : new double[] { 43, 95, 143 }, false, false, false); if (alive == 0) ui.rect(GP_X + 6, ry, GP_W - 12, GROW - 4, new double[] { 0, 0, 0 }, 110);
+      boolean off = S.gunOff[t]; double ry = GP_Y + 8 + GH + AR + 4 + (k - gpOff) * GROW;
+      ui.plate(GP_X + 6, ry, rx, GROW - 4, off ? new double[] { 138, 58, 47 } : alive > 0 ? new double[] { 47, 122, 76 } : new double[] { 43, 95, 143 }, false, false, false); if (alive == 0) ui.rect(GP_X + 6, ry, rx, GROW - 4, new double[] { 0, 0, 0 }, 110);
       String nm = CANNONS[t].name; double room = GP_W - 12 - 44 - 78, sz = Math.min(14.5, room / (0.52 * Math.max(1, nm.length()))); if (sz < 10) { sz = 10; int mc = (int) (room / (0.52 * sz)); if (nm.length() > mc) nm = nm.substring(0, Math.max(1, mc - 1)) + "."; }   // long names shrink, then are cut: the counts stay readable
-      ui.text(GP_X + 14, ry + 4, 14.5, off ? "OFF" : "ON", off ? new double[] { 255, 200, 190 } : new double[] { 200, 255, 215 }, false);
-      ui.text(GP_X + 50, ry + 4 + (14.5 - sz) / 2, sz, nm, WHITE, false);
-      ui.text(GP_X + GP_W - 14 - 70, ry + 4, 13, alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready), WHITE, false);
+      ui.text(GP_X + 14, ry + 3, 13, off ? "OFF" : "ON", off ? new double[] { 255, 200, 190 } : new double[] { 200, 255, 215 }, false);
+      ui.text(GP_X + 56, ry + 3 + (14.5 - sz) / 2, sz, nm, WHITE, false);
+      ui.text(GP_X + GP_W - 14 - 70 - (gpFull() > GP_MAXH ? 8 : 0), ry + 4, 13, alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready), WHITE, false);
+      // the shot this kind of gun fires: click to step through the hotbar shots it can take
+      int sel = S.gunAmmo[t]; boolean auto = sel < 0 || S.inv[sel] <= 0; Body.Gun g0 = firstOf(p, t); int shown = auto ? (g0 != null ? Combat.pickAmmo(g0, S.ammo, S.inv) : S.ammo) : sel;
+      ui.plate(GP_X + 12, ry + 29, rx - 12, 19, new double[] { 30, 66, 100 }, !auto, false, false);
+      ui.ammo(shown, GP_X + 26, ry + 38, 14); ui.text(GP_X + 40, ry + 31, 11, (auto ? "AUTO: " : "") + AMMO_ITEMS[shown].name + "  x" + S.inv[shown], Ui.CREAM, false);
     }
+    if (gpFull() > GP_MAXH) { double tx = GP_X + GP_W - 14, ty = GP_Y + 8 + GH + AR + 4, th = vis * GROW - 4, n = gunTypes.size(); ui.rect(tx, ty, 6, th, new double[] { 20, 14, 12 }, 200); ui.rect(tx, ty + th * gpOff / n, 6, th * vis / n, new double[] { 200, 170, 110 }, 255); }
     if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, abbr(t), Ui.CREAM, true); }
     drawOverlay(S);
   }

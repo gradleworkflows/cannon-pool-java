@@ -4,6 +4,7 @@ import java.util.*;
 
 /** The state of a battle (what the JS calls S) and the hooks the rest of the logic uses to show something. */
 public final class World {
+  public static int[] newGunAmmo() { int[] a = new int[Data.CANNONS.length]; java.util.Arrays.fill(a, -1); return a; }
   public static World S = new World();
   public final Water water = new Water();
   public final Weather weather = Weather.fair();             // the sky and the storms of this sea
@@ -26,7 +27,7 @@ public final class World {
   public double crewFrac = 1; public double[] jobQ = Jobs.neutral(); public double jobT; public boolean over; public String result; public double overT;
   public int score, wave = 1; public double gold, earned, spawnT = 6; public boolean grace = true; public double underT;
   public boolean vs; public double vsDist = 1600, vsMid = 1200, vsGap = 150, vsSpan; public ArrayList<Body> vsFoes, vsAllies; public Body vsEnemy;
-  public int[] inv = new int[Data.AMMO_ITEMS.length]; public int ammo; public boolean[] gunOff = new boolean[Data.CANNONS.length]; public double noAmmoT, aiBudget; public boolean hbDirty;
+  public int[] inv = new int[Data.AMMO_ITEMS.length]; public int ammo; public boolean[] gunOff = new boolean[Data.CANNONS.length]; public int[] gunAmmo = newGunAmmo(); public double noAmmoT, aiBudget; public boolean hbDirty;
   /** boarding hooks: the two ships being hauled together, and for how long they hold */
   public Body grapA, grapB; public double grapT, grapCut, grapFade; public double[] grapEnds;   // grapCut: seconds until the enemy hands cut the hooks; grapFade: the cut ropes sink for this long; grapEnds: {ax, ay, bx, by} of the last frame
   public ArrayList<Crew> swimmers = new ArrayList<>(), flyers = new ArrayList<>(); public boolean saved, crewDone;      // sailors in the water; saved = the battle ended before the doomed ones went under

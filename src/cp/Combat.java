@@ -790,7 +790,8 @@ public final class Combat {
   }
   /** the shot a gun really fires when the player picked `sel`: that one if the gun accepts it; else the last one this gun fired (if it is still in the hold); else the nearest one it accepts that is in the hold (a tie is random) */
   public static int pickAmmo(Body.Gun c, int sel, int[] inv) {
-    Cannon ct = CANNONS[c.type]; if (ct.shell != null) return sel; if (Data.accepts(ct, AMMO_ITEMS[sel])) return sel;
+    Cannon ct = CANNONS[c.type]; World SW = W(); if (SW != null && SW.gunAmmo != null && c.type < SW.gunAmmo.length && SW.gunAmmo[c.type] >= 0 && SW.player != null && SW.player.cannons.contains(c)) { int g = SW.gunAmmo[c.type]; if (g < AMMO_ITEMS.length && inv[g] > 0 && Data.accepts(ct, AMMO_ITEMS[g])) return g; }      // the player chose a shot for this kind of gun (the guns panel)
+    if (ct.shell != null) return sel; if (Data.accepts(ct, AMMO_ITEMS[sel])) return sel;
     if (c.lastAmmo >= 0 && c.lastAmmo < AMMO_ITEMS.length && inv[c.lastAmmo] > 0 && Data.accepts(ct, AMMO_ITEMS[c.lastAmmo])) return c.lastAmmo;
     int best = -1, bd = 1 << 20, ties = 0;
     for (int i = 0; i < AMMO_ITEMS.length; i++) { if (inv[i] <= 0 || !Data.accepts(ct, AMMO_ITEMS[i])) continue; int d = Math.abs(i - sel) + (AMMO_ITEMS[i].name.equals("Blank charge") ? 1000 : 0); if (d < bd) { bd = d; best = i; } }   // the nearest shot the gun takes; a blank charge (no ball) only when nothing else is left; ties go to the lower number, the same on every call, so the aim line and the shot agree
