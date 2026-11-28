@@ -23,6 +23,7 @@ public class YardCopyT {
     y.setTool("edit"); int b0 = n("blocks"); y.sel = b0 - 1; in.ctrl = true; in.edge.add((int) 'C'); frame(); double[][] bp = y.pts(0); double[] sc = y.dtf(bp[0][0], bp[0][1]); in.mx = sc[0]; in.my = sc[1]; in.edge.add((int) 'V'); frame(); in.ctrl = false;
     System.out.println("blocks " + b0 + " -> " + n("blocks") + " " + y.flashMsg);
     y.sel = n("blocks") - 1; in.edge.add(46); frame(); must(n("blocks") == b0, "Del removes the pasted block (" + n("blocks") + ")");
+    int nb = n("blocks"); in.ctrl = true; in.edge.add((int) 'Z'); frame(); in.ctrl = false; must(n("blocks") != nb, "Ctrl+Z undoes (" + nb + " -> " + n("blocks") + ")");
     System.out.println("ALL OK");
   }
 }

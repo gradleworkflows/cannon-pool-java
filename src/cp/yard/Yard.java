@@ -198,7 +198,7 @@ public class Yard extends YardMulti {
     if (y.btn(multiOn ? "MULTI-SELECT ON (M)" : "MULTI-SELECT off (M)", multiOn ? Yui.GREEN : Yui.BLUE2, false)) toggleMulti();
     if (y.btn("INTERIOR MODE (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
-    int g = y.grid(new String[] { "Undo (" + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
+    int g = y.grid(new String[] { "Undo (Ctrl+Z / " + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
     if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, areaCx(), 380); if (g == 3) zoomAt(1 / 1.3, areaCx(), 380);
     int vg = y.grid(new String[] { "SIDE view", "BOW view", "STERN view" }, 3, -1);
     if (vg >= 0) { double cxw = vg == 0 ? 0 : endCx(vg == 2), cyw = vg == 0 ? 0 : OFF_Y; zoom = vg == 0 ? 0.12 : 0.22; ox = areaCx() - cxw * zoom; oy = 380 - cyw * zoom; }
@@ -368,7 +368,7 @@ public class Yard extends YardMulti {
     prevDown = mdown;
     if (in.key((char) 46) || in.key((char) 8)) { if (I && !H) ig.delete(); else deleteSelected(); }
     if (!I && in.key(K_MULTI)) toggleMulti();
-    if (in.ctrl && in.key('C')) copySelected(); else if (in.ctrl && in.key('V')) pasteAtMouse(in.mx, in.my); else if (in.key(K_UNDO)) undo();
+    if (in.ctrl && in.key('C')) copySelected(); else if (in.ctrl && in.key('V')) pasteAtMouse(in.mx, in.my); else if ((in.ctrl && in.key('Z')) || in.key(K_UNDO)) undo();
     if (!I && !in.ctrl && in.key(K_DUP)) duplicateSelected();
     if (I && in.key('F')) ig.flipKey();
     if (I && ig.tool.equals("room") && in.key((char) 13)) ig.closeRoom(td);
