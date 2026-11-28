@@ -16,7 +16,7 @@ public final class Nav {
   public final ArrayList<ArrayList<Edge>> adj = new ArrayList<>();
   public final int[] bedNode, stairLo, stairHi;                          // per bed: its floor node (-1 = no floor under it); per stair: the node each end rests on (-1 = in the air)
   public final boolean[] bedOk, stairOk, reach; public String[] bedWhy;                          // bed can walk to the weather deck; stair rests on floors at both ends; node reachable from the weather deck
-  public boolean anyTopStair;
+  public boolean anyTopStair; boolean[] mainTop; public boolean[] reachMain;
 
   // ------------------------------------------------------------------ the floors
   /** y of the underside of whatever is above the point (the nearest deck bottom above, else the hull top) */
@@ -216,8 +216,12 @@ public final class Nav {
       for (int i = 0; i < nodes.size(); i++) { if (nodes.get(i)[2] != K_TOP || tc[i] >= 0) continue; int n = 0; ArrayDeque<Integer> tq = new ArrayDeque<>(); tq.add(i); tc[i] = nt;
         while (!tq.isEmpty()) { int a = tq.poll(); n++; for (Edge e : adj.get(a)) if (tc[e.to] < 0 && nodes.get(e.to)[2] == K_TOP) { tc[e.to] = nt; tq.add(e.to); } }
         if (n > bestN) { bestN = n; bestC = nt; } nt++; }
-      for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP && tc[i] == bestC) { reach[i] = true; q.add(i); } }
-    while (!q.isEmpty()) { int a = q.poll(); for (Edge e : adj.get(a)) if (!reach[e.to]) { reach[e.to] = true; q.add(e.to); } }
+      // every open deck counts as a way to the top (the forecastle and the sterncastle roofs too); only the main deck may be left by any link, a castle roof is left by its stairs alone
+      for (int i = 0; i < nodes.size(); i++) if (nodes.get(i)[2] == K_TOP) { reach[i] = true; q.add(i); }
+      mainTop = new boolean[nodes.size()]; for (int i = 0; i < nodes.size(); i++) mainTop[i] = nodes.get(i)[2] == K_TOP && tc[i] == bestC; }
+    while (!q.isEmpty()) { int a = q.poll(); boolean roof = nodes.get(a)[2] == K_TOP && !mainTop[a]; for (Edge e : adj.get(a)) if (!reach[e.to] && (!roof || nodes.get(e.to)[2] == K_TOP || nodes.get(e.to)[2] == K_STAIR)) { reach[e.to] = true; q.add(e.to); } }
+    // the old, strict reading (only the main deck is the top): the automatic quarters use it to decide which parts still need a stair to the main deck
+    reachMain = new boolean[nodes.size()]; { ArrayDeque<Integer> q2 = new ArrayDeque<>(); for (int i = 0; i < nodes.size(); i++) if (mainTop[i]) { reachMain[i] = true; q2.add(i); } while (!q2.isEmpty()) { int a = q2.poll(); for (Edge e : adj.get(a)) if (!reachMain[e.to]) { reachMain[e.to] = true; q2.add(e.to); } } }
     bedNode = new int[d.beds.size()]; bedOk = new boolean[d.beds.size()];
     bedWhy = new String[d.beds.size()];
     for (int i = 0; i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); bedNode[i] = nearestWithin(b.x, b.y, STEP + 2, 5);

@@ -43,9 +43,9 @@ public final class Quarters {
     while (guard++ < Nav.MAX_STAIRS + 6 && td.stairs.size() < Nav.MAX_STAIRS) {
       Nav nav = new Nav(td); int N = nav.nodes.size(); int[] comp = new int[N]; Arrays.fill(comp, -1); int nc = 0; ArrayList<ArrayList<Integer>> comps = new ArrayList<>();
       for (int i = 0; i < N; i++) {
-        double[] p = nav.nodes.get(i); if (comp[i] >= 0 || nav.reach[i] || p[2] == Nav.K_STAIR) continue;
+        double[] p = nav.nodes.get(i); if (comp[i] >= 0 || nav.reachMain[i] || p[2] == Nav.K_STAIR) continue;
         ArrayList<Integer> c = new ArrayList<>(); ArrayDeque<Integer> q = new ArrayDeque<>(); q.add(i); comp[i] = nc;
-        while (!q.isEmpty()) { int a = q.poll(); c.add(a); for (Nav.Edge e : nav.adj.get(a)) if (comp[e.to] < 0 && !nav.reach[e.to] && nav.nodes.get(e.to)[2] != Nav.K_STAIR) { comp[e.to] = nc; q.add(e.to); } }
+        while (!q.isEmpty()) { int a = q.poll(); c.add(a); for (Nav.Edge e : nav.adj.get(a)) if (comp[e.to] < 0 && !nav.reachMain[e.to] && nav.nodes.get(e.to)[2] != Nav.K_STAIR) { comp[e.to] = nc; q.add(e.to); } }
         comps.add(c); nc++;
       }
       comps.removeIf(c -> c.size() < 10 || failedLevels.contains(c.get(0)));       // scraps of floor (the steep ends of the keel) need no stair
@@ -55,7 +55,7 @@ public final class Quarters {
       for (int ii = 0; ii < c.size(); ii += 2) {
         double[] p = nav.nodes.get(c.get(ii));
         for (int m = 0; m < N; m++) {
-          if (!nav.reach[m]) continue; double[] q = nav.nodes.get(m); if (q[2] == Nav.K_STAIR || q[3] == p[3]) continue;
+          if (!nav.reachMain[m]) continue; double[] q = nav.nodes.get(m); if (q[2] == Nav.K_STAIR || q[3] == p[3]) continue;
           double rise = p[1] - q[1], run = Math.abs(q[0] - p[0]); if (rise < 22 || rise > 520 || run < rise * 0.45 || run > rise * 1.8) continue;
           double score = rise + 0.15 * Math.abs(p[0] - cx) + Math.abs(run - rise) * 0.2; if (score >= best) continue;
           if (!Quarters.stairShape(p[0], p[1], q[0], q[1]).isEmpty()) continue;
@@ -71,7 +71,7 @@ public final class Quarters {
     // bunk beds: the lowest floors first, spaced out, never in a stair's way
     Nav nav = new Nav(td); int cap = 0; double tot = 0;
     ArrayList<int[]> order = new ArrayList<>(); HashMap<Integer, ArrayList<Integer>> byLvl = new HashMap<>();
-    for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (p[2] == Nav.K_STAIR || p[2] == Nav.K_TOP || !nav.reach[i]) continue; byLvl.computeIfAbsent((int) p[3], k -> new ArrayList<>()).add(i); tot += Nav.STEP; }
+    for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (p[2] == Nav.K_STAIR || p[2] == Nav.K_TOP || !nav.reachMain[i]) continue; byLvl.computeIfAbsent((int) p[3], k -> new ArrayList<>()).add(i); tot += Nav.STEP; }
     cap = (int) Math.max(4, Math.min(60, Math.round(tot / (Nav.BED_W + 6) * 0.5)));
     ArrayList<Integer> lv = new ArrayList<>(byLvl.keySet()); lv.sort((a, b) -> Double.compare(nav.nodes.get(byLvl.get(b).get(0))[1], nav.nodes.get(byLvl.get(a).get(0))[1]));         // lowest (largest y) first
     int placed = 0; Design.Bed last;
