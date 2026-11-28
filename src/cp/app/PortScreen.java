@@ -201,7 +201,7 @@ public final class PortScreen {
   /** one building of the city, from the real textures; the farther the layer, the more of the sky's colour lies over it (haze = 0 on the captain's own layer) */
   void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
     double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return;
-    double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind == 3 || b.kind == 4 ? maxGround(b, z) : Math.max(g0, g1) - 1, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
+    double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind == 3 || b.kind == 4 ? maxGround(b, z) : Math.max(g0, g1) - (sc < 1 ? 5 : 1), yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
     String wk = b.kind == 3 ? "port:N_ashlar_grey" : b.kind == 4 ? "port:N_rubble_wall" : b.kind == 2 ? "port:N_stone_rough_grey" : "port:" + WALLK[b.wall % WALLK.length], rk = b.kind >= 3 ? "port:N_slate_panel" : "port:" + ROOFK[b.roof % ROOFK.length];
     double ks = 0.42 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
     if (b.kind <= 1) foundation(xa - 2, xb + 2, yb, z, sc, lift, haze);
@@ -588,13 +588,38 @@ public final class PortScreen {
       if (i < n && i % 2 == 0) { double cx = bx + st / 2 + 1.5, cy = YT + h * 0.55 + 2 + (YB - rail - YT - h * 0.55) / 2, rr = Math.min(st * 0.9, (YB - rail - YT - h * 0.55) * 0.4); for (int a = 0; a < 12; a++) { double a0 = a * Math.PI / 6, a1 = (a + 1) * Math.PI / 6; ui.line(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr, cx + Math.cos(a1) * rr, cy + Math.sin(a1) * rr, 2, new double[] { 54, 54, 60 }, 255); } } }
     rect(X0, YT + 8, X1, YT + 9, 255, 255, 255, 50); rect(X0, YB, X1, YB + 3, 0, 0, 0, 50);
   }
+  /** the harbour front: a stone quay at the land end (paved top, sheer face into the water, bollards), then a heavy wooden pier on braced piles with lamps, a crane and a mooring head */
   void pier() {
-    double x0 = def.dockX, x1 = def.dockX + def.dockLen, top = sy(PortGen.PIER_H);
-    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); wood(sx - 6, top, sx + 6, bot, true, 0.8); if (gen.height(x) < 0) rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
-    quadTex("port:S_planks_a", sx(x0), top, sx(x1), top + 12, 0.5, -camX, 0, 205, 190, 175, 255);
-    rect(sx(x0), top + 10, sx(x1), top + 14, 0, 0, 0, 90); rect(sx(x0), top, sx(x1), top + 2, 255, 235, 200, 60);
-    for (double x = x0 + 6; x < x1; x += 74) wood(sx(x) - 2.5, top - 26, sx(x) + 2.5, top, true, 0.9);       // rail posts and a rope along them
-    fill(new double[][] { { sx(x0 + 6), top - 22 }, { sx(x1 - 4), top - 22 }, { sx(x1 - 4), top - 19 }, { sx(x0 + 6), top - 19 } }, 150, 124, 84, 255);
+    double x0 = def.dockX, x1 = def.dockX + def.dockLen, qe = x0 + def.quay, top = sy(PortGen.PIER_H), dk = dark(); boolean quay = def.quay > 0;
+    double pw = 13, step = 76, deckT = 20;
+    // the quay: pavement on top, the face down to the sea bed, a darker, weedy foot in the water
+    if (quay && vis(qe)) {
+      double a = sx(x0), q = sx(qe);
+      quadTex("port:N_cobble_small", a - 40, top - 1, q + 2, top + 22, 0.55, -camX, 0, 185, 178, 170, 255); rect(a - 40, top - 2, q + 2, top + 1, 255, 240, 205, 70); rect(a - 40, top + 20, q + 2, top + 24, 0, 0, 0, 80);
+      quadTex("port:S_quay_wall", q - 16, top + 18, q + 40, 722, 0.62, 0, 0, 215, 208, 198, 255); rect(q - 16, top + 18, q - 12, 722, 255, 255, 255, 30); rect(q + 34, top + 18, q + 40, 722, 0, 0, 0, 90);
+      rect(q - 20, top - 4, q + 44, top + 20, 0, 0, 0, 0);
+      quadTex("port:S_quay_wall", q - 22, top, q + 44, top + 20, 0.62, 0, 0, 240, 235, 225, 255); rect(q - 22, top, q + 44, top + 2, 255, 245, 220, 90); rect(q - 22, top + 18, q + 44, top + 20, 0, 0, 0, 90);   // the coping
+      fill(new double[][] { { q - 16, SEA - 2 }, { q + 40, SEA - 2 }, { q + 40, 722 }, { q - 16, 722 } }, 20, 70, 60, 60);
+      for (double x = x0 + 60; x < qe - 30; x += 130) if (vis(x)) { double bx = sx(x); fill(new double[][] { { bx - 8, top }, { bx + 8, top }, { bx + 6, top - 16 }, { bx - 6, top - 16 } }, 38, 34, 32, 255); rect(bx - 9, top - 20, bx + 9, top - 15, 56, 50, 46, 255); rect(bx - 7, top - 19, bx - 3, top - 16, 255, 255, 255, 60); }   // bollards
+    }
+    // the wooden pier proper
+    double ws = quay ? qe : x0;
+    for (double x = ws + 36; x < x1 - 20; x += step) { if (!vis(x)) continue; double sxx = sx(x), bot = 722;
+      wood(sxx - pw / 2, top + deckT - 2, sxx + pw / 2, bot, true, 0.62); rect(sxx - pw / 2 - 3, top + deckT - 4, sxx + pw / 2 + 3, top + deckT + 6, 30, 22, 14, 255);      // the pile and its cap
+      for (int r = 0; r < 3; r++) rect(sxx - pw / 2, top + deckT + 40 + r * 3 + (x % 7), sxx + pw / 2, top + deckT + 42 + r * 3 + (x % 7), 150, 130, 90, 120);          // a rope wrap
+      if (gen.height(x) < 0) rect(sxx - 9, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sxx + 9, SEA + 3, 220, 240, 245, 110);
+      if (x + step < x1 - 20) { double nx = sx(x + step); woodBar(sxx, top + deckT + 8, nx, top + deckT + 130, 6, 0.55); woodBar(nx, top + deckT + 8, sxx, top + deckT + 130, 6, 0.55); } }         // the X braces
+    rect(sx(ws), top + deckT - 2, sx(x1), top + deckT + 4, 24, 18, 12, 255);                                                                                                         // the long beam under the boards
+    quadTex("port:S_planks_a", sx(ws), top, sx(x1), top + deckT - 2, 0.5, -camX, 0, 205, 190, 175, 255);
+    for (double x = ws + 30; x < x1; x += 52) rect(sx(x), top, sx(x) + 1.5, top + deckT - 2, 0, 0, 0, 55);                                                                           // plank joints
+    rect(sx(ws), top + deckT - 4, sx(x1), top + deckT - 1, 0, 0, 0, 90); rect(sx(ws), top, sx(x1), top + 2, 255, 235, 200, 70);
+    // rail posts and rope, lamps, the crane, the mooring head
+    for (double x = ws + 20; x < x1 - 10; x += step) wood(sx(x) - 3, top - 30, sx(x) + 3, top, true, 0.9);
+    fill(new double[][] { { sx(ws + 20), top - 26 }, { sx(x1 - 14), top - 26 }, { sx(x1 - 14), top - 22 }, { sx(ws + 20), top - 22 } }, 150, 124, 84, 255);
+    for (double x = ws + 200; x < x1 - 120; x += 300) if (vis(x)) { double lx = sx(x); wood(lx - 2.5, top - 110, lx + 2.5, top, true, 0.5); rect(lx - 9, top - 128, lx + 9, top - 110, 30, 26, 22, 255); rect(lx - 6, top - 125, lx + 6, top - 113, 255, 214, 120, 130 + 125 * dk); if (dk > 0.15) disc(lx, top - 119, 38, 255, 200, 110, 60 * dk); }
+    double cx = ws + 330; if (cx < x1 - 300 && vis(cx)) { double c = sx(cx); wood(c - 26, top - 150, c - 18, top, true, 0.8); wood(c + 18, top - 150, c + 26, top, true, 0.8); woodBar(c - 22, top - 150, c + 22, top - 150, 10, 0.8); woodBar(c, top - 146, c + 120, top - 118, 9, 0.75); woodBar(c + 22, top - 20, c + 118, top - 120, 4, 0.7);
+      rect(c + 118, top - 118, c + 120, top - 52, 150, 124, 84, 255); pic("P_crate", c + 119, top - 14, 52, false, 0.95, 255); }
+    for (int e = 0; e < 2; e++) { double mx = sx(x1) - 14 - e * 40; wood(mx - 6, top - 46, mx + 6, top, true, 0.85); rect(mx - 9, top - 50, mx + 9, top - 44, 46, 34, 22, 255); }
   }
   void prop(PortGen.Prop p) {
     double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) return; double th;

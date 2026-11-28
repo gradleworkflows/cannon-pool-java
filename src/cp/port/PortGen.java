@@ -27,6 +27,8 @@ public final class PortGen {
     double[] lv = new double[d.buildings.size()]; int q = 0;
     for (PortDef.Bld b : d.buildings) lv[q++] = flatten(b.x - b.w / 2, b.x + b.w / 2, b.level);
     q = 0; for (PortDef.Bld b : d.buildings) { double lvl = lv[q++]; for (int i = 0; i < h.length; i++) { double x = i * STEP; if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2) h[i] = lvl; } }   // neighbours' slopes never tilt a floor
+    if (d.quay > 0 && d.seaRight) { double qs = d.dockX - 55, qe = d.dockX + d.quay;       // the stone quay: level with the boards, a sheer face into the water
+      for (int i = 0; i < h.length; i++) { double x = i * STEP; if (x < qs || x > qe + 40) continue; if (x <= qe) { double w = ss((x - qs) / 55); h[i] = h[i] * (1 - w) + PIER_H * w; } else { double w = ss((x - qe) / 40); h[i] = PIER_H * (1 - w) + Math.min(h[i], -30) * w; } } }
     leftShore = shore(true); rightShore = shore(false);
     scatter();
   }
