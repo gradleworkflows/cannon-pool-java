@@ -113,13 +113,22 @@ public final class Game {
     S.bodies.add(e);
   }
 
-  static void wind(double dt) {
-    World S = W(); Sails.Wind W = S.wind; S.windT += dt;
-    if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 45 + Rng.random() * 45; S.say("The wind has turned!"); } }
-    else { if (S.windT > S.windNext) S.windFade = true; W.speed = Math.min(S.windBase * S.weather.windK() + 0.15 * Math.sin(S.t * 0.2) + 0.2 * (W.gust - 0.5), W.speed + dt * 0.3); }
-    // gusts and lulls: the wind strength wanders, now and then a squall hits
-    S.gustT -= dt; if (S.gustT <= 0) { S.gustTo = Rng.random() < 0.2 ? 0.9 + 0.1 * Rng.random() : Rng.random() * 0.8; S.gustT = 0.8 + Rng.random() * 3.5; }
+  /** the wind: a breeze that drifts on slow cycles of its own, gusts, squalls that sweep in and die, lulls, and a turn from time to time (with the swell following late). A storm is gustier. */
+  public static void wind(double dt) {
+    World S = W(); Sails.Wind W = S.wind; S.windT += dt; double sev = S.weather.sev;
+    if (!S.windInit) { S.windInit = true; for (int i = 0; i < S.wph.length; i++) S.wph[i] = Rng.random() * 6.28; S.windBase *= 0.8 + 0.4 * Rng.random(); if (Rng.random() < 0.5) W.dir = -W.dir; S.nextSquall = 20 + Rng.random() * 40; S.nextLull = 40 + Rng.random() * 80; S.windNext = 40 + Rng.random() * 80; }
+    double base = S.windBase * S.weather.windK() * (1 + 0.16 * Math.sin(S.t * 0.071 + S.wph[0]) + 0.11 * Math.sin(S.t * 0.137 + S.wph[1]) + 0.07 * Math.sin(S.t * 0.293 + S.wph[2]));     // slow cycles with periods of 20 s to 90 s
+    // a squall: the wind rises fast, holds, then dies away slowly
+    S.nextSquall -= dt; if (S.nextSquall <= 0 && S.squallLeft <= 0) { S.squallDur = 6 + Rng.random() * 10; S.squallLeft = S.squallDur; S.squallAmp = (0.35 + 0.5 * Rng.random()) * (1 + 0.25 * sev); S.nextSquall = (30 + Rng.random() * 70) / (1 + 0.3 * sev); if (S.squallAmp > 0.7) S.say("A squall is coming!"); }
+    double sq = 0; if (S.squallLeft > 0) { S.squallLeft -= dt; double u = 1 - Math.max(0, S.squallLeft) / S.squallDur; sq = S.squallAmp * (u < 0.15 ? u / 0.15 : Math.pow(1 - (u - 0.15) / 0.85, 1.6)); }
+    // a lull: the breeze nearly dies for a few seconds
+    S.nextLull -= dt; if (S.nextLull <= 0 && S.lullLeft <= 0) { S.lullDur = 5 + Rng.random() * 9; S.lullLeft = S.lullDur; S.nextLull = (50 + Rng.random() * 110) * (1 + 0.2 * (5 - Math.min(5, sev))) / 1.5; }
+    double lull = 0; if (S.lullLeft > 0) { S.lullLeft -= dt; double u = 1 - Math.max(0, S.lullLeft) / S.lullDur; lull = 0.65 * Math.sin(Math.PI * Math.min(1, Math.max(0, u))); }
+    // gusts: short random pushes (in a storm they are bigger and quicker)
+    S.gustT -= dt; if (S.gustT <= 0) { S.gustTo = Rng.random() < 0.2 + 0.05 * sev ? 0.9 + 0.1 * Rng.random() : Rng.random() * 0.8; S.gustT = (0.8 + Rng.random() * 3.5) / (1 + 0.15 * sev); }
     W.gust += (S.gustTo - W.gust) * Math.min(1, dt * (S.gustTo > W.gust ? 2.2 : 0.8));
+    if (S.windFade) { W.speed -= dt * 0.3; if (W.speed <= 0.05) { W.dir = -W.dir; S.windFade = false; S.windT = 0; S.windNext = 35 + Rng.random() * 90; S.say("The wind has turned!"); } }
+    else { if (S.windT > S.windNext) S.windFade = true; double tgt = Math.max(0.05, (base + sq * base + (0.2 + 0.08 * sev) * (W.gust - 0.5)) * (1 - lull)); W.speed += (tgt - W.speed) * Math.min(1, dt * (tgt > W.speed ? 0.9 : 0.5)); }
   }
   static void physicsStep(double dt) {
     World S = W();
@@ -143,7 +152,7 @@ public final class Game {
     World S = W(); Body p = S.player;
     physicsStep(dt);
     if (S.msgT > 0) S.msgT -= dt;
-    double simHalf = 1280 / S.camZ / 2 + 700; S.water.t = S.t;
+    double simHalf = 1280 / S.camZ / 2 + 700; S.water.t = S.t; S.water.advance(dt, S.wind.dir, S.wind.speed);
     S.water.step(dt, (int) Math.floor((S.camX - simHalf) / COL_W), (int) Math.floor((S.camX + simHalf) / COL_W));
     wind(dt);
     Sails.Wind W = S.wind;
