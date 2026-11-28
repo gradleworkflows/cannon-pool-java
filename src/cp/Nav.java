@@ -205,6 +205,8 @@ public final class Nav {
       for (int j = 0; j <= k; j++) { double t = (double) j / k; int n = add(s.x0 + (s.x1 - s.x0) * t, s.y0 + (s.y1 - s.y0) * t, K_STAIR, -1 - i); if (last >= 0) link(last, n, i); else first = n; last = n; }
       stairLo[i] = nearestWithin(s.x0, s.y0, JOIN_DX, JOIN_DY); stairHi[i] = nearestWithin(s.x1, s.y1, JOIN_DX, JOIN_DY);
       if (stairLo[i] >= 0) joinStair(first, stairLo[i]); if (stairHi[i] >= 0) joinStair(last, stairHi[i]);
+      // a stair that crosses a deck on its way is a landing there: crew can step off onto every floor it passes (nodes between its two ends)
+      { int firstN = first, lastN = last; for (int n = firstN + 1; n < lastN; n++) { double[] sp = nodes.get(n); int m = nearestWithin(sp[0], sp[1], JOIN_DX, 3); if (m >= 0 && m != stairLo[i] && m != stairHi[i]) joinStair(n, m); } }
       stairOk[i] = stairLo[i] >= 0 && stairHi[i] >= 0 && nodes.get(stairLo[i])[3] != nodes.get(stairHi[i])[3];
       if (stairOk[i] && (nodes.get(stairHi[i])[2] == K_TOP || nodes.get(stairLo[i])[2] == K_TOP)) anyTopStair = true;
     }
