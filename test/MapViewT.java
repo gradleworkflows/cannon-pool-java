@@ -10,7 +10,7 @@ public class MapViewT {
     double x0 = m.vcx; m.frame(ui, 700, 300, true, true, -1); m.frame(ui, 760, 300, true, false, -1); m.frame(ui, 760, 300, false, false, -1);
     System.out.println("dragged vcx " + x0 + " -> " + m.vcx + " follow " + m.follow);
     m.zoom = 2; m.follow = false; for (int i = 0; i < 40; i++) { m.frame(ui, 100 + i * 20, 300, true, i == 0, -1); } m.frame(ui, 900, 300, false, false, -1); m.vcx = -5000; m.vcy = 99999; m.zoomAt(640, 360, 1.0);
-    double sc = m.scale(); boolean in = m.sx(0) <= 0 + 1e-6 + 21 && m.sx(2400) >= 1280 - 21 - 1e-6 && m.sy(0) <= 21 + 1e-6 && m.sy(1600) >= 720 - 21 - 1e-6;
+    double sc = m.scale(); boolean in = m.sx(0) <= 171.01 && m.sx(2400) >= 1280 - 171.01 && m.sy(0) <= 171.01 && m.sy(1600) >= 720 - 171.01;
     System.out.println("edges: left " + m.sx(0) + " right " + m.sx(2400) + " top " + m.sy(0) + " bottom " + m.sy(1600) + " covers " + in);
     System.out.println(in && m.zoom >= 1 && m.zoom <= 6 && m.vcx < x0 ? "ALL OK" : "FAIL");
   }

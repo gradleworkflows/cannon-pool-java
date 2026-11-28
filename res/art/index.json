@@ -3827,6 +3827,11 @@
    "h": 256,
    "file": "GUI_tile_greywood.png"
   },
+  "tile_fog": {
+   "w": 512,
+   "h": 512,
+   "file": "GUI_tile_fog.png"
+  },
   "crew_atlas": {
    "w": 1024,
    "h": 402,

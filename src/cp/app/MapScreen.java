@@ -10,12 +10,12 @@ public final class MapScreen {
   public static final class Sea { public String name; public int danger; public double x, y; }
   public static final class Land { public String name; public double x, y; }
   static final double[] FOGT = { 40, 44, 56 }, INK = { 40, 26, 12 }, CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, GREEN = { 47, 122, 76 }, GREY = { 90, 90, 90 }, OAK = { 43, 95, 143 }, RED = { 150, 40, 30 }, FOG = { 22, 26, 34 };
-  static final double FIT = 0.53, CX0 = 640, CY0 = 360, GS = 0.4, GM = 21;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
-  public double zoom = 1, vcx = 1200, vcy = 800, wheel; public boolean viewInit, follow = true; boolean pdown, dragging; double px0, py0, lmx, lmy;
+  static final double FIT = 0.40, CX0 = 640, CY0 = 360, GS = 0.4, GM = 21;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
+  public double zoom = 1, vcx = 1200, vcy = 800, wheel; public boolean viewInit, follow = false; boolean pdown, dragging; double px0, py0, lmx, lmy;
   public double scale() { return FIT * zoom; }
   double wx(double X) { return vcx + (X - CX0) / scale(); } double wy(double Y) { return vcy + (Y - CY0) / scale(); }
   /** the view never leaves the chart and its gold frame: you are always looking at the map itself, however far you zoom or drag */
-  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); double sc = scale(), m = GM / sc; vcx = Math.max(CX0 / sc - m, Math.min(cw + m - (1280 - CX0) / sc, vcx)); vcy = Math.max(CY0 / sc - m, Math.min(ch + m - (720 - CY0) / sc, vcy)); }
+  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); double sc = scale(), m = (GM + 150) / sc; double lo = CX0 / sc - m, hi = cw + m - (1280 - CX0) / sc; vcx = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcx)); lo = CY0 / sc - m; hi = ch + m - (720 - CY0) / sc; vcy = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcy)); }
   public void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(1, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
   double[] shipAt() { if (camp == null) return new double[] { cw / 2, ch / 2 }; if (camp.atSea()) return new double[] { camp.x, camp.y }; Port d = at(camp.where); return d != null ? new double[] { d.x, d.y } : new double[] { camp.x, camp.y }; }
   public final List<Port> ports = new ArrayList<>(); public final List<Sea> seas = new ArrayList<>(); public final List<Land> lands = new ArrayList<>(); public int[][] grid; public int cell = 20, GW, GH; public double cw = 2400, ch = 1600;
@@ -165,14 +165,15 @@ public final class MapScreen {
   void fog(Ui ui) {
     buildFog(); int SW = GW * SUB, SH = GH * SUB; double X0 = sx(0), Y0 = sy(0), cwp = cw * scale() / SW, chp = ch * scale() / SH;
     int iLo = Math.max(-1, (int) Math.floor(-X0 / cwp) - 1), iHi = Math.min(SW, (int) Math.ceil((1280 - X0) / cwp) + 1), jLo = Math.max(-1, (int) Math.floor(-Y0 / chp) - 1), jHi = Math.min(SH - 1, (int) Math.ceil((720 - Y0) / chp) + 1);
+    double t = System.nanoTime() / 1e9, fk = 720 * scale() / 512; double[] fm = { fk, 0, 0, fk, sx(t * 9), sy(t * 4) };   // the cloud is laid on the chart (it moves and grows with it) and creeps slowly
     for (int j = jLo; j <= jHi; j++) { int run = -1;
       for (int i = iLo; i <= iHi; i++) { boolean in = i < SW;
         int j0 = Math.max(0, j), j1 = Math.min(SH - 1, j + 1), i0 = Math.max(0, i), i1 = Math.min(SW - 1, i + 1);
         double a00 = in ? fogA[j0][i0] : 255, a10 = in ? fogA[j0][i1] : 255, a01 = in ? fogA[j1][i0] : 255, a11 = in ? fogA[j1][i1] : 255;
         boolean full = in && a00 > 253 && a10 > 253 && a01 > 253 && a11 > 253; double qx = X0 + (i + 0.5) * cwp, qy = Y0 + (j + 0.5) * chp;
         if (i < 0) { qx = X0; }
-        if (full && run < 0) run = i; if (run >= 0 && (!full || i == iHi)) { double x0 = run < 0 ? X0 : Math.max(X0, X0 + (run + 0.5) * cwp); double yy = Math.max(Y0, qy); if (qx - x0 + 0.5 > 0) { if (cp.draw.Art.tex("gui:tile_greywood") != null) ui.rects.tex(Ui.quad(x0, yy, qx - x0 + 0.5, chp + 0.5), "gui:tile_greywood", FOGT[0], FOGT[1], FOGT[2], 255, Ui.ID); else ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); } run = -1; }
-        if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(X0, qx), y = Math.max(Y0, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
+        if (full && run < 0) run = i; if (run >= 0 && (!full || i == iHi)) { double x0 = run < 0 ? X0 : Math.max(X0, X0 + (run + 0.5) * cwp); double yy = Math.max(Y0, qy); if (qx - x0 + 0.5 > 0) ui.rects.tex(Ui.quad(x0, yy, qx - x0 + 0.5, chp + 0.5), "gui:tile_fog", 255, 255, 255, 255, fm); run = -1; }
+        if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(X0, qx), y = Math.max(Y0, qy); ui.rects.texFade(Ui.quad(x, y, qx + w - x, qy + h - y), "gui:tile_fog", 255, 255, 255, new double[] { a00, a10, a11, a01 }, fm); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
   double turn = 1; long turnNs; public boolean icon, faceLeft;                       // the ship's own render (ShipIcon) is available; which way it points
@@ -219,10 +220,18 @@ public final class MapScreen {
     double[] p = at(R, s), a = at(R, s - 2), b = at(R, s + 2); double tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); if (l < 1e-9) return p; double nx = -ty / l, ny = tx / l;
     double w = (2.2 * Math.sin(s * 0.043 + 1.3) + 1.1 * Math.sin(s * 0.117 + 0.4) + 0.5 * (hash(k) - 0.5) * 2) * amt * 0.5 / scale(); return new double[] { p[0] + nx * w, p[1] + ny * w };
   }
-  /** the chart itself, filling the screen (what lies past its edge is the gold frame) */
+  static final double PH = 150, WT = 780; static final int[] PW = { 28, 29, 31, 28, 30, 29 };
+  /** the chart-room table: big planks laid on the chart's own coordinates, so wood and chart move and grow together; the chart lies on it with a shadow */
   void desk(Ui ui) {
-    ui.rect(0, 0, 1280, 720, new double[] { 60, 42, 14 }, 255);
-    double X0 = sx(0), Y0 = sy(0), W = cw * scale(), H = ch * scale();
+    double sc = scale(), X0 = sx(0), Y0 = sy(0), W = cw * sc, H = ch * sc; ui.rect(0, 0, 1280, 720, new double[] { 20, 12, 6 }, 255);
+    int r0 = (int) Math.floor(wy(0) / PH), r1 = (int) Math.floor(wy(720) / PH); double k = sc * 1.5, seam = Math.max(1.4, 3.2 * sc);
+    for (int r = r0; r <= r1; r++) { double ty = sy(r * PH), th = PH * sc, off = hash(r * 31 + 5) * WT; int j0 = (int) Math.floor((wx(0) - off) / WT), j1 = (int) Math.floor((wx(1280) - off) / WT);
+      for (int j = j0; j <= j1; j++) { double jx = sx(off + j * WT), v = 0.78 + 0.34 * hash(r * 977 + j * 13 + 2); int id = PW[(int) (hash(r * 131 + j * 7 + 9) * PW.length) % PW.length];
+        ui.rects.tex(Ui.quad(jx, ty, WT * sc + 0.6, th + 0.6), "wood:" + id, 255 * v, 238 * v, 218 * v, 255, new double[] { k, 0, 0, k, jx + hash(r * 5 + j) * 300, ty + hash(r * 3 + j * 11) * 300 });
+        ui.rect(jx - seam / 2, ty, seam, th, new double[] { 10, 6, 3 }, 190); }
+      ui.rect(0, ty - seam / 2, 1280, seam, new double[] { 10, 6, 3 }, 200); ui.rect(0, ty + seam / 2, 1280, 1, new double[] { 255, 220, 170 }, 34); }
+    for (int i = 7; i >= 1; i--) { double g = i * 4; ui.rect(X0 - GM - g + 8, Y0 - GM - g + 13, W + 2 * GM + 2 * g, H + 2 * GM + 2 * g, new double[] { 0, 0, 0 }, 17); }
+    ui.rect(X0 - GM, Y0 - GM, W + 2 * GM, H + 2 * GM, new double[] { 88, 62, 22 }, 255);
     cp.draw.Art.Tex T = cp.draw.Art.tex("gui:map_chart"); if (T == null) return;
     double ix0 = Math.max(0, X0), iy0 = Math.max(0, Y0), ix1 = Math.min(1280, X0 + W), iy1 = Math.min(720, Y0 + H); if (ix1 > ix0 && iy1 > iy0) ui.rects.tex(Ui.quad(ix0, iy0, ix1 - ix0, iy1 - iy0), "gui:map_chart", 255, 255, 255, 255, new double[] { W / T.w, 0, 0, H / T.h, X0, Y0 });
   }
@@ -248,7 +257,7 @@ public final class MapScreen {
   /** draws the chart; returns null, "close" or "arrive:<port name>" (the ship sailed into a harbour). Set dt and the steering before the call. */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
     String act = advance();
-    if (!viewInit) { viewInit = true; follow = true; zoom = 2.2; double[] sp = shipAt(); vcx = sp[0]; vcy = sp[1]; clampView(); }
+    if (!viewInit) { viewInit = true; follow = false; zoom = 1.7; double[] sp = shipAt(); vcx = sp[0]; vcy = sp[1]; clampView(); }
     if (follow) { double[] sp = shipAt(); double k = Math.min(1, 6 * dt); vcx += (sp[0] - vcx) * k; vcy += (sp[1] - vcy) * k; clampView(); }
     desk(ui); fog(ui); frame(ui);
     // 1. the way: the part sailed already is thin, the part ahead is a marching dashed line; a flag marks open water chosen by a click
@@ -281,7 +290,7 @@ public final class MapScreen {
     if (btn(ui, 78, 514, 30, 28, "Me", OAK, true, mx, my, down) && pressed) follow = true;
     ui.text(60, 548, 11, "wheel zooms, drag moves", CREAM, true);
     boolean onPanel = Ui.in(mx, my, 0, 240, 114, 330);
-    if (wheel != 0 && !onPanel) { zoomAt(mx, my, Math.exp(-wheel * 0.0015)); } wheel = 0;
+    if (wheel != 0 && !onPanel) { follow = false; zoomAt(mx, my, Math.exp(-wheel * 0.0015)); } wheel = 0;
     if (pressed && !onPanel) { pdown = true; dragging = false; px0 = mx; py0 = my; }
     if (pdown && down) { if (!dragging && Math.hypot(mx - px0, my - py0) > 6) { dragging = true; follow = false; } if (dragging) { vcx -= (mx - lmx) / scale(); vcy -= (my - lmy) / scale(); clampView(); } }
     if (pdown && !down) { pdown = false; if (!dragging) { if (hov != null) select(hov); else { double cx = wx(mx), cy = wy(my); if (cx >= 0 && cy >= 0 && cx < cw && cy < ch && sea((int) (cx / cell), (int) (cy / cell))) goTo(cx, cy); else select(null); } } dragging = false; }
