@@ -10,7 +10,13 @@ public final class MapScreen {
   public static final class Sea { public String name; public int danger; public double x, y; }
   public static final class Land { public String name; public double x, y; }
   static final double[] INK = { 40, 26, 12 }, CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, GREEN = { 47, 122, 76 }, GREY = { 90, 90, 90 }, OAK = { 43, 95, 143 }, RED = { 150, 40, 30 }, FOG = { 14, 18, 26 };
-  static final double MW = 1040, MH = 693, MX = 120, MY = 13;     // where the chart sits in the 1280 x 720 screen
+  static final double FIT = 0.40, CX0 = 700, CY0 = 360;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
+  public double zoom = 1, vcx = 1200, vcy = 800, wheel; public boolean viewInit, follow = true; boolean pdown, dragging; double px0, py0, lmx, lmy;
+  double scale() { return FIT * zoom; }
+  double wx(double X) { return vcx + (X - CX0) / scale(); } double wy(double Y) { return vcy + (Y - CY0) / scale(); }
+  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); vcx = Math.max(0, Math.min(cw, vcx)); vcy = Math.max(0, Math.min(ch, vcy)); }
+  void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(1, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
+  double[] shipAt() { if (camp == null) return new double[] { cw / 2, ch / 2 }; if (camp.atSea()) return new double[] { camp.x, camp.y }; Port d = at(camp.where); return d != null ? new double[] { d.x, d.y } : new double[] { camp.x, camp.y }; }
   public final List<Port> ports = new ArrayList<>(); public final List<Sea> seas = new ArrayList<>(); public final List<Land> lands = new ArrayList<>(); public int[][] grid; public int cell = 20, GW, GH; public double cw = 2400, ch = 1600;
   boolean[][] base;                                  // what the basic chart shows: the safe waters and the coast beside them
   public Campaign camp; public Set<String> built = new HashSet<>();     // the ports that have a harbour made (their ids)
@@ -137,7 +143,7 @@ public final class MapScreen {
     if (camp == null || (steerX == 0 && steerY == 0)) return null; for (Port p : ports) if (shown(p) && Math.hypot(p.x - camp.x, p.y - camp.y) < 16) { if (built.contains(p.id)) { camp.x = p.x; camp.y = p.y; camp.discover(p.x, p.y, 110); return "arrive:" + p.name; } if (steerX != 0 || steerY != 0) banner = p.name + " has no harbour yet"; }
     return null;
   }
-  double sx(double x) { return MX + x / cw * MW; } double sy(double y) { return MY + y / ch * MH; }
+  double sx(double x) { return CX0 + (x - vcx) * scale(); } double sy(double y) { return CY0 + (y - vcy) * scale(); }
   public Port portAt(double mx, double my) { Port b = null; double bd = 14 * 14; for (Port p : ports) { if (!shown(p)) continue; double d = (sx(p.x) - mx) * (sx(p.x) - mx) + (sy(p.y) - my) * (sy(p.y) - my); if (d < bd) { bd = d; b = p; } } return b; }
   boolean btn(Ui ui, double x, double y, double w, double h, String s, double[] role, boolean on, double mx, double my, boolean down) {
     boolean hot = on && Ui.in(mx, my, x, y, w, h); ui.plate(x, y, w, h, on ? role : GREY, false, hot, hot && down); double fs = ui.fit(s, 17, w, h); ui.text(x + w / 2, y + (h - fs) / 2 - 1, fs, s, on ? CREAM : new double[] { 170, 170, 170 }, true); return hot;
@@ -156,20 +162,22 @@ public final class MapScreen {
       double q = (c[0] * (1 - tx) + c[1] * tx) * (1 - ty) + (c[2] * (1 - tx) + c[3] * tx) * ty; double t = Math.max(0, Math.min(1, (q - 0.2) / 0.55)); t = t * t * (3 - 2 * t); fogA[j][i] = (int) Math.round(255 * (1 - t)); }
   }
   void fog(Ui ui) {
-    buildFog(); int SW = GW * SUB, SH = GH * SUB; double cwp = MW / SW, chp = MH / SH;
-    for (int j = -1; j < SH; j++) { int run = -1;
-      for (int i = -1; i <= SW - 1 + 1; i++) { boolean in = i < SW;
+    buildFog(); int SW = GW * SUB, SH = GH * SUB; double X0 = sx(0), Y0 = sy(0), cwp = cw * scale() / SW, chp = ch * scale() / SH;
+    int iLo = Math.max(-1, (int) Math.floor(-X0 / cwp) - 1), iHi = Math.min(SW, (int) Math.ceil((1280 - X0) / cwp) + 1), jLo = Math.max(-1, (int) Math.floor(-Y0 / chp) - 1), jHi = Math.min(SH - 1, (int) Math.ceil((720 - Y0) / chp) + 1);
+    for (int j = jLo; j <= jHi; j++) { int run = -1;
+      for (int i = iLo; i <= iHi; i++) { boolean in = i < SW;
         int j0 = Math.max(0, j), j1 = Math.min(SH - 1, j + 1), i0 = Math.max(0, i), i1 = Math.min(SW - 1, i + 1);
         double a00 = in ? fogA[j0][i0] : 255, a10 = in ? fogA[j0][i1] : 255, a01 = in ? fogA[j1][i0] : 255, a11 = in ? fogA[j1][i1] : 255;
-        boolean full = in && a00 > 253 && a10 > 253 && a01 > 253 && a11 > 253; double qx = MX + (i + 0.5) * cwp, qy = MY + (j + 0.5) * chp;
-        if (i < 0) { qx = MX; }
-        if (full && run < 0) run = i; if (!full && run >= 0) { double x0 = run < 0 ? MX : Math.max(MX, MX + (run + 0.5) * cwp); double yy = Math.max(MY, qy); ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); run = -1; }
-        if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(MX, qx), y = Math.max(MY, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
+        boolean full = in && a00 > 253 && a10 > 253 && a01 > 253 && a11 > 253; double qx = X0 + (i + 0.5) * cwp, qy = Y0 + (j + 0.5) * chp;
+        if (i < 0) { qx = X0; }
+        if (full && run < 0) run = i; if (run >= 0 && (!full || i == iHi)) { double x0 = run < 0 ? X0 : Math.max(X0, X0 + (run + 0.5) * cwp); double yy = Math.max(Y0, qy); ui.rect(x0, yy, qx - x0 + 0.5, chp + 0.5, FOG, 255); run = -1; }
+        if (in && !full) { double w = cwp + 0.4, h = chp + 0.4, x = Math.max(X0, qx), y = Math.max(Y0, qy); ui.rects.quadAlpha(x, y, qx + w - x, qy + h - y, FOG[0], FOG[1], FOG[2], a00, a10, a01, a11); } } }
   }
   static boolean big(String n) { return n.equals("Varnheim") || n.equals("Ostra") || n.equals("Qadar Coast"); }
   double turn = 1; long turnNs; public boolean icon, faceLeft;                       // the ship's own render (ShipIcon) is available; which way it points
   /** the ship on the chart: its own picture, standing on the water at the spot, else a dot */
   void marker(Ui ui, double X, double Y) {
+    if (off(X, Y)) return;
     cp.draw.Art.Tex T = icon ? cp.draw.Art.tex(ShipIcon.KEY) : null;
     if (T == null) { ui.circle(X, Y, 7, new double[] { 0, 0, 0 }, 255); ui.ring(X, Y, 11, 2, GOLD, 255); return; }
     long now = System.nanoTime(); double dt = turnNs == 0 ? 0 : Math.min(0.1, (now - turnNs) / 1e9); turnNs = now; double goal = faceLeft ? -1 : 1; turn += Math.max(-3 * dt, Math.min(3 * dt, goal - turn));
@@ -177,7 +185,9 @@ public final class MapScreen {
   }
   /** a label with a light edge round it, so it reads over the ship, the coast and the sea alike (all text is drawn after the pictures, so it lies above the ship) */
   static final double[] HALO = { 238, 224, 184 };
+  boolean off(double X, double Y) { return X < -40 || X > 1320 || Y < -30 || Y > 750; }
   void label(Ui ui, double x, double y, double size, String s, double[] col) {
+    if (off(x, y)) return;
     for (int k = 0; k < 8; k++) { Ui.Text h = new Ui.Text(); double a = k * Math.PI / 4; h.x = x + Math.cos(a) * 1.4; h.y = y + Math.sin(a) * 1.4; h.size = size; h.s = s; h.col = HALO; h.center = true; ui.texts.add(h); }
     ui.text(x, y, size, s, col, true);
   }
@@ -192,38 +202,52 @@ public final class MapScreen {
   static double hash(int i) { double v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
   /** the way drawn as a captain would ink it: a trail of uneven ink dots that wander a little off the true line, a cross for every day at sea and a red X where it ends
    *  (what is behind the ship is a faint thin trail); no marching dashes, nothing a vector tool would draw */
+  void dot(Ui ui, double X, double Y, double r, double[] c, double a) { if (X < -12 || X > 1292 || Y < -12 || Y > 732) return; ui.circle(X, Y, r, c, a); }
   void inkRoute(Ui ui, Route R, double done, boolean risk) {
-    double[] ink = risk ? INK_RISK : INK_SAFE; double sc = MW / cw;
-    // behind the ship: a faint thin trail
-    for (double s = 0, k = 0; s < done; s += 9, k++) { double[] q = wob(R, s, (int) k, 0.7); ui.circle(sx(q[0]), sy(q[1]), 1.0 + 0.5 * hash((int) k * 3 + 1), ink, 85); }
-    // ahead: dots of different sizes, every fifth a blot, a few specks beside them
-    int k = (int) (done / 13); double s = k * 13.0 + 13;
-    for (; s < R.len - 9; s += 11 + 6 * hash(k * 7 + 2), k++) { if (s < done) continue; double[] q = wob(R, s, k, 1.0); double r = 1.5 + 1.0 * hash(k * 5 + 3) + (k % 5 == 0 ? 0.9 : 0); ui.circle(sx(q[0]), sy(q[1]), r, ink, 225 + 25 * hash(k));
-      if (hash(k * 11 + 4) > 0.82) ui.circle(sx(q[0]) + (hash(k * 13) - 0.5) * 7, sy(q[1]) + (hash(k * 17) - 0.5) * 7, 0.7, ink, 150); }
-    // a cross for each day of the sail
-    for (double d = UNITS_PER_DAY; d < R.len - 20; d += UNITS_PER_DAY) { if (d < done) continue; double[] q = wob(R, d, (int) (d / 3), 0.5), a = at(R, d - 1), b = at(R, d + 1); double X = sx(q[0]), Y = sy(q[1]), ang = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0])) + 0.78 + (hash((int) d) - 0.5) * 0.2, c = Math.cos(ang), n = Math.sin(ang);
-      ui.line(X - c * 4.4, Y - n * 4.4, X + c * 4.6, Y + n * 4.6, 1.9, ink, 235); ui.line(X + n * 4.2, Y - c * 4.2, X - n * 4.6, Y + c * 4.6, 1.9, ink, 235); }
-    // the end: a red X drawn with two strokes of the pen
-    double[] e = R.pts.get(R.pts.size() - 1); double X = sx(e[0]), Y = sy(e[1]); double[] red = { 170, 28, 20 };
-    ui.line(X - 6.5, Y - 6, X + 6, Y + 6.5, 2.6, red, 245); ui.line(X + 6.2, Y - 6.4, X - 5.8, Y + 6.2, 2.6, red, 245); ui.circle(X - 6.5, Y - 6, 1.3, red, 200); ui.circle(X + 6.2, Y - 6.4, 1.2, red, 200);
+    double[] ink = risk ? INK_RISK : INK_SAFE; double sc = scale(), zk = Math.min(1.7, 0.75 + 0.25 * zoom);
+    int k = 0; for (double s = 0; s < done; s += 9 / sc, k++) { double[] q = wob(R, s, k, 0.7); dot(ui, sx(q[0]), sy(q[1]), (1.0 + 0.5 * hash(k * 3 + 1)) * zk, ink, 85); }
+    k = 0; for (double s = 0; s < R.len - 9 / sc; s += (9 + 6 * hash(k * 7 + 2)) / sc, k++) { if (s < done) continue; double[] q = wob(R, s, k, 1.0); double X = sx(q[0]), Y = sy(q[1]); if (X < -12 || X > 1292 || Y < -12 || Y > 732) continue; double r = (1.5 + 1.0 * hash(k * 5 + 3) + (k % 5 == 0 ? 0.9 : 0)) * zk; ui.circle(X, Y, r, ink, 225 + 25 * hash(k));
+      if (hash(k * 11 + 4) > 0.82) ui.circle(X + (hash(k * 13) - 0.5) * 7 * zk, Y + (hash(k * 17) - 0.5) * 7 * zk, 0.7 * zk, ink, 150); }
+    for (double d = UNITS_PER_DAY; d < R.len - 20; d += UNITS_PER_DAY) { if (d < done) continue; double[] q = wob(R, d, (int) (d / 3), 0.5), a = at(R, d - 1), b = at(R, d + 1); double X = sx(q[0]), Y = sy(q[1]); if (X < -12 || X > 1292 || Y < -12 || Y > 732) continue; double ang = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0])) + 0.78 + (hash((int) d) - 0.5) * 0.2, c = Math.cos(ang), n = Math.sin(ang), z = 4.5 * zk;
+      ui.line(X - c * z, Y - n * z, X + c * z, Y + n * z, 1.9 * zk, ink, 235); ui.line(X + n * z, Y - c * z, X - n * z, Y + c * z, 1.9 * zk, ink, 235); }
+    double[] e = R.pts.get(R.pts.size() - 1); double X = sx(e[0]), Y = sy(e[1]); double[] red = { 170, 28, 20 }; double z = 6.2 * zk;
+    ui.line(X - z, Y - z, X + z, Y + z * 1.05, 2.6 * zk, red, 245); ui.line(X + z, Y - z * 1.04, X - z, Y + z, 2.6 * zk, red, 245); ui.circle(X - z, Y - z, 1.3 * zk, red, 200); ui.circle(X + z, Y - z, 1.2 * zk, red, 200);
   }
   /** a point of the way pushed sideways a little by a slow wander, so the trail is not a mathematical curve */
   double[] wob(Route R, double s, int k, double amt) {
     double[] p = at(R, s), a = at(R, s - 2), b = at(R, s + 2); double tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); if (l < 1e-9) return p; double nx = -ty / l, ny = tx / l;
-    double w = (2.2 * Math.sin(s * 0.043 + 1.3) + 1.1 * Math.sin(s * 0.117 + 0.4) + 0.5 * (hash(k) - 0.5) * 2) * amt / (MW / cw) * 0.5; return new double[] { p[0] + nx * w, p[1] + ny * w };
+    double w = (2.2 * Math.sin(s * 0.043 + 1.3) + 1.1 * Math.sin(s * 0.117 + 0.4) + 0.5 * (hash(k) - 0.5) * 2) * amt * 0.5 / scale(); return new double[] { p[0] + nx * w, p[1] + ny * w };
+  }
+  /** the table of the chart room: dark oak, the chart lying on it with its shadow and a paper edge */
+  void desk(Ui ui) {
+    ui.rect(0, 0, 1280, 720, new double[] { 30, 20, 12 }, 255); ui.wood(0, 0, 1280, 720, 28, new double[] { 170, 134, 100 }, 255);
+    double X0 = sx(0), Y0 = sy(0), W = cw * scale(), H = ch * scale();
+    for (int i = 5; i >= 1; i--) { double g = i * 3; ui.rect(X0 - 9 - g + 7, Y0 - 9 - g + 11, W + 18 + 2 * g, H + 18 + 2 * g, new double[] { 0, 0, 0 }, 20); }
+    ui.rect(X0 - 10, Y0 - 10, W + 20, H + 20, new double[] { 208, 182, 130 }, 255); ui.rect(X0 - 4, Y0 - 4, W + 8, H + 8, new double[] { 118, 84, 40 }, 255);
+    cp.draw.Art.Tex T = cp.draw.Art.tex("gui:map_chart"); if (T == null) return;
+    double ix0 = Math.max(0, X0), iy0 = Math.max(0, Y0), ix1 = Math.min(1280, X0 + W), iy1 = Math.min(720, Y0 + H); if (ix1 > ix0 && iy1 > iy0) ui.rects.tex(Ui.quad(ix0, iy0, ix1 - ix0, iy1 - iy0), "gui:map_chart", 255, 255, 255, 255, new double[] { W / T.w, 0, 0, H / T.h, X0, Y0 });
+  }
+  /** brass tacks in the four corners and the dark of a lamp-lit room towards the edges */
+  void pins(Ui ui) {
+    double X0 = sx(0), Y0 = sy(0), W = cw * scale(), H = ch * scale(); double[][] c = { { X0 + 8, Y0 + 8 }, { X0 + W - 8, Y0 + 8 }, { X0 + 8, Y0 + H - 8 }, { X0 + W - 8, Y0 + H - 8 } };
+    for (double[] q : c) { if (q[0] < -10 || q[0] > 1290 || q[1] < -10 || q[1] > 730) continue; ui.circle(q[0] + 2, q[1] + 3, 6, new double[] { 0, 0, 0 }, 90); ui.circle(q[0], q[1], 6, new double[] { 84, 58, 20 }, 255); ui.circle(q[0] - 0.7, q[1] - 0.7, 4.8, new double[] { 216, 172, 72 }, 255); ui.circle(q[0] - 1.8, q[1] - 2, 1.6, new double[] { 255, 242, 196 }, 230); }
+  }
+  void vignette(Ui ui) {
+    ui.rects.quadAlpha(0, 0, 1280, 110, 0, 0, 0, 150, 150, 0, 0); ui.rects.quadAlpha(0, 610, 1280, 110, 0, 0, 0, 0, 0, 150, 150); ui.rects.quadAlpha(0, 0, 130, 720, 0, 0, 0, 150, 0, 150, 0); ui.rects.quadAlpha(1150, 0, 130, 720, 0, 0, 0, 0, 150, 0, 150);
   }
   /** draws the chart; returns null, "close" or "arrive:<port name>" (the ship sailed into a harbour). Set dt and the steering before the call. */
   public String frame(Ui ui, double mx, double my, boolean down, boolean pressed, int key) {
     String act = advance();
-    ui.rect(0, 0, 1280, 720, new double[] { 14, 10, 6 }, 255);
-    ui.rect(MX - 6, MY - 6, MW + 12, MH + 12, new double[] { 110, 74, 30 }, 255); ui.image("map_chart", MX, MY, MW, MH, 255); fog(ui);
+    if (!viewInit) { viewInit = true; follow = true; zoom = 2.2; double[] sp = shipAt(); vcx = sp[0]; vcy = sp[1]; clampView(); }
+    if (follow) { double[] sp = shipAt(); double k = Math.min(1, 6 * dt); vcx += (sp[0] - vcx) * k; vcy += (sp[1] - vcy) * k; }
+    desk(ui); fog(ui); pins(ui);
     // 1. the way: the part sailed already is thin, the part ahead is a marching dashed line; a flag marks open water chosen by a click
     if (route != null && route.pts.size() > 1) { double[] col = route.danger ? INK_RISK : INK_SAFE; double done = sailing ? prog : 0;
       inkRoute(ui, route, done, route.danger);
       double[] e = route.pts.get(route.pts.size() - 1); if (goal != null) { double X = sx(e[0]), Y = sy(e[1]); ui.line(X, Y, X, Y - 20, 2, INK, 255); ui.rects.fill(new double[][] { { X, Y - 20 }, { X + 13, Y - 16 }, { X, Y - 12 } }, 170, 28, 20, 255); ui.circle(X, Y, 3, INK, 255); } }
     Port hov = portAt(mx, my);
     // 2. the places
-    for (Port p : ports) { if (!shown(p)) continue; boolean here = camp != null && p.name.equals(camp.where), s = p == sel; double X = sx(p.x), Y = sy(p.y);
+    for (Port p : ports) { if (!shown(p) || off(sx(p.x), sy(p.y))) continue; boolean here = camp != null && p.name.equals(camp.where), s = p == sel; double X = sx(p.x), Y = sy(p.y);
       ui.circle(X, Y, s || p == hov ? 8 : 6, INK, 255); ui.circle(X, Y, s || p == hov ? 5.5 : 3.8, built.contains(p.id) ? GOLD : CREAM, 255); if (here) ui.ring(X, Y, 11, 2, GREEN, 255); }
     // 3. the ship
     if (camp != null) { Port dk = camp.atSea() ? null : at(camp.where); if (camp.atSea() || dk != null) { double X = camp.atSea() ? sx(camp.x) : sx(dk.x), Y = camp.atSea() ? sy(camp.y) : sy(dk.y); marker(ui, X, Y); } }
@@ -242,10 +266,18 @@ public final class MapScreen {
     if (btn(ui, 12, 406, 96, 34, "Stop", RED, sailing, mx, my, down) && pressed && sailing) { sailing = false; banner = "You hold the ship here"; }
     String sp = speedMul < 1.5 ? "Speed x1" : speedMul < 3 ? "Speed x2" : "Speed x4"; if (btn(ui, 12, 446, 96, 30, sp, OAK, true, mx, my, down) && pressed) speedMul = speedMul < 1.5 ? 2 : speedMul < 3 ? 4 : 1;
     ui.text(60, 486, 11, "Arrows / WASD", CREAM, true); ui.text(60, 500, 11, "steer by hand", CREAM, true);
+    if (btn(ui, 12, 514, 30, 28, "+", OAK, true, mx, my, down) && pressed) zoomAt(CX0, CY0, 1.4);
+    if (btn(ui, 45, 514, 30, 28, "-", OAK, true, mx, my, down) && pressed) zoomAt(CX0, CY0, 1 / 1.4);
+    if (btn(ui, 78, 514, 30, 28, "Me", OAK, true, mx, my, down) && pressed) follow = true;
+    ui.text(60, 548, 11, "wheel zooms, drag moves", CREAM, true);
     boolean onPanel = Ui.in(mx, my, 0, 240, 114, 330);
-    if (pressed && !onPanel) { if (hov != null) select(hov); else if (Ui.in(mx, my, MX, MY, MW, MH)) { double cx = (mx - MX) / MW * cw, cy = (my - MY) / MH * ch; if (sea((int) (cx / cell), (int) (cy / cell))) goTo(cx, cy); else select(null); } }
-    if (!banner.isEmpty()) { ui.rect(MX + 120, MY + 8, MW - 240, 30, INK, 200); ui.text(MX + MW / 2, MY + 14, 16, banner, GOLD, true); }
-    ui.text(MX + MW / 2, 704, 14, "Click a port or open water, then Set sail   -   or steer by hand   -   the rest of the chart is blank until you go there", new double[] { 236, 226, 186 }, true);
+    if (wheel != 0 && !onPanel) { zoomAt(mx, my, Math.exp(-wheel * 0.0015)); } wheel = 0;
+    if (pressed && !onPanel) { pdown = true; dragging = false; px0 = mx; py0 = my; }
+    if (pdown && down) { if (!dragging && Math.hypot(mx - px0, my - py0) > 6) { dragging = true; follow = false; } if (dragging) { vcx -= (mx - lmx) / scale(); vcy -= (my - lmy) / scale(); clampView(); } }
+    if (pdown && !down) { pdown = false; if (!dragging) { if (hov != null) select(hov); else { double cx = wx(mx), cy = wy(my); if (cx >= 0 && cy >= 0 && cx < cw && cy < ch && sea((int) (cx / cell), (int) (cy / cell))) goTo(cx, cy); else select(null); } } dragging = false; }
+    lmx = mx; lmy = my; vignette(ui);
+    if (!banner.isEmpty()) { ui.rect(240, 21, 920, 30, INK, 200); ui.text(700, 27, 16, banner, GOLD, true); }
+    ui.text(700, 700, 14, "Click a port or open water, then Set sail  -  steer by hand  -  wheel zooms, drag moves the chart  -  the rest is blank until you go there", new double[] { 236, 226, 186 }, true);
     if (key == com.badlogic.gdx.Input.Keys.ESCAPE) act = act != null ? act : "close";
     if ("close".equals(act)) sailing = false;
     return act;

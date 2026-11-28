@@ -122,7 +122,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   void openMap() {
     if (mapScr == null) mapScr = new MapScreen();
     if (!camp.hasMap) { camp.hasMap = true; camp.fresh = false; battle.arrowOn = false; mapScr.banner = "The cartographer unrolls the chart of the safe waters and hands it to you"; } else mapScr.banner = "";
-    camp.hour = battle.scene.hour; saveCampaign(); mapScr.icon = ShipIcon.make(battle.scene, World.S.player) || mapScr.icon; mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapOpen = true;
+    camp.hour = battle.scene.hour; saveCampaign(); mapScr.icon = ShipIcon.make(battle.scene, World.S.player) || mapScr.icon; mapScr.camp = camp; mapScr.built.clear(); for (MapScreen.Port p : mapScr.ports) if (!p.id.isEmpty() && cp.port.PortDef.list().contains(p.id)) mapScr.built.add(p.id); mapScr.select(null); mapScr.viewInit = false; mapOpen = true;
   }
   void arriveAt(MapScreen.Port p) {      // the chart sailed the ship (days, hour and the discovered waters are already kept in camp)
     camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
@@ -130,7 +130,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   }
   void leaveToMenu() { commitInventory(); if (battle != null && battle.campaign && camp != null) { camp.hour = battle.scene.hour; saveCampaign(); } cp.Game.PEACE = false; boolean c = battle != null && battle.campaign; battle = null; mapOpen = false; menus.go(c ? Menus.Screen.MAIN : Menus.Screen.PLAY); }
   void mapFrame(boolean esc) {
-    menu.clear(); boolean dn = in.mouse; Input g = Gdx.input; mapScr.dt = Math.min(0.05, Gdx.graphics.getDeltaTime());
+    menu.clear(); boolean dn = in.mouse; Input g = Gdx.input; mapScr.dt = Math.min(0.05, Gdx.graphics.getDeltaTime()); mapScr.wheel = in.wheel;
     mapScr.steerX = (g.isKeyPressed(Input.Keys.D) || g.isKeyPressed(Input.Keys.RIGHT) ? 1 : 0) - (g.isKeyPressed(Input.Keys.A) || g.isKeyPressed(Input.Keys.LEFT) ? 1 : 0);
     mapScr.steerY = (g.isKeyPressed(Input.Keys.S) || g.isKeyPressed(Input.Keys.DOWN) ? 1 : 0) - (g.isKeyPressed(Input.Keys.W) || g.isKeyPressed(Input.Keys.UP) ? 1 : 0);
     String a = mapScr.frame(menu, in.cx, in.cy, dn, dn && !mPrev, esc && !escLatch ? Input.Keys.ESCAPE : -1); mPrev = dn; escLatch = esc;
