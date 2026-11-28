@@ -444,7 +444,7 @@
  {"type":"pic","layer":1,"x":161132,"y":92,"w":42.35,"h":52.80,"key":"P_grass_a","flip":true,"col":[236.58,236.58,236.58]},
  {"type":"pic","layer":3,"x":161020,"y":92,"w":42.35,"h":52.80,"key":"P_grass_a","flip":true,"col":[236.58,236.58,236.58]},
  {"type":"pic","layer":1,"x":161672,"y":92,"w":76,"h":76,"key":"P_bush_flowers","flip":true,"col":[246.09,246.09,246.09]},
- {"type":"pic","layer":1,"x":163543.50,"y":142.37,"w":72.10,"h":70,"key":"P_bush_flowers","flip":true,"col":[249.13,249.13,249.13]},
+ {"type":"pic","layer":1,"x":163543.50,"y":106.24,"w":72.10,"h":70,"key":"P_bush_flowers","flip":true,"col":[249.13,249.13,249.13]},
  {"type":"pic","layer":3,"x":164912.28,"y":69.93,"w":106.25,"h":102,"key":"P_rock_big_grey","flip":true,"col":[233.72,233.72,233.72]},
  {"type":"pic","layer":1,"x":164937.12,"y":65.14,"w":72.10,"h":70,"key":"P_bush_flowers","flip":true},
  {"type":"pic","layer":1,"x":165000.32,"y":41.91,"w":42.35,"h":52.80,"key":"P_grass_a","flip":true},

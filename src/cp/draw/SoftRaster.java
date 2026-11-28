@@ -64,7 +64,7 @@ public final class SoftRaster {
   double[] groundPx(double x, double y, double dep, double hm) {
     double nl = fbm(x * 0.011, y * 0.011), nm = fbm(x * 0.031 + 7, y * 0.031 + 7);
     double[] sand = gtex(0, x, y), dirt = gtex(1, x, y), rock = gtex(2, x, y), stone = gtex(3, x, y);
-    double d = dep + (nl - 0.5) * 90 + (nm - 0.5) * 22, wd = edge(sstep(8, 46, hm + (nm - 0.5) * 30 + (nl - 0.5) * 20), dirt);
+    double d = dep + (nl - 0.5) * 90 + (nm - 0.5) * 22, wd = edge(sstep(2, 24, hm + (nm - 0.5) * 6), dirt);
     double[] c = new double[3]; for (int i = 0; i < 3; i++) c[i] = sand[i] + (dirt[i] - sand[i]) * wd;
     double wr = edge(sstep(96, 190, d), rock), ws = edge(sstep(215, 320, d), stone), wk = sstep(340, 470, d), sea = sstep(-2, -14, hm), tint = sea * (0.1 + 0.32 * Math.min(1, -hm / 160)), sh = 1 - 0.15 * (1 - sstep(0, 22, dep)), lit = 1 - sstep(0, 3, dep);
     double mac = fbm(x * 0.0042 + 31, y * 0.0042 + 31), mt = fbm(x * 0.0029 + 5, y * 0.0029 + 5), mr = 1.04 + (0.95 - 1.04) * mt, mg = 1.0 + (0.99 - 1.0) * mt, mb = 0.94 + (1.04 - 0.94) * mt, mk = 0.8 + 0.4 * mac;

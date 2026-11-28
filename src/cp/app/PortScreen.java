@@ -532,7 +532,7 @@ public final class PortScreen {
       fill(Q, 52, 34, 20, 70);
       fill(new double[][] { { xa, ya + 60 }, { xb, yb + 10 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 50); fill(new double[][] { { xa, ya + 150 }, { xb, yb + 150 }, { xb, 722 }, { xa, 722 } }, 0, 0, 0, 70);
       }
-      double ln = lane((i + 0.5) * S); if (ln > 0.02 && hm > 4) { double sy0 = (ya + yb) / 2; String ck = "port:N_cobble_small"; double[][] C = { { xa, ya + 4 }, { xb, yb + 4 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } };
+      double ln = capZ < isl.hz ? 0 : lane((i + 0.5) * S); if (ln > 0.02 && hm > 4) { double sy0 = (ya + yb) / 2; String ck = "port:N_cobble_small"; double[][] C = { { xa, ya + 4 }, { xb, yb + 4 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } };
         if (Art.tex(ck) != null) ui.rects.tex(C, ck, 175, 168, 160, 255, new double[] { 0.55, 0, 0, 0.55, -camX, 0 }); else fill(C, 130, 124, 116, 255); fill(new double[][] { { xa, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln - 3 }, { xb, yb + 4 + 40 * ln }, { xa, ya + 4 + 40 * ln } }, 0, 0, 0, 60); }
       // the surface layer
       String key = "port:S_pebbles"; double[] c; double th, k = 0.7;

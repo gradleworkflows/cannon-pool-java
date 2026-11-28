@@ -48,7 +48,7 @@ void main() {
   float nl = fbm(p * 0.011), nm = fbm(p * 0.031 + 7.0);
   vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
   float d = dep + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;
-  float wd = edge(smoothstep(8.0, 46.0, hm + (nm - 0.5) * 30.0 + (nl - 0.5) * 20.0), dirt);          // beach sand -> earth, as the land rises
+  float wd = edge(smoothstep(2.0, 24.0, hm + (nm - 0.5) * 6.0), dirt);          // beach sand -> earth, as the land rises
   vec3 c = mix(sand, dirt, wd);
   c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
   c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));

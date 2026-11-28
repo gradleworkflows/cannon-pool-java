@@ -281,6 +281,7 @@
   {
    "type": "lighthouse",
    "x": 163665,
+   "level": 104,
    "w": 110,
    "h": 520,
    "wall": "S_stone_wall_beige",
