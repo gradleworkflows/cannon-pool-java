@@ -77,9 +77,16 @@ public final class Combat {
     if (n > 0) { b.rigDirty = true; if (pt != null) W().fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); }
   }
   // ---------------------------------------------------------------- loose ropes
+  /** how near (px) to planking a rope's hull end must stay */
+  static final double ROPE_HOLD = 16;
   static boolean hostGone(Body b, Body.End e) {
-    if (!e.h) return false; if (!e.hostSet) { e.hostSet = true; e.host = Body.hostBlock(b.blocks, e.x, e.y); }
-    return e.host != null && !e.host.alive;
+    if (!e.h) return false; if (!e.hostSet) { e.hostSet = true; e.host = Body.hostBlock(b.blocks, e.x, e.y); e.hostNear = e.host != null && Geo.ptNearPoly(e.host.pts, e.x, e.y, ROPE_HOLD); }
+    if (e.host == null || !e.host.alive) return e.host != null;
+    if (e.hostNear && !Geo.ptNearPoly(e.host.pts, e.x, e.y, ROPE_HOLD)) {          // the planking was carved away under the end: look for other planking there, else the rope hangs in the air and must let go
+      Body.Blk k = null; for (Blk bl : b.blocks) if (bl.alive && Geo.ptNearPoly(bl.pts, e.x, e.y, ROPE_HOLD)) { k = bl; break; }
+      if (k == null) return true; e.host = k;
+    }
+    return false;
   }
   /** what a rope end is still tied to: the ship (hull end whose planks stand, or a mast still up), the wreck of a fallen mast, or nothing (null) */
   static World.Anchor anchorOf(Body b, Body.RopeRt rp, boolean first, Mast brk, Body fall) {
@@ -111,6 +118,7 @@ public final class Combat {
   /** has the thing a loose rope is still tied to been destroyed or torn off (a plank that broke away, a mast that went down)? */
   static boolean anchorLost(World.Anchor an) {
     if (an.host != null && !an.host.alive) return true;
+    if (an.host != null && an.end == null && !Geo.ptNearPoly(an.host.pts, an.lx, an.ly, ROPE_HOLD * 2)) return true;          // the planking it was tied to was carved away under it
     if (an.end != null) { Body b = an.body; if (an.end.mi < 0 || an.end.mi >= b.masts.size()) return true; Mast k = b.masts.get(an.end.mi); if (!k.alive || ("sail".equals(an.end.t) && k.sailGone)) return true; }
     return false;
   }
@@ -163,7 +171,7 @@ public final class Combat {
     for (int i = 0; i < 6 && S.spl.size() < Break.SPL_MAX - 10; i++) { World.Splinter q = new World.Splinter(); double an = Rng.random() * 6.28, l = 3 + Rng.random() * 6; q.poly = new double[][] { { 0, -0.5 }, { l, 0 }, { 0, 0.5 } }; q.x = x; q.y = y; q.rot = an; q.vx = Math.cos(an) * (30 + 60 * Rng.random()); q.vy = Math.sin(an) * (30 + 60 * Rng.random()) - 15; q.w = (Rng.random() - 0.5) * 14; q.t = 0; q.life = 0.8 + Rng.random() * 0.8; q.col = new double[] { 190, 165, 115 }; q.edge = new double[] { 210, 190, 140 }; q.drag = 3; S.spl.add(q); }
   }
   /** ropes whose planks or mast are gone let go of that end */
-  static void checkRopes(Body b) {
+  public static void checkRopes(Body b) {
     for (Body.RopeRt rp : b.ropes) {
       if (!rp.alive) { if (!rp.conv) { rp.conv = true; dangle(b, rp, null, null, null, 0); } continue; }
       boolean lost = false;
