@@ -33,6 +33,7 @@ public final class Body {
   public static final class Hang { public ArrayList<Blk> blocks; public double neck, t; }
   public static final class Fire { public String kind; public Object ref; public double[] spec; public double t, life, sp, acc, snuff, retryT; }
   public static final class Lag { public double vx, vy, w, ax, ay, al; }
+  public double lenC = -1;                          // the ship's length, worked out once (Combat.shipLen)
   public static final class Ai { public double cd, hold = 600, t, gap, sigma = Double.NaN, base = Double.NaN, jit = Double.NaN, sigmaBase; public ArrayList<Data.Cannon> dummy; public List<AiGun> guns; public int n; }
   public static final class AiGun { public Gun c; public double r, w; }
 

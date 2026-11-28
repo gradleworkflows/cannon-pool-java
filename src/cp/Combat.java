@@ -832,10 +832,10 @@ public final class Combat {
   static double aiGunWeight(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, aiAmmo(ct)); return ct.dmg * (1 + 8 * ct.mass) * (ct.cal != 0 ? ct.cal : 1) / Math.max(0.3, am.reload * ct.reload); }
   public static void aiThink(Body e, Body p) {
     Body.Ai A = e.ai; ArrayList<Body.AiGun> mine = new ArrayList<>();
-    for (Body.Gun c : e.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = aiGunReach(c) * 0.92; g.w = aiGunWeight(c); mine.add(g); }
+    for (Body.Gun c : e.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = aiReach(e, c) * 0.92; g.w = aiGunWeight(c); mine.add(g); }
     mine.sort((a, b) -> Double.compare(b.r, a.r)); A.guns = mine; A.n = mine.size();
     if (A.n <= 2) { if (!Jx.tr(A.base)) A.base = A.hold; A.hold = A.base; return; }
-    ArrayList<double[]> theirs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive) theirs.add(new double[] { aiGunReach(c) * 0.92, aiGunWeight(c) });
+    ArrayList<double[]> theirs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive) theirs.add(new double[] { aiReach(p, c) * 0.92, aiGunWeight(c) });
     double x0 = 1e9, x1 = -1e9; for (Blk bl : e.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); }
     double minD = Math.max(700, 1.1 * (x1 - x0)), maxD = Math.min(16000, Math.max(minD + 100, mine.get(0).r)), stp = Math.max(100, (maxD - minD) / 70), best = -1e9; ArrayList<double[]> cands = new ArrayList<>();
     for (double d = minD; d <= maxD; d += stp) { double s = 0, af = accF(d); for (Body.AiGun g : mine) if (d <= g.r) s += g.w * af; for (double[] g : theirs) if (d <= g[0]) s -= 0.9 * g[1] * af; cands.add(new double[] { d, s }); if (s > best) best = s; }
@@ -857,6 +857,25 @@ public final class Combat {
   static final Sol WAIT = new Sol(); static { WAIT.wait = true; }
   /** how much of a gun's kick reaches the ship: a broadside of thirty guns used to shove the ship back faster than its sails or oars could bring it forward, so the firing ships drifted apart until only the longest gun could still reach (and no one could ever come alongside to board) */
   public static double RECOIL_SHIP = Double.parseDouble(System.getenv().getOrDefault("CP_RECOIL", "0.3"));
+  /** the firing arc. In the side view there is no sideways, so every gun used to bear at its full range and the long guns shredded the enemy before the short ones (carronades, bombards) could fire a shot. Now the two ships are taken to sail abeam of each other at ARC_K ship lengths apart: a target dx along the track is then at the bearing atan(dx / gap) off the beam, and a gun fires only while that is within its traverse (a pivot gun nearly all round, a carronade on its slide wide, a heavy bed-mounted bombard or a long gun narrow). Chase guns (fixed forward) are not limited. CP_ARC_K=0 switches it off. */
+  public static double ARC_K = Double.parseDouble(System.getenv().getOrDefault("CP_ARC_K", "1.5"));
+  public static double ARC_LONG = Double.parseDouble(System.getenv().getOrDefault("CP_ARC_LONG", "45"));
+  /** traverse from the beam (degrees) of a gun class */
+  public static double arcDeg(Cannon ct) {
+    if (ct.index == 0 || ct.cls == Data.C_MO || ct.emin >= 40) return 85;            // swivels on their pivots, mortars lobbing over the rail
+    if (ct.index == 3) return 70;                                                       // a carronade on its slide turns wide
+    if (ct.cls == Data.C_BO || ct.cls == Data.C_GI) return 50;                          // a bombard lies in a heavy bed
+    if (ct.index == 1 || ct.index == 2) return ARC_LONG;                                      // the culverin and the long gun: long and heavy, they turn least
+    if (ct.spd >= 1.3 || ct.len > 160) return 40;                                       // the long, heavy guns have the narrowest arc
+    return 55;
+  }
+  /** a ship's length (px), remembered */
+  public static double shipLen(Body b) { if (b.lenC <= 0) { double x0 = 1e9, x1 = -1e9; for (Blk bl : b.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); } b.lenC = x1 > x0 ? x1 - x0 : 1400; } return b.lenC; }
+  /** how far along the track (px) a target may be and still bear on this gun */
+  public static double arcReach(Body b, Cannon ct, boolean chase) { if (ARC_K <= 0 || chase) return 1e9; return ARC_K * shipLen(b) * Math.tan(Math.min(arcDeg(ct), 86) * RAD); }
+  public static boolean bears(Body b, Cannon ct, Body.Gun c, double dx) { return Math.abs(dx) <= arcReach(b, ct, fwdOnly(ct, c.band != Design.NOBAND)); }
+  /** what the AI counts as a gun's reach: the flight of its ball, and the arc */
+  public static double aiReach(Body b, Body.Gun c) { Cannon ct = CANNONS[c.type]; return Math.min(aiGunReach(c), arcReach(b, ct, fwdOnly(ct, c.band != Design.NOBAND))); }
   public static double AI_SPREAD = 2.5;
   /** the share of shots that still land at distance d (px): a long shot is mostly wasted, so standing far off is no longer the winning place and the ships come to grips */
   public static double accF(double d) { double q = d / 3100; return 1 / (1 + q * q); }

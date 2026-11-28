@@ -136,6 +136,7 @@ public final class Game {
     World S = W(); Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Ammo sh = Data.shotFor(ct, ai);
     Body fo = nearestFoe(S, p, p.x, p.y); double dist = fo == null ? 0 : Math.hypot(fo.x - p.x, fo.y - p.y);       // a smoothbore scatters more the farther the target: at long range many shots fall short or over (a good crew keeps it tighter)
     double spread = 2 + 1.1 * (dist / 1000) * (1.3 - 0.6 * c.aimSkill);
+    if (fo != null && !Combat.bears(p, ct, c, fo.x - p.cannonPos(c)[0])) { c.cd = 0.25; if (S.noAmmoT == 0 || S.t - S.noAmmoT > 1.5) { S.noAmmoT = S.t; S.say("The " + ct.name + " cannot bear: the enemy is too far off the beam. Close in, or use the chase guns"); } return; }
     Combat.fire(p, c, ai, sh.spd * ct.spd * VMUL * Ballistics.dragFor(ct, sh)[1] * (300 + 700 * charge), c.aim + (Rng.random() - 0.5) * spread);
   }
   public static void update(double dt, Input in) {
@@ -229,10 +230,11 @@ public final class Game {
         for (Body.Gun c : b.cannons) if (c.alive) c.cd -= dt * S.catchUp;
         double dist = Math.abs(dx);
         List<Body.AiGun> list;
-        if (A.guns != null && A.n > 2) list = new ArrayList<>(A.guns); else { list = new ArrayList<>(); for (Body.Gun c : b.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = Combat.aiGunReach(c) * 0.92; list.add(g); } }
+        if (A.guns != null && A.n > 2) list = new ArrayList<>(A.guns); else { list = new ArrayList<>(); for (Body.Gun c : b.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = Combat.aiReach(b, c) * 0.92; list.add(g); } }
         for (Body.AiGun gi : list) {
           Body.Gun c = gi.c;
           if (!c.alive || c.cd > 0 || A.gap > 0) continue;
+          if (!Combat.bears(b, CANNONS[c.type], c, tg.x - b.cannonPos(c)[0])) continue;                        // outside the gun's arc
           if (Math.abs(tg.x - b.cannonPos(c)[0]) > gi.r) continue;                    // the range is the gun's own distance to the target, not the distance between the two ship centres (a long ship holds off by its length, and its bow guns are much nearer)
           if (Double.isNaN(A.sigma)) A.sigma = 5;
           Combat.Sol sol = Combat.aiAim(b, c, tg, A.sigma);
