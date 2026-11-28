@@ -113,7 +113,7 @@ public final class PortScreen {
     // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    if (capZ != isl.hz) { ghosts(true); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind >= 3) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind < 3) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
+    if (capZ != isl.hz) { ghosts(true); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind == 3 || b.kind == 4) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind != 3 && b.kind != 4) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
        for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); thugs(); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
     ghosts(true); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
@@ -134,16 +134,16 @@ public final class PortScreen {
   double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); return new double[] { k.hor[0] * 255, k.hor[1] * 255, k.hor[2] * 255 }; }
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
   void ghost(int z, int d, boolean far) {
-    double[] h = isl.layer(z), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.8, d * 0.07) : 0, a = far ? 255 : 100.0 / d, dk = dark();
+    double[] h = isl.layer(z), hc = isl.layer(capZ), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.42, d * 0.035) : 0, a = far ? 255 : 100.0 / d, dk = dark();
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + W + 16) / S));
     for (int i = i0; i <= i1; i++) {
-      if (h[i] < 0 && h[i + 1] < 0) continue; if (!far && h[i] < 14 && h[i + 1] < 14) continue; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
+      if (h[i] < 0 && h[i + 1] < 0) continue; if (!far && (h[i] < 14 && h[i + 1] < 14 || Math.max(h[i], h[i + 1]) - d * 12 <= Math.max(hc[i], hc[i + 1]))) continue; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
       double[][] E = { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, G = { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } };
       if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], a * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], a * haze); }
       else { fill(E, earth[0], earth[1], earth[2], a); fill(G, grass[0], grass[1], grass[2], a); }
     }
-    if (far) for (cp.port.Island.B b : isl.city(z)) { boolean big = b.kind >= 3; bldg(b, z, sc, lift + (big ? 300 * sc : 0), big ? Math.min(haze, 0.42) : haze, a); }                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
+    if (far) for (cp.port.Island.B b : isl.city(z)) { boolean big = b.kind == 3 || b.kind == 4; bldg(b, z, sc, lift + (big ? 300 * sc : 0), big ? Math.min(haze, 0.42) : haze, a); }                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
     if (!far) return;                                                                                       // the faded near layers: only the ground strip, never trees showing through things
     if (haze > 0.4) return;                                                                                  // plants cannot melt into the haze (a picture can only be darkened): the far ones are left out, the houses and the ground carry the distance
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
@@ -201,7 +201,7 @@ public final class PortScreen {
   /** one building of the city, from the real textures; the farther the layer, the more of the sky's colour lies over it (haze = 0 on the captain's own layer) */
   void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
     double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return;
-    double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind >= 3 ? maxGround(b, z) : Math.max(g0, g1) - 1, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
+    double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind == 3 || b.kind == 4 ? maxGround(b, z) : Math.max(g0, g1) - 1, yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
     String wk = b.kind == 3 ? "port:N_ashlar_grey" : b.kind == 4 ? "port:N_rubble_wall" : b.kind == 2 ? "port:N_stone_rough_grey" : "port:" + WALLK[b.wall % WALLK.length], rk = b.kind >= 3 ? "port:N_slate_panel" : "port:" + ROOFK[b.roof % ROOFK.length];
     double ks = 0.42 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
     if (b.kind <= 1) foundation(xa - 2, xb + 2, yb, z, sc, lift, haze);
@@ -590,7 +590,7 @@ public final class PortScreen {
   }
   void pier() {
     double x0 = def.dockX, x1 = def.dockX + def.dockLen, top = sy(PortGen.PIER_H);
-    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); wood(sx - 6, top, sx + 6, bot, true, 0.8); rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
+    for (double x = x0 + 14; x < x1 - 8; x += 74) { if (!vis(x)) continue; double bot = Math.min(sy(gen.height(x)) + 4, 700); double sx = sx(x); wood(sx - 6, top, sx + 6, bot, true, 0.8); if (gen.height(x) < 0) rect(sx - 8, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sx + 8, SEA + 3, 220, 240, 245, 110); }
     quadTex("port:S_planks_a", sx(x0), top, sx(x1), top + 12, 0.5, -camX, 0, 205, 190, 175, 255);
     rect(sx(x0), top + 10, sx(x1), top + 14, 0, 0, 0, 90); rect(sx(x0), top, sx(x1), top + 2, 255, 235, 200, 60);
     for (double x = x0 + 6; x < x1; x += 74) wood(sx(x) - 2.5, top - 26, sx(x) + 2.5, top, true, 0.9);       // rail posts and a rope along them

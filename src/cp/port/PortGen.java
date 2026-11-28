@@ -19,13 +19,13 @@ public final class PortGen {
     this.d = d; int n = (int) (d.width / STEP) + 2; h = new double[n];
     for (int i = 0; i < n; i++) {
       double x = i * STEP, xo = x - d.origin, a = ss((x - d.shoreL) / 460 + 0.5), b = ss((d.shoreR - x) / (d.seaRight ? 420 : 200) + 0.5), env = a * b, cAt = Double.isNaN(d.cliffAt) ? d.shoreR - 900 : d.cliffAt;
-      double town = ss((x - d.townL) / 160) * ss((d.townR - x) / 160), land = d.base + d.hills * fbm(d.seed, xo * 0.0021) * (1 - 0.85 * town) + 12 * fbm(d.seed + 5, xo * 0.011) * (1 - town) + d.cliff * ss((x - cAt) / 600);
+      double town = ss((x - d.townL) / 160) * ss((d.townR - x) / 160), land = d.base + d.hills * fbm(d.seed, xo * 0.0021) * (1 - 0.85 * town) + 12 * fbm(d.seed + 5, xo * 0.011) * (1 - town) + d.cliff * ss((x - cAt) / 600) * (Double.isNaN(d.cliffEnd) ? 1 : 1 - ss((x - d.cliffEnd) / 300));   // cliffEnd: the rise comes down again after it, so a street can run on level ground to the pier
       if (d.mount > 0) land += d.mount * ss(-xo / 3000) * (0.5 + 0.5 * fbm(d.seed + 77, xo * 0.00009));        // low hills in the wild country west of the town
       if (d.cape > 0) { double cp = ss((x - d.capeX) / d.cape); land = land * (1 - cp) + PIER_H * cp; }               // the headland falls to a beach
       h[i] = env * land - (1 - env) * (70 + 18 * fbm(d.seed + 9, x * 0.004));
     }
     double[] lv = new double[d.buildings.size()]; int q = 0;
-    for (PortDef.Bld b : d.buildings) lv[q++] = flatten(b.x - b.w / 2, b.x + b.w / 2);
+    for (PortDef.Bld b : d.buildings) lv[q++] = flatten(b.x - b.w / 2, b.x + b.w / 2, b.level);
     q = 0; for (PortDef.Bld b : d.buildings) { double lvl = lv[q++]; for (int i = 0; i < h.length; i++) { double x = i * STEP; if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2) h[i] = lvl; } }   // neighbours' slopes never tilt a floor
     leftShore = shore(true); rightShore = shore(false);
     scatter();
@@ -41,8 +41,8 @@ public final class PortGen {
       if (d.seaRight) { if (x < fromX - 520) continue; w = x >= fromX ? 1 : 1 - ss((fromX - x) / 520); } else { if (x > fromX + 320) continue; w = x <= fromX ? 1 : 1 - ss((x - fromX) / 320); }
       double tgt = -depth * w + h[i] * (1 - w); if (tgt < h[i]) h[i] = tgt; }
   }
-  double flatten(double x0, double x1) {
-    double lvl = (height(x0) + height((x0 + x1) / 2) + height(x1)) / 3, m = 110;
+  double flatten(double x0, double x1, double fixed) {
+    double lvl = Double.isNaN(fixed) ? (height(x0) + height((x0 + x1) / 2) + height(x1)) / 3 : fixed, m = 110;
     for (int i = 0; i < h.length; i++) { double x = i * STEP, dist = x < x0 ? x0 - x : x > x1 ? x - x1 : 0; if (dist > m) continue; double w = 1 - ss(dist / m); h[i] = h[i] * (1 - w) + lvl * w; }
     return lvl;
   }

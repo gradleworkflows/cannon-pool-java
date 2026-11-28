@@ -57,6 +57,10 @@ public final class PortLayout {
     for (PortDef.Bld b : d.buildings) L.bakeBuilding(b, gen.height(b.x));
     return L;
   }
+  /** bakes one more building into this layout (ground = its floor height) */
+  public void addBuilding(PortDef.Bld b, double ground) { bakeBuilding(b, ground); }
+  /** a tree, rock, bush, grass tuft or dock prop (what the generator scatters), as opposed to a part of a building */
+  public static boolean isProp(Piece p) { return p.type.equals("pic") && p.key.matches("P_(tree|rock|bush|grass|barrel|crate|cart|plank|post|beam|fence|ivy).*"); }
   void bakeBuilding(PortDef.Bld b, double g) {
     double x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, top = g + b.h;
     if (b.type.equals("lighthouse")) { Piece p = add("lighthouse", 2, x0, g - 10, b.w, b.h + 80); p.key = b.wall; return; }

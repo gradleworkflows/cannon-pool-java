@@ -11,7 +11,7 @@
  "hills": 40,
  "cliff": 70,
  "townL": 153250,
- "townR": 163700,
+ "townR": 164900,
  "dockX": 164980,
  "dockLen": 700,
  "trees": [
@@ -286,8 +286,13 @@
    "wall": "S_stone_wall_beige",
    "decor": true
   }
+ ,
+  {"type": "house", "x": 163930, "w": 320, "level": 104, "h": 340, "wall": "S_stone_wall_beige", "roof": "S_roof_tiles_terracotta", "door": 0.5, "decor": false, "chimney": true, "roofH": 95},
+  {"type": "customs", "x": 164340, "w": 400, "level": 98, "h": 290, "label": "Customs House", "wall": "S_stone_blocks_grey", "roof": "S_roof_tiles_terracotta", "door": 0.5, "decor": false, "chimney": false, "roofH": 90},
+  {"type": "warehouse", "x": 164760, "w": 320, "level": 90, "h": 240, "wall": "S_brick_herringbone", "roof": "S_roof_tiles_terracotta", "door": 0.5, "decor": false, "chimney": false, "roofH": 80}
  ],
  "cliffAt": 163210,
+ "cliffEnd": 163650,
  "cape": 850,
  "capeX": 164110,
  "origin": 152000,
