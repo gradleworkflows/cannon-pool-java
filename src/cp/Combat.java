@@ -778,6 +778,7 @@ public final class Combat {
     double ix = -ball.vx / dg[1] * ball.mass * 0.1 * rec / VMUL, iy = -ball.vy / dg[1] * ball.mass * 0.1 * rec / VMUL;
     double dvm = Jx.hypot(ix, iy) / b.M, dvCap = 2.5 * rec; if (dvm > dvCap) { ix *= dvCap / dvm; iy *= dvCap / dvm; }
     b.applyImpulse(ix * RECOIL_SHIP, iy * RECOIL_SHIP, pv[0], pv[1]);
+    if (Break.recoilStress(b, c) && b.player) W().say("The planking gave way under the " + ct.name + "!");
     ball.team = b.team; ball.ammo = am; ball.dmul = ct.dmg * DMG_MUL * Math.min(1, Math.pow(ct.mass / 0.03, 0.25)) * massF(ct, ball.mass); ball.r = r0 * cal; ball.k = dg[0];       // a light gun hits softer (a swivel at about 40%, a culverin 96%); it goes by the weight of the piece, not the bore: a long heavy gun can have a small bore and still hit hard
     ball.gated = true; ball.ox = ball.x; ball.v0 = speed; ball.ev = Math.atan2(-ball.vy, Math.abs(ball.vx)); ball.roll = Math.abs(b.ang) + 0.2 * Math.abs(b.w);
     ball.spin = look[2] != 0 ? look[2] * (Rng.random() < 0.5 ? -1 : 1) : Ballistics.exitSpin(ct, am, speed, r0 * cal, aimDeg); ball.a0 = Rng.random() * 360; ball.last = speed;

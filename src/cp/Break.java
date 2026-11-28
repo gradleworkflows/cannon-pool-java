@@ -139,6 +139,14 @@ public final class Break {
   /** the joint widths (px of shared edge) tried when looking for pieces that hang by a thread, and the width a piece of the given area needs */
   /** the joint width (px) a piece of this area needs when its weight sits `lever` px from the joint: the strip is a beam, its strength grows with the square of its width, the load with weight times lever */
   public static double neckAllowed(double area, double lever) { return 8 + 0.30 * Math.sqrt(Math.max(0, area) * (1 + Math.max(0, lever) / 150)); }
+  /** the kick of a heavy gun tears at the plank that holds it: when that plank is badly damaged the gun can go through it (the heavier the gun and the weaker the wood, the likelier). true when it gave way */
+  public static boolean recoilStress(Body b, Body.Gun c) {
+    Blk h = c.host; if (h == null || !h.alive || b.debris) return false;
+    double frac = clamp(h.hp / Math.max(1e-6, h.maxHp), 0, 1); if (frac >= RECOIL_FRAC) return false;
+    double p = clamp(CANNONS[c.type].mass / 0.3, 0, 1.5) * (RECOIL_FRAC - frac) / RECOIL_FRAC * RECOIL_P;
+    if (Rng.random() >= p) return false; Combat.destroyBlock(b, h, null); return true;
+  }
+  public static final double RECOIL_FRAC = 0.5, RECOIL_P = 0.5;
   public static void integrity(Body b) {
     if (b.debris || b.sunk) return;
     if (b.links == null) buildLinks(b);
@@ -158,7 +166,10 @@ public final class Break {
     for (double[] l : ls) { int i = (int) l[0], j = (int) l[1]; int ri = find(par, i), rj = find(par, j); if (ri == rj) continue; par[ri] = rj; tadj.get(i).add(j); tadj.get(j).add(i); }
     int[] tp = new int[nb]; Arrays.fill(tp, -2); int[] ord = new int[nb]; int no = 0; ArrayDeque<Integer> dq = new ArrayDeque<>(); tp[root] = -1; dq.add(root);
     while (!dq.isEmpty()) { int u = dq.poll(); ord[no++] = u; for (int v : tadj.get(u)) if (tp[v] == -2) { tp[v] = u; dq.add(v); } }
-    double[] sa = new double[nb], sx = new double[nb], sy = new double[nb]; for (int k = no - 1; k >= 0; k--) { int u = ord[k]; double ar = b.blocks.get(u).area; sa[u] += ar; sx[u] += ar * cen[u][0]; sy[u] += ar * cen[u][1]; if (tp[u] >= 0) { sa[tp[u]] += sa[u]; sx[tp[u]] += sx[u]; sy[tp[u]] += sy[u]; } }
+    // the guns count: a gun's weight is added to the plank that carries it, as the area of that plank's wood that weighs the same
+    double[] gunEq = new double[nb], gunX = new double[nb], gunY = new double[nb];
+    for (Body.Gun c : b.cannons) { if (!c.alive || c.host == null) continue; int hi = b.blocks.indexOf(c.host); if (hi < 0 || !c.host.alive) continue; double dens = Timbers.matOf(c.host.mat, c.host.wood).dens * Body.thickMass(b.thick); double eq = CANNONS[c.type].mass / Math.max(1e-6, A2M * dens); gunEq[hi] += eq; gunX[hi] += eq * c.mx; gunY[hi] += eq * c.my; }
+    double[] sa = new double[nb], sx = new double[nb], sy = new double[nb]; for (int k = no - 1; k >= 0; k--) { int u = ord[k]; double ar = b.blocks.get(u).area; sa[u] += ar + gunEq[u]; sx[u] += ar * cen[u][0] + gunX[u]; sy[u] += ar * cen[u][1] + gunY[u]; if (tp[u] >= 0) { sa[tp[u]] += sa[u]; sx[tp[u]] += sx[u]; sy[tp[u]] += sy[u]; } }
     boolean[] bad = new boolean[nb];
     for (int k = 1; k < no; k++) {
       int u = ord[k]; HashSet<Integer> in = new HashSet<>(); ArrayDeque<Integer> st = new ArrayDeque<>(); st.add(u); in.add(u); while (!st.isEmpty()) { int x = st.poll(); for (int v : tadj.get(x)) if (tp[v] == x && in.add(v)) st.add(v); }
