@@ -38,6 +38,8 @@ public class GunPanelT {
       must(bt.popT < 0 && S.gunAmmo[t1] == pick, "clicking a row picks that shot and closes the list (" + S.gunAmmo[t1] + ")");
       in.cx = Battle.GP_X + 100; in.cy = Battle.GP_Y + 8 + Battle.GH + Battle.AR + 4 + 38; in.rmouse = true; bt.frame(1.0 / 60, in); in.rmouse = false; bt.frame(1.0 / 60, in); must(bt.popT == t1, "opens again");
       in.cx = 300; in.cy = 300; in.mouse = true; bt.frame(1.0 / 60, in); in.mouse = false; bt.frame(1.0 / 60, in); must(bt.popT < 0, "a click outside closes it"); }
+    { int[] sv = S.inv.clone(); int tz = Data.CANNONS.length - 1; for (int t = 0; t < Data.CANNONS.length; t++) if (false) tz = t; tz = bt.gunTypes.get(1);
+      for (int i = 0; i < S.inv.length; i++) if (Data.accepts(Data.CANNONS[tz], Data.AMMO_ITEMS[i])) S.inv[i] = 0; must(!bt.hasAmmo(tz), "a gun kind with no shot it can fire in the hold has no ammo (" + Data.CANNONS[tz].name + ")"); bt.gpOff = 0; in.cx = 100; in.cy = 100; bt.frame(1.0 / 60, in); shot(bt, a.length > 0 ? a[0] + "_noammo.png" : "/tmp/noammo.png"); System.arraycopy(sv, 0, S.inv, 0, sv.length); }
     in.cx = 100; in.cy = 100; in.wheel = 0; bt.gpOff = 2; bt.frame(1.0 / 60, in); shot(bt, a.length > 0 ? a[0] + "_gp.png" : "/tmp/gp.png");
     System.out.println("ALL OK");
   }
