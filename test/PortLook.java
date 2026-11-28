@@ -12,7 +12,7 @@ public class PortLook {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); { com.badlogic.gdx.utils.JsonValue r = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
     ps.open("aurelia"); Island I = ps.isl; System.out.println("L " + I.L + " hz " + I.hz + " townL " + ps.def.townL + " townR " + ps.def.townR + " width " + ps.def.width);
-    String p = a[0]; double[] xs = { 158400, 158400, 158400 };
-    for (int k = 0; k < xs.length; k++) { ps.capZ = k == 0 ? ps.isl.hz : (k == 1 ? ps.isl.hz - 4 : ps.isl.hz + 6); ps.capX = xs[k]; ps.camX = xs[k] - 640; ps.step(0.02, kk -> false); ps.camX = xs[k] - 640; shot(ps, p + "_" + k + ".png"); }
+    String p = a[0]; double[] xs = { 163500, 163500, 163500 };
+    for (int k = 0; k < xs.length; k++) { ps.capZ = ps.isl.hz + new int[] { 0, 3, -3 }[k]; ps.capX = xs[k]; ps.camX = xs[k] - 640; ps.step(0.02, kk -> false); ps.camX = xs[k] - 640; shot(ps, p + "_" + k + ".png"); }
   }
 }
