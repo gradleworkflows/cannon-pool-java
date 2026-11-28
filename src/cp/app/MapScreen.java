@@ -10,13 +10,13 @@ public final class MapScreen {
   public static final class Sea { public String name; public int danger; public double x, y; }
   public static final class Land { public String name; public double x, y; }
   static final double[] FOGT = { 40, 44, 56 }, INK = { 40, 26, 12 }, CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, GREEN = { 47, 122, 76 }, GREY = { 90, 90, 90 }, OAK = { 43, 95, 143 }, RED = { 150, 40, 30 }, FOG = { 22, 26, 34 };
-  static final double FIT = 0.40, CX0 = 640, CY0 = 360, GS = 0.4, GM = 21;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
+  static final double MINZ = 1.4, FIT = 0.40, CX0 = 640, CY0 = 360, GS = 0.4, GM = 21;     // screen pixels per chart unit at zoom 1 (the whole chart on the desk) and the point of the screen the view is centred on
   public double zoom = 1, vcx = 1200, vcy = 800, wheel; public boolean viewInit, follow = false; boolean pdown, dragging; double px0, py0, lmx, lmy;
   public double scale() { return FIT * zoom; }
   double wx(double X) { return vcx + (X - CX0) / scale(); } double wy(double Y) { return vcy + (Y - CY0) / scale(); }
   /** the view never leaves the chart and its gold frame: you are always looking at the map itself, however far you zoom or drag */
-  void clampView() { zoom = Math.max(1, Math.min(6, zoom)); double sc = scale(), m = (GM + 150) / sc; double lo = CX0 / sc - m, hi = cw + m - (1280 - CX0) / sc; vcx = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcx)); lo = CY0 / sc - m; hi = ch + m - (720 - CY0) / sc; vcy = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcy)); }
-  public void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(1, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
+  void clampView() { zoom = Math.max(MINZ, Math.min(6, zoom)); double sc = scale(), m = (GM + 150) / sc; double lo = CX0 / sc - m, hi = cw + m - (1280 - CX0) / sc; vcx = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcx)); lo = CY0 / sc - m; hi = ch + m - (720 - CY0) / sc; vcy = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, vcy)); }
+  public void zoomAt(double X, double Y, double f) { double bx = wx(X), by = wy(Y); zoom = Math.max(MINZ, Math.min(6, zoom * f)); vcx = bx - (X - CX0) / scale(); vcy = by - (Y - CY0) / scale(); clampView(); }
   double[] shipAt() { if (camp == null) return new double[] { cw / 2, ch / 2 }; if (camp.atSea()) return new double[] { camp.x, camp.y }; Port d = at(camp.where); return d != null ? new double[] { d.x, d.y } : new double[] { camp.x, camp.y }; }
   public final List<Port> ports = new ArrayList<>(); public final List<Sea> seas = new ArrayList<>(); public final List<Land> lands = new ArrayList<>(); public int[][] grid; public int cell = 20, GW, GH; public double cw = 2400, ch = 1600;
   boolean[][] base;                                  // what the basic chart shows: the safe waters and the coast beside them
