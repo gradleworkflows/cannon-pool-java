@@ -141,6 +141,54 @@ public class Yard extends YardMulti {
     Map<String, Object> c = O(Js.clone(p)); double[][] P = ppts(psel); for (double[] q : P) { q[0] += 8; q[1] += 8; } c.put("pts", Js.ptsList(P)); list("paint").add(c); psel = count("paint") - 1; return "";
   }
 
+  // ---- copy / paste (Ctrl+C copies the selected piece, Ctrl+V puts a copy where the mouse is)
+  @Override public boolean delMast() { if (!isRigTool(tool)) return false; if (mast(selMast) != null) { pushUndo(snap()); dropMast(selMast); selMast = -1; refresh(true); } else flash("Click a mast or sail first, then delete it"); return true; }
+  String clipKind; String clipJson;
+  @Override public void copySelected() {
+    if (galOpen || ig.on) return; settleDrag();
+    if (isMulti()) { flash("Copy works on one piece at a time (use D to duplicate a group)"); return; }
+    String k = null; Object it = null;
+    if (isRigTool(tool) && mast(selMast) != null) { k = "masts"; it = mast(selMast); }
+    else if (tool.equals("mount") && item("mounts", selMount) != null) { k = "mounts"; it = item("mounts", selMount); }
+    else if (tool.equals("bands") && item("bands", band) != null) { k = "bands"; it = item("bands", band); }
+    else if (tool.equals("rail") && item("rails", rsel) != null) { k = "rails"; it = item("rails", rsel); }
+    else if (tool.equals("win") && item("windows", win) != null) { k = "windows"; it = item("windows", win); }
+    else if (tool.equals("paint") && item("paint", psel) != null) { k = "paint"; it = item("paint", psel); }
+    else if (blk(sel) != null) { k = "blocks"; it = blk(sel); }
+    if (k == null) { flash("Select something first, then Ctrl+C"); return; }
+    clipKind = k; clipJson = Js.str(it); flash("Copied (Ctrl+V pastes it at the mouse)");
+  }
+  @Override public void pasteAtMouse(double mx, double my) {
+    if (galOpen || ig.on) return; settleDrag(); if (clipKind == null) { flash("Nothing copied yet (Ctrl+C)"); return; }
+    sync(); double[] at = dinv(mx, my); Map<String, Object> c = O(Js.parse(clipJson)); String snap = snap(); String bad = null;
+    switch (clipKind) {
+      case "blocks": {
+        if (count("blocks") >= MAX_BLOCKS) { bad = "Block limit reached (" + MAX_BLOCKS + ")"; break; }
+        double[][] src = Js.pts(c.get("pts")); double cx = 0, cy = 0; for (double[] q : src) { cx += q[0]; cy += q[1]; } cx /= src.length; cy /= src.length; boolean ok = false;
+        ArrayList<double[]> offs = new ArrayList<>(); for (int ox = -200; ox <= 200; ox += 6) for (int oy = -150; oy <= 150; oy += 6) offs.add(new double[] { ox, oy }); offs.sort((p, q) -> Double.compare(Math.hypot(p[0], p[1]), Math.hypot(q[0], q[1])));
+        for (double[] o : offs) { double[][] P = new double[src.length][]; for (int i = 0; i < P.length; i++) P[i] = new double[] { src[i][0] - cx + at[0] + o[0], src[i][1] - cy + at[1] + o[1] }; P = normalizePoly(P); if (!okBlock(-1, P, false, Js.b(c, "st"))) continue;
+          boolean touch = false, over = false; for (int i = 0; i < count("blocks"); i++) { double g = partsGap(P, pts(i)); if (g <= 3) touch = true; if (g < -3) over = true; } if (!touch || over) continue;
+          c.put("pts", Js.ptsList(P)); blocks().add(c); sel = count("blocks") - 1; ok = true; break; }
+        if (!ok) bad = "No room for that block here: it must touch the hull without overlapping it (move the mouse next to the ship)"; break; }
+      case "mounts": {
+        if (count("mounts") >= MAX_MOUNTS) { bad = "Cannon limit reached (" + MAX_MOUNTS + ")"; break; }
+        Band bd = c.get("band") != null && (int) n(c, "band") < td.bands.size() ? td.bands.get((int) n(c, "band")) : null; double y; boolean ok = false;
+        for (int k = 0; k <= 60 && !ok; k++) for (int dir : new int[] { 1, -1 }) { double x = at[0] + dir * 5 * k; if (bd != null) y = Bands.yAt(bd, x); else { double[] t = topAt(x); if (t == null) continue; y = t[0]; } if (bd != null && !inHull(x, y)) continue;
+          LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", y); nm.put("type", n(c, "type")); if (c.get("band") != null) nm.put("band", c.get("band")); if (!mountCheck(nm).isEmpty()) continue; list("mounts").add(nm); selMount = count("mounts") - 1; ok = true; break; }
+        if (!ok) bad = "No spot for a cannon near the mouse (put it over a deck or a gun band)"; break; }
+      case "masts": {
+        boolean flt = isRopeSail(c) || rg(c).equals("sprittop"); c.put("x", at[0]); if (flt) c.put("y", at[1]); else { double[] t = topAt(at[0]); if (t == null) { bad = "A mast needs a deck under the mouse"; break; } c.put("y", t[0]); }
+        masts().add(c); selMast = masts().size() - 1; break; }
+      case "bands": { if (hullSpan(at[1]) == null) { bad = "No hull at that height for a band"; break; } c.put("y", Math.round(at[1])); list("bands").add(c); band = count("bands") - 1; break; }
+      case "rails": { double len = n(c, "x1") - n(c, "x0"), x0 = at[0] - len / 2; if (Math.abs(x0) > LIM_X || Math.abs(x0 + len) > LIM_X) { bad = "Too far out for a balustrade"; break; } c.put("x0", x0); c.put("x1", x0 + len); list("rails").add(c); rsel = count("rails") - 1; break; }
+      case "windows": { boolean on = false; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), at[0], at[1])) on = true; if (!on) { bad = "A window needs hull under the mouse"; break; } c.put("x", Math.round(at[0])); c.put("y", Math.round(at[1])); list("windows").add(c); win = count("windows") - 1; break; }
+      case "paint": { double[][] P = Js.pts(c.get("pts")); double cx = 0, cy = 0; for (double[] q : P) { cx += q[0]; cy += q[1]; } cx /= P.length; cy /= P.length; for (double[] q : P) { q[0] += at[0] - cx; q[1] += at[1] - cy; } c.put("pts", Js.ptsList(P)); list("paint").add(c); psel = count("paint") - 1; break; }
+      default: bad = "Cannot paste that";
+    }
+    if (bad != null) { d = O(Js.parse(snap)); sync(); flash(bad); return; }
+    String after = snap(); d = O(Js.parse(snap)); pushUndo(snap); d = O(Js.parse(after)); refresh(true); flash("Pasted");
+  }
+
   // ---- host buttons of the left panel
   @Override public void hostButtons(Yui y) {
     y.head("FLIP / MULTI");
@@ -320,8 +368,8 @@ public class Yard extends YardMulti {
     prevDown = mdown;
     if (in.key((char) 46) || in.key((char) 8)) { if (I && !H) ig.delete(); else deleteSelected(); }
     if (!I && in.key(K_MULTI)) toggleMulti();
-    if (in.key(K_UNDO)) undo();
-    if (!I && in.key(K_DUP)) duplicateSelected();
+    if (in.ctrl && in.key('C')) copySelected(); else if (in.ctrl && in.key('V')) pasteAtMouse(in.mx, in.my); else if (in.key(K_UNDO)) undo();
+    if (!I && !in.ctrl && in.key(K_DUP)) duplicateSelected();
     if (I && in.key('F')) ig.flipKey();
     if (I && ig.tool.equals("room") && in.key((char) 13)) ig.closeRoom(td);
     if (in.key((char) 27)) { if (I && !H) ig.cancel(); else { sel = -1; psel = -1; rope = null; ropeSel = -1; } infoKey = ""; }

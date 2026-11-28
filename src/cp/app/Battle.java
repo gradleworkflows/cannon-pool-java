@@ -310,6 +310,8 @@ public final class Battle {
       if (rr >= 0 && k >= 0 && k < gunTypes.size() && k < gpOff + gpRows()) { double sub = rr - (k - gpOff) * GROW; int t = gunTypes.get(k); if (sub >= 28) cycleGunAmmo(t, 1); else S.gunOff[t] ^= true; }
     }
   }
+  /** the alive/total (+ ready) text of a gun row: it must fit its box, so a long one drops 'rdy' and then ends in ... */
+  static String cnt(int alive, int all, int ready, boolean off) { String t = alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready); if (t.length() > 10) t = alive + "/" + all; if (t.length() > 9) t = t.substring(0, 6) + "..."; return t; }
   static String bar(double v, int n) { int k = (int) Math.round(clamp(v, 0, 1) * n); StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(i < k ? '#' : '.'); return b.toString(); }
   public String hudText() {
     World S = World.S; Body p = S.player; StringBuilder h = new StringBuilder(); int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
@@ -449,7 +451,7 @@ public final class Battle {
       String nm = CANNONS[t].name; double room = GP_W - 12 - 44 - 78, sz = Math.min(14.5, room / (0.52 * Math.max(1, nm.length()))); if (sz < 10) { sz = 10; int mc = (int) (room / (0.52 * sz)); if (nm.length() > mc) nm = nm.substring(0, Math.max(1, mc - 1)) + "."; }   // long names shrink, then are cut: the counts stay readable
       ui.text(GP_X + 14, ry + 3, 13, off ? "OFF" : "ON", off ? new double[] { 255, 200, 190 } : new double[] { 200, 255, 215 }, false);
       ui.text(GP_X + 56, ry + 3 + (14.5 - sz) / 2, sz, nm, WHITE, false);
-      ui.text(GP_X + GP_W - 14 - 70 - (gpFull() > GP_MAXH ? 8 : 0), ry + 4, 13, alive + "/" + all + (off || alive == 0 ? "" : "  rdy " + ready), WHITE, false);
+      ui.text(GP_X + GP_W - 14 - 70 - (gpFull() > GP_MAXH ? 8 : 0), ry + 4, 13, cnt(alive, all, ready, off), WHITE, false);
       // the shot this kind of gun fires: click to step through the hotbar shots it can take
       int sel = S.gunAmmo[t]; boolean auto = sel < 0 || S.inv[sel] <= 0; Body.Gun g0 = firstOf(p, t); int shown = auto ? (g0 != null ? Combat.pickAmmo(g0, S.ammo, S.inv) : S.ammo) : sel;
       ui.plate(GP_X + 12, ry + 29, rx - 12, 19, new double[] { 30, 66, 100 }, !auto, false, false);

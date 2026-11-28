@@ -205,6 +205,7 @@ public abstract class YardBase {
     if (tool.equals("mount") && selMount >= 0) { deleteCannon(); return; }
     if (tool.equals("bands") && band >= 0 && item("bands", band) != null) { pushUndo(snap()); dropBand(band); band = -1; refresh(true); return; }
     if (tool.equals("rope")) { if (ropeSel >= 0 && item("ropes", ropeSel) != null) { pushUndo(snap()); list("ropes").remove(ropeSel); ropeSel = -1; refresh(true); } else flash("Click a rope first (its middle) to select it"); return; }
+    if (delMast()) return;
     if (tool.equals("win")) { if (wmode == 1) deleteStrip(); else deleteWindow(); return; }
     if (tool.equals("batt")) { if (bsel >= 0 && item("batts", bsel) != null) { pushUndo(snap()); list("batts").remove(bsel); bsel = -1; refresh(true); } return; }
     if (tool.equals("rail")) { if (rsel >= 0 && item("rails", rsel) != null) { pushUndo(snap()); list("rails").remove(rsel); rsel = -1; refresh(true); } return; }
@@ -224,6 +225,9 @@ public abstract class YardBase {
 
   // ---- shared hooks the other tool groups implement
   public abstract boolean isMulti();
+  public abstract boolean delMast();
+  public abstract void copySelected();
+  public abstract void pasteAtMouse(double mx, double my);
   public abstract void msDelete();
   public void settleDrag() { if (drag != null) { try { onRelease(); } catch (RuntimeException e) { /* a broken drag must never survive */ } } drag = null; }
   public abstract void onRelease();
