@@ -5,7 +5,7 @@ public class GunPanelT {
   static void shot(Battle bt, String f) throws Exception {
     SoftRaster sr = new SoftRaster(1280, 720); sr.clear(150, 200, 235); SceneView sv = bt.scene; sr.view(sv.camX, sv.camY, sv.zoom); sr.draw(sv.waterBack, null);
     for (SceneView.ShipDraw d : sv.ships) { sr.draw(d.v.stat, d.v.model, d.alpha / 255, false); sr.draw(d.v.dyn, null, d.alpha / 255, false); } sr.draw(sv.top, null); sr.draw(sv.waterFront, null); sr.view(640, 360, 1); sr.draw(bt.ui.rects, null);
-    BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); bt.ui.fitTexts(); for (Ui.Text t : bt.ui.texts) PFont.draw(g, t); ImageIO.write(im.getSubimage(940, 20, 340, 440), "png", new java.io.File(f)); }
+    BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); bt.ui.fitTexts(); for (Ui.Text t : bt.ui.texts) PFont.draw(g, t); ImageIO.write(im.getSubimage(700, 20, 580, 440), "png", new java.io.File(f)); }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Fracture.ON = true; Break.REAL_PEN = true; Weapon.load(); Roster.R.newGame();
     JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); JsonValue s0 = r.get("ships").get(0), s1 = r.get("ships").get(1);
@@ -25,6 +25,19 @@ public class GunPanelT {
     if (!sh.isEmpty()) { bt.cycleGunAmmo(t0, 1); must(S.gunAmmo[t0] == sh.get(0), "one click picks the first shot"); S.inv[sh.get(0)] = Math.max(S.inv[sh.get(0)], 5);
       Body.Gun g = null; for (Body.Gun c : S.player.cannons) if (c.type == t0) { g = c; break; } must(g != null && Combat.pickAmmo(g, S.ammo == sh.get(0) ? (sh.size() > 1 ? sh.get(1) : S.ammo) : S.ammo, S.inv) == sh.get(0), "the chosen shot is fired whatever the hotbar has selected");
       for (int i = 0; i < sh.size(); i++) bt.cycleGunAmmo(t0, 1); must(S.gunAmmo[t0] == -1, "stepping past the last returns to auto"); }
+    // the right-click list
+    { int t1 = bt.gunTypes.get(0); int n = 0; for (int k = 0; k < Data.AMMO_ITEMS.length && n < 10; k++) if (Data.accepts(Data.CANNONS[t1], Data.AMMO_ITEMS[k]) && k != Data.KEG) { S.inv[k] = 9; bt.invt.slots[n++] = k; }
+      System.out.println("hotbar shots for kind " + t1 + ": " + bt.gunShots(t1).size()); bt.gpOff = 0; bt.frame(1.0 / 60, in);
+      double cyc = 20 + 8 + Battle.GH + Battle.AR + 4 + 38; double cxc = Battle.GP_X + 100; in.cx = cxc; in.cy = Battle.GP_Y + 8 + Battle.GH + Battle.AR + 4 + 38; in.rmouse = true; bt.frame(1.0 / 60, in); in.rmouse = false; bt.frame(1.0 / 60, in);
+      must(bt.popT == t1, "right click on the blue chip opens the list for that gun kind");
+      int tot = bt.popItems().size(); must(tot == bt.gunShots(t1).size() + 1 && bt.popItems().get(0) == -1, "AUTO plus every hotbar shot (" + tot + ")");
+      if (tot > Battle.POP_ROWS) { in.cx = bt.popX + 60; in.cy = bt.popY + 40; in.wheel = 100; bt.frame(1.0 / 60, in); in.wheel = 0; must(bt.popOff == 1, "the wheel scrolls the list"); in.wheel = 100; for (int i = 0; i < 20; i++) bt.frame(1.0 / 60, in); in.wheel = 0; must(bt.popOff == tot - Battle.POP_ROWS, "it stops at the end"); }
+      shot(bt, a.length > 0 ? a[0] + "_pop.png" : "/tmp/pop.png");
+      java.util.List<Integer> items = bt.popItems(); int pick = items.get(Math.min(bt.popOff + 1, items.size() - 1));
+      in.cx = bt.popX + 60; in.cy = bt.popY + 8 + 1 * Battle.POP_RH + 8; in.mouse = true; bt.frame(1.0 / 60, in); in.mouse = false; bt.frame(1.0 / 60, in);
+      must(bt.popT < 0 && S.gunAmmo[t1] == pick, "clicking a row picks that shot and closes the list (" + S.gunAmmo[t1] + ")");
+      in.cx = Battle.GP_X + 100; in.cy = Battle.GP_Y + 8 + Battle.GH + Battle.AR + 4 + 38; in.rmouse = true; bt.frame(1.0 / 60, in); in.rmouse = false; bt.frame(1.0 / 60, in); must(bt.popT == t1, "opens again");
+      in.cx = 300; in.cy = 300; in.mouse = true; bt.frame(1.0 / 60, in); in.mouse = false; bt.frame(1.0 / 60, in); must(bt.popT < 0, "a click outside closes it"); }
     in.cx = 100; in.cy = 100; in.wheel = 0; bt.gpOff = 2; bt.frame(1.0 / 60, in); shot(bt, a.length > 0 ? a[0] + "_gp.png" : "/tmp/gp.png");
     System.out.println("ALL OK");
   }

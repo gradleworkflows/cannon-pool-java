@@ -49,8 +49,23 @@ public final class Battle {
   // ---- layout of the buttons (virtual 1280 x 720)
   static final double EX_X = 1280 - 6 - 90, EX_Y = 6, EX_W = 90, EX_H = 26, AB_W = 100, AB_H = 22, AB_X = 640 - 50, AB_Y = 720 - 26;
   public static final double SL_W = 80, SL_H = 64, SL_G = 4, BAR_W = 10 * SL_W + 9 * SL_G + 10, BAR_X = 640 - BAR_W / 2, BAR_Y = 720 - 30 - SL_H - 10;
-  static final double GP_W = 300, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 54, GP_MAXH = 400;
+  public static final double GP_W = 300, GP_X = 1280 - 8 - GP_W, GP_Y = 40, GH = 24, AR = 28, GROW = 54, GP_MAXH = 400;
   InputState hudIn = new InputState(); public int gpOff;                                                                       // first gun kind shown (the wheel over the panel scrolls it)
+  // the right-click list on a gun kind's blue chip: AUTO + every hotbar shot it can fire, scrollable
+  public int popT = -1, popOff; public double popX, popY; boolean prevR; public static final int POP_ROWS = 7; public static final double POP_W = 230, POP_RH = 24;
+  public java.util.List<Integer> popItems() { java.util.List<Integer> l = new java.util.ArrayList<>(); l.add(-1); l.addAll(gunShots(popT)); return l; }
+  public int popVis() { return Math.min(POP_ROWS, popItems().size()); }
+  public double popH() { return 8 + popVis() * POP_RH + 8; }
+  void popClamp() { popOff = Math.max(0, Math.min(Math.max(0, popItems().size() - popVis()), popOff)); }
+  boolean inPop(double x, double y) { return popT >= 0 && Ui.in(x, y, popX, popY, POP_W, popH()); }
+  /** a click on the popup: pick the row (the scroll bar column only drags the list) and close it */
+  void popTap(double x, double y) { int k = popOff + (int) Math.floor((y - popY - 8) / POP_RH); java.util.List<Integer> l = popItems(); if (k >= popOff && k < popOff + popVis() && k < l.size()) { World.S.gunAmmo[popT] = l.get(k); popT = -1; } }
+  /** right click on a chip row of the guns panel opens the list for that gun kind */
+  void popOpen(double x, double y) {
+    if (!Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) { popT = -1; return; }
+    double rr = y - GP_Y - 8 - GH - AR - 4; gpClamp(); int k = gpOff + (int) Math.floor(rr / GROW);
+    if (rr >= 0 && k >= 0 && k < gunTypes.size() && k < gpOff + gpRows() && rr - (k - gpOff) * GROW >= 28) { popT = gunTypes.get(k); popOff = 0; int sel = World.S.gunAmmo[popT], i = popItems().indexOf(sel); if (i >= 0) popOff = i; popClamp(); popX = Math.max(4, GP_X - POP_W - 6); popY = Math.max(4, Math.min(720 - popH() - 4, GP_Y + 8 + GH + AR + 4 + (k - gpOff) * GROW)); } else popT = -1;
+  }
   double gpFull() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
   double gpH() { return Math.min(GP_MAXH, gpFull()); }
   public int gpRows() { return Math.max(1, (int) ((gpH() - 8 - GH - AR - 4 - 8) / GROW)); }
@@ -160,6 +175,7 @@ public final class Battle {
   /** the BOARD button shows whenever an enemy is afloat and within boarding range and somebody can go */
   boolean raidOn() { World S = World.S; return !S.over && Raid.target(S, S.player) != null; }
   boolean overUi(double x, double y) {
+    if (inPop(x, y)) return true;
     if (!guiOff && raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) return true;
     if (!guiOff && (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H) || ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H))) return true;
     if (!guiOff && capSquad(World.S) != null && Ui.in(x, y, HM_X, AB_Y, AB_W, AB_H)) return true;
@@ -183,7 +199,11 @@ public final class Battle {
     if (dragSlot >= 0) { dragAt[0] = in.cx; dragAt[1] = in.cy; if (rel) { int j = slotAt(in.cx, in.cy); if (j >= 0 && j != dragSlot) { int t = invt.slots[dragSlot]; invt.slots[dragSlot] = invt.slots[j]; invt.slots[j] = t; } else if (j == dragSlot && avail(j)) { S.ammo = invt.slots[j]; S.hbDirty = true; } dragSlot = -1; } }
     if (S.over) { holdOpen = false; crewOpen = false; seaOpen = false; } pressNow = press && !openedNow; openedNow = false;
     if (in.hideGui) guiOff = !guiOff;
+    boolean rpress = in.rmouse && !prevR; prevR = in.rmouse;
+    if (holdOpen || crewOpen || S.over || guiOff) popT = -1;
     boolean hover = overUi(in.cx, in.cy);
+    if (popT >= 0) { if (press) { if (inPop(in.cx, in.cy)) popTap(in.cx, in.cy); else popT = -1; press = false; } else if (rpress) popOpen(in.cx, in.cy); rpress = false; }
+    else if (rpress && hover) popOpen(in.cx, in.cy);
     if (press && hover) tap(in.cx, in.cy);
     if (exitArmed && S.t - exitT > 2.5) exitArmed = false;
     boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl;
@@ -436,6 +456,14 @@ public final class Battle {
       ui.ammo(shown, GP_X + 26, ry + 38, 14); ui.text(GP_X + 40, ry + 31, 11, (auto ? "AUTO: " : "") + AMMO_ITEMS[shown].name + "  x" + S.inv[shown], Ui.CREAM, false);
     }
     if (gpFull() > GP_MAXH) { double tx = GP_X + GP_W - 14, ty = GP_Y + 8 + GH + AR + 4, th = vis * GROW - 4, n = gunTypes.size(); ui.rect(tx, ty, 6, th, new double[] { 20, 14, 12 }, 200); ui.rect(tx, ty + th * gpOff / n, 6, th * vis / n, new double[] { 200, 170, 110 }, 255); }
+    if (popT >= 0) {
+      java.util.List<Integer> l = popItems(); int vs = popVis(); if (l.size() > vs && inPop(hudIn.cx, hudIn.cy) && hudIn.wheel != 0) popOff += (int) Math.signum(hudIn.wheel); popClamp(); double ph = popH(); int cur = S.gunAmmo[popT];
+      ui.panel(popX, popY, POP_W, ph, 250);
+      for (int k = popOff; k < l.size() && k < popOff + vs; k++) { int a = l.get(k); double ry = popY + 8 + (k - popOff) * POP_RH; boolean hov = Ui.in(hudIn.cx, hudIn.cy, popX + 6, ry, POP_W - 12 - (l.size() > vs ? 10 : 0), POP_RH - 2);
+        ui.plate(popX + 6, ry, POP_W - 12 - (l.size() > vs ? 10 : 0), POP_RH - 2, a == cur ? new double[] { 47, 122, 76 } : new double[] { 30, 66, 100 }, hov, false, false);
+        if (a < 0) ui.text(popX + 14, ry + 5, 12, "AUTO  (follows the hotbar)", Ui.CREAM, false); else { ui.ammo(a, popX + 20, ry + 14, 14); ui.text(popX + 34, ry + 5, 12, AMMO_ITEMS[a].name + "  x" + S.inv[a], Ui.CREAM, false); } }
+      if (l.size() > vs) { double tx = popX + POP_W - 14, ty = popY + 8, th = vs * POP_RH - 2, n = l.size(); ui.rect(tx, ty, 6, th, new double[] { 20, 14, 12 }, 200); ui.rect(tx, ty + th * popOff / n, 6, th * vs / n, new double[] { 200, 170, 110 }, 255); }
+    }
     if (dragSlot >= 0 && avail(dragSlot)) { int t = invt.slots[dragSlot]; ui.plate(dragAt[0] - 30, dragAt[1] - 22, 60, 44, new double[] { 43, 95, 143 }, true, false, false); ui.ammo(t, dragAt[0], dragAt[1] - 8, 26); ui.text(dragAt[0], dragAt[1] + 4, 11, abbr(t), Ui.CREAM, true); }
     drawOverlay(S);
   }

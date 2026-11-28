@@ -75,7 +75,7 @@ public class CannonPoolApp extends ApplicationAdapter {
       in.cx = (a[0] + b[0]) / 2; in.cy = (a[1] + b[1]) / 2; in.mouse = false; in.mid = true;
       if (pinchD > 0 && d > 0) in.wheel += Math.log(d / pinchD) / Math.log(1.0015); pinchD = d;
     } else {
-      pinchD = 0; in.mid = g.isButtonPressed(Input.Buttons.MIDDLE);
+      pinchD = 0; in.mid = g.isButtonPressed(Input.Buttons.MIDDLE); in.rmouse = !touchDev && g.isButtonPressed(Input.Buttons.RIGHT);
       double[] p = virt(g.getX(), g.getY()); in.cx = p[0]; in.cy = p[1]; in.mouse = g.isButtonPressed(Input.Buttons.LEFT) || t0;
     }
   }
@@ -285,6 +285,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     }
     boolean esc = Gdx.input.isKeyPressed(Input.Keys.ESCAPE) || Gdx.input.isKeyPressed(Input.Keys.BACK);
     if (mapOpen) { mapFrame(esc); return; }
+    if (esc && !escLatch && battle.popT >= 0) { escLatch = true; battle.popT = -1; return; }
     if (esc && !escLatch) { escLatch = true; leaveToMenu(); return; } escLatch = esc;
     battle.useKey = st.key("use");
     battle.frame(dt, in);
