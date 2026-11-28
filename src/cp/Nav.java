@@ -150,7 +150,7 @@ public final class Nav {
   void buildGrid() {
     grid.clear(); HashMap<Long, ArrayList<Integer>> t = new HashMap<>();
     for (int i = 0; i < nodes.size(); i++) { double[] p = nodes.get(i); long k = ((long) (int) Math.floor(p[0] / GC) << 32) ^ ((int) Math.floor(p[1] / GC) & 0xffffffffL); t.computeIfAbsent(k, z -> new ArrayList<>()).add(i); }
-    for (var e : t.entrySet()) { int[] a = new int[e.getValue().size()]; for (int i = 0; i < a.length; i++) a[i] = e.getValue().get(i); grid.put(e.getKey(), a); }
+    for (java.util.Map.Entry<Long, ArrayList<Integer>> e : t.entrySet()) { int[] a = new int[e.getValue().size()]; for (int i = 0; i < a.length; i++) a[i] = e.getValue().get(i); grid.put(e.getKey(), a); }
     gridN = nodes.size();
   }
 

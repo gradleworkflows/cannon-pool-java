@@ -169,7 +169,7 @@ public final class Ui {
     int[] a = new int[256];
     try (java.io.InputStream in = Ui.class.getResourceAsStream(file)) {
       if (in == null) throw new java.io.IOException("no font file");
-      for (String l : new String(in.readAllBytes(), "UTF-8").split("\n")) if (l.startsWith("char ")) { int id = -1, ad = 0; for (String p : l.trim().split("\\s+")) { if (p.startsWith("id=")) id = Integer.parseInt(p.substring(3)); else if (p.startsWith("xadvance=")) ad = Integer.parseInt(p.substring(9)); } if (id >= 0 && id < 256) a[id] = ad; }
+      for (String l : new String(readAll(in), "UTF-8").split("\n")) if (l.startsWith("char ")) { int id = -1, ad = 0; for (String p : l.trim().split("\\s+")) { if (p.startsWith("id=")) id = Integer.parseInt(p.substring(3)); else if (p.startsWith("xadvance=")) ad = Integer.parseInt(p.substring(9)); } if (id >= 0 && id < 256) a[id] = ad; }
     } catch (Exception e) { for (int i = 0; i < 256; i++) a[i] = i >= 'A' && i <= 'Z' ? 29 : i == ' ' ? 13 : 20; }
     return a; }
   /** the width of a heading in the title font */
@@ -260,4 +260,5 @@ public final class Ui {
   /** a ring (an empty circle) of the given line width */
   public void ring(double x, double y, double r, double w, double[] col, double a) { int n = 14; for (int i = 0; i < n; i++) { double a0 = i * 2 * Math.PI / n, a1 = (i + 1) * 2 * Math.PI / n; line(x + Math.cos(a0) * r, y + Math.sin(a0) * r, x + Math.cos(a1) * r, y + Math.sin(a1) * r, w, col, a); } }
   public static boolean in(double px, double py, double x, double y, double w, double h) { return px >= x && px <= x + w && py >= y && py <= y + h; }
+  static byte[] readAll(java.io.InputStream in) throws java.io.IOException { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
 }
