@@ -9,7 +9,7 @@ public class GlShot extends ApplicationAdapter {
     ps.open(A[1]); double x = Double.parseDouble(A[2]); ps.hour = Double.parseDouble(A[3]); ps.capZ = ps.isl.hz; ps.capX = x; ps.camX = x - 640;
   }
   @Override public void render() {
-    ps.dtOverride = 0.03; ps.frame(ui, 0, 0, false, false, -1, k -> false); ps.camX = ps.capX - 640; n++;
+    ps.dtOverride = 0.03; ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> false); ps.camX = ps.capX - 640; n++;
     Gdx.gl.glClearColor(0, 0, 0, 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
     if (n >= Integer.getInteger("frames", 40) - 1 || n < 3) rr.render(ps.scene, ui, n * 0.03, 0, 0, 1280, 720);
     if (n == 2) { StringBuilder sb = new StringBuilder("H "); for (double xx = 13100; xx < 14700; xx += 100) sb.append((int) ps.gen.height(xx)).append(" "); System.out.println(sb + " shoreR " + ps.gen.rightShore + " SEA " + Data.SEA); }
