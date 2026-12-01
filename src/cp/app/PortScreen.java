@@ -545,11 +545,20 @@ public final class PortScreen {
       if (hm >= 6 && slope <= 1.0 && Art.tex("port:S_ground_dirt") == null) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
-      if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 20, 80, 110, 50 + 110 * dd); }
-      if (hm < -4 && hm > -26) fill(new double[][] { { xa, SEA }, { xb, SEA }, { xb, yb }, { xa, ya } }, 30, 110, 150, 90 * (1 + hm / 26) + 20);
+      if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 18, 78, 112, 120 + 100 * dd); }
     }
-    // foam where the water meets the beach
-    for (double sh : new double[] { gen.leftShore, gen.rightShore }) { double fx = sh - camX; if (fx < -60 || fx > W + 60) continue; for (int j = 0; j < 5; j++) { double o = Math.sin(t * 1.3 + j * 1.9) * 7; rect(fx - 22 + j * 9 + o, SEA - 3, fx - 8 + j * 9 + o, SEA + 1, 255, 255, 255, 150 - j * 12); } }
+    // foam where the water meets the beach: a churning lace that washes up and back, plus a thin bright edge on the waterline
+    for (double sh : new double[] { gen.leftShore, gen.rightShore }) { double fx = sh - camX; if (fx < -200 || fx > W + 200) continue; double wash = Math.sin(t * 0.9 + sh * 0.01) * 10; foam(fx - 70 + wash, fx + 26 + wash, SEA + 1, 17, 0.9, 1, 0); foam(fx - 150 + wash * 0.6, fx + 6, SEA + 4, 11, 0.5, 1.7, 1); }
+  }
+  /** sea foam: a drifting cluster of bubbles with a milky film under them, thickest in the middle and thinning to nothing at the ends (x0..x1 across, yc the water line, h how high it piles, a its strength) */
+  void foam(double x0, double x1, double yc, double h, double a, double sp, int seed) {
+    double w = x1 - x0; if (w < 4) return; int n = (int) Math.min(70, w / 2.6); double lt = 1 - 0.55 * dark();
+    for (int i = 0; i < 4; i++) { double u0 = i / 4.0, u1 = (i + 1) / 4.0, e0 = Math.sin(Math.PI * u0), e1 = Math.sin(Math.PI * u1), em = Math.max(e0, e1); fill(new double[][] { { x0 + w * u0, yc - h * 0.3 * e0 }, { x0 + w * u1, yc - h * 0.3 * e1 }, { x0 + w * u1, yc + h * 0.22 * e1 }, { x0 + w * u0, yc + h * 0.22 * e0 } }, 236 * lt, 246 * lt, 250 * lt, 70 * a * em); }
+    for (int i = 0; i < n; i++) {
+      double u = PortGen.hash(seed * 131 + 7, i * 4), v = PortGen.hash(seed * 131 + 7, i * 4 + 1), q = PortGen.hash(seed * 131 + 7, i * 4 + 2), z = PortGen.hash(seed * 131 + 7, i * 4 + 3);
+      double e = Math.pow(Math.sin(Math.PI * u), 0.6), drift = Math.sin(t * 0.8 * sp + i * 1.7) * 3 * e, bx = x0 + w * u + drift, by = yc + (v - 0.62) * h * e + Math.sin(t * 1.4 * sp + i) * 0.8, r = (0.9 + q * 3.1) * (0.5 + 0.5 * e), al = (110 + 110 * z) * a * e;
+      if (al < 6) continue; disc(bx, by, r, 246 * lt, 252 * lt, 255 * lt, al); disc(bx - r * 0.2, by - r * 0.25, r * 0.5, 255 * lt, 255 * lt, 255 * lt, al * 0.8);
+    }
   }
   void solidBand(String key, double xa, double xb, double ya, double yb, double d0, double d1, double unused, double a, double[] m) { ui.rects.tex(new double[][] { { xa, ya + d0 }, { xb, yb + d0 }, { xb, yb + d1 }, { xa, ya + d1 } }, key, a < 255 ? 255 : a, a < 255 ? 255 : a, a < 255 ? 255 : a, Math.min(255, a), m); }
   /** a texture box whose edges fade out over f px: the middle is solid, the rim melts into whatever is behind */
@@ -599,7 +608,7 @@ public final class PortScreen {
       quadTex("port:S_quay_wall", q - 16, top + 18, q + 40, 722, 0.62, 0, 0, 215, 208, 198, 255); rect(q - 16, top + 18, q - 12, 722, 255, 255, 255, 30); rect(q + 34, top + 18, q + 40, 722, 0, 0, 0, 90);
       rect(q - 20, top - 4, q + 44, top + 20, 0, 0, 0, 0);
       quadTex("port:S_quay_wall", q - 22, top, q + 44, top + 20, 0.62, 0, 0, 240, 235, 225, 255); rect(q - 22, top, q + 44, top + 2, 255, 245, 220, 90); rect(q - 22, top + 18, q + 44, top + 20, 0, 0, 0, 90);   // the coping
-      fill(new double[][] { { q - 16, SEA - 2 }, { q + 40, SEA - 2 }, { q + 40, 722 }, { q - 16, 722 } }, 20, 70, 60, 60);
+      fill(new double[][] { { q - 16, SEA - 2 }, { q + 40, SEA - 2 }, { q + 40, 722 }, { q - 16, 722 } }, 20, 70, 60, 60); foam(q - 40, q + 90, SEA + 2, 16, 0.9, 1, 3);
       for (double x = x0 + 60; x < qe - 30; x += 130) if (vis(x)) { double bx = sx(x); fill(new double[][] { { bx - 8, top }, { bx + 8, top }, { bx + 6, top - 16 }, { bx - 6, top - 16 } }, 38, 34, 32, 255); rect(bx - 9, top - 20, bx + 9, top - 15, 56, 50, 46, 255); rect(bx - 7, top - 19, bx - 3, top - 16, 255, 255, 255, 60); }   // bollards
     }
     // the wooden pier proper
@@ -607,7 +616,7 @@ public final class PortScreen {
     for (double x = ws + 36; x < x1 - 20; x += step) { if (!vis(x)) continue; double sxx = sx(x), bot = 722;
       wood(sxx - pw / 2, top + deckT - 2, sxx + pw / 2, bot, true, 0.62); rect(sxx - pw / 2 - 3, top + deckT - 4, sxx + pw / 2 + 3, top + deckT + 6, 30, 22, 14, 255);      // the pile and its cap
       for (int r = 0; r < 3; r++) rect(sxx - pw / 2, top + deckT + 40 + r * 3 + (x % 7), sxx + pw / 2, top + deckT + 42 + r * 3 + (x % 7), 150, 130, 90, 120);          // a rope wrap
-      if (gen.height(x) < 0) rect(sxx - 9, SEA - 2 + 2 * Math.sin(t * 1.5 + x), sxx + 9, SEA + 3, 220, 240, 245, 110);
+      if (gen.height(x) < 0) foam(sxx - 46, sxx + 46, SEA - 12 + Math.sin(t * 1.5 + x) * 1.2, 16, 0.8, 1.3, (int) (x / step));
       if (x + step < x1 - 20) { double nx = sx(x + step); woodBar(sxx, top + deckT + 8, nx, top + deckT + 130, 6, 0.55); woodBar(nx, top + deckT + 8, sxx, top + deckT + 130, 6, 0.55); } }         // the X braces
     rect(sx(ws), top + deckT - 2, sx(x1), top + deckT + 4, 24, 18, 12, 255);                                                                                                         // the long beam under the boards
     quadTex("port:S_planks_a", sx(ws), top, sx(x1), top + deckT - 2, 0.5, -camX, 0, 205, 190, 175, 255);
