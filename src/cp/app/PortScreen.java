@@ -501,6 +501,16 @@ public final class PortScreen {
   }
   /** a screen point (port px) in scene (world) coordinates */
   double[] sc(double x, double y) { return new double[] { (x + camX) / Z, Data.SEA + (y - SEA) / Z }; }
+  final java.util.HashMap<Integer, double[]> hitSt = new java.util.HashMap<>();
+  /** where the swell breaks on the harbour front: a wave arriving at a pile, the quay foot or the beach throws the battle's own splash (crown, drops, mist, foam) once, then lets the water settle */
+  void waveHits(double dt) {
+    if (world == null || def == null) return; double x0 = def.dockX, x1 = def.dockX + def.dockLen, ws = def.quay > 0 ? x0 + def.quay : x0; java.util.ArrayList<double[]> sites = new java.util.ArrayList<>();   // {x, strength, grazing}
+    for (double x = ws + 36; x < x1 - 20; x += 76) if (gen.height(x) < 0) sites.add(new double[] { x, 1, 0 });
+    if (def.quay > 0 && gen.height(ws) < 0) sites.add(new double[] { ws + 8, 1.5, 0 }); sites.add(new double[] { gen.leftShore, 0.8, 1 }); sites.add(new double[] { gen.rightShore, 0.8, 1 });
+    for (double[] st : sites) { double px = st[0] - camX; if (px < -120 || px > W + 120) continue; int key = (int) st[0]; double[] h = hitSt.computeIfAbsent(key, k -> new double[] { Double.NaN, 0.6 + 2.5 * Math.abs(Math.sin(k * 12.9898)) });
+      double wx = st[0] / Z, y = world.surfaceY(wx), rise = Double.isNaN(h[0]) ? 0 : (h[0] - y) / Math.max(dt, 1e-3); h[0] = y; h[1] -= dt;       // y runs down: a rising surface has y getting smaller
+      if (h[1] <= 0 && rise > 9 && world.seaHits.size() < 40) { world.seaHits.add(new double[] { wx, y + 1, st[2] > 0 ? 260 : 0, st[2] > 0 ? 90 : 520 + 260 * Math.abs(Math.sin(st[0] * 7.7 + t)), 8 + st[1] * 3.5, 0, 0 }); h[1] = 1.6 + 3.2 * Math.abs(Math.sin(st[0] * 3.1 + t * 0.37)); } }
+  }
   /** the harbour world: build it when the ship changed, float it, and aim the scene's camera so the sea line is at SEA on this screen */
   void harbour(double dt) {
     if (ship == null) { scene.ships.clear(); return; }
@@ -508,7 +518,7 @@ public final class PortScreen {
       Game.initPort(ship); world = World.S; built = ship; for (int i = 0; i < 100; i++) Game.portStep(0.05, 400);
       double[] hs = Game.hullSize(world.player); shipHalf = hs[0] * Z; shipDraft = hs[1] * Z; shipUp = hs[2] * Z; mooring();
     }
-    world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z);
+    world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z); waveHits(dt);
     scene.sky = true; scene.hour = hour; scene.skyQ = 2;
     world.weather.step(dt, hour);
     scene.update(world, dt, (camX + W / 2) / Z, Data.SEA - (SEA - 360) / Z, W / Z, 720 / Z, Z);
@@ -546,18 +556,6 @@ public final class PortScreen {
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
       if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 18, 78, 112, 120 + 100 * dd); }
-    }
-    // foam where the water meets the beach: a churning lace that washes up and back, plus a thin bright edge on the waterline
-    for (double sh : new double[] { gen.leftShore, gen.rightShore }) { double fx = sh - camX; if (fx < -200 || fx > W + 200) continue; double wash = Math.sin(t * 0.9 + sh * 0.01) * 10; foam(fx - 70 + wash, fx + 26 + wash, SEA + 1, 17, 0.9, 1, 0); foam(fx - 150 + wash * 0.6, fx + 6, SEA + 4, 11, 0.5, 1.7, 1); }
-  }
-  /** sea foam: a drifting cluster of bubbles with a milky film under them, thickest in the middle and thinning to nothing at the ends (x0..x1 across, yc the water line, h how high it piles, a its strength) */
-  void foam(double x0, double x1, double yc, double h, double a, double sp, int seed) {
-    double w = x1 - x0; if (w < 4) return; int n = (int) Math.min(70, w / 2.6); double lt = 1 - 0.55 * dark();
-    for (int i = 0; i < 4; i++) { double u0 = i / 4.0, u1 = (i + 1) / 4.0, e0 = Math.sin(Math.PI * u0), e1 = Math.sin(Math.PI * u1), em = Math.max(e0, e1); fill(new double[][] { { x0 + w * u0, yc - h * 0.3 * e0 }, { x0 + w * u1, yc - h * 0.3 * e1 }, { x0 + w * u1, yc + h * 0.22 * e1 }, { x0 + w * u0, yc + h * 0.22 * e0 } }, 236 * lt, 246 * lt, 250 * lt, 70 * a * em); }
-    for (int i = 0; i < n; i++) {
-      double u = PortGen.hash(seed * 131 + 7, i * 4), v = PortGen.hash(seed * 131 + 7, i * 4 + 1), q = PortGen.hash(seed * 131 + 7, i * 4 + 2), z = PortGen.hash(seed * 131 + 7, i * 4 + 3);
-      double e = Math.pow(Math.sin(Math.PI * u), 0.6), drift = Math.sin(t * 0.8 * sp + i * 1.7) * 3 * e, bx = x0 + w * u + drift, by = yc + (v - 0.62) * h * e + Math.sin(t * 1.4 * sp + i) * 0.8, r = (0.9 + q * 3.1) * (0.5 + 0.5 * e), al = (110 + 110 * z) * a * e;
-      if (al < 6) continue; disc(bx, by, r, 246 * lt, 252 * lt, 255 * lt, al); disc(bx - r * 0.2, by - r * 0.25, r * 0.5, 255 * lt, 255 * lt, 255 * lt, al * 0.8);
     }
   }
   void solidBand(String key, double xa, double xb, double ya, double yb, double d0, double d1, double unused, double a, double[] m) { ui.rects.tex(new double[][] { { xa, ya + d0 }, { xb, yb + d0 }, { xb, yb + d1 }, { xa, ya + d1 } }, key, a < 255 ? 255 : a, a < 255 ? 255 : a, a < 255 ? 255 : a, Math.min(255, a), m); }
@@ -608,7 +606,7 @@ public final class PortScreen {
       quadTex("port:S_quay_wall", q - 16, top + 18, q + 40, 722, 0.62, 0, 0, 215, 208, 198, 255); rect(q - 16, top + 18, q - 12, 722, 255, 255, 255, 30); rect(q + 34, top + 18, q + 40, 722, 0, 0, 0, 90);
       rect(q - 20, top - 4, q + 44, top + 20, 0, 0, 0, 0);
       quadTex("port:S_quay_wall", q - 22, top, q + 44, top + 20, 0.62, 0, 0, 240, 235, 225, 255); rect(q - 22, top, q + 44, top + 2, 255, 245, 220, 90); rect(q - 22, top + 18, q + 44, top + 20, 0, 0, 0, 90);   // the coping
-      fill(new double[][] { { q - 16, SEA - 2 }, { q + 40, SEA - 2 }, { q + 40, 722 }, { q - 16, 722 } }, 20, 70, 60, 60); foam(q - 40, q + 90, SEA + 2, 16, 0.9, 1, 3);
+      fill(new double[][] { { q - 16, SEA - 2 }, { q + 40, SEA - 2 }, { q + 40, 722 }, { q - 16, 722 } }, 20, 70, 60, 60);
       for (double x = x0 + 60; x < qe - 30; x += 130) if (vis(x)) { double bx = sx(x); fill(new double[][] { { bx - 8, top }, { bx + 8, top }, { bx + 6, top - 16 }, { bx - 6, top - 16 } }, 38, 34, 32, 255); rect(bx - 9, top - 20, bx + 9, top - 15, 56, 50, 46, 255); rect(bx - 7, top - 19, bx - 3, top - 16, 255, 255, 255, 60); }   // bollards
     }
     // the wooden pier proper
@@ -616,7 +614,6 @@ public final class PortScreen {
     for (double x = ws + 36; x < x1 - 20; x += step) { if (!vis(x)) continue; double sxx = sx(x), bot = 722;
       wood(sxx - pw / 2, top + deckT - 2, sxx + pw / 2, bot, true, 0.62); rect(sxx - pw / 2 - 3, top + deckT - 4, sxx + pw / 2 + 3, top + deckT + 6, 30, 22, 14, 255);      // the pile and its cap
       for (int r = 0; r < 3; r++) rect(sxx - pw / 2, top + deckT + 40 + r * 3 + (x % 7), sxx + pw / 2, top + deckT + 42 + r * 3 + (x % 7), 150, 130, 90, 120);          // a rope wrap
-      if (gen.height(x) < 0) foam(sxx - 46, sxx + 46, SEA - 12 + Math.sin(t * 1.5 + x) * 1.2, 16, 0.8, 1.3, (int) (x / step));
       if (x + step < x1 - 20) { double nx = sx(x + step); woodBar(sxx, top + deckT + 8, nx, top + deckT + 130, 6, 0.55); woodBar(nx, top + deckT + 8, sxx, top + deckT + 130, 6, 0.55); } }         // the X braces
     rect(sx(ws), top + deckT - 2, sx(x1), top + deckT + 4, 24, 18, 12, 255);                                                                                                         // the long beam under the boards
     quadTex("port:S_planks_a", sx(ws), top, sx(x1), top + deckT - 2, 0.5, -camX, 0, 205, 190, 175, 255);
