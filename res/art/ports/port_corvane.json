@@ -1,0 +1,402 @@
+{
+ "id": "corvane",
+ "name": "San Corvane",
+ "culture": "ostrian",
+ "seed": 37,
+ "tagline": "the fortress port - guns on every rock",
+ "width": 15500,
+ "shoreL": 900,
+ "shoreR": 14100,
+ "base": 100,
+ "hills": 55,
+ "cliff": 0,
+ "townL": 1500,
+ "townR": 13000,
+ "dockX": 13100,
+ "dockLen": 1100,
+ "quay": 400,
+ "trees": [
+  "P_tree_pine",
+  "P_tree_cypress"
+ ],
+ "treeDensity": 0.35,
+ "rockDensity": 1.8,
+ "dockProps": [
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate"
+ ],
+ "seaRight": true,
+ "buildings": [
+  {
+   "type": "house",
+   "x": 1600,
+   "w": 323,
+   "h": 358,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 100
+  },
+  {
+   "type": "house",
+   "x": 1996,
+   "w": 308,
+   "h": 353,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 98
+  },
+  {
+   "type": "warehouse",
+   "x": 2372,
+   "w": 468,
+   "h": 267,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 2947,
+   "w": 333,
+   "h": 323,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 90
+  },
+  {
+   "type": "shop",
+   "x": 3348,
+   "w": 399,
+   "h": 331,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Armoury",
+   "action": "shop",
+   "sign": true,
+   "stock": [
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 3833,
+   "w": 282,
+   "h": 353,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 98
+  },
+  {
+   "type": "house",
+   "x": 4165,
+   "w": 321,
+   "h": 352,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 98
+  },
+  {
+   "type": "house",
+   "x": 4550,
+   "w": 281,
+   "h": 340,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 95
+  },
+  {
+   "type": "tavern",
+   "x": 4882,
+   "w": 500,
+   "h": 350,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ],
+   "label": "Tavern",
+   "action": "crew",
+   "sign": true
+  },
+  {
+   "type": "house",
+   "x": 5477,
+   "w": 321,
+   "h": 339,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 94
+  },
+  {
+   "type": "shop",
+   "x": 5861,
+   "w": 370,
+   "h": 324,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Armoury",
+   "action": "shop",
+   "sign": true,
+   "stock": [
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 6284,
+   "w": 308,
+   "h": 348,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 97
+  },
+  {
+   "type": "house",
+   "x": 6657,
+   "w": 285,
+   "h": 348,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 97
+  },
+  {
+   "type": "house",
+   "x": 6998,
+   "w": 289,
+   "h": 324,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 90
+  },
+  {
+   "type": "customs",
+   "x": 7355,
+   "w": 520,
+   "h": 320,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ],
+   "label": "Garrison"
+  },
+  {
+   "type": "house",
+   "x": 7892,
+   "w": 324,
+   "h": 330,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 92
+  },
+  {
+   "type": "shop",
+   "x": 8270,
+   "w": 376,
+   "h": 321,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "label": "Armoury",
+   "action": "shop",
+   "sign": true,
+   "stock": [
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 8716,
+   "w": 284,
+   "h": 332,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 92
+  },
+  {
+   "type": "house",
+   "x": 9102,
+   "w": 295,
+   "h": 348,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 97
+  },
+  {
+   "type": "house",
+   "x": 9464,
+   "w": 338,
+   "h": 358,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 100
+  },
+  {
+   "type": "warehouse",
+   "x": 9906,
+   "w": 458,
+   "h": 280,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "warehouse",
+   "x": 10469,
+   "w": 480,
+   "h": 250,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 94,
+   "label": "Powder Store",
+   "action": "hold"
+  },
+  {
+   "type": "shop",
+   "x": 10848,
+   "w": 392,
+   "h": 339,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Armoury",
+   "action": "shop",
+   "sign": true,
+   "stock": [
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 11345,
+   "w": 303,
+   "h": 327,
+   "wall": "S_stone_wall_dark_mossy",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 91
+  },
+  {
+   "type": "house",
+   "x": 11756,
+   "w": 308,
+   "h": 358,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 100
+  },
+  {
+   "type": "house",
+   "x": 12134,
+   "w": 282,
+   "h": 351,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 98
+  },
+  {
+   "type": "warehouse",
+   "x": 12486,
+   "w": 478,
+   "h": 278,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  }
+ ]
+}

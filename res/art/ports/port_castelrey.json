@@ -1,0 +1,369 @@
+{
+ "id": "castelrey",
+ "name": "Castelrey",
+ "culture": "ostrian",
+ "seed": 41,
+ "tagline": "the naval academy above the stormy coast",
+ "width": 14500,
+ "shoreL": 900,
+ "shoreR": 13100,
+ "base": 96,
+ "hills": 48,
+ "cliff": 0,
+ "townL": 1500,
+ "townR": 12000,
+ "dockX": 12100,
+ "dockLen": 1000,
+ "quay": 300,
+ "trees": [
+  "P_tree_pine",
+  "P_tree_broadleaf",
+  "P_tree_cypress"
+ ],
+ "treeDensity": 0.8,
+ "rockDensity": 1,
+ "dockProps": [
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate"
+ ],
+ "seaRight": true,
+ "buildings": [
+  {
+   "type": "house",
+   "x": 1600,
+   "w": 324,
+   "h": 340,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 95
+  },
+  {
+   "type": "house",
+   "x": 1998,
+   "w": 336,
+   "h": 358,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 100
+  },
+  {
+   "type": "shop",
+   "x": 2430,
+   "w": 388,
+   "h": 348,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Chandlery",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 2921,
+   "w": 301,
+   "h": 344,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 96
+  },
+  {
+   "type": "warehouse",
+   "x": 3292,
+   "w": 430,
+   "h": 248,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 3774,
+   "w": 327,
+   "h": 357,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 99
+  },
+  {
+   "type": "tavern",
+   "x": 4174,
+   "w": 500,
+   "h": 350,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 96,
+   "label": "Tavern",
+   "action": "crew",
+   "sign": true
+  },
+  {
+   "type": "house",
+   "x": 4628,
+   "w": 309,
+   "h": 352,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 98
+  },
+  {
+   "type": "shop",
+   "x": 5001,
+   "w": 379,
+   "h": 330,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Chandlery",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 5484,
+   "w": 303,
+   "h": 339,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 94
+  },
+  {
+   "type": "warehouse",
+   "x": 5842,
+   "w": 446,
+   "h": 240,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 6343,
+   "w": 308,
+   "h": 332,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 92
+  },
+  {
+   "type": "customs",
+   "x": 6748,
+   "w": 760,
+   "h": 380,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 97,
+   "label": "Naval Academy",
+   "action": "yard"
+  },
+  {
+   "type": "house",
+   "x": 7135,
+   "w": 311,
+   "h": 334,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 93
+  },
+  {
+   "type": "shop",
+   "x": 7539,
+   "w": 395,
+   "h": 333,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Chandlery",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 8031,
+   "w": 305,
+   "h": 349,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 97
+  },
+  {
+   "type": "warehouse",
+   "x": 8401,
+   "w": 434,
+   "h": 253,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 8911,
+   "w": 350,
+   "h": 344,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 96
+  },
+  {
+   "type": "shipyard",
+   "x": 9370,
+   "w": 600,
+   "h": 330,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 94,
+   "label": "Drill Yard",
+   "action": "yard"
+  },
+  {
+   "type": "house",
+   "x": 9783,
+   "w": 351,
+   "h": 359,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 100
+  },
+  {
+   "type": "shop",
+   "x": 10230,
+   "w": 345,
+   "h": 336,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "label": "Chandlery",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 10636,
+   "w": 330,
+   "h": 351,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 98
+  },
+  {
+   "type": "warehouse",
+   "x": 11051,
+   "w": 456,
+   "h": 259,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 11571,
+   "w": 324,
+   "h": 351,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 98
+  }
+ ]
+}

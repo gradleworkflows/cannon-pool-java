@@ -1,0 +1,389 @@
+{
+ "id": "valdemar",
+ "name": "Valdemar Quay",
+ "culture": "ostrian",
+ "seed": 11,
+ "tagline": "the merchants' quay - warehouses wall to wall",
+ "width": 15000,
+ "shoreL": 900,
+ "shoreR": 13600,
+ "base": 92,
+ "hills": 40,
+ "cliff": 0,
+ "townL": 1500,
+ "townR": 12500,
+ "dockX": 12600,
+ "dockLen": 1500,
+ "quay": 500,
+ "trees": [
+  "P_tree_cypress",
+  "P_tree_lemon"
+ ],
+ "treeDensity": 0.4,
+ "rockDensity": 1,
+ "dockProps": [
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate",
+  "P_barrel",
+  "P_crate"
+ ],
+ "seaRight": true,
+ "buildings": [
+  {
+   "type": "shop",
+   "x": 1600,
+   "w": 388,
+   "h": 337,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "warehouse",
+   "x": 2075,
+   "w": 504,
+   "h": 251,
+   "wall": "S_brick_herringbone",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 2648,
+   "w": 318,
+   "h": 322,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 90
+  },
+  {
+   "type": "warehouse",
+   "x": 3041,
+   "w": 537,
+   "h": 279,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "shop",
+   "x": 3632,
+   "w": 363,
+   "h": 321,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 4094,
+   "w": 359,
+   "h": 330,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 92
+  },
+  {
+   "type": "warehouse",
+   "x": 4543,
+   "w": 517,
+   "h": 271,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "tavern",
+   "x": 5127,
+   "w": 520,
+   "h": 350,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "label": "Tavern",
+   "action": "crew",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "warehouse",
+   "x": 5577,
+   "w": 545,
+   "h": 258,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 6178,
+   "w": 351,
+   "h": 323,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 90
+  },
+  {
+   "type": "warehouse",
+   "x": 6580,
+   "w": 588,
+   "h": 240,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "shop",
+   "x": 7221,
+   "w": 390,
+   "h": 332,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 7701,
+   "w": 325,
+   "h": 344,
+   "wall": "S_stone_wall_mossy_light",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 96
+  },
+  {
+   "type": "customs",
+   "x": 8097,
+   "w": 420,
+   "h": 300,
+   "wall": "S_stone_blocks_grey",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ],
+   "label": "Counting House"
+  },
+  {
+   "type": "shop",
+   "x": 8634,
+   "w": 360,
+   "h": 321,
+   "wall": "S_brick_herringbone",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "warehouse",
+   "x": 9079,
+   "w": 504,
+   "h": 268,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 9657,
+   "w": 314,
+   "h": 332,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "roofH": 92
+  },
+  {
+   "type": "warehouse",
+   "x": 10076,
+   "w": 560,
+   "h": 260,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": true,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ],
+   "label": "Warehouse",
+   "action": "hold"
+  },
+  {
+   "type": "shop",
+   "x": 10733,
+   "w": 414,
+   "h": 339,
+   "wall": "S_plaster_cracked",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "house",
+   "x": 11210,
+   "w": 356,
+   "h": 328,
+   "wall": "S_stone_wall_beige",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "roofH": 91
+  },
+  {
+   "type": "warehouse",
+   "x": 11640,
+   "w": 489,
+   "h": 244,
+   "wall": "S_brick_red",
+   "roof": "S_slate_shingles",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "stock": [
+    "P_crate",
+    "P_barrel",
+    "P_crate"
+   ]
+  },
+  {
+   "type": "shop",
+   "x": 12194,
+   "w": 360,
+   "h": 339,
+   "wall": "S_brick_red",
+   "roof": "S_roof_tiles_terracotta",
+   "door": 0.5,
+   "decor": false,
+   "chimney": false,
+   "label": "Shop",
+   "action": "shop",
+   "sign": true,
+   "awning": true,
+   "stock": [
+    "P_barrel",
+    "P_crate"
+   ]
+  }
+ ]
+}
