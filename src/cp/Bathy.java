@@ -11,7 +11,7 @@ public final class Bathy {
   static final double[][] BANKS = { { 1180, 700, 70, 0.93 }, { 1900, 520, 55, 0.88 }, { 800, 1180, 80, 0.95 }, { 1450, 1420, 60, 0.9 }, { 2050, 1250, 50, 0.85 }, { 330, 300, 60, 0.9 }, { 1500, 260, 65, 0.94 }, { 640, 1450, 55, 0.9 } };
   /** trenches: polylines (chart units) and how much deeper they cut */
   /** pits: bottomless holes with steep walls (x, y, radius, depth m): Leviathan's Rest, the far south-east, where the sea floor simply falls away */
-  static final double[][] PITS = { { 2250, 1480, 170, 10900 } };
+  static final double[][] PITS = { { 2250, 1480, 170, 10000 } };
   static final double[][][] TRENCHES = { { { 40, 1060 }, { 160, 1300 }, { 260, 1560 } }, { { 800, 1550 }, { 1150, 1500 }, { 1500, 1480 }, { 1800, 1530 } }, { { 1500, 20 }, { 1700, 160 }, { 2000, 330 }, { 2250, 330 } } };
 
   public Bathy(int[][] grid, int cell) {
@@ -27,7 +27,7 @@ public final class Bathy {
       for (double[] b : BANKS) { double r = Math.hypot(px - b[0], py - b[1]) / b[2]; if (r < 2.2) v *= 1 - b[3] * Math.exp(-r * r * 1.1) * smooth(5, 12, c); }
       for (double[][] t : TRENCHES) { double r = distToPoly(px, py, t); if (r < 90) v += 2600 * Math.exp(-(r * r) / (2 * 28 * 28)) * smooth(10, 22, c); }
       v = Math.max(1.5, Math.min(6800, v));
-      for (double[] p : PITS) { double r = Math.hypot(px - p[0], py - p[1]) / p[2]; if (r < 1.25) { double w = smooth(1.15, 0.45, r); w = w * w * (3 - 2 * w); v = v * (1 - w) + (p[3] * (0.85 + 0.15 * fbm(px / 60.0, py / 60.0))) * w; } }      // steep walls, a ragged floor
+      for (double[] p : PITS) { double r = Math.hypot(px - p[0], py - p[1]) / p[2]; if (r < 1.25) { double w = smooth(1.15, 0.45, r); w = w * w * (3 - 2 * w); v = v * (1 - w) + (p[3] * (0.92 + 0.08 * fbm(px / 60.0, py / 60.0))) * w; } }      // steep walls, a ragged floor
       d[y][x] = v; }
   }
   static boolean near(double x, double y, double cx, double cy, double r) { return Math.hypot(x - cx, y - cy) < r; }

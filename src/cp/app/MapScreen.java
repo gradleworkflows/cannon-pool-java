@@ -261,7 +261,7 @@ public final class MapScreen {
   }
   // ---- the depth map: the sea floor in metres, darker = deeper, with isobaths (a button on the chart's left shows it over the water)
   public cp.Bathy bathy; public boolean showDepth; java.util.ArrayList<double[]>[] iso; static final double[] ISO = { 20, 100, 500, 1500, 3000, 6000, 9000 };
-  static double depthT(double d) { return Math.log(1 + Math.max(0, d) / 30) / Math.log(1 + 11000.0 / 30); }
+  static double depthT(double d) { return Math.log(1 + Math.max(0, d) / 30) / Math.log(1 + 10000.0 / 30); }
   @SuppressWarnings("unchecked") void depthMap(Ui ui) {
     if (bathy == null) { bathy = new cp.Bathy(grid, cell); iso = new java.util.ArrayList[ISO.length]; for (int i = 0; i < ISO.length; i++) iso[i] = new java.util.ArrayList<>(bathy.contour(ISO[i])); }
     double sc = scale(), cs = cell * sc; int x0 = Math.max(0, (int) Math.floor(((0 - CX0) / sc + vcx) / cell - 1)), x1 = Math.min(GW - 2, (int) Math.ceil(((1280 - CX0) / sc + vcx) / cell)), y0 = Math.max(0, (int) Math.floor(((0 - CY0) / sc + vcy) / cell - 1)), y1 = Math.min(GH - 2, (int) Math.ceil(((720 - CY0) / sc + vcy) / cell));
@@ -277,7 +277,7 @@ public final class MapScreen {
   }
   void depthLegend(Ui ui, double mx, double my) {
     ui.rect(12, 590, 96, 10, new double[] { 236, 226, 190 }, 255); ui.rects.quadAlpha(12, 590, 96, 10, 150, 224, 208, 95, 0, 95, 0); ui.rects.quadAlpha(12, 590, 96, 10, 6, 24, 66, 0, 215, 0, 215);
-    ui.text(18, 612, 10, "0", CREAM, true); ui.text(60, 612, 10, "depth, m", CREAM, true); ui.text(100, 612, 10, "11000", CREAM, true);
+    ui.text(18, 612, 10, "0", CREAM, true); ui.text(60, 612, 10, "depth, m", CREAM, true); ui.text(100, 612, 10, "10000", CREAM, true);
     if (mx > 130 && my > 40) { double wx = (mx - CX0) / scale() + vcx, wy = (my - CY0) / scale() + vcy; String t; if (wx < 0 || wy < 0 || wx > cw || wy > ch || !known(wx, wy)) t = "unknown waters"; else { int gx = (int) (wx / cell), gy = (int) (wy / cell); t = !sea(gx, gy) ? "land" : String.format(Locale.ROOT, "%,d m deep", Math.round(bathy.at(wx, wy))); } ui.text(60, 630, 12, t, CREAM, true); } }
   void vignette(Ui ui) {
     ui.rects.quadAlpha(0, 0, 1280, 110, 0, 0, 0, 150, 150, 0, 0); ui.rects.quadAlpha(0, 610, 1280, 110, 0, 0, 0, 0, 0, 150, 150); ui.rects.quadAlpha(0, 0, 130, 720, 0, 0, 0, 150, 0, 150, 0); ui.rects.quadAlpha(1150, 0, 130, 720, 0, 0, 0, 0, 150, 0, 150);
