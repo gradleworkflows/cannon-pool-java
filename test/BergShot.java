@@ -2,7 +2,7 @@ import cp.*; import cp.app.*; import cp.draw.*; import cp.yard.*; import java.aw
 public class BergShot { public static void main(String[] a) throws Exception { Art.load("res/art"); Weapon.load(); Roster.R.newGame();
   Gallery g = new Gallery(); g.addText(new String(Files.readAllBytes(Paths.get(a[0]))), "x.json"); Gallery.Entry A = Gallery.Entry.of(g.ships.get(0));
   Battle bt = new Battle(A.design, A.inv.clone(), A.cap, A.mirror, 3200, "A", "B"); InputState in = new InputState();
-  World S = World.S; Body p = S.player; S.weather.lat = 0.1; S.weather.force = 0; S.weather.begin(Weather.FAIR); S.bergsInit = true; S.bergs.clear();
+  World S = World.S; Body p = S.player; S.weather.lat = 0.1; S.weather.force = 0; S.weather.begin(Weather.FAIR); S.weather.snow = 0.8; S.bergsInit = true; S.bergs.clear();
   for (int i = 0; i < 3; i++) { World.Berg b = new World.Berg(); b.growler = i == 2; b.seed = 4 + i * 9; b.w = i == 0 ? 320 : i == 1 ? 200 : 55; b.h = i == 0 ? 200 : i == 1 ? 110 : 20; b.d = b.h * 2.6 + b.w * 0.4; b.x = p.x + 800 + i * 700; S.bergs.add(b); }
   for (int f = 0; f < 60; f++) bt.frame(1 / 60.0, in);
   bt.cam.cx = p.x + 850; bt.cam.cy = p.y - 40; bt.cam.z = 0.8; for (int f = 0; f < 5; f++) bt.frame(1 / 60.0, in);

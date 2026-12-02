@@ -14,7 +14,7 @@ public final class PortScreen {
   static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
   public PortDef def; public PortGen gen; public cp.port.Island isl; public int capZ; double zCool; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
   /** the harbour's own sea: your ship (the shipyard's current design) floats in the real battle world and is drawn by the battle's renderer; the captain is drawn here with the same figure and animation as aboard */
-  public Design ship; public final SceneView scene = new SceneView(); World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
+  public Design ship; public final SceneView scene = new SceneView(); public World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
   final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
   boolean moving; double lastNs; public Double dtOverride; Ui ui; double mx, my;
   /** 0..1: how much of a cobbled street runs in front of the houses here (the captain walks on it, a little lower than the house bases) */
@@ -43,7 +43,7 @@ public final class PortScreen {
     if (def == null) return; dt = Math.min(dt, 0.05); t += dt;
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
-    double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * dt)), stepX = Math.abs(nx - capX);
+    double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * (1 - 0.42 * snowD()) * dt)), stepX = Math.abs(nx - capX);
     if (def != null && (isl.walk(nx, capZ) - capH > Nav.MAX_SLOPE * stepX + 4 || capZ != isl.hz && isl.walk(nx, capZ) < 2) && stepX > 0) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it
     capX = nx; zCool -= dt;
     boolean zi = held.test(Input.Keys.W) || held.test(Input.Keys.UP), zo = held.test(Input.Keys.S) || held.test(Input.Keys.DOWN);
@@ -183,10 +183,27 @@ public final class PortScreen {
   static final String WOOD = "N_planks_dark_a", ROCK = "N_ashlar_grey";
   void stripR(double x0, double y0, double x1, double y1, String key, double r, double g, double b, double haze) { stripQ(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, 0.5, r, g, b, haze); }
   /** the roof's trim, neat: a board of thickness th lying on each slope (outside the shingles, mitred at the ridge), cut square at the eaves; xl..xr at height yBase, ridge at (cx, yApex) */
+  public double snowStart = -1;      // tests: the depth of the snow the port starts with
+  // ---- snow lying on roofs, the quay, the pier and the ground (depth: the weather's `snow`)
+  double snowD() { return world != null && world.weather != null ? world.weather.snow : 0; }
+  static double sn(double x, double s) { return 0.5 + 0.5 * Math.sin(x * 0.083 + s) * Math.sin(x * 0.0317 + s * 2.1); }
+  /** a drift lying along the line a -> b (a roof slope), lumpy, thinner at the ends, shaded blue underneath */
+  void snowSlope(double xa, double ya, double xb, double yb, double T, double seed, double haze) {
+    if (T < 1.2) return; double len = Math.hypot(xb - xa, yb - ya); int n = Math.max(2, (int) (len / 9)); double[][] P = new double[2 * n + 2][], Q = new double[2 * n + 2][];
+    for (int k = 0; k <= n; k++) { double u = (double) k / n, x = xa + (xb - xa) * u, y = ya + (yb - ya) * u, th = T * (0.55 + 0.7 * sn(x + camX, seed)) * Math.min(1, 0.3 + 3.2 * Math.min(u, 1 - u)); P[k] = new double[] { x, y - th }; P[2 * n + 1 - k] = new double[] { x, y + 1.5 }; Q[k] = new double[] { x, y - th * 0.45 }; Q[2 * n + 1 - k] = P[2 * n + 1 - k]; }
+    polyC(P, 244, 248, 253, haze); polyC(Q, 196, 212, 232, haze);
+  }
+  /** snow on level ground (pier deck, quay, street): a lumpy white bank from xa to xb along y, clipped to the screen */
+  void snowFlat(double xa, double xb, double y, double T, double seed) {
+    xa = Math.max(xa, -20); xb = Math.min(xb, W + 20); if (xb <= xa || T < 1.2) return; int n = Math.max(2, (int) ((xb - xa) / 12)); double[][] P = new double[2 * n + 2][];
+    for (int k = 0; k <= n; k++) { double x = xa + (xb - xa) * k / n; P[k] = new double[] { x, y - T * (0.5 + 0.8 * sn(x + camX, seed)) }; P[2 * n + 1 - k] = new double[] { x, y + 2 }; }
+    fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, y - 1 }, { xb, y - 1 }, { xb, y + 2 }, { xa, y + 2 } }, 196, 212, 232, 255);
+  }
   void roofTrim(double xl, double xr, double yBase, double cx, double yApex, double th, String key, double r, double g, double b, double haze) {
     double v = th * Math.hypot(cx - xl, yBase - yApex) / Math.max(1e-6, cx - xl);
     stripQ(new double[][] { { xl, yBase }, { cx, yApex }, { cx, yApex - v }, { xl, yBase - v } }, key, 0.5, r, g, b, haze);
     stripQ(new double[][] { { cx, yApex }, { xr, yBase }, { xr, yBase - v }, { cx, yApex - v } }, key, 0.5, r, g, b, haze);
+    double sd = snowD(); if (sd > 0.03) { double T = (4 + 17 * sd) * Math.max(0.5, Math.min(1.4, (xr - xl) / 170)); snowSlope(xl - 3, yBase - v, cx, yApex - v, T, xl * 0.01, haze); snowSlope(cx, yApex - v, xr + 3, yBase - v, T, xr * 0.01 + 3, haze); }
   }
   /** a tiled picture over a box, then (for far layers) the sky's colour laid over it: the fade is a colour, never a transparency */
   void tq(double x0, double y0, double x1, double y1, String key, double k, double haze, double[] flat) {
@@ -348,7 +365,7 @@ public final class PortScreen {
     tq(xl, yt, xl + w, yb + depth, "port:N_ashlar_light", ks, haze, STONE); shade(xl + w * 0.62, yt, xl + w, yb + depth, 38 * (1 - haze), false); stripR(xl, yt, xl + 2, yb + depth, "N_ashlar_grey", 120, 115, 110, haze); stripR(xl + w - 2, yt, xl + w, yb + depth, "N_ashlar_grey", 120, 115, 110, haze);
     tq(xl - 9, yt - 2, xl + w + 9, yt + 24 * sc + 2, "port:N_ashlar_grey", ks, haze, STONE);
     for (double x = xl - 6; x < xl + w + 6; x += 16) rectC(x, yt + 24 * sc + 2, x + 8, yt + 36 * sc + 2, 90, 86, 80, haze);                     // the corbels under the band
-    if (cone) tt(new double[][] { { xl - 12, yt - 2 }, { cx, yt - 2 - w * 1.35 * sc - 20 }, { xl + w + 12, yt - 2 } }, "port:" + roof, (roof.contains("terracotta") ? 0.26 : 0.2) * sc, haze, TILE); else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
+    if (cone) { double ay = yt - 2 - w * 1.35 * sc - 20; tt(new double[][] { { xl - 12, yt - 2 }, { cx, ay }, { xl + w + 12, yt - 2 } }, "port:" + roof, (roof.contains("terracotta") ? 0.26 : 0.2) * sc, haze, TILE); double sd = snowD(); if (sd > 0.03) { double T = (3 + 11 * sd) * Math.max(0.5, sc); snowSlope(xl - 12, yt - 2, cx, ay, T, cx * 0.01, haze); snowSlope(cx, ay, xl + w + 12, yt - 2, T, cx * 0.01 + 3, haze); } } else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
   }
   void banner(double x, double y, double h, double r, double g, double b, double sc, double haze) {
     polyC(new double[][] { { x, y }, { x + 34 * sc + 4, y }, { x + 34 * sc + 4, y + h * sc }, { x + 17 * sc + 2, y + (h - 16) * sc }, { x, y + h * sc } }, r, g, b, haze); rectC(x - 3, y - 3, x + 34 * sc + 7, y + 2, 70, 56, 40, haze);
@@ -515,7 +532,7 @@ public final class PortScreen {
   void harbour(double dt) {
     if (ship == null) { scene.ships.clear(); return; }
     if (world == null || World.S != world || built != ship) {
-      Game.initPort(ship); world = World.S; built = ship; for (int i = 0; i < 100; i++) Game.portStep(0.05, 400);
+      Game.initPort(ship); world = World.S; built = ship; world.weather.setLat(Roster.R.lat); if (snowStart >= 0) world.weather.snow = snowStart; for (int i = 0; i < 100; i++) Game.portStep(0.05, 400);
       double[] hs = Game.hullSize(world.player); shipHalf = hs[0] * Z; shipDraft = hs[1] * Z; shipUp = hs[2] * Z; mooring();
     }
     world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z); waveHits(dt);
@@ -555,6 +572,7 @@ public final class PortScreen {
       if (hm >= 6 && slope <= 1.0 && Art.tex("port:S_ground_dirt") == null) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
+      { double sd = snowD(); if (sd > 0.03 && hm >= 4) { double fl = Math.max(0, 1 - slope * 0.6), T = (3 + 17 * sd) * fl; if (T > 1) { double[][] P = { { xa, ya - T * (0.5 + 0.8 * sn(i * S, 1)) }, { xb, yb - T * (0.5 + 0.8 * sn((i + 1) * S, 1)) }, { xb, yb + 3 }, { xa, ya + 3 } }; fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 196, 212, 232, 255); } } }
       if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 18, 78, 112, 120 + 100 * dd); }
     }
   }
@@ -619,6 +637,7 @@ public final class PortScreen {
     quadTex("port:S_planks_a", sx(ws), top, sx(x1), top + deckT - 2, 0.5, -camX, 0, 205, 190, 175, 255);
     for (double x = ws + 30; x < x1; x += 52) rect(sx(x), top, sx(x) + 1.5, top + deckT - 2, 0, 0, 0, 55);                                                                           // plank joints
     rect(sx(ws), top + deckT - 4, sx(x1), top + deckT - 1, 0, 0, 0, 90); rect(sx(ws), top, sx(x1), top + 2, 255, 235, 200, 70);
+    { double sd = snowD(); if (sd > 0.03) { snowFlat(sx(ws), sx(x1), top, 2 + 9 * sd, 5); if (quay) snowFlat(sx(x0) - 40, sx(qe) + 2, top, 2 + 10 * sd, 9); } }
     // rail posts and rope, lamps, the crane, the mooring head
     for (double x = ws + 20; x < x1 - 10; x += step) wood(sx(x) - 3, top - 30, sx(x) + 3, top, true, 0.9);
     fill(new double[][] { { sx(ws + 20), top - 26 }, { sx(x1 - 14), top - 26 }, { sx(x1 - 14), top - 22 }, { sx(ws + 20), top - 22 } }, 150, 124, 84, 255);

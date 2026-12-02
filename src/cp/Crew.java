@@ -205,7 +205,7 @@ public final class Crew {
       if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
-    double v = (run ? RUN : WALK) * K() * slopeF(dx); boolean moved = false, onStair = false;
+    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); boolean moved = false, onStair = false;
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
     if (ea < 0) {                                                             // standing on a node: pick the edge that best follows the wish
@@ -305,7 +305,7 @@ public final class Crew {
   boolean follow(double dt, boolean fast) {
     if (!moving()) return false;
     double[] q = sq.nav.nodes.get(path[pi]); double dx = q[0] - x, dy = q[1] - y, d = Math.hypot(dx, dy);
-    boolean st = sq.stairEdge(path[pi - 1], path[pi]), lad = st && sq.ladderEdge(path[pi - 1], path[pi]); double v = (lad ? STAIR * 0.55 : st ? STAIR : fast ? RUN : WALK) * K() * (lad ? 1 : slopeF(dx));
+    boolean st = sq.stairEdge(path[pi - 1], path[pi]), lad = st && sq.ladderEdge(path[pi - 1], path[pi]); double v = (lad ? STAIR * 0.55 : st ? STAIR : fast ? RUN : WALK) * K() * snowF() * (lad ? 1 : slopeF(dx));
     if (Math.abs(dx) > 0.3 && !lad) face = dx > 0 ? 1 : -1;
     double s = v * dt; if (d <= s) { x = q[0]; y = q[1]; pi++; } else { x += dx / d * s; y += dy / d * s; }
     phase += (Math.hypot(dx, dy) < 1e-6 ? 0 : Math.min(d, s)) / (13.0 * K()) * Math.PI;
@@ -323,6 +323,8 @@ public final class Crew {
   // ------------------------------------------------------------------ the brain
   /** how chilled he is, 0..1: in the open in bitter air, and far faster in the sea, it climbs; below deck it eases. Past 0.35 he tires; past 0.75 the cold hurts him; in the water it is the cold that drowns him */
   public double chill;
+  /** snow lying on the deck slows a man on top of it */
+  double snowF() { World S = World.S; return onTop && S != null && S.weather != null ? 1 - 0.35 * S.weather.snow : 1; }
   public void coldStep(double dt) {
     World S = World.S; Weather w = S.weather; if (dead() || w == null) return; double k = w.coldK(), pre = chill, mine = sailor != null ? 1 + sailor.coldFrac() : 1;
     boolean out = onTop || climbing;

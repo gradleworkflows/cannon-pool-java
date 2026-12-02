@@ -73,8 +73,11 @@ public final class Weather {
   /** the place of the ship on the chart (chart units), the water's danger and whether land is near */
   public void place(double x, double y, double cw, double ch, int danger, boolean coast) {
     this.lat = Math.max(0, Math.min(1, y / ch)); this.danger = Math.max(1, Math.min(5, danger)); this.coast = coast;
+    if (!snowInit) { snowInit = true; if (snowK() > 0.9) snow = 0.25 + 0.4 * Math.random(); }
     if (clouds.isEmpty()) compose();
   }
+  /** the port or the sea lies at this latitude: a cold place starts with snow on the ground */
+  public void setLat(double l) { lat = Math.max(0, Math.min(1, l)); if (!snowInit) { snowInit = true; if (snowK() > 0.9) snow = 0.25 + 0.4 * Math.random(); } }
   public String zone() { return lat < 0.28 ? "polar" : lat < 0.6 ? "temperate" : "tropical"; }
 
   // ---- the cycle ----
@@ -95,8 +98,15 @@ public final class Weather {
   public void begin() { if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; sev = target(); clouds.clear(); compose(); for (Cloud c : clouds) c.alpha = c.target; return; } begin(rnd.nextDouble() < pStorm(danger) ? STORM : FAIR); }
   double target() { if (stormSev >= 0) return stormSev; int d = force > 0 ? force : danger; switch (phase) { case STORM: return d; case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
 
+  /** 0..1: how deep the snow lies on roofs, decks and ground; it builds while it snows, and melts when the air is above freezing */
+  public double snow; boolean snowInit;
+  void snowStep(double dt) {
+    double sk = snowK(), fall = rain();
+    if (sk > 0.9 && fall > 0.03) snow = Math.min(1, snow + dt * 0.012 * fall);
+    else { double t = temp(); if (t > 0.5) snow = Math.max(0, snow - dt * 0.0025 * (t + 1)); }
+  }
   public void step(double dt, double hourNow) {
-    hour = hourNow; phaseT += dt; if (phaseT > phaseLen) nextPhase();
+    hour = hourNow; phaseT += dt; if (phaseT > phaseLen) nextPhase(); snowStep(dt);
     double tg = target(), rate = (tg > sev ? 0.045 : 0.03) * Math.max(1, Math.abs(tg - sev)); if (Math.abs(tg - sev) < rate * dt) sev = tg; else sev += Math.signum(tg - sev) * rate * dt;
     // the mist lies on cold or still mornings
     double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = fogOv >= 0 ? fogOv : phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : 0; fog += (wantFog - fog) * Math.min(1, dt * 0.08);

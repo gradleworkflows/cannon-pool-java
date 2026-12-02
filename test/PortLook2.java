@@ -11,7 +11,7 @@ public class PortLook2 {
   }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); { com.badlogic.gdx.utils.JsonValue r = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
-    ps.open(a[1]); Island I = ps.isl; System.out.println("L " + I.L + " hz " + I.hz + " townL " + ps.def.townL + " townR " + ps.def.townR + " width " + ps.def.width);
+    ps.open(a[1]); if (System.getenv("SNOW") != null) { ps.snowStart = Double.parseDouble(System.getenv("SNOW")); Roster.R.lat = 0.08; } Island I = ps.isl; System.out.println("L " + I.L + " hz " + I.hz + " townL " + ps.def.townL + " townR " + ps.def.townR + " width " + ps.def.width);
     String p = a[0]; double[] xs = new double[a.length - 2]; for (int q = 2; q < a.length; q++) xs[q - 2] = Double.parseDouble(a[q]);
     for (int k = 0; k < xs.length; k++) { ps.capZ = ps.isl.hz; ps.capX = xs[k]; ps.camX = xs[k] - 640; ps.step(0.02, kk -> false); ps.camX = xs[k] - 640; shot(ps, p + "_" + k + ".png"); }
   }

@@ -21,6 +21,31 @@ public final class SceneView {
   final HashMap<Body, ShipView> views = new HashMap<>();
   public double camX, camY, viewW, viewH, zoom = 1;
 
+  // ---------------------------------------------------------------- snow lying on the decks
+  final HashMap<Body, Object[]> snowCache = new HashMap<>();
+  /** the upward-facing, uncovered top edges of a hull (local coordinates), found again when blocks are lost */
+  static double[][] snowEdges(Body b) {
+    ArrayList<Blk> al = new ArrayList<>(); for (Blk k : b.blocks) if (k.alive) al.add(k); int n = al.size(); double[][][] pts = new double[n][][]; double[][] bb = new double[n][4];
+    for (int i = 0; i < n; i++) { pts[i] = al.get(i).pts; double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (double[] q : pts[i]) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); } bb[i] = new double[] { x0, y0, x1, y1 }; }
+    ArrayList<double[]> out = new ArrayList<>(); double[] up = { 4, 30, 80, 160 };
+    for (int i = 0; i < n; i++) { double[][] P = pts[i]; double cy = 0; for (double[] q : P) cy += q[1]; cy /= P.length;
+      for (int e = 0; e < P.length; e++) { double[] p = P[e], q = P[(e + 1) % P.length]; double dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy); if (len < 3 || Math.abs(dy) > 0.5 * len) continue; double my = (p[1] + q[1]) / 2; if (my > cy) { if (Math.abs(dx) > 0 && my < cy) continue; }
+        if (my >= cy) continue; boolean free = true;
+        for (int u = 0; u < up.length && free; u++) { double px = (p[0] + q[0]) / 2, py = my - up[u]; for (int j = 0; j < n; j++) { if (j == i || px < bb[j][0] || px > bb[j][2] || py < bb[j][1] || py > bb[j][3]) continue; if (Geo.pointInPolyAny(pts[j], px, py)) { free = false; break; } } }
+        if (free) out.add(dx >= 0 ? new double[] { p[0], p[1], q[0], q[1] } : new double[] { q[0], q[1], p[0], p[1] }); } }
+    return out.toArray(new double[0][]);
+  }
+  void deckSnow(World S) {
+    double sd = S.weather != null ? S.weather.snow : 0; if (sd < 0.04) return; snowCache.keySet().retainAll(new HashSet<>(S.bodies));
+    for (ShipDraw d : ships) { Body b = null; for (Map.Entry<Body, ShipView> en : views.entrySet()) if (en.getValue() == d.v) { b = en.getKey(); break; } if (b == null || b.debris || b.sunk) continue;
+      int alive = 0; for (Blk k : b.blocks) if (k.alive) alive++; Object[] c = snowCache.get(b); if (c == null || (Integer) c[0] != alive) { c = new Object[] { alive, snowEdges(b) }; snowCache.put(b, c); }
+      double T = 2 + 12 * sd; for (double[] E : (double[][]) c[1]) {
+        double len = Math.hypot(E[2] - E[0], E[3] - E[1]); int m = Math.max(1, (int) (len / 8)); double[][] P = new double[2 * m + 2][];
+        for (int k = 0; k <= m; k++) { double u = (double) k / m, lx = E[0] + (E[2] - E[0]) * u, ly = E[1] + (E[3] - E[1]) * u; double th = T * (0.55 + 0.7 * (0.5 + 0.5 * Math.sin(lx * 0.21) * Math.sin(lx * 0.083 + 1))) * Math.min(1, 0.4 + 3 * Math.min(u, 1 - u) * len / 30);
+          double[] a = b.worldOf(lx, ly), t = b.worldOf(lx, ly - th); P[k] = t; P[2 * m + 1 - k] = new double[] { a[0], a[1] + 0.8 }; }
+        top.fill(P, 244, 248, 253, 255);
+      } }
+  }
   /** build every mesh for this frame. cam = view centre, w x h = the view in world px */
   public void update(World S, double dt, double cx, double cy, double w, double h, double z) {
     weather = S.weather; camX = cx; camY = cy; viewW = w; viewH = h; zoom = z; GfxCloth.setView(cx, cy, w, h, z);
@@ -36,7 +61,7 @@ public final class SceneView {
     shade.clear(); if (sky && weather.darkness() < 0.5) Shadows.shade(shade, S.bodies, views, hour, cx, w);
     top.clear(); add.clear(); shots.clear(); puffs.clear();
     CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
-    splinters(S); dangles(S); grapples(S);
+    splinters(S); dangles(S); grapples(S); deckSnow(S);
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
     if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);
       for (World.Fx f : S.fxList) if (f.life > 0 && f.t < 0.4) lights.add(f.x, f.y, 70 * Math.min(2.5, f.scale + 0.5), 0.6, 255, 170, 80, 0.1); }
