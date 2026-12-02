@@ -135,7 +135,7 @@ public final class MapScreen {
   }
   /** the ship sails: along the route, or where the steering keys point it; returns "arrive:<port>" when a harbour is reached */
   String advance() {
-    if (camp == null) return null; boolean steer = steerX != 0 || steerY != 0; double sp = SPEED * speedMul * dt;
+    if (camp == null) return null; boolean steer = steerX != 0 || steerY != 0; double sp = SPEED * speedMul * dt * camp.speedK();       // the chart is the sea sped up: a slower ship covers less of it per second, and the days pass at the same rate for everyone
     if (steer) {
       sailing = false; route = null; goal = null; sel = null; dest = null; camp.where = "sea"; double l = Math.hypot(steerX, steerY), dx = steerX / l * sp, dy = steerY / l * sp; double nx = camp.x + dx, ny = camp.y + dy;
       boolean fx = sea((int) (nx / cell), (int) (camp.y / cell)), fy = sea((int) (camp.x / cell), (int) (ny / cell)), fb = sea((int) (nx / cell), (int) (ny / cell));
