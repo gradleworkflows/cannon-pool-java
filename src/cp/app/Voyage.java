@@ -24,7 +24,7 @@ public final class Voyage {
     for (int i = 0; i < n; i++) { double nx = x + ux * each, ny = y + uy * each; int gx = (int) Math.floor(nx / map.cell), gy = (int) Math.floor(ny / map.cell);
       if (nx < 20 || ny < 20 || nx > map.cw - 20 || ny > map.ch - 20 || !map.sea(gx, gy)) { blocked = true; break; } x = nx; y = ny; moved += each; }
     if (moved <= 0) return 0; camp.x = x; camp.y = y; camp.where = "sea"; camp.fresh = false;
-    double days = MapScreen.days(moved); camp.days += days; camp.hour = (camp.hour + days * 24) % 24;
+    // the clock is not touched here: at sea the hours pass in real time, the same for every ship
     discAcc += moved; if (discAcc >= 25) { discAcc = 0; camp.discover(camp.x, camp.y, 60); }
     MapScreen.Sea s = seaAt(map, x, y); int dg = map.dangerAt(x, y);
     if (s != null && !s.name.equals(sea)) { sea = s.name; enteredSea = true; note = "You enter " + s.name + (dg >= 5 ? " - deadly water" : dg >= 4 ? " - very dangerous water" : dg == 3 ? " - rough water" : ""); }

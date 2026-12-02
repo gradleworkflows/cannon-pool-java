@@ -131,7 +131,7 @@ public final class MapScreen {
     int gx = (int) (x / cell), gy = (int) (y / cell); if (!sea(gx, gy)) return; sel = null; dest = null; goal = new double[] { x, y }; setRoute(x, y);
   }
   void travel(double ds) {
-    if (camp == null || ds <= 0) return; camp.days += days(ds); camp.hour = (camp.hour + days(ds) * 24) % 24; camp.fresh = false; discAcc += ds; if (discAcc >= 25) { discAcc = 0; camp.discover(camp.x, camp.y, 60); }
+    if (camp == null || ds <= 0) return; double dd = days(ds) / camp.speedK(); camp.days += dd; camp.hour = (camp.hour + dd * 24) % 24; cp.Roster.R.tick(dd);       // the time it takes follows the ship's real speed, and the crew eats, the forge works, the seasons turn camp.fresh = false; discAcc += ds; if (discAcc >= 25) { discAcc = 0; camp.discover(camp.x, camp.y, 60); }
   }
   /** the ship sails: along the route, or where the steering keys point it; returns "arrive:<port>" when a harbour is reached */
   String advance() {
@@ -287,7 +287,7 @@ public final class MapScreen {
     if (btn(ui, 12, 250, 96, 36, "Close", OAK, true, mx, my, down) && pressed) act = act != null ? act : "close";
     if (sel != null || goal != null) { ui.text(60, 296, 13, sel != null ? sel.name : "Open water", GOLD, true);
       if (route == null) { ui.text(60, 322, 12, "no way there", RED, true); }
-      else { ui.text(60, 322, 12, String.format(Locale.ROOT, "%.1f days", Math.max(0.1, days(sailing ? route.len - prog : route.len))), CREAM, true); ui.text(60, 338, 12, route.danger ? "rough water" : sel != null ? (built.contains(sel.id) ? "harbour open" : "no harbour yet") : "safe water", route.danger ? new double[] { 255, 150, 120 } : CREAM, true); } }
+      else { ui.text(60, 322, 12, String.format(Locale.ROOT, "%.1f days", Math.max(0.1, days(sailing ? route.len - prog : route.len) / (camp == null ? 1 : camp.speedK()))), CREAM, true); ui.text(60, 338, 12, route.danger ? "rough water" : sel != null ? (built.contains(sel.id) ? "harbour open" : "no harbour yet") : "safe water", route.danger ? new double[] { 255, 150, 120 } : CREAM, true); } }
     else ui.text(60, 300, 12, sailing ? "Under way" : "Pick a port or a spot of sea", CREAM, true);
     boolean canSail = route != null && !sailing && route.len > 4; if (btn(ui, 12, 360, 96, 40, "Set sail", GREEN, canSail, mx, my, down) && pressed && canSail) { sailing = true; prog = 0; camp.where = "sea"; banner = ""; }
     if (btn(ui, 12, 406, 96, 34, "Stop", RED, sailing, mx, my, down) && pressed && sailing) { sailing = false; banner = "You hold the ship here"; }
