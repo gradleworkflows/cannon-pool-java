@@ -59,6 +59,10 @@ public final class Weather {
   public double snowK() { double t = temp(); return t <= 1.5 ? 1 : t >= 4 ? 0 : (4 - t) / 2.5; }
   /** how bitter it is for people in the open, 0 (mild, 12 degrees or more) .. 1 (-20 or colder); the wind makes it worse */
   public double coldK() { return coldKAt(temp() - 1.2 * (windK() - 1) * 4); }
+  /** the sea's temperature, degrees C: freezing in the polar north (-1.8), cool in the temperate sea (about 12), warm in the tropics (about 23) */
+  public double waterC() { return Math.max(-1.8, tempAt(lat, 14, 0) * 0.6 + 6); }
+  /** 0..1: how fast the sea takes a swimmer's heat (about 1 in the polar sea, 0.3 in the temperate sea, nothing in the tropics) */
+  public double waterK() { return Math.max(0, Math.min(1, (18 - waterC()) / 20)); }
   public static double coldKAt(double t) { return Math.max(0, Math.min(1, (12 - t) / 32)); }
   public double windK() { return 1 + 0.22 * sev; }
   /** the sun and moon shine through veils: how much of them is covered by the sheets of cloud */

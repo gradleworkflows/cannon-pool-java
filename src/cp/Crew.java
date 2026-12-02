@@ -321,11 +321,24 @@ public final class Crew {
   void idle() { act = CrewAnim.A_IDLE; }
 
   // ------------------------------------------------------------------ the brain
+  /** how chilled he is, 0..1: in the open in bitter air, and far faster in the sea, it climbs; below deck it eases. Past 0.35 he tires; past 0.75 the cold hurts him; in the water it is the cold that drowns him */
+  public double chill;
+  public void coldStep(double dt) {
+    World S = World.S; Weather w = S.weather; if (dead() || w == null) return; double k = w.coldK(), pre = chill, mine = sailor != null ? 1 + sailor.coldFrac() : 1;
+    boolean out = onTop || climbing;
+    if (k > 0.08 && out) chill += dt * 0.0016 * k * mine * (1 + 0.6 * w.snowK() * Math.min(1, w.rain()) + 0.5 * (w.windK() - 1));
+    else chill = Math.max(0, chill - dt * (out ? 0.0005 : 0.004));
+    chill = Math.min(1, chill);
+    if (chill > 0.35) stam = Math.min(stam, 1 - 0.6 * (chill - 0.35) / 0.65);
+    if (chill > 0.75) { hp -= dt * (chill - 0.75) * 24; if (hp <= 0) { sq.events.add(new double[] { 0, x, y - 14 * K(), face }); die(); } }
+    if (pre < 0.5 && chill >= 0.5 && mine() && S.t - S.coldMsgAt > 40) { S.coldMsgAt = S.t; S.say("The cold is biting the crew: get them below deck or give them something hot"); }
+  }
   public void update(double dt) {
     actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
     if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) loaded = true; }
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
+    coldStep(dt);
     if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
     if (raid >= 2) { raidFly(dt); return; }
     if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
@@ -768,6 +781,7 @@ public final class Crew {
       pose(dt); return true;
     }
     if (S.saved) { doom = false; depth = Math.max(0, depth - 60 * dt); }                                                             // the battle ended before they went under
+    { double wk = S.weather != null ? S.weather.waterK() : 0; chill = Math.min(1, chill + dt * 0.011 * wk); if (chill >= 1 && !doom && !S.saved) { doom = true; sinkT = 0; } }              // the sea takes his heat: he stiffens and goes under
     act = CrewAnim.A_CLIMB; wx += Math.sin(S.t * 0.7 + id) * 3 * dt;
     if (doom) { sinkT += dt; if (sinkT > 1) { depth += 38 * dt; wy = surf; if (depth > 40) { hp = 0; if (mode != M_DEAD) grieve(); mode = M_DEAD; gone = true; return false; } } else wy = surf; }
     else wy = surf + Math.sin(S.t * 1.6 + id * 1.3) * 1.2;
