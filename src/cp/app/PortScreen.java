@@ -649,7 +649,19 @@ public final class PortScreen {
     fill(new double[][] { { lx - 12, ly - 1 }, { lx + 12, ly - 1 }, { lx + 2, ly - 12 }, { lx - 2, ly - 12 } }, IRON[0], IRON[1], IRON[2], 255);                                                  // cap
     fill(new double[][] { { lx - 12, ly - 1 }, { lx - 2, ly - 12 }, { lx - 1, ly - 12 }, { lx - 9, ly - 1 } }, IRONHI[0], IRONHI[1], IRONHI[2], 170);
     disc(lx, ly - 14, 2.6, 58, 53, 48, 255); iline(lx, ly - 16, lx, ly - 22, 1.6);                                                                                                           // finial
-    if (dk > 0.12) { cp.draw.Lights.glow(ui.rects, lx, ly + 11, 130, 255, 196, 105, 0.85 * dk * fl); for (int i = 0; i < 3; i++) rect(lx - 46 + i * 18, top - 2, lx + 46 - i * 18, top, 255, 214, 130, 22 * dk * fl); }   // halo, and the pool of light on the deck
+    if (dk > 0.1) lampLight(lx, ly + 11, top, dk * fl, seed);
+  }
+  /** a soft oval of light: alpha aC in the middle, nothing at the rim */
+  void soft(double cx, double cy, double rx, double ry, double r, double g, double b, double aC) {
+    if (aC <= 0.5) return; int n = 22; double[][] P = new double[n][]; double[] av = new double[n]; for (int i = 0; i < n; i++) { double a = i * 2 * Math.PI / n; P[i] = new double[] { cx + Math.cos(a) * rx, cy + Math.sin(a) * ry }; } ui.rects.fanSoft(P, r, g, b, aC, av);
+  }
+  /** what a lit lamp does at night: a hot core, wide warm bloom, a cone of light down to the deck, a pool where it lands, a small star flare, and a shimmering streak on the sea if it hangs over water */
+  void lampLight(double lx, double ly, double top, double k, double seed) {
+    soft(lx, ly, 190, 150, 255, 150, 60, 34 * k); soft(lx, ly, 110, 90, 255, 175, 80, 60 * k); soft(lx, ly, 52, 46, 255, 205, 120, 120 * k); soft(lx, ly, 20, 20, 255, 238, 190, 210 * k);          // bloom, brightest at the flame
+    double cw = 74; double[][] cone = { { lx - 9, ly + 14 }, { lx + 9, ly + 14 }, { lx + cw, top - 1 }, { lx - cw, top - 1 } }; ui.rects.fanSoft(cone, 255, 200, 110, 22 * k, new double[] { 70 * k, 70 * k, 0, 0 });   // the cone, strongest at the lantern
+    soft(lx, top - 3, 120, 11, 255, 205, 120, 75 * k); soft(lx, top - 3, 60, 6, 255, 228, 160, 90 * k);                                                  // pool of light on the planks
+    double fa = 130 * k; fill(new double[][] { { lx - 34, ly }, { lx - 1.5, ly - 1.5 }, { lx, ly - 22 }, { lx + 1.5, ly - 1.5 }, { lx + 34, ly }, { lx + 1.5, ly + 1.5 }, { lx, ly + 22 }, { lx - 1.5, ly + 1.5 } }, 255, 232, 170, fa * 0.5);   // star flare
+    if (gen.height(seed) < 0) { double wl = SEA - 10; for (int i = 0; i < 6; i++) { double wy = wl + 6 + i * 11, ww = (34 - i * 4) * (0.7 + 0.3 * Math.sin(t * 2.1 + i * 1.3 + seed)), jx = Math.sin(t * 1.6 + i * 0.9 + seed) * (3 + i); soft(lx + jx, wy, ww, 2.6, 255, 214, 140, (70 - i * 9) * k); } }   // reflection on the water
   }
   void prop(PortGen.Prop p) {
     double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) return; double th;
