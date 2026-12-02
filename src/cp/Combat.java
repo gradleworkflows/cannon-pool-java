@@ -455,6 +455,60 @@ public final class Combat {
       if (go) { it.remove(); explode(m.x, m.y, mineAm); S.fx(m.x, m.y, 1.8, 0.7, "255;190;90"); S.splash(m.x, 12, 7); }
     }
   }
+
+  // ---------------------------------------------------------------- icebergs
+  static double bh(double seed, int i) { double v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); }
+  /** the part above the water, left to right, relative to (berg.x, surface): the two ends are on the waterline */
+  public static double[][] bergTop(World.Berg b) {
+    int n = b.growler ? 5 : 9; double[][] P = new double[n][2];
+    for (int i = 0; i < n; i++) { double u = (double) i / (n - 1), env = Math.sin(Math.PI * Math.pow(u, 0.9)); double hh = i == 0 || i == n - 1 ? 0 : b.h * (0.35 + 0.65 * bh(b.seed, i)) * (0.55 + 0.45 * env); P[i][0] = -b.w + 2 * b.w * u + (i == 0 || i == n - 1 ? 0 : (bh(b.seed, i + 40) - 0.5) * b.w * 0.12); P[i][1] = -hh; }
+    return P;
+  }
+  /** the whole outline (above and below the water), in the world */
+  public static double[][] bergOutline(World.Berg b) {
+    double[][] T = bergTop(b); double[][] U = { { 1.08, 0.3 }, { 0.8, 0.8 }, { 0.15, 1 }, { -0.55, 0.85 }, { -1.1, 0.35 } };
+    double[][] P = new double[T.length + U.length][]; int k = 0;
+    for (double[] t : T) P[k++] = new double[] { b.x + t[0], b.y + t[1] };
+    for (double[] u : U) P[k++] = new double[] { b.x + u[0] * b.w * (1 + 0.1 * (bh(b.seed, 70 + k) - 0.5)), b.y + u[1] * b.d };
+    return P;
+  }
+  /** cold seas get ice: 1-3 bergs and a few growlers, away from the start; they drift slowly with the wind */
+  static void spawnBergs(World S) {
+    S.bergsInit = true; if (S.weather == null || S.player == null) return; double lat = S.weather.lat; int nb = 0, ng = 0;
+    if (lat < 0.34) { nb = 1 + (int) (Rng.random() * 3); ng = 2 + (int) (Rng.random() * 3); } else if (lat < 0.44 && Rng.random() < 0.35) ng = 1 + (int) (Rng.random() * 2);
+    if (S.weather.force >= 0 && S.weather.snowK() < 0.1 && lat >= 0.34) { nb = 0; }
+    double px = S.player.x;
+    for (int i = 0; i < nb + ng; i++) {
+      World.Berg b = new World.Berg(); b.growler = i >= nb; b.seed = Rng.random() * 100; b.w = b.growler ? 40 + 35 * Rng.random() : 200 + 230 * Rng.random(); b.h = b.growler ? 14 + 12 * Rng.random() : 90 + 150 * Rng.random(); b.d = b.growler ? b.w * 0.5 : b.h * 2.6 + b.w * 0.4;
+      double dx = 700 + 2400 * Rng.random(); b.x = px + (Rng.random() < 0.65 ? dx : -dx * 0.7); b.vx = (Rng.random() - 0.5) * 10; b.y = S.surfaceY(b.x); S.bergs.add(b);
+    }
+  }
+  static boolean bergHit(double[][] P, double[][] blk) {
+    for (double[] q : blk) if (Geo.pointInPolyAny(P, q[0], q[1])) return true;
+    double cx = 0, cy = 0; for (double[] q : blk) { cx += q[0]; cy += q[1]; } cx /= blk.length; cy /= blk.length; return Geo.pointInPolyAny(P, cx, cy);
+  }
+  public static void updateBergs(double dt) {
+    World S = W(); if (!S.bergsInit) spawnBergs(S); if (S.bergs.isEmpty()) return; dt = Math.min(dt, 0.05);
+    for (World.Berg g : S.bergs) {
+      g.t += dt; g.x += g.vx * dt; g.y = S.surfaceY(g.x) + 1 + Math.sin(g.t * 0.7 + g.seed) * (g.growler ? 2.5 : 1);
+      double sz = g.growler ? 0.2 : Math.min(1.5, 0.5 + g.w / 300); double[][] P = null;
+      for (Body b : new ArrayList<>(S.bodies)) {
+        if (b.debris || b.sunk) continue; double rad = (b.rad != 0 ? b.rad : 250) + g.w + 80; if (Math.abs(b.x - g.x) > rad) continue;
+        if (P == null) P = bergOutline(g);
+        if (b.player && b.vx != g.vx && Math.abs(b.x - g.x) < 900 && (b.x < g.x) == (b.vx - g.vx > 0) && g.t - g.warn > 25 && Math.abs(b.vx) > 20) { g.warn = g.t; S.say(g.growler ? "Growler ahead: ice just under the water" : "Iceberg ahead!"); }
+        double rel = Math.abs(b.vx - g.vx) + 0.5 * Math.abs(b.vy); boolean any = false;
+        for (Blk bl : new ArrayList<>(b.blocks)) {
+          if (!bl.alive) continue; double[] c = b.worldOf(bl.gx, bl.gy); if (Math.abs(c[0] - g.x) > g.w * 1.3 + 40 || c[1] < g.y - g.h - 30 || c[1] > g.y + g.d + 30) continue;
+          if (!bergHit(P, b.worldPts(bl))) continue; any = true;
+          double dmg = bl.maxHp * 0.004 * rel * sz * dt * (rel > 40 ? 1.5 : 1); if (rel > 6) hitBlock(b, bl, dmg, c);
+        }
+        if (any) {
+          double dir = b.x >= g.x ? 1 : -1; if ((b.vx - g.vx) * dir < 0) { b.vx = g.vx + (b.vx - g.vx) * -0.25; S.splash(g.x + dir * g.w, 7, 4); if (rel > 25) S.fx(g.x + dir * g.w * 0.9, g.y - 6, 1.1, 0.5, "230;240;255"); }
+          b.vx += dir * (15 + 45 * sz) * dt; g.vx -= dir * 0.3 * dt * (g.growler ? 8 : 0.5);
+        }
+      }
+    }
+  }
   /** throw `n` pellets of `am.pel` from (x, y) around the direction of (vx, vy), spread over am.cone degrees, a little slower or faster each */
   /** the pellets' drag against the load's: a big load (the Tsar's stones, the bombards' and mortars' shrapnel) must still carry, so it may be at most 1.4 x the ball's */
   public static double pelDragPub(Ammo am) { return pelDrag(am); }

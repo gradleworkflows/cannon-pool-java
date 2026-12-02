@@ -23,6 +23,9 @@ public final class World {
   /** a powder keg thrown overboard as a mine: it floats and goes off when a ship of another team touches it */
   public static final class Mine { public double x, y, vx, vy, rot, w, t; public int team; public boolean floating; public Body by; }
   public ArrayList<Mine> mines = new ArrayList<>();
+  /** an iceberg (or a growler): x, surface y, half-width at the waterline, height above it, draft below it, drift; the most of it is under water */
+  public static final class Berg { public double x, y, w, h, d, vx, t, seed, warn; public boolean growler; }
+  public ArrayList<Berg> bergs = new ArrayList<>(); public boolean bergsInit;
   public ArrayList<String> log = new ArrayList<>();         // messages shown to the player (say)
   public String msg = ""; public double msgT;
   public double crewFrac = 1; public double[] jobQ = Jobs.neutral(); public double jobT; public boolean over; public String result; public double overT;
