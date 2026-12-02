@@ -109,7 +109,7 @@ public final class PortScreen {
   void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
 
   void draw() {
-    scene.back.clear(); hzCol = skyHaze(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128, hzCol[0], 0.55), mix(150, hzCol[1], 0.55), mix(176, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96, hzCol[0], 0.35), mix(128, hzCol[1], 0.35), mix(128, hzCol[2], 0.35) });
+    scene.back.clear(); hzCol = skyHaze(); double mn = 1 - 0.6 * dark(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128 * mn, hzCol[0], 0.55), mix(150 * mn, hzCol[1], 0.55), mix(176 * mn, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96 * mn, hzCol[0], 0.35), mix(128 * mn, hzCol[1], 0.35), mix(128 * mn, hzCol[2], 0.35) });
     // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
@@ -131,7 +131,7 @@ public final class PortScreen {
   }
   /** the colour distant things melt into: the horizon of the sky as it is now (hour, storm, lightning), 0..255 */
   double[] hzCol = { 150, 176, 206 };
-  double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); return new double[] { k.hor[0] * 255, k.hor[1] * 255, k.hor[2] * 255 }; }
+  double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); double nt = 1 - 0.6 * dark(); return new double[] { k.hor[0] * 255 * nt, k.hor[1] * 255 * nt, k.hor[2] * 255 * nt }; }   // at night the distance fades into the dark, not into a milky glow
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
   void ghost(int z, int d, boolean far) {
     double[] h = isl.layer(z), hc = isl.layer(capZ), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.42, d * 0.035) : 0, a = far ? 255 : 100.0 / d, dk = dark();
@@ -401,7 +401,7 @@ public final class PortScreen {
   /** at night the harbour darkens and the windows light up: a tint over everything, then a warm glow and a lit pane per window (the lamps found while the houses were drawn) */
   void night() {
     double d = dark(); if (d > 0.15) {
-      rect(0, 0, W, 720, 10, 16, 46, 120 * d);
+      rect(0, 0, W, 720, 6, 10, 34, 140 * d);
       for (double[] l : lamps) { cp.draw.Lights.glow(ui.rects, l[0], l[1], 95, 255, 190, 100, 0.85 * d); rect(l[0] - 12, l[1] - 17, l[0] + 12, l[1] + 17, 255, 214, 130, 235 * d); rect(l[0] - 1, l[1] - 17, l[0] + 1, l[1] + 17, 90, 60, 30, 200 * d); rect(l[0] - 12, l[1] - 1, l[0] + 12, l[1] + 1, 90, 60, 30, 200 * d); }
     }
     lamps.clear();
@@ -657,7 +657,7 @@ public final class PortScreen {
   }
   /** what a lit lamp does at night: a hot core, wide warm bloom, a cone of light down to the deck, a pool where it lands, a small star flare, and a shimmering streak on the sea if it hangs over water */
   void lampLight(double lx, double ly, double top, double k, double seed) {
-    soft(lx, ly, 190, 150, 255, 150, 60, 34 * k); soft(lx, ly, 110, 90, 255, 175, 80, 60 * k); soft(lx, ly, 52, 46, 255, 205, 120, 120 * k); soft(lx, ly, 20, 20, 255, 238, 190, 210 * k);          // bloom, brightest at the flame
+    soft(lx, ly, 150, 120, 255, 150, 60, 26 * k); soft(lx, ly, 110, 90, 255, 175, 80, 60 * k); soft(lx, ly, 52, 46, 255, 205, 120, 120 * k); soft(lx, ly, 20, 20, 255, 238, 190, 210 * k);          // bloom, brightest at the flame
     double cw = 74; double[][] cone = { { lx - 9, ly + 14 }, { lx + 9, ly + 14 }, { lx + cw, top - 1 }, { lx - cw, top - 1 } }; ui.rects.fanSoft(cone, 255, 200, 110, 22 * k, new double[] { 70 * k, 70 * k, 0, 0 });   // the cone, strongest at the lantern
     soft(lx, top - 3, 120, 11, 255, 205, 120, 75 * k); soft(lx, top - 3, 60, 6, 255, 228, 160, 90 * k);                                                  // pool of light on the planks
     double fa = 130 * k; fill(new double[][] { { lx - 34, ly }, { lx - 1.5, ly - 1.5 }, { lx, ly - 22 }, { lx + 1.5, ly - 1.5 }, { lx + 34, ly }, { lx + 1.5, ly + 1.5 }, { lx, ly + 22 }, { lx - 1.5, ly + 1.5 } }, 255, 232, 170, fa * 0.5);   // star flare
