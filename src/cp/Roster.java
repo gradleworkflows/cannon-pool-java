@@ -20,9 +20,12 @@ public final class Roster {
     public double hungry() { return Math.min(1, hunger / starveAt); }
     /** days without lime or lemon juice: scurvy weakens him and kills at SCURVY_FATAL */
     public double scurvy;
+    /** cold exposure (days, weighted): hypothermia weakens him and kills at COLD_FATAL; frost 0..1: frostbite, which at 1 costs him fingers or toes for good (maimed) */
+    public double cold, frost; public boolean maimed;
+    public double coldFrac() { return Math.min(1, cold / COLD_FATAL); }
     public double scurvyFrac() { return Math.min(1, scurvy / SCURVY_FATAL); }
     /** strength in a fight: the hungry and the scurvy-sick are weaker */
-    public double vigor() { return (1 - 0.4 * hungry()) * (1 - 0.3 * scurvyFrac()); }
+    public double vigor() { return (1 - 0.4 * hungry()) * (1 - 0.3 * scurvyFrac()) * (1 - 0.4 * coldFrac()) * (1 - 0.2 * frost) * (maimed ? 0.8 : 1); }
     public double skill() { return 1 - Math.exp(-xp / XP_SCALE); }
     public String rank() { double s = skill(); int r = 0; for (int i = 0; i < RANK_AT.length; i++) if (s >= RANK_AT[i]) r = i; return RANKS[r]; }
     public Weapon mainW() { return main == null ? null : Weapon.get(main); }
@@ -37,8 +40,14 @@ public final class Roster {
   public final ArrayList<Prize> prizes = new ArrayList<>();
   public final ArrayList<Sailor> sailors = new ArrayList<>(); public final LinkedHashMap<String, Integer> stock = new LinkedHashMap<>(); public int nextId = 1; public boolean dirty; public double gold;
   /** the calendar (days since the start of the game; it ticks in the menus too), the rations in the hold, and what happened while time passed */
+  /** where the ship is on the chart (0 = the cold north edge .. 1 = the tropical south) and whether the crew is under a roof (in port or in a menu): the air they live in */
+  public double lat = 0.5; public boolean sheltered = true;
   public double day, food = START_FOOD; public final ArrayList<String> news = new ArrayList<>();
   /** bottles of lime and lemon juice in the hold: a sailor drinks a bottle a week; without it scurvy grows, with it hunger is borne longer */
+  /** what warms a man: spirits, hot drinks and fat. The crew takes them from the larder when the air bites */
+  public static final String[] WARM = { "rum", "brandy", "madeira", "port", "tea", "coffee", "soup", "condensed", "ginger", "butter", "suet", "muttonsuet", "honey" };
+  /** how much a job keeps a man in the open (1 on deck all day, less for the men who work below) */
+  static double exposure(String job) { if (job == null) return 0.8; switch (job) { case "sailing_master": case "mate": case "bosun": case "quartermaster": return 1; case "gunner": return 0.7; case "carpenter": return 0.6; case "cooper": case "surgeon": return 0.4; default: return 0.3; } }
   public double citrus = START_CITRUS;
   /** the other foods of the larder, by Food id (units; spoiled by the day, eaten fresh-first) */
   public final LinkedHashMap<String, Double> larder = new LinkedHashMap<>();
@@ -66,7 +75,7 @@ public final class Roster {
     Integer r = ready.remove(g.slot); if (r != null) q += per * r;
     addMetal(g.metal, q); Forge.GUNS.remove(g); if (g.slot >= 0) Data.CANNONS[g.slot] = null; dirty = true; return q;
   }
-  public static final double START_FOOD = 360, EAT_PER_DAY = 1, START_CITRUS = 60, CITRUS_WEEK = 7, SCURVY_FATAL = 63, CITRUS_HUNGER = 0.67;
+  public static final double START_FOOD = 360, EAT_PER_DAY = 1, START_CITRUS = 60, CITRUS_WEEK = 7, SCURVY_FATAL = 63, CITRUS_HUNGER = 0.67, COLD_FATAL = 12;
 
   public Roster() { newGame(); }
   static final String[] FIRST = { "Diego", "Mateo", "Jack", "Tom", "Alonso", "Pedro", "Will", "Hugo", "Samuel", "Bartolo", "Ezra", "Nico", "Jorge", "Ned", "Esteban", "Cyrus", "Luis", "Roberto", "Henry", "Ignacio", "Silas", "Tobias", "Rafael", "Gideon", "Andres", "Caleb", "Joaquin", "Felix", "Amos", "Lorenzo" };
@@ -139,8 +148,14 @@ public final class Roster {
     double pneed = crew.size() * Jobs.waste(q) * days, gap = Math.max(0, pneed - protect), cdrunk = Math.min(citrus, gap / CITRUS_WEEK); citrus -= cdrunk; if (citrus < 1e-6) citrus = 0;      // fresh food cures first, the juice covers the rest
     double cdry = pneed > 0 ? Math.max(0, 1 - (protect + cdrunk * CITRUS_WEEK) / pneed) : 0, covered = pneed > 0 ? 1 - cdry : 0;
     double slow = citrus > 0 || covered > 0.5 ? CITRUS_HUNGER : 1;                                          // with juice or fresh fruit, hunger is borne longer
+    double temp = Weather.tempAt(lat, (day - Math.floor(day)) * 24, 0), cK = Weather.coldKAt(temp), warm = 0;                  // the air, how bitter it is, and how much of the crew's need for something hot is met
+    if (cK > 0.05 && !sheltered && !crew.isEmpty()) { double want = crew.size() * days * 0.5 * cK, got = 0; for (String id : WARM) { if (got >= want) break; Double have = larder.get(id); if (have == null || have <= 0) continue; double u = Math.min(have, want - got); got += u; if (have - u < 1e-4) larder.remove(id); else larder.put(id, have - u); } warm = want > 0 ? Math.min(1, got / want) : 0; }
     for (Iterator<Sailor> it = sailors.iterator(); it.hasNext(); ) {
-      Sailor s = it.next(); if (!s.aboard) { if (s.hunger > 0) s.hunger = Math.max(0, s.hunger - 2 * days); continue; }
+      Sailor s = it.next(); if (s.aboard && s.maimed == false && s.frost >= 1) { s.maimed = true; s.frost = 0.3; news.add(s.name + " lost fingers and toes to the frost."); while (news.size() > 8) news.remove(0); changed = true; }
+      if (s.aboard && cK > 0.05 && !sheltered) { double ex = exposure(s.job); s.cold += days * cK * ex * 1.4 * (1 - 0.8 * warm); if (temp < -2 && s.cold > 0.35 * COLD_FATAL) s.frost += days * 0.25 * ex * (1 - 0.6 * warm); }
+      else if (s.aboard) { s.cold = Math.max(0, s.cold - (sheltered ? 3 : 2) * days); if (!s.maimed || s.frost > 0.3) s.frost = Math.max(s.maimed ? 0.3 : 0, s.frost - 0.3 * days); }
+      if (s.aboard && s.cold >= COLD_FATAL) { news.add(s.name + " froze to death, may he rest."); while (news.size() > 8) news.remove(0); it.remove(); changed = true; continue; }
+      if (!s.aboard) { if (s.hunger > 0) s.hunger = Math.max(0, s.hunger - 2 * days); continue; }
       if (unfed > 0) s.hunger += days * unfed * slow; else s.hunger = Math.max(0, s.hunger - 2 * days);
       if (cdry > 0) s.scurvy += days * cdry; else s.scurvy = Math.max(0, s.scurvy - 3 * days);
       if (s.scurvy >= SCURVY_FATAL) { news.add(s.name + " died of scurvy, may he rest."); while (news.size() > 8) news.remove(0); it.remove(); changed = true; continue; }
@@ -161,7 +176,7 @@ public final class Roster {
   // ---- saving
   public String toJson() {
     Map<String, Object> m = new LinkedHashMap<>(); ArrayList<Object> l = new ArrayList<>();
-    for (Sailor s : sailors) { Map<String, Object> o = new LinkedHashMap<>(); o.put("id", (double) s.id); o.put("name", s.name); o.put("fig", (double) s.fig); o.put("main", s.main); o.put("off", s.off); o.put("xp", s.xp); o.put("battles", (double) s.battles); o.put("kills", (double) s.kills); if (s.job != null) o.put("job", s.job); o.put("hunger", s.hunger); o.put("scurvy", s.scurvy); o.put("starveAt", s.starveAt); o.put("aboard", s.aboard); l.add(o); }
+    for (Sailor s : sailors) { Map<String, Object> o = new LinkedHashMap<>(); o.put("id", (double) s.id); o.put("name", s.name); o.put("fig", (double) s.fig); o.put("main", s.main); o.put("off", s.off); o.put("xp", s.xp); o.put("battles", (double) s.battles); o.put("kills", (double) s.kills); if (s.job != null) o.put("job", s.job); o.put("hunger", s.hunger); o.put("scurvy", s.scurvy); if (s.cold > 0) o.put("cold", s.cold); if (s.frost > 0) o.put("frost", s.frost); if (s.maimed) o.put("maimed", true); o.put("starveAt", s.starveAt); o.put("aboard", s.aboard); l.add(o); }
     ArrayList<Object> pz = new ArrayList<>(); for (Prize z : prizes) { Map<String, Object> o = new LinkedHashMap<>(); o.put("name", z.name); o.put("json", z.json); o.put("cost", (double) z.cost); o.put("hull", z.hull); o.put("id", (double) z.id); ArrayList<Object> gt = new ArrayList<>(); for (int t : z.gunTypes) gt.add((double) t); o.put("guns", gt); pz.add(o); } m.put("prizes", pz);
     m.put("sailors", l); Map<String, Object> st = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : stock.entrySet()) st.put(e.getKey(), (double) e.getValue()); m.put("stock", st); m.put("next", (double) nextId); m.put("gold", gold); m.put("day", day); m.put("food", food); m.put("citrus", citrus); Map<String, Object> lm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : larder.entrySet()) lm.put(e.getKey(), e.getValue()); m.put("larder", lm); m.put("forge", Forge.toJson()); Map<String, Object> mm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : metal.entrySet()) mm.put(e.getKey(), e.getValue()); m.put("metal", mm);
     ArrayList<Object> ql = new ArrayList<>(); for (Forge.Job j : forgeQ) { Map<String, Object> o = new LinkedHashMap<>(); o.put("slot", (double) j.slot); o.put("n", (double) j.n); o.put("days", j.days); o.put("total", j.total); ql.add(o); } m.put("queue", ql); Map<String, Object> rd = new LinkedHashMap<>(); for (Map.Entry<Integer, Integer> e : ready.entrySet()) rd.put(String.valueOf(e.getKey()), (double) e.getValue()); m.put("ready", rd);
@@ -172,7 +187,7 @@ public final class Roster {
       Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return; List<Object> l = Js.L(m.get("sailors")); if (l == null) return;
       ArrayList<Sailor> read = new ArrayList<>();
       for (Object o : l) { Map<String, Object> e = Js.O(o); if (e == null) continue; Sailor s = new Sailor(); s.id = (int) Js.n(e, "id", read.size() + 1); s.name = e.get("name") instanceof String ? (String) e.get("name") : "Sailor"; s.fig = (int) Js.n(e, "fig", 0);
-        s.main = e.get("main") instanceof String ? (String) e.get("main") : null; s.off = e.get("off") instanceof String ? (String) e.get("off") : null; s.xp = Js.n(e, "xp", 0); s.battles = (int) Js.n(e, "battles", 0); s.kills = (int) Js.n(e, "kills", 0); s.job = e.get("job") instanceof String ? (String) e.get("job") : null; s.hunger = Js.n(e, "hunger", 0); s.scurvy = Js.n(e, "scurvy", 0); s.starveAt = Js.n(e, "starveAt", 14 + 14 * Math.random()); s.aboard = !Boolean.FALSE.equals(e.get("aboard")); read.add(s); }
+        s.main = e.get("main") instanceof String ? (String) e.get("main") : null; s.off = e.get("off") instanceof String ? (String) e.get("off") : null; s.xp = Js.n(e, "xp", 0); s.battles = (int) Js.n(e, "battles", 0); s.kills = (int) Js.n(e, "kills", 0); s.job = e.get("job") instanceof String ? (String) e.get("job") : null; s.hunger = Js.n(e, "hunger", 0); s.scurvy = Js.n(e, "scurvy", 0); s.cold = Js.n(e, "cold", 0); s.frost = Js.n(e, "frost", 0); s.maimed = Boolean.TRUE.equals(e.get("maimed")); s.starveAt = Js.n(e, "starveAt", 14 + 14 * Math.random()); s.aboard = !Boolean.FALSE.equals(e.get("aboard")); read.add(s); }
       Map<String, Object> st = Js.O(m.get("stock")); LinkedHashMap<String, Integer> sk = new LinkedHashMap<>(); if (st != null) for (Map.Entry<String, Object> e : st.entrySet()) sk.put(e.getKey(), (int) Js.n(e.getValue(), 0));
       prizes.clear(); List<Object> pl = Js.L(m.get("prizes")); if (pl != null) for (Object o : pl) { Map<String, Object> e = Js.O(o); if (e == null || !(e.get("json") instanceof String)) continue; Prize z = new Prize(); z.name = e.get("name") instanceof String ? (String) e.get("name") : "Prize"; z.json = (String) e.get("json"); z.cost = (int) Js.n(e, "cost", 0); z.hull = Js.n(e, "hull", 1); z.id = (long) Js.n(e, "id", prizes.size() + 1); List<Object> gl = Js.L(e.get("guns")); if (gl != null) { z.gunTypes = new int[gl.size()]; for (int i = 0; i < z.gunTypes.length; i++) z.gunTypes[i] = (int) Js.n(gl.get(i), 0); } prizes.add(z); }
       sailors.clear(); sailors.addAll(read); stock.clear(); stock.putAll(sk); nextId = (int) Js.n(m, "next", read.size() + 1); gold = Js.n(m, "gold", 0); day = Js.n(m, "day", 0); food = Js.n(m, "food", START_FOOD); citrus = Js.n(m, "citrus", START_CITRUS);

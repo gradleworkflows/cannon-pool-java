@@ -45,13 +45,21 @@ public final class Weather {
 
   // ---- what the numbers do ----
   /** rain 0..1+ (heavier with the level) */
-  public double rain() { double r = smooth((sev - 0.1) / 0.9); return r * (1 + 0.16 * Math.max(0, sev - 1)); }
+  public double rain() { double r = smooth((sev - 0.1) / 0.9); r *= 1 + 0.16 * Math.max(0, sev - 1); if (snowK() > 0.9) r = Math.max(r, 0.22 + 0.08 * Math.sin(phaseT * 0.2)); return r; }   // the far north always has a little snow in the air
   /** how dark the sky and the light on the sea are, 0 (none) .. 0.8 */
   public double darkness() { return sev <= 0 ? 0 : sev < 1 ? 0.15 * sev : 0.15 + 0.65 * (1 - Math.exp(-(sev - 1) * 0.62)); }
   /** strikes per minute */
   public double lightningRate() { if (lightRate >= 0) return lightRate; double s = sev; return s < 1.6 ? 0 : s < 2 ? 1.5 * (s - 1.6) / 0.4 + 1.5 : 3 + 8 * Math.pow((s - 2) / 3, 1.2) * 3.2; }
   /** the sea's wave height factor (1 = calm sea; 3 and up is big) */
   public double waveK() { if (rough >= 0) return rough; double s = sev; return s <= 2 ? 1 + 0.06 * s : s <= 3 ? 1.12 + 0.43 * (s - 2) : s <= 4 ? 1.55 + 0.5 * (s - 3) : 2.05 + 0.6 * (s - 4); }
+  /** air temperature in degrees C: the polar north -18..-3, the temperate sea 3..17, the tropics 23..32; colder at night and in a storm */
+  public double temp() { return tempAt(lat, hour, sev); }
+  public static double tempAt(double lat, double hour, double sev) { double b = lat < 0.28 ? -18 + 15 * (lat / 0.28) : lat < 0.6 ? 3 + 14 * ((lat - 0.28) / 0.32) : 23 + 9 * Math.min(1, (lat - 0.6) / 0.4); return b + 4 * Math.cos((hour - 14) / 24 * 2 * Math.PI) - 3 * Math.min(1, sev / 3); }
+  /** 0..1: how much of the precipitation is snow (all of it at or below 1.5 degrees, none above 4) */
+  public double snowK() { double t = temp(); return t <= 1.5 ? 1 : t >= 4 ? 0 : (4 - t) / 2.5; }
+  /** how bitter it is for people in the open, 0 (mild, 12 degrees or more) .. 1 (-20 or colder); the wind makes it worse */
+  public double coldK() { return coldKAt(temp() - 1.2 * (windK() - 1) * 4); }
+  public static double coldKAt(double t) { return Math.max(0, Math.min(1, (12 - t) / 32)); }
   public double windK() { return 1 + 0.22 * sev; }
   /** the sun and moon shine through veils: how much of them is covered by the sheets of cloud */
   public double veil() { double v = 0; for (Cloud c : clouds) if (c.type == ALTOST) v += 0.6 * c.alpha; else if (c.type == NIMBO) v += 0.9 * c.alpha; else if (c.type == CIRROST) v += 0.18 * c.alpha; else if (c.type == STRATUS) v += 0.3 * c.alpha; return Math.min(1, v); }

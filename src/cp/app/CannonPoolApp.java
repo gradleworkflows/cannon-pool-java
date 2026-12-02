@@ -266,7 +266,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   double saveT; int newsSeen;
   /** the calendar ticks everywhere (menus, shipyard, battle): the rations are eaten, the hungry weaken, and those who cannot bear it any more die */
   void calendar(double dt) {
-    Roster R = Roster.R; R.tick(Math.min(dt, 0.1) / (Settings.DAY_MINUTES[st.dayLen] * 60.0), battle != null && !World.S.over ? World.S.jobQ : null);
+    Roster R = Roster.R; R.sheltered = battle == null; if (camp != null && mapScr != null && mapScr.ch > 0) R.lat = Math.max(0, Math.min(1, camp.y / mapScr.ch)); R.tick(Math.min(dt, 0.1) / (Settings.DAY_MINUTES[st.dayLen] * 60.0), battle != null && !World.S.over ? World.S.jobQ : null);
     if (!R.ready.isEmpty()) { for (java.util.Map.Entry<Integer, Integer> e : R.ready.entrySet()) invt.cannons[e.getKey()] += e.getValue(); R.ready.clear(); R.dirty = true; saveInventory(); }
     while (newsSeen < R.news.size()) { String n = R.news.get(newsSeen++); if (battle != null) World.S.say(n); }
     if (newsSeen > R.news.size()) newsSeen = R.news.size();

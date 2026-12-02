@@ -221,7 +221,7 @@ public final class GdxRenderer {
     curLight = new float[] { 1f, 1f, 1f };
     if (sv.sky && rsh != null && wx != null && wx.rain() > 0.02) {                // the rain, over the sea and the ships, under the interface
       Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); rsh.bind(); float k = 0.55f + 0.45f * (float) (1 - wx.darkness());
-      rsh.setUniformf("uTime", (float) t); rsh.setUniformf("uRain", (float) wx.rain()); rsh.setUniformf("uSlant", 0.14f + 0.03f * (float) wx.sev); rsh.setUniformf("uAsp", 16f / 9f);
+      rsh.setUniformf("uTime", (float) t); rsh.setUniformf("uRain", (float) wx.rain()); rsh.setUniformf("uSlant", 0.14f + 0.03f * (float) wx.sev); rsh.setUniformf("uAsp", 16f / 9f); rsh.setUniformf("uSnow", wx.snowK() > 0.5 ? 1f : 0f);
       rsh.setUniformf("uTint", Math.min(1f, sky.hor[0] * 0.5f + 0.40f * k), Math.min(1f, sky.hor[1] * 0.5f + 0.44f * k), Math.min(1f, sky.hor[2] * 0.5f + 0.50f * k));
       quad.render(rsh, GL20.GL_TRIANGLE_FAN); drawCalls++; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
