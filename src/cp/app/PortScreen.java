@@ -622,10 +622,34 @@ public final class PortScreen {
     // rail posts and rope, lamps, the crane, the mooring head
     for (double x = ws + 20; x < x1 - 10; x += step) wood(sx(x) - 3, top - 30, sx(x) + 3, top, true, 0.9);
     fill(new double[][] { { sx(ws + 20), top - 26 }, { sx(x1 - 14), top - 26 }, { sx(x1 - 14), top - 22 }, { sx(ws + 20), top - 22 } }, 150, 124, 84, 255);
-    for (double x = ws + 200; x < x1 - 120; x += 300) if (vis(x)) { double lx = sx(x); wood(lx - 2.5, top - 110, lx + 2.5, top, true, 0.5); rect(lx - 9, top - 128, lx + 9, top - 110, 30, 26, 22, 255); rect(lx - 6, top - 125, lx + 6, top - 113, 255, 214, 120, 130 + 125 * dk); if (dk > 0.15) disc(lx, top - 119, 38, 255, 200, 110, 60 * dk); }
+    for (double x = ws + 200; x < x1 - 120; x += 300) if (vis(x)) lamp(sx(x), top, dk, x);
     double cx = ws + 330; if (cx < x1 - 300 && vis(cx)) { double c = sx(cx); wood(c - 26, top - 150, c - 18, top, true, 0.8); wood(c + 18, top - 150, c + 26, top, true, 0.8); woodBar(c - 22, top - 150, c + 22, top - 150, 10, 0.8); woodBar(c, top - 146, c + 120, top - 118, 9, 0.75); woodBar(c + 22, top - 20, c + 118, top - 120, 4, 0.7);
       rect(c + 118, top - 118, c + 120, top - 52, 150, 124, 84, 255); pic("P_crate", c + 119, top - 14, 52, false, 0.95, 255); }
     for (int e = 0; e < 2; e++) { double mx = sx(x1) - 14 - e * 40; wood(mx - 6, top - 46, mx + 6, top, true, 0.85); rect(mx - 9, top - 50, mx + 9, top - 44, 46, 34, 22, 255); }
+  }
+  static final double[] IRON = { 34, 31, 29 }, IRONHI = { 96, 90, 82 };
+  void iline(double x0, double y0, double x1, double y1, double w) { ui.line(x0, y0, x1, y1, w, IRON, 255); }
+  /** a cast-iron street lamp: stepped plinth, fluted pole with collars, two scrolled brackets, a glazed lantern with a flickering flame, a capped roof and finial; at night it lights a halo and a pool on the deck */
+  void lamp(double lx, double top, double dk, double seed) {
+    double fl = 0.82 + 0.18 * Math.sin(t * 9 + seed) * Math.sin(t * 5.3 + seed * 1.7), ly = top - 128;
+    rect(lx - 10, top - 5, lx + 10, top, IRON[0], IRON[1], IRON[2], 255); rect(lx - 7, top - 12, lx + 7, top - 5, 44, 40, 37, 255); rect(lx - 9, top - 14, lx + 9, top - 12, 58, 53, 48, 255);       // plinth
+    rect(lx - 3, top - 108, lx + 3, top - 14, IRON[0], IRON[1], IRON[2], 255); rect(lx - 2, top - 108, lx - 0.8, top - 14, IRONHI[0], IRONHI[1], IRONHI[2], 200);                             // pole and its highlight
+    for (double cy : new double[] { 30, 62, 98 }) { rect(lx - 5, top - cy - 3, lx + 5, top - cy, 52, 48, 44, 255); rect(lx - 5, top - cy - 3, lx + 5, top - cy - 2, IRONHI[0], IRONHI[1], IRONHI[2], 220); }      // collars
+    for (int sd = -1; sd <= 1; sd += 2) {                                                                                        // scrolled brackets: an arc out from the pole that ends in a curl
+      double px = lx + sd * 3, py = top - 84; double[] prev = { px, py };
+      for (int i = 1; i <= 8; i++) { double a = i / 8.0 * Math.PI * 1.15, r = 14 - 8 * (i / 8.0), qx = lx + sd * (3 + 13 * Math.sin(a) * (1 - i / 14.0)), qy = py - 14 * (1 - Math.cos(a)) * 0.9; iline(prev[0], prev[1], qx, qy, 2.2); prev = new double[] { qx, qy }; }
+      disc(prev[0], prev[1] + 1, 2.2, IRON[0], IRON[1], IRON[2], 255); }
+    rect(lx - 9, ly + 20, lx + 9, ly + 24, 44, 40, 37, 255); rect(lx - 7, ly + 24, lx + 7, ly + 27, IRON[0], IRON[1], IRON[2], 255);                                                      // lantern seat
+    double wa = 150 + 105 * dk;                                                                                                // glass: warm, brighter at night
+    fill(new double[][] { { lx - 9, ly + 20 }, { lx + 9, ly + 20 }, { lx + 12, ly + 2 }, { lx - 12, ly + 2 } }, 255, 226 - 24 * dk, 150 - 30 * dk, wa);
+    fill(new double[][] { { lx - 4 * fl, ly + 19 }, { lx + 4 * fl, ly + 19 }, { lx + 2 * fl, ly + 9 }, { lx, ly + 3 + 3 * (1 - fl) }, { lx - 2 * fl, ly + 9 } }, 255, 170, 60, 150 + 105 * dk);          // flame
+    fill(new double[][] { { lx - 2 * fl, ly + 18 }, { lx + 2 * fl, ly + 18 }, { lx + 1, ly + 11 }, { lx - 1, ly + 11 } }, 255, 248, 200, 255);
+    iline(lx - 9, ly + 20, lx - 12, ly + 2, 1.8); iline(lx + 9, ly + 20, lx + 12, ly + 2, 1.8); iline(lx, ly + 20, lx, ly + 2, 1.2); iline(lx - 10.5, ly + 11, lx + 10.5, ly + 11, 1.2);       // frame bars
+    fill(new double[][] { { lx - 15, ly + 2 }, { lx + 15, ly + 2 }, { lx + 12, ly - 1 }, { lx - 12, ly - 1 } }, 58, 53, 48, 255);                                                               // roof ledge
+    fill(new double[][] { { lx - 12, ly - 1 }, { lx + 12, ly - 1 }, { lx + 2, ly - 12 }, { lx - 2, ly - 12 } }, IRON[0], IRON[1], IRON[2], 255);                                                  // cap
+    fill(new double[][] { { lx - 12, ly - 1 }, { lx - 2, ly - 12 }, { lx - 1, ly - 12 }, { lx - 9, ly - 1 } }, IRONHI[0], IRONHI[1], IRONHI[2], 170);
+    disc(lx, ly - 14, 2.6, 58, 53, 48, 255); iline(lx, ly - 16, lx, ly - 22, 1.6);                                                                                                           // finial
+    if (dk > 0.12) { cp.draw.Lights.glow(ui.rects, lx, ly + 11, 130, 255, 196, 105, 0.85 * dk * fl); for (int i = 0; i < 3; i++) rect(lx - 46 + i * 18, top - 2, lx + 46 - i * 18, top, 255, 214, 130, 22 * dk * fl); }   // halo, and the pool of light on the deck
   }
   void prop(PortGen.Prop p) {
     double g = p.onDock ? PortGen.PIER_H : p.h; Art.Tex T = Art.tex("port:" + p.key); if (T == null) return; double th;
