@@ -23,14 +23,18 @@ public final class Bergs {
     ArrayList<double[]> L = new ArrayList<>(); for (int i = 0; i < U.length; i++) { double[] u = U[i]; L.add(new double[] { u[0] * b.w * (1 + 0.1 * (hash(s, 60 + i) - 0.5)), u[1] * b.d * (1 + 0.1 * (hash(s, 70 + i) - 0.5)) }); }
     if (!b.growler) { int at = b.toeSide > 0 ? 2 : 7; double[] a = L.get(at); double sx = b.toeSide; L.add(at + (b.toeSide > 0 ? 1 : 0), new double[] { sx * (b.w * 1.05 + b.toeLen), b.d * b.toeD }); L.add(at + (b.toeSide > 0 ? 2 : 1), new double[] { sx * (b.w * 0.9 + b.toeLen * 0.2), b.d * (b.toeD + 0.16) }); }
     for (double[] q : L) P.add(q);
-    return P.toArray(new double[0][]);
+    // ragged: split every edge a few times, pushing the middle sideways; the top stays above the waterline
+    double[][] R = P.toArray(new double[0][]); int topN = n;
+    for (int lv = 0; lv < 3; lv++) { ArrayList<double[]> O = new ArrayList<>(); for (int i = 0; i < R.length; i++) { double[] a = R[i], c = R[(i + 1) % R.length]; O.add(a); boolean isTop = i < R.length - 0 && a[1] <= 0 && c[1] <= 0 && !(a[1] == 0 && c[1] == 0);
+        double dx = c[0] - a[0], dy = c[1] - a[1], len = Math.hypot(dx, dy); if (len < 14) continue; double j = (hash(s, 500 + lv * 97 + i) - 0.5) * len * (lv == 0 ? 0.34 : 0.26), mx = (a[0] + c[0]) / 2 - dy / len * j, my = (a[1] + c[1]) / 2 + dx / len * j; if (isTop) my = Math.min(my, -1); O.add(new double[] { mx, my }); } R = O.toArray(new double[0][]); }
+    return R;
   }
   /** the outline in the world now */
   public static void place(World.Berg b, double surf, double dt) {
     if (b.poly == null) b.shape(); double sc = b.scale, cr = Math.cos(b.rot + 0.012 * Math.sin(b.t * 0.6 + b.seed)), sr = Math.sin(b.rot + 0.012 * Math.sin(b.t * 0.6 + b.seed)), mn = 1e9, mx = -1e9;
     double[][] rel = new double[b.poly.length][];
     for (int i = 0; i < rel.length; i++) { double cx = b.poly[i][0] * sc, cy = (b.poly[i][1] - b.pivot) * sc; rel[i] = new double[] { cx * cr - cy * sr, cx * sr + cy * cr }; mn = Math.min(mn, rel[i][1]); mx = Math.max(mx, rel[i][1]); }
-    double H = mx - mn, frac = (b.h * sc) / Math.max(1, (b.h + b.d) * sc) * 0.95, want = surf - frac * H - mn + Math.sin(b.t * 0.7 + b.seed) * (b.growler ? 2.5 : 1);
+    double H = mx - mn, frac = (b.h * sc) / Math.max(1, (b.h + b.d) * sc) * 1.6, want = surf - frac * H - mn + Math.sin(b.t * 0.7 + b.seed) * (b.growler ? 2.5 : 1);
     if (!b.placed) { b.py = want; b.placed = true; } else b.py += (want - b.py) * Math.min(1, dt * 1.6);
     if (b.wp == null || b.wp.length != rel.length) b.wp = new double[rel.length][2];
     for (int i = 0; i < rel.length; i++) { b.wp[i][0] = b.x + rel[i][0]; b.wp[i][1] = b.py + rel[i][1]; }
@@ -46,7 +50,7 @@ public final class Bergs {
     if (lat < 0.34) { nb = 1 + (int) (Rng.random() * 3); ng = 2 + (int) (Rng.random() * 3); } else if (lat < 0.44 && Rng.random() < 0.35) ng = 1 + (int) (Rng.random() * 2);
     double px = S.player.x;
     for (int i = 0; i < nb + ng; i++) {
-      boolean g = i >= nb; double w = g ? 40 + 35 * Rng.random() : 200 + 230 * Rng.random(), h = g ? 14 + 12 * Rng.random() : 90 + 150 * Rng.random(), d = g ? w * 0.5 : h * 2.6 + w * 0.4;
+      boolean g = i >= nb; double w = g ? 40 + 35 * Rng.random() : 200 + 230 * Rng.random(), h = g ? 14 + 12 * Rng.random() : 110 + 170 * Rng.random(), d = g ? w * 0.5 : h * 2.6 + w * 0.4;
       double dx = 700 + 2400 * Rng.random(); World.Berg b = make(px + (Rng.random() < 0.65 ? dx : -dx * 0.7), w, h, d, Rng.random() * 100, g); b.vx = (Rng.random() - 0.5) * 10; b.y = S.surfaceY(b.x); S.bergs.add(b);
     }
   }

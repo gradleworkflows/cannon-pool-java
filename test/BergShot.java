@@ -6,7 +6,7 @@ public class BergShot { public static void main(String[] a) throws Exception { A
   for (int i = 0; i < 3; i++) { World.Berg b = Bergs.make(p.x + 800 + i * 700, i == 0 ? 320 : i == 1 ? 200 : 55, i == 0 ? 200 : i == 1 ? 110 : 20, i == 0 ? 640 : i == 1 ? 330 : 28, 4 + i * 9, i == 2); S.bergs.add(b); }
   for (int f = 0; f < 60; f++) bt.frame(1 / 60.0, in);
   bt.cam.cx = p.x + 850; bt.cam.cy = p.y - 40; bt.cam.z = 0.8; for (int f = 0; f < 5; f++) bt.frame(1 / 60.0, in);
-  double zz = 0.22; bt.scene.update(S, 0, p.x + 1000, p.y + 380, 1280 / zz, 720 / zz, zz);
+  double zz = System.getenv("ZZ") != null ? Double.parseDouble(System.getenv("ZZ")) : 0.22; World.Berg b0 = S.bergs.get(0); bt.scene.update(S, 0, System.getenv("ZZ") != null ? b0.x : p.x + 1000, System.getenv("ZZ") != null ? b0.y + 60 : p.y + 380, 1280 / zz, 720 / zz, zz);
   SoftRaster sr = new SoftRaster(1280, 720); sr.clear(150, 200, 235); SceneView sv = bt.scene; sr.view(sv.camX, sv.camY, sv.zoom); sr.draw(sv.back, null); sr.draw(sv.waterBack, null);
   for (SceneView.ShipDraw d : sv.ships) { sr.draw(d.v.stat, d.v.model, d.alpha / 255, false); sr.draw(d.v.dyn, null, d.alpha / 255, false); }
   sr.draw(sv.top, null); sr.draw(sv.add, null, 1, true); sr.draw(sv.shots, null); sr.draw(sv.puffs, null); sr.draw(sv.waterFront, null);

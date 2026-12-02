@@ -1096,6 +1096,28 @@
    "w": 165,
    "h": 182,
    "tileable": true
+  },
+  {
+   "id": "ice_a",
+   "file": "tex_ice_a.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 256,
+   "h": 256,
+   "tags": [
+    "ice"
+   ]
+  },
+  {
+   "id": "ice_b",
+   "file": "tex_ice_b.png",
+   "kind": "texture",
+   "tileable": true,
+   "w": 256,
+   "h": 256,
+   "tags": [
+    "ice"
+   ]
   }
  ]
 }
