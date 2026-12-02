@@ -17,6 +17,8 @@ public final class Settings {
   public int wx = 0;                                     // the weather of an arena battle: 0 = automatic (the chart's danger in the campaign, fair in an arena), 1 = fair, 2..6 = storm level 1..5
   public static final String[] WX_NAMES = { "Automatic", "Fair", "1 Rain", "2 Lightning", "3 Big waves", "4 Heavy storm", "5 Tempest" };
   public boolean timeFlows = true;                       // the day moves on during a battle
+  public static final int[] YEAR_DAYS = { 24, 48, 96, 192 };
+  public int yearLen = 1;                                // index into YEAR_DAYS: how many game days a year of four seasons has
   public int dayLen = 2;                                 // index into DAY_MINUTES: how long a whole day lasts in real minutes
   public static final double[] DAY_MINUTES = { 2, 4, 8, 16, 32 };
   public static final String[] TOD_NAMES = { "Day", "Evening", "Morning", "Night", "Midnight", "Random" };
@@ -63,7 +65,7 @@ public final class Settings {
 
   public String toJson() {
     Map<String, Object> m = new LinkedHashMap<>(); m.put("res", (double) res); m.put("smoothSea", smoothSea); m.put("sky", (double) sky); m.put("realPen", realPen); m.put("fracture", fracture); m.put("autoAim", autoAim);
-    m.put("yardZoom", yardZoom); m.put("yardPan", yardPan); m.put("seaZoom", seaZoom); m.put("seaPan", seaPan); m.put("fireMin", fireMin); m.put("tod", (double) tod); m.put("wx", (double) wx); m.put("timeFlows", timeFlows); m.put("dayLen", (double) dayLen);
+    m.put("yardZoom", yardZoom); m.put("yardPan", yardPan); m.put("seaZoom", seaZoom); m.put("seaPan", seaPan); m.put("fireMin", fireMin); m.put("tod", (double) tod); m.put("wx", (double) wx); m.put("timeFlows", timeFlows); m.put("dayLen", (double) dayLen); m.put("yearLen", (double) yearLen);
     Map<String, Object> k = new LinkedHashMap<>(); for (Act a : ACTS) k.put(a.id, (double) key(a.id)); m.put("keys", k); return Js.str(m);
   }
   public void fromJson(String json) {
@@ -71,7 +73,7 @@ public final class Settings {
       Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return;
       res = (int) Math.max(0, Math.min(RES.length - 1, Js.n(m, "res", res))); smoothSea = m.get("smoothSea") == null ? smoothSea : Js.b(m, "smoothSea"); sky = (int) Math.max(0, Math.min(2, Js.n(m, "sky", sky)));
       realPen = m.get("realPen") == null ? realPen : Js.b(m, "realPen"); fracture = m.get("fracture") == null ? fracture : Js.b(m, "fracture"); autoAim = m.get("autoAim") == null ? autoAim : Js.b(m, "autoAim");
-      tod = (int) Math.max(0, Math.min(5, Js.n(m, "tod", tod))); wx = (int) Math.max(0, Math.min(WX_NAMES.length - 1, Js.n(m, "wx", wx))); timeFlows = m.get("timeFlows") == null ? timeFlows : Js.b(m, "timeFlows"); dayLen = (int) Math.max(0, Math.min(DAY_MINUTES.length - 1, Js.n(m, "dayLen", dayLen)));
+      tod = (int) Math.max(0, Math.min(5, Js.n(m, "tod", tod))); wx = (int) Math.max(0, Math.min(WX_NAMES.length - 1, Js.n(m, "wx", wx))); timeFlows = m.get("timeFlows") == null ? timeFlows : Js.b(m, "timeFlows"); dayLen = (int) Math.max(0, Math.min(DAY_MINUTES.length - 1, Js.n(m, "dayLen", dayLen))); yearLen = (int) Math.max(0, Math.min(YEAR_DAYS.length - 1, Js.n(m, "yearLen", yearLen)));
       fireMin = Math.max(0, Math.min(0.6, Js.n(m, "fireMin", fireMin)));
       yardZoom = clamp(Js.n(m, "yardZoom", yardZoom)); yardPan = clamp(Js.n(m, "yardPan", yardPan)); seaZoom = clamp(Js.n(m, "seaZoom", seaZoom)); seaPan = clamp(Js.n(m, "seaPan", seaPan));
       Map<String, Object> k = Js.O(m.get("keys")); if (k != null) for (Act a : ACTS) if (k.get(a.id) != null) keys.put(a.id, (int) Js.n(k, a.id, a.def));

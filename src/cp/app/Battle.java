@@ -218,7 +218,7 @@ public final class Battle {
       if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
       double px = S.player.x; if (!Double.isNaN(lastPX)) { double d0 = px - lastPX; if (Math.abs(d0) < 400) voyAcc += d0; voyT += dt; if (voyT >= 1.0) { double d = voyAcc; voyAcc = 0; voyT = 0; voy.step(camp, map, S.heading, d); scene.hour = camp.hour;
         if (voy.blocked) { S.player.vx = 0; if (S.msgT <= 0 || S.t - landT > 3) { landT = S.t; S.say("Land ahead: the way along this heading is shoal water. Turn the heading with , and ."); } }
-        if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y)); } } lastPX = px; }
+        if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y), map.peakAt(camp.x, camp.y)); } } lastPX = px; }
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");

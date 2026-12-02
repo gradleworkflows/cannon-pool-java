@@ -27,6 +27,13 @@ public final class Weather {
   public boolean coast;                        // land close by (mountain clouds)
   public int force = -1;                       // -1 = the sea decides (fair / storm cycle), 0 = always fair, 1..5 = always a storm of that level (settings, tests)
   public double hour = 12;
+  public double date;                          // the day of the game (Roster.day): the season follows from it
+  public double peak;                          // a very high peak close by: > 0 on its windward side (rain is wrung from the wind), < 0 in its rain shadow
+  // ---- the kinds of rain
+  public static final int K_FRONTAL = 0, K_CONVECTIVE = 1, K_DRIZZLE = 2, K_MONSOON = 3, K_OROGRAPHIC = 4;
+  public static final String[] KINDS = { "frontal rain", "convective showers", "drizzle", "monsoon downpour", "mountain rain" };
+  public int kind = K_FRONTAL;
+  public double glaze;                         // 0..1 ice glazing decks and rigging (freezing rain)
   public Random rnd = new Random(1);
   // ---- the state
   public int phase = FAIR; public double phaseT, phaseLen = 70;
@@ -45,32 +52,44 @@ public final class Weather {
 
   // ---- what the numbers do ----
   /** rain 0..1+ (heavier with the level) */
-  public double rain() { double r = smooth((sev - 0.1) / 0.9); r *= 1 + 0.16 * Math.max(0, sev - 1); if (snowK() > 0.9) r = Math.max(r, 0.22 + 0.08 * Math.sin(phaseT * 0.2)); return r; }   // the far north always has a little snow in the air
+  public double rain() { double r = smooth((sev - 0.1) / 0.9); r *= 1 + 0.16 * Math.max(0, sev - 1); r *= RAINK[kind]; if (snowK() > 0.9) r = Math.max(r, 0.22 + 0.08 * Math.sin(phaseT * 0.2)); return r; }   // the far north always has a little snow in the air
   /** how dark the sky and the light on the sea are, 0 (none) .. 0.8 */
+  static final double[] RAINK = { 1.0, 1.2, 0.9, 1.3, 1.0 };
   public double darkness() { return sev <= 0 ? 0 : sev < 1 ? 0.15 * sev : 0.15 + 0.65 * (1 - Math.exp(-(sev - 1) * 0.62)); }
   /** strikes per minute */
-  public double lightningRate() { if (lightRate >= 0) return lightRate; double s = sev; return s < 1.6 ? 0 : s < 2 ? 1.5 * (s - 1.6) / 0.4 + 1.5 : 3 + 8 * Math.pow((s - 2) / 3, 1.2) * 3.2; }
+  public double lightningRate() { if (lightRate >= 0) return lightRate; double s = sev; double r = s < 1.6 ? 0 : s < 2 ? 1.5 * (s - 1.6) / 0.4 + 1.5 : 3 + 8 * Math.pow((s - 2) / 3, 1.2) * 3.2; return r * (force > 0 ? 1 : new double[] { 0.15, 1, 0, 0.5, 0.1 }[kind]); }
   /** the sea's wave height factor (1 = calm sea; 3 and up is big) */
   public double waveK() { if (rough >= 0) return rough; double s = sev; return s <= 2 ? 1 + 0.06 * s : s <= 3 ? 1.12 + 0.43 * (s - 2) : s <= 4 ? 1.55 + 0.5 * (s - 3) : 2.05 + 0.6 * (s - 4); }
   /** air temperature in degrees C: the polar north -18..-3, the temperate sea 3..17, the tropics 23..32; colder at night and in a storm */
-  public double temp() { return tempAt(lat, hour, sev); }
+  public double temp() { return tempAt(lat, hour, sev, date); }
+  /** with the season: the swing of the year added */
+  public static double tempAt(double lat, double hour, double sev, double day) { return tempAt(lat, hour, sev) + Seasons.amp(lat) * Seasons.warmth(day); }
   public static double tempAt(double lat, double hour, double sev) { double b = lat < 0.28 ? -18 + 15 * (lat / 0.28) : lat < 0.6 ? 3 + 14 * ((lat - 0.28) / 0.32) : 23 + 9 * Math.min(1, (lat - 0.6) / 0.4); return b + 4 * Math.cos((hour - 14) / 24 * 2 * Math.PI) - 3 * Math.min(1, sev / 3); }
   /** 0..1: how much of the precipitation is snow (all of it at or below 1.5 degrees, none above 4) */
-  public double snowK() { double t = temp(); return t <= 1.5 ? 1 : t >= 4 ? 0 : (4 - t) / 2.5; }
+  public double snowK() { double t = temp(); if (warmLayer() && t > -4 && t < 1.5) return 0.2; return t <= 1.5 ? 1 : t >= 4 ? 0 : (4 - t) / 2.5; }
+  /** frontal, drizzle and mountain rain fall through a warm layer: just under freezing they come down as freezing rain and sleet, not snow */
+  boolean warmLayer() { return kind == K_FRONTAL || kind == K_DRIZZLE || kind == K_OROGRAPHIC; }
+  public boolean freezingRain() { double t = temp(); return warmLayer() && t > -4 && t < 1.0 && rain() > 0.05; }
+  /** convective storms in cool air throw hail, in bursts */
+  public double hailK() { if (kind != K_CONVECTIVE || phase != STORM || sev < 2.6 || temp() >= 24 || phaseT > 0.7 * phaseLen) return 0; return Math.max(0, Math.sin(phaseT * 0.22)); }
+  /** what falls, for the renderer: 0 rain, 1 convective downpour, 2 drizzle, 3 monsoon, 4 sleet, 5 hail, 6 snow, 7 freezing rain */
+  public int precip() { if (hailK() > 0.25) return 5; double sk = snowK(); if (sk > 0.9) return 6; if (freezingRain()) return 7; if (sk > 0.1) return 4; switch (kind) { case K_CONVECTIVE: return 1; case K_DRIZZLE: return 2; case K_MONSOON: return 3; default: return 0; } }
+  public String precipName() { switch (precip()) { case 5: return "hail"; case 6: return "snow"; case 7: return "freezing rain"; case 4: return "sleet"; default: return KINDS[kind]; } }
   /** how bitter it is for people in the open, 0 (mild, 12 degrees or more) .. 1 (-20 or colder); the wind makes it worse */
   public double coldK() { return coldKAt(temp() - 1.2 * (windK() - 1) * 4); }
   /** the sea's temperature, degrees C: freezing in the polar north (-1.8), cool in the temperate sea (about 12), warm in the tropics (about 23) */
-  public double waterC() { return Math.max(-1.8, tempAt(lat, 14, 0) * 0.6 + 6); }
+  public double waterC() { return Math.max(-1.8, tempAt(lat, 14, 0, date) * 0.6 + 6); }
   /** 0..1: how fast the sea takes a swimmer's heat (about 1 in the polar sea, 0.3 in the temperate sea, nothing in the tropics) */
   public double waterK() { return Math.max(0, Math.min(1, (18 - waterC()) / 20)); }
   public static double coldKAt(double t) { return Math.max(0, Math.min(1, (12 - t) / 32)); }
-  public double windK() { return 1 + 0.22 * sev; }
+  public double windK() { return 1 + 0.22 * sev + (kind == K_CONVECTIVE && phase == STORM ? 0.5 * Math.max(0, 1 - phaseT / 25) : 0); }      // a convective storm opens with a gust front
   /** the sun and moon shine through veils: how much of them is covered by the sheets of cloud */
   public double veil() { double v = 0; for (Cloud c : clouds) if (c.type == ALTOST) v += 0.6 * c.alpha; else if (c.type == NIMBO) v += 0.9 * c.alpha; else if (c.type == CIRROST) v += 0.18 * c.alpha; else if (c.type == STRATUS) v += 0.3 * c.alpha; return Math.min(1, v); }
   static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
   // ---- place ----
   /** the place of the ship on the chart (chart units), the water's danger and whether land is near */
+  public void place(double x, double y, double cw, double ch, int danger, boolean coast, double peak) { this.peak = peak; place(x, y, cw, ch, danger, coast); }
   public void place(double x, double y, double cw, double ch, int danger, boolean coast) {
     this.lat = Math.max(0, Math.min(1, y / ch)); this.danger = Math.max(1, Math.min(5, danger)); this.coast = coast;
     if (!snowInit) { snowInit = true; if (snowK() > 0.9) snow = 0.25 + 0.4 * Math.random(); }
@@ -82,21 +101,36 @@ public final class Weather {
 
   // ---- the cycle ----
   static double pStorm(int d) { return new double[] { 0, 0.22, 0.32, 0.45, 0.6, 0.78 }[d]; }
+  /** the chance of a storm here and now: the sea's danger, the season, a mountain (rain on its windward side, a rain shadow behind it) */
+  double stormP() { double m = Seasons.stormK(lat, date) * (peak > 0 ? 1 + 1.2 * peak : peak < 0 ? 1 + 0.6 * peak : 1); return Math.min(0.95, pStorm(danger) * m); }
+  static final double[] BL = { 50, 24, 20, 34, 40 }, SL = { 150, 55, 230, 180, 230 }, CL = { 45, 22, 60, 45, 60 };
+  /** which kind of rain this one is: the season, the latitude, the hour (convective showers build in the afternoon, drizzle in the mornings) and a mountain */
+  int pickKind() {
+    int se = Seasons.index(date); boolean tropic = lat >= 0.6, polar = lat < 0.28; double pf, pc, pd, pm = 0, po = 0;
+    if (tropic) { double wet = Seasons.wet(date); pm = 0.5 * wet; pc = 0.55 - 0.1 * wet; pf = 0; pd = 0.1 + 0.1 * (1 - wet); }
+    else switch (se) { case 0: pf = 0.45; pc = 0.25; pd = 0.30; break; case 1: pf = 0.2; pc = 0.55; pd = 0.25; break; case 2: pf = 0.6; pc = 0.12; pd = 0.28; break; default: pf = 0.75; pc = 0.08; pd = 0.17; }
+    if (polar) { pf += pc * 0.8; pc *= 0.2; }
+    if (hour >= 12 && hour <= 19) pc *= 1.7; if (hour < 9) pd *= 1.8; if (peak > 0.15) po = 0.9 * peak;
+    double sum = pf + pc + pd + pm + po, r = rnd.nextDouble() * sum;
+    if ((r -= pf) < 0) return K_FRONTAL; if ((r -= pc) < 0) return K_CONVECTIVE; if ((r -= pd) < 0) return K_DRIZZLE; if ((r -= pm) < 0) return K_MONSOON; return K_OROGRAPHIC;
+  }
+  double stormSevOf(int d) { switch (kind) { case K_CONVECTIVE: return Math.min(5, 0.9 + 0.95 * d); case K_DRIZZLE: return 0.4 + 0.1 * d; case K_MONSOON: return Math.min(5, 1.6 + 0.5 * d); case K_OROGRAPHIC: return 1.2 + 0.2 * d; default: return 0.8 + 0.45 * d; } }
+  double stormFog() { return new double[] { 0.12, 0, 0.55, 0.3, 0.5 }[kind]; }
   void nextPhase() {
     phaseT = 0;
     if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; return; }
     switch (phase) {
-      case FAIR: phase = BUILD; phaseLen = 30 + rnd.nextDouble() * 20; break;
-      case BUILD: phase = STORM; phaseLen = 70 + rnd.nextDouble() * 90; break;
-      case STORM: phase = CLEAR; phaseLen = 35 + rnd.nextDouble() * 20; break;
-      default: if (rnd.nextDouble() < pStorm(danger)) { phase = BUILD; phaseLen = 25 + rnd.nextDouble() * 15; } else { phase = FAIR; phaseLen = 60 + rnd.nextDouble() * 90; } break;
+      case FAIR: kind = pickKind(); phase = BUILD; phaseLen = BL[kind] + rnd.nextDouble() * 0.5 * BL[kind]; break;
+      case BUILD: phase = STORM; phaseLen = SL[kind] * (0.7 + rnd.nextDouble() * 0.6); break;
+      case STORM: phase = CLEAR; phaseLen = CL[kind] * (0.8 + rnd.nextDouble() * 0.5); break;
+      default: if (rnd.nextDouble() < stormP()) { kind = pickKind(); phase = BUILD; phaseLen = BL[kind] * (0.6 + rnd.nextDouble() * 0.5); } else { phase = FAIR; phaseLen = (60 + rnd.nextDouble() * 90) * (lat >= 0.6 && Seasons.wet(date) < 0.4 ? 1.6 : 1); } break;
     }
     compose();
   }
   /** start now in a given phase (a new sea: it may already be raining) */
-  public void begin(int ph) { phase = ph; phaseT = 0; phaseLen = ph == FAIR ? 70 : ph == STORM ? 100 : 30; clouds.clear(); sev = target(); compose(); for (Cloud c : clouds) c.alpha = c.target; }
-  public void begin() { if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; sev = target(); clouds.clear(); compose(); for (Cloud c : clouds) c.alpha = c.target; return; } begin(rnd.nextDouble() < pStorm(danger) ? STORM : FAIR); }
-  double target() { if (stormSev >= 0) return stormSev; int d = force > 0 ? force : danger; switch (phase) { case STORM: return d; case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
+  public void begin(int ph) { phase = ph; phaseT = 0; if (ph != FAIR) kind = pickKind(); phaseLen = ph == FAIR ? 70 : ph == STORM ? SL[kind] * 0.8 : 30; clouds.clear(); sev = target(); compose(); for (Cloud c : clouds) c.alpha = c.target; }
+  public void begin() { if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; if (force > 0) kind = pickKind(); sev = target(); clouds.clear(); compose(); for (Cloud c : clouds) c.alpha = c.target; return; } begin(rnd.nextDouble() < stormP() ? STORM : FAIR); }
+  double target() { if (stormSev >= 0) return stormSev; int d = force > 0 ? force : danger; switch (phase) { case STORM: return force > 0 ? d : Math.min(5, stormSevOf(d)); case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
 
   /** 0..1: how deep the snow lies on roofs, decks and ground; it builds while it snows, and melts when the air is above freezing */
   public double snow; boolean snowInit;
@@ -104,12 +138,13 @@ public final class Weather {
     double sk = snowK(), fall = rain();
     if (sk > 0.9 && fall > 0.03) snow = Math.min(1, snow + dt * 0.012 * fall);
     else { double t = temp(); if (t > 0.5) snow = Math.max(0, snow - dt * 0.0025 * (t + 1)); }
+    if (freezingRain()) glaze = Math.min(1, glaze + dt * 0.012 * rain()); else if (temp() > 0) glaze = Math.max(0, glaze - dt * 0.004 * (temp() + 1));
   }
   public void step(double dt, double hourNow) {
     hour = hourNow; phaseT += dt; if (phaseT > phaseLen) nextPhase(); snowStep(dt);
     double tg = target(), rate = (tg > sev ? 0.045 : 0.03) * Math.max(1, Math.abs(tg - sev)); if (Math.abs(tg - sev) < rate * dt) sev = tg; else sev += Math.signum(tg - sev) * rate * dt;
     // the mist lies on cold or still mornings
-    double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = fogOv >= 0 ? fogOv : phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : 0; fog += (wantFog - fog) * Math.min(1, dt * 0.08);
+    double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = fogOv >= 0 ? fogOv : phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : phase == STORM ? stormFog() : 0; fog += (wantFog - fog) * Math.min(1, dt * 0.08);
     // the clouds drift and fade in or out
     for (Iterator<Cloud> it = clouds.iterator(); it.hasNext();) { Cloud c = it.next(); c.x += c.speed * dt; if (c.x > 1500) c.x -= 3000; if (c.x < -1500) c.x += 3000; double tgA = c.dying ? 0 : c.target; c.alpha += Math.signum(tgA - c.alpha) * Math.min(Math.abs(tgA - c.alpha), dt * 0.07); if (c.dying && c.alpha <= 0.001) it.remove(); }
     // lightning
@@ -183,7 +218,8 @@ public final class Weather {
     // sheets: one or two for the sky's layers
     if (ph == STORM || ph == BUILD && d >= 2) { put.accept(NIMBO, ph == STORM ? 1.0 : 0.5); }
     else if (ph == CLEAR) put.accept(NIMBO, 0.35);
-    if (ph == BUILD) { put.accept(CIRROST, 0.8); put.accept(ALTOST, 0.8); }
+    if (ph == BUILD) { put.accept(CIRROST, 0.8); put.accept(ALTOST, 0.8); if (kind == K_OROGRAPHIC) put.accept(LENTIC, 0.9); }
+    if (ph == STORM) { if (kind == K_DRIZZLE) { put.accept(STRATUS, 1.0); put.accept(STRATOCU, 0.7); } else if (kind == K_FRONTAL) put.accept(ALTOST, 0.9); else if (kind == K_OROGRAPHIC) { put.accept(LENTIC, 1.0); put.accept(BANNER, 1.0); put.accept(STRATUS, 0.6); } }
     if (ph == FAIR || ph == CLEAR) {
       int n = 2 + rnd.nextInt(3); for (int i = 0; i < n; i++) { int t = pick(w, new int[] { CIRRUS, CIRROCU, ALTOCU, STRATOCU, STRATUS, UNDULATUS, LACUNOSUS, CIRROST, ALTOST, NACREOUS }); if (t >= 0 && !has(add, t)) put.accept(t, 0.5 + rnd.nextDouble() * 0.5); }
       if (w[NACREOUS] > 0) { put.accept(NACREOUS, 1.0); }
@@ -191,7 +227,8 @@ public final class Weather {
     if (ph == FAIR) { int n = 1 + rnd.nextInt(4) + (lat >= 0.6 ? 1 : 0); for (int i = 0; i < n; i++) put.accept(CUMULUS, 0.8 + rnd.nextDouble() * 0.2); }
     // singles by their own chance
     for (int t : new int[] { GLORY, ASPERITAS }) if (w[t] > 0 && rnd.nextDouble() < Math.min(0.9, w[t])) put.accept(t, 1.0);
-    if (ph == STORM || ph == BUILD) {
+    boolean cvK = kind == K_CONVECTIVE || kind == K_MONSOON;
+    if ((ph == STORM || ph == BUILD) && (cvK || d >= 4)) {
       int nb = ph == BUILD ? (d >= 2 ? 1 : 0) : d >= 4 ? 3 : d >= 2 ? 2 : 1;
       for (int i = 0; i < nb; i++) { put.accept(CB, 1.0); Cloud cb = add.get(add.size() - 1); if (i == 0) { cb.size = 300 + 22 * d + rnd.nextDouble() * 60; cb.base = 105 + rnd.nextDouble() * 25; cb.x = (rnd.nextDouble() - 0.5) * 500; cb.speed *= 0.5; } else { cb.size = 150 + rnd.nextDouble() * 70; cb.x = (i % 2 == 0 ? 1 : -1) * (520 + rnd.nextDouble() * 400); cb.base = 70 + rnd.nextDouble() * 30; } }
       if (rnd.nextDouble() < Math.min(0.95, w[SHELF])) put.accept(SHELF, 1.0);

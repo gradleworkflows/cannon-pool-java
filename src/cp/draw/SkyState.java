@@ -36,8 +36,15 @@ public final class SkyState {
   static float sm(double t) { t = Math.max(0, Math.min(1, t)); return (float) (t * t * (3 - 2 * t)); }
   static void put(float[] o, double[] a, double[] b, int at, float f) { for (int i = 0; i < o.length; i++) o[i] = (float) (a[at + i] + (b[at + i] - a[at + i]) * f); }
 
+  /** hours of daylight now (the season and the latitude set it: long summer days, short winter ones); the sky's 6:00..19:00 daytime is stretched or squeezed to fit */
+  public static double daylight = 13;
+  static double warp(double hour) {
+    double d = Math.max(3, Math.min(21, daylight)); if (Math.abs(d - 13) < 0.01) return hour;
+    double t = hour - (12.5 - d / 2); while (t < 0) t += 24; while (t >= 24) t -= 24;
+    return (t < d ? 6 + 13 * t / d : 19 + 11 * (t - d) / (24 - d)) % 24;
+  }
   public static SkyState at(double hour) {
-    hour = ((hour % 24) + 24) % 24; SkyState s = new SkyState(); int i = 0; while (i < K.length - 2 && hour >= K[i + 1][0]) i++;
+    hour = warp(((hour % 24) + 24) % 24); SkyState s = new SkyState(); int i = 0; while (i < K.length - 2 && hour >= K[i + 1][0]) i++;
     double[] a = K[i], b = K[i + 1]; float f = sm((hour - a[0]) / (b[0] - a[0]));
     put(s.zen, a, b, 1, f); put(s.mid, a, b, 4, f); put(s.hor, a, b, 7, f); put(s.sunC, a, b, 10, f); put(s.cLit, a, b, 13, f); put(s.cSh, a, b, 16, f); put(s.light, a, b, 19, f);
     s.stars = (float) (a[22] + (b[22] - a[22]) * f); s.glow = (float) (a[23] + (b[23] - a[23]) * f); s.cover = (float) (a[24] + (b[24] - a[24]) * f);

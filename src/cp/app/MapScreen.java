@@ -52,6 +52,14 @@ public final class MapScreen {
     return best;
   }
   /** the danger (1..5) of the water at a chart point (the nearest sea if it is land) and whether land is close */
+  /** the very high peaks, where air forced up the slope really does rain out: x, y, radius of influence, height 0..1 (the wind is westerly, so the west side is windward and the east lies in the rain shadow) */
+  static final double[][] PEAKS = { { 1650, 1298, 150, 1.0 }, { 922, 159, 220, 0.8 } };
+  /** >0 on a peak's windward side (how strongly), <0 in its rain shadow, 0 far from any */
+  public double peakAt(double x, double y) {
+    double best = 0;
+    for (double[] p : PEAKS) { double dx = x - p[0], dy = y - p[1], d = Math.sqrt(dx * dx + dy * dy); if (d > p[2] * 1.8) continue; double f = (1 - d / (p[2] * 1.8)) * p[3]; double v = dx <= 0 ? f : -0.7 * f; if (Math.abs(v) > Math.abs(best)) best = v; }
+    return best;
+  }
   public int dangerAt(double x, double y) { int[] c = nearOk(x, y, false); return c == null ? 1 : Math.max(1, Math.min(5, grid[c[1]][c[0]])); }
   public boolean coastAt(double x, double y) { int gx = (int) Math.max(0, Math.min(GW - 1, x / cell)), gy = (int) Math.max(0, Math.min(GH - 1, y / cell)); return dl[gy][gx] <= 3; }
   public boolean sea(int x, int y) { return x >= 0 && y >= 0 && x < GW && y < GH && grid[y][x] >= 1; }

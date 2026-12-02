@@ -148,7 +148,7 @@ public final class Roster {
     double pneed = crew.size() * Jobs.waste(q) * days, gap = Math.max(0, pneed - protect), cdrunk = Math.min(citrus, gap / CITRUS_WEEK); citrus -= cdrunk; if (citrus < 1e-6) citrus = 0;      // fresh food cures first, the juice covers the rest
     double cdry = pneed > 0 ? Math.max(0, 1 - (protect + cdrunk * CITRUS_WEEK) / pneed) : 0, covered = pneed > 0 ? 1 - cdry : 0;
     double slow = citrus > 0 || covered > 0.5 ? CITRUS_HUNGER : 1;                                          // with juice or fresh fruit, hunger is borne longer
-    double temp = Weather.tempAt(lat, (day - Math.floor(day)) * 24, 0), cK = Weather.coldKAt(temp), warm = 0;                  // the air, how bitter it is, and how much of the crew's need for something hot is met
+    double temp = Weather.tempAt(lat, (day - Math.floor(day)) * 24, 0, day), cK = Weather.coldKAt(temp), warm = 0;                  // the air, how bitter it is, and how much of the crew's need for something hot is met
     if (cK > 0.05 && !sheltered && !crew.isEmpty()) { double want = crew.size() * days * 0.5 * cK, got = 0; for (String id : WARM) { if (got >= want) break; Double have = larder.get(id); if (have == null || have <= 0) continue; double u = Math.min(have, want - got); got += u; if (have - u < 1e-4) larder.remove(id); else larder.put(id, have - u); } warm = want > 0 ? Math.min(1, got / want) : 0; }
     for (Iterator<Sailor> it = sailors.iterator(); it.hasNext(); ) {
       Sailor s = it.next(); if (s.aboard && s.maimed == false && s.frost >= 1) { s.maimed = true; s.frost = 0.3; news.add(s.name + " lost fingers and toes to the frost."); while (news.size() > 8) news.remove(0); changed = true; }
