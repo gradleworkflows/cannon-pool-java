@@ -331,7 +331,7 @@ public final class Game {
     // --- effects ---
     for (World.Fx e : S.fxList) e.t += dt;
     S.fxList.removeIf(e -> e.t >= e.life);
-    Break.updateSplinters(dt); Combat.updateRopes(dt); Combat.updateDangles(dt); Combat.updateMines(dt); Combat.updateBergs(dt);
+    Break.updateSplinters(dt); Combat.updateRopes(dt); Combat.updateDangles(dt); Combat.updateMines(dt); Combat.updateBergs(dt); Waves.update(W(), dt);
     S.camX = p.x + 120;
     if (S.over) S.overT += dt;
   }

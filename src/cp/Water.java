@@ -10,17 +10,41 @@ public final class Water {
 
   public double waveK = 1;                          // the storm's wave height factor (1 = the calm sea)
   // ---- the waves travel with the wind: each train has a phase that is carried along, so a wind that turns turns the sea smoothly (the swell lags the chop: for a while the sea is confused)
-  public final double[] ph = new double[9];
+  public final double[] ph = new double[14];
   public double dirChop = 1, dirSwell = 1, seaSm = 1, rogueOff;
+  // ---- the other kinds of waves (set by Waves from the weather, the chart and the clock)
+  public double swell, cross, rip = 0.6, level, ig;           // distant-storm swell (0..1.5), a cross sea (0..1), capillary ripples, the water level (px up: tide, surge), infragravity surge
+  /** a travelling single wave: a tsunami, a meteotsunami's wall of water, three great rogues in a row */
+  public static final int TSUNAMI = 0, METEO = 1, SISTERS = 2;
+  public static final class Pulse { public int type; public double x0, v, t0, amp, w, dir = 1, maxAge = 260; public boolean seen; }
+  public final ArrayList<Pulse> pulses = new ArrayList<>();
+  static double g(double u, double w) { return Math.exp(-(u * u) / (2 * w * w)); }
+  /** the height (px, up) of every travelling wave at x */
+  double pulseAt(double x) {
+    double up = 0; for (int i = 0; i < pulses.size(); i++) { Pulse p = pulses.get(i); double age = t - p.t0, u = (x - (p.x0 + p.v * age)) * p.dir;   // u > 0: ahead of the crest
+      if (Math.abs(u) > p.w * 8) continue; double env = Math.min(1, age / 4);
+      switch (p.type) {
+        case TSUNAMI: up += env * p.amp * (g(u, p.w) - 0.5 * g(u - 2.2 * p.w, 0.9 * p.w) - 0.25 * g(u + 2.4 * p.w, 1.2 * p.w)); break;       // the sea draws back ahead of it and sags behind
+        case METEO: up += env * p.amp * g(u, u > 0 ? 0.4 * p.w : 1.2 * p.w); break;                                                          // a steep front
+        default: for (int k = 0; k < 3; k++) up += env * p.amp * (0.8 + 0.25 * k) * g(u + k * 2.3 * p.w, p.w); up -= env * p.amp * 0.3 * (g(u + 1.15 * p.w, 0.6 * p.w) + g(u + 3.45 * p.w, 0.6 * p.w)); }   // three crests, the third the worst, with a hole between them
+    }
+    return up; }
   public Water() { for (int i = 0; i < ph.length; i++) ph[i] = Rng.random() * 3000; rogueOff = Rng.random() * 80; }
   /** one step of the sea's own clock: windDir +1 blows to the right, windSpeed ~0.8 in a fresh breeze */
   public void advance(double dt, double windDir, double windSpeed) {
     dirChop += (windDir - dirChop) * Math.min(1, dt / 6); dirSwell += (windDir - dirSwell) * Math.min(1, dt / 35);
     double ws = 0.6 + 0.4 * Math.min(1.5, windSpeed / 0.8); seaSm += (Math.max(0.65, Math.min(1.4, 0.7 + 0.35 * windSpeed)) - seaSm) * Math.min(1, dt / 20);
-    ph[0] += 60 * dirSwell * ws * dt; ph[1] += 100 * dirChop * ws * dt; ph[2] += 95 * dirSwell * ws * dt; ph[3] -= 70 * dirSwell * dt; ph[4] += 160 * dirChop * ws * dt; ph[5] += 130 * dirSwell * dt; ph[6] += 28 * dirSwell * dt; ph[7] += 150 * dirChop * ws * dt; ph[8] -= 95 * dirChop * dt; }
+    ph[0] += 60 * dirSwell * ws * dt; ph[1] += 100 * dirChop * ws * dt; ph[2] += 95 * dirSwell * ws * dt; ph[3] -= 70 * dirSwell * dt; ph[4] += 160 * dirChop * ws * dt; ph[5] += 130 * dirSwell * dt; ph[6] += 28 * dirSwell * dt; ph[7] += 150 * dirChop * ws * dt; ph[8] -= 95 * dirChop * dt;
+    ph[9] += 40 * dirChop * dt; ph[10] += 52 * dirSwell * dt; ph[11] += 36 * dirSwell * dt; ph[12] -= 45 * dirSwell * dt;
+    for (int i = pulses.size() - 1; i >= 0; i--) if (t - pulses.get(i).t0 > pulses.get(i).maxAge) pulses.remove(i); }
   static double sn(double x, double ph, double len) { return Math.sin(((x - ph) * 2 * Math.PI) / len); }
   public double baseWave(double x) {
-    double y = SEA + WAVES[0][0] * waveK * sn(x, ph[0], WAVES[0][1]) + WAVES[1][0] * waveK * sn(x, ph[1], WAVES[1][1]);
+    double y = SEA - level + WAVES[0][0] * waveK * sn(x, ph[0], WAVES[0][1]) + WAVES[1][0] * waveK * sn(x, ph[1], WAVES[1][1]);
+    if (rip > 0) y += 0.9 * rip * sn(x, ph[9], 41);                                                  // capillary ripples riding the chop
+    if (swell > 0) y += swell * (26 * sn(x, ph[10], 1700) + 10 * sn(x, ph[11], 900));                // swell from a storm far away: long, regular, with no wind here
+    if (cross > 0) { double c = cross * 14 * sn(x, ph[12], 380); y += c; y -= cross * 0.55 * Math.max(0, sn(x, ph[0], 560) * sn(x, ph[12], 380)) * 14; }   // a cross sea: two systems at an angle build steep peaks where they meet
+    if (ig != 0) y += ig * Math.sin(t * 2 * Math.PI / 95 + x * 0.0004);                              // infragravity: a slow breathing of the whole sea
+    if (!pulses.isEmpty()) y -= pulseAt(x);
     if (waveK > 1.1) { double e = waveK - 1.1; y += e * 7 * sn(x, ph[6], 1100) + Math.min(e, 1.5) * 4.5 * sn(x, ph[7], 210) + Math.min(e, 1.5) * 2.5 * sn(x, ph[8], 130); }     // a long swell and a short chop in a storm
     if (waveK > 1.3) y += storm(x);
     return y; }

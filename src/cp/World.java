@@ -49,7 +49,7 @@ public final class World {
   public static final class Fx { public double x, y, scale, life, t; public String color; }
   public static final class Splinter { public double[][] poly; public double x, y, vx, vy, rot, w, sz, len, t, life, delay; public double[] col, edge; public double drag; public boolean hit; public double dmgK = 1; }
 
-  public static void reset() { S = new World(); }
+  public static void reset() { S = new World(); Waves.reset(); }
   public double surfaceY(double x) { return water.surfaceY(x); }
   public double surfaceYFast(double x) { return water.surfaceYFast(x); }
   public void splash(double x, double v, double r) { water.splash(x, v, r); }
