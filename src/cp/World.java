@@ -24,7 +24,13 @@ public final class World {
   public static final class Mine { public double x, y, vx, vy, rot, w, t; public int team; public boolean floating; public Body by; }
   public ArrayList<Mine> mines = new ArrayList<>();
   /** an iceberg (or a growler): x, surface y, half-width at the waterline, height above it, draft below it, drift; the most of it is under water */
-  public static final class Berg { public double x, y, w, h, d, vx, t, seed, warn; public boolean growler; }
+  public static final class Berg {
+    public double x, y, w, h, d, vx, t, seed, warn; public boolean growler;
+    public double py, rot, rotV, rotT, scale = 1, hp = 1, chip, hitT, wash, rollSplash, toeSide, toeLen, toeD; public boolean placed, split;
+    public double[][] poly, wp; public double pivot;             // the shape (local, y down), where it lies in the world now; the pivot is the point it turns around
+    public void shape() { poly = Bergs.shapeOf(this); pivot = d * 0.3; }
+    public double top() { double m = 1e9; if (wp != null) for (double[] q : wp) m = Math.min(m, q[1]); return m; }
+  }
   public ArrayList<Berg> bergs = new ArrayList<>(); public boolean bergsInit;
   public ArrayList<String> log = new ArrayList<>();         // messages shown to the player (say)
   public String msg = ""; public double msgT;

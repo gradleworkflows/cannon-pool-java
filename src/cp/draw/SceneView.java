@@ -81,15 +81,7 @@ public final class SceneView {
         shots.tex(new double[][] { { m.x + corner(cs, sn, -o.ox, -o.oy, 0), m.y + corner(cs, sn, -o.ox, -o.oy, 1) }, { m.x + corner(cs, sn, o.w - o.ox, -o.oy, 0), m.y + corner(cs, sn, o.w - o.ox, -o.oy, 1) },
           { m.x + corner(cs, sn, o.w - o.ox, o.h - o.oy, 0), m.y + corner(cs, sn, o.w - o.ox, o.h - o.oy, 1) }, { m.x + corner(cs, sn, -o.ox, o.h - o.oy, 0), m.y + corner(cs, sn, -o.ox, o.h - o.oy, 1) } },
           "obj:BallBarrel", 255, 255, 255, 255, new double[] { cs, sn, -sn, cs, m.x - (cs * o.ox - sn * o.oy), m.y - (sn * o.ox + cs * o.oy) }); } }
-    for (World.Berg g : S.bergs) {
-      double[][] O = Combat.bergOutline(g), T = Combat.bergTop(g); double[][] tp = new double[T.length][];
-      for (int i = 0; i < T.length; i++) tp[i] = new double[] { g.x + T[i][0], g.y + T[i][1] };
-      double[][] bulb = new double[O.length - T.length + 2][]; bulb[0] = new double[] { tp[tp.length - 1][0], g.y }; for (int i = T.length; i < O.length; i++) bulb[i - T.length + 1] = O[i]; bulb[bulb.length - 1] = new double[] { tp[0][0], g.y };
-      top.fill(bulb, 170, 220, 245, 230);
-      top.fill(tp, 226, 238, 248, 255);
-      for (int i = 1; i < tp.length - 1; i++) { double[] a = tp[i], b = tp[i + 1]; top.fill(new double[][] { a, b, { b[0], g.y } }, 150, 186, 214, 255); double[] c = tp[i - 1]; top.fill(new double[][] { c, a, { c[0], g.y } }, 246, 250, 255, (i & 1) == 0 ? 255 : 0); }
-      top.fill(new double[][] { { tp[0][0] - 3, g.y - 1 }, { tp[tp.length - 1][0] + 3, g.y - 1 }, { tp[tp.length - 1][0] + 3, g.y + 3 }, { tp[0][0] - 3, g.y + 3 } }, 235, 245, 255, 150);
-    }
+    for (World.Berg g : S.bergs) BergDraw.draw(top, waterFront, g, S.surfaceY(g.x), Math.max(sky ? Lights.dark(hour) : 0, weather.darkness()) * 0.9);
     Art.Obj bo = Art.OBJ.get("Boom");
     if (bo != null) for (World.Fx e : S.fxList) {
       double k = e.t / e.life, s = e.scale * (0.4 + k), al = Math.round(255 * Math.max(0, 1 - k)); double[] col = e.color != null ? parseColor(e.color) : WHITE;
