@@ -87,7 +87,7 @@ public final class Game {
   public static void initPort(Design mine) {
     boolean keep = Squad.CAPTAIN; Squad.CAPTAIN = false;
     try {
-      World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.grace = true; S.camZ = 1;
+      World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.grace = true; S.camZ = 1; S.bergsInit = true;      // no icebergs in a port
       Body p = Body.make(mine, 0); p.placeBody(400, SEA - 16 - lowest(p)); p.player = true; S.player = p; S.bodies.add(p); p.battT = 0;
     } finally { Squad.CAPTAIN = keep; }
   }

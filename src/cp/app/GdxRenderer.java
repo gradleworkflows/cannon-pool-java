@@ -59,7 +59,7 @@ public final class GdxRenderer {
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
-  ShaderProgram sh, wsh, ssh, gsh, rsh, ish; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
+  ShaderProgram sh, wsh, ssh, gsh, rsh, ish, nsh; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
   float[] curLight = { 1f, 1f, 1f };
@@ -88,6 +88,8 @@ public final class GdxRenderer {
     } catch (RuntimeException e) { Gdx.app.error("cp", "ground shader: " + e.getMessage()); gsh = null; }
     try { if (Gdx.files.internal("shaders/ice.frag").exists()) { ish = new ShaderProgram(VERT, Gdx.files.internal("shaders/ice.frag").readString("UTF-8")); if (!ish.isCompiled()) { Gdx.app.error("cp", "ice shader: " + ish.getLog()); ish = null; } } } catch (RuntimeException e) { Gdx.app.error("cp", "ice shader: " + e.getMessage()); ish = null; }
     Batch2.ICE_SHADER = ish != null;
+    try { if (Gdx.files.internal("shaders/snow.frag").exists()) { nsh = new ShaderProgram(VERT, Gdx.files.internal("shaders/snow.frag").readString("UTF-8")); if (!nsh.isCompiled()) { Gdx.app.error("cp", "snow shader: " + nsh.getLog()); nsh = null; } } } catch (RuntimeException e) { Gdx.app.error("cp", "snow shader: " + e.getMessage()); nsh = null; }
+    Batch2.SNOW_SHADER = nsh != null && System.getenv("NOSN") == null;
     sb = new SpriteBatch(); if (Gdx.files.internal("font/ui.fnt").exists()) {      // baked at 48 px, drawn smaller: mip-mapped so it stays smooth instead of pixelated
       com.badlogic.gdx.graphics.Texture ft = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/ui.png"), true); ft.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
       font = new BitmapFont(Gdx.files.internal("font/ui.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(ft), false); fontK = 15 * 1.25 / 48; } else font = new BitmapFont();
@@ -140,9 +142,14 @@ public final class GdxRenderer {
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
     for (Batch2.Run r : b.runs) { if (r.count == 0) continue;
+      if (r.tex.equals("@snow")) { drawSnow(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ice")) { drawIce(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
       texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
+  }
+  void drawSnow(Cached c, Batch2.Run r, double alpha) {
+    if (nsh == null) return; nsh.bind(); nsh.setUniformMatrix("u_proj", comb); nsh.setUniformf("u_alpha", (float) alpha); nsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]); nsh.setUniformf("u_time", (float) (iceT % 600));
+    c.mesh.render(nsh, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++;
   }
   /** a run of iceberg polygons drawn by the ice shader */
   void drawIce(Cached c, Batch2.Run r, double alpha) {

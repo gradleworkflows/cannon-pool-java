@@ -39,11 +39,14 @@ public final class SceneView {
     double sd = S.weather != null ? S.weather.snow : 0; if (sd < 0.04) return; snowCache.keySet().retainAll(new HashSet<>(S.bodies));
     for (ShipDraw d : ships) { Body b = null; for (Map.Entry<Body, ShipView> en : views.entrySet()) if (en.getValue() == d.v) { b = en.getKey(); break; } if (b == null || b.debris || b.sunk) continue;
       int alive = 0; for (Blk k : b.blocks) if (k.alive) alive++; Object[] c = snowCache.get(b); if (c == null || (Integer) c[0] != alive) { c = new Object[] { alive, snowEdges(b) }; snowCache.put(b, c); }
-      double T = 2 + 12 * sd; for (double[] E : (double[][]) c[1]) {
+      double T = 2 + 12 * sd, tn = 255 * (1 - 0.55 * Math.max(sky ? Lights.dark(hour) : 0, weather.darkness())); for (double[] E : (double[][]) c[1]) {
         double len = Math.hypot(E[2] - E[0], E[3] - E[1]); int m = Math.max(1, (int) (len / 8)); double[][] P = new double[2 * m + 2][];
         for (int k = 0; k <= m; k++) { double u = (double) k / m, lx = E[0] + (E[2] - E[0]) * u, ly = E[1] + (E[3] - E[1]) * u; double th = T * (0.55 + 0.7 * (0.5 + 0.5 * Math.sin(lx * 0.21) * Math.sin(lx * 0.083 + 1))) * Math.min(1, 0.4 + 3 * Math.min(u, 1 - u) * len / 30);
           double[] a = b.worldOf(lx, ly), t = b.worldOf(lx, ly - th); P[k] = t; P[2 * m + 1 - k] = new double[] { a[0], a[1] + 0.8 }; }
-        top.fill(P, 244, 248, 253, 255);
+        if (Batch2.SNOW_SHADER) { double[][] UV = new double[P.length][]; double[] mv = new double[P.length]; double[][] lp = new double[P.length][];
+          for (int k = 0; k <= m; k++) { double u = (double) k / m, lx = E[0] + (E[2] - E[0]) * u, ly = E[1] + (E[3] - E[1]) * u; UV[k] = new double[] { lx, ly }; UV[2 * m + 1 - k] = new double[] { lx, ly }; mv[k] = 1; }
+          top.snow(P, UV, mv, tn, tn, tn, 255); }
+        else top.fill(P, 244, 248, 253, 255);
       } }
   }
   /** build every mesh for this frame. cam = view centre, w x h = the view in world px */
@@ -81,7 +84,7 @@ public final class SceneView {
         shots.tex(new double[][] { { m.x + corner(cs, sn, -o.ox, -o.oy, 0), m.y + corner(cs, sn, -o.ox, -o.oy, 1) }, { m.x + corner(cs, sn, o.w - o.ox, -o.oy, 0), m.y + corner(cs, sn, o.w - o.ox, -o.oy, 1) },
           { m.x + corner(cs, sn, o.w - o.ox, o.h - o.oy, 0), m.y + corner(cs, sn, o.w - o.ox, o.h - o.oy, 1) }, { m.x + corner(cs, sn, -o.ox, o.h - o.oy, 0), m.y + corner(cs, sn, -o.ox, o.h - o.oy, 1) } },
           "obj:BallBarrel", 255, 255, 255, 255, new double[] { cs, sn, -sn, cs, m.x - (cs * o.ox - sn * o.oy), m.y - (sn * o.ox + cs * o.oy) }); } }
-    for (World.Berg g : S.bergs) BergDraw.draw(top, waterFront, g, S.surfaceY(g.x), Math.max(sky ? Lights.dark(hour) : 0, weather.darkness()) * 0.9);
+    for (World.Berg g : S.bergs) BergDraw.draw(top, waterFront, g, S.surfaceY(g.x), S::surfaceY, Math.max(sky ? Lights.dark(hour) : 0, weather.darkness()) * 0.9);
     Art.Obj bo = Art.OBJ.get("Boom");
     if (bo != null) for (World.Fx e : S.fxList) {
       double k = e.t / e.life, s = e.scale * (0.4 + k), al = Math.round(255 * Math.max(0, 1 - k)); double[] col = e.color != null ? parseColor(e.color) : WHITE;

@@ -116,6 +116,12 @@ public final class Batch2 implements Painter {
     if (P.length < 3 || a <= 0) return; Run ru = run("@ice"); int[] t = tris(P); if (t.length == 0) return; ensure(t.length); float c = pack(r, g, b, a);
     for (int k : t) { double dx = P[k][0] - ax, dy = P[k][1] - ay; vert(ru, P[k][0], P[k][1], dx * cr + dy * sr + seed * 977, -dx * sr + dy * cr + seed * 613, c, (float) mix[k]); }
   }
+  public static boolean SNOW_SHADER;
+  /** a drift for the snow shader (res/shaders/snow.frag): uv = the position the noise is laid out in, mix = 0 at the foot .. 1 at the top surface */
+  public void snow(double[][] P, double[][] uv, double[] mix, double r, double g, double b, double a) {
+    if (P.length < 3 || a <= 0) return; Run ru = run("@snow"); int[] t = tris(P); if (t.length == 0) return; ensure(t.length); float c = pack(r, g, b, a);
+    for (int k : t) vert(ru, P[k][0], P[k][1], uv[k][0], uv[k][1], c, (float) mix[k]);
+  }
   /** like tex, but every corner has its own alpha (0..255): a texture that fades in or out across the polygon. av[i] belongs to P[i]. */
   public void texFade(double[][] P, String key, double r, double g, double b, double[] av, double[] m) {
     Art.Tex T = Art.tex(key); if (P.length < 3) return;

@@ -6,6 +6,7 @@ public class GlShot extends ApplicationAdapter {
     Art.reader = f -> Gdx.files.internal("art/" + f).readBytes(); Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art");
     Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); ps = new PortScreen();
     try { com.badlogic.gdx.utils.JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); } catch (Exception e) { throw new RuntimeException(e); }
+    if (System.getenv("SNOW") != null) { ps.snowStart = Double.parseDouble(System.getenv("SNOW")); } if (System.getenv("LAT") != null) Roster.R.lat = Double.parseDouble(System.getenv("LAT"));
     ps.open(A[1]); double x = Double.parseDouble(A[2]); ps.hour = Double.parseDouble(A[3]); ps.capZ = ps.isl.hz; ps.capX = x; ps.camX = x - 640;
   }
   @Override public void render() {

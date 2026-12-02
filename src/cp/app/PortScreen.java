@@ -187,23 +187,32 @@ public final class PortScreen {
   // ---- snow lying on roofs, the quay, the pier and the ground (depth: the weather's `snow`)
   double snowD() { return world != null && world.weather != null ? world.weather.snow : 0; }
   static double sn(double x, double s) { return 0.5 + 0.5 * Math.sin(x * 0.083 + s) * Math.sin(x * 0.0317 + s * 2.1); }
+  /** the shader's snow: a drift polygon whose mix is 0 at its foot and 1 at its top; false if the shader is not there (the flat colours are then used) */
+  boolean snowShade(double[][] P, double[] mix, double haze) {
+    if (!Batch2.SNOW_SHADER) return false; int n = P.length; double[][] uv = new double[n][], Q = P; double[] tc = cl(255, 255, 255, haze);
+    for (int i = 0; i < n; i++) uv[i] = new double[] { P[i][0] + camX, P[i][1] };
+    if (bk) { Q = new double[n][]; for (int i = 0; i < n; i++) Q[i] = sc(P[i][0], P[i][1]); }
+    (bk ? scene.back : ui.rects).snow(Q, uv, mix, tc[0], tc[1], tc[2], 255); return true;
+  }
   /** a drift lying along the line a -> b (a roof slope), lumpy, thinner at the ends, shaded blue underneath */
   void snowSlope(double xa, double ya, double xb, double yb, double T, double seed, double haze) {
     if (T < 1.2) return; double len = Math.hypot(xb - xa, yb - ya); int n = Math.max(2, (int) (len / 9)); double[][] P = new double[2 * n + 2][], Q = new double[2 * n + 2][];
     for (int k = 0; k <= n; k++) { double u = (double) k / n, x = xa + (xb - xa) * u, y = ya + (yb - ya) * u, th = T * (0.55 + 0.7 * sn(x + camX, seed)) * Math.min(1, 0.3 + 3.2 * Math.min(u, 1 - u)); P[k] = new double[] { x, y - th }; P[2 * n + 1 - k] = new double[] { x, y + 1.5 }; Q[k] = new double[] { x, y - th * 0.45 }; Q[2 * n + 1 - k] = P[2 * n + 1 - k]; }
+    { double[] mv = new double[P.length]; for (int k = 0; k <= n; k++) mv[k] = 1; if (snowShade(P, mv, haze)) return; }
     polyC(P, 244, 248, 253, haze); polyC(Q, 196, 212, 232, haze);
   }
   /** snow on level ground (pier deck, quay, street): a lumpy white bank from xa to xb along y, clipped to the screen */
   void snowFlat(double xa, double xb, double y, double T, double seed) {
     xa = Math.max(xa, -20); xb = Math.min(xb, W + 20); if (xb <= xa || T < 1.2) return; int n = Math.max(2, (int) ((xb - xa) / 12)); double[][] P = new double[2 * n + 2][];
     for (int k = 0; k <= n; k++) { double x = xa + (xb - xa) * k / n; P[k] = new double[] { x, y - T * (0.5 + 0.8 * sn(x + camX, seed)) }; P[2 * n + 1 - k] = new double[] { x, y + 2 }; }
+    { double[] mv = new double[P.length]; for (int k = 0; k <= n; k++) mv[k] = 1; if (snowShade(P, mv, 0)) return; }
     fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, y - 1 }, { xb, y - 1 }, { xb, y + 2 }, { xa, y + 2 } }, 196, 212, 232, 255);
   }
   void roofTrim(double xl, double xr, double yBase, double cx, double yApex, double th, String key, double r, double g, double b, double haze) {
     double v = th * Math.hypot(cx - xl, yBase - yApex) / Math.max(1e-6, cx - xl);
     stripQ(new double[][] { { xl, yBase }, { cx, yApex }, { cx, yApex - v }, { xl, yBase - v } }, key, 0.5, r, g, b, haze);
     stripQ(new double[][] { { cx, yApex }, { xr, yBase }, { xr, yBase - v }, { cx, yApex - v } }, key, 0.5, r, g, b, haze);
-    double sd = snowD(); if (sd > 0.03) { double T = (4 + 17 * sd) * Math.max(0.5, Math.min(1.4, (xr - xl) / 170)); snowSlope(xl - 3, yBase - v, cx, yApex - v, T, xl * 0.01, haze); snowSlope(cx, yApex - v, xr + 3, yBase - v, T, xr * 0.01 + 3, haze); }
+    double sd = snowD(); if (sd > 0.03) { double T = (6 + 24 * sd) * Math.max(0.5, Math.min(1.4, (xr - xl) / 170)); snowSlope(xl - 3, yBase - v, cx, yApex - v, T, xl * 0.01, haze); snowSlope(cx, yApex - v, xr + 3, yBase - v, T, xr * 0.01 + 3, haze); }
   }
   /** a tiled picture over a box, then (for far layers) the sky's colour laid over it: the fade is a colour, never a transparency */
   void tq(double x0, double y0, double x1, double y1, String key, double k, double haze, double[] flat) {
@@ -365,7 +374,7 @@ public final class PortScreen {
     tq(xl, yt, xl + w, yb + depth, "port:N_ashlar_light", ks, haze, STONE); shade(xl + w * 0.62, yt, xl + w, yb + depth, 38 * (1 - haze), false); stripR(xl, yt, xl + 2, yb + depth, "N_ashlar_grey", 120, 115, 110, haze); stripR(xl + w - 2, yt, xl + w, yb + depth, "N_ashlar_grey", 120, 115, 110, haze);
     tq(xl - 9, yt - 2, xl + w + 9, yt + 24 * sc + 2, "port:N_ashlar_grey", ks, haze, STONE);
     for (double x = xl - 6; x < xl + w + 6; x += 16) rectC(x, yt + 24 * sc + 2, x + 8, yt + 36 * sc + 2, 90, 86, 80, haze);                     // the corbels under the band
-    if (cone) { double ay = yt - 2 - w * 1.35 * sc - 20; tt(new double[][] { { xl - 12, yt - 2 }, { cx, ay }, { xl + w + 12, yt - 2 } }, "port:" + roof, (roof.contains("terracotta") ? 0.26 : 0.2) * sc, haze, TILE); double sd = snowD(); if (sd > 0.03) { double T = (3 + 11 * sd) * Math.max(0.5, sc); snowSlope(xl - 12, yt - 2, cx, ay, T, cx * 0.01, haze); snowSlope(cx, ay, xl + w + 12, yt - 2, T, cx * 0.01 + 3, haze); } } else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
+    if (cone) { double ay = yt - 2 - w * 1.35 * sc - 20; tt(new double[][] { { xl - 12, yt - 2 }, { cx, ay }, { xl + w + 12, yt - 2 } }, "port:" + roof, (roof.contains("terracotta") ? 0.26 : 0.2) * sc, haze, TILE); double sd = snowD(); if (sd > 0.03) { double T = (5 + 16 * sd) * Math.max(0.5, sc); snowSlope(xl - 12, yt - 2, cx, ay, T, cx * 0.01, haze); snowSlope(cx, ay, xl + w + 12, yt - 2, T, cx * 0.01 + 3, haze); } } else crenels(xl - 9, xl + w + 9, yt - 2, "port:N_ashlar_grey", sc, haze);
   }
   void banner(double x, double y, double h, double r, double g, double b, double sc, double haze) {
     polyC(new double[][] { { x, y }, { x + 34 * sc + 4, y }, { x + 34 * sc + 4, y + h * sc }, { x + 17 * sc + 2, y + (h - 16) * sc }, { x, y + h * sc } }, r, g, b, haze); rectC(x - 3, y - 3, x + 34 * sc + 7, y + 2, 70, 56, 40, haze);
@@ -572,7 +581,7 @@ public final class PortScreen {
       if (hm >= 6 && slope <= 1.0 && Art.tex("port:S_ground_dirt") == null) { double gth = hm < 30 ? 12 : 26; String gk = hm < 30 ? "port:S_grass_b" : "port:S_grass_a"; double[][] G = { { xa, ya }, { xb, yb }, { xb, yb + gth }, { xa, ya + gth } };
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
-      { double sd = snowD(); if (sd > 0.03 && hm >= 4) { double fl = Math.max(0, 1 - slope * 0.6), T = (3 + 17 * sd) * fl; if (T > 1) { double[][] P = { { xa, ya - T * (0.5 + 0.8 * sn(i * S, 1)) }, { xb, yb - T * (0.5 + 0.8 * sn((i + 1) * S, 1)) }, { xb, yb + 3 }, { xa, ya + 3 } }; fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 196, 212, 232, 255); } } }
+      { double sd = snowD(); if (sd > 0.03 && hm >= 4) { double fl = Math.max(0, 1 - slope * 0.6), T = (3 + 17 * sd) * fl; if (T > 1) { double[][] P = { { xa, ya - T * (0.5 + 0.8 * sn(i * S, 1)) }, { xb, yb - T * (0.5 + 0.8 * sn((i + 1) * S, 1)) }, { xb, yb + 3 }, { xa, ya + 3 } }; if (!snowShade(P, new double[] { 1, 1, 0, 0 }, 0)) { fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 196, 212, 232, 255); } } } }
       if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 18, 78, 112, 120 + 100 * dd); }
     }
   }
