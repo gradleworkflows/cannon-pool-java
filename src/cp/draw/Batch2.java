@@ -109,6 +109,13 @@ public final class Batch2 implements Painter {
     double[][] q = { { xa, ya, ha, 0 }, { xb, yb, hb, 0 }, { xb, bottom, hb, bottom - yb }, { xa, bottom, ha, bottom - ya } };
     for (int i : new int[] { 0, 1, 2, 0, 2, 3 }) { double[] c = q[i]; vert(ru, c[0], c[1], c[0] + camX, c[1], pack(Math.max(0, Math.min(255, (c[2] + 400) / 800 * 255)), sl, 0, 255), (float) c[3]); }
   }
+  /** set by the renderer when the ice shader works (res/shaders/ice.frag): the bergs are then drawn with it, and with textures otherwise */
+  public static boolean ICE_SHADER;
+  /** a polygon for the ice shader: the picture position is the berg's own (anchored at (ax, ay) and turned with it, plus a seed shift), mix[i] says height or depth at P[i] */
+  public void ice(double[][] P, double ax, double ay, double cr, double sr, double seed, double r, double g, double b, double a, double[] mix) {
+    if (P.length < 3 || a <= 0) return; Run ru = run("@ice"); int[] t = tris(P); if (t.length == 0) return; ensure(t.length); float c = pack(r, g, b, a);
+    for (int k : t) { double dx = P[k][0] - ax, dy = P[k][1] - ay; vert(ru, P[k][0], P[k][1], dx * cr + dy * sr + seed * 977, -dx * sr + dy * cr + seed * 613, c, (float) mix[k]); }
+  }
   /** like tex, but every corner has its own alpha (0..255): a texture that fades in or out across the polygon. av[i] belongs to P[i]. */
   public void texFade(double[][] P, String key, double r, double g, double b, double[] av, double[] m) {
     Art.Tex T = Art.tex(key); if (P.length < 3) return;

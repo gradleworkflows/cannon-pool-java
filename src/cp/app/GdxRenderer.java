@@ -59,7 +59,7 @@ public final class GdxRenderer {
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
-  ShaderProgram sh, wsh, ssh, gsh, rsh; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
+  ShaderProgram sh, wsh, ssh, gsh, rsh, ish; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
   float[] curLight = { 1f, 1f, 1f };
@@ -86,6 +86,8 @@ public final class GdxRenderer {
     try {
       if (Gdx.files.internal("shaders/ground.frag").exists()) { gsh = new ShaderProgram(VERT, Gdx.files.internal("shaders/ground.frag").readString("UTF-8")); if (!gsh.isCompiled()) { Gdx.app.error("cp", "ground shader: " + gsh.getLog()); gsh = null; } }
     } catch (RuntimeException e) { Gdx.app.error("cp", "ground shader: " + e.getMessage()); gsh = null; }
+    try { if (Gdx.files.internal("shaders/ice.frag").exists()) { ish = new ShaderProgram(VERT, Gdx.files.internal("shaders/ice.frag").readString("UTF-8")); if (!ish.isCompiled()) { Gdx.app.error("cp", "ice shader: " + ish.getLog()); ish = null; } } } catch (RuntimeException e) { Gdx.app.error("cp", "ice shader: " + e.getMessage()); ish = null; }
+    Batch2.ICE_SHADER = ish != null;
     sb = new SpriteBatch(); if (Gdx.files.internal("font/ui.fnt").exists()) {      // baked at 48 px, drawn smaller: mip-mapped so it stays smooth instead of pixelated
       com.badlogic.gdx.graphics.Texture ft = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("font/ui.png"), true); ft.setFilter(com.badlogic.gdx.graphics.Texture.TextureFilter.MipMapLinearLinear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
       font = new BitmapFont(Gdx.files.internal("font/ui.fnt"), new com.badlogic.gdx.graphics.g2d.TextureRegion(ft), false); fontK = 15 * 1.25 / 48; } else font = new BitmapFont();
@@ -138,8 +140,14 @@ public final class GdxRenderer {
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
     for (Batch2.Run r : b.runs) { if (r.count == 0) continue;
+      if (r.tex.equals("@ice")) { drawIce(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
       texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
+  }
+  /** a run of iceberg polygons drawn by the ice shader */
+  void drawIce(Cached c, Batch2.Run r, double alpha) {
+    if (ish == null) return; ish.bind(); ish.setUniformMatrix("u_proj", comb); ish.setUniformf("u_alpha", (float) alpha); ish.setUniformf("u_light", curLight[0], curLight[1], curLight[2]); ish.setUniformf("u_time", (float) (iceT % 600));
+    c.mesh.render(ish, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++;
   }
   static final String[] GROUND = { "port:S_ground_sand", "port:S_ground_dirt", "port:S_ground_rocky", "port:S_ground_stone" };
   /** a run of ground columns: the ground shader blends the four ground pictures per pixel; without it (shader failed) they are drawn as plain dirt */
@@ -186,6 +194,7 @@ public final class GdxRenderer {
 
   /** draws one frame into the window area (vx, vy, vw, vh) (the 16:9 letterbox); t = game time for the water */
   public void render(SceneView sv, Ui ui, double t, int vx, int vy, int vw, int vh) {
+    iceT = t;
     frameNo++; drawCalls = 0; vertsDrawn = 0; if (perf) { Gdx.gl.glFinish(); tp = System.nanoTime(); }
     boolean useSky = sv.sky && skyOk; cp.Weather wx = sv.weather; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); if (sv.sky && wx != null) sky = sky.storm(wx.darkness(), wx.flash); lastSky = sky;
     float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };

@@ -28,20 +28,22 @@ final class BergDraw {
     double cr = Math.cos(b.rot), sr = Math.sin(b.rot), kk = 0.75; double[] M = { kk * cr, kk * sr, -kk * sr, kk * cr, b.x, b.py };
     if (under.length >= 3) { double[] c = centroid(under); double dmax = Math.max(20, b.d * sc * 0.95); int m = under.length;
       double[] av = new double[m]; for (int i = 0; i < m; i++) av[i] = Math.max(10, 235 * Math.pow(Math.max(0, 1 - (under[i][1] - surf) / dmax), 1.3));
-      water.texFade(under, "port:ice_b", mx(190, dk), mx(235, dk), mx(255, dk), av, M);
+      if (Batch2.ICE_SHADER) { double[] mv = new double[m]; for (int i = 0; i < m; i++) mv[i] = Math.max(0, Math.min(1, (under[i][1] - surf) / dmax)); water.ice(under, b.x, b.py, cr, sr, b.seed, mx(255, dk), mx(255, dk), mx(255, dk), 255, mv); }
+      else water.texFade(under, "port:ice_b", mx(190, dk), mx(235, dk), mx(255, dk), av, M);
       if (b.hp < 0.8) for (int k = 0; k < 3; k++) { double u = 0.25 + 0.25 * k + 0.1 * hash(b.seed, 300 + k), x = c[0] + (u - 0.5) * (b.w * sc), y0 = surf, y1 = surf + (0.4 + 0.5 * hash(b.seed, 310 + k)) * Math.max(10, b.d * sc * 0.8); line(water, x, y0, x + (hash(b.seed, 320 + k) - 0.5) * 30, y1, 1.6, mx(30, dk), mx(90, dk), mx(150, dk), 150 * (1 - b.hp)); }
     }
     // ---- the visible part: white, cut into facets that catch the light by their slope
     if (above.length >= 3) { double[] c = centroid(above); double sgn = Math.signum(area(above)); int m = above.length; double lx = -0.45, ly = -0.9;
-      top.tex(above, "port:ice_a", mx(255, dk), mx(255, dk), mx(255, dk), 255, M);
+      if (Batch2.ICE_SHADER) { double[] mv = new double[m]; double ht = Math.max(10, b.h * sc * 1.1); for (int i = 0; i < m; i++) mv[i] = 2 + Math.max(0, Math.min(1, (surf - above[i][1]) / ht)); top.ice(above, b.x, b.py, cr, sr, b.seed, mx(255, dk), mx(255, dk), mx(255, dk), 255, mv); }
+      else { top.tex(above, "port:ice_a", mx(255, dk), mx(255, dk), mx(255, dk), 255, M);
       for (int i = 0; i < m; i++) { double[] p = above[i], q = above[(i + 1) % m]; if (Math.abs(p[1] - surf) < 0.5 && Math.abs(q[1] - surf) < 0.5) continue;
         double dx = q[0] - p[0], dy = q[1] - p[1], l = Math.max(1e-6, Math.hypot(dx, dy)), nx = dy / l * sgn, ny = -dx / l * sgn, lit = nx * lx + ny * ly, h = hash(b.seed, 100 + i) * 0.2 - 0.1;
         double k = Math.max(0, Math.min(1, 0.5 + 1.0 * lit + h)); double[][] T = { p, q, c };
-        if (k < 0.55) top.fill(T, mx(70, dk), mx(120, dk), mx(180, dk), (0.55 - k) * 215); else top.fill(T, 255, 255, 255, (k - 0.55) * 120); }
+        if (k < 0.55) top.fill(T, mx(70, dk), mx(120, dk), mx(180, dk), (0.55 - k) * 215); else top.fill(T, 255, 255, 255, (k - 0.55) * 120); } }
       // the ice is darker and bluer toward the water, where the sea has soaked it
-      { int na = above.length; double[] av = new double[na]; for (int i = 0; i < na; i++) av[i] = Math.max(0, Math.min(150, (above[i][1] - (surf - b.h * sc * 0.55)) / Math.max(1, b.h * sc * 0.55) * 150)); top.fanSoft(above, mx(70, dk), mx(140, dk), mx(200, dk), 0, av); }
+      if (!Batch2.ICE_SHADER) { int na = above.length; double[] av = new double[na]; for (int i = 0; i < na; i++) av[i] = Math.max(0, Math.min(150, (above[i][1] - (surf - b.h * sc * 0.55)) / Math.max(1, b.h * sc * 0.55) * 150)); top.fanSoft(above, mx(70, dk), mx(140, dk), mx(200, dk), 0, av); }
       // sparkle on the lit edges
-      for (int i = 0; i < m; i += 2) { double[] p = above[i]; if (p[1] > surf - 3) continue; double h = hash(b.seed, 400 + i); if (h < 0.55) continue; double a = 170 * (0.5 + 0.5 * Math.sin(b.t * 2.3 + i * 1.7 + b.seed)); top.fill(new double[][] { { p[0] - 1.6, p[1] }, { p[0], p[1] - 1.6 }, { p[0] + 1.6, p[1] }, { p[0], p[1] + 1.6 } }, 255, 255, 255, Math.max(0, a)); }
+      if (!Batch2.ICE_SHADER) for (int i = 0; i < m; i += 2) { double[] p = above[i]; if (p[1] > surf - 3) continue; double h = hash(b.seed, 400 + i); if (h < 0.55) continue; double a = 170 * (0.5 + 0.5 * Math.sin(b.t * 2.3 + i * 1.7 + b.seed)); top.fill(new double[][] { { p[0] - 1.6, p[1] }, { p[0], p[1] - 1.6 }, { p[0] + 1.6, p[1] }, { p[0], p[1] + 1.6 } }, 255, 255, 255, Math.max(0, a)); }
       // cracks and meltwater streaks on the face
       if (b.hp < 0.8) for (int k = 0; k < 3; k++) { double x = c[0] + (hash(b.seed, 330 + k) - 0.5) * b.w * sc, y1 = surf - 4; line(top, x, y1 - (0.3 + 0.5 * hash(b.seed, 340 + k)) * b.h * sc * 0.8, x + (hash(b.seed, 350 + k) - 0.5) * 14, y1, 1.5, mx(60, dk), mx(110, dk), mx(160, dk), 170 * (1 - b.hp)); }
       // the wash at the waterline and the cold mist that lies on the sea around it
