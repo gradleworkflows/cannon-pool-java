@@ -260,8 +260,8 @@ public final class MapScreen {
     for (double[] q : c) { if (q[0] < -10 || q[0] > 1290 || q[1] < -10 || q[1] > 730) continue; ui.circle(q[0] + 2, q[1] + 3, 6, new double[] { 0, 0, 0 }, 90); ui.circle(q[0], q[1], 6, new double[] { 84, 58, 20 }, 255); ui.circle(q[0] - 0.7, q[1] - 0.7, 4.8, new double[] { 216, 172, 72 }, 255); ui.circle(q[0] - 1.8, q[1] - 2, 1.6, new double[] { 255, 242, 196 }, 230); }
   }
   // ---- the depth map: the sea floor in metres, darker = deeper, with isobaths (a button on the chart's left shows it over the water)
-  public cp.Bathy bathy; public boolean showDepth; java.util.ArrayList<double[]>[] iso; static final double[] ISO = { 20, 100, 500, 1500, 3000 };
-  static double depthT(double d) { return Math.log(1 + Math.max(0, d) / 30) / Math.log(1 + 4000.0 / 30); }
+  public cp.Bathy bathy; public boolean showDepth; java.util.ArrayList<double[]>[] iso; static final double[] ISO = { 20, 100, 500, 1500, 3000, 6000, 9000 };
+  static double depthT(double d) { return Math.log(1 + Math.max(0, d) / 30) / Math.log(1 + 11000.0 / 30); }
   @SuppressWarnings("unchecked") void depthMap(Ui ui) {
     if (bathy == null) { bathy = new cp.Bathy(grid, cell); iso = new java.util.ArrayList[ISO.length]; for (int i = 0; i < ISO.length; i++) iso[i] = new java.util.ArrayList<>(bathy.contour(ISO[i])); }
     double sc = scale(), cs = cell * sc; int x0 = Math.max(0, (int) Math.floor(((0 - CX0) / sc + vcx) / cell - 1)), x1 = Math.min(GW - 2, (int) Math.ceil(((1280 - CX0) / sc + vcx) / cell)), y0 = Math.max(0, (int) Math.floor(((0 - CY0) / sc + vcy) / cell - 1)), y1 = Math.min(GH - 2, (int) Math.ceil(((720 - CY0) / sc + vcy) / cell));
@@ -272,12 +272,12 @@ public final class MapScreen {
       double[] s = new double[4]; for (int i = 0; i < 4; i++) s[i] = 95 * (1 - Math.min(1, n[i] / 120)); if (s[0] + s[1] + s[2] + s[3] > 1) ui.rects.quadAlpha(X, Y, cs + 0.5, cs + 0.5, 150, 224, 208, s[0], s[1], s[2], s[3]);
     }
     for (int i = 0; i < ISO.length; i++) { double[] col = { 18, 40, 80 }; int k = 0; for (double[] sg : iso[i]) { k++; double ax = sx(sg[0]), ay = sy(sg[1]), bx = sx(sg[2]), by = sy(sg[3]); if ((ax < -5 && bx < -5) || (ax > 1285 && bx > 1285) || (ay < -5 && by < -5) || (ay > 725 && by > 725)) continue;
-        ui.line(ax, ay, bx, by, i == 2 || i == 4 ? 1.3 : 0.8, col, i < 2 ? 120 : 150);
+        ui.line(ax, ay, bx, by, i == 2 || i == 4 || i == 6 ? 1.3 : 0.8, col, i < 2 ? 120 : 150);
         if (sc > 1.1 && k % 53 == 7 && ax > 130 && ax < 1250 && ay > 40 && ay < 690) ui.text(ax, ay - 3, 9, (int) ISO[i] + " m", col, true); } }
   }
   void depthLegend(Ui ui, double mx, double my) {
     ui.rect(12, 590, 96, 10, new double[] { 236, 226, 190 }, 255); ui.rects.quadAlpha(12, 590, 96, 10, 150, 224, 208, 95, 0, 95, 0); ui.rects.quadAlpha(12, 590, 96, 10, 6, 24, 66, 0, 215, 0, 215);
-    ui.text(18, 612, 10, "0", CREAM, true); ui.text(60, 612, 10, "depth, m", CREAM, true); ui.text(100, 612, 10, "4000", CREAM, true);
+    ui.text(18, 612, 10, "0", CREAM, true); ui.text(60, 612, 10, "depth, m", CREAM, true); ui.text(100, 612, 10, "11000", CREAM, true);
     if (mx > 130 && my > 40) { double wx = (mx - CX0) / scale() + vcx, wy = (my - CY0) / scale() + vcy; String t; if (wx < 0 || wy < 0 || wx > cw || wy > ch || !known(wx, wy)) t = "unknown waters"; else { int gx = (int) (wx / cell), gy = (int) (wy / cell); t = !sea(gx, gy) ? "land" : String.format(Locale.ROOT, "%,d m deep", Math.round(bathy.at(wx, wy))); } ui.text(60, 630, 12, t, CREAM, true); } }
   void vignette(Ui ui) {
     ui.rects.quadAlpha(0, 0, 1280, 110, 0, 0, 0, 150, 150, 0, 0); ui.rects.quadAlpha(0, 610, 1280, 110, 0, 0, 0, 0, 0, 150, 150); ui.rects.quadAlpha(0, 0, 130, 720, 0, 0, 0, 150, 0, 150, 0); ui.rects.quadAlpha(1150, 0, 130, 720, 0, 0, 0, 0, 150, 0, 150);
