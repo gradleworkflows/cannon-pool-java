@@ -42,3 +42,13 @@ Seasonal: summer in the cold feeding grounds, winter in the warm calving waters 
 3. Reefs, giant clams, starfish; ice animals (seals, walruses, polar bears) on the existing bergs.
 4. Ship animals (cats, dogs, rats) + skins.
 5. Colossal squid, kraken, serpent; the Leviathan.
+
+## Animation (how every animal moves)
+Not hand-drawn frames: one procedural skeleton, `cp.Beast`, and a species is only data.
+- **Spine** follows the head (turns curve the body); a **travelling wave** along it gives swimming (fish, whales, eels, serpents); the seal humps along the ground (arch mode).
+- **Fins, flippers, flukes**: swing about a root with a phase offset; tail fins squash with the beat.
+- **Tentacles** (squid arms, kraken, cat and dog tails): verlet chains that trail and wave.
+- **Legs** (cats, dogs, bears): two-bone IK with a gait (stance slides back under the body, swing lifts and carries).
+- Look: body outline from the spine and a width profile, belly/back colours; skins are just palettes. Later: a shader for skin, and painted part textures where a species needs more than flat colour.
+- Prototype: `src/cp/Beast.java`, `test/BeastT.java`, contact sheet `test/BeastShot.java`.
+Still to do: bear body/head, squid shape, orca/dolphin/shark/ray variants, a head per species (jaws, beak), idle/feed/flee/breach states, wiring into the water (splashes) and the lookout.
