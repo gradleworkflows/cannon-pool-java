@@ -52,3 +52,6 @@ Not hand-drawn frames: one procedural skeleton, `cp.Beast`, and a species is onl
 - Look: body outline from the spine and a width profile, belly/back colours; skins are just palettes. Later: a shader for skin, and painted part textures where a species needs more than flat colour.
 - Prototype: `src/cp/Beast.java`, `test/BeastT.java`, contact sheet `test/BeastShot.java`.
 Still to do: bear body/head, squid shape, orca/dolphin/shark/ray variants, a head per species (jaws, beak), idle/feed/flee/breach states, wiring into the water (splashes) and the lookout.
+
+### Cats (pixel art, studied)
+`tools/pixcat.py` paints the cat: a hand-pixelled head (open and blink) and torso, legs and tail rasterised per frame with pixel-art shading (light upper left, no dark outline). Lateral-sequence walk (hind left, fore left, hind right, fore right), 62% stance, body dips twice a cycle, head bobs a beat late, tail sways with follow-through. Skins from one set of shapes: orange/grey tabby, black, tuxedo, calico, siamese. Output `res/art/animals/cat/cat_<skin>.png`: 32x24 cells, 8 walk frames then 6 idle frames (tail sway, blink, head tilt), facing right. Next: sit, sleep curl, run, jump, pounce; the dog uses the same tool with another head/torso and gait.
