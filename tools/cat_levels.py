@@ -32,11 +32,22 @@ def chain(X, Y, pts, rs):
 def ell(X, Y, cx, cy, rx, ry, rot=0.0):
     c, s = math.cos(rot), math.sin(rot); dx, dy = X - cx, Y - cy; u = (dx * c + dy * s) / rx; v = (-dx * s + dy * c) / ry; d2 = u * u + v * v
     return np.sqrt(np.clip(1 - d2, 0, None)) * min(rx, ry) * 1.15 * (d2 < 1)
-def tri(X, Y, A, B, C, k=0.5):
-    def e(P, Q): return ((Q[0] - P[0]) * (Y - P[1]) - (Q[1] - P[1]) * (X - P[0])) / math.hypot(Q[0] - P[0], Q[1] - P[1])
-    d = np.minimum(np.minimum(e(A, B), e(B, C)), e(C, A))
-    if (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) < 0: d = np.minimum(np.minimum(-e(A, B), -e(B, C)), -e(C, A))
-    return np.clip(d, 0, 0.7) * k * 2 * (d > 0)
+def sd_tri(X, Y, A, B, C):
+    """signed distance to a triangle (negative inside)"""
+    e0 = (B[0] - A[0], B[1] - A[1]); e1 = (C[0] - B[0], C[1] - B[1]); e2 = (A[0] - C[0], A[1] - C[1]); best = None; sg = None
+    for (P, e) in ((A, e0), (B, e1), (C, e2)):
+        px, py = X - P[0], Y - P[1]; l2 = e[0] ** 2 + e[1] ** 2; t = np.clip((px * e[0] + py * e[1]) / l2, 0, 1); dx, dy = px - e[0] * t, py - e[1] * t; d = dx * dx + dy * dy
+        best = d if best is None else np.minimum(best, d)
+    def cr(P, Q): return (Q[0] - P[0]) * (Y - P[1]) - (Q[1] - P[1]) * (X - P[0])
+    area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); sgn = np.sign(area)
+    inside = (cr(A, B) * sgn >= 0) & (cr(B, C) * sgn >= 0) & (cr(C, A) * sgn >= 0)
+    return np.where(inside, -np.sqrt(best), np.sqrt(best))
+def tri(X, Y, A, B, C, k=0.5, rnd=0.0, th=0.7):
+    """a rounded triangular ear: a dome that rises from the edge; rnd rounds the corners"""
+    cx, cy = (A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3; sh = 1 - rnd / 1.4
+    A2, B2, C2 = [(cx + (P[0] - cx) * sh, cy + (P[1] - cy) * sh) for P in (A, B, C)]
+    sd = sd_tri(X, Y, A2, B2, C2) - rnd; u = np.clip(-sd / th, 0, 1)
+    return th * np.sqrt(u * (2 - u)) * (sd < 0)
 
 def pose(t=0.125):
     """the joints of the walking cat at gait phase t: same numbers as the pixel cat"""
@@ -72,8 +83,8 @@ def render(level, out_w):
     tailH = chain(X, Y, tail, [1.2, 1.1, 1.0, 0.85])
     body = np.maximum.reduce([ell(X, Y, 11.2, 11.9, 4.9, 3.6, 0.05), ell(X, Y, 18.6, 12.1, 4.7, 3.9, -0.05), ell(X, Y, 15, 11.6, 5.2, 3.4), cap(X, Y, (20.5, 10.5), (23.2, 8.6), 2.5, 2.2)])
     head = np.maximum.reduce([ell(X, Y, 25.7, 8.2, 3.6, 3.1, -0.08), ell(X, Y, 28.6, 9.4, 2.0, 1.5, 0.15), ell(X, Y, 24.4, 9.2, 2.2, 2.0)])
-    ears = np.maximum(tri(X, Y, (22.8, 5.8), (23.9, 3.0), (26.2, 5.2), 0.9), tri(X, Y, (25.9, 5.1), (27.9, 3.1), (28.5, 6.0), 0.9))
-    earin = np.maximum(tri(X, Y, (23.7, 5.3), (24.2, 3.8), (25.5, 5.0), 0.9), tri(X, Y, (26.5, 5.0), (27.5, 3.9), (27.9, 5.6), 0.9))
+    ears = np.maximum(tri(X, Y, (22.4, 6.3), (23.5, 2.7), (26.3, 5.4), rnd=0.45, th=0.8), tri(X, Y, (25.8, 5.3), (28.1, 2.8), (28.8, 6.4), rnd=0.45, th=0.8))
+    earin = np.maximum(tri(X, Y, (23.3, 5.9), (23.8, 3.6), (25.6, 5.3), rnd=0.25, th=0.5), tri(X, Y, (26.5, 5.3), (27.7, 3.7), (28.2, 6.0), rnd=0.25, th=0.5))
     layers = []
     def color_body(Hl, n, flow, kind):
         c = np.zeros(Hl.shape + (3,), np.float32) + ORANGE
@@ -119,13 +130,15 @@ def render(level, out_w):
         if kind == 'head' or kind == 'torso': pass
         a = alpha
         if kind == 'head':       # ears behind the head layer's own shading
-            ec = np.zeros(Hl.shape + (3,), np.float32) + ORANGE; en = shade(ears, px); ed = np.clip((en * L).sum(2), 0, 1)
-            inner = (earin > 0.02)[..., None]; ec = np.where(inner, PINK * (0.9 + 0.3 * smooth(0, 0.5, earin))[..., None], ec)
+            eH = ears - 0.55 * earin; eHs = gaussian_filter(eH, max(0.7, 0.3 / px * 0.5)) if level >= 2 else eH; en = shade(eHs, px); ed = np.clip((en * L).sum(2), 0, 1)
+            ec = np.zeros(Hl.shape + (3,), np.float32) + ORANGE; tipk = smooth(4.6, 2.8, Y)[..., None]; ec = ec * (1 - tipk * 0.55) + DARK * tipk * 0.55
+            inner = (earin > 0.02)[..., None]; base_in = ec * 0.0 + np.array([0.92, 0.66, 0.62]); depth = smooth(0.0, 0.5, earin)[..., None]; ec = np.where(inner, base_in * (0.78 + 0.22 * depth) * (0.8 + 0.2 * smooth(3.6, 5.8, Y)[..., None]), ec)
             ec = ec * (0.38 + 0.95 * ed)[..., None]; ea = (ears > 0.02).astype(np.float32)
             for_ear = ea[..., None]; 
             m = img[..., 3:4]; img[..., :3] = img[..., :3] * (1 - for_ear * 1) + ec * for_ear; img[..., 3:4] = np.maximum(m, for_ear)
         m = a[..., None]; img[..., :3] = img[..., :3] * (1 - m) + shaded * m; img[..., 3:4] = np.maximum(img[..., 3:4], m)
         strands.append((kind, a, Hl))
+        if kind == 'head': strands.append(('ear', (ears > 0.02).astype(np.float32), ears))
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
     # ---- strokes drawn on top: hairs, eye, nose, mouth, whiskers
     base = out; out = Image.new('RGBA', base.size, (0, 0, 0, 0)); sc = w / 32.0; d = ImageDraw.Draw(out); P = lambda x, y: (x * sc, y * sc)
@@ -139,6 +152,7 @@ def render(level, out_w):
                 if kind in ('near', 'far'): dx, dy = rng.uniform(-0.25, 0.25), 1.0
                 elif kind == 'tail': dx, dy = rng.uniform(-0.3, 0.3), -1.0
                 elif kind == 'head': dx, dy = -1.0, rng.uniform(0.1, 0.5)
+                elif kind == 'ear': dx, dy = rng.uniform(-0.25, 0.35), -1.0
                 else: dx, dy = -1.0, 0.15 + 0.5 * (y / sc - 11.5) / 3.5 + rng.uniform(-0.15, 0.15)
                 ln = sc * rng.uniform(0.1, 0.22) * (1.0 if level == 5 else 1.7); nn = math.hypot(dx, dy); x1, y1 = x + dx / nn * ln, y + dy / nn * ln
                 d.line([(x, y), (x1, y1)], fill=tuple(int(min(255, c * j)) for c in col) + (150,), width=1)
