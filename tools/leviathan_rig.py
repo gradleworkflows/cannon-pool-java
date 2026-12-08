@@ -1,0 +1,65 @@
+"""Leviathan puppets (two variations): the long body undulates along its spine (whale_rig bend), the lower jaw is cut at a hand-placed seam and hinged at the mouth corner;
+the jaw bends open / shut smoothly (the back stays with the neck, the front swings), the gape is lined dark when it opens wider than drawn."""
+import sys, json, math, numpy as np, cv2
+from PIL import Image
+from scipy import ndimage as nd
+from scipy.ndimage import map_coordinates
+sys.path.insert(0, 'tools')
+from whale_rig import warp, field, kappa, over, spine
+M = 60
+V = {
+ 'a': dict(file='tools/leviathan1.png', hinge=(1975, 376), jawtip=2165,
+           seam=[(1925, 382), (1975, 376), (2000, 379), (2030, 387), (2060, 399), (2090, 409), (2120, 419), (2150, 427), (2175, 433)], tail=260),
+ 'b': dict(file='tools/leviathan2.png', hinge=(1990, 386), jawtip=2165,
+           seam=[(1940, 392), (1990, 380), (2020, 386), (2050, 398), (2080, 411), (2110, 421), (2140, 436), (2175, 448)], tail=250),
+}
+def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
+def load(v):
+    c = V[v]; im = np.array(Image.open(c['file']).convert('RGBA')).astype(np.float32); ys, xs = np.where(im[..., 3] > 20)
+    x0, x1, y0, y1 = xs.min() - M, xs.max() + M + 1, ys.min() - M, ys.max() + M + 1; pad = np.pad(im, ((M, M), (M, M), (0, 0))); out = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy(); return out, (x0, y0)
+def split(body, seam, hinge):
+    H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
+    sline = np.interp(np.arange(W), sx, sy); below = np.clip((Y - sline[None, :]) / 1.5 + 0.5, 0, 1); ramp = np.clip((X - (hinge[0] - 8)) / 22.0, 0, 1); reg = below * ramp
+    jaw = body.copy(); jaw[..., 3] = a * np.clip((Y - sline[None, :]) / 1.5 + 1.5, 0, 1) * np.clip((X - (hinge[0] - 8)) / 2.0, 0, 1); bo = body.copy(); bo[..., 3] = a * (1 - reg)
+    lab, n = nd.label(bo[..., 3] > 30); area = nd.sum(bo[..., 3] > 30, lab, range(1, n + 1)); zone = (X > hinge[0]) & (Y > sline[None, :] - 60) & (Y < sline[None, :] + 4)
+    loose = np.isin(lab, [i + 1 for i in range(n) if area[i] < 1500]) & zone; bo[..., 3] = np.where(nd.binary_dilation(loose, iterations=2), 0, bo[..., 3])       # tooth tips the cut left hanging in the air
+    ell = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)); opened = cv2.morphologyEx((bo[..., 3] > 30).astype(np.uint8), cv2.MORPH_OPEN, ell) > 0; zn = (X > hinge[0]) & (Y > sline[None, :] - 22) & (Y < sline[None, :] + 4)
+    stub = zn & (bo[..., 3] > 0) & ~opened; bo[..., 3] = np.where(nd.binary_dilation(stub, iterations=1), 0, bo[..., 3])      # thin stubs of the gape's roof that the cut leaves pointing into the water
+    lum = bo[..., :3].mean(2); band = ((X > hinge[0] - 4) & (X < hinge[0] + 140) & (Y > sline[None, :] - 12) & (Y < sline[None, :] + 3) & (lum > 95)).astype(np.float32)
+    wb = cv2.GaussianBlur(band, (0, 0), 1.2)[..., None] * (bo[..., 3:4] > 20); dark = np.array([58, 22, 30], np.float32); bo[..., :3] = bo[..., :3] * (1 - wb) + dark * wb       # leftover tooth pieces in the roof of the mouth go dark
+    return bo, jaw, sline
+def bend_jaw(layer, hinge, ang):
+    """the jaw swings about the mouth corner; the part behind stays with the neck (angle ramps from 0 at the corner to full in front of it)"""
+    H, W = layer.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); a = ang * smooth((X - (hinge[0] - 8)) / 110.0); c, s = np.cos(a), np.sin(a); jx, jy = hinge
+    sx = c * (X - jx) + s * (Y - jy) + jx; sy = -s * (X - jx) + c * (Y - jy) + jy; pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
+    al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
+def lining(H, W, sline, hinge, ang, x1, roof):
+    o = np.zeros((H, W, 4), np.float32)
+    if ang <= 0.003: return o
+    ss = 3; xs = np.arange(int(hinge[0] - 8), int(min(x1, hinge[0] + 64))); w = smooth((xs - (hinge[0] - 8)) / 110.0); a = ang * w; c, s = np.cos(a), np.sin(a); jx, jy = hinge
+    top = [(x, sline[x] - 3) for x in xs]; rot = [(jx + (x - jx) * ci - (sline[x] - jy) * si, jy + (x - jx) * si + (sline[x] - jy) * ci) for x, ci, si in zip(xs, c, s)]
+    tp = np.clip(1 - (xs - jx) / 70.0, 0, 1) ** 0.9; bot = [(x + (rx - x) * q, y + (ry - y) * q) for (x, y), (rx, ry), q in zip(top, rot, tp)]      # the gape closes to a point toward the front, so no dark slab hangs in the water
+    poly = np.array(top + bot[::-1], np.float64) * ss; m = np.zeros((H * ss, W * ss), np.uint8); cv2.fillPoly(m, [np.round(poly).astype(np.int32)], 255)
+    m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0; cols = roof[np.clip((sline - 7).astype(int), 0, H - 1), np.arange(W), :3]; Y = np.arange(H, dtype=np.float32)[:, None]; shade = np.clip(1 - 0.012 * np.maximum(Y - (sline[None, :] - 3), 0), 0.45, 1)      # the roof's last colours run down to the jaw, a little darker with depth
+    o[..., :3] = (cols[None, :, :] * 0.6 + np.array([58, 22, 30], np.float32) * 0.4) * shade[..., None] * 0.9; o[..., 3] = 255 * m; return o
+def parts_of(v):
+    c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge)
+    return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
+def frame(P, t, mouth, A=0.10, wave=2.0):
+    """mouth in -1..1: -1 jaw shut as far as it goes, 0 as drawn, +1 wider"""
+    H, W = P['H'], P['W']; ang = 0.20 * mouth if mouth >= 0 else 0.50 * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
+    phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave)); L = lambda q: warp(q, P['mid'], phi, D, ex)
+    out = over(over(L(fill), L(jj)), L(P['body'])) if ang >= 0 else over(over(L(fill), L(P['body'])), L(jj)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+if __name__ == '__main__':
+    od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
+    for v in vs:
+        P = parts_of(v); ph = [f / F for f in range(F)]; sn = lambda p: math.sin(2 * math.pi * p)
+        json.dump(dict(size=[P['W'] + 80, P['H'] + 80], jaw_hinge=[int(P['hinge'][0] + 40), int(P['hinge'][1] + 40)], jaw_range_rad=[-0.5, 0.2], note=f'leviathan {v}: body bends along its spine, jaw hinged at the mouth corner (-1 shut .. 0 as drawn .. +1 wider)'), open(f'{od}/leviathan_{v}.json', 'w'))
+        sets = dict(swim=[frame(P, p, 0.0, 0.10) for p in ph], bite=[frame(P, p, -0.1 - 0.9 * (0.5 + 0.5 * sn(p))) for p in ph])
+        for k, fr in sets.items():
+            g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]; g[0].save(f'{od}/leviathan_{v}_{k}.gif', save_all=True, append_images=g[1:], duration=90, loop=0)
+            w, h = fr[0].size; sh = Image.new('RGB', (w, h * 3), (120, 170, 200))
+            for j, i in enumerate((0, 4, 8)): sh.paste(fr[i], (0, j * h), fr[i])
+            sh.resize((w // 3, h), Image.LANCZOS).save(f'{od}/leviathan_{v}_{k}.jpg', quality=80)
+        print(v, flush=True)
