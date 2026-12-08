@@ -13,7 +13,7 @@ BODY = [(3, 14), (4, 12), (7, 10), (12, 9), (20, 9.2), (30, 10.2), (40, 11), (50
 HUMP = [(62, 13.4), (65, 11.2), (68, 10.6), (71, 11.4), (73.5, 13.6)]
 FLUKES = [(87, 16.4), (89.5, 13.5), (92, 10), (95.5, 7), (95, 12.5), (90.8, 18.2), (94, 22.5), (95.5, 27), (91, 25), (87, 21)]
 FLIP = [(32, 25.5), (38.5, 25.8), (43, 29), (43.5, 33.5), (40, 35), (35.5, 31.5)]
-JAW = [(6, 27.2), (25, 27.9), (26.2, 28.9), (9, 29.4), (6, 28.5)]
+JAW = [(6, 26.4), (32, 26.8), (33, 27.4), (27.5, 28.7), (24, 29.0), (9, 29.4), (6, 28.5)]
 def spline(pts, closed=True, n=12):
     """Catmull-Rom through the hand-placed points: smooth outline, no straight polygon edges"""
     P = np.array(pts, np.float64); m = len(P); out = []
@@ -62,7 +62,7 @@ def render(level):
     belly = np.clip((u - 0.72) / 0.2, 0, 1) * (1 - mosaic * 0.5); col = col + belly[..., None] * np.array([10, 7, 6], np.float32) * (1 if level else 0.6)
     # --- lower jaw, flipper, flukes
     jl = 0.55 + 0.45 * np.clip((29.6 - Y) / 1.8, 0, 1)
-    col = np.where(jaw[..., None], (np.array([128, 118, 122], np.float32) * jl[..., None]) if level else np.array([150, 142, 142], np.float32), col)
+    col = np.where(jaw[..., None], (np.array([112, 104, 112], np.float32) * (0.75 + 0.25 * jl[..., None])) if level else np.array([150, 142, 142], np.float32), col)
     fl = np.clip(0.36 + 0.5 * np.clip(1 - (Y - 25.5) / 9, 0, 1) * np.clip((44 - X) / 12, 0, 1) - 0.12 * np.clip((Y - 29) / 6, 0, 1), 0, 1)
     col = np.where(flip[..., None], ramp(fl * 0.9 + 0.1 if level else 0.3, n), col)
     fk = np.clip(0.42 + 0.22 * np.sin(np.arctan2(Y - 17.5, X - 88) * 6) * (level >= 4), 0, 1)
