@@ -3,7 +3,7 @@ Body: the picture is bent along its spine, every pixel column is turned by the l
 The spine bend is a travelling wave from the fixed head to the tail; the flukes beat hardest.
 Lower jaw: cut out of the sprite, extended backwards under the body, and hung on a hinge hidden under the head; the mouth opens by turning it about that hinge.
 usage: whale_rig.py sheet.png outdir   (sheet = the six hand-made variations)  -> whale<k>.json, whale<k>_swim.gif, whale_swim.jpg"""
-import sys, json, math, numpy as np
+import sys, json, math, numpy as np, cv2
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from scipy.ndimage import map_coordinates
@@ -30,24 +30,53 @@ def smooth_closed(pts, n=12):
 def lasso_mask(pts, size, ss=4):
     W, H = size; m = Image.new('L', (W * ss, H * ss), 0); ImageDraw.Draw(m).polygon([(x * ss, y * ss) for x, y in smooth_closed(pts)], fill=255)
     return np.array(m.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255.0
-def split_jaw(spr):
-    """lasso the lower jaw out of the sprite: returns body (jaw lifted off), jaw (cut-out), extension under the body, hinge, mask"""
-    s = np.array(spr).astype(np.float32); H, W = s.shape[:2]; a = s[..., 3] > 20
-    yb = lambda x: np.where(a[:, x])[0].max()
-    def teeth(a_):                                           # centre of the ivory teeth: the landmark that places the lasso
-        r = a_[..., 0] > 200; r &= (a_[..., 1] > 185) & (a_[..., 2] > 150) & (a_[..., 3] > 200); r[:, :W - 260] = False; r[:int(a_.shape[0] * 0.5)] = False; yy, xx = np.nonzero(r); return xx.mean(), yy.mean()
-    tx, ty = teeth(s); dx = tx - TEETH_REF[0]; dy = ty - TEETH_REF[1]; pts = [(x + dx, y + dy) for x, y in JAW_LASSO]
-    m = lasso_mask(pts, (W, H)); jaw = s.copy(); jaw[..., 3] = s[..., 3] * m; body = s.copy(); body[..., 3] = s[..., 3] * (1 - m)
-    xs0 = int(pts[0][0]); top = {x: np.where(m[:, x] > 0.5)[0].min() for x in range(xs0, W) if (m[:, x] > 0.5).any()}; bot = {x: np.where(m[:, x] > 0.5)[0].max() for x in top}
-    xm = max(top); xh = xs0 - 30; x1 = xs0 + 14; t0, b0 = top[x1], bot[x1]
-    col = jaw[:, xs0 + 4:xs0 + 30][m[:, xs0 + 4:xs0 + 30] > 0.5][:, :3].mean(0)
-    ext = np.zeros_like(s)
-    for x in range(xh, x1):                                  # the jaw carried back under the body to the hinge, in the jaw's own colour
-        f = (x - xh) / (x1 - xh); t = t0 - 8 * (1 - f); b = b0 - 3 - 7 * (1 - f); ext[int(t):int(b) + 1, x, :3] = col; ext[int(t):int(b) + 1, x, 3] = 255
-    for x in range(xs0, xm + 1):                             # dark mouth lining above the jaw, turning with it, so an open mouth shows lining and never a gap
-        if x in top and xs0 + 45 < x < xm - 10: t = top[x]; jaw[max(0, t - 8):t, x] = (46, 36, 44, 255)
-    cut = lasso_mask([(x + dx, y + dy) for x, y in TIP_CUT], (W, H)); body[..., 3] *= (1 - cut)     # the old curl of the upper lip beyond the jaw tip is lassoed away
-    return body, jaw, ext, (float(xh), float((t0 + b0) / 2 - 3)), m
+PARTS = 'res/art/animals/whale/parts'; JAWS = [0, 2, 3, 5]
+FLIP_LASSO = [(486, 137), (498, 131), (510, 131), (521, 135), (523, 142), (517, 155), (503, 172), (485, 194), (463, 214), (442, 227), (428, 229), (421, 222), (424, 208), (437, 187), (452, 167), (468, 150)]
+FLIP_ROOT, FLIP_TIP = (513.0, 134.0), (428.0, 226.0)
+def teeth_of(a_):
+    H, W = a_.shape[:2]; r = (a_[..., 0] > 200) & (a_[..., 1] > 185) & (a_[..., 2] > 150) & (a_[..., 3] > 200); r[:, :W - 260] = False; r[:int(H * 0.5)] = False; yy, xx = np.nonzero(r); return xx.mean(), yy.mean(), xx.min(), xx.max()
+def darken(part, target, k):
+    """a dark layer over a part from the sheet so it sits in the darkness of this whale (ivory teeth only a little)"""
+    a = part.astype(np.float32); al = a[..., 3] > 40; ivory = (a[..., 0] > 190) & (a[..., 1] > 175) & (a[..., 2] > 140)
+    mean = a[..., :3][al & ~ivory].mean(0); f = np.minimum(1.0, np.array(target, np.float32) * k / mean)
+    a[..., :3] = np.where(ivory[..., None], a[..., :3] * 0.88, a[..., :3] * f); return a
+def place(part, W, H, src_pts, dst_pts):
+    """similarity warp of a part onto a W x H canvas so that two source points land on two destination points"""
+    (ax, ay), (bx, by) = src_pts; (cx, cy), (dx_, dy_) = dst_pts; sv = np.array([bx - ax, by - ay]); dv = np.array([dx_ - cx, dy_ - cy])
+    sc = np.hypot(*dv) / np.hypot(*sv); ang = math.atan2(dv[1], dv[0]) - math.atan2(sv[1], sv[0]); c, s_ = sc * math.cos(ang), sc * math.sin(ang)
+    M = np.array([[c, -s_, cx - (c * ax - s_ * ay)], [s_, c, cy - (s_ * ax + c * ay)]], np.float32)
+    pm = part.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; o = cv2.warpAffine(pm, M, (W, H), flags=cv2.INTER_LINEAR)
+    al = o[..., 3:4]; o[..., :3] = np.where(al > 1, o[..., :3] * 255.0 / np.maximum(al, 1), 0); return o
+def split_parts(spr, k):
+    """body (jaw and flipper lifted off, the belly healed), jaw layer, flipper layer, hinges. The jaw and the fin come from the second sheet (parts/), darkened."""
+    s = np.array(spr).astype(np.float32); H, W = s.shape[:2]; tx, ty, tx0, tx1 = teeth_of(s); dx = tx - TEETH_REF[0]; dy = ty - TEETH_REF[1]
+    # body: lasso the old jaw and the old fin away
+    jm = lasso_mask([(x + dx, y + dy) for x, y in JAW_LASSO], (W, H)); fm = lasso_mask([(x + dx, y + dy) for x, y in FLIP_LASSO], (W, H)); fm = nd.grey_dilation(fm, size=(15, 15))
+    body = s.copy(); body[..., 3] *= (1 - jm); cut = lasso_mask([(x + dx, y + dy) for x, y in TIP_CUT], (W, H)); body[..., 3] *= (1 - cut)
+    for x in range(W):                                                                           # nothing of the old jaw (not even its outline) stays below the head
+        c = np.where(jm[:, x] > 0.2)[0]
+        if len(c): body[c.min():, x, 3] = 0
+    hole = (fm > 0.3); yy = np.arange(H)[:, None]; xl = int(450 + dx); xr = int(525 + dx); belly = np.interp(np.arange(W), [xl, xr], [158 + dy, 154 + dy])[None, :]
+    inside = hole & (yy < belly); outside = hole & ~inside
+    strip = (np.arange(W)[None, :] > xl - 70) & (np.arange(W)[None, :] < xr + 15) & (yy >= belly + 1.5) & (yy < belly + 90) & (np.arange(W)[None, :] < xr + 4)    # any rest of the old jaw or fin hanging below the belly line
+    body[..., 3] = np.where(strip, 0, body[..., 3]); outside = outside | strip
+    rgb = cv2.inpaint(np.clip(body[..., :3], 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8), 6, cv2.INPAINT_TELEA).astype(np.float32)
+    body[..., :3] = np.where(inside[..., None], rgb, body[..., :3]); body[..., 3] = np.where(inside, 255, np.where(outside, 0, body[..., 3]))
+    ref = s[:int(H * 0.6), int(W * 0.62):W - 40][s[:int(H * 0.6), int(W * 0.62):W - 40, 3] > 200][:, :3].mean(0)        # the whale's own head colour = how dark it is
+    # the jaw from the sheet: scaled by its teeth, laid on the old jaw line, hung on a hinge under the head
+    jp = np.array(Image.open(f'{PARTS}/jaw{JAWS[k % 4]}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.6)), interpolation=cv2.INTER_AREA)   # the sheet's jaw is deeper than the whale's
+    jr = (jp[..., 0] > 200) & (jp[..., 1] > 185) & (jp[..., 2] > 150) & (jp[..., 3] > 200); jy_, jx_ = np.nonzero(jr); sc = (tx1 - tx0) / max(1, jx_.max() - jx_.min())
+    jp = darken(jp, ref, 1.1)
+    src = ((jx_.min(), jy_.mean()), (jx_.max(), jy_.mean())); dst = ((tx0, ty - 5.0), (tx1, ty - 5.0)); jaw = place(jp, W, H, src, dst); jaw[:, :int(tx0 - 14)] = 0      # tucked up under the head; the thin back tail of the part is cut
+    al = jaw[..., 3] > 128; top = {x: np.where(al[:, x])[0].min() for x in range(W) if al[:, x].any()}; xs0 = min(top)
+    for x in range(xs0 + 6, max(top) - 30):                                                         # dark mouth lining over the jaw's top edge, turning with it
+        t = top[x]; jaw[max(0, t - 7):t, x] = np.where(jaw[max(0, t - 7):t, x, 3:4] < 128, np.array([44, 36, 44, 255], np.float32), jaw[max(0, t - 7):t, x])
+    hinge = (xs0 + 28.0, float(top[xs0 + 28]) + 4)
+    # the fin from the sheet, darkened, laid on the old fin's line with its root as the joint
+    fp = np.array(Image.open(f'{PARTS}/flip{k}.png')).astype(np.float32); fa = fp[..., 3] > 128; fy, fx = np.nonzero(fa); i0 = np.argmax(fx - fy); i1 = np.argmin(fx - fy)
+    fp = darken(fp, ref, 1.3); root, tip = (fx[i0], fy[i0]), (fx[i1], fy[i1])
+    flip = place(fp, W, H, (root, tip), ((FLIP_ROOT[0] + dx, FLIP_ROOT[1] + dy), (FLIP_TIP[0] + dx, FLIP_TIP[1] + dy)))
+    return body, jaw, flip, hinge, (FLIP_ROOT[0] + dx, FLIP_ROOT[1] + dy)
 def spine(body_alpha):
     H, W = body_alpha.shape; mid = np.zeros(W)
     for x in range(W):
@@ -82,18 +111,49 @@ def turn(layer, hinge, ang):
 def over(base, top):
     a = top[..., 3:4] / 255.0; b = base[..., 3:4] / 255.0; oa = a + b * (1 - a)
     rgb = np.where(oa > 0, (top[..., :3] * a + base[..., :3] * b * (1 - a)) / np.maximum(oa, 1e-6), 0); return np.concatenate([rgb, oa * 255], -1)
-def frame(parts, t, mouth):
-    body, jaw, ext, hinge, mid = parts; H, W = body.shape[:2]
-    jj = turn(jaw, hinge, 0.085 * mouth); ee = turn(ext, hinge, 0.085 * mouth)
+def frame(parts, t, mouth, fin=0.0):
+    body, jaw, flip, hinge, froot, mid = parts; H, W = body.shape[:2]
+    jj = turn(jaw, hinge, 0.085 * mouth); ff = turn(flip, froot, 0.30 * fin)
     phi, D, ex = field(W, mid, kappa(W, t)); L = lambda q: warp(q, mid, phi, D, ex)
-    # order: extension under the body, the body, then the jaw's visible part in front
-    out = over(over(L(ee), L(body)), L(jj)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+    out = over(over(L(jj), L(body)), L(ff)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+OLD_HEAD = (91.5, 91.4, 105.7)      # how dark the first whales were (their head colour): the bodies of the new sheet are darkened to this
+def whale_of(sheet, k):
+    """the k-th whale of the second sheet, lassoed (edge-traced and filled) off its vignette background"""
+    img = cv2.cvtColor(cv2.imread(sheet), cv2.COLOR_BGR2RGB); H, W = img.shape[:2]; g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_RGB2GRAY), (0, 0), 1.0)
+    cy = (132, 300, 455, 620, 783, 942)[k]; x0, y0, x1, y1 = 40, cy - 108, 800, cy + 42
+    e = np.zeros((H, W), np.uint8); e[y0:y1, x0:x1] = cv2.Canny(g[y0:y1, x0:x1], 14, 40); e = cv2.dilate(e, np.ones((3, 3), np.uint8), iterations=2)
+    f = nd.binary_erosion(nd.binary_fill_holes(e > 0), np.ones((3, 3)), iterations=2); l, n = nd.label(f); m = l == (1 + int(np.argmax(nd.sum(f, l, range(1, n + 1)))))
+    m = nd.binary_dilation(m, np.ones((3, 3)), iterations=1); m = nd.binary_erosion(m, np.ones((3, 3)), iterations=1); ys, xs = np.nonzero(m)
+    a = cv2.GaussianBlur((m * 255).astype(np.uint8), (0, 0), 0.7); c = Image.fromarray(np.dstack([img, a])).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); o = Image.new('RGBA', (c.width, c.height + 100), (0, 0, 0, 0)); o.paste(c, (0, 0)); return o      # room below for the fin to swing
+def parts_of(spr, k):
+    """body darkened to the old whales, its own closed-mouth strip taken off, the jaw and the fin from the sheet (darkened) hung on joints"""
+    s = np.array(spr).astype(np.float32); H, W = s.shape[:2]; al = s[..., 3] > 200
+    head = s[:int(H * 0.6), int(W * 0.7):W - 30]; hm = head[head[..., 3] > 200][:, :3].mean(0); f = np.minimum(1.0, np.array(OLD_HEAD) / hm)
+    s[..., :3] *= f                                                                                       # the dark layer over the body
+    yb = lambda x: int(np.where(s[:, int(x), 3] > 128)[0].max())
+    body = s.copy()
+    for x in range(W - 200, W - 2):                                                                       # the closed-mouth strip along the belly is cut off (the jaw part replaces it)
+        b = yb(x); body[b - 6:, x, 3] = 0
+    ref = OLD_HEAD
+    jp = np.array(Image.open(f'{PARTS}/jaw{k}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.6)), interpolation=cv2.INTER_AREA)
+    jp = darken(jp, ref, 1.1); ja = jp[..., 3] > 128; jy, jx = np.nonzero(ja); xl, xr = jx.min(), jx.max()
+    xt, xb_ = W - 8.0, W - 198.0; yl, yr = yb(xb_) - 1.0, yb(xt - 3) - 1.0
+    jaw = place(jp, W, H, ((xl, jy.mean()), (xr, jy.mean())), ((xb_, yl + 2), (xt, yr + 2)))
+    al2 = jaw[..., 3] > 128; top = {x: np.where(al2[:, x])[0].min() for x in range(W) if al2[:, x].any()}; xs0 = min(top)
+    for x in range(xs0 + 6, max(top) - 30):                                                               # dark mouth lining over the jaw's top edge
+        t = top[x]; jaw[max(0, t - 7):t, x] = np.where(jaw[max(0, t - 7):t, x, 3:4] < 128, np.array([44, 36, 44, 255], np.float32), jaw[max(0, t - 7):t, x])
+    hinge = (xs0 + 28.0, float(top[xs0 + 28]) + 4)
+    fp = np.array(Image.open(f'{PARTS}/flip{k}.png')).astype(np.float32); fa = fp[..., 3] > 128; fy, fx = np.nonzero(fa); i0 = np.argmax(fx - fy); i1 = np.argmin(fx - fy)
+    fp = darken(fp, ref, 1.3); r = W / 750.0; rx = W - 237.0 * r; ry = yb(rx) - 22.0 * r
+    flip = place(fp, W, H, ((fx[i0], fy[i0]), (fx[i1], fy[i1])), ((rx, ry), (rx - 87 * r * 1.3, ry + 95 * r * 1.3)))
+    return body, jaw, flip, hinge, (rx, ry)
 if __name__ == '__main__':
-    sheet, od = sys.argv[1], sys.argv[2]; im, bb = variants(sheet); F = 12; sh = []
-    for k, b in enumerate(bb):
-        spr = im.crop(b); body, jaw, ext, hinge, big = split_jaw(spr); mid = spine(np.array(spr)[..., 3] > 20); W, H = spr.size
-        json.dump(dict(size=[W, H], hinge=hinge, jaw_open_max=0.085, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='slice-free bend of the whole picture along its spine; jaw layer + extension hang on the hinge'), open(f'{od}/whale{k}.json', 'w'))
-        P = (body, jaw, ext, hinge, mid); fr = [frame(P, f / F, 0.5 + 0.5 * math.sin(2 * math.pi * f / F)) for f in range(F)]
+    sheet, od = sys.argv[1], sys.argv[2]; F = 12; sh = []
+    for k in range(6):
+        spr = whale_of(sheet, k); body, jaw, flip, hinge, froot = parts_of(spr, k); mid = spine(np.array(spr)[..., 3] > 20); W, H = spr.size
+        json.dump(dict(size=[W, H], jaw_hinge=hinge, jaw_open_max=0.085, fin_joint=froot, fin_swing=0.30, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='whale, jaw and fin from tools/whale_sheet.png (lassoed, darkened to the first whales); body bent along its spine, jaw and fin on joints'), open(f'{od}/whale{k}.json', 'w'))
+        spr.save(f'{od}/parts/whale{k}_body_raw.png')
+        P = (body, jaw, flip, hinge, froot, mid); fr = [frame(P, f / F, 0.5 + 0.5 * math.sin(2 * math.pi * f / F), math.sin(2 * math.pi * (f / F - 0.25))) for f in range(F)]
         g = [Image.alpha_composite(Image.new('RGBA', x.size, (150, 190, 215, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
         g[0].save(f'{od}/whale{k}_swim.gif', save_all=True, append_images=g[1:], duration=80, loop=0); sh.append(fr); print(k, flush=True)
     fr = sh[3]; w, h = fr[0].size; cs = Image.new('RGB', (w // 2 * 2, h // 2 * 3), (150, 190, 215))
