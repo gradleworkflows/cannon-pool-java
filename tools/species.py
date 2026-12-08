@@ -214,17 +214,25 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         body = sbody(X, Y, pts, rs)
         if wr > 0:
             h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.2, 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
-        fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
+        if callable(flukes): fl = flukes(X, Y)
+        else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
         out = [('fluke', fl, True)]
         if dorsal is not None: out.append(('fin', tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
         if extra: out += extra(X, Y)
-        out.append(('pect', ell(X, Y, *pect), False))
+        out.append(('pect', pect(X, Y) if callable(pect) else ell(X, Y, *pect), False))
         return out
     return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
 
+def fluke_o(X, Y):
+    """two swept, thin blades (seen from the side) that meet at the tail stock, tips pointing back"""
+    up = tri(X, Y, (6.4, 10.8), (4.4, 12.2), (0.5, 7.2), rnd=0.18, th=0.45); dn = tri(X, Y, (6.4, 13.2), (4.4, 11.8), (0.5, 16.8), rnd=0.18, th=0.45)
+    return np.maximum(up, dn)
+def pect_o(X, Y):
+    """a paddle: broad at the root, narrowing to a swept-back tip"""
+    return tri(X, Y, (21.0, 14.6), (23.9, 14.9), (20.2, 20.4), rnd=0.3, th=0.55)
 def orca():
-    pts = [(2.8, 12.0), (7.0, 12.5), (12.0, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (29.5, 13.7), (30.5, 13.95)]; rs = [0.45, 1.4, 3.0, 3.8, 3.6, 2.7, 1.8, 0.9]
+    pts = [(5.4, 12.0), (8.2, 12.4), (12.2, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (29.5, 13.7), (30.5, 13.95)]; rs = [0.5, 1.3, 3.0, 3.8, 3.6, 2.7, 1.8, 0.9]
     BLK = A((0.06, 0.07, 0.09)); WHT = A((2.7, 2.72, 2.75)); GRY = A((0.55, 0.58, 0.62))
     def soft(e, rx, ry): return smooth(0.0, 0.45, e / (min(rx, ry) * 1.15))
     def color(kind, H, n, X, Y, lv):
@@ -244,6 +252,6 @@ def orca():
         eye = Pt(26.5, 12.15); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
         d.line([Pt(30.7, 14.2), Pt(29.0, 14.55), Pt(27.4, 14.3), Pt(26.2, 13.6)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('orca', pts, rs, [(2.4, 10.1, 3.1, 0.62, 0.72), (2.4, 13.9, 3.1, 0.62, -0.72)], ((15.0, 9.3), (19.6, 9.2), (18.3, 4.0), 0.3), (22.3, 16.3, 3.3, 0.85, 0.95), color, face, wr=0.0)
+    return whale('orca', pts, rs, fluke_o, ((15.0, 9.3), (19.6, 9.2), (18.3, 4.0), 0.3), pect_o, color, face, wr=0.0)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
