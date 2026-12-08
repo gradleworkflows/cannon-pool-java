@@ -2,7 +2,7 @@
 import math, numpy as np
 import pixcat
 from cat_levels import cap, chain, ell, smooth, fbm, tri
-from creature_levels import mix
+from creature_levels import mix, smax
 A = np.array
 
 def walk_pose(t, hipx, shx, hy, stride, lift, thigh, shin, up, fh_off=0.0):
@@ -25,8 +25,8 @@ def dog(skin='lab'):
         far = np.maximum(chain(X, Y, legs['far'][0], [2.7, 1.3, 0.85, 1.1]), chain(X, Y, legs['far'][1], [2.3, 1.2, 0.85, 1.1]))
         near = np.maximum(chain(X, Y, legs['near'][0], [2.9, 1.4, 0.9, 1.2]), chain(X, Y, legs['near'][1], [2.5, 1.3, 0.9, 1.2]))
         tail = chain(X, Y, [(7.4, 10.8), (5.3, 9.6), (4.2, 7.6), (4.3, 5.6)], [1.3, 1.25, 1.1, 0.8])
-        body = np.maximum.reduce([ell(X, Y, 11.0, 11.7, 4.8, 3.7), ell(X, Y, 18.6, 12.0, 4.9, 4.3), ell(X, Y, 14.8, 11.6, 5.4, 3.5), cap(X, Y, (20.5, 10.0), (23.6, 7.9), 3.2, 2.5), ell(X, Y, 9.6, 12.4, 3.6, 3.4), ell(X, Y, 20.4, 12.6, 3.3, 3.5), ell(X, Y, 16, 12.4, 6.5, 3.4)])
-        head = np.maximum.reduce([ell(X, Y, 25.5, 7.0, 3.2, 2.8, -0.1), cap(X, Y, (26.4, 8.2), (30.5, 8.8), 1.95, 1.2), ell(X, Y, 26.6, 9.6, 2.6, 1.15, 0.12), ell(X, Y, 24.0, 8.4, 2.4, 2.2)])
+        body = smax([ell(X, Y, 11.0, 11.7, 4.8, 3.7), ell(X, Y, 18.6, 12.0, 4.9, 4.3), ell(X, Y, 14.8, 11.6, 5.4, 3.5), cap(X, Y, (20.5, 10.0), (23.6, 7.9), 3.2, 2.5), ell(X, Y, 9.6, 12.4, 3.6, 3.4), ell(X, Y, 20.4, 12.6, 3.3, 3.5), ell(X, Y, 16, 12.4, 6.5, 3.4)])
+        head = smax([ell(X, Y, 25.5, 7.0, 3.2, 2.8, -0.1), cap(X, Y, (26.4, 8.2), (30.5, 8.8), 1.95, 1.2), ell(X, Y, 26.6, 9.6, 2.6, 1.15, 0.12), ell(X, Y, 24.0, 8.4, 2.4, 2.2)])
         ear = tri(X, Y, (23.4, 4.6), (26.4, 5.0), (24.0, 10.6), rnd=0.9, th=1.1)
         return [('leg', far, True), ('tail', tail, False), ('torso', body, False), ('leg', near, False), ('head', head, False), ('ear', ear, False)]
     def color(kind, H, n, X, Y, lv):
@@ -59,6 +59,6 @@ def dog(skin='lab'):
             d.line([Pt(29.2, 9.5), Pt(28.0, 9.9), Pt(27.0, 9.6)], fill=(90, 60, 40, 220), width=max(1, int(sc * 0.07)))        # mouth line
         if lv >= 4:
             for i, (x, y) in enumerate(((29.0, 8.3), (28.4, 8.7), (29.4, 8.9))): d.ellipse([Pt(x, y)[0] - sc * 0.05, Pt(x, y)[1] - sc * 0.05, Pt(x, y)[0] + sc * 0.05, Pt(x, y)[1] + sc * 0.05], fill=(70, 50, 40, 200))
-    return dict(name='dog_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(15.5, 21.3, 11.5), blur={'torso': 3.5, 'head': 3.2, 'ear': 2.2})
+    return dict(name='dog_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(15.5, 21.3, 11.5), blur={'torso': 4.5, 'head': 3.5, 'ear': 2.4, 'leg': 2.0, 'tail': 1.6})
 
 SPECIES = {'dog': dog('lab')}

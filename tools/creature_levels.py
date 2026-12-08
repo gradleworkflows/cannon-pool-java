@@ -12,6 +12,9 @@ from cat_levels import cap, chain, ell, tri, smooth, fbm, shade, L
 
 WIDTHS = [32, 64, 128, 256, 512, 1024]; PAL = [12, 20, 40, 0, 0, 0]
 FUR = [0, 0.04, 0.07, 0.09, 0.11, 0.13]; STR = [0, 0, 0, 0, 9000, 60000]
+def smax(hs, p=12.0):
+    """soft union of height fields: blends the creases where parts meet"""
+    return sum(np.maximum(h, 0) ** p for h in hs) ** (1.0 / p)
 def mix(a, b, k): k = k[..., None]; return a * (1 - k) + b * k
 
 def render(spec, level):
@@ -25,6 +28,8 @@ def render(spec, level):
         if Hl.max() <= 0: continue
         alpha = (Hl > 0.04).astype(np.float32)
         Hs = gaussian_filter(Hl, max(0.7, 0.35 / px * 0.5) * spec.get('blur', {}).get(kind, 1.0)) if level >= 2 else Hl
+        if level >= 2:      # a lightly rounded silhouette: soft union corners, anti-aliased edge at the high levels
+            Hsil = gaussian_filter(Hl, max(0.8, 0.5 / px * 0.5)); alpha = np.clip((Hsil - 0.05) / (0.02 + 0.5 * px), 0, 1) if level >= 3 else (Hsil > 0.05).astype(np.float32)
         n = shade(Hs, px); dif = np.clip((n * L).sum(2), 0, 1)
         col = spec['color'](kind, Hl, n, X, Y, level)
         lit = 0.34 + 0.95 * dif
