@@ -101,4 +101,41 @@ def rat(skin='brown'):
             d.line([Pt(27.4, 16.3), Pt(26.4, 16.6)], fill=(70, 50, 44, 200), width=max(1, int(sc * 0.06)))
     return dict(name='rat_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(13.5, 21.3, 8.5), blur={'torso': 4.0, 'head': 3.0, 'leg': 1.8, 'tail': 1.0, 'ear': 1.5}, hairs=True)
 
-SPECIES = {'dog': dog('lab'), 'rat': rat('brown')}
+# ------------------------------------------------------------------ POLAR BEAR
+def bear(skin='polar'):
+    P = dict(polar=dict(b=(0.95, 0.93, 0.86), d=(0.78, 0.74, 0.64), l=(0.99, 0.98, 0.95), nose=(22, 20, 22)))[skin]
+    legs = walk_pose(0.125, 9.0, 21.0, 13.4, 3.4, 1.6, 3.6, 3.4, 0)
+    def geom(X, Y):
+        far = np.maximum(chain(X, Y, legs['far'][0], [3.0, 2.1, 1.7, 1.9]), chain(X, Y, legs['far'][1], [2.8, 2.0, 1.7, 1.9]))
+        near = np.maximum(chain(X, Y, legs['near'][0], [3.3, 2.2, 1.8, 2.0]), chain(X, Y, legs['near'][1], [3.0, 2.1, 1.8, 2.0]))
+        tail = ell(X, Y, 5.6, 9.0, 1.1, 1.0)
+        body = smax([ell(X, Y, 10.0, 11.7, 4.9, 4.3), ell(X, Y, 15.8, 11.2, 6.2, 4.6), ell(X, Y, 20.8, 11.0, 4.4, 4.6), cap(X, Y, (21.5, 9.8), (25.0, 8.8), 3.6, 2.6)])
+        head = smax([ell(X, Y, 26.2, 8.9, 2.7, 2.4, -0.1), cap(X, Y, (27.0, 9.8), (29.9, 10.5), 1.75, 1.2)])
+        ear = ell(X, Y, 24.7, 6.7, 1.05, 1.05)
+        return [('leg', far, True), ('tail', tail, False), ('torso', body, False), ('leg', near, False), ('head', head, False), ('ear', ear, False)]
+    def color(kind, H, n, X, Y, lv):
+        c = np.zeros(H.shape + (3,), np.float32) + A(P['b'])
+        c = mix(c, A(P['d']), smooth(0.2, 0.9, -n[..., 1]) * 0.0 + smooth(0.1, 0.9, n[..., 1]) * (Y > 11) * 0.55)     # shadowed belly/undersides a creamy grey
+        c = mix(c, A(P['l']), smooth(0.2, 0.9, -n[..., 1]) * 0.4)                                                     # bright back
+        if kind == 'leg': c = mix(c, A(P['d']), smooth(19.0, 21.0, Y) * 0.35)
+        if kind == 'ear': c = mix(c, A(P['d']), 0.3 + 0 * H)
+        return c
+    def furdir(kind): return (1.3, 0.5) if kind in ('torso', 'head', 'tail') else (0.5, 1.3)
+    def hairdir(kind, rng, y):
+        if kind == 'leg': return rng.uniform(-0.3, 0.3), 1.0
+        if kind == 'head': return -1.0, rng.uniform(0.1, 0.5)
+        return -1.0, 0.1 + 0.5 * (y - 10) / 4 + rng.uniform(-0.2, 0.2)
+    def face(d, Pt, sc, lv):
+        eye = Pt(27.5, 8.4); er = 0.38 * sc
+        d.ellipse([eye[0] - er, eye[1] - er * 0.8, eye[0] + er, eye[1] + er * 0.8], fill=(16, 12, 12, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.6, eye[0] - er * 0.1, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
+        if lv >= 4: d.arc([eye[0] - er * 1.6, eye[1] - er * 1.4, eye[0] + er * 1.6, eye[1] + er * 1.0], 200, 340, fill=(120, 110, 95, 200), width=max(1, int(sc * 0.06)))
+        nose = Pt(29.9, 10.2); nr = 0.8 * sc; d.ellipse([nose[0] - nr * 0.85, nose[1] - nr * 0.8, nose[0] + nr * 0.45, nose[1] + nr * 0.55], fill=P['nose'] + (255,))
+        if lv >= 3:
+            d.ellipse([nose[0] - nr * 0.45, nose[1] - nr * 0.65, nose[0] + nr * 0.0, nose[1] - nr * 0.3], fill=(255, 255, 255, 110))
+            d.line([Pt(29.1, 11.4), Pt(28.0, 11.8), Pt(27.0, 11.4)], fill=(60, 50, 46, 210), width=max(1, int(sc * 0.07)))
+        if lv >= 5:
+            for x, y in ((28.4, 10.0), (28.9, 10.4), (28.2, 10.5)): d.ellipse([Pt(x, y)[0] - sc * 0.05, Pt(x, y)[1] - sc * 0.05, Pt(x, y)[0] + sc * 0.05, Pt(x, y)[1] + sc * 0.05], fill=(70, 60, 55, 190))
+    return dict(name='bear_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(15.5, 21.3, 12.5), fur=1.3, blur={'torso': 4.5, 'head': 3.5, 'leg': 2.2, 'tail': 1.0, 'ear': 1.5})
+
+SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar')}
