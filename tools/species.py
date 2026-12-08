@@ -235,9 +235,8 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
 
 PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4, 1.25)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
-    """small swept flukes on a tail stock that curves upward (seen from the side)"""
-    Yc = Y + 2.0
-    up = tri(X, Y + 2.0, (6.6, 10.9), (4.0, 12.0), (1.2, 8.2), rnd=0.2, th=0.5); dn = tri(X, Y + 2.0, (6.6, 13.1), (4.0, 12.0), (1.2, 15.8), rnd=0.2, th=0.5)
+    """flukes grow out of the tail stock: the leading edges start tangent to the stock's top and bottom lines and sweep back to two tips (the lower one a bit longer), a notch between"""
+    up = tri(X, Y, (9.0, 9.7), (4.5, 10.25), (1.4, 6.4), rnd=0.22, th=0.55); dn = tri(X, Y, (9.0, 12.4), (4.5, 10.45), (0.9, 14.9), rnd=0.22, th=0.55)
     return np.maximum(up, dn)
 def pect_o(X, Y):
     """big rounded paddle hanging from behind the jaw, pointing down and back"""
@@ -255,7 +254,7 @@ def orca():
             _, rr, yc = profile(X, Y, *PROF_O)
             sheen = smooth(-0.35, -0.95, n[..., 1]) * 0.55; c = mix(c, A((0.20, 0.23, 0.29)), sheen)
             line = yc + rr * (0.80 - 0.72 * smooth(20.0, 27.5, X))                                         # thin white belly strip that widens into the white lower jaw
-            belly = smooth(0.0, 0.5, Y - line) * smooth(4.8, 8.5, X) * np.maximum((profile(X, Y, *PROF_O)[0] > 0.05).astype(np.float32), smooth(7.0, 9.0, X)); c = mix(c, WHT, belly)
+            belly = smooth(0.0, 0.5, Y - line) * smooth(8.5, 11.0, X) * np.maximum((profile(X, Y, *PROF_O)[0] > 0.05).astype(np.float32), smooth(7.0, 9.0, X)); c = mix(c, WHT, belly)
             lobe = soft(ell(X, Y, 14.3, 14.0, 3.0, 1.15, -0.12), 3.0, 1.15) * (Y > 12.4); c = mix(c, WHT, lobe)                                    # genital patch
             patch = soft(ell(X, Y, 24.6, 11.45, 1.7, 0.6, -0.12), 1.7, 0.6); c = mix(c, WHT, patch)                                                     # eye patch
             sad = soft(ell(X, Y, 17.4, 9.5, 3.4, 0.7, 0.12), 3.4, 0.7); c = mix(c, GRY, sad * 0.55)
