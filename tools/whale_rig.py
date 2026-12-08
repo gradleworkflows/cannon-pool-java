@@ -4,7 +4,7 @@ The spine bend is a travelling wave from the fixed head to the tail; the flukes 
 Lower jaw: cut out of the sprite, extended backwards under the body, and hung on a hinge hidden under the head; the mouth opens by turning it about that hinge.
 usage: whale_rig.py sheet.png outdir   (sheet = the six hand-made variations)  -> whale<k>.json, whale<k>_swim.gif, whale_swim.jpg"""
 import sys, json, math, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from scipy.ndimage import map_coordinates
 PAD = 40
@@ -13,37 +13,41 @@ def variants(sheet):
     for i, s in enumerate(nd.find_objects(l)):
         if (l[s] == i + 1).sum() > 5000: out.append((s[1].start, s[0].start, s[1].stop, s[0].stop))
     out.sort(key=lambda b: (round(b[1] / 200), b[0])); return im, out
+# The jaw is cut with a lasso: a closed outline drawn by hand around the real lower jaw (teeth, rim and tip) on the zoomed sprite, smoothed and
+# rasterised with anti-aliasing. Points are for variation 3 (sprite 750 x 229, head to the right); the other variations get the same outline moved by
+# their own right edge and jaw bottom.
+JAW_LASSO = [(518, 154.6), (560, 154.2), (575, 153.4), (600, 153.4), (640, 152.4), (680, 150.8), (705, 150.0), (714, 151.5), (721, 154), (722.5, 157.5), (716, 161.5), (706, 164.5),
+             (690, 167.5), (660, 169.8), (630, 170.4), (600, 168.6), (575, 166), (555, 162.6), (535, 159.6), (518, 157.6)]
+TIP_CUT = [(703, 150.4), (712, 148.6), (720, 146.2), (727.5, 143.6), (731, 146), (731, 154), (703, 154)]
+TEETH_REF = (643.7, 158.9)
+def smooth_closed(pts, n=12):
+    P = np.array(pts, float); m = len(P); out = []
+    for i in range(m):
+        p0, p1, p2, p3 = P[(i - 1) % m], P[i], P[(i + 1) % m], P[(i + 2) % m]
+        for t in np.linspace(0, 1, n, endpoint=False):
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    return out
+def lasso_mask(pts, size, ss=4):
+    W, H = size; m = Image.new('L', (W * ss, H * ss), 0); ImageDraw.Draw(m).polygon([(x * ss, y * ss) for x, y in smooth_closed(pts)], fill=255)
+    return np.array(m.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255.0
 def split_jaw(spr):
-    """returns body (jaw removed, dark lip left), jaw (cut-out) and the extension under the body, plus the hinge point"""
-    s = np.array(spr).astype(np.float32); H, W = s.shape[:2]; a = s[..., 3] > 20; lum = s[..., :3].mean(2)
-    yb = np.array([np.where(a[:, x])[0].max() if a[:, x].any() else 0 for x in range(W)]); m = np.zeros_like(a)
-    for x in range(W - 250, W):
-        r0 = max(0, yb[x] - 26); m[r0:yb[x] + 1, x] = a[r0:yb[x] + 1, x] & (lum[r0:yb[x] + 1, x] > 88)
-    l, n = nd.label(m); big = l == (1 + int(np.argmax(nd.sum(m, l, range(1, n + 1)))))
-    big = nd.binary_closing(big, np.ones((5, 5)), iterations=2); big = nd.binary_fill_holes(big); big = nd.binary_dilation(big, np.ones((3, 3))) & a
-    xs = np.where(big.any(0))[0]; xs0 = int(xs.min()); jaw = s.copy(); jaw[~big] = 0
-    body = s.copy(); body[big] = 0
-    # a dark lip where the jaw was, so the mouth is never an open hole
-    lip = big & (np.arange(H)[:, None] < np.array([np.where(big[:, x])[0].min() + 7 if big[:, x].any() else 0 for x in range(W)])[None, :])
-    body[lip] = (46, 36, 44, 255)
-    xm0 = int(xs.max())
-    for x in range(xm0 - 24, W):                            # no lip stub at the very front, the end of the jaw is simply cut
-        if big[:, x].any(): body[int(np.where(big[:, x])[0].min()) - 6:, x] = 0
-    # extension: the jaw carried back under the body to a hinge, filled with the jaw's own colour
-    xh = max(0, xs0 - 55); col = jaw[:, xs0:xs0 + 8][big[:, xs0:xs0 + 8]][:, :3].mean(0)
-    top = np.array([np.where(big[:, x])[0].min() if big[:, x].any() else 0 for x in range(W)]); bot = np.array([np.where(big[:, x])[0].max() if big[:, x].any() else 0 for x in range(W)])
-    ext = np.zeros_like(s); t0, b0 = top[xs0], bot[xs0]
-    for x in range(xh, xs0):
-        f = (x - xh) / max(1, xs0 - xh); t = t0 - 8 * (1 - f); b = b0 - 3 - 9 * (1 - f)
-        ext[int(t):int(b) + 1, x, :3] = col; ext[int(t):int(b) + 1, x, 3] = 255
-    xm = int(xs.max()); jaw[:, xm - 12:] = 0; big[:, xm - 12:] = False; xm -= 12
-    for x in range(xm - 22, xm + 1):                        # cut the upturned hook at the front end of the jaw: keep only the lower rim there
-        if big[:, x].any(): b = int(bot[x]); jaw[:max(0, b - 7 + (x - xm + 22) // 3), x] = 0; top[x] = b - 7
-    for x in range(xs0, xm - 24):                           # a dark mouth-lining strip above the jaw that turns with it, so an open mouth shows a lining and never a gap
-        if big[:, x].any():
-            t = int(top[x]); jaw[max(0, t - 9):t, x] = (46, 36, 44, 255)
-    for x in range(xh, xs0): t = int(ext[:, x, 3].argmax()); ext[max(0, t - 9):t, x] = (46, 36, 44, 255)
-    return body, jaw, ext, (float(xh), float((t0 + b0) / 2 - 3)), big
+    """lasso the lower jaw out of the sprite: returns body (jaw lifted off), jaw (cut-out), extension under the body, hinge, mask"""
+    s = np.array(spr).astype(np.float32); H, W = s.shape[:2]; a = s[..., 3] > 20
+    yb = lambda x: np.where(a[:, x])[0].max()
+    def teeth(a_):                                           # centre of the ivory teeth: the landmark that places the lasso
+        r = a_[..., 0] > 200; r &= (a_[..., 1] > 185) & (a_[..., 2] > 150) & (a_[..., 3] > 200); r[:, :W - 260] = False; r[:int(a_.shape[0] * 0.5)] = False; yy, xx = np.nonzero(r); return xx.mean(), yy.mean()
+    tx, ty = teeth(s); dx = tx - TEETH_REF[0]; dy = ty - TEETH_REF[1]; pts = [(x + dx, y + dy) for x, y in JAW_LASSO]
+    m = lasso_mask(pts, (W, H)); jaw = s.copy(); jaw[..., 3] = s[..., 3] * m; body = s.copy(); body[..., 3] = s[..., 3] * (1 - m)
+    xs0 = int(pts[0][0]); top = {x: np.where(m[:, x] > 0.5)[0].min() for x in range(xs0, W) if (m[:, x] > 0.5).any()}; bot = {x: np.where(m[:, x] > 0.5)[0].max() for x in top}
+    xm = max(top); xh = xs0 - 30; x1 = xs0 + 14; t0, b0 = top[x1], bot[x1]
+    col = jaw[:, xs0 + 4:xs0 + 30][m[:, xs0 + 4:xs0 + 30] > 0.5][:, :3].mean(0)
+    ext = np.zeros_like(s)
+    for x in range(xh, x1):                                  # the jaw carried back under the body to the hinge, in the jaw's own colour
+        f = (x - xh) / (x1 - xh); t = t0 - 8 * (1 - f); b = b0 - 3 - 7 * (1 - f); ext[int(t):int(b) + 1, x, :3] = col; ext[int(t):int(b) + 1, x, 3] = 255
+    for x in range(xs0, xm + 1):                             # dark mouth lining above the jaw, turning with it, so an open mouth shows lining and never a gap
+        if x in top and xs0 + 45 < x < xm - 10: t = top[x]; jaw[max(0, t - 8):t, x] = (46, 36, 44, 255)
+    cut = lasso_mask([(x + dx, y + dy) for x, y in TIP_CUT], (W, H)); body[..., 3] *= (1 - cut)     # the old curl of the upper lip beyond the jaw tip is lassoed away
+    return body, jaw, ext, (float(xh), float((t0 + b0) / 2 - 3)), m
 def spine(body_alpha):
     H, W = body_alpha.shape; mid = np.zeros(W)
     for x in range(W):
