@@ -305,7 +305,7 @@ def blue():
     return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.08, merge_fluke=True, stock_cut=(6.2, 7.8), merge_dorsal=True)
 
 # ------------------------------------------------------------------ SPERM WHALE
-PROF_S = (3.6, 30.9, 3.6, 1.8, 0.42, 11.9, 1.1, 0.8, 0.0, 0.9)
+PROF_S = (3.6, 30.9, 3.55, 1.9, 0.45, 11.9, 1.1, 0.6, 0.0, 0.8)
 def fluke_s(X, Y):
     c = (5.2, 11.0); k = 1.12; return blade(X, Y, [(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k) for x, y in FLUKE_B], 0.4, 0.2)
 SPERM_HUMP = [(12.6, 9.9), (13.8, 8.9), (15.0, 8.7), (16.2, 9.1), (17.2, 9.9)]
@@ -320,13 +320,20 @@ def sperm():
         c = np.zeros(H.shape + (3,), np.float32) + A((0.36, 0.35, 0.39))
         c = mix(c, A((0.46, 0.44, 0.47)), smooth(0.1, 0.8, f) * 0.6)                                # lighter underside
         if kind == 'jaw': return np.zeros(H.shape + (3,), np.float32) + A((0.52, 0.50, 0.53))
-        wr = fbm(h, w, w / 32.0 * 6.0, w / 32.0 * 1.3, 8, 3); c = mix(c, A((0.24, 0.23, 0.27)), smooth(0.4, 0.62, wr) * 0.8 * smooth(24.0, 15.0, X))      # prune-like wrinkles on the rear body
+        if kind == 'torso':      # cobblestone skin: a voronoi mosaic of rounded plates over the rear two thirds, dark crevices between them
+            from scipy.spatial import cKDTree
+            rs = np.random.RandomState(4); seeds = np.stack([rs.uniform(3.0, 27, 230), rs.uniform(6.0, 17, 230)], 1); tree = cKDTree(seeds * [1.0, 1.35])
+            d, idx = tree.query(np.stack([X.ravel(), Y.ravel() * 1.35], 1), k=2); d1 = d[:, 0].reshape(h, w); d2 = d[:, 1].reshape(h, w); cid = idx[:, 0].reshape(h, w)
+            edge = smooth(0.0, 0.3, d2 - d1); shade_id = 0.88 + 0.24 * ((cid * 7919) % 100 / 100.0); m = smooth(26.0, 19.0, X) * smooth(f.max() * 0 + 1.2, 0.6, np.abs(f))
+            c = c * (1 - m[..., None] * (1 - shade_id[..., None] * (0.55 + 0.45 * edge[..., None])))
         if kind in ('pect', 'fluke'): c = mix(c, A((0.28, 0.27, 0.31)), 0.4 + 0 * H)
         return c
     def face(d, Pt, sc, lv):
         eye = Pt(25.4, 13.4); er = 0.2 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(10, 10, 14, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.25], fill=(255, 255, 255, 200))
         d.line([Pt(30.2, 14.0), Pt(28.0, 14.3), Pt(25.0, 14.3)], fill=(30, 28, 32, 230), width=max(1, int(sc * (0.1 if lv >= 3 else 0.2))))
+        if lv >= 4:
+            for i in range(14): x = 24.5 + i * 0.36; y = 14.34 - 0.03 * i; p = Pt(x, y); d.polygon([p, (p[0] + 0.12 * sc, p[1]), (p[0] + 0.06 * sc, p[1] + 0.28 * sc)], fill=(240, 236, 224, 230))     # the teeth of the lower jaw
         bh = Pt(28.6, 9.75); d.ellipse([bh[0] - 0.5 * sc, bh[1] - 0.12 * sc, bh[0] + 0.5 * sc, bh[1] + 0.12 * sc], fill=(14, 12, 16, 230))
     return whale('sperm', pts, None, fluke_s, dorsal_s, pect_s, color, face, extra=extra_s, fur=0.12, wr=0.22, wr_f=(5.0, 1.4), merge_fluke=True, stock_cut=(6.2, 7.8), merge_dorsal=True)
 
