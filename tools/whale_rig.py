@@ -123,7 +123,9 @@ def whale_of(sheet, k):
     cy = (132, 300, 455, 620, 783, 942)[k]; x0, y0, x1, y1 = 40, cy - 108, 800, cy + 42
     e = np.zeros((H, W), np.uint8); e[y0:y1, x0:x1] = cv2.Canny(g[y0:y1, x0:x1], 14, 40); e = cv2.dilate(e, np.ones((3, 3), np.uint8), iterations=2)
     f = nd.binary_erosion(nd.binary_fill_holes(e > 0), np.ones((3, 3)), iterations=2); l, n = nd.label(f); m = l == (1 + int(np.argmax(nd.sum(f, l, range(1, n + 1)))))
-    m = nd.binary_dilation(m, np.ones((3, 3)), iterations=1); m = nd.binary_erosion(m, np.ones((3, 3)), iterations=1); ys, xs = np.nonzero(m)
+    m = nd.binary_dilation(m, np.ones((3, 3)), iterations=1); m = nd.binary_erosion(m, np.ones((3, 3)), iterations=1)
+    m = nd.binary_closing(m, np.ones((5, 5)), iterations=3); m = nd.binary_fill_holes(m); m = nd.gaussian_filter(m.astype(np.float32), 2.2) > 0.5          # fill notches and round the stair-steps of the traced edge
+    ys, xs = np.nonzero(m)
     a = cv2.GaussianBlur((m * 255).astype(np.uint8), (0, 0), 0.7); c = Image.fromarray(np.dstack([img, a])).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); o = Image.new('RGBA', (c.width, c.height + 100), (0, 0, 0, 0)); o.paste(c, (0, 0)); return o      # room below for the fin to swing
 def parts_of(spr, k):
     """body darkened to the old whales, its own closed-mouth strip taken off, the jaw and the fin from the sheet (darkened) hung on joints"""
@@ -133,10 +135,13 @@ def parts_of(spr, k):
     s[..., :3] *= f                                                                                       # the dark layer over the body
     yb = lambda x: int(np.where(s[:, int(x), 3] > 128)[0].max())
     body = s.copy()
+    cuts = {}
     for x in range(W - 200, W - 2):                                                                       # the closed-mouth strip along the belly is cut off (the jaw part replaces it)
         b = yb(x); n = 0
         while n < 13 and not (n > 3 and lum0[b - n, x] < 48): n += 1                                         # the pale strip down to its dark line
-        body[b - int(round(n * min(1.0, (x - (W - 200)) / 40.0))):, x, 3] = 0                                # the cut grows in smoothly, no step
+        cuts[x] = n
+    xsr = sorted(cuts); arr = nd.median_filter(np.array([cuts[x] for x in xsr], float), size=15, mode='nearest'); arr = nd.uniform_filter1d(arr, 9, mode='nearest')      # one smooth cut line, no comb teeth
+    for x, n in zip(xsr, arr): body[yb(x) - int(round(n * min(1.0, (x - (W - 200)) / 40.0))):, x, 3] = 0
     ref = OLD_HEAD
     jp = np.array(Image.open(f'{PARTS}/jaw{k}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.8)), interpolation=cv2.INTER_AREA)
     jp = darken(jp, ref, 1.1); ja = jp[..., 3] > 128; jy, jx = np.nonzero(ja); xl, xr = jx.min(), jx.max()
