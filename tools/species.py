@@ -206,4 +206,43 @@ def walrus(skin='pacific'):
             d.line([Pt(28.6, 17.6), Pt(27.2, 18.0), Pt(25.8, 17.4)], fill=(50, 34, 30, 200), width=max(1, int(sc * 0.07)))
     return dict(name='walrus_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(14.0, 21.2, 13.5), fur=1.0, hairs=False, blur={'torso': 2.0, 'head': 2.2, 'leg': 1.5, 'tusk': 1.0})
 
-SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific')}
+# ------------------------------------------------------------------ WHALES (one builder, many species)
+def sbody(X, Y, pts, rs):
+    return smax([cap(X, Y, pts[i], pts[i + 1], rs[i], rs[i + 1]) for i in range(len(pts) - 1)], 14.0)
+def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0):
+    def geom(X, Y):
+        body = sbody(X, Y, pts, rs)
+        if wr > 0:
+            h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.2, 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
+        fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
+        out = [('fluke', fl, True)]
+        if dorsal is not None: out.append(('fin', tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
+        out.append(('torso', body, False))
+        if extra: out += extra(X, Y)
+        out.append(('pect', ell(X, Y, *pect), False))
+        return out
+    return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
+
+def orca():
+    pts = [(2.6, 12.0), (7.0, 12.5), (12.0, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (30.4, 13.8)]; rs = [0.5, 1.5, 3.0, 3.7, 3.5, 2.4, 1.2]
+    BLK = A((0.07, 0.08, 0.10)); WHT = A((1.25, 1.27, 1.28)); GRY = A((0.52, 0.55, 0.58))
+    def color(kind, H, n, X, Y, lv):
+        c = np.zeros(H.shape + (3,), np.float32) + BLK
+        if kind in ('torso', 'pect', 'fin', 'fluke'):
+            belly = smooth(0.15, 0.7, n[..., 1]) * (X > 6.5) * (Y > 12.6) * (kind == 'torso'); c = mix(c, WHT, belly)
+            if kind == 'torso':
+                patch = ell(X, Y, 25.0, 11.4, 1.9, 0.75, -0.25) > 0; c = mix(c, WHT, patch.astype(np.float32) * 0.98)             # eye patch
+                sad = ell(X, Y, 16.4, 9.9, 3.6, 0.9, 0.12) > 0; c = mix(c, GRY, sad.astype(np.float32) * 0.8)                     # grey saddle behind the fin
+                lobe = ell(X, Y, 13.0, 15.0, 4.0, 1.0, 0.1) > 0; c = mix(c, WHT, lobe.astype(np.float32) * 0.85 * (Y > 13.2))
+            if kind == 'fluke': c = mix(c, A((0.30, 0.32, 0.36)), 0.35 + 0 * H)
+        return c
+    def face(d, Pt, sc, lv):
+        eye = Pt(26.6, 11.9); er = 0.34 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(10, 8, 8, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
+        d.line([Pt(30.2, 14.4), Pt(28.4, 14.9), Pt(26.4, 14.5)], fill=(200, 205, 210, 220) if lv >= 1 else (200, 200, 200, 255), width=max(1, int(sc * (0.09 if lv >= 3 else 0.2))))
+        if lv >= 5:
+            import random as _r; rr = _r.Random(2)
+            for i in range(60): x = 3 + rr.random() * 26; y = 10.5 + rr.random() * 5; p = Pt(x, y); d.ellipse([p[0], p[1], p[0] + 1, p[1] + 1], fill=(255, 255, 255, 14))
+    return whale('orca', pts, rs, [(2.1, 10.2, 2.7, 0.7, 0.7), (2.1, 13.8, 2.7, 0.7, -0.7)], ((15.0, 9.3), (19.5, 9.2), (18.2, 4.0), 0.3), (22.4, 15.9, 3.0, 0.95, 0.75), color, face)
+
+SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
