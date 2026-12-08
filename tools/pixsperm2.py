@@ -13,7 +13,7 @@ BODY = [(3, 14), (4, 12), (7, 10), (12, 9), (20, 9.2), (30, 10.2), (40, 11), (50
 HUMP = [(62, 13.4), (65, 11.2), (68, 10.6), (71, 11.4), (73.5, 13.6)]
 FLUKES = [(87, 16.4), (89.5, 13.5), (92, 10), (95.5, 7), (95, 12.5), (90.8, 18.2), (94, 22.5), (95.5, 27), (91, 25), (87, 21)]
 FLIP = [(32, 25.5), (38.5, 25.8), (43, 29), (43.5, 33.5), (40, 35), (35.5, 31.5)]
-JAW = [(3, 27.0), (26, 27.9), (27.5, 29.3), (6, 30.0), (3, 28.8)]
+JAW = [(6, 27.2), (25, 27.9), (26.2, 28.9), (9, 29.4), (6, 28.5)]
 def spline(pts, closed=True, n=12):
     """Catmull-Rom through the hand-placed points: smooth outline, no straight polygon edges"""
     P = np.array(pts, np.float64); m = len(P); out = []
@@ -62,20 +62,20 @@ def render(level):
     belly = np.clip((u - 0.72) / 0.2, 0, 1) * (1 - mosaic * 0.5); col = col + belly[..., None] * np.array([10, 7, 6], np.float32) * (1 if level else 0.6)
     # --- lower jaw, flipper, flukes
     jl = 0.55 + 0.45 * np.clip((29.6 - Y) / 1.8, 0, 1)
-    col = np.where(jaw[..., None], (np.array([196, 184, 182], np.float32) * jl[..., None]) if level else np.array([150, 142, 142], np.float32), col)
+    col = np.where(jaw[..., None], (np.array([128, 118, 122], np.float32) * jl[..., None]) if level else np.array([150, 142, 142], np.float32), col)
     fl = np.clip(0.36 + 0.5 * np.clip(1 - (Y - 25.5) / 9, 0, 1) * np.clip((44 - X) / 12, 0, 1) - 0.12 * np.clip((Y - 29) / 6, 0, 1), 0, 1)
     col = np.where(flip[..., None], ramp(fl * 0.9 + 0.1 if level else 0.3, n), col)
     fk = np.clip(0.42 + 0.22 * np.sin(np.arctan2(Y - 17.5, X - 88) * 6) * (level >= 4), 0, 1)
     col = np.where((flukes & ~body)[..., None], ramp(0.34 + 0.25 * np.clip((Y - 8) / 18, 0, 1) * 0 + 0.12 * np.clip((17 - Y) / 10, -0.3, 1) + 0.1 * (fk - 0.42), n), col)
-    mouth = poly([(4, 26.9), (26, 27.7), (27, 28.6), (4, 29.0)]) & ~body; col = np.where(mouth[..., None], np.array([74, 52, 58], np.float32), col); alive = alive | mouth
+    
     img = np.zeros((Hr, Wr, 4), np.float32); img[..., :3] = col; img[..., 3] = alive * 255
     # --- details painted last: mouth line, teeth, eye, blowhole, scars
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA'); d = ImageDraw.Draw(im); P = lambda x, y: (x * R, y * R)
-    d.line([P(5, 27.0), P(26.5, 27.8)], fill=RAMP[0] + (255,), width=max(1, round(0.9 * R)))
-    nt = 11 if level < 2 else 18
+    d.line([P(5, 27.2), P(25.5, 27.95)], fill=RAMP[0] + (255,), width=max(1, round(0.35 * R)))
+    nt = 9 if level < 2 else 14
     for i in range(nt):
-        x = 6 + i * (20 / nt); w = (1.0 if level < 2 else 0.55); yb = 27.4 + (x - 6) * 0.04
-        d.polygon([P(x, yb + 1.9), P(x + w, yb + 1.9), P(x + w / 2, yb + 0.5)], fill=(238, 232, 214, 255)) if level >= 1 else d.point(P(x, 29.2 + (x - 6) * 0.05), fill=(238, 232, 214, 255))
+        x = 8 + i * (16 / nt); w = (0.9 if level < 2 else 0.5); yb = 27.55 + (x - 8) * 0.035
+        d.polygon([P(x, yb + 0.9), P(x + w, yb + 0.9), P(x + w / 2, yb - 0.1)], fill=(238, 232, 214, 255)) if level >= 1 else d.point(P(x, 27.9 + (x - 8) * 0.035), fill=(238, 232, 214, 255))
     ex, ey = 26.5, 22.2
     if level == 0: d.point(P(ex, ey), fill=(14, 12, 18, 255))
     else:
