@@ -17,9 +17,11 @@ CFG = {
          tail=(165, 634), dors=(478, 585), dorsu=(-0.5, -0.87), pect=(595, 705), pectu=(-0.77, 0.64), pectR=(685, 676)),
  3: dict(seam=[(770, 903), (785, 900), (800, 896), (815, 894), (830, 893), (850, 893), (870, 895), (890, 896), (910, 897), (930, 898), (1000, 900)], hinge=(783, 901), jawtip=929,
          tail=(185, 862), dors=(470, 592), dorsu=(-0.45, -0.89), pect=(575, 705), pectu=(-0.68, 0.73), pectR=(672, 910)),
+ 4: dict(sheet='tools/reef_shark_sheet.png', comp=1, seam=[(825, 150), (845, 151), (860, 152), (875, 153), (890, 154), (905, 156), (930, 160), (990, 166)], hinge=(845, 152), jawtip=899,
+         tail=(182, 115), dors=(478, 590), dorsu=(-0.45, -0.89), pect=(595, 705), pectu=(-0.80, 0.59), pectR=(688, 180)),
 }
 def load(k):
-    im = np.array(Image.open(SHEET).convert('RGBA')); lab, _ = nd.label(im[..., 3] > 20); m = lab == COMP[k]; ys, xs = np.where(m)
+    c = CFG[k]; im = np.array(Image.open(c.get('sheet', SHEET)).convert('RGBA')); lab, _ = nd.label(im[..., 3] > 20); m = lab == c.get('comp', COMP[k] if k < 4 else 1); ys, xs = np.where(m)
     x0, x1, y0, y1 = xs.min() - 6, xs.max() + 7, ys.min() - 6, ys.max() + 7; out = im[y0:y1, x0:x1].astype(np.float32).copy(); out[..., 3] *= m[y0:y1, x0:x1]; return out, (x0, y0)
 def silhouette(a, side):
     H, W = a.shape; f = np.zeros(W)
@@ -32,7 +34,10 @@ def fin_mask(a, xr, side, ext=4):
     # the body line across the base: straight from the edge of the base range
     l2 = line.copy(); l2[(xi >= xa - 6) & (xi <= xb + 6)] = np.interp(xi[(xi >= xa - 6) & (xi <= xb + 6)], xi[good & ~np.isnan(line)], line[good & ~np.isnan(line)])
     Y = np.arange(H)[:, None]; inx = ((xi >= xa) & (xi <= xb))[None, :]
-    m = ((Y < l2[None, :] - 1) if side == 'top' else (Y > l2[None, :] + 1)) & inx & (a > 40); return m, l2
+    m = ((Y < l2[None, :] - 1) if side == 'top' else (Y > l2[None, :] + 1)) & inx & (a > 40)
+    lab, n = nd.label(m)
+    if n > 1: m = lab == (1 + int(np.argmax(nd.sum(m, lab, range(1, n + 1)))))     # only the fin itself, no loose bits of outline
+    return m, l2
 def stretch_fin(img, m, R, u, a0, s):
     """lengthen (s>1) or shorten the fin along its axis u from root R; only inside the fin mask, soft edge"""
     H, W = m.shape; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ux, uy = u; vx, vy = -uy, ux
@@ -42,6 +47,12 @@ def stretch_fin(img, m, R, u, a0, s):
     for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
     w = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=6).astype(np.float32), (0, 0), 2.0)[..., None]
     base = pm.copy(); res = base * (1 - w) + out * w; al = res[..., 3:4]; res[..., :3] = np.where(al > 1, res[..., :3] * 255.0 / np.maximum(al, 1), 0); return res
+def tilt_fin(img, R, ang):
+    """swing a fin layer about its root; positive angle lifts the tip (fin tilted up)"""
+    H, W = img.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); c, s_ = math.cos(ang), math.sin(ang); dx, dy = X - R[0], Y - R[1]
+    sx = R[0] + c * dx + s_ * dy; sy = R[1] - s_ * dx + c * dy; pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
+    al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
 def squash_tail(img, xr, yc, s, sx=1.0):
     """tail seen turning in depth: its height shrinks about the spine line; full effect at the fin, none at the tail root"""
     H, W = img.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ramp = np.clip((xr - X) / 60.0, 0, 1) ** 1.2; sy = 1 - (1 - s) * ramp; sxx = 1 - (1 - sx) * ramp                      # s: height (turning in depth, used when the shark speeds up); sx: length (the swing of the swim cycle)
@@ -77,14 +88,20 @@ def parts_of(k):
     S = lambda p: (p[0] - ox, p[1] - oy)
     seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split_jaw(sh, seam, hinge, c['jawtip'] - ox)
     a = sh[..., 3]; dm, dl = fin_mask(a, (c['dors'][0] - ox, c['dors'][1] - ox), 'top'); pm_, pl = fin_mask(a, (c['pect'][0] - ox, c['pect'][1] - ox), 'bottom')
-    return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, dmask=dm, pmask=pm_, dl=dl, pl=pl, W=W, H=H, off=off, c=c, mid=spine(a > 60))
-def frame(P, t, mouth, fin, tail, swing=1.0, bend=0.0):
+    # the pectoral fin is lifted out of the body as its own layer (a little of its root is kept overlapping the belly) so it can tilt
+    soft = cv2.GaussianBlur(nd.binary_dilation(pm_, iterations=3).astype(np.float32), (0, 0), 1.2); up = nd.binary_dilation(pm_, structure=np.ones((3, 1)), iterations=12) & (a > 40); fm = np.median(sh[..., :3][pm_], axis=0); up &= np.linalg.norm(sh[..., :3] - fm, axis=2) < 34     # root overlapping the belly: only fin-coloured pixels
+    up = nd.binary_opening(nd.binary_closing(up, np.ones((5, 5))), np.ones((3, 3))) | pm_; lab, n = nd.label(up); keep = np.unique(lab[pm_]); up = np.isin(lab, keep[keep > 0])    # smooth, and joined to the fin
+    fl = sh.copy(); fl[..., 3] = a * np.clip(cv2.GaussianBlur(up.astype(np.float32), (0, 0), 1.0) * 1.3, 0, 1); rest = body.copy(); rest[..., 3] = rest[..., 3] * (1 - np.clip(soft * 1.6, 0, 1))
+    body = rest
+    return dict(finl=fl, body=body, jaw=jaw, sline=sline, hinge=hinge, dmask=dm, pmask=pm_, dl=dl, pl=pl, W=W, H=H, off=off, c=c, mid=spine(a > 60))
+def frame(P, t, mouth, fin, tail, swing=1.0, bend=0.0, pitch=0.0):
     c = P['c']; ox, oy = P['off']; body, jaw = P['body'], P['jaw']
     if abs(fin) > 1e-3 or True:
-        s_d = 1 + 0.16 * fin; s_p = 1 - 0.20 * fin
+        s_d = 1 + 0.16 * fin; s_p = 1 + 0.18 * pitch + 0.03 * fin      # climbing: pectoral tilts up and reaches out; diving: tilts down and tucks in
         # the fins are part of the body layer (not of the jaw): lengthen / shorten them
         body = stretch_fin(body, P['dmask'], (c['dors'][0] / 1 - ox + 55, P['dl'][int(c['dors'][0] - ox + 55)]), c['dorsu'], 6, s_d)
-        body = stretch_fin(body, P['pmask'], (c['pectR'][0] - ox, c['pectR'][1] - oy), c['pectu'], 26, s_p)
+        R = (c['pectR'][0] - ox, c['pectR'][1] - oy); fl = stretch_fin(P['finl'], np.ones(P['finl'].shape[:2], bool), R, c['pectu'], 22, s_p)
+        fl = tilt_fin(fl, R, 0.30 * pitch); body = over(body, fl)
     body = squash_tail(body, c['tail'][0] - ox, c['tail'][1] - oy, tail, swing)
     ang = 0.30 * mouth; hinge = P['hinge']; H, W = P['H'], P['W']
     jj = turn(jaw, hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, hinge[0], c['jawtip'] - ox)
@@ -93,12 +110,13 @@ def frame(P, t, mouth, fin, tail, swing=1.0, bend=0.0):
 if __name__ == '__main__':
     od = sys.argv[1]; ks = [int(x) for x in sys.argv[2:]] or sorted(CFG); F = 12
     for k in ks:
-        P = parts_of(k); sw = []; fa = []
+        P = parts_of(k); sw = []; fa = []; cl = []
         for f in range(F):
             ph = f / F; mo = 0.5 + 0.5 * math.sin(2 * math.pi * ph); fn = math.sin(2 * math.pi * ph)
             sw.append(frame(P, ph, mo, fn, 1.0, 1.0 + 0.2 * math.sin(2 * math.pi * ph)))                              # swimming: only the tail swings (its length changes), the body stays put
+            cl.append(frame(P, ph, mo, 0.0, 1.0, 1.0 + 0.2 * math.sin(2 * math.pi * ph), 0.0, math.sin(2 * math.pi * ph)))                  # climbing (+) and diving (-): the pectoral fins tilt and stretch
             fa.append(frame(P, ph, mo, fn, 0.68 + 0.32 * math.cos(2 * math.pi * ph), 1.0 + 0.1 * math.sin(4 * math.pi * ph)))    # speeding up: the tail shrinks in height as if turning in depth
-        for nm, fr in (('swim', sw), ('fast', fa)):
+        for nm, fr in (('swim', sw), ('fast', fa), ('climb', cl)):
             g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
             g[0].save(f'{od}/shark{k}_{nm}.gif', save_all=True, append_images=g[1:], duration=80, loop=0)
             w, h = fr[0].size; cs = Image.new('RGB', (w, h * 3), (120, 170, 200))
