@@ -48,25 +48,34 @@ def squash_tail(img, xr, yc, s):
     src = yc + (Y - yc) / sy; pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
     for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [src, X], order=1, mode='constant')
     al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
-def split_jaw(body, seam, hinge):
+def split_jaw(body, seam, hinge, tip):
     H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
     sline = np.interp(np.arange(W), sx, sy, left=sy[0] - 0.0, right=sy[-1]); below = np.clip((Y - sline[None, :]) / 1.5 + 0.5, 0, 1); cx = hinge[0]
     ramp = np.clip((X - (cx - 8)) / 22.0, 0, 1); reg = below * ramp
-    jaw = body.copy(); jaw[..., 3] = a * reg; bo = body.copy(); bo[..., 3] = a * (1 - reg); return bo, jaw, sline
+    jaw = body.copy(); jaw[..., 3] = a * reg; bo = body.copy(); bo[..., 3] = a * (1 - reg); bo = clean_gape(bo, sline, hinge, tip); return bo, jaw, sline
+def clean_gape(bo, sline, hinge, tip):
+    """what the cut leaves behind in the upper half of the mouth: loose specks (tooth tips that stood on the lower jaw) and thin pale slivers of lower gum; painted over with the gape colour"""
+    H, W = bo.shape[:2]; a = bo[..., 3] > 40; Y, X = np.mgrid[0:H, 0:W]; sl = sline[None, :]; zone = (X > hinge[0] - 4) & (X < tip + 30) & (Y > sl - 34) & (Y < sl + 3)
+    lab, n = nd.label(a); area = nd.sum(a, lab, range(1, n + 1)); small = np.isin(lab, [i + 1 for i in range(n) if area[i] < 500]) & zone
+    lum = bo[..., :3].mean(2); L = (lum > 110) & a & zone; Lo = nd.binary_opening(L, structure=np.ones((5, 1))); Lo = nd.binary_dilation(Lo, iterations=1)    # teeth and the upper lip are taller than 4 px, slivers are not
+    sliver = L & ~Lo & (Y > sl - 12); fix = (sliver | nd.binary_dilation(small, iterations=1)); out = bo.copy()
+    dark = np.array([46, 20, 25], np.float32); w = cv2.GaussianBlur(fix.astype(np.float32), (0, 0), 0.8)[..., None]
+    out[..., :3] = out[..., :3] * (1 - w) + dark * w; out[..., 3] = np.where(small, 0, out[..., 3]) * 1.0; return out
 def lining(H, W, sline, hinge, ang, x0, x1):
     """dark gape revealed between the seam and the turned jaw"""
     o = np.zeros((H, W, 4), np.float32)
     if ang <= 0.003: return o
-    ss = 4; pts = []; xs = np.arange(int(x0), int(x1)); c, s = math.cos(ang), math.sin(ang); hx, hy = hinge
-    top = [(x, sline[x]) for x in xs]; rot = [(hx + (x - hx) * c - (y - hy) * s, hy + (x - hx) * s + (y - hy) * c) for x, y in top]
+    ss = 4; pts = []; xs = np.arange(int(x0), int(min(x1, x0 + 60))); c, s = math.cos(ang), math.sin(ang); hx, hy = hinge
+    top = [(x, sline[x]) for x in xs]; rot0 = [(hx + (x - hx) * c - (y - hy) * s, hy + (x - hx) * s + (y - hy) * c) for x, y in top]
+    rot = [(x + (rx - x) * tp, y + (ry - y) * tp) for (x, y), (rx, ry), tp in zip(top, rot0, np.clip(1 - (xs - hx) / 62.0, 0, 1) ** 0.7)]   # the gape closes to a point toward the front
     poly = np.array(top + rot[::-1], np.float64) * ss; m = np.zeros((H * ss, W * ss), np.uint8); cv2.fillPoly(m, [np.round(poly).astype(np.int32)], 255)
     m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-    X = np.arange(W, dtype=np.float32)[None, :]; fade = np.clip((hx + 44 - X) / 16.0, 0, 1)                  # only the back of the gape is lined; the front stays open to the water
-    o[..., 0], o[..., 1], o[..., 2] = 52, 18, 24; o[..., 3] = 255 * m * fade; return o
+    X = np.arange(W, dtype=np.float32)[None, :]; fade = 1.0                  # only the back of the gape is lined; the front stays open to the water
+    o[..., 0], o[..., 1], o[..., 2] = 40, 14, 20; o[..., 3] = 255 * m * fade; return o
 def parts_of(k):
     c = CFG[k]; sh, off = load(k); H, W = sh.shape[:2]; ox, oy = off
     S = lambda p: (p[0] - ox, p[1] - oy)
-    seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split_jaw(sh, seam, hinge)
+    seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split_jaw(sh, seam, hinge, c['jawtip'] - ox)
     a = sh[..., 3]; dm, dl = fin_mask(a, (c['dors'][0] - ox, c['dors'][1] - ox), 'top'); pm_, pl = fin_mask(a, (c['pect'][0] - ox, c['pect'][1] - ox), 'bottom')
     return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, dmask=dm, pmask=pm_, dl=dl, pl=pl, W=W, H=H, off=off, c=c, mid=spine(a > 60))
 def frame(P, t, mouth, fin, tail):
