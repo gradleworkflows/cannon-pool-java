@@ -65,10 +65,12 @@ def dog(skin='lab'):
 # ------------------------------------------------------------------ RAT (brown rat)
 def rat(skin='brown'):
     P = dict(brown=dict(b=(0.50, 0.40, 0.32), d=(0.33, 0.26, 0.20), l=(0.78, 0.70, 0.60), pink=(0.88, 0.62, 0.60)))[skin]
-    legs = walk_pose(0.125, 9.0, 19.5, 17.4, 2.6, 1.3, 2.2, 2.0, 0)
-    def geom(X, Y):
-        far = np.maximum(chain(X, Y, legs['far'][0], [1.7, 0.95, 0.6, 0.8]), chain(X, Y, legs['far'][1], [1.4, 0.9, 0.6, 0.8]))
-        near = np.maximum(chain(X, Y, legs['near'][0], [1.9, 1.0, 0.65, 0.85]), chain(X, Y, legs['near'][1], [1.5, 0.95, 0.65, 0.85]))
+    legs = walk_pose(0.125, 9.0, 18.6, 16.4, 2.2, 1.2, 2.6, 2.3, 0)
+    def geom(X, Y0):
+        X, Y = X, Y0 + 1.3        # the body is lifted so the legs show under it
+        Yl = Y0
+        far = np.maximum(chain(X, Yl, legs['far'][0], [1.3, 0.8, 0.55, 0.75]), chain(X, Yl, legs['far'][1], [1.2, 0.75, 0.55, 0.75]))
+        near = np.maximum(chain(X, Yl, legs['near'][0], [1.4, 0.85, 0.6, 0.8]), chain(X, Yl, legs['near'][1], [1.3, 0.8, 0.6, 0.8]))
         tail = chain(X, Y, [(6.8, 17.4), (5.0, 18.6), (3.6, 19.6), (2.4, 19.2), (2.0, 17.8)], [0.8, 0.7, 0.58, 0.46, 0.35])
         body = smax([ell(X, Y, 12.5, 15.4, 6.2, 3.9), ell(X, Y, 8.8, 16.4, 3.6, 3.4), ell(X, Y, 18.0, 16.2, 3.6, 3.0), cap(X, Y, (18.5, 15.5), (21.5, 14.8), 2.7, 2.3)])
         head = smax([ell(X, Y, 22.6, 14.8, 2.8, 2.5), cap(X, Y, (23.6, 15.5), (28.8, 16.6), 1.9, 0.6)])
@@ -89,14 +91,14 @@ def rat(skin='brown'):
         if kind == 'head': return -1.0, rng.uniform(0.1, 0.4)
         return -1.0, 0.1 + rng.uniform(-0.2, 0.3)
     def face(d, Pt, sc, lv):
-        eye = Pt(24.6, 13.9); er = 0.45 * sc
+        eye = Pt(24.6, 12.6); er = 0.45 * sc
         d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(14, 10, 10, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.1, eye[1] - er * 0.3], fill=(255, 255, 255, 220))
-        nose = Pt(28.9, 16.5); nr = 0.5 * sc; d.ellipse([nose[0] - nr * 0.8, nose[1] - nr, nose[0] + nr * 0.5, nose[1] + nr * 0.6], fill=(222, 140, 140, 255))
+        nose = Pt(28.9, 15.2); nr = 0.5 * sc; d.ellipse([nose[0] - nr * 0.8, nose[1] - nr, nose[0] + nr * 0.5, nose[1] + nr * 0.6], fill=(222, 140, 140, 255))
         if lv >= 3:
             for ang in (-0.5, -0.1, 0.3):
-                a0 = Pt(27.6, 16.3 + ang * 0.2); d.line([a0, (a0[0] + 4.0 * sc, a0[1] + (ang * 3.0 + 0.5) * sc)], fill=(240, 236, 228, 200), width=max(1, int(sc * (0.05 if lv >= 4 else 0.1))))
-            d.line([Pt(27.4, 17.6), Pt(26.4, 17.9)], fill=(70, 50, 44, 200), width=max(1, int(sc * 0.06)))
+                a0 = Pt(27.6, 15.0 + ang * 0.2); d.line([a0, (a0[0] + 4.0 * sc, a0[1] + (ang * 3.0 + 0.5) * sc)], fill=(240, 236, 228, 200), width=max(1, int(sc * (0.05 if lv >= 4 else 0.1))))
+            d.line([Pt(27.4, 16.3), Pt(26.4, 16.6)], fill=(70, 50, 44, 200), width=max(1, int(sc * 0.06)))
     return dict(name='rat_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(13.5, 21.3, 8.5), blur={'torso': 4.0, 'head': 3.0, 'leg': 1.8, 'tail': 1.0, 'ear': 1.5}, hairs=True)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown')}
