@@ -13,13 +13,13 @@ V = {
            seam=[(1925, 382), (1975, 376), (2000, 379), (2030, 387), (2060, 399), (2090, 409), (2120, 419), (2150, 427), (2175, 433)], tail=260),
  'b': dict(file='tools/leviathan2.png', hinge=(1990, 386), jawtip=2165,
            seam=[(1940, 392), (1990, 380), (2020, 386), (2050, 398), (2080, 411), (2110, 421), (2140, 436), (2175, 448)], tail=250),
- 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 1.15),       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
+ 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 0.61), closed='tools/colossus_closed.png', trunk=1690,       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
            seam=[(1800, 262), (1850, 266), (1900, 270), (2000, 274), (2100, 277), (2175, 280)], tail=240),
 }
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def load(v):
     c = V[v]; im = np.array(Image.open(c['file']).convert('RGBA')).astype(np.float32); ys, xs = np.where(im[..., 3] > 20)
-    x0, x1, y0, y1 = xs.min() - M, xs.max() + M + 1, ys.min() - M, ys.max() + M + 1; pad = np.pad(im, ((M, M), (M, M), (0, 0))); out = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy(); return out, (x0, y0)
+    x0, x1, y0, y1 = xs.min() - M, xs.max() + M + 1, ys.min() - M, ys.max() + M + 1; c['box'] = (x0, y0, x1, y1); pad = np.pad(im, ((M, M), (M, M), (0, 0))); out = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy(); return out, (x0, y0)
 def split(body, seam, hinge):
     H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
     sline = np.interp(np.arange(W), sx, sy); below = np.clip((Y - sline[None, :]) / 1.5 + 0.5, 0, 1); ramp = np.clip((X - (hinge[0] - 8)) / 22.0, 0, 1); reg = below * ramp
@@ -49,12 +49,16 @@ def lining(H, W, sline, hinge, ang, x1, roof):
     m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0; cols = roof[np.clip((sline - 7).astype(int), 0, H - 1), np.arange(W), :3]; Y = np.arange(H, dtype=np.float32)[:, None]; shade = np.clip(1 - 0.012 * np.maximum(Y - (sline[None, :] - 3), 0), 0.45, 1)      # the roof's last colours run down to the jaw, a little darker with depth
     o[..., :3] = (cols[None, :, :] * 0.6 + np.array([58, 22, 30], np.float32) * 0.4) * shade[..., None] * 0.9; o[..., 3] = 255 * m; return o
 def parts_of(v):
-    c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge)
-    return dict(rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
+    c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge); cl = None
+    if 'closed' in c:      # the shut-mouth drawing: same canvas, so the trunk is taken from it, and the whole of it is faded in when the jaws meet
+        x0, y0, x1, y1 = c['box']; im = np.array(Image.open(c['closed']).convert('RGBA')).astype(np.float32); pad = np.pad(im, ((M, M), (M, M), (0, 0))); cl = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy()
+        X = np.arange(sh.shape[1], dtype=np.float32)[None, :, None]; r = smooth((X - (c['trunk'] - ox)) / 28.0); a1 = cl[..., 3:4] * (1 - r); a2 = body[..., 3:4] * r; oa = a1 + a2
+        body = np.concatenate([np.where(oa > 0, (cl[..., :3] * a1 + body[..., :3] * a2) / np.maximum(oa, 1e-6), 0), oa], -1)
+    return dict(cl=cl, rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
 def scaled(P, sc):
     """the same puppet at a smaller size (big turns on a long body are heavy to draw at full size)"""
     rs = lambda im: cv2.resize(im, (int(P['W'] * sc), int(P['H'] * sc)), interpolation=cv2.INTER_AREA); Q = dict(P); W2 = int(P['W'] * sc)
-    Q.update(body=rs(P['body']), jaw=rs(P['jaw']), W=W2, H=int(P['H'] * sc), hinge=(P['hinge'][0] * sc, P['hinge'][1] * sc), tip=P['tip'] * sc,
+    Q.update(cl=rs(P['cl']) if P.get('cl') is not None else None, body=rs(P['body']), jaw=rs(P['jaw']), W=W2, H=int(P['H'] * sc), hinge=(P['hinge'][0] * sc, P['hinge'][1] * sc), tip=P['tip'] * sc,
              sline=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['sline']) * sc, mid=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['mid']) * sc); return Q
 def despeck(o, minpx=60):
     import cv2
@@ -69,7 +73,11 @@ def frame(P, t, mouth, A=0.10, wave=2.0, steer=0.0, pad=40):
     H, W = P['H'], P['W']; ang = P['rng'][0] * mouth if mouth >= 0 else P['rng'][1] * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
     whale_rig.PAD = pad; whale_rig.ITERS = 6 if abs(steer) < 0.05 else 16; phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave, boost=1.0) - steer_kap(W, steer));
     L = lambda q: warp(q, P['mid'], phi, D, ex)      # steer > 0: the head turns up and the body trails below it
-    out = over(over(L(fill), L(jj)), L(P['body'])) if ang >= 0 else over(over(L(fill), L(P['body'])), L(jj)); return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
+    bb = bend_jaw(P['body'], hinge, -0.95 * ang) if P.get('cl') is not None else P['body']      # the head above the mouth swings the other way, so both jaws meet level
+    out = over(over(L(fill), L(jj)), L(bb)) if ang >= 0 else over(over(L(fill), L(bb)), L(jj))
+    if P.get('cl') is not None and mouth < -0.8:       # shut: the drawn closed head takes over from the swung one
+        w = smooth((-mouth - 0.8) / 0.2); out[..., 3] *= (1 - w); top = L(P['cl']); top[..., 3] *= w; out = over(out, top)
+    return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
     for v in vs:
