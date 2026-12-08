@@ -209,10 +209,11 @@ def walrus(skin='pacific'):
 # ------------------------------------------------------------------ WHALES (one builder, many species)
 def sbody(X, Y, pts, rs):
     return smax([cap(X, Y, pts[i], pts[i + 1], rs[i], rs[i + 1]) for i in range(len(pts) - 1)], 14.0)
-def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0):
+def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0, tailR=0.0):
     """a smooth streamlined spindle: round cross-sections, thickness r(x) = R*u^a*(1-u)^b (peak normalised to R), spine gently curved"""
     u = np.clip((X - x0) / (x1 - x0), 0, 1); pk = (a / (a + b)); norm = pk ** a * (1 - pk) ** b
-    r = R * (u ** a) * ((1 - u) ** b) / norm + 0.5 * (1 - u) ** 10 + melon * np.exp(-(((X - 27.3) / 1.9) ** 2)); yc = yc0 - tail_up * (1 - u) ** 2 + 0.25 * u + dip * u ** 5
+    r = R * (u ** a) * ((1 - u) ** b) / norm + 0.5 * (1 - u) ** 10 + 0.0 + melon * np.exp(-(((X - 27.3) / 1.9) ** 2)); yc = yc0 - tail_up * (1 - u) ** 2 + 0.25 * u + dip * u ** 5
+    fl = tailR * smooth(0.0, 0.07, u) * (1 - 0.35 * u); r = (r ** 3 + fl ** 3) ** (1 / 3.0) if tailR > 0 else r        # a sturdy tail stock (caudal peduncle)
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
 def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0):
@@ -230,11 +231,11 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         return out
     return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
 
-PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
+PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4, 1.25)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
     """small swept flukes on a tail stock that curves upward (seen from the side)"""
     Yc = Y + 2.0
-    up = tri(X, Y + 2.0, (6.2, 11.3), (4.2, 12.2), (1.2, 8.4), rnd=0.2, th=0.5); dn = tri(X, Y + 2.0, (6.2, 12.7), (4.2, 11.8), (1.2, 15.6), rnd=0.2, th=0.5)
+    up = tri(X, Y + 2.0, (6.6, 10.9), (4.0, 12.0), (1.2, 8.2), rnd=0.2, th=0.5); dn = tri(X, Y + 2.0, (6.6, 13.1), (4.0, 12.0), (1.2, 15.8), rnd=0.2, th=0.5)
     return np.maximum(up, dn)
 def pect_o(X, Y):
     """big rounded paddle hanging from behind the jaw, pointing down and back"""
