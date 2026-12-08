@@ -226,13 +226,13 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
 
 def fluke_o(X, Y):
     """two swept, thin blades (seen from the side) that meet at the tail stock, tips pointing back"""
-    up = tri(X, Y, (6.4, 10.8), (4.4, 12.2), (0.5, 7.2), rnd=0.18, th=0.45); dn = tri(X, Y, (6.4, 13.2), (4.4, 11.8), (0.5, 16.8), rnd=0.18, th=0.45)
+    up = tri(X, Y, (6.6, 11.3), (3.9, 12.2), (0.5, 7.2), rnd=0.18, th=0.5); dn = tri(X, Y, (6.6, 12.7), (3.9, 11.8), (0.5, 16.8), rnd=0.18, th=0.5)
     return np.maximum(up, dn)
 def pect_o(X, Y):
     """a paddle: broad at the root, narrowing to a swept-back tip"""
     return tri(X, Y, (21.0, 14.6), (23.9, 14.9), (20.2, 20.4), rnd=0.3, th=0.55)
 def orca():
-    pts = [(5.4, 12.0), (8.2, 12.4), (12.2, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (29.5, 13.7), (30.5, 13.95)]; rs = [0.5, 1.3, 3.0, 3.8, 3.6, 2.7, 1.8, 0.9]
+    pts = [(4.2, 12.0), (5.6, 12.0), (8.2, 12.4), (12.2, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (29.5, 13.7), (30.5, 13.95)]; rs = [0.25, 0.7, 1.4, 3.0, 3.8, 3.6, 2.7, 1.8, 0.9]
     BLK = A((0.06, 0.07, 0.09)); WHT = A((2.7, 2.72, 2.75)); GRY = A((0.55, 0.58, 0.62))
     def soft(e, rx, ry): return smooth(0.0, 0.45, e / (min(rx, ry) * 1.15))
     def color(kind, H, n, X, Y, lv):
