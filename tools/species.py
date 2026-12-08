@@ -138,4 +138,33 @@ def bear(skin='polar'):
             for x, y in ((28.4, 10.0), (28.9, 10.4), (28.2, 10.5)): d.ellipse([Pt(x, y)[0] - sc * 0.05, Pt(x, y)[1] - sc * 0.05, Pt(x, y)[0] + sc * 0.05, Pt(x, y)[1] + sc * 0.05], fill=(70, 60, 55, 190))
     return dict(name='bear_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(15.5, 21.3, 12.5), fur=1.3, blur={'torso': 4.5, 'head': 3.5, 'leg': 2.2, 'tail': 1.0, 'ear': 1.5})
 
-SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar')}
+# ------------------------------------------------------------------ SEAL (harbour seal resting on the ice, head up)
+def seal(skin='harbour'):
+    P = dict(harbour=dict(b=(0.58, 0.55, 0.50), d=(0.27, 0.25, 0.24), l=(0.84, 0.80, 0.72), nose=(18, 16, 16)))[skin]
+    def geom(X, Y):
+        body = smax([cap(X, Y, (5.5, 19.3), (13.5, 17.4), 1.5, 3.7), cap(X, Y, (13.5, 17.4), (20.5, 16.6), 3.7, 3.5), ell(X, Y, 17.5, 17.4, 4.2, 3.6), cap(X, Y, (20.5, 16.0), (24.0, 13.8), 3.0, 2.4)])
+        head = smax([ell(X, Y, 25.3, 13.0, 2.7, 2.4), ell(X, Y, 27.7, 13.9, 1.9, 1.35)])
+        rear = np.maximum(ell(X, Y, 3.4, 19.9, 2.8, 1.1, -0.35), ell(X, Y, 3.6, 18.5, 2.6, 1.0, 0.25))
+        fore = ell(X, Y, 18.8, 19.6, 2.7, 1.05, 0.45)
+        return [('leg', rear, True), ('torso', body, False), ('head', head, False), ('leg', fore, False)]
+    def color(kind, H, n, X, Y, lv):
+        h, w = H.shape; c = np.zeros(H.shape + (3,), np.float32) + A(P['b'])
+        c = mix(c, A(P['l']), smooth(0.1, 0.9, n[..., 1]) * 0.75)                                  # pale belly
+        c = mix(c, A(P['d']), smooth(0.2, 0.9, -n[..., 1]) * 0.45)                                 # darker back
+        sp = fbm(h, w, w / 32.0 * 1.1, w / 32.0 * 1.1, 91, 2); spots = smooth(0.56, 0.66, sp) * (0.55 + 0.45 * smooth(0.0, 0.9, -n[..., 1])); c = mix(c, A(P['d']), spots * 0.85)
+        if kind == 'leg': c = mix(c, A(P['d']), 0.35 + 0 * H)
+        return c
+    def furdir(kind): return (1.2, 0.6)
+    def hairdir(kind, rng, y): return -1.0, rng.uniform(-0.2, 0.3)
+    def face(d, Pt, sc, lv):
+        eye = Pt(26.3, 12.3); er = 0.62 * sc
+        d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(12, 10, 10, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.55, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 235))
+        nose = Pt(29.2, 13.4); nr = 0.55 * sc; d.ellipse([nose[0] - nr * 0.9, nose[1] - nr * 0.7, nose[0] + nr * 0.4, nose[1] + nr * 0.6], fill=P['nose'] + (255,))
+        if lv >= 3: d.line([Pt(28.8, 14.8), Pt(27.8, 15.0), Pt(27.0, 14.6)], fill=(50, 44, 42, 200), width=max(1, int(sc * 0.06)))
+        if lv >= 2:
+            for ang in (-0.6, -0.2, 0.2, 0.6):
+                a0 = Pt(28.2, 14.0 + ang * 0.25); d.line([a0, (a0[0] + 2.3 * sc, a0[1] + (ang * 2.0 + 0.6) * sc)], fill=(248, 246, 238, 230), width=max(1, int(sc * (0.05 if lv >= 4 else 0.1))))
+    return dict(name='seal_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(14.0, 21.2, 13.0), fur=0.5, hairs=False, blur={'torso': 4.5, 'head': 3.5, 'leg': 1.8})
+
+SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour')}
