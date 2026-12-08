@@ -1,0 +1,1 @@
+{"size": [1024, 263], "head_x": 752, "jaw_hinge": [700.0, 103.0], "jaw_open_max": 0.24, "fin_joint": [634.0, 122.0], "fin_swing": 0.28, "note": "narwhal from tools/narwhal_sheet.png; head and tusk rigid, lip hinged at the mouth corner"}
