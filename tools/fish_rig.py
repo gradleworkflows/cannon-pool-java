@@ -32,9 +32,10 @@ def heal(body, poly, off):
     res = body.copy(); res[..., :3] = body[..., :3] * (1 - w) + out * w; return res
 def hub_of(fin):
     a = fin[..., 3] > 40; cols = np.where(a.any(0))[0]; xr = cols.max(); ys = np.where(a[:, xr - 10:xr + 1].any(1))[0]; return (xr - 8, float(ys.mean()))
-def hang(fin, hub, root, s, phi, size):
+def hang(fin, hub, root, s, phi, size, sx=1.0, sy=1.0):
     """fin piece scaled by s, turned by phi about its hub (positive lifts the tip), hub placed on root"""
-    H, W = size; c, sn = math.cos(phi) * s, math.sin(phi) * s; A = np.array([[c, -sn], [sn, c]]); t = np.array(root) - A @ np.array(hub)
+    H, W = size; c, sn = math.cos(phi), math.sin(phi); A = s * np.array([[c, -sn], [sn, c]]) @ np.diag([sx, sy]);     # sx: fin length along its axis, sy: fin height
+    t = np.array(root) - A @ np.array(hub)
     Mx = np.hstack([A, t[:, None]]).astype(np.float32); pm = fin.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0
     out = cv2.warpAffine(pm, Mx, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)); al = out[..., 3:4]
     out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
@@ -42,16 +43,18 @@ def parts_of(name):
     c = FISH[name]; body, off, fin = load(name); body = heal(body, c['old'], off); a = body[..., 3] > 60; ox, oy = off; tx = c['tailx'] - ox
     col = np.where(a[:, tx + 3])[0]; yc = (col.min() + col.max()) / 2
     return dict(body=body, fin=fin, hub=hub_of(fin), root=(c['root'][0] - ox, c['root'][1] - oy), s=c['s'], tx=tx, yc=yc, off=off, c=c)
-def frame(P, swing=1.0, tail=1.0, flutter=0.0, pitch=0.0):
+def frame(P, swing=1.0, tail=1.0, flen=1.0, fhei=1.0, turn=0.0):
     body = squash_tail(P['body'], P['tx'], P['yc'], tail, swing); H, W = body.shape[:2]
-    phi = -0.18 + 0.30 * flutter + 0.30 * pitch; fl = hang(P['fin'], P['hub'], P['root'], P['s'] * (1 + 0.18 * pitch), phi, (H, W))
+    fl = hang(P['fin'], P['hub'], P['root'], P['s'], -0.18 + 0.42 * turn, (H, W), flen, fhei)     # the side fins push like the shark's tail: length swings, height shrinks when speeding up, and they turn a little to push toward where the fish is going
     return Image.fromarray(np.clip(over(body, fl), 0, 255).astype(np.uint8), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; names = sys.argv[2:] or list(FISH); F = 12
     for nm in names:
         P = parts_of(nm); ph = [f / F for f in range(F)]; sn = lambda p: math.sin(2 * math.pi * p); cs = lambda p: math.cos(2 * math.pi * p)
-        sets = dict(swim=[frame(P, 1 + 0.2 * sn(p), 1.0, sn(p)) for p in ph], fast=[frame(P, 1 + 0.1 * sn(2 * p), 0.68 + 0.32 * cs(p), sn(2 * p)) for p in ph], climb=[frame(P, 1 + 0.2 * sn(p), 1.0, 0.0, sn(p)) for p in ph])
-        ox, oy = P['off']; json.dump(dict(size=list(sets['swim'][0].size), tail_root=[int(P['tx']), int(P['yc'])], pectoral_root=[int(P['root'][0]), int(P['root'][1])], note=f'{nm}: painted pectoral healed out, spare fin piece swings; tail swing = x-scale 0.8..1.2, speed-up = tail height 0.36..1, pitch tilts the fin'), open(f'{od}/{nm}.json', 'w'))
+        sets = dict(swim=[frame(P, 1 + 0.2 * sn(p), 1.0, 1 + 0.25 * sn(p + 0.25), 1.0, 0.15 * sn(p + 0.25)) for p in ph],                      # moving forward: tail and side fins both swing (fins a quarter beat apart)
+                    fast=[frame(P, 1 + 0.1 * sn(2 * p), 0.68 + 0.32 * cs(p), 1 + 0.12 * sn(2 * p), 0.68 + 0.32 * cs(p), 0.1 * sn(2 * p)) for p in ph],   # speeding up: both shrink in height, as if turning in depth
+                    climb=[frame(P, 1 + 0.2 * sn(p), 1.0, 1 + 0.25 * sn(p + 0.25) + 0.12 * sn(p), 1.0, sn(p)) for p in ph])               # climbing (+) / diving (-): the side fins turn to push up / down
+        ox, oy = P['off']; json.dump(dict(size=list(sets['swim'][0].size), tail_root=[int(P['tx']), int(P['yc'])], pectoral_root=[int(P['root'][0]), int(P['root'][1])], note=f'{nm}: painted pectoral healed out, spare fin piece hung on it; tail and side fins swing by length (x-scale 0.75..1.25 for the fin), speed-up shrinks their height, and the fins turn up to 0.42 rad to push toward the direction of travel'), open(f'{od}/{nm}.json', 'w'))
         for k, fr in sets.items():
             g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]; g[0].save(f'{od}/{nm}_{k}.gif', save_all=True, append_images=g[1:], duration=80, loop=0)
             w, h = fr[0].size; sh = Image.new('RGB', (w, h * 3), (120, 170, 200))

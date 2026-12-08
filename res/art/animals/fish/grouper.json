@@ -1,1 +1,1 @@
-{"size": [707, 258], "tail_root": [149, 137], "pectoral_root": [483, 167], "note": "grouper: painted pectoral healed out, spare fin piece swings; tail swing = x-scale 0.8..1.2, speed-up = tail height 0.36..1, pitch tilts the fin"}
+{"size": [707, 258], "tail_root": [149, 137], "pectoral_root": [483, 167], "note": "grouper: painted pectoral healed out, spare fin piece hung on it; tail and side fins swing by length (x-scale 0.75..1.25 for the fin), speed-up shrinks their height, and the fins turn up to 0.42 rad to push toward the direction of travel"}
