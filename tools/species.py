@@ -224,7 +224,7 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         if callable(flukes): fl = flukes(X, Y)
         else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
         out = []
-        if merge_fluke: body = smax([body, fl], 8.0)
+        if merge_fluke: body = smax([body * smooth(5.4, 7.2, X), fl], 8.0)       # the stock stops where the notch starts
         else: out.append(('fluke', fl, True))
         if dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
@@ -236,7 +236,7 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
 PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4, 1.0)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
     """flukes grow out of the tail stock: the leading edges start tangent to the stock's top and bottom lines and sweep back to two tips (the lower one a bit longer), a notch between"""
-    up = tri(X, Y, (8.4, 9.8), (4.9, 10.3), (2.6, 7.6), rnd=0.2, th=0.45); dn = tri(X, Y, (8.4, 12.2), (4.9, 10.45), (2.2, 14.0), rnd=0.2, th=0.45)
+    up = tri(X, Y, (8.4, 9.8), (6.3, 10.05), (2.6, 7.4), rnd=0.2, th=0.45); dn = tri(X, Y, (8.4, 12.2), (6.3, 10.75), (2.2, 14.2), rnd=0.2, th=0.45)
     return np.maximum(up, dn)
 def pect_o(X, Y):
     """big rounded paddle hanging from behind the jaw, pointing down and back"""
