@@ -13,12 +13,32 @@ V = {
            seam=[(1925, 382), (1975, 376), (2000, 379), (2030, 387), (2060, 399), (2090, 409), (2120, 419), (2150, 427), (2175, 433)], tail=260),
  'b': dict(file='tools/leviathan2.png', hinge=(1990, 386), jawtip=2165,
            seam=[(1940, 392), (1990, 380), (2020, 386), (2050, 398), (2080, 411), (2110, 421), (2140, 436), (2175, 448)], tail=250),
- 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 0.61), closed='tools/colossus_closed.png', trunk=1690,       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
+ 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 0.61), closed='tools/colossus_closed.png', hs=1.17, fitx=1700, trunk=1690,       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
            seam=[(1800, 262), (1850, 266), (1900, 270), (2000, 274), (2100, 277), (2175, 280)], tail=240),
 }
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
+def fit_maps(c):
+    """the open drawing's neck is up to 20% fatter than the shut drawing's: per column (up to c['fitx'], held beyond) the open sheet is squeezed so its top and bottom edges land on the shut sheet's; returns top/bottom of both as functions of x"""
+    A = np.array(Image.open(c['file']).convert('RGBA'))[..., 3] > 20; B = np.array(Image.open(c['closed']).convert('RGBA'))[..., 3] > 20; W = A.shape[1]; xs = np.minimum(np.arange(W), c['fitx'])
+    ext = lambda m: np.array([[np.where(m[:, x])[0].min(), np.where(m[:, x])[0].max()] if m[:, x].any() else [m.shape[0] / 2 - 1, m.shape[0] / 2] for x in range(W)], np.float32)
+    ea, eb = ext(A), ext(B); k = np.ones(25) / 25; sm = lambda e: np.stack([np.convolve(np.pad(e[:, i], 12, mode='edge'), k, 'valid') for i in range(2)], 1)
+    ea, eb = sm(ea)[xs], sm(eb)[xs]; w = smooth((np.arange(W) - 1250) / 300.0)[:, None]        # no change in the trunk, full fit from about x=1550 on
+    return ea, (1 - w) * ea + w * eb       # (open top/bottom, where they go)
+def squeeze(im, c):
+    ea, tb = fit_maps(c); H, W = im.shape[:2]; out = np.zeros_like(im); Y = np.arange(H, dtype=np.float32)
+    for x in range(W):
+        a0, a1 = ea[x]; b0, b1 = tb[x]
+        if abs((a1 - a0) - (b1 - b0)) < 0.5 and abs(a0 - b0) < 0.5: out[:, x] = im[:, x]; continue
+        sy = a0 + (Y - b0) * (a1 - a0) / max(b1 - b0, 1); pm = im[:, x].copy(); pm[:, :3] *= pm[:, 3:4] / 255.0
+        o = np.stack([np.interp(sy, Y, pm[:, ch], left=0, right=0) for ch in range(4)], 1); al = o[:, 3:4]; o[:, :3] = np.where(al > 1, o[:, :3] * 255.0 / np.maximum(al, 1), 0); out[:, x] = o
+    return out
+def fwd(c, x, y):
+    """where a point of the open sheet goes after squeeze"""
+    ea, tb = fit_maps(c); xi = int(min(max(x, 0), len(ea) - 1)); a0, a1 = ea[xi]; b0, b1 = tb[xi]; return x, b0 + (y - a0) * (b1 - b0) / max(a1 - a0, 1)
 def load(v):
-    c = V[v]; im = np.array(Image.open(c['file']).convert('RGBA')).astype(np.float32); ys, xs = np.where(im[..., 3] > 20)
+    c = V[v]; im = np.array(Image.open(c['file']).convert('RGBA')).astype(np.float32)
+    if 'fitx' in c: im = squeeze(im, c)
+    ys, xs = np.where(im[..., 3] > 20)
     x0, x1, y0, y1 = xs.min() - M, xs.max() + M + 1, ys.min() - M, ys.max() + M + 1; c['box'] = (x0, y0, x1, y1); pad = np.pad(im, ((M, M), (M, M), (0, 0))); out = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy(); return out, (x0, y0)
 def split(body, seam, hinge):
     H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
@@ -31,10 +51,10 @@ def split(body, seam, hinge):
     lum = bo[..., :3].mean(2); band = ((X > hinge[0] - 4) & (X < hinge[0] + 140) & (Y > sline[None, :] - 12) & (Y < sline[None, :] + 3) & (lum > 95)).astype(np.float32)
     wb = cv2.GaussianBlur(band, (0, 0), 1.2)[..., None] * (bo[..., 3:4] > 20); dark = np.array([58, 22, 30], np.float32); bo[..., :3] = bo[..., :3] * (1 - wb) + dark * wb       # leftover tooth pieces in the roof of the mouth go dark
     return bo, jaw, sline
-def bend_jaw(layer, hinge, ang):
+def bend_jaw(layer, hinge, ang, hs=1.0):
     """the jaw swings about the mouth corner; the part behind stays with the neck (angle ramps from 0 at the corner to full in front of it)"""
-    H, W = layer.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); a = ang * smooth((X - (hinge[0] - 8)) / 110.0); c, s = np.cos(a), np.sin(a); jx, jy = hinge
-    sx = c * (X - jx) + s * (Y - jy) + jx; sy = -s * (X - jx) + c * (Y - jy) + jy; pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    H, W = layer.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); rp = smooth((X - (hinge[0] - 8)) / 110.0); a = ang * rp; c, s = np.cos(a), np.sin(a); jx, jy = hinge; k = 1 + (hs - 1) * rp       # hs > 1 draws the head smaller (sampled further out), the same ramp as the swing
+    sx = k * (c * (X - jx) + s * (Y - jy)) + jx; sy = k * (-s * (X - jx) + c * (Y - jy)) + jy; pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
     for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
     al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
 def lining(H, W, sline, hinge, ang, x1, roof):
@@ -49,12 +69,12 @@ def lining(H, W, sline, hinge, ang, x1, roof):
     m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0; cols = roof[np.clip((sline - 7).astype(int), 0, H - 1), np.arange(W), :3]; Y = np.arange(H, dtype=np.float32)[:, None]; shade = np.clip(1 - 0.012 * np.maximum(Y - (sline[None, :] - 3), 0), 0.45, 1)      # the roof's last colours run down to the jaw, a little darker with depth
     o[..., :3] = (cols[None, :, :] * 0.6 + np.array([58, 22, 30], np.float32) * 0.4) * shade[..., None] * 0.9; o[..., 3] = 255 * m; return o
 def parts_of(v):
-    c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge); cl = None
+    c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(fwd(c, *p) if 'fitx' in c else p) for p in c['seam']]; hinge = S(fwd(c, *c['hinge']) if 'fitx' in c else c['hinge']); body, jaw, sline = split(sh, seam, hinge); cl = None
     if 'closed' in c:      # the shut-mouth drawing: same canvas, so the trunk is taken from it, and the whole of it is faded in when the jaws meet
         x0, y0, x1, y1 = c['box']; im = np.array(Image.open(c['closed']).convert('RGBA')).astype(np.float32); pad = np.pad(im, ((M, M), (M, M), (0, 0))); cl = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy()
         X = np.arange(sh.shape[1], dtype=np.float32)[None, :, None]; r = smooth((X - (c['trunk'] - ox)) / 28.0); a1 = cl[..., 3:4] * (1 - r); a2 = body[..., 3:4] * r; oa = a1 + a2
         body = np.concatenate([np.where(oa > 0, (cl[..., :3] * a1 + body[..., :3] * a2) / np.maximum(oa, 1e-6), 0), oa], -1)
-    return dict(cl=cl, rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
+    return dict(hs=c.get('hs', 1.0), cl=cl, rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
 def scaled(P, sc):
     """the same puppet at a smaller size (big turns on a long body are heavy to draw at full size)"""
     rs = lambda im: cv2.resize(im, (int(P['W'] * sc), int(P['H'] * sc)), interpolation=cv2.INTER_AREA); Q = dict(P); W2 = int(P['W'] * sc)
@@ -70,13 +90,13 @@ def steer_kap(W, total):
     w = w / w.sum(); return total * w
 def frame(P, t, mouth, A=0.10, wave=2.0, steer=0.0, pad=40):
     """mouth in -1..1: -1 jaw shut as far as it goes, 0 as drawn, +1 wider"""
-    H, W = P['H'], P['W']; ang = P['rng'][0] * mouth if mouth >= 0 else P['rng'][1] * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
+    H, W = P['H'], P['W']; ang = P['rng'][0] * mouth if mouth >= 0 else P['rng'][1] * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang, P['hs']); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
     whale_rig.PAD = pad; whale_rig.ITERS = 6 if abs(steer) < 0.05 else 16; phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave, boost=1.0) - steer_kap(W, steer));
     L = lambda q: warp(q, P['mid'], phi, D, ex)      # steer > 0: the head turns up and the body trails below it
-    bb = bend_jaw(P['body'], hinge, -0.95 * ang) if P.get('cl') is not None else P['body']      # the head above the mouth swings the other way, so both jaws meet level
+    bb = bend_jaw(P['body'], hinge, -0.95 * ang, P['hs']) if P.get('cl') is not None else P['body']      # the head above the mouth swings the other way, so both jaws meet level
     out = over(over(L(fill), L(jj)), L(bb)) if ang >= 0 else over(over(L(fill), L(bb)), L(jj))
-    if P.get('cl') is not None and mouth < -0.8:       # shut: the drawn closed head takes over from the swung one
-        w = smooth((-mouth - 0.8) / 0.2); out[..., 3] *= (1 - w); top = L(P['cl']); top[..., 3] *= w; out = over(out, top)
+    if P.get('cl') is not None and mouth < -0.93:       # shut: the drawn closed head takes over from the swung one
+        w = smooth((-mouth - 0.93) / 0.07); out[..., 3] *= (1 - w); top = L(P['cl']); top[..., 3] *= w; out = over(out, top)
     return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
