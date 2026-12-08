@@ -37,7 +37,9 @@ def bend_jaw(layer, hinge, ang):
 def lining(H, W, sline, hinge, ang, x1, roof):
     o = np.zeros((H, W, 4), np.float32)
     if ang <= 0.003: return o
-    ss = 3; xs = np.arange(int(hinge[0] - 8), int(min(x1, hinge[0] + 64))); w = smooth((xs - (hinge[0] - 8)) / 110.0); a = ang * w; c, s = np.cos(a), np.sin(a); jx, jy = hinge
+    ss = 3; cov = roof[np.clip((sline - 8).astype(int), 0, H - 1), np.arange(W), 3] > 200; xe = int(hinge[0]) + 1
+    while xe < W - 1 and cov[xe]: xe += 1                                                                      # the lining never goes past where the roof of the gape actually reaches
+    xs = np.arange(int(hinge[0] - 8), int(min(x1, hinge[0] + 64, xe - 6))); w = smooth((xs - (hinge[0] - 8)) / 110.0); a = ang * w; c, s = np.cos(a), np.sin(a); jx, jy = hinge
     top = [(x, sline[x] - 3) for x in xs]; rot = [(jx + (x - jx) * ci - (sline[x] - jy) * si, jy + (x - jx) * si + (sline[x] - jy) * ci) for x, ci, si in zip(xs, c, s)]
     tp = np.clip(1 - (xs - jx) / 70.0, 0, 1) ** 0.9; bot = [(x + (rx - x) * q, y + (ry - y) * q) for (x, y), (rx, ry), q in zip(top, rot, tp)]      # the gape closes to a point toward the front, so no dark slab hangs in the water
     poly = np.array(top + bot[::-1], np.float64) * ss; m = np.zeros((H * ss, W * ss), np.uint8); cv2.fillPoly(m, [np.round(poly).astype(np.int32)], 255)
