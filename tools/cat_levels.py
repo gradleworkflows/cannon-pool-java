@@ -83,7 +83,7 @@ def render(level, out_w):
     tailH = chain(X, Y, tail, [1.2, 1.1, 1.0, 0.85])
     body = np.maximum.reduce([ell(X, Y, 11.2, 11.9, 4.9, 3.6, 0.05), ell(X, Y, 18.6, 12.1, 4.7, 3.9, -0.05), ell(X, Y, 15, 11.6, 5.2, 3.4), cap(X, Y, (20.5, 10.5), (23.2, 8.6), 2.5, 2.2)])
     head = np.maximum.reduce([ell(X, Y, 25.7, 8.2, 3.6, 3.1, -0.08), ell(X, Y, 28.6, 9.4, 2.0, 1.5, 0.15), ell(X, Y, 24.4, 9.2, 2.2, 2.0)])
-    ears = np.maximum(tri(X, Y, (22.4, 6.3), (23.5, 2.7), (26.3, 5.4), rnd=0.45, th=0.8), tri(X, Y, (25.8, 5.3), (28.1, 2.8), (28.8, 6.4), rnd=0.45, th=0.8))
+    ears = np.maximum(tri(X, Y, (22.0, 8.4), (23.4, 3.0), (26.6, 7.2), rnd=0.45, th=0.8), tri(X, Y, (25.4, 7.2), (28.2, 3.0), (29.2, 8.6), rnd=0.45, th=0.8))
     earin = np.maximum(tri(X, Y, (23.3, 5.9), (23.8, 3.6), (25.6, 5.3), rnd=0.25, th=0.5), tri(X, Y, (26.5, 5.3), (27.7, 3.7), (28.2, 6.0), rnd=0.25, th=0.5))
     layers = []
     def color_body(Hl, n, flow, kind):
@@ -138,7 +138,7 @@ def render(level, out_w):
             m = img[..., 3:4]; img[..., :3] = img[..., :3] * (1 - for_ear * 1) + ec * for_ear; img[..., 3:4] = np.maximum(m, for_ear)
         m = a[..., None]; img[..., :3] = img[..., :3] * (1 - m) + shaded * m; img[..., 3:4] = np.maximum(img[..., 3:4], m)
         strands.append((kind, a, Hl))
-        if kind == 'head': strands.append(('ear', (ears > 0.02).astype(np.float32), ears))
+        if kind == 'head': strands.append(('ear', ((ears > 0.02) & (head < 0.02)).astype(np.float32), ears))
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
     # ---- strokes drawn on top: hairs, eye, nose, mouth, whiskers
     base = out; out = Image.new('RGBA', base.size, (0, 0, 0, 0)); sc = w / 32.0; d = ImageDraw.Draw(out); P = lambda x, y: (x * sc, y * sc)
