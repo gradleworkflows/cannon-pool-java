@@ -268,28 +268,33 @@ def orca():
     return whale('orca', pts, None, fluke_o, dorsal_o, pect_o, color, face, wr=0.0, merge_fluke=True)
 
 # ------------------------------------------------------------------ BLUE WHALE
-PROF_B = (3.4, 31.0, 2.45, 1.3, 0.62, 12.4, 1.1, 0.5, 0.0, 0.7)
+PROF_B = (3.4, 31.2, 2.15, 2.2, 0.95, 12.2, 1.2, 1.0, 0.0, 0.85)       # very slender, flat pointed rostrum, throat pouch from the dip
 def fluke_cres(X, Y, cx, cy, rx, ry, bx, brx, bry, rot):
     """whale flukes seen a little from above: a broad crescent (big ellipse with a bite out of the back edge) whose horns sweep backwards, tilted a bit"""
     outer = ell(X, Y, cx, cy, rx, ry, rot) ; bite = ell(X, Y, bx, cy - 0.1, brx, bry, rot) > 0
     return outer * 0.55 * (~bite)
 def fluke_b(X, Y): return fluke_cres(X, Y, 5.6, 11.3, 2.6, 3.3, 3.5, 2.7, 3.0, 0.18)
-def dorsal_b(X, Y): return tri(X, Y, (9.0, 10.5), (12.0, 10.4), (11.0, 9.0), rnd=0.3, th=0.4)
-def pect_b(X, Y): return ell(X, Y, 21.6, 15.5, 3.0, 0.62, 1.0)
+def dorsal_b(X, Y): return tri(X, Y, (8.4, 10.3), (11.4, 10.2), (10.6, 9.3), rnd=0.3, th=0.35)
+def pect_b(X, Y): return ell(X, Y, 21.3, 15.6, 3.2, 0.95, 1.1)
 def blue():
     pts = lambda X, Y: profile(X, Y, *PROF_B)
     def color(kind, H, n, X, Y, lv):
-        h, w = H.shape; _, rr, yc = profile(X, Y, *PROF_B)
-        back = A((0.27, 0.36, 0.47)); belly = A((0.62, 0.70, 0.76)); c = np.zeros(H.shape + (3,), np.float32) + back
-        c = mix(c, belly, smooth(-0.2, 0.9, n[..., 1]) * 0.55 + smooth(yc + 0.2 * rr, yc + 0.95 * rr, Y) * 0.35)
-        mott = fbm(h, w, w / 32.0 * 2.4, w / 32.0 * 1.6, 61, 4); c = mix(c, A((0.52, 0.62, 0.70)), smooth(0.5, 0.8, mott) * 0.38); c = mix(c, A((0.20, 0.28, 0.38)), smooth(0.45, 0.25, mott) * 0.3)
+        h, w = H.shape; _, rr, yc = profile(X, Y, *PROF_B); f = (Y - yc) / np.maximum(rr, 0.2)          # f = -1 top ... +1 bottom, follows the body's curve
+        back = A((0.40, 0.47, 0.60)); belly = A((1.05, 1.13, 1.2)); c = np.zeros(H.shape + (3,), np.float32) + back
+        c = mix(c, A((0.46, 0.54, 0.67)), smooth(-0.9, -0.2, f) * smooth(0.6, 0.0, f) * 0.5)                  # slightly lighter flank
+        edge = 0.10 + 0.55 * smooth(27.0, 10.0, X)                                                             # the pale belly is deep at the throat, thin toward the tail
+        edge = 0.80 - 0.55 * smooth(10.0, 28.0, X) * 0.0 - (0.7 * smooth(12.0, 27.0, X))
+        c = mix(c, belly, smooth(edge - 0.06, edge + 0.06, f) * (kind == 'torso') * (f < 1.1) * smooth(8.0, 10.0, X))
         if kind == 'torso' and lv >= 1:
-            pl = (Y > yc + 0.45 * rr) & (X > 18.0) & (X < 28.5); stripes = 0.5 + 0.5 * np.sin((Y - yc) * (9.0 if lv < 3 else 13.0) + X * 0.25); c = mix(c, A((0.40, 0.50, 0.60)), pl.astype(np.float32) * smooth(0.45, 0.8, stripes) * 0.8)   # throat pleats
-        if kind in ('pect', 'fluke'): c = mix(c, A((0.22, 0.30, 0.40)), 0.3 + 0 * H)
+            fr = (f - 0.18) / 0.82; pl = (fr > 0) & (X > 12.5); k = 8 if lv < 3 else 11
+            lines = np.abs(np.sin(np.clip(fr, 0, 1) * k * 3.14159 + X * 0.05)); mask = smooth(0.55, 0.9, lines); c = mix(c, A((0.30, 0.38, 0.52)), pl.astype(np.float32) * mask * 0.35 * smooth(14.0, 20.0, X))     # throat pleats
+        mott = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.4, 61, 3); c = mix(c, A((0.50, 0.58, 0.70)), smooth(0.55, 0.8, mott) * 0.18)
+        if kind in ('pect', 'fluke'): c = mix(c, A((0.36, 0.43, 0.56)), 0.3 + 0 * H)
         return c
     def face(d, Pt, sc, lv):
-        eye = Pt(27.6, 12.5); er = 0.24 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(14, 14, 18, 255))
-        d.line([Pt(30.9, 13.1), Pt(29.0, 13.7), Pt(27.0, 13.5), Pt(25.6, 12.9)], fill=(30, 40, 52, 220), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.1, merge_fluke=True, stock_cut=(6.2, 7.8))
+        eye = Pt(26.2, 11.75); er = 0.22 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(12, 14, 20, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.25], fill=(255, 255, 255, 210))
+        d.line([Pt(31.0, 12.55), Pt(28.5, 12.85), Pt(26.8, 12.55), Pt(25.4, 11.9)], fill=(40, 52, 72, 230), width=max(1, int(sc * (0.09 if lv >= 3 else 0.2))))
+    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.08, merge_fluke=True, stock_cut=(6.2, 7.8))
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca(), 'blue': blue()}
