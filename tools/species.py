@@ -233,10 +233,10 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         return out
     return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
 
-PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4, 1.25)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
+PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4, 1.0)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
     """flukes grow out of the tail stock: the leading edges start tangent to the stock's top and bottom lines and sweep back to two tips (the lower one a bit longer), a notch between"""
-    up = tri(X, Y, (9.0, 9.7), (4.5, 10.25), (1.4, 6.4), rnd=0.22, th=0.55); dn = tri(X, Y, (9.0, 12.4), (4.5, 10.45), (0.9, 14.9), rnd=0.22, th=0.55)
+    up = tri(X, Y, (8.4, 9.8), (4.9, 10.3), (2.6, 7.6), rnd=0.2, th=0.45); dn = tri(X, Y, (8.4, 12.2), (4.9, 10.45), (2.2, 14.0), rnd=0.2, th=0.45)
     return np.maximum(up, dn)
 def pect_o(X, Y):
     """big rounded paddle hanging from behind the jaw, pointing down and back"""
