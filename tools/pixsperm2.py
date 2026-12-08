@@ -9,11 +9,11 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt
 from scipy.spatial import cKDTree
 WW, WH = 104, 40
 SC = [1, 2, 4, 6, 9, 12]
-BODY = [(3, 14), (4, 12), (7, 10), (12, 9), (20, 9), (30, 10), (40, 11), (50, 12), (60, 14), (68, 15), (76, 16), (84, 17), (89, 17.5), (89, 19.5), (84, 20.5), (76, 21.5), (66, 23), (56, 24.5), (46, 26), (36, 27), (26, 27.5), (14, 27.5), (6, 27), (3, 25), (2, 20)]
-HUMP = [(64, 15), (66, 12.5), (69, 11.5), (72, 12.5), (74, 15.5)]
-FLUKES = [(87, 17), (89.5, 14), (92, 10.5), (95.5, 7.5), (95, 12.5), (90.6, 17.2), (94, 21.5), (95.5, 26), (91, 24), (87, 20.5)]
-FLIP = [(29, 26), (35, 26), (39, 29), (39, 33.5), (36, 34.5), (32, 31.5)]
-JAW = [(3, 26), (27, 27.5), (28, 29.5), (6, 30), (3, 28.5)]
+BODY = [(3, 14), (4, 12), (7, 10), (12, 9), (20, 9.2), (30, 10.2), (40, 11), (50, 11.6), (58, 12.6), (66, 13.6), (72, 14.2), (76, 13.6), (79, 14.6), (82, 14.4), (85, 15.6), (89, 16.4), (89.5, 20.6), (85, 21.4), (78, 22.6), (68, 24.2), (58, 25.4), (46, 26.4), (36, 27), (26, 27.5), (14, 27.5), (6, 27), (3, 25), (2, 20)]
+HUMP = [(62, 13.4), (65, 11.2), (68, 10.6), (71, 11.4), (73.5, 13.6)]
+FLUKES = [(87, 16.4), (89.5, 13.5), (92, 10), (95.5, 7), (95, 12.5), (90.8, 18.2), (94, 22.5), (95.5, 27), (91, 25), (87, 21)]
+FLIP = [(32, 25.5), (38.5, 25.8), (43, 29), (43.5, 33.5), (40, 35), (35.5, 31.5)]
+JAW = [(3, 27.0), (26, 27.9), (27.5, 29.3), (6, 30.0), (3, 28.8)]
 def spline(pts, closed=True, n=12):
     """Catmull-Rom through the hand-placed points: smooth outline, no straight polygon edges"""
     P = np.array(pts, np.float64); m = len(P); out = []
@@ -44,13 +44,13 @@ def render(level):
     n = 5 if level == 0 else (7 if level == 1 else None)
     col = ramp(lit * 0.8 + 0.02, n)
     # --- cobblestone skin: voronoi plates in world space, fading toward the head
-    rs = np.random.RandomState(11); gx, gy = np.meshgrid(np.arange(26, 90, 4.1), np.arange(10.0, 28.0, 2.4)); seeds = np.stack([gx.ravel() + (gy.ravel() // 2.4 % 2) * 2.0 + rs.uniform(-1.5, 1.5, gx.size), gy.ravel() + rs.uniform(-0.9, 0.9, gx.size)], 1)
+    rs = np.random.RandomState(11); gx, gy = np.meshgrid(np.arange(24, 91, 5.6), np.arange(9.0, 28.0, 3.3)); seeds = np.stack([gx.ravel() + (gy.ravel() // 3.3 % 2) * 2.8 + rs.uniform(-2.0, 2.0, gx.size), gy.ravel() + rs.uniform(-1.2, 1.2, gx.size)], 1)
     tree = cKDTree(seeds * [1.0, 1.7]); d, idx = tree.query(np.stack([X.ravel(), Y.ravel() * 1.7], 1), k=2); d1 = d[:, 0].reshape(Hr, Wr); d2 = d[:, 1].reshape(Hr, Wr); cid = idx[:, 0].reshape(Hr, Wr)
     cx = (seeds[cid.ravel(), 0]).reshape(Hr, Wr); cy = (seeds[cid.ravel(), 1]).reshape(Hr, Wr)
     cw = max(0.34, 0.95 / R * 1.0 if level == 0 else 0.34); crev = np.clip(1 - (d2 - d1) / cw, 0, 1) if level >= 2 else (((d2 - d1) < cw) * 1.0)
     face = np.clip(-((X - cx) * 0.45 + (Y - cy) * 0.9) / 1.6, -1, 1)                           # upper-left of each plate catches light
-    fade = np.clip((X - 28) / 18, 0, 1) ** 1.5 * np.clip((88 - X) / 3, 0, 1) * (np.clip((Y - (top[None, :] + 0.8 * R / R)) , -1, 1) > -9)
-    mosaic = fade * np.clip((Y - 11.0) / 1.0, 0, 1) * np.clip((27 - Y) / 1.5, 0, 1)
+    fade = np.clip((X - 26) / 10, 0, 1) * np.clip((88 - X) / 3, 0, 1) * (np.clip((Y - (top[None, :] + 0.8 * R / R)) , -1, 1) > -9)
+    tp = top[None, :] / R; bt = bot[None, :] / R; mosaic = fade * np.clip((Y - tp) / 0.8, 0, 1) * np.clip((bt - Y) / 1.4, 0, 1)
     dome = np.clip((d2 - d1) / 1.4, 0, 1); pv = ((cid * 7919) % 100 / 100.0 - 0.5) * 0.12
     lit2 = lit + mosaic * (0.14 * face + 0.10 * dome + pv)
     col = ramp(lit2 * 0.8 + 0.02, n)
@@ -61,20 +61,21 @@ def render(level):
     # --- belly side: a touch lighter and warmer, mouth lining pale
     belly = np.clip((u - 0.72) / 0.2, 0, 1) * (1 - mosaic * 0.5); col = col + belly[..., None] * np.array([10, 7, 6], np.float32) * (1 if level else 0.6)
     # --- lower jaw, flipper, flukes
-    jl = 0.62 + 0.35 * np.clip((29.5 - Y) / 2.5, 0, 1)
-    col = np.where(jaw[..., None], (np.array([160, 150, 150], np.float32) * jl[..., None]) if level else np.array([150, 142, 142], np.float32), col)
-    fl = np.clip(0.38 + 0.4 * np.clip((Y - 24) / 10, -0.4, 0.6) * -1 + 0.0, 0, 1)
+    jl = 0.55 + 0.45 * np.clip((29.6 - Y) / 1.8, 0, 1)
+    col = np.where(jaw[..., None], (np.array([196, 184, 182], np.float32) * jl[..., None]) if level else np.array([150, 142, 142], np.float32), col)
+    fl = np.clip(0.36 + 0.5 * np.clip(1 - (Y - 25.5) / 9, 0, 1) * np.clip((44 - X) / 12, 0, 1) - 0.12 * np.clip((Y - 29) / 6, 0, 1), 0, 1)
     col = np.where(flip[..., None], ramp(fl * 0.9 + 0.1 if level else 0.3, n), col)
     fk = np.clip(0.42 + 0.22 * np.sin(np.arctan2(Y - 17.5, X - 88) * 6) * (level >= 4), 0, 1)
     col = np.where((flukes & ~body)[..., None], ramp(0.34 + 0.25 * np.clip((Y - 8) / 18, 0, 1) * 0 + 0.12 * np.clip((17 - Y) / 10, -0.3, 1) + 0.1 * (fk - 0.42), n), col)
+    mouth = poly([(4, 26.9), (26, 27.7), (27, 28.6), (4, 29.0)]) & ~body; col = np.where(mouth[..., None], np.array([74, 52, 58], np.float32), col); alive = alive | mouth
     img = np.zeros((Hr, Wr, 4), np.float32); img[..., :3] = col; img[..., 3] = alive * 255
     # --- details painted last: mouth line, teeth, eye, blowhole, scars
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGBA'); d = ImageDraw.Draw(im); P = lambda x, y: (x * R, y * R)
-    d.line([P(5, 27.2), P(27, 27.3)], fill=RAMP[0] + (255,), width=max(1, round(0.9 * R)))
+    d.line([P(5, 27.0), P(26.5, 27.8)], fill=RAMP[0] + (255,), width=max(1, round(0.9 * R)))
     nt = 11 if level < 2 else 18
     for i in range(nt):
-        x = 6 + i * (20 / nt); w = (1.0 if level < 2 else 0.55); y0 = 27.0 - (0.9 if level >= 2 else 0.0)
-        d.polygon([P(x, 27.9), P(x + w, 27.9), P(x + w / 2, 28.9 if level < 2 else 29.1)], fill=(238, 232, 214, 255)) if level >= 1 else d.point(P(x, 28.2), fill=(238, 232, 214, 255))
+        x = 6 + i * (20 / nt); w = (1.0 if level < 2 else 0.55); yb = 27.4 + (x - 6) * 0.04
+        d.polygon([P(x, yb + 1.9), P(x + w, yb + 1.9), P(x + w / 2, yb + 0.5)], fill=(238, 232, 214, 255)) if level >= 1 else d.point(P(x, 29.2 + (x - 6) * 0.05), fill=(238, 232, 214, 255))
     ex, ey = 26.5, 22.2
     if level == 0: d.point(P(ex, ey), fill=(14, 12, 18, 255))
     else:
