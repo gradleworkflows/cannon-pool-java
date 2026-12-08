@@ -1,0 +1,94 @@
+"""Shark puppet: the whole shark picture is bent along its spine (whale_rig helpers); the tail is squashed vertically to read as turning in depth;
+dorsal and pectoral fins are stretched longer / shorter along their own axis; the lower jaw is cut at a hand-placed seam and hinged at the mouth corner."""
+import sys, json, math, numpy as np, cv2
+from PIL import Image
+from scipy import ndimage as nd
+from scipy.ndimage import map_coordinates
+sys.path.insert(0, 'tools')
+from whale_rig import turn, warp, field, over, spine, kappa
+SHEET = 'tools/shark_sheet.png'; COMP = [1, 6, 11, 16]
+# per shark, in sheet coordinates: seam (mouth line through the dark gape), hinge (mouth corner), tail root x / spine y, dorsal base x range, pectoral exit
+CFG = {
+ 0: dict(seam=[(836, 173), (850, 174), (860, 175), (870, 176), (880, 177), (890, 178), (900, 179), (910, 180), (925, 182), (945, 185), (990, 190)], hinge=(843, 174), jawtip=921,
+         tail=(175, 150), dors=(455, 595), dorsu=(-0.55, -0.83), pect=(585, 700), pectu=(-0.75, 0.66), pectR=(680, 212)),
+ 1: dict(seam=[(830, 421), (850, 422), (860, 424), (870, 425), (880, 427), (890, 429), (900, 431), (910, 433), (925, 435), (945, 438), (992, 442)], hinge=(849, 423), jawtip=915,
+         tail=(178, 395), dors=(480, 600), dorsu=(-0.4, -0.92), pect=(590, 700), pectu=(-0.78, 0.62), pectR=(668, 466)),
+ 2: dict(seam=[(822, 651), (845, 653), (860, 655), (875, 657), (890, 659), (905, 660), (930, 664), (990, 670)], hinge=(838, 653), jawtip=899,
+         tail=(165, 634), dors=(478, 585), dorsu=(-0.5, -0.87), pect=(595, 705), pectu=(-0.77, 0.64), pectR=(685, 676)),
+ 3: dict(seam=[(770, 903), (785, 900), (800, 896), (815, 894), (830, 893), (850, 893), (870, 895), (890, 896), (910, 897), (930, 898), (1000, 900)], hinge=(783, 901), jawtip=929,
+         tail=(185, 862), dors=(470, 592), dorsu=(-0.45, -0.89), pect=(575, 705), pectu=(-0.68, 0.73), pectR=(672, 910)),
+}
+def load(k):
+    im = np.array(Image.open(SHEET).convert('RGBA')); lab, _ = nd.label(im[..., 3] > 20); m = lab == COMP[k]; ys, xs = np.where(m)
+    x0, x1, y0, y1 = xs.min() - 6, xs.max() + 7, ys.min() - 6, ys.max() + 7; out = im[y0:y1, x0:x1].astype(np.float32).copy(); out[..., 3] *= m[y0:y1, x0:x1]; return out, (x0, y0)
+def silhouette(a, side):
+    H, W = a.shape; f = np.zeros(W)
+    for x in range(W):
+        c = np.where(a[:, x] > 128)[0]; f[x] = (c.min() if side == 'top' else c.max()) if len(c) else np.nan
+    return f
+def fin_mask(a, xr, side, ext=4):
+    """pixels of a fin sticking out of the top (or bottom) of the body: everything beyond the body line interpolated across the fin base"""
+    H, W = a.shape; line = silhouette(a, side); xa, xb = xr; xi = np.arange(W); good = (xi < xa - 6) | (xi > xb + 6)
+    # the body line across the base: straight from the edge of the base range
+    l2 = line.copy(); l2[(xi >= xa - 6) & (xi <= xb + 6)] = np.interp(xi[(xi >= xa - 6) & (xi <= xb + 6)], xi[good & ~np.isnan(line)], line[good & ~np.isnan(line)])
+    Y = np.arange(H)[:, None]; inx = ((xi >= xa) & (xi <= xb))[None, :]
+    m = ((Y < l2[None, :] - 1) if side == 'top' else (Y > l2[None, :] + 1)) & inx & (a > 40); return m, l2
+def stretch_fin(img, m, R, u, a0, s):
+    """lengthen (s>1) or shorten the fin along its axis u from root R; only inside the fin mask, soft edge"""
+    H, W = m.shape; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ux, uy = u; vx, vy = -uy, ux
+    d = X - R[0], Y - R[1]; a = d[0] * ux + d[1] * uy; b = d[0] * vx + d[1] * vy
+    asrc = np.where(a > a0, a0 + (a - a0) / s, a); sx = R[0] + asrc * ux + b * vx; sy = R[1] + asrc * uy + b * vy
+    pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
+    w = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=6).astype(np.float32), (0, 0), 2.0)[..., None]
+    base = pm.copy(); res = base * (1 - w) + out * w; al = res[..., 3:4]; res[..., :3] = np.where(al > 1, res[..., :3] * 255.0 / np.maximum(al, 1), 0); return res
+def squash_tail(img, xr, yc, s):
+    """tail seen turning in depth: its height shrinks about the spine line; full effect at the fin, none at the tail root"""
+    H, W = img.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ramp = np.clip((xr - X) / 60.0, 0, 1) ** 1.2; sy = 1 - (1 - s) * ramp
+    src = yc + (Y - yc) / sy; pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [src, X], order=1, mode='constant')
+    al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
+def split_jaw(body, seam, hinge):
+    H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
+    sline = np.interp(np.arange(W), sx, sy, left=sy[0] - 0.0, right=sy[-1]); below = np.clip((Y - sline[None, :]) / 1.5 + 0.5, 0, 1); cx = hinge[0]
+    ramp = np.clip((X - (cx - 8)) / 22.0, 0, 1); reg = below * ramp
+    jaw = body.copy(); jaw[..., 3] = a * reg; bo = body.copy(); bo[..., 3] = a * (1 - reg); return bo, jaw, sline
+def lining(H, W, sline, hinge, ang, x0, x1):
+    """dark gape revealed between the seam and the turned jaw"""
+    o = np.zeros((H, W, 4), np.float32)
+    if ang <= 0.003: return o
+    ss = 4; pts = []; xs = np.arange(int(x0), int(x1)); c, s = math.cos(ang), math.sin(ang); hx, hy = hinge
+    top = [(x, sline[x]) for x in xs]; rot = [(hx + (x - hx) * c - (y - hy) * s, hy + (x - hx) * s + (y - hy) * c) for x, y in top]
+    poly = np.array(top + rot[::-1], np.float64) * ss; m = np.zeros((H * ss, W * ss), np.uint8); cv2.fillPoly(m, [np.round(poly).astype(np.int32)], 255)
+    m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+    X = np.arange(W, dtype=np.float32)[None, :]; fade = np.clip((hx + 44 - X) / 16.0, 0, 1)                  # only the back of the gape is lined; the front stays open to the water
+    o[..., 0], o[..., 1], o[..., 2] = 52, 18, 24; o[..., 3] = 255 * m * fade; return o
+def parts_of(k):
+    c = CFG[k]; sh, off = load(k); H, W = sh.shape[:2]; ox, oy = off
+    S = lambda p: (p[0] - ox, p[1] - oy)
+    seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split_jaw(sh, seam, hinge)
+    a = sh[..., 3]; dm, dl = fin_mask(a, (c['dors'][0] - ox, c['dors'][1] - ox), 'top'); pm_, pl = fin_mask(a, (c['pect'][0] - ox, c['pect'][1] - ox), 'bottom')
+    return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, dmask=dm, pmask=pm_, dl=dl, pl=pl, W=W, H=H, off=off, c=c, mid=spine(a > 60))
+def frame(P, t, mouth, fin, tail):
+    c = P['c']; ox, oy = P['off']; body, jaw = P['body'], P['jaw']
+    if abs(fin) > 1e-3 or True:
+        s_d = 1 + 0.16 * fin; s_p = 1 - 0.20 * fin
+        # the fins are part of the body layer (not of the jaw): lengthen / shorten them
+        body = stretch_fin(body, P['dmask'], (c['dors'][0] / 1 - ox + 55, P['dl'][int(c['dors'][0] - ox + 55)]), c['dorsu'], 6, s_d)
+        body = stretch_fin(body, P['pmask'], (c['pectR'][0] - ox, c['pectR'][1] - oy), c['pectu'], 26, s_p)
+    body = squash_tail(body, c['tail'][0] - ox, c['tail'][1] - oy, tail)
+    ang = 0.30 * mouth; hinge = P['hinge']; H, W = P['H'], P['W']
+    jj = turn(jaw, hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, hinge[0], c['jawtip'] - ox)
+    phi, D, ex = field(W, P['mid'], kappa(W, t, A=0.05)); L = lambda q: warp(q, P['mid'], phi, D, ex)
+    out = over(over(L(fill), L(jj)), L(body)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+if __name__ == '__main__':
+    od = sys.argv[1]; ks = [int(x) for x in sys.argv[2:]] or sorted(CFG); F = 12
+    for k in ks:
+        P = parts_of(k); fr = []
+        for f in range(F):
+            ph = f / F; fr.append(frame(P, ph, 0.5 + 0.5 * math.sin(2 * math.pi * ph), math.sin(2 * math.pi * ph), 0.68 + 0.32 * math.cos(2 * math.pi * ph)))
+        g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
+        g[0].save(f'{od}/shark{k}_swim.gif', save_all=True, append_images=g[1:], duration=80, loop=0)
+        w, h = fr[0].size; cs = Image.new('RGB', (w, h * 3), (120, 170, 200))
+        for j, i in enumerate((0, 4, 8)): cs.paste(fr[i], (0, j * h), fr[i])
+        cs.resize((w // 2, h * 3 // 2), Image.LANCZOS).save(f'{od}/shark{k}_sheet.jpg', quality=80); print(k, flush=True)
