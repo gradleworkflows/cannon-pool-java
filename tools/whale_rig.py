@@ -26,13 +26,23 @@ def split_jaw(spr):
     # a dark lip where the jaw was, so the mouth is never an open hole
     lip = big & (np.arange(H)[:, None] < np.array([np.where(big[:, x])[0].min() + 7 if big[:, x].any() else 0 for x in range(W)])[None, :])
     body[lip] = (46, 36, 44, 255)
+    xm0 = int(xs.max())
+    for x in range(xm0 - 24, W):                            # no lip stub at the very front, the end of the jaw is simply cut
+        if big[:, x].any(): body[int(np.where(big[:, x])[0].min()) - 6:, x] = 0
     # extension: the jaw carried back under the body to a hinge, filled with the jaw's own colour
-    xh = max(0, xs0 - 80); col = jaw[:, xs0:xs0 + 8][big[:, xs0:xs0 + 8]][:, :3].mean(0)
+    xh = max(0, xs0 - 55); col = jaw[:, xs0:xs0 + 8][big[:, xs0:xs0 + 8]][:, :3].mean(0)
     top = np.array([np.where(big[:, x])[0].min() if big[:, x].any() else 0 for x in range(W)]); bot = np.array([np.where(big[:, x])[0].max() if big[:, x].any() else 0 for x in range(W)])
     ext = np.zeros_like(s); t0, b0 = top[xs0], bot[xs0]
     for x in range(xh, xs0):
-        f = (x - xh) / max(1, xs0 - xh); t = t0 - 12 * (1 - f); b = b0 - 9 - 4 * (1 - f)
+        f = (x - xh) / max(1, xs0 - xh); t = t0 - 8 * (1 - f); b = b0 - 3 - 9 * (1 - f)
         ext[int(t):int(b) + 1, x, :3] = col; ext[int(t):int(b) + 1, x, 3] = 255
+    xm = int(xs.max()); jaw[:, xm - 12:] = 0; big[:, xm - 12:] = False; xm -= 12
+    for x in range(xm - 22, xm + 1):                        # cut the upturned hook at the front end of the jaw: keep only the lower rim there
+        if big[:, x].any(): b = int(bot[x]); jaw[:max(0, b - 7 + (x - xm + 22) // 3), x] = 0; top[x] = b - 7
+    for x in range(xs0, xm - 24):                           # a dark mouth-lining strip above the jaw that turns with it, so an open mouth shows a lining and never a gap
+        if big[:, x].any():
+            t = int(top[x]); jaw[max(0, t - 9):t, x] = (46, 36, 44, 255)
+    for x in range(xh, xs0): t = int(ext[:, x, 3].argmax()); ext[max(0, t - 9):t, x] = (46, 36, 44, 255)
     return body, jaw, ext, (float(xh), float((t0 + b0) / 2 - 3)), big
 def spine(body_alpha):
     H, W = body_alpha.shape; mid = np.zeros(W)
@@ -70,7 +80,7 @@ def over(base, top):
     rgb = np.where(oa > 0, (top[..., :3] * a + base[..., :3] * b * (1 - a)) / np.maximum(oa, 1e-6), 0); return np.concatenate([rgb, oa * 255], -1)
 def frame(parts, t, mouth):
     body, jaw, ext, hinge, mid = parts; H, W = body.shape[:2]
-    jj = turn(jaw, hinge, 0.13 * mouth); ee = turn(ext, hinge, 0.13 * mouth)
+    jj = turn(jaw, hinge, 0.085 * mouth); ee = turn(ext, hinge, 0.085 * mouth)
     phi, D, ex = field(W, mid, kappa(W, t)); L = lambda q: warp(q, mid, phi, D, ex)
     # order: extension under the body, the body, then the jaw's visible part in front
     out = over(over(L(ee), L(body)), L(jj)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
@@ -78,7 +88,7 @@ if __name__ == '__main__':
     sheet, od = sys.argv[1], sys.argv[2]; im, bb = variants(sheet); F = 12; sh = []
     for k, b in enumerate(bb):
         spr = im.crop(b); body, jaw, ext, hinge, big = split_jaw(spr); mid = spine(np.array(spr)[..., 3] > 20); W, H = spr.size
-        json.dump(dict(size=[W, H], hinge=hinge, jaw_open_max=0.13, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='slice-free bend of the whole picture along its spine; jaw layer + extension hang on the hinge'), open(f'{od}/whale{k}.json', 'w'))
+        json.dump(dict(size=[W, H], hinge=hinge, jaw_open_max=0.085, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='slice-free bend of the whole picture along its spine; jaw layer + extension hang on the hinge'), open(f'{od}/whale{k}.json', 'w'))
         P = (body, jaw, ext, hinge, mid); fr = [frame(P, f / F, 0.5 + 0.5 * math.sin(2 * math.pi * f / F)) for f in range(F)]
         g = [Image.alpha_composite(Image.new('RGBA', x.size, (150, 190, 215, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
         g[0].save(f'{od}/whale{k}_swim.gif', save_all=True, append_images=g[1:], duration=80, loop=0); sh.append(fr); print(k, flush=True)
