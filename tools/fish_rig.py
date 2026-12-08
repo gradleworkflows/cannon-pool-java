@@ -6,7 +6,7 @@ from PIL import Image
 from scipy import ndimage as nd
 sys.path.insert(0, 'tools')
 from shark_rig import squash_tail, over
-SHEET = 'tools/fish_sheet.png'; M = 40
+SHEET = "tools/fish_sheet.png"; M = 90      # room around the fish: the tail lengthens up to 1.2x, fins stretch and turn, the mane swells; nothing may be cut off
 # comp: body component; fin: spare fin piece (hub on its right, fan spreading back); old: lasso of the painted pectoral fin on the body; root: where the fin hangs; s: piece scale; tail: (root x, ...)
 FISH = {
  'tuna':      dict(comp=1,  fin=3,  old=[(602, 104), (580, 100), (560, 103), (554, 108), (562, 120), (575, 131), (590, 136), (600, 128), (604, 115)], root=(600, 118), s=0.42, tailx=128),
