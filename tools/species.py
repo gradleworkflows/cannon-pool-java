@@ -209,10 +209,10 @@ def walrus(skin='pacific'):
 # ------------------------------------------------------------------ WHALES (one builder, many species)
 def sbody(X, Y, pts, rs):
     return smax([cap(X, Y, pts[i], pts[i + 1], rs[i], rs[i + 1]) for i in range(len(pts) - 1)], 14.0)
-def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, tip=0.0):
+def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0):
     """a smooth streamlined spindle: round cross-sections, thickness r(x) = R*u^a*(1-u)^b (peak normalised to R), spine gently curved"""
     u = np.clip((X - x0) / (x1 - x0), 0, 1); pk = (a / (a + b)); norm = pk ** a * (1 - pk) ** b
-    r = R * (u ** a) * ((1 - u) ** b) / norm + 0.5 * (1 - u) ** 10; yc = yc0 - tail_up * (1 - u) ** 2 + 0.25 * u
+    r = R * (u ** a) * ((1 - u) ** b) / norm + 0.5 * (1 - u) ** 10 + melon * np.exp(-(((X - 27.3) / 1.9) ** 2)); yc = yc0 - tail_up * (1 - u) ** 2 + 0.25 * u + dip * u ** 5
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
 def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0):
@@ -230,7 +230,7 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         return out
     return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
 
-PROF_O = (4.4, 30.8, 3.6, 1.6, 1.0, 12.6, 2.3)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
+PROF_O = (4.4, 30.8, 3.6, 1.4, 0.7, 12.6, 2.3, 1.5, 0.4)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
     """small swept flukes on a tail stock that curves upward (seen from the side)"""
     Yc = Y + 2.0
@@ -254,15 +254,15 @@ def orca():
             line = yc + rr * (0.80 - 0.72 * smooth(20.0, 27.5, X))                                         # thin white belly strip that widens into the white lower jaw
             belly = smooth(0.0, 0.5, Y - line) * smooth(4.8, 8.5, X); c = mix(c, WHT, belly)
             lobe = soft(ell(X, Y, 14.3, 14.0, 3.0, 1.15, -0.12), 3.0, 1.15) * (Y > 12.4); c = mix(c, WHT, lobe)                                    # genital patch
-            patch = soft(ell(X, Y, 24.8, 11.2, 1.7, 0.6, -0.2), 1.7, 0.6); c = mix(c, WHT, patch)                                                     # eye patch
+            patch = soft(ell(X, Y, 24.6, 11.45, 1.7, 0.6, -0.12), 1.7, 0.6); c = mix(c, WHT, patch)                                                     # eye patch
             sad = soft(ell(X, Y, 17.4, 9.5, 3.4, 0.7, 0.12), 3.4, 0.7); c = mix(c, GRY, sad * 0.55)
         else:
             c = mix(c, A((0.16, 0.18, 0.22)), smooth(-0.3, -0.9, n[..., 1]) * 0.4)
         return c
     def face(d, Pt, sc, lv):
-        eye = Pt(26.4, 12.0); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
+        eye = Pt(26.3, 12.55); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
-        d.line([Pt(30.4, 13.5), Pt(29.0, 14.0), Pt(27.4, 13.9), Pt(26.0, 13.3)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
+        d.line([Pt(30.6, 14.3), Pt(28.9, 14.5), Pt(27.2, 14.3), Pt(25.8, 13.7)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
     return whale('orca', pts, None, fluke_o, dorsal_o, pect_o, color, face, wr=0.0)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
