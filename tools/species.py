@@ -216,14 +216,16 @@ def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0, tailR=0.0):
     fl = tailR * smooth(0.0, 0.07, u) * (1 - 0.35 * u); r = (r ** 3 + fl ** 3) ** (1 / 3.0) if tailR > 0 else r        # a sturdy tail stock (caudal peduncle)
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
-def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0):
+def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False):
     def geom(X, Y):
         body = sbody(X, Y, pts, rs) if pts is not None and not callable(pts) else pts(X, Y)[0]
         if wr > 0:
             h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.2, 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
         if callable(flukes): fl = flukes(X, Y)
         else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
-        out = [('fluke', fl, True)]
+        out = []
+        if merge_fluke: body = smax([body, fl], 8.0)
+        else: out.append(('fluke', fl, True))
         if dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
         if extra: out += extra(X, Y)
@@ -253,7 +255,7 @@ def orca():
             _, rr, yc = profile(X, Y, *PROF_O)
             sheen = smooth(-0.35, -0.95, n[..., 1]) * 0.55; c = mix(c, A((0.20, 0.23, 0.29)), sheen)
             line = yc + rr * (0.80 - 0.72 * smooth(20.0, 27.5, X))                                         # thin white belly strip that widens into the white lower jaw
-            belly = smooth(0.0, 0.5, Y - line) * smooth(4.8, 8.5, X); c = mix(c, WHT, belly)
+            belly = smooth(0.0, 0.5, Y - line) * smooth(4.8, 8.5, X) * np.maximum((profile(X, Y, *PROF_O)[0] > 0.05).astype(np.float32), smooth(7.0, 9.0, X)); c = mix(c, WHT, belly)
             lobe = soft(ell(X, Y, 14.3, 14.0, 3.0, 1.15, -0.12), 3.0, 1.15) * (Y > 12.4); c = mix(c, WHT, lobe)                                    # genital patch
             patch = soft(ell(X, Y, 24.6, 11.45, 1.7, 0.6, -0.12), 1.7, 0.6); c = mix(c, WHT, patch)                                                     # eye patch
             sad = soft(ell(X, Y, 17.4, 9.5, 3.4, 0.7, 0.12), 3.4, 0.7); c = mix(c, GRY, sad * 0.55)
@@ -264,6 +266,6 @@ def orca():
         eye = Pt(26.3, 12.55); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
         d.line([Pt(30.6, 14.3), Pt(28.9, 14.5), Pt(27.2, 14.3), Pt(25.8, 13.7)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('orca', pts, None, fluke_o, dorsal_o, pect_o, color, face, wr=0.0)
+    return whale('orca', pts, None, fluke_o, dorsal_o, pect_o, color, face, wr=0.0, merge_fluke=True)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
