@@ -42,11 +42,11 @@ def stretch_fin(img, m, R, u, a0, s):
     for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
     w = cv2.GaussianBlur(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=6).astype(np.float32), (0, 0), 2.0)[..., None]
     base = pm.copy(); res = base * (1 - w) + out * w; al = res[..., 3:4]; res[..., :3] = np.where(al > 1, res[..., :3] * 255.0 / np.maximum(al, 1), 0); return res
-def squash_tail(img, xr, yc, s):
+def squash_tail(img, xr, yc, s, sx=1.0):
     """tail seen turning in depth: its height shrinks about the spine line; full effect at the fin, none at the tail root"""
-    H, W = img.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ramp = np.clip((xr - X) / 60.0, 0, 1) ** 1.2; sy = 1 - (1 - s) * ramp
-    src = yc + (Y - yc) / sy; pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
-    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [src, X], order=1, mode='constant')
+    H, W = img.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); ramp = np.clip((xr - X) / 60.0, 0, 1) ** 1.2; sy = 1 - (1 - s) * ramp; sxx = 1 - (1 - sx) * ramp                      # s: height (turning in depth, used when the shark speeds up); sx: length (the swing of the swim cycle)
+    src = yc + (Y - yc) / sy; srcx = xr - (xr - X) / sxx; pm = img.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [src, srcx], order=1, mode='constant')
     al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
 def split_jaw(body, seam, hinge, tip):
     H, W = body.shape[:2]; a = body[..., 3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); sx = np.array([p[0] for p in seam], float); sy = np.array([p[1] for p in seam], float)
@@ -78,26 +78,30 @@ def parts_of(k):
     seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split_jaw(sh, seam, hinge, c['jawtip'] - ox)
     a = sh[..., 3]; dm, dl = fin_mask(a, (c['dors'][0] - ox, c['dors'][1] - ox), 'top'); pm_, pl = fin_mask(a, (c['pect'][0] - ox, c['pect'][1] - ox), 'bottom')
     return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, dmask=dm, pmask=pm_, dl=dl, pl=pl, W=W, H=H, off=off, c=c, mid=spine(a > 60))
-def frame(P, t, mouth, fin, tail):
+def frame(P, t, mouth, fin, tail, swing=1.0, bend=0.0):
     c = P['c']; ox, oy = P['off']; body, jaw = P['body'], P['jaw']
     if abs(fin) > 1e-3 or True:
         s_d = 1 + 0.16 * fin; s_p = 1 - 0.20 * fin
         # the fins are part of the body layer (not of the jaw): lengthen / shorten them
         body = stretch_fin(body, P['dmask'], (c['dors'][0] / 1 - ox + 55, P['dl'][int(c['dors'][0] - ox + 55)]), c['dorsu'], 6, s_d)
         body = stretch_fin(body, P['pmask'], (c['pectR'][0] - ox, c['pectR'][1] - oy), c['pectu'], 26, s_p)
-    body = squash_tail(body, c['tail'][0] - ox, c['tail'][1] - oy, tail)
+    body = squash_tail(body, c['tail'][0] - ox, c['tail'][1] - oy, tail, swing)
     ang = 0.30 * mouth; hinge = P['hinge']; H, W = P['H'], P['W']
     jj = turn(jaw, hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, hinge[0], c['jawtip'] - ox)
-    phi, D, ex = field(W, P['mid'], kappa(W, t, A=0.05)); L = lambda q: warp(q, P['mid'], phi, D, ex)
+    phi, D, ex = field(W, P['mid'], kappa(W, t, A=bend)); L = lambda q: warp(q, P['mid'], phi, D, ex)
     out = over(over(L(fill), L(jj)), L(body)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; ks = [int(x) for x in sys.argv[2:]] or sorted(CFG); F = 12
     for k in ks:
-        P = parts_of(k); fr = []
+        P = parts_of(k); sw = []; fa = []
         for f in range(F):
-            ph = f / F; fr.append(frame(P, ph, 0.5 + 0.5 * math.sin(2 * math.pi * ph), math.sin(2 * math.pi * ph), 0.68 + 0.32 * math.cos(2 * math.pi * ph)))
-        g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
-        g[0].save(f'{od}/shark{k}_swim.gif', save_all=True, append_images=g[1:], duration=80, loop=0)
-        w, h = fr[0].size; cs = Image.new('RGB', (w, h * 3), (120, 170, 200))
-        for j, i in enumerate((0, 4, 8)): cs.paste(fr[i], (0, j * h), fr[i])
-        cs.resize((w // 2, h * 3 // 2), Image.LANCZOS).save(f'{od}/shark{k}_sheet.jpg', quality=80); print(k, flush=True)
+            ph = f / F; mo = 0.5 + 0.5 * math.sin(2 * math.pi * ph); fn = math.sin(2 * math.pi * ph)
+            sw.append(frame(P, ph, mo, fn, 1.0, 1.0 + 0.2 * math.sin(2 * math.pi * ph)))                              # swimming: only the tail swings (its length changes), the body stays put
+            fa.append(frame(P, ph, mo, fn, 0.68 + 0.32 * math.cos(2 * math.pi * ph), 1.0 + 0.1 * math.sin(4 * math.pi * ph)))    # speeding up: the tail shrinks in height as if turning in depth
+        for nm, fr in (('swim', sw), ('fast', fa)):
+            g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
+            g[0].save(f'{od}/shark{k}_{nm}.gif', save_all=True, append_images=g[1:], duration=80, loop=0)
+            w, h = fr[0].size; cs = Image.new('RGB', (w, h * 3), (120, 170, 200))
+            for j, i in enumerate((0, 3, 9)): cs.paste(fr[i], (0, j * h), fr[i])
+            cs.resize((w // 2, h * 3 // 2), Image.LANCZOS).save(f'{od}/shark{k}_{nm}.jpg', quality=80)
+        print(k, flush=True)
