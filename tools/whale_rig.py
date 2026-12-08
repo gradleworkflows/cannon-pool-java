@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from scipy.ndimage import map_coordinates
 PAD = 40
+ITERS = 6      # fixed-point steps of the inverse map; very big bends need more
 def variants(sheet):
     im = Image.open(sheet).convert('RGBA'); a = np.array(im)[..., 3] > 20; l, n = nd.label(a); out = []
     for i, s in enumerate(nd.find_objects(l)):
@@ -95,7 +96,7 @@ def warp(layer, mid, phi, D, ex):
     H, W = layer.shape[:2]; OH, OW = H + 2 * PAD, W + 2 * PAD
     Xo, Yo = np.meshgrid(np.arange(OW) - PAD, np.arange(OH) - PAD); x = Xo.astype(np.float64); xi = np.arange(W)
     f = lambda tab, q: np.interp(q, xi, tab)
-    for _ in range(6):
+    for _ in range(ITERS):
         c = np.cos(f(phi, x)); v = (Yo - f(mid, x) - f(D, x)) / c; x = np.clip(Xo - f(ex, x) + v * np.sin(f(phi, x)), -2, W + 1)
     v = (Yo - f(mid, x) - f(D, x)) / np.cos(f(phi, x)); sy = f(mid, x) + v
     pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros((OH, OW, 4), np.float32)

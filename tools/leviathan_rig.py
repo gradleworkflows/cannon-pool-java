@@ -5,6 +5,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.ndimage import map_coordinates
 sys.path.insert(0, 'tools')
+import whale_rig
 from whale_rig import warp, field, kappa, over, spine
 M = 60
 V = {
@@ -48,11 +49,25 @@ def lining(H, W, sline, hinge, ang, x1, roof):
 def parts_of(v):
     c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge)
     return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
-def frame(P, t, mouth, A=0.10, wave=2.0):
+def scaled(P, sc):
+    """the same puppet at a smaller size (big turns on a long body are heavy to draw at full size)"""
+    rs = lambda im: cv2.resize(im, (int(P['W'] * sc), int(P['H'] * sc)), interpolation=cv2.INTER_AREA); Q = dict(P); W2 = int(P['W'] * sc)
+    Q.update(body=rs(P['body']), jaw=rs(P['jaw']), W=W2, H=int(P['H'] * sc), hinge=(P['hinge'][0] * sc, P['hinge'][1] * sc), tip=P['tip'] * sc,
+             sline=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['sline']) * sc, mid=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['mid']) * sc); return Q
+def despeck(o, minpx=60):
+    import cv2
+    m = (o[..., 3] > 8).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    keep = np.zeros(n, bool); keep[1:] = st[1:, cv2.CC_STAT_AREA] >= max(minpx, st[1:, cv2.CC_STAT_AREA].max() * 0.004); o = o.copy(); o[~keep[lab]] = 0; return o
+def steer_kap(W, total):
+    """extra bend that makes the whole body arc as the head turns: total radians spread along the body, none in the head, a little more toward the neck (the body trails the head)"""
+    x = np.arange(W); sd = 1 - x / (W - 1); w = (1 - 0.5 * sd) * (sd > 0.07) * np.clip((0.93 - sd) / 0.06, 0, 1);      # the tail fin itself is not bent by the arc
+    w = w / w.sum(); return total * w
+def frame(P, t, mouth, A=0.10, wave=2.0, steer=0.0, pad=40):
     """mouth in -1..1: -1 jaw shut as far as it goes, 0 as drawn, +1 wider"""
     H, W = P['H'], P['W']; ang = 0.20 * mouth if mouth >= 0 else 0.50 * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
-    phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave)); L = lambda q: warp(q, P['mid'], phi, D, ex)
-    out = over(over(L(fill), L(jj)), L(P['body'])) if ang >= 0 else over(over(L(fill), L(P['body'])), L(jj)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
+    whale_rig.PAD = pad; whale_rig.ITERS = 6 if abs(steer) < 0.05 else 16; phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave, boost=1.0) - steer_kap(W, steer));
+    L = lambda q: warp(q, P['mid'], phi, D, ex)      # steer > 0: the head turns up and the body trails below it
+    out = over(over(L(fill), L(jj)), L(P['body'])) if ang >= 0 else over(over(L(fill), L(P['body'])), L(jj)); return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
     for v in vs:
