@@ -141,11 +141,11 @@ def parts_of(spr, k):
     jp = np.array(Image.open(f'{PARTS}/jaw{k}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.8)), interpolation=cv2.INTER_AREA)
     jp = darken(jp, ref, 1.1); ja = jp[..., 3] > 128; jy, jx = np.nonzero(ja); xl, xr = jx.min(), jx.max()
     xt, xb_ = W - 8.0, W - 198.0; yl, yr = yb(xb_) - 1.0, yb(xt - 3) - 1.0
-    jaw = place(jp, W, H, ((xl, jy.mean()), (xr, jy.mean())), ((xb_, yb(xb_) - 20.0), (xt, yr + 9)))
+    jaw = place(jp, W, H, ((xl, jy.mean()), (xr, jy.mean())), ((xb_, yb(xb_) - 8.0), (xt, yr + 10)))
     al2 = jaw[..., 3] > 128; top = {x: np.where(al2[:, x])[0].min() for x in range(W) if al2[:, x].any()}; xs0 = min(top)
     for x in range(xs0 + 6, max(top) - 30):                                                               # dark mouth lining over the jaw's top edge
         t = top[x]; jaw[max(0, t - 7):t, x] = np.where(jaw[max(0, t - 7):t, x, 3:4] < 128, np.array([44, 36, 44, 255], np.float32), jaw[max(0, t - 7):t, x])
-    hinge = (xb_ + 14.0, yb(xb_) - 17.0)                                                                   # the back end of the jaw is the joint, and it sits inside the body (the body is drawn over it)
+    hinge = (xb_ + 14.0, yb(xb_) - 6.0)                                                                   # the back end of the jaw is the joint, and it sits inside the body (the body is drawn over it)
     fp = np.array(Image.open(f'{PARTS}/flip{k}.png')).astype(np.float32); fa = fp[..., 3] > 128; fy, fx = np.nonzero(fa); i0 = np.argmax(fx - fy); i1 = np.argmin(fx - fy)
     fp = darken(fp, ref, 1.3); r = W / 750.0; rx = W - 237.0 * r; ry = yb(rx) - 22.0 * r
     flip = place(fp, W, H, ((fx[i0], fy[i0]), (fx[i1], fy[i1])), ((rx, ry), (rx - 87 * r * 1.3, ry + 95 * r * 1.3)))
