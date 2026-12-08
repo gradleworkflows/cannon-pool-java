@@ -269,14 +269,18 @@ def orca():
 
 # ------------------------------------------------------------------ BLUE WHALE
 PROF_B = (3.4, 31.2, 2.15, 2.2, 0.95, 12.2, 1.2, 1.0, 0.0, 0.85)       # very slender, flat pointed rostrum, throat pouch from the dip
-def fluke_cres(X, Y, cx, cy, rx, ry, bx, brx, bry, rot):
-    """whale flukes seen a little from above: a broad crescent (big ellipse with a bite out of the back edge) whose horns sweep backwards, tilted a bit"""
-    outer = ell(X, Y, cx, cy, rx, ry, rot) ; bite = ell(X, Y, bx, cy - 0.1, brx, bry, rot) > 0
-    px = float(X[0, 1] - X[0, 0]); m = ((outer > 0) & (~bite)).astype(np.float32)
+def blade(X, Y, pts, h=0.34, sig=0.2):
+    """a thin flat fin from a hand-drawn outline (design coordinates), softly rounded at the edges"""
+    from PIL import Image, ImageDraw
     from scipy.ndimage import gaussian_filter
-    return 0.34 * gaussian_filter(m, 0.22 / px) * (m > 0)             # a thin flat blade with softly rounded edges (not an inflated lobe)
-def fluke_b(X, Y): return fluke_cres(X, Y, 5.4, 11.3, 2.7, 3.5, 3.5, 3.3, 3.3, 0.18)
-def dorsal_b(X, Y): return tri(X, Y, (8.2, 10.4), (11.6, 10.3), (9.6, 8.9), rnd=0.12, th=0.22)
+    px = float(X[0, 1] - X[0, 0]); x0 = float(X[0, 0]) - px / 2; y0 = float(Y[0, 0]) - px / 2
+    im = Image.new('L', (X.shape[1], X.shape[0]), 0); ImageDraw.Draw(im).polygon([((x - x0) / px, (y - y0) / px) for x, y in pts], fill=255)
+    m = (np.asarray(im) > 127).astype(np.float32); return h * gaussian_filter(m, sig / px) * (m > 0)
+# whale flukes in a three-quarter view: a swept wing each side of a notch, the leading edges convex, the trailing edges concave, lower tip a little longer
+FLUKE_B = [(7.8, 10.5), (6.5, 9.4), (5.0, 8.5), (3.6, 8.0), (2.6, 8.0), (3.2, 8.8), (4.4, 10.0), (5.3, 11.1), (4.7, 12.2), (3.4, 13.7), (2.2, 14.8), (3.6, 14.7), (5.2, 14.0), (6.7, 12.8), (7.8, 12.0)]
+def fluke_b(X, Y): return blade(X, Y, FLUKE_B, 0.34, 0.2)
+DORSAL_B = [(8.0, 10.6), (9.0, 9.7), (10.3, 9.1), (11.6, 8.8), (11.1, 9.6), (11.3, 10.6)]
+def dorsal_b(X, Y): return blade(X, Y, DORSAL_B, 0.3, 0.14)
 def pect_b(X, Y): return ell(X, Y, 21.3, 15.6, 3.2, 0.95, 1.1)
 def blue():
     pts = lambda X, Y: profile(X, Y, *PROF_B)
