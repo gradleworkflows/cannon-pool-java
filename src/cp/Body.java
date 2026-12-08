@@ -145,17 +145,20 @@ public final class Body {
   public double[] bodyTop() { double top = 1e9, sy = 0; for (Blk bl : blocks) if (bl.alive) for (double[] p : worldPts(bl)) if (p[1] < top) { top = p[1]; sy = p[0]; } return new double[] { top, sy }; }
 
   /** one physics step: gravity + buoyancy from the real submerged area (vertical strips) + water drag + optional thrust. extra = list of {fx, fy, wx, wy} */
+  private static double[][] scrPts = new double[16][]; private static final double[] sp = new double[2];
+  /** scratch rows for the hull outline in world space (the buoyancy step runs for every plank of every ship each substep; nothing may keep the rows) */
+  private static double[][] scrP(int n) { if (scrPts.length < n) { double[][] g = new double[Math.max(n, scrPts.length * 2)][]; System.arraycopy(scrPts, 0, g, 0, scrPts.length); scrPts = g; } for (int i = 0; i < n; i++) if (scrPts[i] == null) scrPts[i] = new double[2]; return scrPts; }
   public void stepBody(double dt, Surf surf, double thrust, List<double[]> extra) {
     if (dirty) computeProps(false);
     double c = Math.cos(ang), s = Math.sin(ang); double Fx = thrust, Fy = M * PXG, T = 0;
     for (Blk bl : blocks) {
       if (!bl.alive) continue;
-      double[][] P = new double[bl.pts.length][]; for (int i = 0; i < P.length; i++) { double[] p = bl.pts[i]; double dx = p[0] - cx, dy = p[1] - cy; P[i] = new double[] { x + dx * c - dy * s, y + dx * s + dy * c }; }
-      double mn = 1e9, mx = -1e9, lo = 1e9; for (double[] p : P) { if (p[0] < mn) mn = p[0]; if (p[0] > mx) mx = p[0]; if (p[1] < lo) lo = p[1]; }
+      int np = bl.pts.length; double[][] P = scrP(np); for (int i = 0; i < np; i++) { double[] p = bl.pts[i]; double dx = p[0] - cx, dy = p[1] - cy; double[] q = P[i]; q[0] = x + dx * c - dy * s; q[1] = y + dx * s + dy * c; }
+      double mn = 1e9, mx = -1e9, lo = 1e9; for (int i = 0; i < np; i++) { double[] p = P[i]; if (p[0] < mn) mn = p[0]; if (p[0] > mx) mx = p[0]; if (p[1] < lo) lo = p[1]; }
       if (lo > surf.at(mn) + 400 && lo > SEA + 700) continue;
       int n = (int) clamp(Math.ceil((mx - mn) / BUOY_STRIP), 1, 40); double sw = (mx - mn) / n;
       for (int j = 0; j < n; j++) {
-        double xc = mn + (j + 0.5) * sw; double[] sp = vSpan(P, xc); if (sp == null) continue;
+        double xc = mn + (j + 0.5) * sw; if (!vSpan(P, np, xc, sp)) continue;
         double top = Math.max(sp[0], surf.at(xc)); if (sp[1] <= top) continue;
         double h = sp[1] - top, mw = h * sw * A2M * RHO, py = (top + sp[1]) / 2, rx = xc - x, ry = py - y, vpx = vx - w * ry, vpy = vy + w * rx;
         double fx = -(BUOY_KH + BUOY_KHQ * Math.abs(vpx)) * mw * vpx, fy = -mw * PXG * lift - BUOY_KV * mw * vpy;

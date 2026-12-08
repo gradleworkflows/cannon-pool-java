@@ -173,6 +173,18 @@ public final class Geo {
     return true;
   }
   /** vertical extent {top, bottom} of a convex polygon at x, or null */
+  /** vSpan without the allocation: the first n points of p, the result in out[0..1]; false when the line misses the polygon (same arithmetic as vSpan) */
+  public static boolean vSpan(double[][] p, int n, double x, double[] out) {
+    double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
+    for (int i = 0; i < n; i++) {
+      double[] a = p[i], b = p[(i + 1) % n];
+      if ((a[0] - x) * (b[0] - x) > 0) continue;
+      if (a[0] == b[0]) { lo = Math.min(lo, Math.min(a[1], b[1])); hi = Math.max(hi, Math.max(a[1], b[1])); continue; }
+      double y = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+      lo = Math.min(lo, y); hi = Math.max(hi, y);
+    }
+    if (lo == Double.POSITIVE_INFINITY) return false; out[0] = lo; out[1] = hi; return true;
+  }
   public static double[] vSpan(double[][] p, double x) {
     double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
     for (int i = 0; i < p.length; i++) {

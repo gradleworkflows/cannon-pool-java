@@ -1,0 +1,9 @@
+import cp.*; import cp.app.*; import cp.draw.*; import java.nio.file.*; import java.util.*;
+/** SimDigest: hash of a fixed-seed 100 s battle (every frame: body count; every 200 frames: all planks). Run before and after a speed-up: the number must not change. */
+public class SimDigest { public static void main(String[] a) throws Exception { Art.load("res/art"); Fracture.ON = true; Break.REAL_PEN = true; Weapon.load(); Roster.R.newGame(); Rng.seedM32(7);
+  com.badlogic.gdx.utils.JsonValue r = new com.badlogic.gdx.utils.JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); com.badlogic.gdx.utils.JsonValue sa = r.get("ships").get(0); com.badlogic.gdx.utils.JsonValue iv = sa.get("inv"); int[] inv0 = new int[iv.size]; for (int i = 0; i < inv0.length; i++) inv0[i] = iv.get(i).asInt();
+  Design DA = Design.parse(sa.get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json)), DB = Design.parse(sa.get("mirror").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json));
+  Battle bt = new Battle(DA, inv0.clone(), sa.getInt("invCap"), DB, 1000, "A", "B"); InputState in = new InputState(); in.cx = 900; in.cy = 300;
+  for (int f = 0; f < 60; f++) bt.frame(1 / 60.0, in); World S = World.S; Arrays.fill(S.inv, 500); long h = 1469598103934665603L; int bodies = 0, mb = 0;
+  for (int f = 0; f < 6000; f++) { in.mouse = (f / 40) % 2 == 0; bt.frame(1 / 60.0, in); h = h * 31 + S.bodies.size(); mb = Math.max(mb, S.bodies.size()); if (f % 200 == 0) { bodies = 0; for (Body b : S.bodies) { bodies++; h = h * 31 + Double.hashCode(b.x) * 7 + Double.hashCode(b.y) + b.blocks.size(); for (Body.Blk k : b.blocks) h = h * 31 + Double.hashCode(k.hp) + (k.alive ? 1 : 0); } } }
+  System.out.println("maxbodies " + mb + " digest " + h + " bodies " + bodies + " t " + S.t); } }
