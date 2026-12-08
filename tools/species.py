@@ -216,7 +216,7 @@ def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0, tailR=0.0):
     fl = tailR * smooth(0.0, 0.07, u) * (1 - 0.35 * u); r = (r ** 3 + fl ** 3) ** (1 / 3.0) if tailR > 0 else r        # a sturdy tail stock (caudal peduncle)
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
-def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False):
+def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False, stock_cut=(5.4, 7.2)):
     def geom(X, Y):
         body = sbody(X, Y, pts, rs) if pts is not None and not callable(pts) else pts(X, Y)[0]
         if wr > 0:
@@ -224,7 +224,7 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         if callable(flukes): fl = flukes(X, Y)
         else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
         out = []
-        if merge_fluke: body = smax([body * smooth(5.4, 7.2, X), fl], 8.0)       # the stock stops where the notch starts
+        if merge_fluke: body = smax([body * smooth(stock_cut[0], stock_cut[1], X), fl], 8.0)       # the stock stops where the notch starts
         else: out.append(('fluke', fl, True))
         if dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
@@ -269,9 +269,11 @@ def orca():
 
 # ------------------------------------------------------------------ BLUE WHALE
 PROF_B = (3.4, 31.0, 2.45, 1.3, 0.62, 12.4, 1.1, 0.5, 0.0, 0.7)
-def fluke_b(X, Y):
-    up = tri(X, Y, (8.0, 10.2), (5.8, 10.7), (2.0, 7.2), rnd=0.2, th=0.4); dn = tri(X, Y, (8.0, 12.1), (5.8, 11.2), (2.0, 15.0), rnd=0.2, th=0.4)
-    return np.maximum(up, dn)
+def fluke_cres(X, Y, cx, cy, rx, ry, bx, brx, bry, rot):
+    """whale flukes seen a little from above: a broad crescent (big ellipse with a bite out of the back edge) whose horns sweep backwards, tilted a bit"""
+    outer = ell(X, Y, cx, cy, rx, ry, rot) ; bite = ell(X, Y, bx, cy - 0.1, brx, bry, rot) > 0
+    return outer * 0.55 * (~bite)
+def fluke_b(X, Y): return fluke_cres(X, Y, 5.5, 11.3, 3.0, 4.0, 3.2, 3.0, 3.6, 0.3)
 def dorsal_b(X, Y): return tri(X, Y, (9.0, 10.5), (12.0, 10.4), (11.0, 9.0), rnd=0.3, th=0.4)
 def pect_b(X, Y): return ell(X, Y, 21.6, 15.5, 3.0, 0.62, 1.0)
 def blue():
@@ -288,6 +290,6 @@ def blue():
     def face(d, Pt, sc, lv):
         eye = Pt(27.6, 12.5); er = 0.24 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(14, 14, 18, 255))
         d.line([Pt(30.9, 13.1), Pt(29.0, 13.7), Pt(27.0, 13.5), Pt(25.6, 12.9)], fill=(30, 40, 52, 220), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.1, merge_fluke=True)
+    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.1, merge_fluke=True, stock_cut=(6.2, 7.8))
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca(), 'blue': blue()}
