@@ -169,4 +169,41 @@ def seal(skin='harbour'):
                 a0 = Pt(27.9, 14.5 + ang * 0.25); d.line([a0, (a0[0] + 2.3 * sc, a0[1] + (ang * 2.0 + 0.6) * sc)], fill=(248, 246, 238, 230), width=max(1, int(sc * (0.05 if lv >= 4 else 0.1))))
     return dict(name='seal_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(14.0, 21.2, 13.0), fur=0.9, hairs=False, blur={'torso': 2.0, 'head': 2.2, 'leg': 1.5})
 
-SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour')}
+# ------------------------------------------------------------------ WALRUS
+def walrus(skin='pacific'):
+    P = dict(pacific=dict(b=(0.52, 0.36, 0.28), d=(0.30, 0.20, 0.16), l=(0.78, 0.58, 0.48), ivory=(0.96, 0.92, 0.80), nose=(60, 38, 34)))[skin]
+    def geom(X, Y):
+        body = smax([cap(X, Y, (5.0, 19.2), (12.5, 17.6), 1.5, 3.9), cap(X, Y, (12.5, 17.6), (20.0, 16.8), 3.9, 4.2), ell(X, Y, 16.5, 17.2, 5.0, 4.0), cap(X, Y, (20.0, 16.4), (23.0, 15.2), 3.6, 3.0)])
+        h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.2, w / 32.0 * 1.4, 47, 3); fold = np.abs(np.sin((X * 1.3 + Y * 0.5 + lump * 3.0))); wr = fbm(h, w, w / 32.0 * 0.7, w / 32.0 * 0.7, 12, 2)
+        inside = body > 0.04; body = np.where(inside, np.maximum(body * (1 - 0.16 * (1 - fold)) + 0.3 * (lump - 0.5) + 0.12 * (wr - 0.5), 0.05), 0) * smooth(21.25, 20.4, Y)
+        head = smax([ell(X, Y, 24.6, 14.9, 2.9, 2.6), ell(X, Y, 27.2, 16.0, 2.5, 1.9)])
+        rear = np.maximum(ell(X, Y, 3.2, 20.0, 2.8, 1.1, -0.35), ell(X, Y, 3.6, 18.6, 2.6, 1.0, 0.25))
+        fore = ell(X, Y, 19.4, 19.9, 2.9, 1.15, 0.5)
+        tusk_far = cap(X, Y, (27.0, 17.4), (27.6, 20.2), 0.42, 0.18); tusk = cap(X, Y, (26.2, 17.5), (26.6, 20.5), 0.45, 0.2)
+        return [('leg', rear, True), ('tusk', tusk_far, True), ('torso', body, False), ('head', head, False), ('tusk', tusk, False), ('leg', fore, False)]
+    def color(kind, H, n, X, Y, lv):
+        h, w = H.shape
+        if kind == 'tusk': return np.zeros(H.shape + (3,), np.float32) + A(P['ivory'])
+        c = np.zeros(H.shape + (3,), np.float32) + A(P['b'])
+        c = mix(c, A(P['l']), smooth(0.1, 0.9, n[..., 1]) * 0.6)
+        c = mix(c, A(P['d']), smooth(0.2, 0.9, -n[..., 1]) * 0.4)
+        mott = fbm(h, w, w / 32.0 * 1.4, w / 32.0 * 1.4, 77, 2); c = mix(c, A(P['l']), smooth(0.5, 0.75, mott) * 0.35); c = mix(c, A(P['d']), smooth(0.55, 0.3, mott) * 0.3)
+        if kind == 'head': c = mix(c, A(P['l']), smooth(25.5, 28.5, X) * smooth(13.8, 17.0, Y) * 0.45)
+        if kind == 'leg': c = mix(c, A(P['d']), 0.3 + 0 * H)
+        return c
+    def furdir(kind): return (1.0, 0.6)
+    def hairdir(kind, rng, y): return -1.0, rng.uniform(-0.2, 0.3)
+    def face(d, Pt, sc, lv):
+        eye = Pt(25.7, 13.7); er = 0.42 * sc
+        d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(14, 10, 10, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
+        if lv >= 4: d.arc([eye[0] - er * 1.7, eye[1] - er * 1.6, eye[0] + er * 1.7, eye[1] + er * 1.3], 190, 350, fill=(60, 40, 32, 200), width=max(1, int(sc * 0.07)))
+        nose = Pt(29.3, 15.0); nr = 0.5 * sc; d.ellipse([nose[0] - nr * 0.7, nose[1] - nr * 0.7, nose[0] + nr * 0.5, nose[1] + nr * 0.7], fill=P['nose'] + (255,))
+        if lv >= 3:
+            import random as _r; rr = _r.Random(5)
+            for i in range(26 if lv >= 4 else 12):          # the whisker pad: short stiff bristles in rows
+                x = 26.6 + rr.random() * 2.6; y = 15.7 + rr.random() * 1.5; a0 = Pt(x, y); d.line([a0, (a0[0] + 0.55 * sc, a0[1] + (0.25 + rr.random() * 0.4) * sc)], fill=(236, 214, 170, 235), width=max(1, int(sc * (0.05 if lv >= 4 else 0.1))))
+            d.line([Pt(28.6, 17.6), Pt(27.2, 18.0), Pt(25.8, 17.4)], fill=(50, 34, 30, 200), width=max(1, int(sc * 0.07)))
+    return dict(name='walrus_' + skin, geom=geom, color=color, furdir=furdir, hairdir=hairdir, face=face, shadow=(14.0, 21.2, 13.5), fur=1.0, hairs=False, blur={'torso': 2.0, 'head': 2.2, 'leg': 1.5, 'tusk': 1.0})
+
+SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific')}
