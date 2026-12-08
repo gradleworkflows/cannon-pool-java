@@ -272,9 +272,11 @@ PROF_B = (3.4, 31.2, 2.15, 2.2, 0.95, 12.2, 1.2, 1.0, 0.0, 0.85)       # very sl
 def fluke_cres(X, Y, cx, cy, rx, ry, bx, brx, bry, rot):
     """whale flukes seen a little from above: a broad crescent (big ellipse with a bite out of the back edge) whose horns sweep backwards, tilted a bit"""
     outer = ell(X, Y, cx, cy, rx, ry, rot) ; bite = ell(X, Y, bx, cy - 0.1, brx, bry, rot) > 0
-    return outer * 0.55 * (~bite)
-def fluke_b(X, Y): return fluke_cres(X, Y, 5.6, 11.3, 2.6, 3.3, 3.5, 2.7, 3.0, 0.18)
-def dorsal_b(X, Y): return tri(X, Y, (8.4, 10.3), (11.4, 10.2), (10.6, 9.3), rnd=0.3, th=0.35)
+    px = float(X[0, 1] - X[0, 0]); m = ((outer > 0) & (~bite)).astype(np.float32)
+    from scipy.ndimage import gaussian_filter
+    return 0.34 * gaussian_filter(m, 0.22 / px) * (m > 0)             # a thin flat blade with softly rounded edges (not an inflated lobe)
+def fluke_b(X, Y): return fluke_cres(X, Y, 5.4, 11.3, 2.7, 3.5, 3.5, 3.3, 3.3, 0.18)
+def dorsal_b(X, Y): return tri(X, Y, (8.2, 10.4), (11.6, 10.3), (9.6, 8.9), rnd=0.12, th=0.22)
 def pect_b(X, Y): return ell(X, Y, 21.3, 15.6, 3.2, 0.95, 1.1)
 def blue():
     pts = lambda X, Y: profile(X, Y, *PROF_B)
