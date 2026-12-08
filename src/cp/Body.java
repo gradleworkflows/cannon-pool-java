@@ -73,7 +73,8 @@ public final class Body {
     boolean broken = design.broken;
     double yLo = 1e9, yHi = -1e9; for (Block bl : design.blocks) for (double[] p : bl.pts) { yLo = Math.min(yLo, p[1]); yHi = Math.max(yHi, p[1]); }
     double dryLine = yLo + 0.55 * (yHi - yLo);
-    for (ExpPart bl : Fracture.ON ? Fracture.all(expand(design.blocks), design.hullThick()) : expand(design.blocks)) {
+    List<ExpPart> expd = expand(design.blocks);      // computed once: the rope set-up below needs the very same parts
+    for (ExpPart bl : Fracture.ON ? Fracture.all(expd, design.hullThick()) : expd) {
       double[][] pts = normalizePoly(Geo.copy(bl.pts)); double area = Math.abs(polyArea(pts)); double[] g = polyCentroid(pts);
       HashMap<String, Double> fxw = Timbers.woodFx(bl.mat, bl.wood); double wet = Timbers.fx(fxw, "wetOnly"); double dry = wet != 0 && g[1] + 0 < dryLine - 0 ? wet : 1;
       double hp = broken ? 1 : (area / 1000) * Timbers.matOf(bl.mat, bl.wood).hp * design.hullThick() * dry;
@@ -89,7 +90,7 @@ public final class Body {
       Mast m = k.copy(); m.alive = true; m.hp = Sails.mastHp(k); m.maxHp = m.hp; m.phi = 0; m.om = 0; m.rust = 1 + 0.3 * Math.sin(k.x * 12.9898 + k.h * 78.233); m.tear = 0; m.holes = new ArrayList<>(); m.host = hostBlock(b.blocks, k.x, k.y);
       m.pulls = null; m.slackS = null; m.sailGone = false; m.sgone = null; m.stear = null; m.ccut = null; m.ybr = null; m.ydmg = null; m.sailF = Double.NaN; b.masts.add(m);
     }
-    Rig.RopeInfo info = Rig.ropeInfo(design.blocks, design.masts, design.ropes, b.facing);
+    Rig.RopeInfo info = Rig.ropeInfo(design.blocks, design.masts, design.ropes, b.facing, expd);
     for (Rig.IRope r : info.ropes) {
       RopeRt o = new RopeRt(); o.a = r.a; o.b = r.b; o.t = r.t; o.w = r.w; o.kind = r.kind; o.hb = r.hb; o.mm = r.mm; o.corners = r.corners; o.ea = endOf(design, r.a, r.ca, r.da); o.eb = endOf(design, r.b, r.cb, r.db);
       o.L0 = Math.max(1, Jx.hypot(r.b[0] + r.db[0] - r.a[0] - r.da[0], r.b[1] + r.db[1] - r.a[1] - r.da[1])); o.T = 0; o.alive = true; b.ropes.add(o);

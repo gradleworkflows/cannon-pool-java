@@ -37,14 +37,21 @@ public final class Openings {
     }
     return r;
   }
-  static boolean onSeg(double x, double y, double[] s) { return Geo.distSeg(x, y, new double[] { s[0], s[1] }, new double[] { s[2], s[3] })[0] < 0.6; }
+  static boolean onSeg(double x, double y, double[] s) { return onSeg(x, y, s[0], s[1], s[2], s[3]); }
+  /** same result as Geo.distSeg(...)[0] < 0.6 (identical arithmetic), but without allocating, and a point that is clearly outside the segment's box is rejected before any maths (this runs thousands of times when a hull breaks) */
+  static boolean onSeg(double x, double y, double ax, double ay, double bx, double by) {
+    if (x < Math.min(ax, bx) - 0.7 || x > Math.max(ax, bx) + 0.7 || y < Math.min(ay, by) - 0.7 || y > Math.max(ay, by) + 0.7) return false;
+    double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey; if (l2 == 0) l2 = 1;
+    double t = Geo.clamp(((x - ax) * ex + (y - ay) * ey) / l2, 0, 1), qx = ax + ex * t, qy = ay + ey * t;
+    return Jx.hypot(x - qx, y - qy) < 0.6;
+  }
   /** the polygon of a block with an extra point wherever an opening starts or ends on one of its edges */
   public static double[][] split(Block bl, ArrayList<double[]> segs) {
     if (segs == null || segs.isEmpty()) return bl.pts;
     double[][] P = bl.pts; ArrayList<double[]> out = new ArrayList<>(); boolean any = false;
     for (int i = 0; i < P.length; i++) {
       out.add(P[i]); double[] p = P[i], q = P[(i + 1) % P.length]; double dx = q[0] - p[0], dy = q[1] - p[1], l2 = dx * dx + dy * dy; if (l2 < 1e-9) continue; ArrayList<Double> ts = new ArrayList<>();
-      for (double[] s : segs) for (int k = 0; k < 2; k++) { double x = s[2 * k], y = s[2 * k + 1]; if (!onSeg(x, y, new double[] { p[0], p[1], q[0], q[1] })) continue; double t = ((x - p[0]) * dx + (y - p[1]) * dy) / l2; if (t > 0.002 && t < 0.998) ts.add(t); }
+      for (double[] s : segs) for (int k = 0; k < 2; k++) { double x = s[2 * k], y = s[2 * k + 1]; if (!onSeg(x, y, p[0], p[1], q[0], q[1])) continue; double t = ((x - p[0]) * dx + (y - p[1]) * dy) / l2; if (t > 0.002 && t < 0.998) ts.add(t); }
       Collections.sort(ts); double last = -1; for (double t : ts) { if (t - last < 0.002) continue; last = t; out.add(new double[] { p[0] + dx * t, p[1] + dy * t }); any = true; }
     }
     return any ? out.toArray(new double[0][]) : P;
@@ -57,7 +64,7 @@ public final class Openings {
       ArrayList<double[]> np = new ArrayList<>(); ArrayList<Boolean> ni = new ArrayList<>(); int n = c.pts.length;
       for (int i = 0; i < n; i++) {
         double[] p = c.pts[i], q = c.pts[(i + 1) % n]; boolean in = c.inner != null && i < c.inner.length && c.inner[i]; double dx = q[0] - p[0], dy = q[1] - p[1], l2 = dx * dx + dy * dy; ArrayList<Double> ts = new ArrayList<>();
-        if (l2 > 1e-9 && !in) for (double[] s : segs) for (int k = 0; k < 2; k++) { double x = s[2 * k], y = s[2 * k + 1]; if (!onSeg(x, y, new double[] { p[0], p[1], q[0], q[1] })) continue; double t = ((x - p[0]) * dx + (y - p[1]) * dy) / l2; if (t > 0.002 && t < 0.998) ts.add(t); }
+        if (l2 > 1e-9 && !in) for (double[] s : segs) for (int k = 0; k < 2; k++) { double x = s[2 * k], y = s[2 * k + 1]; if (!onSeg(x, y, p[0], p[1], q[0], q[1])) continue; double t = ((x - p[0]) * dx + (y - p[1]) * dy) / l2; if (t > 0.002 && t < 0.998) ts.add(t); }
         Collections.sort(ts); ArrayList<double[]> chain = new ArrayList<>(); chain.add(p); double last = -1; for (double t : ts) { if (t - last < 0.002) continue; last = t; chain.add(new double[] { p[0] + dx * t, p[1] + dy * t }); } chain.add(q);
         for (int k = 0; k + 1 < chain.size(); k++) { double[] a = chain.get(k), b = chain.get(k + 1); boolean open = in; if (!open) for (double[] s : segs) if (onSeg(a[0], a[1], s) && onSeg(b[0], b[1], s) && onSeg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s)) { open = true; break; } np.add(a); ni.add(open); }
       }

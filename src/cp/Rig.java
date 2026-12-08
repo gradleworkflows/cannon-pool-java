@@ -34,9 +34,11 @@ public final class Rig {
     return r.toArray(new double[0][]);
   }
 
-  public static RopeInfo ropeInfo(List<Block> blocks, List<Mast> masts, List<Design.Rope> ropes, double facing) {
+  public static RopeInfo ropeInfo(List<Block> blocks, List<Mast> masts, List<Design.Rope> ropes, double facing) { return ropeInfo(blocks, masts, ropes, facing, null); }
+  /** expd: the already expanded parts of these blocks (Body.expand(blocks)), when the caller has them; only their outlines are read */
+  public static RopeInfo ropeInfo(List<Block> blocks, List<Mast> masts, List<Design.Rope> ropes, double facing, List<Body.ExpPart> expd) {
     double f = facing != 0 ? facing : 1;
-    ArrayList<double[][]> hulls = new ArrayList<>(); for (Body.ExpPart bl : Body.expand(blocks)) hulls.add(normalizePoly(bl.pts));
+    ArrayList<double[][]> hulls = new ArrayList<>(); for (Body.ExpPart bl : expd != null ? expd : Body.expand(blocks)) hulls.add(normalizePoly(bl.pts));
     ArrayList<Shape> shapes = new ArrayList<>(); for (Mast k : masts) { Mast c = k.copy(); c.pulls = null; c.slackS = null; shapes.add(mastShape(c, f, 0, null, false)); }
     RopeInfo out = new RopeInfo();
     for (int i = 0; i < masts.size(); i++) {
