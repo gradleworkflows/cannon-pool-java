@@ -223,41 +223,46 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         if callable(flukes): fl = flukes(X, Y)
         else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
         out = [('fluke', fl, True)]
-        if dorsal is not None: out.append(('fin', tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
+        if dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
         if extra: out += extra(X, Y)
         out.append(('pect', pect(X, Y) if callable(pect) else ell(X, Y, *pect), False))
         return out
     return dict(name=name, geom=geom, color=color_fn, furdir=lambda k: (1.4, 0.5), hairdir=lambda k, r, y: (-1.0, 0.0), face=face_fn, shadow=(16, 40, 5), fur=fur, hairs=False, blur={'torso': 2.2, 'fin': 1.0, 'fluke': 1.0, 'pect': 1.2})
 
+PROF_O = (4.4, 30.8, 3.6, 1.6, 1.0, 12.6, 2.3)       # x0, x1, R, a, b, spine, tail lift  (deepest about 38% back from the nose)
 def fluke_o(X, Y):
-    """two swept, thin blades (seen from the side) that meet at the tail stock, tips pointing back"""
-    up = tri(X, Y, (6.6, 11.3), (3.9, 12.2), (0.5, 7.2), rnd=0.18, th=0.5); dn = tri(X, Y, (6.6, 12.7), (3.9, 11.8), (0.5, 16.8), rnd=0.18, th=0.5)
+    """small swept flukes on a tail stock that curves upward (seen from the side)"""
+    Yc = Y + 2.0
+    up = tri(X, Y + 2.0, (6.2, 11.3), (4.2, 12.2), (1.2, 8.4), rnd=0.2, th=0.5); dn = tri(X, Y + 2.0, (6.2, 12.7), (4.2, 11.8), (1.2, 15.6), rnd=0.2, th=0.5)
     return np.maximum(up, dn)
 def pect_o(X, Y):
-    """a paddle: broad at the root, narrowing to a swept-back tip"""
-    return tri(X, Y, (21.0, 14.6), (23.9, 14.9), (20.2, 20.4), rnd=0.3, th=0.55)
+    """big rounded paddle hanging from behind the jaw, pointing down and back"""
+    return ell(X, Y, 21.7, 17.3, 3.4, 1.55, 1.2)
+def dorsal_o(X, Y):
+    """tall, swept dorsal fin with a convex leading edge"""
+    return tri(X, Y, (13.2, 9.6), (19.8, 9.4), (19.0, 1.7), rnd=0.4, th=0.7)
 def orca():
-    pts = lambda X, Y: profile(X, Y, 4.3, 30.8, 3.55, 1.15, 0.85, 12.6, 1.6)
-    BLK = A((0.06, 0.07, 0.09)); WHT = A((2.7, 2.72, 2.75)); GRY = A((0.55, 0.58, 0.62))
+    pts = lambda X, Y: profile(X, Y, *PROF_O)
+    BLK = A((0.06, 0.07, 0.09)); WHT = A((2.7, 2.72, 2.75)); GRY = A((0.40, 0.43, 0.48))
     def soft(e, rx, ry): return smooth(0.0, 0.45, e / (min(rx, ry) * 1.15))
     def color(kind, H, n, X, Y, lv):
         c = np.zeros(H.shape + (3,), np.float32) + BLK
         if kind == 'torso':
-            sheen = smooth(-0.35, -0.95, n[..., 1]) * 0.55; c = mix(c, A((0.20, 0.23, 0.29)), sheen)                                   # wet gloss along the back
-            _, rr, yc = profile(X, Y, 4.3, 30.8, 3.55, 1.15, 0.85, 12.6, 1.6); line = yc + 0.30 * rr                      # where black turns to white
-            belly = smooth(0.0, 0.7, Y - line + 0.35 * np.sin(X * 0.9) * 0.25) * smooth(3.5, 7.5, X); c = mix(c, WHT, belly)
-            lobe = soft(ell(X, Y, 11.2, 14.6, 3.8, 0.8, 0.12), 3.8, 0.8) * (Y > 12.6); c = mix(c, WHT, lobe * smooth(0.0, 0.5, Y - 13.0) * 0.9)  # white genital lobe
-            patch = soft(ell(X, Y, 24.7, 11.35, 1.6, 0.55, -0.22), 1.6, 0.55); c = mix(c, WHT, patch)                                  # eye patch
-            sad = soft(ell(X, Y, 16.6, 9.95, 3.4, 0.8, 0.14), 3.4, 0.8); c = mix(c, GRY, sad * 0.85)                                  # grey saddle
+            _, rr, yc = profile(X, Y, *PROF_O)
+            sheen = smooth(-0.35, -0.95, n[..., 1]) * 0.55; c = mix(c, A((0.20, 0.23, 0.29)), sheen)
+            line = yc + rr * (0.80 - 0.72 * smooth(20.0, 27.5, X))                                         # thin white belly strip that widens into the white lower jaw
+            belly = smooth(0.0, 0.5, Y - line) * smooth(4.8, 8.5, X); c = mix(c, WHT, belly)
+            lobe = soft(ell(X, Y, 14.3, 14.0, 3.0, 1.15, -0.12), 3.0, 1.15) * (Y > 12.4); c = mix(c, WHT, lobe)                                    # genital patch
+            patch = soft(ell(X, Y, 24.8, 11.2, 1.7, 0.6, -0.2), 1.7, 0.6); c = mix(c, WHT, patch)                                                     # eye patch
+            sad = soft(ell(X, Y, 17.4, 9.5, 3.4, 0.7, 0.12), 3.4, 0.7); c = mix(c, GRY, sad * 0.55)
         else:
             c = mix(c, A((0.16, 0.18, 0.22)), smooth(-0.3, -0.9, n[..., 1]) * 0.4)
-            if kind == 'pect': c = mix(c, WHT, smooth(0.0, 0.8, n[..., 1]) * 0.0 + 0 * c[..., 0:1].squeeze(-1))
         return c
     def face(d, Pt, sc, lv):
-        eye = Pt(26.5, 12.15); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
+        eye = Pt(26.4, 12.0); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
-        d.line([Pt(30.0, 13.45), Pt(28.7, 13.9), Pt(27.4, 13.75), Pt(26.3, 13.2)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('orca', pts, None, fluke_o, ((15.0, 9.3), (19.6, 9.2), (18.3, 4.0), 0.3), pect_o, color, face, wr=0.0)
+        d.line([Pt(30.4, 13.5), Pt(29.0, 14.0), Pt(27.4, 13.9), Pt(26.0, 13.3)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
+    return whale('orca', pts, None, fluke_o, dorsal_o, pect_o, color, face, wr=0.0)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
