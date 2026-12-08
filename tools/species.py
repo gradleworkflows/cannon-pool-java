@@ -216,7 +216,7 @@ def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0, tailR=0.0):
     fl = tailR * smooth(0.0, 0.07, u) * (1 - 0.35 * u); r = (r ** 3 + fl ** 3) ** (1 / 3.0) if tailR > 0 else r        # a sturdy tail stock (caudal peduncle)
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
-def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False, stock_cut=(5.4, 7.2)):
+def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False, stock_cut=(5.4, 7.2), merge_dorsal=False):
     def geom(X, Y):
         body = sbody(X, Y, pts, rs) if pts is not None and not callable(pts) else pts(X, Y)[0]
         if wr > 0:
@@ -226,7 +226,8 @@ def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fu
         out = []
         if merge_fluke: body = smax([body * smooth(stock_cut[0], stock_cut[1], X), fl], 8.0)       # the stock stops where the notch starts
         else: out.append(('fluke', fl, True))
-        if dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
+        if dorsal is not None and merge_dorsal: body = smax([body, dorsal(X, Y)], 10.0)      # the fin grows out of the back
+        elif dorsal is not None: out.append(('fin', dorsal(X, Y) if callable(dorsal) else tri(X, Y, *dorsal[:3], rnd=dorsal[3], th=0.6), False))
         out.append(('torso', body, False))
         if extra: out += extra(X, Y)
         out.append(('pect', pect(X, Y) if callable(pect) else ell(X, Y, *pect), False))
@@ -279,8 +280,8 @@ def blade(X, Y, pts, h=0.34, sig=0.2):
 # whale flukes in a three-quarter view: a swept wing each side of a notch, the leading edges convex, the trailing edges concave, lower tip a little longer
 FLUKE_B = [(7.8, 10.5), (6.5, 9.4), (5.0, 8.5), (3.6, 8.0), (2.6, 8.0), (3.2, 8.8), (4.4, 10.0), (5.3, 11.1), (4.7, 12.2), (3.4, 13.7), (2.2, 14.8), (3.6, 14.7), (5.2, 14.0), (6.7, 12.8), (7.8, 12.0)]
 def fluke_b(X, Y): return blade(X, Y, FLUKE_B, 0.34, 0.2)
-DORSAL_B = [(8.0, 10.6), (9.0, 9.7), (10.3, 9.1), (11.6, 8.8), (11.1, 9.6), (11.3, 10.6)]
-def dorsal_b(X, Y): return blade(X, Y, DORSAL_B, 0.3, 0.14)
+DORSAL_B = [(11.5, 10.95), (12.4, 10.15), (13.4, 9.65), (14.4, 9.35), (15.3, 9.2), (14.8, 9.85), (15.0, 10.55), (15.5, 11.05)]
+def dorsal_b(X, Y): return blade(X, Y, DORSAL_B, 0.85, 0.14)
 def pect_b(X, Y): return ell(X, Y, 21.3, 15.6, 3.2, 0.95, 1.1)
 def blue():
     pts = lambda X, Y: profile(X, Y, *PROF_B)
@@ -301,6 +302,6 @@ def blue():
         eye = Pt(26.2, 11.75); er = 0.22 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(12, 14, 20, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.25], fill=(255, 255, 255, 210))
         d.line([Pt(31.0, 12.55), Pt(28.5, 12.85), Pt(26.8, 12.55), Pt(25.4, 11.9)], fill=(40, 52, 72, 230), width=max(1, int(sc * (0.09 if lv >= 3 else 0.2))))
-    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.08, merge_fluke=True, stock_cut=(6.2, 7.8))
+    return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.08, merge_fluke=True, stock_cut=(6.2, 7.8), merge_dorsal=True)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca(), 'blue': blue()}
