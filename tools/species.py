@@ -209,9 +209,15 @@ def walrus(skin='pacific'):
 # ------------------------------------------------------------------ WHALES (one builder, many species)
 def sbody(X, Y, pts, rs):
     return smax([cap(X, Y, pts[i], pts[i + 1], rs[i], rs[i + 1]) for i in range(len(pts) - 1)], 14.0)
+def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, tip=0.0):
+    """a smooth streamlined spindle: round cross-sections, thickness r(x) = R*u^a*(1-u)^b (peak normalised to R), spine gently curved"""
+    u = np.clip((X - x0) / (x1 - x0), 0, 1); pk = (a / (a + b)); norm = pk ** a * (1 - pk) ** b
+    r = R * (u ** a) * ((1 - u) ** b) / norm + 0.5 * (1 - u) ** 10; yc = yc0 - tail_up * (1 - u) ** 2 + 0.25 * u
+    inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
+    return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
 def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0):
     def geom(X, Y):
-        body = sbody(X, Y, pts, rs)
+        body = sbody(X, Y, pts, rs) if pts is not None and not callable(pts) else pts(X, Y)[0]
         if wr > 0:
             h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.2, 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
         if callable(flukes): fl = flukes(X, Y)
@@ -232,14 +238,14 @@ def pect_o(X, Y):
     """a paddle: broad at the root, narrowing to a swept-back tip"""
     return tri(X, Y, (21.0, 14.6), (23.9, 14.9), (20.2, 20.4), rnd=0.3, th=0.55)
 def orca():
-    pts = [(4.2, 12.0), (5.6, 12.0), (8.2, 12.4), (12.2, 12.8), (17.5, 12.6), (23.0, 12.6), (27.4, 13.1), (29.5, 13.7), (30.5, 13.95)]; rs = [0.25, 0.7, 1.4, 3.0, 3.8, 3.6, 2.7, 1.8, 0.9]
+    pts = lambda X, Y: profile(X, Y, 4.3, 30.8, 3.55, 1.15, 0.85, 12.6, 1.6)
     BLK = A((0.06, 0.07, 0.09)); WHT = A((2.7, 2.72, 2.75)); GRY = A((0.55, 0.58, 0.62))
     def soft(e, rx, ry): return smooth(0.0, 0.45, e / (min(rx, ry) * 1.15))
     def color(kind, H, n, X, Y, lv):
         c = np.zeros(H.shape + (3,), np.float32) + BLK
         if kind == 'torso':
             sheen = smooth(-0.35, -0.95, n[..., 1]) * 0.55; c = mix(c, A((0.20, 0.23, 0.29)), sheen)                                   # wet gloss along the back
-            line = 12.9 + 0.07 * (X - 12.0) ** 2 / 20.0 - 0.45 * smooth(24.0, 31.0, X) + 0.5 * smooth(8.0, 2.0, X)                      # where black turns to white
+            _, rr, yc = profile(X, Y, 4.3, 30.8, 3.55, 1.15, 0.85, 12.6, 1.6); line = yc + 0.30 * rr                      # where black turns to white
             belly = smooth(0.0, 0.7, Y - line + 0.35 * np.sin(X * 0.9) * 0.25) * smooth(3.5, 7.5, X); c = mix(c, WHT, belly)
             lobe = soft(ell(X, Y, 11.2, 14.6, 3.8, 0.8, 0.12), 3.8, 0.8) * (Y > 12.6); c = mix(c, WHT, lobe * smooth(0.0, 0.5, Y - 13.0) * 0.9)  # white genital lobe
             patch = soft(ell(X, Y, 24.7, 11.35, 1.6, 0.55, -0.22), 1.6, 0.55); c = mix(c, WHT, patch)                                  # eye patch
@@ -251,7 +257,7 @@ def orca():
     def face(d, Pt, sc, lv):
         eye = Pt(26.5, 12.15); er = 0.28 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(8, 6, 6, 255))
         if lv >= 3: d.ellipse([eye[0] - er * 0.45, eye[1] - er * 0.6, eye[0] - er * 0.05, eye[1] - er * 0.2], fill=(255, 255, 255, 220))
-        d.line([Pt(30.7, 14.2), Pt(29.0, 14.55), Pt(27.4, 14.3), Pt(26.2, 13.6)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
-    return whale('orca', pts, rs, fluke_o, ((15.0, 9.3), (19.6, 9.2), (18.3, 4.0), 0.3), pect_o, color, face, wr=0.0)
+        d.line([Pt(30.0, 13.45), Pt(28.7, 13.9), Pt(27.4, 13.75), Pt(26.3, 13.2)], fill=(40, 42, 48, 230), width=max(1, int(sc * (0.08 if lv >= 3 else 0.2))))
+    return whale('orca', pts, None, fluke_o, ((15.0, 9.3), (19.6, 9.2), (18.3, 4.0), 0.3), pect_o, color, face, wr=0.0)
 
 SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca()}
