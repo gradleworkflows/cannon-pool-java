@@ -7,6 +7,7 @@ from scipy.ndimage import map_coordinates
 sys.path.insert(0, 'tools')
 from whale_rig import turn, warp, field, over, spine, kappa
 SHEET = 'tools/shark_sheet.png'; COMP = [1, 6, 11, 16]
+MARGIN = 40      # room around the shark on the canvas: the tail swings longer, the fins stretch and tilt, nothing may be cut off
 # per shark, in sheet coordinates: seam (mouth line through the dark gape), hinge (mouth corner), tail root x / spine y, dorsal base x range, pectoral exit
 CFG = {
  0: dict(seam=[(836, 173), (850, 174), (860, 175), (870, 176), (880, 177), (890, 178), (900, 179), (910, 180), (925, 182), (945, 185), (990, 190)], hinge=(843, 174), jawtip=921,
@@ -21,8 +22,8 @@ CFG = {
          tail=(182, 115), dors=(478, 590), dorsu=(-0.45, -0.89), pect=(595, 705), pectu=(-0.80, 0.59), pectR=(688, 180)),
 }
 def load(k):
-    c = CFG[k]; im = np.array(Image.open(c.get('sheet', SHEET)).convert('RGBA')); lab, _ = nd.label(im[..., 3] > 20); m = lab == c.get('comp', COMP[k] if k < 4 else 1); ys, xs = np.where(m)
-    x0, x1, y0, y1 = xs.min() - 6, xs.max() + 7, ys.min() - 6, ys.max() + 7; out = im[y0:y1, x0:x1].astype(np.float32).copy(); out[..., 3] *= m[y0:y1, x0:x1]; return out, (x0, y0)
+    c = CFG[k]; im = np.pad(np.array(Image.open(c.get('sheet', SHEET)).convert('RGBA')), ((MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0))); lab, _ = nd.label(im[..., 3] > 20); m = lab == c.get('comp', COMP[k] if k < 4 else 1); ys, xs = np.where(m)
+    x0, x1, y0, y1 = xs.min() - MARGIN, xs.max() + MARGIN + 1, ys.min() - MARGIN, ys.max() + MARGIN + 1; out = im[y0:y1, x0:x1].astype(np.float32).copy(); out[..., 3] *= m[y0:y1, x0:x1]; return out, (x0 - MARGIN, y0 - MARGIN)
 def silhouette(a, side):
     H, W = a.shape; f = np.zeros(W)
     for x in range(W):
@@ -110,7 +111,8 @@ def frame(P, t, mouth, fin, tail, swing=1.0, bend=0.0, pitch=0.0):
 if __name__ == '__main__':
     od = sys.argv[1]; ks = [int(x) for x in sys.argv[2:]] or sorted(CFG); F = 12
     for k in ks:
-        P = parts_of(k); sw = []; fa = []; cl = []
+        P = parts_of(k); sw = []; fa = []; cl = []; c = CFG[k]; ox, oy = P['off']; q = lambda p: [int(p[0] - ox + 40), int(p[1] - oy + 40)]     # +40: the canvas padding of the bend warp
+        json.dump(dict(size=[int(P['W']) + 80, int(P['H']) + 80], jaw_hinge=q(c['hinge']), jaw_open_max=0.30, tail_root=q(c['tail']), pectoral_root=q(c['pectR']), pitch_range=[-1, 1], note=f'shark {k}: tail swing = x-scale of the tail 0.8..1.2, speed-up = tail height 0.36..1, pitch tilts the pectoral fin 0.30 rad and stretches 0.18; the canvas has room so nothing is cut off'), open(f'{od}/shark{k}.json', 'w'))
         for f in range(F):
             ph = f / F; mo = 0.5 + 0.5 * math.sin(2 * math.pi * ph); fn = math.sin(2 * math.pi * ph)
             sw.append(frame(P, ph, mo, fn, 1.0, 1.0 + 0.2 * math.sin(2 * math.pi * ph)))                              # swimming: only the tail swings (its length changes), the body stays put

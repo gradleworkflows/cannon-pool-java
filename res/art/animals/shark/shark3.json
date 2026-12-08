@@ -1,0 +1,1 @@
+{"size": [1181, 422], "jaw_hinge": [848, 230], "jaw_open_max": 0.3, "tail_root": [250, 191], "pectoral_root": [737, 239], "pitch_range": [-1, 1], "note": "shark 3: tail swing = x-scale of the tail 0.8..1.2, speed-up = tail height 0.36..1, pitch tilts the pectoral fin 0.30 rad and stretches 0.18; the canvas has room so nothing is cut off"}
