@@ -273,7 +273,7 @@ def fluke_cres(X, Y, cx, cy, rx, ry, bx, brx, bry, rot):
     """whale flukes seen a little from above: a broad crescent (big ellipse with a bite out of the back edge) whose horns sweep backwards, tilted a bit"""
     outer = ell(X, Y, cx, cy, rx, ry, rot) ; bite = ell(X, Y, bx, cy - 0.1, brx, bry, rot) > 0
     return outer * 0.55 * (~bite)
-def fluke_b(X, Y): return fluke_cres(X, Y, 5.5, 11.3, 3.0, 4.0, 3.2, 3.0, 3.6, 0.3)
+def fluke_b(X, Y): return fluke_cres(X, Y, 5.6, 11.3, 2.6, 3.3, 3.5, 2.7, 3.0, 0.18)
 def dorsal_b(X, Y): return tri(X, Y, (9.0, 10.5), (12.0, 10.4), (11.0, 9.0), rnd=0.3, th=0.4)
 def pect_b(X, Y): return ell(X, Y, 21.6, 15.5, 3.0, 0.62, 1.0)
 def blue():
