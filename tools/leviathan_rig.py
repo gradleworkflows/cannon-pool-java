@@ -13,7 +13,9 @@ V = {
            seam=[(1925, 382), (1975, 376), (2000, 379), (2030, 387), (2060, 399), (2090, 409), (2120, 419), (2150, 427), (2175, 433)], tail=260),
  'b': dict(file='tools/leviathan2.png', hinge=(1990, 386), jawtip=2165,
            seam=[(1940, 392), (1990, 380), (2020, 386), (2050, 398), (2080, 411), (2110, 421), (2140, 436), (2175, 448)], tail=250),
- 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 0.61), closed='tools/colossus_closed.png', hs=1.17, fitx=1700, trunk=1690,       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
+ 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 0.61), closed='tools/colossus_closed.png', hs=1.17, fitx=1700,
+           roof=[(1845, 268), (1855, 230), (1870, 190), (1895, 150), (1930, 122), (1975, 104), (2030, 90), (2090, 82), (2150, 78), (2178, 78)],        # where the gape begins under the upper jaw / above the lower jaw: these are squeezed together to shut the mouth
+           floor=[(1845, 268), (1858, 310), (1885, 345), (1930, 372), (1990, 398), (2050, 420), (2110, 440), (2160, 462), (2178, 475)], trunk=1690,       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
            seam=[(1800, 262), (1850, 266), (1900, 270), (2000, 274), (2100, 277), (2175, 280)], tail=240),
 }
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
@@ -57,6 +59,16 @@ def bend_jaw(layer, hinge, ang, hs=1.0):
     sx = k * (c * (X - jx) + s * (Y - jy)) + jx; sy = k * (-s * (X - jx) + c * (Y - jy)) + jy; pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
     for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, sx], order=1, mode='constant')
     al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
+def shut(layer, P, u):
+    """closes the mouth without swinging the jaws: in every column of the head the span between the upper and the lower rim is squeezed toward the seam line, the skin above it slides down and the skin below it up, so the back of the throat shuts as well as the front"""
+    H, W = layer.shape[:2]; roof, floor = P['rf']; sl = P['sline']; hx = P['hinge'][0]; wx = smooth((np.arange(W) - (hx - 12)) / 90.0) * u; g = lambda a: nd.gaussian_filter1d(a, 22, mode='nearest')
+    r0 = np.minimum(g(roof), sl - 1); f0 = np.maximum(g(floor), sl + 1); r1 = sl - (sl - r0) * (1 - wx); f1 = sl + (f0 - sl) * (1 - wx)
+    Y = np.mgrid[0:H, 0:W][0].astype(np.float32); X = np.mgrid[0:H, 0:W][1].astype(np.float32)
+    mid = r0[None, :] + (Y - r1[None, :]) * ((f0 - r0) / np.maximum(f1 - r1, 1e-3))[None, :]
+    sy = np.where(Y < r1[None, :], Y - (r1 - r0)[None, :], np.where(Y > f1[None, :], Y - (f1 - f0)[None, :], mid))
+    pm = layer.copy(); pm[..., :3] *= pm[..., 3:4] / 255.0; out = np.zeros_like(pm)
+    for ch in range(4): out[..., ch] = map_coordinates(pm[..., ch], [sy, X], order=1, mode='constant')
+    al = out[..., 3:4]; out[..., :3] = np.where(al > 1, out[..., :3] * 255.0 / np.maximum(al, 1), 0); return out
 def lining(H, W, sline, hinge, ang, x1, roof):
     o = np.zeros((H, W, 4), np.float32)
     if ang <= 0.003: return o
@@ -74,11 +86,15 @@ def parts_of(v):
         x0, y0, x1, y1 = c['box']; im = np.array(Image.open(c['closed']).convert('RGBA')).astype(np.float32); pad = np.pad(im, ((M, M), (M, M), (0, 0))); cl = pad[y0 + M:y1 + M, x0 + M:x1 + M].copy()
         X = np.arange(sh.shape[1], dtype=np.float32)[None, :, None]; r = smooth((X - (c['trunk'] - ox)) / 28.0); a1 = cl[..., 3:4] * (1 - r); a2 = body[..., 3:4] * r; oa = a1 + a2
         body = np.concatenate([np.where(oa > 0, (cl[..., :3] * a1 + body[..., :3] * a2) / np.maximum(oa, 1e-6), 0), oa], -1)
-    return dict(hs=c.get('hs', 1.0), cl=cl, rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
+    rf = None
+    if 'roof' in c:
+        cv = lambda pts: np.interp(np.arange(sh.shape[1]), [S(fwd(c, *q) if 'fitx' in c else q)[0] for q in pts], [S(fwd(c, *q) if 'fitx' in c else q)[1] for q in pts])
+        rf = (cv(c['roof']), cv(c['floor']))
+    return dict(rf=rf, hs=c.get('hs', 1.0), cl=cl, rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
 def scaled(P, sc):
     """the same puppet at a smaller size (big turns on a long body are heavy to draw at full size)"""
     rs = lambda im: cv2.resize(im, (int(P['W'] * sc), int(P['H'] * sc)), interpolation=cv2.INTER_AREA); Q = dict(P); W2 = int(P['W'] * sc)
-    Q.update(cl=rs(P['cl']) if P.get('cl') is not None else None, body=rs(P['body']), jaw=rs(P['jaw']), W=W2, H=int(P['H'] * sc), hinge=(P['hinge'][0] * sc, P['hinge'][1] * sc), tip=P['tip'] * sc,
+    Q.update(rf=None if P.get('rf') is None else tuple(np.interp(np.arange(W2) / sc, np.arange(P['W']), a) * sc for a in P['rf']), cl=rs(P['cl']) if P.get('cl') is not None else None, body=rs(P['body']), jaw=rs(P['jaw']), W=W2, H=int(P['H'] * sc), hinge=(P['hinge'][0] * sc, P['hinge'][1] * sc), tip=P['tip'] * sc,
              sline=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['sline']) * sc, mid=np.interp(np.arange(W2) / sc, np.arange(P['W']), P['mid']) * sc); return Q
 def despeck(o, minpx=60):
     import cv2
@@ -90,13 +106,14 @@ def steer_kap(W, total):
     w = w / w.sum(); return total * w
 def frame(P, t, mouth, A=0.10, wave=2.0, steer=0.0, pad=40):
     """mouth in -1..1: -1 jaw shut as far as it goes, 0 as drawn, +1 wider"""
-    H, W = P['H'], P['W']; ang = P['rng'][0] * mouth if mouth >= 0 else P['rng'][1] * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang, P['hs']); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
+    H, W = P['H'], P['W']; sq = P.get('rf') is not None and mouth < 0; ang = P['rng'][0] * mouth if mouth >= 0 else (0.0 if sq else P['rng'][1] * mouth); hinge = P['hinge']
+    jl, bl = (shut(P['jaw'], P, min(1, -mouth / 0.9)), shut(P['body'], P, min(1, -mouth / 0.9))) if sq else (P['jaw'], P['body']); jj = bend_jaw(jl, hinge, ang, P['hs']); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
     whale_rig.PAD = pad; whale_rig.ITERS = 6 if abs(steer) < 0.05 else 16; phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave, boost=1.0) - steer_kap(W, steer));
     L = lambda q: warp(q, P['mid'], phi, D, ex)      # steer > 0: the head turns up and the body trails below it
-    bb = bend_jaw(P['body'], hinge, -0.95 * ang, P['hs']) if P.get('cl') is not None else P['body']      # the head above the mouth swings the other way, so both jaws meet level
+    bb = bend_jaw(bl, hinge, -0.95 * ang, P['hs']) if P.get('cl') is not None else bl      # the head above the mouth swings the other way, so both jaws meet level
     out = over(over(L(fill), L(jj)), L(bb)) if ang >= 0 else over(over(L(fill), L(bb)), L(jj))
-    if P.get('cl') is not None and mouth < -0.93:       # shut: the drawn closed head takes over from the swung one
-        w = smooth((-mouth - 0.93) / 0.07); out[..., 3] *= (1 - w); top = L(P['cl']); top[..., 3] *= w; out = over(out, top)
+    if P.get('cl') is not None and mouth < -0.9:       # shut: the drawn closed head takes over from the swung one
+        w = smooth((-mouth - 0.9) / 0.1); out[..., 3] *= (1 - w); top = L(P['cl']); top[..., 3] *= w; out = over(out, top)
     return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
 if __name__ == '__main__':
     od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
