@@ -216,11 +216,11 @@ def profile(X, Y, x0, x1, R, a, b, yc0, tail_up, dip=0.0, melon=0.0, tailR=0.0):
     fl = tailR * smooth(0.0, 0.07, u) * (1 - 0.35 * u); r = (r ** 3 + fl ** 3) ** (1 / 3.0) if tailR > 0 else r        # a sturdy tail stock (caudal peduncle)
     inside = (X >= x0) & (X <= x1); d = (Y - yc) / np.maximum(r, 1e-3)
     return np.sqrt(np.clip(r * r - (Y - yc) ** 2, 0, None)) * inside * (np.abs(d) < 1), r, yc
-def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, merge_fluke=False, stock_cut=(5.4, 7.2), merge_dorsal=False):
+def whale(name, pts, rs, flukes, dorsal, pect, color_fn, face_fn, extra=None, fur=0.15, wr=0.0, wr_f=(2.0, 1.2), merge_fluke=False, stock_cut=(5.4, 7.2), merge_dorsal=False):
     def geom(X, Y):
         body = sbody(X, Y, pts, rs) if pts is not None and not callable(pts) else pts(X, Y)[0]
         if wr > 0:
-            h, w = X.shape; lump = fbm(h, w, w / 32.0 * 2.0, w / 32.0 * 1.2, 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
+            h, w = X.shape; lump = fbm(h, w, w / 32.0 * wr_f[0], w / 32.0 * wr_f[1], 21, 3); body = np.where(body > 0.04, np.maximum(body + wr * (lump - 0.5), 0.05), 0)
         if callable(flukes): fl = flukes(X, Y)
         else: fl = np.maximum(ell(X, Y, *flukes[0]), ell(X, Y, *flukes[1]))
         out = []
@@ -304,4 +304,30 @@ def blue():
         d.line([Pt(31.0, 12.55), Pt(28.5, 12.85), Pt(26.8, 12.55), Pt(25.4, 11.9)], fill=(40, 52, 72, 230), width=max(1, int(sc * (0.09 if lv >= 3 else 0.2))))
     return whale('blue', pts, None, fluke_b, dorsal_b, pect_b, color, face, fur=0.08, merge_fluke=True, stock_cut=(6.2, 7.8), merge_dorsal=True)
 
-SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca(), 'blue': blue()}
+# ------------------------------------------------------------------ SPERM WHALE
+PROF_S = (3.6, 30.9, 3.6, 1.8, 0.42, 11.9, 1.1, 0.8, 0.0, 0.9)
+def fluke_s(X, Y):
+    c = (5.2, 11.0); k = 1.12; return blade(X, Y, [(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k) for x, y in FLUKE_B], 0.4, 0.2)
+SPERM_HUMP = [(12.6, 9.9), (13.8, 8.9), (15.0, 8.7), (16.2, 9.1), (17.2, 9.9)]
+def dorsal_s(X, Y): return blade(X, Y, SPERM_HUMP, 0.9, 0.35)
+def extra_s(X, Y):
+    jaw = cap(X, Y, (21.5, 15.1), (28.8, 14.9), 0.85, 0.3); return [('jaw', jaw, False)]
+def pect_s(X, Y): return ell(X, Y, 19.6, 16.0, 2.0, 0.72, 1.0)
+def sperm():
+    pts = lambda X, Y: profile(X, Y, *PROF_S)
+    def color(kind, H, n, X, Y, lv):
+        h, w = H.shape; _, rr, yc = profile(X, Y, *PROF_S); f = (Y - yc) / np.maximum(rr, 0.2)
+        c = np.zeros(H.shape + (3,), np.float32) + A((0.36, 0.35, 0.39))
+        c = mix(c, A((0.46, 0.44, 0.47)), smooth(0.1, 0.8, f) * 0.6)                                # lighter underside
+        if kind == 'jaw': return np.zeros(H.shape + (3,), np.float32) + A((0.52, 0.50, 0.53))
+        wr = fbm(h, w, w / 32.0 * 6.0, w / 32.0 * 1.3, 8, 3); c = mix(c, A((0.24, 0.23, 0.27)), smooth(0.4, 0.62, wr) * 0.8 * smooth(24.0, 15.0, X))      # prune-like wrinkles on the rear body
+        if kind in ('pect', 'fluke'): c = mix(c, A((0.28, 0.27, 0.31)), 0.4 + 0 * H)
+        return c
+    def face(d, Pt, sc, lv):
+        eye = Pt(25.4, 13.4); er = 0.2 * sc; d.ellipse([eye[0] - er, eye[1] - er, eye[0] + er, eye[1] + er], fill=(10, 10, 14, 255))
+        if lv >= 3: d.ellipse([eye[0] - er * 0.5, eye[1] - er * 0.7, eye[0] - er * 0.05, eye[1] - er * 0.25], fill=(255, 255, 255, 200))
+        d.line([Pt(30.2, 14.0), Pt(28.0, 14.3), Pt(25.0, 14.3)], fill=(30, 28, 32, 230), width=max(1, int(sc * (0.1 if lv >= 3 else 0.2))))
+        bh = Pt(28.6, 9.75); d.ellipse([bh[0] - 0.5 * sc, bh[1] - 0.12 * sc, bh[0] + 0.5 * sc, bh[1] + 0.12 * sc], fill=(14, 12, 16, 230))
+    return whale('sperm', pts, None, fluke_s, dorsal_s, pect_s, color, face, extra=extra_s, fur=0.12, wr=0.22, wr_f=(5.0, 1.4), merge_fluke=True, stock_cut=(6.2, 7.8), merge_dorsal=True)
+
+SPECIES = {'dog': dog('lab'), 'rat': rat('brown'), 'bear': bear('polar'), 'seal': seal('harbour'), 'walrus': walrus('pacific'), 'orca': orca(), 'blue': blue(), 'sperm': sperm()}
