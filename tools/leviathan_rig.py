@@ -13,6 +13,8 @@ V = {
            seam=[(1925, 382), (1975, 376), (2000, 379), (2030, 387), (2060, 399), (2090, 409), (2120, 419), (2150, 427), (2175, 433)], tail=260),
  'b': dict(file='tools/leviathan2.png', hinge=(1990, 386), jawtip=2165,
            seam=[(1940, 392), (1990, 380), (2020, 386), (2050, 398), (2080, 411), (2110, 421), (2140, 436), (2175, 448)], tail=250),
+ 'c': dict(file='tools/colossus.png', hinge=(1850, 268), jawtip=2165, rng=(0.15, 1.15),       # the colossus: a maw that could take a whole shipyard, hinged far back in the throat
+           seam=[(1800, 262), (1850, 266), (1900, 270), (2000, 274), (2100, 277), (2175, 280)], tail=240),
 }
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def load(v):
@@ -48,7 +50,7 @@ def lining(H, W, sline, hinge, ang, x1, roof):
     o[..., :3] = (cols[None, :, :] * 0.6 + np.array([58, 22, 30], np.float32) * 0.4) * shade[..., None] * 0.9; o[..., 3] = 255 * m; return o
 def parts_of(v):
     c = V[v]; sh, off = load(v); ox, oy = off; S = lambda p: (p[0] - ox, p[1] - oy); seam = [S(p) for p in c['seam']]; hinge = S(c['hinge']); body, jaw, sline = split(sh, seam, hinge)
-    return dict(body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
+    return dict(rng=c.get('rng', (0.20, 0.50)), body=body, jaw=jaw, sline=sline, hinge=hinge, W=sh.shape[1], H=sh.shape[0], mid=spine(sh[..., 3] > 60), off=off, c=c, tip=c['jawtip'] - ox)
 def scaled(P, sc):
     """the same puppet at a smaller size (big turns on a long body are heavy to draw at full size)"""
     rs = lambda im: cv2.resize(im, (int(P['W'] * sc), int(P['H'] * sc)), interpolation=cv2.INTER_AREA); Q = dict(P); W2 = int(P['W'] * sc)
@@ -64,7 +66,7 @@ def steer_kap(W, total):
     w = w / w.sum(); return total * w
 def frame(P, t, mouth, A=0.10, wave=2.0, steer=0.0, pad=40):
     """mouth in -1..1: -1 jaw shut as far as it goes, 0 as drawn, +1 wider"""
-    H, W = P['H'], P['W']; ang = 0.20 * mouth if mouth >= 0 else 0.50 * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
+    H, W = P['H'], P['W']; ang = P['rng'][0] * mouth if mouth >= 0 else P['rng'][1] * mouth; hinge = P['hinge']; jj = bend_jaw(P['jaw'], hinge, ang); fill = lining(H, W, P['sline'], hinge, ang, P['tip'] + 10, P['body'])
     whale_rig.PAD = pad; whale_rig.ITERS = 6 if abs(steer) < 0.05 else 16; phi, D, ex = field(W, P['mid'], kappa(W, t, A=A, wave=wave, boost=1.0) - steer_kap(W, steer));
     L = lambda q: warp(q, P['mid'], phi, D, ex)      # steer > 0: the head turns up and the body trails below it
     out = over(over(L(fill), L(jj)), L(P['body'])) if ang >= 0 else over(over(L(fill), L(P['body'])), L(jj)); return Image.fromarray(despeck(np.clip(out, 0, 255).astype(np.uint8)), 'RGBA')
@@ -72,7 +74,7 @@ if __name__ == '__main__':
     od = sys.argv[1]; vs = sys.argv[2:] or list(V); F = 12
     for v in vs:
         P = parts_of(v); ph = [f / F for f in range(F)]; sn = lambda p: math.sin(2 * math.pi * p)
-        json.dump(dict(size=[P['W'] + 80, P['H'] + 80], jaw_hinge=[int(P['hinge'][0] + 40), int(P['hinge'][1] + 40)], jaw_range_rad=[-0.5, 0.2], note=f'leviathan {v}: body bends along its spine, jaw hinged at the mouth corner (-1 shut .. 0 as drawn .. +1 wider)'), open(f'{od}/leviathan_{v}.json', 'w'))
+        json.dump(dict(size=[P['W'] + 80, P['H'] + 80], jaw_hinge=[int(P['hinge'][0] + 40), int(P['hinge'][1] + 40)], jaw_range_rad=[-P['rng'][1], P['rng'][0]], note=f'leviathan {v}: body bends along its spine, jaw hinged at the mouth corner (-1 shut .. 0 as drawn .. +1 wider)'), open(f'{od}/leviathan_{v}.json', 'w'))
         sets = dict(swim=[frame(P, p, 0.0, 0.10) for p in ph], bite=[frame(P, p, -0.1 - 0.9 * (0.5 + 0.5 * sn(p))) for p in ph])
         for k, fr in sets.items():
             g = [Image.alpha_composite(Image.new('RGBA', x.size, (120, 170, 200, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]; g[0].save(f'{od}/leviathan_{v}_{k}.gif', save_all=True, append_images=g[1:], duration=90, loop=0)
