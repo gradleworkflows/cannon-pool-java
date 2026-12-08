@@ -113,7 +113,7 @@ def over(base, top):
     rgb = np.where(oa > 0, (top[..., :3] * a + base[..., :3] * b * (1 - a)) / np.maximum(oa, 1e-6), 0); return np.concatenate([rgb, oa * 255], -1)
 def frame(parts, t, mouth, fin=0.0):
     body, jaw, flip, hinge, froot, mid = parts; H, W = body.shape[:2]
-    jj = turn(jaw, hinge, 0.085 * mouth); ff = turn(flip, froot, 0.30 * fin)
+    jj = turn(jaw, hinge, 0.15 * mouth); ff = turn(flip, froot, 0.30 * fin)
     phi, D, ex = field(W, mid, kappa(W, t)); L = lambda q: warp(q, mid, phi, D, ex)
     out = over(over(L(jj), L(body)), L(ff)); return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
 OLD_HEAD = (91.5, 91.4, 105.7)      # how dark the first whales were (their head colour): the bodies of the new sheet are darkened to this
@@ -133,16 +133,16 @@ def parts_of(spr, k):
     yb = lambda x: int(np.where(s[:, int(x), 3] > 128)[0].max())
     body = s.copy()
     for x in range(W - 200, W - 2):                                                                       # the closed-mouth strip along the belly is cut off (the jaw part replaces it)
-        b = yb(x); body[b - 6:, x, 3] = 0
+        b = yb(x); body[b - 3:, x, 3] = 0
     ref = OLD_HEAD
-    jp = np.array(Image.open(f'{PARTS}/jaw{k}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.6)), interpolation=cv2.INTER_AREA)
+    jp = np.array(Image.open(f'{PARTS}/jaw{k}.png')).astype(np.float32); jp = cv2.resize(jp, (jp.shape[1], int(jp.shape[0] * 0.8)), interpolation=cv2.INTER_AREA)
     jp = darken(jp, ref, 1.1); ja = jp[..., 3] > 128; jy, jx = np.nonzero(ja); xl, xr = jx.min(), jx.max()
     xt, xb_ = W - 8.0, W - 198.0; yl, yr = yb(xb_) - 1.0, yb(xt - 3) - 1.0
-    jaw = place(jp, W, H, ((xl, jy.mean()), (xr, jy.mean())), ((xb_, yl + 2), (xt, yr + 2)))
+    jaw = place(jp, W, H, ((xl, jy.mean()), (xr, jy.mean())), ((xb_, yl + 3), (xt, yr + 3)))
     al2 = jaw[..., 3] > 128; top = {x: np.where(al2[:, x])[0].min() for x in range(W) if al2[:, x].any()}; xs0 = min(top)
     for x in range(xs0 + 6, max(top) - 30):                                                               # dark mouth lining over the jaw's top edge
         t = top[x]; jaw[max(0, t - 7):t, x] = np.where(jaw[max(0, t - 7):t, x, 3:4] < 128, np.array([44, 36, 44, 255], np.float32), jaw[max(0, t - 7):t, x])
-    hinge = (xs0 + 28.0, float(top[xs0 + 28]) + 4)
+    hinge = (xb_ + 14.0, yb(xb_) - 12.0)                                                                   # the back end of the jaw is the joint, and it sits inside the body (the body is drawn over it)
     fp = np.array(Image.open(f'{PARTS}/flip{k}.png')).astype(np.float32); fa = fp[..., 3] > 128; fy, fx = np.nonzero(fa); i0 = np.argmax(fx - fy); i1 = np.argmin(fx - fy)
     fp = darken(fp, ref, 1.3); r = W / 750.0; rx = W - 237.0 * r; ry = yb(rx) - 22.0 * r
     flip = place(fp, W, H, ((fx[i0], fy[i0]), (fx[i1], fy[i1])), ((rx, ry), (rx - 87 * r * 1.3, ry + 95 * r * 1.3)))
@@ -151,7 +151,7 @@ if __name__ == '__main__':
     sheet, od = sys.argv[1], sys.argv[2]; F = 12; sh = []
     for k in range(6):
         spr = whale_of(sheet, k); body, jaw, flip, hinge, froot = parts_of(spr, k); mid = spine(np.array(spr)[..., 3] > 20); W, H = spr.size
-        json.dump(dict(size=[W, H], jaw_hinge=hinge, jaw_open_max=0.085, fin_joint=froot, fin_swing=0.30, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='whale, jaw and fin from tools/whale_sheet.png (lassoed, darkened to the first whales); body bent along its spine, jaw and fin on joints'), open(f'{od}/whale{k}.json', 'w'))
+        json.dump(dict(size=[W, H], jaw_hinge=hinge, jaw_open_max=0.15, fin_joint=froot, fin_swing=0.30, pose=dict(amp=0.07, wave=1.1, flukeBoost=1.7), note='whale, jaw and fin from tools/whale_sheet.png (lassoed, darkened to the first whales); body bent along its spine, jaw and fin on joints'), open(f'{od}/whale{k}.json', 'w'))
         spr.save(f'{od}/parts/whale{k}_body_raw.png')
         P = (body, jaw, flip, hinge, froot, mid); fr = [frame(P, f / F, 0.5 + 0.5 * math.sin(2 * math.pi * f / F), math.sin(2 * math.pi * (f / F - 0.25))) for f in range(F)]
         g = [Image.alpha_composite(Image.new('RGBA', x.size, (150, 190, 215, 255)), x).convert('P', palette=Image.ADAPTIVE) for x in fr]
