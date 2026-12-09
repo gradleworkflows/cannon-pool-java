@@ -61,6 +61,10 @@ public final class MapScreen {
     return best;
   }
   public int dangerAt(double x, double y) { int[] c = nearOk(x, y, false); return c == null ? 1 : Math.max(1, Math.min(5, grid[c[1]][c[0]])); }
+  /** the chart as the weather simulation sees it */
+  public cp.Climate.Geo geo() { final MapScreen m = this; return new cp.Climate.Geo() { public double w() { return m.cw; } public double h() { return m.ch; } public boolean sea(double x, double y) { return m.sea((int) (x / m.cell), (int) (y / m.cell)); } public double peak(double x, double y) { return m.peakAt(x, y); } }; }
+  /** the world's weather: made once, kept for the whole game (see cp.Climate); its named seas carry their anchors */
+  public cp.Climate climate(long seed, double day) { if (cp.Climate.WORLD != null) return cp.Climate.WORLD; cp.Climate c = new cp.Climate(geo(), seed); for (Sea r : seas) c.anchor(r.name, r.x, r.y); c.spin(40); c.t = c.t; cp.Climate.WORLD = c; return c; }
   public boolean coastAt(double x, double y) { int gx = (int) Math.max(0, Math.min(GW - 1, x / cell)), gy = (int) Math.max(0, Math.min(GH - 1, y / cell)); return dl[gy][gx] <= 3; }
   public boolean sea(int x, int y) { return x >= 0 && y >= 0 && x < GW && y < GH && grid[y][x] >= 1; }
   boolean ok(int x, int y, boolean safeOnly) { return safeOnly ? safe(x, y) : sea(x, y); }

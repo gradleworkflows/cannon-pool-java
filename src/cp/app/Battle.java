@@ -223,6 +223,9 @@ public final class Battle {
         if (voy.blocked) { S.player.vx = 0; if (S.msgT <= 0 || S.t - landT > 3) { landT = S.t; S.say("Land ahead: the way along this heading is shoal water. Turn the heading with , and ."); } }
         if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y), map.peakAt(camp.x, camp.y)); } } lastPX = px; }
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
+    if (campaign && camp != null && map != null && Climate.ON && Climate.WORLD == null && !S.over) { Climate cl = map.climate(7919, Roster.R.day); if (Roster.R.day > cl.t) { cl.t = Roster.R.day - 6; cl.advance(6); } }       // the chart's weather is made once, at the first sea
+    if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
+      seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
     if (S.sea.cinematic > 0 && !paused) cam.z += (Math.max(Cam.ZMIN, 0.1) - cam.z) * Math.min(1, dt * 0.9) * S.sea.cinematic;      // the Colossus rises: the camera pulls back to take it in
@@ -234,7 +237,7 @@ public final class Battle {
   // ---- the captain: at the helm the keys and mouse are the ship's (sail, furl, fire); away from it he walks (A D, W S on stairs, Shift runs) and the left button is his sword
   boolean prevHelmKey;
   // ---- the campaign at sea: the cartography room holds the chart table; an arrow leads the new captain there
-  public Campaign camp; public MapScreen map; public final Voyage voy = new Voyage(); double lastPX = Double.NaN, landT = -9, voyAcc, voyT;
+  public Campaign camp; public MapScreen map; public final Voyage voy = new Voyage(); double lastPX = Double.NaN, landT = -9, voyAcc, voyT, seaDay, simT;
   public boolean campaign, arrowOn; boolean saidArrow; static final double CH_X = SP_X + SP_W + 6, CH_W = 84;
   public Design.Room cartoRoom() { Body p = World.S == null ? null : World.S.player; if (p == null || p.idz == null) return null; for (Design.Room r : p.idz.rooms) if ("cartography".equals(r.type)) return r; return null; }
   boolean inCarto(Squad sq) { Design.Room r = cartoRoom(); return r != null && sq != null && !sq.helm && (r.contains(sq.captain.x, sq.captain.y) || r.contains(sq.captain.x, sq.captain.y - 24)); }

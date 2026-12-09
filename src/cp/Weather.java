@@ -27,6 +27,7 @@ public final class Weather {
   public boolean coast;                        // land close by (mountain clouds)
   public int force = -1;                       // -1 = the sea decides (fair / storm cycle), 0 = always fair, 1..5 = always a storm of that level (settings, tests)
   public double hour = 12;
+  public Climate.Sample sim;                   // the chart's weather over the ship (Climate), fed once a second; null = the old cycle alone
   public double date;                          // the day of the game (Roster.day): the season follows from it
   public double peak;                          // a very high peak close by: > 0 on its windward side (rain is wrung from the wind), < 0 in its rain shadow
   // ---- the kinds of rain
@@ -59,7 +60,7 @@ public final class Weather {
   /** strikes per minute */
   public double lightningRate() { if (lightRate >= 0) return lightRate; double s = sev; double r = s < 1.6 ? 0 : s < 2 ? 1.5 * (s - 1.6) / 0.4 + 1.5 : 3 + 8 * Math.pow((s - 2) / 3, 1.2) * 3.2; return r * (force > 0 ? 1 : new double[] { 0.15, 1, 0, 0.5, 0.1 }[kind]); }
   /** the sea's wave height factor (1 = calm sea; 3 and up is big) */
-  public double waveK() { if (rough >= 0) return rough; double s = sev; return s <= 2 ? 1 + 0.06 * s : s <= 3 ? 1.12 + 0.43 * (s - 2) : s <= 4 ? 1.55 + 0.5 * (s - 3) : 2.05 + 0.6 * (s - 4); }
+  public double waveK() { if (rough >= 0) return rough; double s = sev; if (sim != null && force < 0 && sim.calm && s < 0.5) return 0.55; return s <= 2 ? 1 + 0.06 * s : s <= 3 ? 1.12 + 0.43 * (s - 2) : s <= 4 ? 1.55 + 0.5 * (s - 3) : 2.05 + 0.6 * (s - 4); }
   /** air temperature in degrees C: the polar north -18..-3, the temperate sea 3..17, the tropics 23..32; colder at night and in a storm */
   public double temp() { return tempAt(lat, hour, sev, date); }
   /** with the season: the swing of the year added */
@@ -116,6 +117,12 @@ public final class Weather {
   }
   double stormSevOf(int d) { switch (kind) { case K_CONVECTIVE: return Math.min(5, 0.9 + 0.95 * d); case K_DRIZZLE: return 0.4 + 0.1 * d; case K_MONSOON: return Math.min(5, 1.6 + 0.5 * d); case K_OROGRAPHIC: return 1.2 + 0.2 * d; default: return 0.8 + 0.45 * d; } }
   double stormFog() { return new double[] { 0.12, 0, 0.55, 0.3, 0.5 }[kind]; }
+  /** with the chart feeding, a phase ends by the air's say: build goes on to storm, clear goes to fair, a storm lasts as long as the air is stormy */
+  void simNext() {
+    phaseT = 0;
+    switch (phase) { case BUILD: phase = STORM; phaseLen = 1e9; break; case STORM: phaseLen = 1e9; break; case CLEAR: phase = FAIR; phaseLen = 1e9; break; default: phaseLen = 1e9; }
+    if (phase != STORM && phase != BUILD) kind = pickKind();
+  }
   void nextPhase() {
     phaseT = 0;
     if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; return; }
@@ -130,7 +137,7 @@ public final class Weather {
   /** start now in a given phase (a new sea: it may already be raining) */
   public void begin(int ph) { phase = ph; phaseT = 0; if (ph != FAIR) kind = pickKind(); phaseLen = ph == FAIR ? 70 : ph == STORM ? SL[kind] * 0.8 : 30; clouds.clear(); sev = target(); compose(); for (Cloud c : clouds) c.alpha = c.target; }
   public void begin() { if (force >= 0) { phase = force == 0 ? FAIR : STORM; phaseLen = 1e9; if (force > 0) kind = pickKind(); sev = target(); clouds.clear(); compose(); for (Cloud c : clouds) c.alpha = c.target; return; } begin(rnd.nextDouble() < stormP() ? STORM : FAIR); }
-  double target() { if (stormSev >= 0) return stormSev; int d = force > 0 ? force : danger; switch (phase) { case STORM: return force > 0 ? d : Math.min(5, stormSevOf(d)); case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
+  double target() { if (stormSev >= 0) return stormSev; if (sim != null && force < 0 && phase == STORM) return Math.max(0.6, Math.min(5, 0.5 + 1.05 * sim.storm)); int d = force > 0 ? force : danger; switch (phase) { case STORM: return force > 0 ? d : Math.min(5, stormSevOf(d)); case BUILD: return 0.25 * d; case CLEAR: return 0.3 * d; default: return 0; } }
 
   /** 0..1: how deep the snow lies on roofs, decks and ground; it builds while it snows, and melts when the air is above freezing */
   public double snow; boolean snowInit;
@@ -140,11 +147,20 @@ public final class Weather {
     else { double t = temp(); if (t > 0.5) snow = Math.max(0, snow - dt * 0.0025 * (t + 1)); }
     if (freezingRain()) glaze = Math.min(1, glaze + dt * 0.012 * rain()); else if (temp() > 0) glaze = Math.max(0, glaze - dt * 0.004 * (temp() + 1));
   }
+  /** the chart's weather over the ship: the phase follows the storm level of the air here instead of a dice roll */
+  public void feed(Climate.Sample s) {
+    sim = s; if (s == null || force >= 0) return;
+    double L = s.storm;
+    if ((phase == FAIR || phase == CLEAR) && L >= 0.7) { kind = s.kind; phase = BUILD; phaseT = 0; phaseLen = BL[kind] * (0.5 + 0.3 * Math.random()); }
+    else if (phase == STORM && L < 0.35 && phaseT > 20) { phase = CLEAR; phaseT = 0; phaseLen = CL[kind] * 0.6; }
+    else if (phase == BUILD && L < 0.35) { phase = CLEAR; phaseT = 0; phaseLen = CL[kind] * 0.4; }
+    else if (phase == STORM) kind = s.kind;
+  }
   public void step(double dt, double hourNow) {
-    hour = hourNow; phaseT += dt; if (phaseT > phaseLen) nextPhase(); snowStep(dt);
+    hour = hourNow; phaseT += dt; if (phaseT > phaseLen) { if (sim != null && force < 0) simNext(); else nextPhase(); } snowStep(dt);
     double tg = target(), rate = (tg > sev ? 0.045 : 0.03) * Math.max(1, Math.abs(tg - sev)); if (Math.abs(tg - sev) < rate * dt) sev = tg; else sev += Math.signum(tg - sev) * rate * dt;
     // the mist lies on cold or still mornings
-    double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = fogOv >= 0 ? fogOv : phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : phase == STORM ? stormFog() : 0; fog += (wantFog - fog) * Math.min(1, dt * 0.08);
+    double mor = hour >= 4 && hour <= 9.5 ? 1 - Math.abs(hour - 6.5) / 3.2 : 0; double wantFog = fogOv >= 0 ? fogOv : phase == FAIR ? (lat < 0.6 ? 0.5 : 0.15) * Math.max(0, mor) : phase == CLEAR ? 0.25 : phase == STORM ? stormFog() : 0; if (sim != null && force < 0 && fogOv < 0) wantFog = Math.max(wantFog, sim.fog); fog += (wantFog - fog) * Math.min(1, dt * 0.08);
     // the clouds drift and fade in or out
     for (Iterator<Cloud> it = clouds.iterator(); it.hasNext();) { Cloud c = it.next(); c.x += c.speed * dt; if (c.x > 1500) c.x -= 3000; if (c.x < -1500) c.x += 3000; double tgA = c.dying ? 0 : c.target; c.alpha += Math.signum(tgA - c.alpha) * Math.min(Math.abs(tgA - c.alpha), dt * 0.07); if (c.dying && c.alpha <= 0.001) it.remove(); }
     // lightning
