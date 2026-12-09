@@ -11,6 +11,8 @@ public final class Shop {
   public static final String[] NOTES = { "", "", "", "", "Trade goods and cargo will be sold here.", "Food, spices and every other consumable will be sold here.", "Experimental devices will be sold here.", "Exotic wares will be sold here." };
   public static boolean INFINITE = true;
   public static Market market = Market.PORT;
+  /** the port the shop is open in (its name, as in res/art/yards.json): only a few dangerous ones sell the rarest woods by the kilo */
+  public static String portName = "";
   public static final int PRIZES = 8, AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
   public static final String[] AMMO_NAMES_PUB = names();
   static String[] names() { String[] n = new String[Data.AMMO_ITEMS.length]; String[] f = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" }; for (int i = 0; i < n.length; i++) n[i] = i < f.length ? f[i] : Data.AMMO_ITEMS[i].name; return n; }
@@ -18,7 +20,7 @@ public final class Shop {
 
   /** one line of the shop */
   public static final class Item {
-    public final int tab; public final String id, name; public final double base; public String line1, line2, line3, line4; public Weapon weapon; public Food food; public int type = -1;
+    public final int tab; public final String id, name; public final double base; public String line1, line2, line3, line4, rare; public Weapon weapon; public Food food; public int type = -1;
     Item(int tab, String id, String name, double base) { this.tab = tab; this.id = id; this.name = name; this.base = base; }
     public long price() { return Math.max(1, Math.round(base * market.priceMult(tab))); }
     public long sellPrice() { return Math.max(0, (long) Math.floor(price() * market.sell)); }
@@ -29,7 +31,7 @@ public final class Shop {
   static final HashMap<Integer, List<Item>> CACHE = new HashMap<>();
   /** the items of a part that the current market stocks */
   public static List<Item> items(int tab) {
-    List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id) && discovered(i)) l.add(i); return l;
+    List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id) && discovered(i) && (i.rare == null || YardProfile.sellsRareWood(portName, i.rare))) l.add(i); return l;
   }
   /** shot and guns are not on sale until a blacksmith has made one for the player (Smiths, Known) */
   static boolean discovered(Item i) { return i.type < 0 || (i.tab == AMMO ? Known.ammo(i.type) : i.tab == HEAVY ? Known.gun(i.type) : true); }
@@ -53,6 +55,9 @@ public final class Shop {
     }
     if (tab == GOODS) for (Forge.Metal m : Forge.METALS) {
       Item it = new Item(tab, "m:" + m.id, m.name + " (a quintal)", m.price); it.line1 = "metal for the artillery forge: " + m.note; it.line2 = String.format(Locale.ROOT, "strength %.0f   weight x%.2f   casting quality %.0f%%", m.tens, m.dens, m.castQ * 100); it.line3 = "cast guns in the shipyard's ARTILLERY FORGE"; l.add(it);
+    }
+    if (tab == GOODS) for (Timbers.Timber t : Timbers.STRUCT_MATS) if (Timbers.isUltra(t.i)) {
+      Item it = new Item(tab, "m:" + WoodNeed.id(t), t.name + " (1 kg)", rareWoodPrice(t)); it.line1 = "one of the rarest woods in the world, sold by the kilo only here"; it.line2 = t.note; it.line3 = "the shipyard weighs every part of it against what the hold has"; it.rare = t.name; l.add(it);
     }
     if (tab == GOODS) {
       Item w = new Item(tab, "m:wood", "Seasoned oak planks (a load)", 12); w.line1 = "for furniture and room fittings"; w.line2 = "used by the rooms mode of the shipyard"; l.add(w);
@@ -83,6 +88,7 @@ public final class Shop {
   static String fmt(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.2f", v).replaceAll("0+$", ""); }
 
   // ---- what the player has
+  static double rareWoodPrice(Timbers.Timber t) { return Math.round(120 + t.janka / 10.0 * (t.name.startsWith("Agarwood") ? 5 : 1)); }
   public static int owned(Item it, Inventory inv) {
     if (it.tab == AMMO) return inv.warehouse[it.type]; if (it.tab == ARMS) return Roster.R.stock(it.id); if (it.tab == HEAVY) return inv.cannons[it.type]; if (it.tab == GOODS) return (int) Math.floor(Roster.R.metalOf(it.id.substring(2))); if (it.tab == CONSUMABLES) return (int) Math.floor(Food.isJuice(it.id) ? Roster.R.citrus : it.food != null ? Roster.R.stored(it.id) : Roster.R.food); return 0;
   }

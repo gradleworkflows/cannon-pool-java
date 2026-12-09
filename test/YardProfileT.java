@@ -21,7 +21,14 @@ public class YardProfileT {
       { String[] ul = { "African Blackwood", "Agarwood (Oud)", "Brazilian Rosewood", "Snakewood", "Pink Ivory" }; boolean ok = true, sold = true, shown = true;
         for (String nm : ul) { Timbers.Timber t = null; for (Timbers.Timber q : Timbers.STRUCT_MATS) if (q.name.equals(nm)) t = q; if (t == null) { ok = false; continue; } ok &= Timbers.isUltra(t.i) && !Timbers.isMetal(t.i) && Timbers.timberOf(t.i) == t && big.matWhy(t.i) != null && YardProfile.forPort("Kaimana Reef").matWhy(t.i) != null && sb.matWhy(t.i) == null && gem.matWhy(t.i) == null; }
         ck("the five rarest woods exist, come after the metals and even the royal dockyards do not have them", ok && Timbers.isMetal(Timbers.TIMBER_COUNT) && !Timbers.isMetal(Timbers.STRUCT_MATS.size() - 1));
-        ck("only some ports sell them (Dar Safina has blackwood and pink ivory, a sandbox slip anything)", YardProfile.forPort("Dar Safina").matWhy(Timbers.STRUCT_MATS.stream().filter(t -> t.name.equals("African Blackwood")).findFirst().get().i) == null && YardProfile.forPort("Dar Safina").matWhy(Timbers.STRUCT_MATS.stream().filter(t -> t.name.equals("Snakewood")).findFirst().get().i) != null); }
+        Timbers.Timber sn = Timbers.STRUCT_MATS.stream().filter(t -> t.name.equals("Snakewood")).findFirst().get();
+        Roster.R.metal.remove(WoodNeed.id(sn)); boolean none0 = big.matWhy(sn.i) != null; Roster.R.addMetal(WoodNeed.id(sn), 3); boolean have = big.matWhy(sn.i) == null && small.matWhy(sn.i) == null; Roster.R.metal.remove(WoodNeed.id(sn));
+        ck("the rarest woods are bought by the kilo: refused with none in the hold, allowed with some (" + WoodNeed.id(sn) + ")", none0 && have);
+        ck("only a few dangerous ports sell them by the kilo", YardProfile.sellsRareWood("Last Anchor", "Snakewood") && !YardProfile.sellsRareWood("Port Aurelia", "Snakewood") && !YardProfile.sellsRareWood("Last Anchor", "English Oak"));
+        { Shop.portName = "Last Anchor"; boolean in1 = false; for (Shop.Item it : Shop.items(Shop.GOODS)) if (it.id.equals("m:" + WoodNeed.id(sn))) in1 = true; Shop.portName = "Port Aurelia"; boolean in2 = false; for (Shop.Item it : Shop.items(Shop.GOODS)) if (it.id.equals("m:" + WoodNeed.id(sn))) in2 = true; Shop.portName = "";
+          ck("the shop of a dangerous port lists them, a great port's does not", in1 && !in2); }
+        { Design dd = new Design(); Block bl = new Block(); bl.pts = new double[][] { { 0, 0 }, { 40, 0 }, { 40, 20 }, { 0, 20 } }; bl.mat = "oak"; bl.wood = sn.i; dd.blocks.add(bl);
+          Map<Integer, Double> nd = WoodNeed.of(dd); ck("a part of snakewood needs kilos of it, and the hold has none", nd.containsKey(sn.i) && nd.get(sn.i) > 0 && WoodNeed.shortWhy(dd) != null); } }
       ck("a hard wood is refused where the shipwrights are not skilled, a soft one is fine", soft < 0 || tiny.matWhy(soft) == null);
       ck("a hard cheap wood needs skill", hard < 0 || (tiny.matWhy(hard) != null && big.matWhy(hard) == null)); }
     ck("big ports charge more, small ones less", big.price > mid.price && mid.price > tiny.price);

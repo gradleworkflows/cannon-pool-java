@@ -68,7 +68,7 @@ public final class Menus {
 
   public final ShopScreen shopScr = new ShopScreen(); public final SmithScreen smithScr = new SmithScreen();
   void smith() { cp.Smiths.world = host.ports(); if (!cp.Smiths.world.isEmpty()) cp.Smiths.mainPort = cp.Smiths.world.get(0)[0]; String id = portScr.def != null ? portScr.def.id : "home"; smithScr.changed = host::settingsChanged; if (smithScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory(), id, host.portDanger(id))) { host.settingsChanged(); smithScr.fresh = true; go(home()); } }
-  void shop() { shopScr.changed = host::settingsChanged; shopScr.keep = host::keepShip; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
+  void shop() { cp.Shop.portName = portScr.def == null ? "" : portScr.def.name != null ? portScr.def.name : portScr.def.id; shopScr.changed = host::settingsChanged; shopScr.keep = host::keepShip; if (shopScr.frame(ui, mx, my, down, pressed, Math.signum(wheel), host.inventory())) { host.settingsChanged(); shopScr.fresh = true; go(Screen.MAIN); } }
 
   // ---- main menu
   /** the whole menu picture with the plank buttons cut out as separate pictures drawn on top: they rise a little under the mouse and sink, darker, when pressed */

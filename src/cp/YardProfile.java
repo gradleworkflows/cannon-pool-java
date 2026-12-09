@@ -57,13 +57,18 @@ public final class YardProfile {
 
   /** a wood or metal (Timbers.STRUCT_MATS index): null if the yard works it */
   public String matWhy(int i) {
-    if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (has(t.name)) return null;
-    if (Timbers.isUltra(i)) return "nobody sells " + t.name + " here: it is among the rarest woods in the world and only a few ports hold any";
+    if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (Timbers.isUltra(i)) return WoodNeed.held(t) >= 1 ? null : "you have none: " + t.name + " is among the rarest woods in the world, sold by the kilo at a few dangerous ports (or harvested)"; if (has(t.name)) return null;
     if (exotic && !Timbers.isMetal(i) && RARE.contains(t.name.toLowerCase()) && !cannot.contains(t.name.toLowerCase())) return null;      // the island yards grew up on the exotic woods: seasoning, bending and the price are no trouble
     if (Timbers.isMetal(i)) { for (int k = 0; k < METAL_NAMES.length; k++) if (METAL_NAMES[k].equalsIgnoreCase(t.name)) return tier >= METAL_TIER[k] ? null : "needs a " + TIER_NAME[METAL_TIER[k]] + " (the smiths here do not work " + t.name.toLowerCase() + ")"; return null; }
     if (t.cost > WOODCAP[tier]) return "this yard has none of " + t.name + " and cannot season it";
     String kn = knowsWhy(t); if (kn != null) return kn;
     double hard = Math.max(0, Math.min(1, (t.janka - 3000) / 14000)); return hard <= wright + 1e-9 ? null : String.format(Locale.ROOT, "too hard to work: the shipwrights here are not skilled enough for %s (hardness %.0f)%s", t.name, t.janka, wrightTitle.isEmpty() ? " - a master shipwright could"  : " (" + wrightTitle + ")");
+  }
+  /** a dangerous port that sells this very rare wood by the kilo (res/art/yards.json "rareMarket": the wood names) */
+  public static boolean sellsRareWood(String port, String wood) {
+    if (DATA == null) load(); Map<String, Object> ports = Js.O(DATA == null ? null : DATA.get("ports")); if (ports == null || port == null) return false;
+    for (String k : ports.keySet()) if (k.equalsIgnoreCase(port)) { List<Object> rm = Js.L(Js.O(ports.get(k)).get("rareMarket")); if (rm != null) for (Object o : rm) if (String.valueOf(o).equalsIgnoreCase(wood)) return true; }
+    return false;
   }
   /** the uncommon woods (the rest are the common timbers of every yard) */
   public static final Set<String> RARE = new HashSet<>(Arrays.asList("lignum vitae", "greenheart", "rainbowwood", "purpleheart", "gaboon ebony", "cocobolo", "zebrawood", "honduran rosewood", "ziricote", "burmese teak", "cuban mahogany", "african padauk"));

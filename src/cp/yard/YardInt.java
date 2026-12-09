@@ -574,7 +574,8 @@ final class YardInt {
     }
     if (rooms()) { String ms = missing(d); sb.append(ms.isEmpty() ? "Rooms: all required rooms are there.\n" : "Rooms still missing: " + ms + "\n"); }
     sb.append("Colours: green easy, yellow working, orange tight, red breaks.\nA gun that is not held falls like a cannonball: it smashes the decks and the bottom, and the hole floods.");
-    ok[0] = none == 0 && over == 0 && qp.isEmpty(); return sb.toString();
+    { String rw = WoodNeed.need(d); if (!rw.isEmpty()) { String sh = WoodNeed.shortWhy(d); sb.append("\nRARE WOOD  ").append(rw).append(sh == null ? "" : "\nNot enough in the hold: " + sh + ". Buy it by the kilo at a dangerous port."); if (sh != null) { ok[0] = false; none++; } } }
+    ok[0] = ok[0] && none == 0 && over == 0 && qp.isEmpty(); return sb.toString();
   }
 
   // ------------------------------------------------------------------ the picture
