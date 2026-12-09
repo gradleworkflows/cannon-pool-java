@@ -102,6 +102,14 @@ public final class Gfx {
 
   /** the fort's texture for a material, or null */
   static String fortTile(String mat) { if (mat == null) return null; switch (mat) { case "stone": return "fort:stone"; case "bedrock": return "fort:rock"; case "tile": return "fort:roof"; case "gate": return "fort:gate"; case "floor": return "fort:floor"; case "turf": return "fort:turf"; case "darkstone": return "fort:dark"; default: return null; } }
+  /** one column of an island's ground, drawn like the harbour terrain: the ground shader's sand, earth, rock and stone layers, and the grass fringe on the gentle top */
+  static void groundColumn(Batch2 dr, double[][] P, Tf tf) {
+    double[][] Q = map(tf, P); double ha = -P[0][1], hb = -P[1][1], camX = P[0][0] - Q[0][0], sc = tf != null ? Math.abs(texMatrix(tf)[0]) : 1, slope = Math.abs(hb - ha) / Math.max(1e-6, P[1][0] - P[0][0]);
+    dr.ground(Q[0][0], Q[0][1], Q[1][0], Q[1][1], ha, hb, Q[2][1], camX);
+    if (slope <= 1.2 && ha >= 28 && hb >= 28 && Art.tex("port:S_ground_grass") != null) {
+      double gh = 31 * sc; dr.tex(new double[][] { { Q[0][0], Q[0][1] - gh + 6 * sc }, { Q[1][0], Q[1][1] - gh + 6 * sc }, { Q[1][0], Q[1][1] + sc }, { Q[0][0], Q[0][1] + 6 * sc } }, "port:S_ground_grass", 255, 255, 255, 255, new double[] { sc, 0, 0, sc, Q[0][0] - sc * P[0][0], Q[0][1] - gh + 6 * sc });
+    }
+  }
   static double fortScale(String k) { switch (k) { case "fort:stone": case "fort:dark": return 0.42; case "fort:roof": return 0.45; case "fort:gate": case "fort:floor": return 0.55; case "fort:turf": return 0.7; default: return 1.2; } }
   public static void block(Painter dr, double[][] P, String mat, double hpf, Tf tf, double alpha, Look look) {
     if ("void".equals(mat)) return;                               // the empty inside of a fort tower
@@ -111,6 +119,7 @@ public final class Gfx {
       for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; line(dr, P[i][0], P[i][1], q[0], q[1], 0.9, rgb(FOLD, k * 0.85), a, tf); }
       return;
     }
+    if ("bedrock".equals(mat) && P.length == 4 && dr instanceof Batch2 && Art.tex("port:S_ground_dirt") != null) { groundColumn((Batch2) dr, P, tf); return; }
     String fk = fortTile(mat);
     if (fk != null && (look == null || look.tex < 0) && Art.tex(fk) != null) {                                   // the fort's own stone, rock, roof, gate and turf pictures: one picture pixel is one world pixel
       double[] m = look != null && look.m != null ? look.m : tf != null ? texMatrix(tf) : new double[] { 1, 0, 0, 1, 0, 0 };

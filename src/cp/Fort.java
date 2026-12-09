@@ -73,26 +73,25 @@ public final class Fort {
     return best;
   }
 
-  /** the cliff outline of the island, from the left foot up round the plateau and down to the right foot (design coordinates) */
-  public double[][] islandOutline() {
-    double W = islandW / 2, top = top(); Random r = new Random(seed * 7919L + 13); int n = 7; double run = 260 + islandH * 0.15;
-    double[][] L = new double[n + 1][], R = new double[n + 1][];
-    for (int i = 0; i <= n; i++) {                                  // i = 0 at the foot (deep), n at the plateau edge; the cliff is ragged between
-      double t = (double) i / n, y = islandDepth - (islandDepth - top) * t, rough = (i == 0 || i == n) ? 0 : (r.nextDouble() - 0.4) * 80 * Math.sin(Math.PI * t), rough2 = (i == 0 || i == n) ? 0 : (r.nextDouble() - 0.4) * 80 * Math.sin(Math.PI * t);
-      L[i] = new double[] { -W + 20 - run * (1 - t) - rough, y }; R[i] = new double[] { W - 20 + run * (1 - t) + rough2, y };
-    }
-    ArrayList<double[]> P = new ArrayList<>(); for (int i = 0; i <= n; i++) P.add(L[i]); for (int i = n; i >= 0; i--) P.add(R[i]);
-    return P.toArray(new double[0][]);
+  /** the ground height above the sea (px) at x: the flat plateau the fort stands on, then wandering natural slopes down to the sea floor, the way an island's terrain is made (PortGen's noise) */
+  public double height(double x) {
+    double P = islandW / 2 - 120, ax = Math.abs(x), R = 560 + islandH * 1.2;
+    if (ax <= P) return islandH + 0;
+    double t = Math.min(1, (ax - P) / R), sm = t * t * (3 - 2 * t), w = Math.sin(Math.PI * Math.min(1, t * 1.15));
+    double n = cp.port.PortGen.fbm(seed * 31L + 5, x * 0.006) * 70 * w + cp.port.PortGen.fbm(seed * 31L + 9, x * 0.03) * 14 * w;
+    double steep = islandH * (1 - Math.pow(sm, 0.85)) + (-260) * Math.pow(sm, 0.85);
+    return Math.min(islandH, steep + n);
   }
-  /** the grass cap: the plateau and the first stretch of the slopes */
-  public double[][] islandTurf() { double[][] o = islandOutline(); int n = o.length / 2 - 1; double[] a = o[n], b = o[n - 1], c = o[n + 1], d = o[n + 2]; double t = 34 / Math.max(60, Math.hypot(a[0] - b[0], a[1] - b[1]));
-    return new double[][] { { a[0], a[1] - 2 }, { c[0], c[1] - 2 }, { c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t }, { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t } }; }
+  public static final double COL = 20;
+  /** the ground as columns {x0, x1}: every one a block of the Design (rock that does not break) */
+  public double groundX0() { return -(islandW / 2 - 120) - (560 + islandH * 1.2); }
+  public double groundX1() { return -groundX0(); }
   static void crenels(List<Object> bl, double x0, double x1, double ytop, String mat) { for (double x = x0 + 5; x + 17 <= x1 - 2; x += 33) bl.add(block(rect(x, ytop - 15, x + 18, ytop + 3), mat)); }
 
   public Design toDesign() {
     LinkedHashMap<String, Object> d = o(); ArrayList<Object> bl = new ArrayList<>(), mt = new ArrayList<>(), decks = new ArrayList<>(), stairs = new ArrayList<>(), beds = new ArrayList<>(), furn = new ArrayList<>(), rooms = new ArrayList<>(), paint = new ArrayList<>();
     double W = islandW / 2, top = top();
-    bl.add(block(islandOutline(), "bedrock")); bl.add(block(islandTurf(), "turf"));
+    for (double x = groundX0(); x < groundX1() - 1; x += COL) { double ya = -height(x), yb = -height(x + COL); bl.add(block(new double[][] { { x, ya }, { x + COL, yb }, { x + COL, islandDepth }, { x, islandDepth } }, "bedrock")); }
     for (Wall w : walls) {
       double a = Math.min(w.x0, w.x1), b = Math.max(w.x0, w.x1); bl.add(block(rect(a, top - w.h, b, top + 4), w.mat)); if (w.crenel) crenels(bl, a, b, top - w.h, w.mat);
     }
