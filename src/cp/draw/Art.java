@@ -87,6 +87,9 @@ public final class Art {
       try { JsonValue aj = new JsonReader().parse(text("animals/animals.json"));   // the sea creatures baked from their rigs (CreatureDraw)
         for (JsonValue it = aj.child; it != null; it = it.next) { ANIM.put(it.name, it); tex("an:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP); }
       } catch (RuntimeException e) { /* no creature art in this build */ }
+      try { JsonValue nj = new JsonReader().parse(text("anchors/anchors.json"));   // the painted anchors (AnchorDraw)
+        for (JsonValue it = nj.child; it != null; it = it.next) { ANIM.put("anc:" + it.name, it); tex("anc:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP); }
+      } catch (RuntimeException e) { /* no anchor art in this build: they are drawn as shapes */ }
       try { Atlas.load(text("atlas/atlas.json")); } catch (RuntimeException e) { /* no atlas made: the pictures are drawn bare */ }
       JsonValue rp = r.get("ROPE_TEX"); ropeW = rp.getDouble("w"); ropeH = rp.getDouble("h"); tex("rope", rp.getString("file"), ropeW, ropeH, REPEAT);
       JsonValue wt = r.get("WATER_TEX"); tex("water", wt.getString("file"), wt.getDouble("w"), wt.getDouble("h"), REPEAT);

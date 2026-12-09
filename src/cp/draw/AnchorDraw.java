@@ -1,6 +1,7 @@
 package cp.draw;
 
 import cp.Anchors;
+import com.badlogic.gdx.utils.JsonValue;
 import java.util.List;
 
 /** An anchor drawn as flat iron shapes (any Painter: the yard, the ship, the sea): ring at (x, y), turned by ang (radians; 0 = shank down), alpha 0..255 */
@@ -9,6 +10,13 @@ public final class AnchorDraw {
   public static void draw(Painter dr, double x, double y, double ang, int type, double alpha, double shade) { draw(dr, x, y, ang, type, alpha, shade, 1); }
   /** sc scales everything (the yard draws in screen pixels); the wrought-iron picture turns with the anchor, each part gets a dark rim, a lit edge and a shaded edge so the iron looks forged and round */
   public static void draw(Painter dr, double x, double y, double ang, int type, double alpha, double shade, double sc) {
+    JsonValue sp = Art.ANIM.get("anc:a" + type);
+    if (sp != null && Art.has("anc:a" + type)) {                                                           // the painted sprite, ring at (x, y)
+      double c = Math.cos(ang), s = Math.sin(ang), w = sp.getDouble("w"), h = sp.getDouble("h"), ox = sp.getDouble("ox"), oy = sp.getDouble("oy"), k = sc * Anchors.of(type).px() / (sp.getDouble("len") * sp.getDouble("mag"));
+      double[] m = { k * c, k * s, -k * s, k * c, x - k * (c * ox - s * oy), y - k * (s * ox + c * oy) };
+      double[][] P = new double[4][]; double[][] Cn = { { 0, 0 }, { w, 0 }, { w, h }, { 0, h } };
+      for (int i = 0; i < 4; i++) P[i] = new double[] { m[4] + m[0] * Cn[i][0] + m[2] * Cn[i][1], m[5] + m[1] * Cn[i][0] + m[3] * Cn[i][1] };
+      dr.tex(P, "anc:a" + type, 255 * shade, 255 * shade, 255 * shade, alpha, m); return; }
     double c = Math.cos(ang), s = Math.sin(ang), ts = 0.2 * sc; List<Anchors.Part> L = Anchors.shape(type); boolean tx = Art.has("metal:wrought"); double[] m = { ts * c, ts * s, -ts * s, ts * c, x, y };
     double[][] FLAT = { { 70, 72, 80 }, { 112, 80, 48 }, { 122, 120, 112 }, { 214, 200, 166 }, { 150, 126, 86 } };
     for (int k = 0; k < L.size(); k++) { Anchors.Part pt = L.get(k); double[][] P = pt.p, Q = new double[P.length][]; double mx = 0, my = 0;
