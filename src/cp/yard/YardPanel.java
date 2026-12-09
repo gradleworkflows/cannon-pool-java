@@ -175,7 +175,7 @@ public abstract class YardPanel extends YardDraw {
   void timberPick(Yui y, String title, String id) {
     y.head(title);
     ArrayList<String> items = new ArrayList<>(); items.add("(plain material)");
-    for (Timbers.Timber t : Timbers.STRUCT_MATS) items.add(t.name + "  [" + t.use + "]" + (t.iron ? " (sinks!)" : ""));
+    for (Timbers.Timber t : Timbers.STRUCT_MATS) items.add(t.name + "  [" + t.use + "]" + (t.iron ? " (sinks!)" : "") + (YardProfile.cur.matWhy(t.i) != null ? "  (not here)" : ""));
     Map<String, Object> b = blk(sel); int cur = b == null || b.get("wood") == null ? 0 : (int) n(b, "wood") + 1;
     int pick = y.dropdown(id, items.toArray(new String[0]), cur);
     if (pick > -2) blockWood(pick - 1);
@@ -183,6 +183,7 @@ public abstract class YardPanel extends YardDraw {
   }
   void blockWood(int i) {
     Map<String, Object> bl = blk(sel); if (bl == null) { flash("Select a block first"); return; }
+    if (i >= 0) { String why = YardProfile.cur.matWhy(i); if (why != null) { flash(Timbers.structOf(i).name + ": " + why); return; } }
     pushUndo(snap()); if (i < 0) bl.remove("wood"); else if (Timbers.isMetal(i)) { bl.put("mat", "iron"); bl.put("wood", (double) i); bl.remove("tint"); } else { bl.put("mat", "oak"); bl.put("wood", (double) i); double[] tt = timberTint(i, bl.get("tex") == null ? -1 : (int) n(bl, "tex")); if (tt != null) bl.put("tint", Js.tint(tt)); }
     refresh(true);
   }
@@ -191,7 +192,8 @@ public abstract class YardPanel extends YardDraw {
   void thickness(Yui y) {
     y.head("HULL THICKNESS (whole ship)");
     double cur = n(d, "thick", 1); if (!(cur >= 0.5 && cur <= 2.5)) cur = 1;
-    double v = y.slider("thick", null, Math.round(cur * 10), 5, 25, 1, "%.0f") / 10;
+    double tmx = YardProfile.cur.hullThickMax(); double v = Math.min(tmx, y.slider("thick", null, Math.round(cur * 10), 5, 25, 1, "%.0f") / 10);
+    if (tmx < 2.5) y.hint(String.format(Locale.ROOT, "The shipwrights here can plank a hull up to x%.1f thick%s", tmx, YardProfile.cur.wrightTitle.isEmpty() ? "" : " (" + YardProfile.cur.wrightTitle + ")"));
     if (y.sliderStarted) thSnap = snap();
     if (y.sliderChanged) { d.put("thick", v); }
     if (y.sliderEnded && thSnap != null) { String sn = snap(); d.put("thick", v); pushUndo(thSnap.equals(sn) ? thSnap : thSnap); thSnap = null; noGate = true; refresh(true); }

@@ -8,7 +8,12 @@ public class YardProfileT {
     YardProfile sb = YardProfile.SANDBOX, big = YardProfile.forPort("Port Aurelia"), mid = YardProfile.forPort("Skarholt"), small = YardProfile.forPort("Tavae"), tiny = YardProfile.forPort("Hanalo"), gem = YardProfile.forPort("Last Anchor"), steel = YardProfile.forPort("Brannvik"), unk = YardProfile.forPort("Nowhere");
     ck("the sandbox yard has the whole volume and costs nothing", sb.limX() == YardBase.LIM_X && sb.limY() == YardBase.LIM_Y && sb.price == 0 && sb.free());
     ck("the biggest ports have the sandbox volume", big.limX() == YardBase.LIM_X && big.limY() == YardBase.LIM_Y && !big.free());
-    ck("smaller ports have less room: volume grows with the tier", tiny.limX() < small.limX() && small.limX() < mid.limX() && mid.limX() < big.limX() + 1);
+    ck("smaller ports have less room: volume grows with the tier", tiny.limX() < YardProfile.forPort("Kaimana Reef").limX() && YardProfile.forPort("Kaimana Reef").limX() < mid.limX() && mid.limX() < big.limX() + 1);
+    { YardProfile kr = YardProfile.forPort("Kaimana Reef"); int lv = Timbers.STRUCT_MATS.size() - 1; int hard = -1, soft = -1; for (Timbers.Timber t : Timbers.STRUCT_MATS) { if (!t.iron && t.janka > 12500 && t.cost <= 1.0) hard = t.i; if (!t.iron && t.janka < 4000 && t.cost <= 1.0) soft = t.i; }
+      ck("a master shipwright of a small yard raises a bigger hull and works harder woods (Tavae beats a plain small yard)", small.limX() > kr.limX() && small.wright > kr.wright && small.hullThickMax() > kr.hullThickMax());
+      ck("hull planking thickness grows with the shipwrights' skill and is free in the sandbox", tiny.hullThickMax() < big.hullThickMax() && big.hullThickMax() == 2.5 && sb.hullThickMax() == 2.5 && tiny.hullThickMax() >= 1.0);
+      ck("a hard wood is refused where the shipwrights are not skilled, a soft one is fine", soft < 0 || tiny.matWhy(soft) == null);
+      ck("a hard cheap wood needs skill", hard < 0 || (tiny.matWhy(hard) != null && big.matWhy(hard) == null)); }
     ck("big ports charge more, small ones less", big.price > mid.price && mid.price > tiny.price);
     int steelI = mat("Steel"), ebony = mat("Gaboon Ebony"), oak = mat("English Oak"), cast = mat("Cast iron"), lig = mat("Lignum Vitae");
     ck("everybody works oak and cast iron", tiny.matWhy(oak) == null && tiny.matWhy(cast) == null);

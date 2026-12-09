@@ -15,6 +15,8 @@ public final class YardProfile {
   public final Set<String> extra = new HashSet<>(), craft = new HashSet<>(); public boolean lift; public String master = "";
   /** the yard's blacksmiths: how well they forge anchors and heavy ironwork (0..1); some are specialists, a few are good at everything */
   public double smithAnchor = 1, smithIron = 1; public String smith = "";
+  /** the yard's shipwrights (0..1): which hard woods they can work, how thick a hull they can plank, and (with a master) how big a hull they can raise */
+  public double wright = 1; public String wrightTitle = "";
 
   static final double[] VOL = { 0, 0.40, 0.55, 0.70, 0.85, 1.0 }, PRICE = { 0, 0.6, 0.8, 1.0, 1.2, 1.4 }, HANDS = { 0, 6, 14, 30, 70, 1e9 }, SMITH = { 0, 0.30, 0.45, 0.60, 0.80, 1.0 }, WOODCAP = { 0, 1.0, 1.15, 1.3, 1.45, 99 };
   static final String[] TIER_NAME = { "", "hamlet slip", "small yard", "town yard", "great yard", "royal dockyard" };
@@ -37,6 +39,9 @@ public final class YardProfile {
     if (e != null && !p.sandbox) { Map<String, Object> sm = Js.O(e.get("smith")); if (sm != null) { p.smith = sm.get("title") == null ? "a blacksmith" : String.valueOf(sm.get("title"));
         if (sm.get("all") instanceof Number) p.smithAnchor = p.smithIron = ((Number) sm.get("all")).doubleValue();
         if (sm.get("anchor") instanceof Number) p.smithAnchor = ((Number) sm.get("anchor")).doubleValue(); if (sm.get("iron") instanceof Number) p.smithIron = ((Number) sm.get("iron")).doubleValue(); } }
+    p.wright = SMITH[p.tier];
+    if (e != null && !p.sandbox) { Map<String, Object> w = Js.O(e.get("wright")); if (w != null) { p.wrightTitle = w.get("title") == null ? "a shipwright" : String.valueOf(w.get("title")); if (w.get("skill") instanceof Number) p.wright = ((Number) w.get("skill")).doubleValue(); }
+      if (p.craft.contains("shipwright")) { p.wright = Math.max(p.wright, Math.min(1, p.wright + 0.35)); p.vol = Math.min(1, p.vol + 0.2); if (p.wrightTitle.isEmpty()) p.wrightTitle = p.master; } }
     if (p.lift && !p.sandbox) p.hands *= 3;
     return p;
   }
@@ -52,8 +57,13 @@ public final class YardProfile {
   public String matWhy(int i) {
     if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (has(t.name)) return null;
     if (Timbers.isMetal(i)) { for (int k = 0; k < METAL_NAMES.length; k++) if (METAL_NAMES[k].equalsIgnoreCase(t.name)) return tier >= METAL_TIER[k] ? null : "needs a " + TIER_NAME[METAL_TIER[k]] + " (the smiths here do not work " + t.name.toLowerCase() + ")"; return null; }
-    return t.cost <= WOODCAP[tier] ? null : "this yard has none of " + t.name + " and cannot season it";
+    if (t.cost > WOODCAP[tier]) return "this yard has none of " + t.name + " and cannot season it";
+    double hard = Math.max(0, Math.min(1, (t.janka - 3000) / 14000)); return hard <= wright + 1e-9 ? null : String.format(Locale.ROOT, "too hard to work: the shipwrights here are not skilled enough for %s (hardness %.0f)%s", t.name, t.janka, wrightTitle.isEmpty() ? " - a master shipwright could"  : " (" + wrightTitle + ")");
   }
+  /** the thickest hull planking (the thickness slider, 0.5..2.5) the shipwrights here can lay; thick hulls are hard to bend and fasten */
+  public double hullThickMax() { return sandbox ? 2.5 : Math.min(2.5, Math.max(1.0, Math.floor((0.5 + 2.0 * wright) * 10 + 1e-9) / 10)); }
+  /** a hull wood or metal picked for a block: the same rule as the interior's */
+  public String hullWoodWhy(int i) { return matWhy(i); }
   /** a stair style (GfxInside.STAIR_KINDS index) */
   public String stairWhy(int k) {
     if (sandbox || k <= 1 || craft.contains("joiner")) return null; int need = k <= 3 ? 2 : 3; return tier >= need ? null : "needs a joiner: this yard builds only plain stairs" + (need == 2 ? " and open stairs" : "");
