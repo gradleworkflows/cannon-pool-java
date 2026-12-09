@@ -11,10 +11,12 @@ public final class Fort {
   public static final String[] ROOMS = { "guns", "barracks", "magazine", "store" };
   public static final String[] ROOM_NAME = { "Gun room", "Barracks", "Powder magazine", "Store room" };
   public static final class Wall { public double x0, x1, h = 90, t = 36; public String mat = "stone"; public boolean crenel = true; public Wall(double x0, double x1, double h, double t) { this.x0 = x0; this.x1 = x1; this.h = h; this.t = t; } }
-  public static final class Tower { public double x, w = 280; public int floors = 2, roofKind = 0; public String mat = "stone"; public String[] rooms = { "barracks", "guns", "store", "store" };
+  public static final class Tower { public double x, w = 280; public int floors = 2, roofKind = 0, doors = 3;   // doors: side doors of the ground floor, bit 1 left, bit 2 right
+    public String mat = "stone"; public String[] rooms = { "barracks", "guns", "store", "store" };
     public Tower(double x, double w, int floors) { this.x = x; this.w = w; this.floors = Math.max(1, Math.min(4, floors)); }
     public double h() { return floors * FH + 14; } }
-  public static final class Gate { public double x, w = 110, h = 128; public String mat = "stone"; public Gate(double x) { this.x = x; } }
+  public static final class Gate { public double x, w = 110, h = 128; public int kind;   // kind 0: a front gate (the leaf faces us), 1: a side gate (an open passage, the leaf swung back)
+    public String mat = "stone"; public Gate(double x) { this.x = x; } }
   public static final class Gun { public double x, y; public int type, dir = 1; public Gun(double x, double y, int type, int dir) { this.x = x; this.y = y; this.type = type; this.dir = dir; } }
   public final ArrayList<Wall> walls = new ArrayList<>(); public final ArrayList<Tower> towers = new ArrayList<>(); public final ArrayList<Gate> gates = new ArrayList<>(); public final ArrayList<Gun> guns = new ArrayList<>();
 
@@ -38,8 +40,8 @@ public final class Fort {
     LinkedHashMap<String, Object> m = o(); m.put("islandW", islandW); m.put("islandH", islandH); m.put("islandDepth", islandDepth); m.put("garrison", garrison); m.put("seed", (double) seed); m.put("attack", (double) attack);
     ArrayList<Object> w = new ArrayList<>(), t = new ArrayList<>(), g = new ArrayList<>(), ga = new ArrayList<>();
     for (Wall k : walls) { LinkedHashMap<String, Object> q = o(); q.put("x0", k.x0); q.put("x1", k.x1); q.put("h", k.h); q.put("t", k.t); q.put("mat", k.mat); q.put("crenel", k.crenel); w.add(q); }
-    for (Tower k : towers) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("floors", (double) k.floors); q.put("roofKind", (double) k.roofKind); q.put("mat", k.mat); ArrayList<Object> r = new ArrayList<>(); for (String s : k.rooms) r.add(s); q.put("rooms", r); t.add(q); }
-    for (Gate k : gates) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("h", k.h); q.put("mat", k.mat); ga.add(q); }
+    for (Tower k : towers) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("floors", (double) k.floors); q.put("roofKind", (double) k.roofKind); q.put("doors", (double) k.doors); q.put("mat", k.mat); ArrayList<Object> r = new ArrayList<>(); for (String s : k.rooms) r.add(s); q.put("rooms", r); t.add(q); }
+    for (Gate k : gates) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("h", k.h); q.put("mat", k.mat); q.put("kind", (double) k.kind); ga.add(q); }
     for (Gun k : guns) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("y", k.y); q.put("type", (double) k.type); q.put("dir", (double) k.dir); g.add(q); }
     m.put("walls", w); m.put("towers", t); m.put("gates", ga); m.put("guns", g); return Js.str(m);
   }
@@ -48,8 +50,8 @@ public final class Fort {
       Map<String, Object> m = Js.O(Js.parse(json)); Fort f = new Fort(); f.islandW = Js.n(m.get("islandW"), f.islandW); f.islandH = Js.n(m.get("islandH"), f.islandH); f.islandDepth = Js.n(m.get("islandDepth"), f.islandDepth); f.garrison = Js.n(m.get("garrison"), f.garrison); f.seed = (int) Js.n(m.get("seed"), f.seed); f.attack = (int) Js.n(m.get("attack"), 0);
       List<Object> w = Js.L(m.get("walls")), t = Js.L(m.get("towers")), g = Js.L(m.get("guns")), ga = Js.L(m.get("gates"));
       if (w != null) for (Object q : w) { Map<String, Object> k = Js.O(q); Wall x = new Wall(Js.n(k.get("x0"), 0), Js.n(k.get("x1"), 0), Js.n(k.get("h"), 90), Js.n(k.get("t"), 36)); if (k.get("mat") != null) x.mat = String.valueOf(k.get("mat")); x.crenel = !Boolean.FALSE.equals(k.get("crenel")); f.walls.add(x); }
-      if (t != null) for (Object q : t) { Map<String, Object> k = Js.O(q); Tower x = new Tower(Js.n(k.get("x"), 0), Js.n(k.get("w"), 280), (int) Js.n(k.get("floors"), k.get("h") != null ? Math.round((Js.n(k.get("h"), 190) - 14) / FH) : 2)); x.roofKind = (int) Js.n(k.get("roofKind"), Boolean.FALSE.equals(k.get("roof")) ? 0 : 1); if (k.get("mat") != null) x.mat = String.valueOf(k.get("mat")); List<Object> r = Js.L(k.get("rooms")); if (r != null) for (int i = 0; i < Math.min(4, r.size()); i++) x.rooms[i] = String.valueOf(r.get(i)); f.towers.add(x); }
-      if (ga != null) for (Object q : ga) { Map<String, Object> k = Js.O(q); Gate x = new Gate(Js.n(k.get("x"), 0)); x.w = Js.n(k.get("w"), 110); x.h = Js.n(k.get("h"), 128); f.gates.add(x); }
+      if (t != null) for (Object q : t) { Map<String, Object> k = Js.O(q); Tower x = new Tower(Js.n(k.get("x"), 0), Js.n(k.get("w"), 280), (int) Js.n(k.get("floors"), k.get("h") != null ? Math.round((Js.n(k.get("h"), 190) - 14) / FH) : 2)); x.roofKind = (int) Js.n(k.get("roofKind"), Boolean.FALSE.equals(k.get("roof")) ? 0 : 1); x.doors = (int) Js.n(k.get("doors"), 3); if (k.get("mat") != null) x.mat = String.valueOf(k.get("mat")); List<Object> r = Js.L(k.get("rooms")); if (r != null) for (int i = 0; i < Math.min(4, r.size()); i++) x.rooms[i] = String.valueOf(r.get(i)); f.towers.add(x); }
+      if (ga != null) for (Object q : ga) { Map<String, Object> k = Js.O(q); Gate x = new Gate(Js.n(k.get("x"), 0)); x.w = Js.n(k.get("w"), 110); x.h = Js.n(k.get("h"), 128); x.kind = (int) Js.n(k.get("kind"), 0); f.gates.add(x); }
       if (g != null) for (Object q : g) { Map<String, Object> k = Js.O(q); f.guns.add(new Gun(Js.n(k.get("x"), 0), Js.n(k.get("y"), 0), (int) Js.n(k.get("type"), 0), Js.n(k.get("dir"), 1) < 0 ? -1 : 1)); }
       return f;
     } catch (RuntimeException e) { return null; }
@@ -101,7 +103,9 @@ public final class Fort {
       double a = g.x - g.w / 2 - 34, b = g.x + g.w / 2 + 34, ly = top - g.h;
       bl.add(block(rect(a, top - g.h - 30, g.x - g.w / 2, top + 4), g.mat)); bl.add(block(rect(g.x + g.w / 2, top - g.h - 30, b, top + 4), g.mat));
       bl.add(block(new double[][] { { g.x - g.w / 2, ly - 30 }, { g.x + g.w / 2, ly - 30 }, { g.x + g.w / 2, ly - 8 }, { g.x + g.w / 4, ly + 10 }, { g.x, ly + 22 }, { g.x - g.w / 4, ly + 10 }, { g.x - g.w / 2, ly - 8 } }, g.mat));
-      bl.add(block(rect(g.x - g.w / 2 + 6, ly + 14, g.x + g.w / 2 - 6, top + 2), "gate")); crenels(bl, a, b, top - g.h - 30, g.mat);
+      if (g.kind == 0) bl.add(block(rect(g.x - g.w / 2 + 6, ly + 14, g.x + g.w / 2 - 6, top + 2), "gate"));
+      else { paint.add(paintBlock(rect(g.x - g.w / 2, ly + 22, g.x + g.w / 2, top), "darkstone")); paint.add(paintBlock(rect(g.x + g.w / 2 - 12, ly + 24, g.x + g.w / 2 - 2, top), "gate")); }   // a passage through the wall, the leaf standing open against the pier
+      crenels(bl, a, b, top - g.h - 30, g.mat);
     }
     ArrayList<double[]> emb = new ArrayList<>();                     // the gun holes {x, y of the floor, dir}
     for (Gun g : guns) { Tower t = towerAt(g.x); if (t != null && g.y > top - t.h() + 10) emb.add(new double[] { g.x, g.y, g.dir }); }
@@ -111,12 +115,13 @@ public final class Fort {
       // side walls cut where a gun fires through them (and a door at the ground floor)
       for (int side = 0; side < 2; side++) {
         double sx0 = side == 0 ? xl : ir, sx1 = side == 0 ? il : xr; ArrayList<double[]> holes = new ArrayList<>();
-        holes.add(new double[] { top - 62, top - 2 });
+        if ((t.doors & (side + 1)) != 0) holes.add(new double[] { top - 62, top - 2 });
         for (double[] e : emb) if (Math.abs(e[0] - t.x) <= t.w / 2 && (e[2] > 0) == (side == 1)) holes.add(new double[] { e[1] - 56, e[1] - 24 });
         holes.sort((p, q) -> Double.compare(p[0], q[0])); double y = ytop - 14;
         for (double[] h : holes) { if (h[0] > y + 2) bl.add(block(rect(sx0, y, sx1, h[0]), t.mat)); y = Math.max(y, h[1]); }
         if (top + 4 > y + 2) bl.add(block(rect(sx0, y, sx1, top + 4), t.mat));
       }
+      for (int side = 0; side < 2; side++) if ((t.doors & (side + 1)) != 0) { double dx = side == 0 ? xl : xr; paint.add(paintBlock(rect(dx - (side == 0 ? 12 : 0), top - 58, dx + (side == 0 ? 0 : 12), top - 2), "gate")); }   // the door leaf swung open outside
       boolean hl = (t.floors - 1) % 2 == 0;                          // the stair of the top floor climbs to the roof through a hatch in the slab, on the left or the right
       double hh0 = hl ? il : ir - 66, hh1 = hl ? il + 66 : ir;
       if (hl) bl.add(block(rect(hh1, ytop - 12, xr, ytop + 4), t.mat)); else bl.add(block(rect(xl, ytop - 12, hh0, ytop + 4), t.mat));

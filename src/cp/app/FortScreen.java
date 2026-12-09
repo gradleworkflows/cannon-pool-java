@@ -49,8 +49,10 @@ final class FortScreen {
       if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) t.w = Math.min(420, t.w + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) t.w = Math.max(240, t.w - 10); y += 34;
       if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) t.x -= 20; if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) t.x += 20; y += 34;
       if (M.btn(px, y, 150, 30, t.roofKind == 1 ? "Roof: tiles" : "Roof: battlements", M.OAK, false, 13)) t.roofKind = 1 - t.roofKind; y += 38;
+      if (M.btn(px, y, 150, 30, "Doors: " + (t.doors == 3 ? "both sides" : t.doors == 1 ? "left side" : t.doors == 2 ? "right side" : "none"), M.OAK, false, 13)) t.doors = (t.doors + 1) % 4; y += 38;
       for (int i = t.floors - 1; i >= 0; i--) { String r = t.rooms[i]; int ri = Math.max(0, Arrays.asList(Fort.ROOMS).indexOf(r)); if (M.btn(px, y, 150, 28, "Floor " + (i + 1) + ": " + Fort.ROOM_NAME[ri], M.OAK, false, 12)) { int nx = (ri + 1) % Fort.ROOMS.length; if (i == 0 && Fort.ROOMS[nx].equals("barracks")) nx = (nx + 1) % Fort.ROOMS.length; t.rooms[i] = Fort.ROOMS[nx]; } y += 31; }
     } else if (selK == 3 && sel >= 0 && sel < fort.gates.size()) { Fort.Gate g = fort.gates.get(sel); ui.text(px + pw / 2, y, 13, "gatehouse  w " + (int) g.w, M.SUB, true); y += 22;
+      if (M.btn(px, y, 150, 30, g.kind == 0 ? "Front gate" : "Side gate (open)", M.OAK, false, 13)) g.kind = 1 - g.kind; y += 34;
       if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) g.h = Math.min(200, g.h + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) g.h = Math.max(90, g.h - 10); y += 34;
       if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) g.w = Math.min(200, g.w + 10); if (M.btn(px + 78, y, 72, 30, "Narrower", M.OAK, false, 13)) g.w = Math.max(70, g.w - 10); y += 34;
       if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) g.x -= 20; if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) g.x += 20; y += 34;
