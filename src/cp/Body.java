@@ -40,6 +40,8 @@ public final class Body {
   public int team; public ArrayList<Blk> blocks = new ArrayList<>(); public ArrayList<Gun> cannons = new ArrayList<>(); public double x, y, ang, vx, vy, w, cx, cy, M = 1, I = 1;
   /** the design this ship was made from (what a prize is built from) */
   public Design design;
+  /** a fort: it stays where it was put (no float, no drift, no sinking) */
+  public boolean fixed;
   public boolean captured, sunk, debris, dead, player, ally, dirty, rigDirty, linkCheck, intDirty, ckOn; public int ckPos; public double sinkT, under, lift = 1, age, maxHp, life, thick = 1, rad, hw = Double.NaN;
   public Ai ai = new Ai(); public int facing = 1; public ArrayList<Mast> masts = new ArrayList<>(); public ArrayList<Band> bands = new ArrayList<>(); public ArrayList<WinRt> windows = new ArrayList<>(); public ArrayList<RailRt> rails = new ArrayList<>();
   public ArrayList<Batt> batts = new ArrayList<>(); public double battT; public ArrayList<PaintRt> paint = new ArrayList<>(); public ArrayList<RopeRt> ropes = new ArrayList<>();
@@ -69,7 +71,7 @@ public final class Body {
 
   /** a ship from a sea-ready design (what the shipyard exports after pruning whatever hangs in the air) */
   public static Body make(Design design, int team) {
-    Body b = new Body(); b.team = team; b.design = design; b.facing = (team == 1 ? -1 : 1) * design.fwdSign(); b.bands.addAll(design.bands); b.thick = design.hullThick();
+    Body b = new Body(); b.team = team; b.design = design; b.fixed = design.fort; b.facing = (team == 1 ? -1 : 1) * design.fwdSign(); b.bands.addAll(design.bands); b.thick = design.hullThick();
     boolean broken = design.broken;
     double yLo = 1e9, yHi = -1e9; for (Block bl : design.blocks) for (double[] p : bl.pts) { yLo = Math.min(yLo, p[1]); yHi = Math.max(yHi, p[1]); }
     double dryLine = yLo + 0.55 * (yHi - yLo);

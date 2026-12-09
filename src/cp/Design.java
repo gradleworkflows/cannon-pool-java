@@ -90,6 +90,8 @@ public final class Design {
   public final ArrayList<Rope> ropes = new ArrayList<>();
   public final ArrayList<Win> windows = new ArrayList<>();
   public final ArrayList<Anch> anchors = new ArrayList<>();
+  /** a fort on an island: the body does not float or move, and its garrison (crew) is not a ship's crew */
+  public boolean fort; public int garrison;
   public final ArrayList<Paint> paint = new ArrayList<>();
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
@@ -134,7 +136,7 @@ public final class Design {
       for (JsonValue q : list(c, "pillars")) { Body.PillarRt p = new Body.PillarRt(); p.j = (int) num(q, "j", 0); p.x = num(q, "x"); p.y = num(q, "y"); p.h = num(q, "h"); p.end = bool(q, "end"); if (has(q, "link")) p.link = new double[] { num(q.get("link"), "x"), num(q.get("link"), "y"), num(q.get("link"), "h") }; r.pillars.add(p); }
       d.rails.add(r);
     }
-    d.thick = num(j, "thick", 1); d.broken = bool(j, "_broken");
+    d.thick = num(j, "thick", 1); d.broken = bool(j, "_broken"); d.fort = bool(j, "fort"); d.garrison = (int) num(j, "garrison", 0);
     return d;
   }
   static Iterable<JsonValue> list(JsonValue j, String k) { JsonValue a = j.get(k); ArrayList<JsonValue> r = new ArrayList<>(); if (a != null && !a.isNull()) for (JsonValue c = a.child; c != null; c = c.next) r.add(c); return r; }

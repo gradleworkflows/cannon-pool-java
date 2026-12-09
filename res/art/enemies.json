@@ -1,0 +1,19 @@
+{
+  "_note": "The enemy cards of the fort battle (and any picker that wants them). source: 'gallery:<ship name>' (a ship of the gallery, mirrored) or 'wave:<n>' (the n-th enemy of the endless waves, 1..9). image: an optional picture art/enemies/<id>.png; without it the ship's own picture is used. class, era, history: shown on the card. Add one entry per ship type you make.",
+  "cards": [
+    { "id": "galleon", "name": "War galleon", "class": "Galleon", "era": "c. 1580 - 1700", "source": "gallery:base galleon",
+      "history": "The galleon grew out of the carrack in the 1500s: lower in the bow, longer in the hull, with a narrow keel and a high stern castle. Spanish and Portuguese yards built them to carry silver across the Atlantic, and the English copied the lean race-built form against the Armada. A war galleon of 500 to 1000 tons mounted 30 to 50 guns on two decks and could batter a coast fort for hours, but its tall sides made it a good target for shore batteries." },
+    { "id": "galleon2", "name": "Escort galleon", "class": "Galleon", "era": "c. 1600 - 1680", "source": "gallery:Ship 2",
+      "history": "A second design of the galleon family. Replace this text with its real history and add an image art/enemies/galleon2.png." },
+    { "id": "fortress", "name": "Floating fortress", "class": "Great ship", "era": "c. 1500 - 1560", "source": "gallery:Devil's Fortress",
+      "history": "The great ships of the early 1500s were floating castles: tall fore and stern castles bristling with small guns and soldiers, built to board and overwhelm rather than to manoeuvre. They were slow and top-heavy, and the lower broadside gun deck of the galleon soon replaced them. Replace this text with the real history of the ship you model on it." },
+    { "id": "wave1", "name": "Coastal raider", "class": "Sloop", "era": "c. 1650 - 1720", "source": "wave:1",
+      "history": "A small, fast raider of the kind that preyed on coastal shipping. Placeholder card for the first wave enemy of the endless mode." },
+    { "id": "wave3", "name": "Armed merchantman", "class": "Merchantman", "era": "c. 1600 - 1750", "source": "wave:3",
+      "history": "A merchant ship carrying guns for her own defence, as every long-distance trader did in the age of sail. Placeholder card for the third wave enemy." },
+    { "id": "wave5", "name": "Frigate", "class": "Frigate", "era": "c. 1650 - 1800", "source": "wave:5",
+      "history": "The frigate: a fast, single-gun-deck warship for scouting, escort and raiding. Placeholder card for the fifth wave enemy." },
+    { "id": "wave8", "name": "Ship of the line", "class": "Ship of the line", "era": "c. 1650 - 1830", "source": "wave:8",
+      "history": "The heavy warship of the age: two or three gun decks and 60 to 120 guns, built to fight in a line of battle. Placeholder card for the eighth wave enemy." }
+  ]
+}

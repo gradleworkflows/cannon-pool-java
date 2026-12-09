@@ -50,6 +50,19 @@ public final class Game {
     }
     S.vsSpan = hi - lo; S.vsEnemy = S.vsFoes.isEmpty() ? null : S.vsFoes.get(0); S.camZ = clamp(1000 / (S.vsSpan + 500), 0.025, 1);
   }
+  /** a fort battle: the fort (a Design with fort = true, design y = 0 at the sea) stands on its island at x = 400; the enemy ships (mirrored, sea-ready) lie off its right side at the given distances (px from the fort's middle) */
+  public static void initFort(Design fort, List<Slot> foes, double[] dist, int[] inv, int invCap) {
+    World.reset(); Combat.resetCaches(); World S = W(); S.vs = true; S.grace = true; S.spawnT = 0; S.bergsInit = true;
+    Body p = Body.make(fort, 0); p.placeBody(400, SEA); p.player = true; p.label = "Fort"; S.player = p; S.bodies.add(p); p.battT = 0;
+    S.inv = Arrays.copyOf(inv, Data.AMMO_ITEMS.length); S.invCap = invCap; S.vsFoes = new ArrayList<>(); S.vsAllies = new ArrayList<>();
+    double far = 0;
+    for (int i = 0; i < foes.size(); i++) {
+      Slot e = foes.get(i); Body k = Body.make(e.design, 1); double x = 400 + (dist != null && i < dist.length ? dist[i] : 1500 + 400 * i); k.placeBody(x, SEA - 22 - lowest(k)); k.ai.hold = Combat.aiHold(k); k.label = e.name;
+      for (Body.Gun c : k.cannons) c.cd = 2 + Rng.random() * 3;
+      S.vsFoes.add(k); S.bodies.add(k); far = Math.max(far, x - 400);
+    }
+    S.vsSpan = far + 600; S.vsEnemy = S.vsFoes.isEmpty() ? null : S.vsFoes.get(0); S.camZ = clamp(1000 / (S.vsSpan + 500), 0.025, 1);
+  }
   /** the endless mode: waves of enemies */
   /** the campaign at sea: no enemy ever spawns */
   public static boolean PEACE;
@@ -224,7 +237,7 @@ public final class Game {
       boolean enemyShot = false; for (Combat.Ball q : S.balls) if (q.team == 1) enemyShot = true;
       boolean near = false; for (Body b : S.bodies) if (b.team == 1 && !b.debris && !b.sunk && Math.abs(b.x - p.x) < 1500) near = true;
       if (S.vs || enemyShot || near) S.grace = false;
-      else if (S.t > 1.0 && Combat.fullyUnder(p)) { S.underT += dt; if (S.underT > 1.2) Combat.endRun("nofloat"); }
+      else if (!p.fixed && S.t > 1.0 && Combat.fullyUnder(p)) { S.underT += dt; if (S.underT > 1.2) Combat.endRun("nofloat"); }
       else S.underT = 0;
     }
 
@@ -232,7 +245,7 @@ public final class Game {
     S.aiBudget = 1; grappleTick(S, dt);
     for (int bi = 0; bi < S.bodies.size(); bi++) {
       Body b = S.bodies.get(bi); b.age += dt; double th = b == p ? thr : 0;
-      Body tg = !b.player && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;
+      Body tg = (!b.player || b.fixed) && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally || b.fixed) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;     // a fort's garrison lays and fires the guns by itself
       if (tg != null) {
         double dx = tg.x - b.x; int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++;
         double band = ng > 2 ? Math.max(90, 0.04 * b.ai.hold) : 0, want = Math.abs(dx) - b.ai.hold; want = Math.abs(want) < band ? 0 : want - Math.signum(want) * band;
@@ -254,25 +267,27 @@ public final class Game {
           Combat.Sol sol = Combat.aiAim(b, c, tg, A.sigma);
           if (sol == null || sol.wait) continue;
           c.aim = sol.aim; Combat.fire(b, c, Combat.aiAmmo(CANNONS[c.type]), sol.v, sol.aim);
-          { double rl = CANNONS[c.type].reload, f = 1 / (1 + (rl / 4) * (rl / 4)); c.cd = (1.2 + ((4.5 + Rng.random() * 2.5) - 1.2) * f) * rl; }   // light guns keep the AI's pause; the heavy historic guns fire at about their real loading pace
+          { double rl = CANNONS[c.type].reload, f = 1 / (1 + (rl / 4) * (rl / 4)); c.cd = (1.2 + ((4.5 + Rng.random() * 2.5) - 1.2) * f) * rl; if (b.fixed) c.cd /= garrisonK(b); }   // light guns keep the AI's pause; the heavy historic guns fire at about their real loading pace
           A.sigma = Math.max(1.0, A.sigma * 0.85);
           if (A.n > 2) A.gap = 0.3 + Rng.random() * 0.3;
         }
       }
-      if (b.player) for (Body.Gun c : b.cannons) c.cd -= dt * S.catchUp;
+      if (b.player && !b.fixed) for (Body.Gun c : b.cannons) c.cd -= dt * S.catchUp;
       if (!b.debris && !b.sunk) Inside.updateInside(b, dt);
       if (!b.debris && !b.sunk) { if (b.linkCheck) { b.linkCheck = false; Break.integrity(b); } Break.hangStep(b, dt); }
       if (!b.debris && !b.sunk) Rig.rigStep(b, dt, W, S.furled, (bb, kk) -> Combat.hitMast(bb, kk, 1e9), (bb, rp, pt) -> { S.fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); if (bb.player) S.say("A stay snapped!"); });
       if (!b.debris && !b.sunk && !b.rigDirty) for (Mast k : new ArrayList<>(b.masts)) {
         if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }
       }
-      b.stepBodySub(dt, S::surfaceY, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
+      if (!b.fixed) b.stepBodySub(dt, S::surfaceY, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
       if (b == p) AnchorPlay.step(S, p, dt);
       if (b.debris) { b.life -= dt; if (b.life <= 0) b.dead = true; }
+      else if (b.fixed) { b.under = 0; }
       else if (!b.sunk && !S.grace && Combat.fullyUnder(b)) { b.under += dt; if (b.under > 2) Combat.sinkBody(b); }
       else if (!Combat.fullyUnder(b)) b.under = 0;
       if (b.sunk) { b.sinkT += dt; if (b.sinkT > 6 && b != p) b.dead = true; }
     }
+    if (p != null && p.fixed && !S.over && !p.dead) { double st = fortStrength(p); boolean guns = false; for (Body.Gun c : p.cannons) if (c.alive) guns = true; if (st < 0.12 || (!guns && S.t > 5)) Combat.endRun("fort"); }
     for (Body b : S.bodies) crewTick(b, dt);
     swimTick(dt);
     S.bodies.removeIf(b -> b.dead);
@@ -421,6 +436,11 @@ public final class Game {
     if (S.jobT <= 0) { S.jobT = 0.4; ArrayList<Roster.Sailor> pr = new ArrayList<>(); for (Crew c : b.squad.everyone()) if (!c.dead() && !c.inWater && c.sailor != null && c.sailor.id >= 0) pr.add(c.sailor); S.jobQ = Jobs.quality(pr); }
     double h = b.squad.surgery.on() ? 0 : Jobs.heal(S.jobQ); if (h > 0) for (Crew c : b.squad.crew) if (!c.dead() && !c.inWater && c.hp < c.maxHp) c.hp = Math.min(c.maxHp, c.hp + h * dt);
   }
+  /** a garrison works the guns: four hands to a gun for the full rate, fewer slow the loading down (never below a sixth) */
+  /** how much of a fort's walls and towers still stands (the island's rock does not count) */
+  public static double fortStrength(Body b) { double hp = 0, mx = 0; for (Blk bl : b.blocks) { if ("bedrock".equals(bl.mat)) continue; mx += bl.maxHp; if (bl.alive) hp += Math.max(0, bl.hp); } return mx <= 0 ? 1 : Math.min(1, hp / mx); }
+  public static double garrisonKFor(int garrison, int guns) { return Math.max(1.0 / 6, Math.min(1, garrison / (4.0 * Math.max(1, guns)))); }
+  public static double garrisonK(Body b) { int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++; int g = b.design != null ? b.design.garrison : 0; return Math.max(1.0 / 6, Math.min(1, g / (4.0 * Math.max(1, ng)))); }
   static void crewTick(Body b, double dt) {
     World S = W();
     if (b.squad != null && b.sunk && !b.debris) { b.squad.abandon(S, dt, b); if (b.player) S.crewFrac = b.squad.hpFrac(); return; }

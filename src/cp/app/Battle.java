@@ -33,6 +33,11 @@ public final class Battle {
     enemyName = foes.size() == 1 ? foes.get(0).name : "the enemy fleet"; World.S.msg = "FLEET BATTLE:  " + mine.size() + " against " + foes.size(); World.S.msgT = 4;
     cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1));
   }
+  /** a fort battle: your fort on its island against enemy ships at the given distances */
+  public Battle(cp.Fort fort, List<Game.Slot> foes, double[] dist, int[] inv, int invCap) {
+    Game.initFort(fort.toDesign(), foes, dist, inv, invCap); vs = true; fleet = true; start(); mineName = "the fort"; enemyName = foes.size() == 1 ? foes.get(0).name : "the enemy ships";
+    World.S.msg = "FORT BATTLE:  " + foes.size() + (foes.size() == 1 ? " ship attacks" : " ships attack"); World.S.msgT = 4; cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1));
+  }
   public boolean fleet;
   /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
   public static double FIRE_MIN = 0.10;
@@ -569,7 +574,7 @@ public final class Battle {
     if (overlay) {
       boolean fail = "nofloat".equals(S.result), won = "won".equals(S.result), crewGone = "crew".equals(S.result);
       ui.panel(425, 216, 430, 190, 250);
-      ui.text(640, 230, 22, fail ? "NOT SEAWORTHY" : won ? "VICTORY!" : "captain".equals(S.result) ? "THE CAPTAIN IS DEAD" : crewGone ? "YOUR CREW IS DEAD" : "YOUR SHIP SANK", fail ? new double[] { 255, 154, 138 } : GOLD, true);
+      ui.text(640, 230, 22, fail ? "NOT SEAWORTHY" : won ? "VICTORY!" : "fort".equals(S.result) ? "THE FORT HAS FALLEN" : "captain".equals(S.result) ? "THE CAPTAIN IS DEAD" : crewGone ? "YOUR CREW IS DEAD" : "YOUR SHIP SANK", fail ? new double[] { 255, 154, 138 } : GOLD, true);
       String msg = vs ? (won ? "'" + enemyName + "' went down." : fail ? "Your ship was underwater before the enemy came near." : "captain".equals(S.result) ? "The captain of '" + mineName + "' fell." : crewGone ? "Every sailor of '" + mineName + "' is dead." : "'" + mineName + "' went down.") + "\n" + mineName + "  vs  " + enemyName : (fail ? "Your ship was completely underwater before any enemy came near.\nThe run is void (no score, no gold)." : crewGone ? "Your whole crew is dead.\nShips sunk: " + S.score + "   Gold earned: " + S.earned : "Ships sunk: " + S.score + "   Gold earned: " + S.earned);
       ui.text(640, 268, 15, msg + "\n\nPress R (or tap the box) to play again.", WHITE, true);
     }

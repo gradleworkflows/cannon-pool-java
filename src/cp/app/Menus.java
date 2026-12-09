@@ -11,6 +11,8 @@ public final class Menus {
     String thumbKey(int ship);                // a texture key for the ship's picture, or null
     void duel(int mine, int foe, double dist); void fleet(List<Integer> mine, List<Integer> foes, int you, double mid, double gap); void endless(int mine);
     void shipyard(); void reload(); void quit();
+    default void fortBattle(cp.Fort fort, java.util.List<String> sources, double[] dists) {}      // the sandbox's fort battle: the enemy ships by their catalog source
+    default String foeThumb(String source) { return null; }
     void settingsChanged();                   // apply and save
     default void keepShip(String name, String designJson) {}      // a prize ship goes into the shipyard's gallery
     String note();
@@ -19,7 +21,7 @@ public final class Menus {
     default int portDanger(String portId) { return 2; }      // how dangerous the waters of a port are (1..5): the smiths who live there depend on it
     int crewCap();                            // the bunks of the ship you sail (how many sailors can go aboard)
   }
-  public enum Screen { MAIN, MODE, PLAY, CONTROLS, SETTINGS, HOLD, CREW, SHOP, SMITH, PORT }
+  public enum Screen { MAIN, MODE, SBMODE, FORT, FORTFOES, PLAY, CONTROLS, SETTINGS, HOLD, CREW, SHOP, SMITH, PORT }
   public Screen screen = Screen.MAIN; public final ArrayList<Integer> teamA = new ArrayList<>(), teamB = new ArrayList<>(); public int you; public double mid = 1200, gap = 150; public final Settings st; final Host host;
   int ctlTab; double scroll; public double listOff; String waiting, activeSlider; public String banner = "";
   static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, SUB = { 236, 226, 186 }, DIM = { 190, 176, 140 };
@@ -36,7 +38,7 @@ public final class Menus {
     this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; this.wheel = wheel; this.key = key;
     if (!(screen == Screen.PORT && portScr.ship != null)) background();       // the port draws its own sky and sea through the scene: a full-screen menu picture here would cover them (it showed the controls background as the "sky")
     if (key == Input.Keys.ESCAPE && waiting == null) { if (screen != Screen.MAIN) { if (screen == Screen.SETTINGS || screen == Screen.CONTROLS) host.settingsChanged(); go(screen == Screen.PORT ? Screen.MAIN : home()); return; } }
-    switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; case SMITH: smith(); break; default: settings(); }
+    switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case SBMODE: sbmode(); break; case FORT: fortScr().editor(); break; case FORTFOES: fortScr().picker(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; case SMITH: smith(); break; default: settings(); }
   }
 
   /** the mockup main menu (full picture + plank cutouts) is parked: it did not match the other screens. Set true to bring it back. */
@@ -90,9 +92,19 @@ public final class Menus {
     if (btn(x, 170, w, h, has ? "Continue campaign" : "Campaign", GREEN, false, 28)) host.campaign(false);
     ui.text(640, 170 + h + 6, 14, has ? "pick up where you left the ship" : "you wake on a small schooner, at night, alone at sea; the cartographer has the chart", SUB, true);
     if (has && btn(x, 296, w, 48, "New campaign", RED, false, 20)) host.campaign(true);
-    if (btn(x, 380, w, h, "Sandbox", OAK, false, 28)) go(Screen.PLAY);
-    ui.text(640, 380 + h + 6, 14, "choose your ships and fight: duels, fleets and endless waves", SUB, true);
+    if (btn(x, 380, w, h, "Sandbox", OAK, false, 28)) go(Screen.SBMODE);
+    ui.text(640, 380 + h + 6, 14, "sea battles and fort battles: choose your ships or build a fort and fight", SUB, true);
     if (btn(x, 540, w, 44, "Back", OAK, false, 20)) go(Screen.MAIN);
+  }
+  FortScreen fortScr; FortScreen fortScr() { if (fortScr == null) fortScr = new FortScreen(this); return fortScr; }
+  void sbmode() {
+    title("Sandbox", "two ways to fight");
+    double x = 340, w = 600, h = 96;
+    if (btn(x, 170, w, h, "Sea battle", OAK, false, 28)) go(Screen.PLAY);
+    ui.text(640, 170 + h + 6, 14, "choose your ships and fight: duels, fleets and endless waves", SUB, true);
+    if (btn(x, 330, w, h, "Fort battle", OAK, false, 28)) go(Screen.FORT);
+    ui.text(640, 330 + h + 6, 14, "build a fort on a small island - towers, walls, guns, a garrison - and hold it against enemy ships", SUB, true);
+    if (btn(x, 520, w, 44, "Back", OAK, false, 20)) go(Screen.MODE);
   }
   void port() {
     if (portScr.def == null) { java.util.List<String> ids = cp.port.PortDef.list(); if (ids.isEmpty()) { go(Screen.MAIN); return; } portScr.open(ids.get(0)); }
@@ -182,7 +194,7 @@ public final class Menus {
     if (btn(40, y, 230, 50, one ? "Duel" : "Fight!", GREEN, false, 22)) { if (one) host.duel(teamA.get(0), teamB.get(0), mid); else host.fleet(new ArrayList<>(teamA), new ArrayList<>(teamB), you, mid, gap); }
     if (btn(290, y, 230, 50, "Endless waves", GREEN, false, 20)) host.endless(teamA.get(you));
     if (btn(540, y, 230, 50, "Reload ships", OAK, false, 18)) host.reload();
-    if (btn(790, y, 230, 50, "Back", RED, false, 20)) go(home());
+    if (btn(790, y, 230, 50, "Back", RED, false, 20)) go(screen == Screen.PLAY && !inPort ? Screen.SBMODE : home());
     ui.text(640, 686, 11, host.note(), DIM, true);
   }
   void teamPanel(double x, String head, ArrayList<Integer> team, boolean mine) {

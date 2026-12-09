@@ -148,6 +148,19 @@ public class CannonPoolApp extends ApplicationAdapter {
     List<Gallery.Entry> L = all(); Gallery.Entry sa = L.get(Math.min(mi, L.size() - 1)), sb = L.get(Math.min(fo, L.size() - 1)); seed();
     cp.Game.PEACE = false; commitInventory(); battle = new Battle(sa.design, loadHold(sa), sa.cap, sb.mirror, dist, sa.name, sb.name); battle.invt = invt; rollSky(); lastStart = () -> startDuel(mi, fo, dist);
   }
+  /** a catalog source ("gallery:<name>" or "wave:<n>") -> the enemy design, mirrored and sea-ready, or null */
+  Design foeDesign(String src) {
+    if (src.startsWith("gallery:")) { String nm = src.substring(8); for (Gallery.Entry e : all()) if (e.name.equalsIgnoreCase(nm)) return e.mirror; return null; }
+    if (src.startsWith("wave:") && enemies != null) { int n = 1; try { n = Integer.parseInt(src.substring(5)); } catch (NumberFormatException x) { /* the first */ } int k = 1; for (JsonValue e = enemies.child; e != null; e = e.next, k++) if (k == n) return Design.from(e); }
+    return null;
+  }
+  void startFort(cp.Fort fort, List<String> srcs, double[] dists) {
+    ArrayList<cp.Game.Slot> B = new ArrayList<>(); ArrayList<Double> D = new ArrayList<>();
+    for (int i = 0; i < srcs.size(); i++) { Design d = foeDesign(srcs.get(i)); if (d != null) { B.add(new cp.Game.Slot(d, srcs.get(i).replaceFirst("^[a-z]+:", ""), false)); D.add(i < dists.length ? dists[i] : 1500.0); } }
+    if (B.isEmpty()) return; double[] dd = new double[D.size()]; for (int i = 0; i < dd.length; i++) dd[i] = D.get(i);
+    List<Gallery.Entry> L = all(); Gallery.Entry y = L.get(0); seed(); cp.Game.PEACE = false; commitInventory();
+    battle = new Battle(fort, B, dd, loadHold(y), y.cap); battle.invt = invt; rollSky(); lastStart = () -> startFort(fort, srcs, dists);
+  }
   void startFleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) {
     List<Gallery.Entry> L = all(); ArrayList<cp.Game.Slot> A = new ArrayList<>(), B = new ArrayList<>();
     for (int k = 0; k < a.size(); k++) { Gallery.Entry e = L.get(Math.min(a.get(k), L.size() - 1)); A.add(new cp.Game.Slot(e.design, e.name, k == you)); }
@@ -227,6 +240,8 @@ public class CannonPoolApp extends ApplicationAdapter {
     @Override public void duel(int m, int f, double dist) { startDuel(m, f, dist); }
     @Override public void fleet(List<Integer> a, List<Integer> b, int you, double mid, double gap) { startFleet(a, b, you, mid, gap); }
     @Override public void endless(int m) { startEndless(m); }
+    @Override public void fortBattle(cp.Fort f, List<String> srcs, double[] d) { startFort(f, srcs, d); }
+    @Override public String foeThumb(String src) { if (src.startsWith("gallery:")) for (Gallery.Entry e : all()) if (e.name.equalsIgnoreCase(src.substring(8))) return e.thumbKey; return null; }
     @Override public boolean hasCampaign() { return camp != null; }
     @Override public java.util.List<String[]> ports() { java.util.ArrayList<String[]> l = new java.util.ArrayList<>(); if (mapScr != null) for (MapScreen.Port p : mapScr.ports) l.add(new String[] { p.id, String.valueOf(mapScr.dangerAt(p.x, p.y)) }); return l; }
     @Override public int portDanger(String id) { if (mapScr != null) for (MapScreen.Port p : mapScr.ports) if (p.id.equals(id)) return mapScr.dangerAt(p.x, p.y); return 2; }
