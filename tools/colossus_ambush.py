@@ -8,11 +8,11 @@ import colossus_rig as R
 # pitch: direction the head points, radians (0 = along the sea, +pi/2 = straight up, negative = down); rise: head height over the hull's keel in body widths (negative = deeper)
 # It comes up VERTICALLY from the deep: hangs under the ship nose up, shoots up through it, snaps, stands a moment out of the sea, then leans over and slides back down.
 PHASES = [
- ('lurk',  1.2, -0.80, -0.70, 0.05, 0.05, -1.2, -1.0, 1.50, 1.50, 0.05, 'smooth'),    # deep, body hanging straight down, mouth right under the ship
- ('rise',  0.7, -0.70,  0.30, 0.05, 0.10, -1.0,  3.0, 1.50, 1.50, 0.03, 'in'),        # shoots straight up, jaws opening around the ship
- ('snap',  0.12, 0.30, -1.00, 0.10, 0.10,  3.0,  3.2, 1.50, 1.48, 0.02, 'out'),       # the jaws slam shut: very fast, nothing left
- ('hang',  0.45, -1.00, -1.00, 0.10, 0.25, 3.2,  3.2, 1.48, 1.30, 0.02, 'smooth'),    # a moment standing out of the sea, starting to lean
- ('sink',  3.2, -1.00, -1.00, 0.25, 0.55,  3.2, -2.6, 1.30, -1.25, 0.06, 'smooth'),   # leans over, arches, then slowly heads back down into the deep
+ ('lurk',  1.2, -0.80, -0.70, 0.05, 0.05, -1.2, -0.9, 1.50, 1.50, 0.05, 'smooth'),
+ ('rise',  0.6, -0.70,  0.40, 0.05, 0.10, -0.9,  0.9, 1.50, 1.50, 0.03, 'in'),
+ ('snap',  0.12, 0.40, -1.00, 0.10, 0.10,  0.9,  1.1, 1.50, 1.45, 0.02, 'out'),
+ ('hang',  0.35, -1.00, -1.00, 0.10, 0.25, 1.1,  1.1, 1.45, 1.25, 0.02, 'smooth'),
+ ('sink',  3.2, -1.00, -1.00, 0.25, 0.55,  1.1, -2.6, 1.25, -1.25, 0.06, 'smooth'),
 ]
 def ease(k, a):
     k = min(max(k, 0.0), 1.0)
