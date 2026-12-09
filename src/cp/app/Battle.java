@@ -18,7 +18,7 @@ public final class Battle {
   public final SceneView scene = new SceneView(); public final Ui ui = new Ui(); public Cam cam;
   public String mineName = "", enemyName = "", action;               // action: "rematch" / "exit" asked by a button
   public boolean aimOn = true; final Aim aim = new Aim();      // the aim lines button
-  public boolean hbOpen = true; boolean prevMouse, prevFurl, exitArmed; double exitT; boolean overlay; double gpT; public List<Integer> gunTypes = new ArrayList<>();
+  public boolean hbOpen = true; boolean prevMouse, prevFurl, prevAnchor, exitArmed; double exitT; boolean overlay; double gpT; public List<Integer> gunTypes = new ArrayList<>();
   public boolean vs; public double tGame, tScene;      // milliseconds the last frame spent in the game and in building the meshes
 
   /** a duel against one mirrored enemy ship */
@@ -209,11 +209,11 @@ public final class Battle {
     else if (rpress && hover) popOpen(in.cx, in.cy);
     if (press && hover) tap(in.cx, in.cy);
     if (exitArmed && S.t - exitT > 2.5) exitArmed = false;
-    boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl;
-    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
+    boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl; boolean anchorEdge = in.anchor && !prevAnchor; prevAnchor = in.anchor;
+    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
-    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
     if (campaign && camp != null && map != null && !paused && !S.over && S.player != null) {       // sailing by hand: the ship's run along the screen is a run along the compass heading on the chart
       if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
       { double vs = Math.abs(S.player.vx); if (vs > 20) camp.cruise = vs > camp.cruise ? vs : camp.cruise + (vs - camp.cruise) * Math.min(1, dt / 60); }       // what this ship really does under way (load, damage, wind in the sails)
@@ -347,7 +347,7 @@ public final class Battle {
     else h.append("SCORE ").append(S.score).append("   WAVE ").append(S.wave).append("   GOLD ").append(S.gold).append("\n");
     int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
     h.append("WIND  ").append(S.wind.dir > 0 ? ">>>" : "<<<").append(" ").append(String.format(Locale.ROOT, "%.1f", S.wind.speed)).append(S.windFade ? " (shifting)" : "").append("   sails: ").append(S.furled ? "FURLED" : "set").append("  masts: ").append(masts).append("\n");
-    h.append("A/D sail (square sails need a following wind)  F furl  wheel/Q/E zoom  IJKL or middle-drag pan  C recentre  hold mouse = charge, release = fire");
+    h.append("A/D sail (square sails need a following wind)  F furl  X anchor  wheel/Q/E zoom  IJKL or middle-drag pan  C recentre  hold mouse = charge, release = fire");
     if (S.grace && !S.over && !campaign) h.append("\nSea trial: your ship must stay afloat until the enemy arrives...");
     if (S.msgT > 0) h.append("\n").append(S.msg);
     return h.toString();
@@ -391,7 +391,7 @@ public final class Battle {
     if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot + (inw > 0 ? "   in water " + inw : "") + (away > 0 ? "   boarding " + away : "")); }
     L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
     if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
-    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", LP_W - 20, 11);
+    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, X anchor, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", LP_W - 20, 11);
     double lh = 19; rpH = 12 + L.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, LP_W, rpH, 245);
     double ty = ry + 10; for (String l : L) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
     ty += 6; for (String l : hint) { ui.text(rx + 12, ty, 11, l, new double[] { 206, 196, 160 }, false); ty += 15; }

@@ -29,6 +29,8 @@ public final class Design {
   /** a stair: bottom end (x0, y0) on a floor, top end (x1, y1) on the floor above (or the weather deck) */
   public static final class Stair { public double x0, y0, x1, y1; public int w, kind; /* 0..6, see GfxInside.STAIR_KINDS */ public double len() { return Math.hypot(x1 - x0, y1 - y0); } }
   public static final class Rope { public double[] a, b; public String t; public double w = Double.NaN, tn; }
+  /** an anchor hung at the hawse: where it stows on the hull (x, y) and which pattern (Anchors.ALL) */
+  public static final class Anch { public double x, y; public int type; }
   public static final class Win { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; }
   public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; }
   public static final int STRIP_MAX = 300;
@@ -87,6 +89,7 @@ public final class Design {
   public final ArrayList<Mast> masts = new ArrayList<>();
   public final ArrayList<Rope> ropes = new ArrayList<>();
   public final ArrayList<Win> windows = new ArrayList<>();
+  public final ArrayList<Anch> anchors = new ArrayList<>();
   public final ArrayList<Paint> paint = new ArrayList<>();
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
@@ -121,6 +124,7 @@ public final class Design {
     d.crew = (int) num(j, "crew", -1);
     for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));
     for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.tn = num(c, "tn", 0); d.ropes.add(r); }
+    for (JsonValue c : list(j, "anchors")) { Anch a = new Anch(); a.x = num(c, "x"); a.y = num(c, "y"); a.type = Math.max(0, Math.min(Anchors.ALL.length - 1, (int) num(c, "type", 1))); d.anchors.add(a); }
     for (JsonValue c : list(j, "windows")) { Win w = new Win(); w.x = num(c, "x"); w.y = num(c, "y"); w.w = num(c, "w"); w.h = num(c, "h"); w.s = num(c, "s", 0); w.fl = bool(c, "fl"); if (has(c, "d")) w.d = (int) num(c, "d"); w.a = num(c, "a", 0); d.windows.add(w); }
     stripWindows(d, j);
     for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.pts = pts(c.get("pts")); p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }

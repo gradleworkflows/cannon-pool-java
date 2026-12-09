@@ -69,6 +69,10 @@ public abstract class YardDraw extends YardTools {
       }
       if (tool.equals("rail")) for (int i = 0; i < count("rails"); i++) { Map<String, Object> r = item("rails", i); for (double x : new double[] { n(r, "x0"), n(r, "x1") }) { double[] t = topAt(x); if (t == null) continue; double[] q = dtf(x, t[0] - n(r, "h")); ring(q[0], q[1], 8.5, C_DARK, 255); ring(q[0], q[1], 5.5, i == rsel ? C_YEL : C_WHITE, 255); } }
     }
+    for (int i = 0; i < count("anchors"); i++) {                           // the anchors hang at their hawse, ring up, shank down along the hull
+      Map<String, Object> a = item("anchors", i); int ty = (int) n(a, "type"); double ax = n(a, "x"), ay = n(a, "y"); boolean sl = tool.equals("anchor") && i == ancSel;
+      for (double[][] P : Anchors.shape(ty)) { double[][] Q = new double[P.length][]; for (int k = 0; k < P.length; k++) Q[k] = dtf(ax + P[k][0], ay + P[k][1]); ui.rects.fill(Q, sl ? 255 : 58, sl ? 214 : 60, sl ? 90 : 66, 255); }
+    }
     if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
       double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };
       for (int k = 0; k + 1 < P.length; k++) ln(P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], sl ? 2.2 : 1.4, col, sl ? 255 : 170, tf);

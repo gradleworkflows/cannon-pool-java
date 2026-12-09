@@ -60,6 +60,8 @@ public final class YardProfile {
   public String dyeWhy() { return sandbox || tier >= 2 || craft.contains("sailmaker") ? null : "nobody here knows how to dye and seal sails: they stay plain cloth"; }
   /** hands needed to carry a gun of this mass (units of 100 tons) */
   public static double handsFor(double mass) { return Math.max(2, Math.ceil(mass * 100 * 2)); }
+  /** an anchor (Anchors.ALL index): the yard needs the hands to forge it, hang it and heave it */
+  public String anchorWhy(int type) { if (sandbox) return null; double need = Anchors.of(type).hands(); return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this anchor needs %.0f to forge and hang it and the yard has %.0f", need, hands); }
   public String gunWhy(int gun) {
     if (sandbox || gun < 0 || gun >= Data.CANNONS.length || Data.CANNONS[gun] == null) return null; double need = handsFor(Data.CANNONS[gun].mass);
     return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this gun needs %.0f to move it and the yard has %.0f", need, hands);

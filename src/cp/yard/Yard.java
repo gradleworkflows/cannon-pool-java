@@ -404,7 +404,7 @@ public class Yard extends YardMulti {
   // ---- the right-click menu: what fits the thing under the cursor and the current selection
   static final String[][] CTX_TOOLS = {
     { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex", "delv", "- Vertex", "struct", "Structures", "batt", "Batteries" },
-    { "DECORATION & FITTINGS", "paint", "Paint blocks", "rail", "Balustrade", "mount", "Cannons", "bands", "Side bands", "win", "Windows" },
+    { "DECORATION & FITTINGS", "paint", "Paint blocks", "rail", "Balustrade", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "anchor", "Anchors" },
     { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Independent sails", "rope", "Ropes" } };
   void openContext() {
     sync(); double[] lp = dinv(in.mx, in.my); Object[] hit = msHit(lp, null);
@@ -461,7 +461,7 @@ public class Yard extends YardMulti {
   static final String[][] WS = {
     { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures", "batt", "Batteries (ammo)", "multi", "Select several" },
     { "DECOR", "paint", "Paint blocks", "rail", "Balustrade" },
-    { "FITTINGS", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "ends", "Bow / stern dots" },
+    { "FITTINGS", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "anchor", "Anchors", "ends", "Bow / stern dots" },
     { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Free sails", "rope", "Ropes" },
     { "VIEW", "view", "View mode (hide guides)" } };
   String[] wsGroup(String name) { for (String[] g : WS) if (g[0].equals(name)) return g; return WS[0]; }

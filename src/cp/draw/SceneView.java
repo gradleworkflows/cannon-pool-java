@@ -63,7 +63,7 @@ public final class SceneView {
     }
     shade.clear(); if (sky && weather.darkness() < 0.5) Shadows.shade(shade, S.bodies, views, hour, cx, w);
     top.clear(); critters.clear(); add.clear(); shots.clear(); puffs.clear();
-    CreatureDraw.draw(top, critters, S, cx, w); CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
+    CreatureDraw.draw(top, critters, S, cx, w); AnchorPlay.draw(top, S); CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
     splinters(S); dangles(S); grapples(S); deckSnow(S);
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
     if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);

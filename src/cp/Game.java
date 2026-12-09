@@ -10,7 +10,7 @@ public final class Game {
   private Game() {}
   static World W() { return World.S; }
   /** what the player does this frame */
-  public static final class Input { public double dirIn; public boolean furlEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; public boolean noAim; /* the cursor has not been used yet: the guns keep their own direction */ }
+  public static final class Input { public double dirIn; public boolean furlEdge, anchorEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; public boolean noAim; /* the cursor has not been used yet: the guns keep their own direction */ }
   public static ArrayList<Design> enemyByWave = new ArrayList<>();       // index = wave (1..9), already mirrored and sea-ready
   public static Design enemyForWave(int wave) { int w = wave <= 8 ? wave : (wave % 2 == 1 ? 9 : 8); return enemyByWave.get(Math.max(1, w) - 1); }
 
@@ -165,6 +165,7 @@ public final class Game {
     double thr = 0, dirIn = 0;
     if (!S.over) {
       dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
+      if (in.anchorEdge) AnchorPlay.press(S, p);
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       boolean atWill = p.squad != null, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
@@ -266,6 +267,7 @@ public final class Game {
         if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }
       }
       b.stepBodySub(dt, S::surfaceY, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
+      if (b == p) AnchorPlay.step(S, p, dt);
       if (b.debris) { b.life -= dt; if (b.life <= 0) b.dead = true; }
       else if (!b.sunk && !S.grace && Combat.fullyUnder(b)) { b.under += dt; if (b.under > 2) Combat.sinkBody(b); }
       else if (!Combat.fullyUnder(b)) b.under = 0;

@@ -154,7 +154,7 @@ public abstract class YardPanel extends YardDraw {
       { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures (click near hull)", "batt", "Batteries (ammo stores)" },
       { "SELECTION", "multi", "Select multiple (drag a box)" },
       { "DECORATION", "paint", "Paint blocks (no weight)", "rail", "Balustrade (drag on a deck)" },
-      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)", "ends", "Bow / stern markers (2 purple dots)" },
+      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)", "anchor", "Anchors (click hull)", "ends", "Bow / stern markers (2 purple dots)" },
       { "RIGGING", "mast", "Masts (click deck)", "sprit", "Bowsprit rigs (click deck / bowsprit)", "air", "Independent sails (click anywhere)", "rope", "Ropes (click, click)" } };
     for (String[] g : groups) {
       boolean any = false; for (int i = 1; i < g.length; i += 2) if (toolAvailable(g[i])) any = true; if (!any) continue;
@@ -248,6 +248,7 @@ public abstract class YardPanel extends YardDraw {
       case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); } break;
       case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
       case "win": winPanel(y); break;
+      case "anchor": anchorPanel(y); break;
       case "multi": y.title("Select multiple"); y.hint("Drag a box on empty water/air to select everything whose anchor is inside it (blocks, cannons, windows, balustrades, paint, masts, ropes).\nShift+click / Shift+box adds. Drag any selected item to move the whole group, spacing kept. D duplicates the group, Del removes it.\nA move stops where it would overlap or leave something floating."); multiButtons(y); break;
       default: rigPanel(y);
     }
@@ -426,6 +427,14 @@ public abstract class YardPanel extends YardDraw {
   }
   interface StripOp { void run(Map<String, Object> q); }
   void withStrip(StripOp fn) { Map<String, Object> t = item("wstrips", wstrip); if (t == null) { flash("Select a strip first"); return; } pushUndo(snap()); fn.run(t); refresh(true); }
+  void anchorPanel(Yui y) {
+    y.title("Anchors"); y.hint("Click the hull to hang an anchor at the hawse (up to " + MAX_ANCHORS + "), click an anchor to pick it. In the sea press the anchor key to let it go: its weight, flukes and cable decide how much weather it holds and how deep a bottom it reaches.");
+    String[] l = new String[Anchors.ALL.length]; for (int i = 0; i < l.length; i++) l[i] = Anchors.ALL[i].name + (YardProfile.cur.anchorWhy(i) != null ? "  (not here)" : "");
+    int g = y.grid(l, 1, ancType); if (g >= 0 && g != ancType) { String why = YardProfile.cur.anchorWhy(g); if (why != null) flash(Anchors.ALL[g].name + ": " + why); else { ancType = g; Map<String, Object> a = item("anchors", ancSel); if (a != null) { pushUndo(snap()); a.put("type", (double) g); refresh(true); } } }
+    Anchors.Type t = Anchors.of(ancType); y.hint(String.format(Locale.ROOT, "%s\n%.0f kg, %.1f m long, holds %.1f, %.0f m of cable (a bottom %.0f m down)\n%.0f hands to forge and heave it\n%s", t.name, t.kg, t.lenM, t.capacity(), t.cableM, t.cableM * 0.8, t.hands(), t.note));
+    y.hint("Anchors on the ship: " + count("anchors") + " of " + MAX_ANCHORS + "   (total " + totalAnchorKg() + " kg)");
+  }
+  int totalAnchorKg() { int s = 0; for (int i = 0; i < count("anchors"); i++) s += (int) Anchors.of((int) n(item("anchors", i), "type")).kg; return s; }
   void winPanel(Yui y) {
     y.title("Windows");
     int wm = y.grid(new String[] { "Single windows", "Window strips" }, 2, wmode); if (wm >= 0 && wm != wmode) { wmode = wm; win = -1; wstrip = -1; }

@@ -59,7 +59,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
     in.use = g.isKeyJustPressed(st.key("use")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
     in.headL = g.isKeyPressed(Input.Keys.COMMA); in.headR = g.isKeyPressed(Input.Keys.PERIOD);
-    in.furl = g.isKeyPressed(st.key("furl")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
+    in.furl = g.isKeyPressed(st.key("furl")); in.anchor = g.isKeyPressed(st.key("anchor")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
     in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
     in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")); in.restart = g.isKeyPressed(st.key("restart"));
     if (battle != null && battle.walking()) {                                                    // on foot the captain's keys win: the ship's action on the same key is off

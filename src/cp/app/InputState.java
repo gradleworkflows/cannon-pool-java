@@ -5,7 +5,7 @@ public final class InputState {
   public boolean up, down, run, helm;      // the captain: climb / down, run, take or leave the helm (held; the battle finds the edge)
   public boolean walkL, walkR, jump, use;             // the captain on foot
   public final boolean[] atk = new boolean[6];   // attack keys pressed this frame (Q E R T F C by default)
-  public boolean left, right, furl, zoomIn, zoomOut, panL, panR, panU, panD, recentre;
+  public boolean left, right, furl, anchor, zoomIn, zoomOut, panL, panR, panU, panD, recentre;
   public int digit = -1;                 // 0..9 = ammo key 1-9, 0 held, -1 none (key 1 -> 0, ..., key 9 -> 8, key 0 -> 9)
   public boolean headL, headR;            // turn the compass heading (campaign at sea): , and .
   public boolean mouse, mid, rmouse;             // left button / touch held, middle button held
