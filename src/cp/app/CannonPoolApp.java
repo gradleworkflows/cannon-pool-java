@@ -172,7 +172,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     }
     @Override public void saveCurrent(String json) { try { Gdx.files.external(YARD_FILE).writeString(json, false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } }
     @Override public void sail(Map<String, Object> design) { refreshYardShipFrom(design); if (yardShip == null) return; yardThumbKey = Thumbs.register(yard.snapshot()); yardShip.thumbKey = yardThumbKey; yard = null; menus.useYardShip(); menus.go(Menus.Screen.PLAY); }
-    @Override public void exit() { if (yard != null) { String k = Thumbs.register(yard.snapshot()); if (k != null) yardThumbKey = k; } yard = null; loadGalleries(); menus.go(Menus.Screen.MAIN); }
+    @Override public void exit() { cp.YardProfile.cur = cp.YardProfile.SANDBOX; cp.yard.YardBase.limX = cp.yard.YardBase.LIM_X; cp.yard.YardBase.limY = cp.yard.YardBase.LIM_Y; if (yard != null) { String k = Thumbs.register(yard.snapshot()); if (k != null) yardThumbKey = k; } yard = null; loadGalleries(); menus.go(Menus.Screen.MAIN); }
     @Override public int importShips(Gallery into) {
       int before = into.ships.size(); ArrayList<com.badlogic.gdx.files.FileHandle> fs = new ArrayList<>(); fs.add(Gdx.files.external(JS_SAVE));
       com.badlogic.gdx.files.FileHandle dir = Gdx.files.external(DROP_DIR); if (dir.exists() && dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list(".json")) fs.add(f);
@@ -206,7 +206,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   /** files dropped on the window (or picked in the chooser); the shipyard imports them as ships */
   public void dropFiles(String[] ps) { synchronized (pendingLock) { String[] old = pending; if (old == null) pending = ps; else { String[] m = java.util.Arrays.copyOf(old, old.length + ps.length); System.arraycopy(ps, 0, m, old.length, ps.length); pending = m; } } }
   static final String YARD_FILE = "CannonPool_yard.json";
-  void openYard() { yard = new Yard(yardHost); yard.gal = gallery; yin.edge.clear(); yin.typed.setLength(0); yPrev = false; }
+  void openYard() { boolean port = camp != null && menus.screen == Menus.Screen.PORT && menus.portScr.def != null; cp.YardProfile.cur = port ? cp.YardProfile.forPort(menus.portScr.def.name != null ? menus.portScr.def.name : menus.portScr.def.id) : cp.YardProfile.SANDBOX; cp.yard.YardBase.limX = cp.YardProfile.cur.limX(); cp.yard.YardBase.limY = cp.YardProfile.cur.limY(); yard = new Yard(yardHost); if (port) yard.flash(cp.YardProfile.cur.title()); yard.gal = gallery; yin.edge.clear(); yin.typed.setLength(0); yPrev = false; }
   void yardFrame(double dt) {
     Input g = Gdx.input; YIn y = yin; invt.refresh();
     boolean down = in.mouse; y.mx = in.cx; y.my = in.cy; y.pressed = down && !yPrev; y.released = !down && yPrev; y.down = down; yPrev = down; y.mid = in.mid; { boolean rd = g.isButtonPressed(Input.Buttons.RIGHT); y.rpressed = rd && !rPrev; rPrev = rd; }

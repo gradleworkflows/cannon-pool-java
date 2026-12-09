@@ -111,7 +111,7 @@ public class Yard extends YardMulti {
   String dupRail() {
     Map<String, Object> r = item("rails", rsel); if (r == null) return "Select a balustrade first (Balustrade tool)"; if (count("rails") >= MAX_RAILS) return "Balustrade limit reached (" + MAX_RAILS + ")";
     double len = n(r, "x1") - n(r, "x0");
-    for (double dx : new double[] { len + 6, -(len + 6), 10 }) { if (Math.abs(n(r, "x0") + dx) > LIM_X || Math.abs(n(r, "x1") + dx) > LIM_X) continue; Map<String, Object> c = O(Js.clone(r)); c.put("x0", n(r, "x0") + dx); c.put("x1", n(r, "x1") + dx); list("rails").add(c); rsel = count("rails") - 1; return ""; }
+    for (double dx : new double[] { len + 6, -(len + 6), 10 }) { if (Math.abs(n(r, "x0") + dx) > limX || Math.abs(n(r, "x1") + dx) > limX) continue; Map<String, Object> c = O(Js.clone(r)); c.put("x0", n(r, "x0") + dx); c.put("x1", n(r, "x1") + dx); list("rails").add(c); rsel = count("rails") - 1; return ""; }
     return "No room for another balustrade";
   }
   String dupWindow() {
@@ -180,7 +180,7 @@ public class Yard extends YardMulti {
         boolean flt = isRopeSail(c) || rg(c).equals("sprittop"); c.put("x", at[0]); if (flt) c.put("y", at[1]); else { double[] t = topAt(at[0]); if (t == null) { bad = "A mast needs a deck under the mouse"; break; } c.put("y", t[0]); }
         masts().add(c); selMast = masts().size() - 1; break; }
       case "bands": { if (hullSpan(at[1]) == null) { bad = "No hull at that height for a band"; break; } c.put("y", Math.round(at[1])); list("bands").add(c); band = count("bands") - 1; break; }
-      case "rails": { double len = n(c, "x1") - n(c, "x0"), x0 = at[0] - len / 2; if (Math.abs(x0) > LIM_X || Math.abs(x0 + len) > LIM_X) { bad = "Too far out for a balustrade"; break; } c.put("x0", x0); c.put("x1", x0 + len); list("rails").add(c); rsel = count("rails") - 1; break; }
+      case "rails": { double len = n(c, "x1") - n(c, "x0"), x0 = at[0] - len / 2; if (Math.abs(x0) > limX || Math.abs(x0 + len) > limX) { bad = "Too far out for a balustrade"; break; } c.put("x0", x0); c.put("x1", x0 + len); list("rails").add(c); rsel = count("rails") - 1; break; }
       case "windows": { boolean on = false; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), at[0], at[1])) on = true; if (!on) { bad = "A window needs hull under the mouse"; break; } c.put("x", Math.round(at[0])); c.put("y", Math.round(at[1])); list("windows").add(c); win = count("windows") - 1; break; }
       case "paint": { double[][] P = Js.pts(c.get("pts")); double cx = 0, cy = 0; for (double[] q : P) { cx += q[0]; cy += q[1]; } cx /= P.length; cy /= P.length; for (double[] q : P) { q[0] += at[0] - cx; q[1] += at[1] - cy; } c.put("pts", Js.ptsList(P)); list("paint").add(c); psel = count("paint") - 1; break; }
       default: bad = "Cannot paste that";

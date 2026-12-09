@@ -32,6 +32,7 @@ public abstract class YardRigPanel extends YardRigTools {
   void sailColour(Yui y) {
     Map<String, Object> k = mast(selMast); if (k == null || Sails.nSails(tm(k)) == 0) return; int si = Math.min(selSail, Sails.nSails(tm(k)) - 1);
     y.head("SAIL COLOUR (selected sail)");
+    { String dw = YardProfile.cur.dyeWhy(); if (dw != null) { y.hint(dw, Yui.HINT, 10.5); return; } }
     List<Object> sct = L(k.get("sct")); Object co = sct != null && si < sct.size() ? sct.get(si) : null; double[] c = co != null ? Js.pt3(co) : null;
     y.swatch(c, c != null ? "colour rgb(" + (int) c[0] + "," + (int) c[1] + "," + (int) c[2] + ")" : "colour: natural cloth");
     double[] cur = c != null ? c.clone() : new double[] { 255, 255, 255 }; String[] nm = { "R", "G", "B" };
@@ -98,7 +99,7 @@ public abstract class YardRigPanel extends YardRigTools {
       double h = Sails.sailH(tm(k), i); if (!setSailH(selMast, i, h + (mv == 0 ? 0.1 : -0.1))) flash(mv == 0 ? "Sail is as tall as it can be here" : "Sail is as short as it can be"); });
     if (ns > 0 && (isRopeSail(k0) || slides(k0) || rg(k0).equals("jib"))) {
       double sh0 = n(k0, "h", 100); boolean cu = Sails.hasCust(tk, si), rs = isRopeSail(k0);
-      if (rs) posSlider(y, "pos_y", special ? "Sail height" : "Sail on mast", -LIM_Y, LIM_Y, 0.5, -n(k0, "y", 0), (mi, i, k, v) -> reshapeSail(mi, i, q -> q.put("y", clamp(-v, -LIM_Y, LIM_Y)), null));
+      if (rs) posSlider(y, "pos_y", special ? "Sail height" : "Sail on mast", -limY, limY, 0.5, -n(k0, "y", 0), (mi, i, k, v) -> reshapeSail(mi, i, q -> q.put("y", clamp(-v, -limY, limY)), null));
       else { double lim = (cu ? 3 : 0.8) * sh0; posSlider(y, "pos_off", special ? "Sail height" : "Sail on mast", -lim, lim, 0.5, Sails.sailOff(tk, si) * sh0, (mi, i, k, v) -> setSailOff(mi, i, v / sh0)); }
     }
     y.head("CLOTH AND YARD (less power, tougher)");

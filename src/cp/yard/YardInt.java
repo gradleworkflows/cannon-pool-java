@@ -496,9 +496,11 @@ final class YardInt {
   static double bx0(Design.Mount m, double f, double rr) { return m.x - f * (rr + Loose.RLEN + 8); }
   void setGunRope(double v) { Map<String, Object> m = gunMap(mount); if (m == null) return; y.pushUndo(y.snap()); if (v <= 0) m.remove("rope"); else m.put("rope", v); y.refresh(true); }
   void setStairKind(int k) {
+    String why = YardProfile.cur.stairWhy(k); if (why != null) { y.flash(why); return; }
     stairKind = k; Map<String, Object> o = selItem(); if (o != null && selK.equals("stair")) { y.pushUndo(y.snap()); o.put("kind", (double) k); y.refresh(true); }
   }
   void setWood(int w) {
+    String why = YardProfile.cur.matWhy(w); if (why != null) { y.flash(Timbers.structOf(w).name + ": " + why); return; }
     wood = w; Map<String, Object> o = selItem(); if (o != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair"))) { y.pushUndo(y.snap()); o.put("w", (double) w); y.refresh(true); }
   }
   void thick(double delta) {
@@ -630,10 +632,10 @@ final class YardInt {
     y.ui = ui; y.sync(); settleMaterials(); Design d = y.td; Gfx.Tf tf = y.tf(); Batch2 dr0 = ui.rects; Nav nv = nav();
     ui.rect(0, 0, 1280, 720, new double[] { 13, 21, 33 }, 255);
     double gs = 20; while (gs * y.zoom < 24) gs *= (gs == 20 ? 2.5 : 2);
-    double[] a = y.dinv(0, 0), b2 = y.dinv(1280, 720); double xa = Math.max(-YardBase.LIM_X, Math.ceil(a[0] / gs) * gs), xb = Math.min(YardBase.LIM_X, b2[0]), ya = Math.max(-YardBase.LIM_Y, Math.ceil(a[1] / gs) * gs), yb = Math.min(YardBase.LIM_Y, b2[1]);
+    double[] a = y.dinv(0, 0), b2 = y.dinv(1280, 720); double xa = Math.max(-YardBase.limX, Math.ceil(a[0] / gs) * gs), xb = Math.min(YardBase.limX, b2[0]), ya = Math.max(-YardBase.limY, Math.ceil(a[1] / gs) * gs), yb = Math.min(YardBase.limY, b2[1]);
     double[] white = { 255, 255, 255 };
-    for (double x = xa; x <= xb; x += gs) y.ln(x, Math.max(-YardBase.LIM_Y, a[1]), x, Math.min(YardBase.LIM_Y, b2[1]), 1, white, 14, tf);
-    for (double yy = ya; yy <= yb; yy += gs) y.ln(Math.max(-YardBase.LIM_X, a[0]), yy, Math.min(YardBase.LIM_X, b2[0]), yy, 1, white, 14, tf);
+    for (double x = xa; x <= xb; x += gs) y.ln(x, Math.max(-YardBase.limY, a[1]), x, Math.min(YardBase.limY, b2[1]), 1, white, 14, tf);
+    for (double yy = ya; yy <= yb; yy += gs) y.ln(Math.max(-YardBase.limX, a[0]), yy, Math.min(YardBase.limX, b2[0]), yy, 1, white, 14, tf);
     double[] tm = Gfx.texMatrix(tf);
     for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr0, bl.pts, bl.mat, 1, tf, 95, lk); }
     List<Body.ExpPart> parts = Body.expand(d.blocks);
@@ -746,11 +748,11 @@ final class YardInt {
     if (tool.equals("ammo")) storePanel(u);
     if (struct || tool.equals("sel")) {
       u.head("MATERIAL");
-      if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i), i == wood); Yui.openMenu(m, x + w + 4, 150); }
+      if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i) + (YardProfile.cur.matWhy(i) != null ? "  (not here)" : ""), i == wood, YardProfile.cur.matWhy(i) == null); Yui.openMenu(m, x + w + 4, 150); }
       Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
       if (tool.equals("stair") || (tool.equals("sel") && "stair".equals(selK))) {
         u.head("STAIR STYLE"); int sk = stairKind; if (tool.equals("sel") && so != null) sk = (int) n(so, "kind");
-        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(7, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < cp.draw.GfxInside.STAIR_KINDS.length; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i], i == sk); Yui.openMenu(m, x + w + 4, 150); }
+        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(7, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < cp.draw.GfxInside.STAIR_KINDS.length; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i] + (YardProfile.cur.stairWhy(i) != null ? "  (not here)" : ""), i == sk, YardProfile.cur.stairWhy(i) == null); Yui.openMenu(m, x + w + 4, 150); }
       }
       u.head("THICKNESS");
       int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);

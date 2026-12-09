@@ -63,7 +63,7 @@ public abstract class YardRig extends YardPanel {
   public static Mast tm(Map<String, Object> k) { return Mast.from(new JsonReader().parse(Js.str(k))); }
   Sails.Shape shp(Map<String, Object> k) { return Sails.mastShape(tm(k), 1, 0, null, false); }
   double[] tip(Map<String, Object> k) { return Sails.mastTip(tm(k), 1); }
-  public static double mastMaxH(Map<String, Object> k) { return Math.max(MAST_MIN, Math.floor((n(k, "y", 0) + LIM_Y) / 5) * 5); }
+  public static double mastMaxH(Map<String, Object> k) { return Math.max(MAST_MIN, Math.floor((n(k, "y", 0) + limY) / 5) * 5); }
   public static double pw(Map<String, Object> k) { double v = n(k, "pw", 0); return v != 0 ? v : 7; }
   Rig.RopeInfo ri() { return Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1); }
   Rig.RopeInfo riFresh() { sync(); return ri(); }

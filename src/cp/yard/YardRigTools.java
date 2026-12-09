@@ -159,12 +159,12 @@ public abstract class YardRigTools extends YardRig {
     boolean fx1 = fixedR(nr), ropeS = ropeSailR(nr); Near spb = null;
     if (nr.equals("sprittop")) { spb = sparNear(lp[0], lp[1], -1); if (spb == null || spb.r[0] > 40) { selMast = -1; infoKey = ""; flash("Click on a bowsprit to step the sprit topmast on it (place a bowsprit first)"); return true; } }
     double ty; double[] tt = null;
-    if (nr.equals("sprittop")) ty = Math.round(spb.r[2]); else if (ropeS) ty = clamp(snap5(lp[1]), -LIM_Y, LIM_Y); else { tt = topAt(lp[0]); ty = tt == null ? 0 : tt[0]; }
+    if (nr.equals("sprittop")) ty = Math.round(spb.r[2]); else if (ropeS) ty = clamp(snap5(lp[1]), -limY, limY); else { tt = topAt(lp[0]); ty = tt == null ? 0 : tt[0]; }
     if ((!nr.equals("sprittop") && !ropeS && tt == null) || (!ropeS && !nr.equals("sprittop") && Math.abs(lp[1] - ty) > 80)) { selMast = -1; infoKey = ""; flash("Click on the deck to place a mast"); return true; }
     String why = canAddRig(nr); if (why != null) { flash(why); return true; }
     pushUndo(snap()); LinkedHashMap<String, Object> m = new LinkedHashMap<>();
     m.put("x", nr.equals("sprittop") ? (double) Math.round(spb.r[1]) : snap5(lp[0])); m.put("y", ty);
-    m.put("h", Math.min(nr.equals("staysail") ? 90 : nr.equals("jibsail") ? 110 : nr.equals("sprittop") ? 60 : fx1 ? 80 : 100, Math.max(MAST_MIN, Math.floor((ty + LIM_Y) / 5) * 5)));
+    m.put("h", Math.min(nr.equals("staysail") ? 90 : nr.equals("jibsail") ? 110 : nr.equals("sprittop") ? 60 : fx1 ? 80 : 100, Math.max(MAST_MIN, Math.floor((ty + limY) / 5) * 5)));
     m.put("rig", nr); m.put("tiers", nr.equals("square") ? 2.0 : 1.0); m.put("pw", ropeS ? 4.0 : 7.0); m.put("sw", 1.0);
     masts().add(m); selMast = masts().size() - 1; infoKey = ""; refresh(true); return true;
   }
@@ -181,7 +181,7 @@ public abstract class YardRigTools extends YardRig {
         if (!dr.moved && Math.abs(mx - dr.sx) > 5) dr.moved = true;
         if (dr.moved) {
           Map<String, Object> k = mast(dr.idx); if (k == null) { drag = null; return true; }
-          double x = clamp(snap5(lp[0]), -LIM_X, LIM_X); double[] t = isRopeSail(k) ? new double[] { clamp(snap5(lp[1]), -LIM_Y, LIM_Y) } : topAt(x);
+          double x = clamp(snap5(lp[0]), -limX, limX); double[] t = isRopeSail(k) ? new double[] { clamp(snap5(lp[1]), -limY, limY) } : topAt(x);
           if (rg(k).equals("sprittop")) { Near sb = sparNear(lp[0], lp[1], dr.idx); if (sb != null) moveMast(dr.idx, Math.round(sb.r[1]), Math.round(sb.r[2]), dr.ends); }
           else if (t != null) { moveMast(dr.idx, x, t[0], dr.ends); if (n(k, "h", 0) > mastMaxH(k)) setMastH(dr.idx, mastMaxH(k), dr.ends); }
         }

@@ -36,10 +36,10 @@ public abstract class YardDraw extends YardTools {
     Gfx.Tf tf = tf(); Batch2 dr = ui.rects; boolean V = viewMode(); derive();
     if (!V) {
       double gs = 20; while (gs * zoom < 24) gs *= (gs == 20 ? 2.5 : 2);
-      double[] a = dinv(0, 0), b2 = dinv(1280, 720); double xa = Math.max(-LIM_X, Math.ceil(a[0] / gs) * gs), xb = Math.min(LIM_X, b2[0]), ya = Math.max(-LIM_Y, Math.ceil(a[1] / gs) * gs), yb = Math.min(LIM_Y, b2[1]), major = gs * 5;
-      for (double x = xa; x <= xb; x += gs) ln(x, Math.max(-LIM_Y, a[1]), x, Math.min(LIM_Y, b2[1]), 1, C_WHITE, Math.abs(x % major) < 0.01 ? 40 : 18, tf);
-      for (double y = ya; y <= yb; y += gs) ln(Math.max(-LIM_X, a[0]), y, Math.min(LIM_X, b2[0]), y, 1, C_WHITE, Math.abs(y % major) < 0.01 ? 40 : 18, tf);
-      double[] lim = { 255, 120, 90 }; ln(-LIM_X, -LIM_Y, LIM_X, -LIM_Y, 2, lim, 90, tf); ln(-LIM_X, LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf); ln(-LIM_X, -LIM_Y, -LIM_X, LIM_Y, 2, lim, 90, tf); ln(LIM_X, -LIM_Y, LIM_X, LIM_Y, 2, lim, 90, tf);
+      double[] a = dinv(0, 0), b2 = dinv(1280, 720); double xa = Math.max(-limX, Math.ceil(a[0] / gs) * gs), xb = Math.min(limX, b2[0]), ya = Math.max(-limY, Math.ceil(a[1] / gs) * gs), yb = Math.min(limY, b2[1]), major = gs * 5;
+      for (double x = xa; x <= xb; x += gs) ln(x, Math.max(-limY, a[1]), x, Math.min(limY, b2[1]), 1, C_WHITE, Math.abs(x % major) < 0.01 ? 40 : 18, tf);
+      for (double y = ya; y <= yb; y += gs) ln(Math.max(-limX, a[0]), y, Math.min(limX, b2[0]), y, 1, C_WHITE, Math.abs(y % major) < 0.01 ? 40 : 18, tf);
+      double[] lim = { 255, 120, 90 }; ln(-limX, -limY, limX, -limY, 2, lim, 90, tf); ln(-limX, limY, limX, limY, 2, lim, 90, tf); ln(-limX, -limY, -limX, limY, 2, lim, 90, tf); ln(limX, -limY, limX, limY, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
     if (!V) { if (SHOW_END_VIEWS) drawEndVolumes(tf); drawEndMarkers(); }
@@ -118,8 +118,8 @@ public abstract class YardDraw extends YardTools {
   /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */
   /** the bow / stern views are hidden until they can be edited */
   public static boolean SHOW_END_VIEWS = true;
-  public static final double END_GAP = 60, OFF_Y = 2 * LIM_Y + END_GAP;
-  public static double endCx(boolean stern) { return stern ? LIM_X / 2 : -LIM_X / 2; }
+  public static final double END_GAP = 60, OFF_Y = 2 * limY + END_GAP;
+  public static double endCx(boolean stern) { return stern ? limX / 2 : -limX / 2; }
   /** the highest point of the ship seen end-on: {z, y}; null without hull or masts */
   public double[] topPoint(boolean stern) {
     double best = 1e18, bz = 0; for (Block b : td.blocks) for (double[] p : b.pts) if (p[1] < best) { best = p[1]; bz = 0; }
@@ -136,7 +136,7 @@ public abstract class YardDraw extends YardTools {
     for (Block b : td.blocks) for (double[] p : b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
     double len = x1 > x0 ? x1 - x0 : 0;
     for (int e = 0; e < 2; e++) {
-      boolean st = e == 1; double cx = endCx(st), L = cx - LIM_X / 2, R = cx + LIM_X / 2, T = OFF_Y - LIM_Y, B = OFF_Y + LIM_Y;
+      boolean st = e == 1; double cx = endCx(st), L = cx - limX / 2, R = cx + limX / 2, T = OFF_Y - limY, B = OFF_Y + limY;
       ln(L, T, R, T, 4, red, 220, tf); ln(L, B, R, B, 4, red, 220, tf); ln(L, T, L, B, 4, red, 220, tf); ln(R, T, R, B, 4, red, 220, tf);
       for (double y = T; y < B; y += 24) ln(cx, y, cx, Math.min(B, y + 12), 1, C_CYAN, 70, tf);        // the symmetry line
       ln(L, OFF_Y, R, OFF_Y, 1, new double[] { 90, 170, 255 }, 120, tf);                               // the waterline, shared with the side view

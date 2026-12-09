@@ -1,0 +1,67 @@
+package cp;
+
+import cp.yard.Js;
+import java.util.*;
+
+/** What the shipyard that is open can do. The sandbox yard can do everything for free; a campaign yard belongs to a port (res/art/yards.json): its tier gives the build volume, the hands it has to move
+ *  heavy guns, the woods, metals, trims, stairs and sail dyes it knows, and a price; the port's own resources add materials nobody else sells, and a master (joiner, sailmaker, gunner) removes limits
+ *  its size would set. "sandbox": true makes a small hidden yard in a dangerous place as free as the sandbox. Everything is read by the yard through the why-methods: null = allowed, else the reason. */
+public final class YardProfile {
+  public static final YardProfile SANDBOX = new YardProfile();
+  /** the yard that is open now (the sandbox unless a campaign port opened it) */
+  public static YardProfile cur = SANDBOX;
+
+  public String name = "Sandbox yard"; public int tier = 5; public boolean sandbox = true; public double vol = 1, price = 0, hands = 1e9;
+  public final Set<String> extra = new HashSet<>(), craft = new HashSet<>(); public boolean lift; public String master = "";
+
+  static final double[] VOL = { 0, 0.40, 0.55, 0.70, 0.85, 1.0 }, PRICE = { 0, 0.6, 0.8, 1.0, 1.2, 1.4 }, HANDS = { 0, 6, 14, 30, 70, 1e9 }, WOODCAP = { 0, 1.0, 1.15, 1.3, 1.45, 99 };
+  static final String[] TIER_NAME = { "", "hamlet slip", "small yard", "town yard", "great yard", "royal dockyard" };
+  static final String[] METAL_NAMES = { "Cast iron", "Wrought iron", "Copper", "Steel" }; static final int[] METAL_TIER = { 1, 2, 3, 4 };
+  static final Set<String> GOLD_TRIMS = new HashSet<>(Arrays.asList("Crowns", "Rosettes", "Filigree", "Stars", "Laurel")), MID_TRIMS = new HashSet<>(Arrays.asList("Scroll", "Panels", "Drapes", "Vine", "Lattice", "Twist"));
+  static Map<String, Object> DATA;
+
+  public static YardProfile forPort(String idOrName) {
+    if (DATA == null) load(); YardProfile p = new YardProfile(); p.sandbox = false; p.name = idOrName == null ? "a yard" : idOrName;
+    Map<String, Object> ports = Js.O(DATA == null ? null : DATA.get("ports")), e = null; if (ports != null && idOrName != null) for (String k : ports.keySet()) if (k.equalsIgnoreCase(idOrName)) { e = Js.O(ports.get(k)); p.name = k; break; }
+    p.tier = e != null && e.get("tier") instanceof Number ? ((Number) e.get("tier")).intValue() : 3; p.tier = Math.max(1, Math.min(5, p.tier));
+    p.vol = VOL[p.tier]; p.price = PRICE[p.tier]; p.hands = HANDS[p.tier];
+    if (e != null) {
+      if (e.get("vol") instanceof Number) p.vol = ((Number) e.get("vol")).doubleValue(); if (e.get("price") instanceof Number) p.price = ((Number) e.get("price")).doubleValue();
+      if (Boolean.TRUE.equals(e.get("sandbox"))) { p.sandbox = true; p.vol = Math.max(p.vol, 1); p.hands = 1e9; }
+      List<Object> ex = Js.L(e.get("extra")); if (ex != null) for (Object o : ex) p.extra.add(String.valueOf(o).toLowerCase());
+      Map<String, Object> m = Js.O(e.get("master")); if (m != null) { p.master = m.get("title") == null ? "a master" : String.valueOf(m.get("title")); List<Object> c = Js.L(m.get("craft")); if (c != null) for (Object o : c) p.craft.add(String.valueOf(o)); p.lift = Boolean.TRUE.equals(m.get("lift")); }
+    }
+    if (p.lift && !p.sandbox) p.hands *= 3;
+    return p;
+  }
+  static void load() { try { if (cp.draw.Art.reader != null) DATA = Js.O(Js.parse(new String(cp.draw.Art.reader.apply("yards.json"), "UTF-8"))); else DATA = Js.O(Js.parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/art/yards.json")), "UTF-8"))); } catch (Exception ex) { DATA = new HashMap<>(); } }
+
+  public String title() { return sandbox && this == SANDBOX ? "sandbox yard (everything free)" : name + " - " + (sandbox ? "open slip" : TIER_NAME[tier]) + (master.isEmpty() ? "" : ", " + master); }
+  public boolean free() { return this == SANDBOX; }
+  public double limX() { return cp.yard.YardBase.LIM_X * vol; }
+  public double limY() { return cp.yard.YardBase.LIM_Y * vol; }
+  boolean has(String what) { return extra.contains(what.toLowerCase()); }
+
+  /** a wood or metal (Timbers.STRUCT_MATS index): null if the yard works it */
+  public String matWhy(int i) {
+    if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (has(t.name)) return null;
+    if (Timbers.isMetal(i)) { for (int k = 0; k < METAL_NAMES.length; k++) if (METAL_NAMES[k].equalsIgnoreCase(t.name)) return tier >= METAL_TIER[k] ? null : "needs a " + TIER_NAME[METAL_TIER[k]] + " (the smiths here do not work " + t.name.toLowerCase() + ")"; return null; }
+    return t.cost <= WOODCAP[tier] ? null : "this yard has none of " + t.name + " and cannot season it";
+  }
+  /** a stair style (GfxInside.STAIR_KINDS index) */
+  public String stairWhy(int k) {
+    if (sandbox || k <= 1 || craft.contains("joiner")) return null; int need = k <= 3 ? 2 : 3; return tier >= need ? null : "needs a joiner: this yard builds only plain stairs" + (need == 2 ? " and open stairs" : "");
+  }
+  /** a deck trim picture by name */
+  public String trimWhy(String nm) {
+    if (sandbox || craft.contains("joiner")) return null; if (GOLD_TRIMS.contains(nm)) return tier >= 3 ? null : "no gilder here: golden trim needs a town yard"; if (MID_TRIMS.contains(nm)) return tier >= 2 ? null : "carved trim needs a small yard or better"; return null;
+  }
+  /** dyeing sails (they are also protected by it, not only coloured) */
+  public String dyeWhy() { return sandbox || tier >= 2 || craft.contains("sailmaker") ? null : "nobody here knows how to dye and seal sails: they stay plain cloth"; }
+  /** hands needed to carry a gun of this mass (units of 100 tons) */
+  public static double handsFor(double mass) { return Math.max(2, Math.ceil(mass * 100 * 2)); }
+  public String gunWhy(int gun) {
+    if (sandbox || gun < 0 || gun >= Data.CANNONS.length || Data.CANNONS[gun] == null) return null; double need = handsFor(Data.CANNONS[gun].mass);
+    return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this gun needs %.0f to move it and the yard has %.0f", need, hands);
+  }
+}

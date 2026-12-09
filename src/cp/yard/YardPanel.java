@@ -343,6 +343,7 @@ public abstract class YardPanel extends YardDraw {
     double[] sp = bandSpan(sb); if (sp == null) { flash("That band is not inside the hull"); return; }
     String snap = snap(); List<Object> M = list("mounts"); int removed = 0;
     if (replace) for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); if (m.get("band") != null && (int) n(m, "band") == band) { M.remove(i); removed++; } }
+    { String gw = YardProfile.cur.gunWhy(gun); if (gw != null) { flash(gw); return; } }
     double half = portSize(t) / 2, step = rowStep(t); int placed = 0, out = 0, rule = 0;
     for (double x = sp[0] + half; x <= sp[1] - half + 1e-6; x += step) {
       double xx = Math.round(x * 2) / 2.0, yy = Bands.yAt(bd, xx);
@@ -387,7 +388,7 @@ public abstract class YardPanel extends YardDraw {
     y.head("SELECTED CANNON");
     if (y.btn("Selected cannon: next type")) {
       Map<String, Object> m = item("mounts", selMount); if (m == null) flash("Click a cannon first (Cannons tool)");
-      else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side)) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
+      else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side) || YardProfile.cur.gunWhy(nt) != null) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
     }
     { Map<String, Object> m = item("mounts", selMount);
       if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Port follows the band's bend: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); m.put("tilt", !on); refresh(true); } } }
@@ -470,8 +471,8 @@ public abstract class YardPanel extends YardDraw {
     if (g >= 0) { final int gg = g; withBand((b, dd) -> {
       if (!Js.b(b, "gs")) { flash("Only gun segments have ends to stretch: set 'This band' to GUN SEGMENT"); return; }
       double lo = 1e9, hi = -1e9; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
-      if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -LIM_X, Math.min(n(b, "x1") - 20, lo)))); }
-      else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), LIM_X))); } }); }
+      if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -limX, Math.min(n(b, "x1") - 20, lo)))); }
+      else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), limX))); } }); }
 
     y.head("GOLDEN TRIM (kind: GOLDEN TRIM)");
     y.hint("A straight decoration band wearing one of the golden trim pictures. It is not curved: it TURNS as a whole (rotate), about the middle of the part that shows. Thickness = the height of the picture. Colour tint darkens / tints the gold.");
@@ -479,7 +480,7 @@ public abstract class YardPanel extends YardDraw {
     String tn = "Trim picture: next" + (bd != null && isTrim(bd) && !Art.TRIM.isEmpty() ? " (now: " + Art.TRIM.get((int) n(bd, "trim")).name + ")" : "");
     g = y.grid(new String[] { tn, "Trim picture: previous", "Rotate -5 deg (bow up)", "Rotate +5 deg (bow down)", "Rotate -1 deg", "Rotate +1 deg" }, 2, -1);
     if (g >= 0) { final int gg = g; withBand((b, dd) -> { if (!isTrimSel(b)) return;
-      if (gg < 2) { int v = ((int) n(b, "trim") + (gg == 0 ? 1 : -1) + nt) % nt; b.put("trim", (double) v); btrim = v; }
+      if (gg < 2) { int v = (int) n(b, "trim"); for (int q = 0; q < nt; q++) { v = (v + (gg == 0 ? 1 : -1) + nt) % nt; if (YardProfile.cur.trimWhy(Art.TRIM.get(v).name) == null) break; } b.put("trim", (double) v); btrim = v; }
       else turnTrim(b, new double[] { -5, 5, -1, 1 }[gg - 2]); }); }
     if (y.btn("Straight (0 deg)")) withBand((b, dd) -> { if (isTrimSel(b)) turnTrim(b, -n(b, "rt", 0)); });
 
@@ -517,8 +518,8 @@ public abstract class YardPanel extends YardDraw {
   void endMove(Map<String, Object> bd, int e, double dv) {
     String k = e == 1 ? "eb" : "ea"; if (Js.b(bd, "gs")) { flash("A gun segment has its own ends (see above)"); return; } if (bd.get(k) == null) { flash("Switch the " + (e == 1 ? "bow" : "stern") + " end line ON first"); return; }
     double lo = 1e9, hi = -1e9; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
-    if (e == 0) bd.put("ea", (double) Math.round(clamp(n(bd, "ea") + dv, -LIM_X, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : LIM_X, lo))));
-    else bd.put("eb", (double) Math.round(clamp(n(bd, "eb") + dv, Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -LIM_X, hi), LIM_X)));
+    if (e == 0) bd.put("ea", (double) Math.round(clamp(n(bd, "ea") + dv, -limX, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : limX, lo))));
+    else bd.put("eb", (double) Math.round(clamp(n(bd, "eb") + dv, Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -limX, hi), limX)));
   }
   void curveBy(Map<String, Object> bd, double dv, boolean bowOnly) {
     if (isTrim(bd)) { flash("A golden trim is not curved: turn it with the ROTATE buttons instead"); return; }

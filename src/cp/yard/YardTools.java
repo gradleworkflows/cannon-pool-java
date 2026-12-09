@@ -53,11 +53,11 @@ public abstract class YardTools extends YardBase {
   /** half the beam at height y, from the side hull (the limit for something stood across the beam in the end views) */
   double beamHalf(double y) {
     double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18; for (int i = 0; i < count("blocks"); i++) for (double[] p : pts(i)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
-    return x1 > x0 ? Math.max(8, halfBeam(Math.max(top, Math.min(bot, y)), top, bot, x1 - x0)) : LIM_X / 4;
+    return x1 > x0 ? Math.max(8, halfBeam(Math.max(top, Math.min(bot, y)), top, bot, x1 - x0)) : limX / 4;
   }
   /** BOW / STERN views: drag a mast or a deck gun sideways across the beam (its z). Returns true when the press was taken. */
   boolean endPress(double[] lp) {
-    if (lp[1] < YardDraw.OFF_Y - LIM_Y - 4) return false;
+    if (lp[1] < YardDraw.OFF_Y - limY - 4) return false;
     double cx = YardDraw.endCx(lp[0] > 0), tol = 12 / zoom; int hk = -1, hi = -1; double bd = 1e18;
     for (int i = 0; i < count("masts"); i++) { Map<String, Object> k = item("masts", i); if (k == null) continue; double mx = cx + n(k, "z", 0), y0 = n(k, "y", 0) + YardDraw.OFF_Y, y1 = y0 - n(k, "h", 0), dx = Math.abs(lp[0] - mx);
       if (dx < Math.max(tol, n(k, "pw", 6)) && lp[1] > y1 - tol && lp[1] < y0 + tol && dx < bd) { bd = dx; hk = 0; hi = i; } }
@@ -68,7 +68,7 @@ public abstract class YardTools extends YardBase {
   }
   void endDrag(Drag dr, double[] lp) {
     Map<String, Object> k = item(dr.k == 0 ? "masts" : "mounts", dr.idx); if (k == null) { drag = null; return; }
-    double lim = Math.min(LIM_X / 2, beamHalf(n(k, "y", 0))); double z = Math.max(-lim, Math.min(lim, in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)));
+    double lim = Math.min(limX / 2, beamHalf(n(k, "y", 0))); double z = Math.max(-lim, Math.min(lim, in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)));
     if (Math.abs(z) < 4) z = 0; k.put("z", Double.valueOf(z)); infoKey = "";
   }
   public void onPress(double mx, double my) {
@@ -158,7 +158,7 @@ public abstract class YardTools extends YardBase {
       if (h[1] >= 0) { dr.type = "rend"; dr.e = h[1]; } else { dr.type = "rmove"; dr.gx = lp[0]; dr.x0 = n(r, "x0"); dr.x1 = n(r, "x1"); } drag = dr; return;
     }
     if (count("rails") >= MAX_RAILS) { flash("Balustrade limit reached (" + MAX_RAILS + ")"); return; }
-    double x = clamp(snap5(lp[0]), -LIM_X, LIM_X); double[] t = topAt(x);
+    double x = clamp(snap5(lp[0]), -limX, limX); double[] t = topAt(x);
     if (t == null || Math.abs(lp[1] - t[0]) > 70) { flash("Click on top of the hull or a sterncastle to start a balustrade, then drag"); return; }
     String sn = snap(); LinkedHashMap<String, Object> nr = new LinkedHashMap<>(rdef); nr.put("x0", x); nr.put("x1", x + 10); list("rails").add(nr); rsel = count("rails") - 1; infoKey = "";
     Drag dr = new Drag(); dr.type = "rend"; dr.idx = rsel; dr.e = 1; dr.snap = sn; dr.fresh = true; dr.ax = x; drag = dr;
@@ -305,6 +305,7 @@ public abstract class YardTools extends YardBase {
     }
     boolean inH = inHull(lp[0], lp[1]); int inBand = -1;
     for (int i = 0; i < td.bands.size(); i++) { Band bd = td.bands.get(i); if (Jx.tr(bd.dc)) continue; if (inH && (!bd.gs || (lp[0] >= bd.x0 && lp[0] <= bd.x1)) && (!Jx.def(bd.ea) || lp[0] >= bd.ea) && (!Jx.def(bd.eb) || lp[0] <= bd.eb) && Math.abs(lp[1] - Bands.yAt(bd, lp[0])) <= Bands.tAt(bd, lp[0]) / 2) inBand = i; }
+    { String gw = YardProfile.cur.gunWhy(gun); if (gw != null) { flash(gw); return; } }
     if (inBand >= 0) {
       if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
       if (CANNONS[gun].sideSet && !CANNONS[gun].side) { flash(CANNONS[gun].name + " is too big for a gun port: click the deck"); return; }
@@ -374,6 +375,7 @@ public abstract class YardTools extends YardBase {
     if (!inH) { band = -1; infoKey = ""; flash("Click on the hull to add a band"); return; }
     int nSide = 0, nDeco = 0, nGs = 0; for (Object o : B) { Map<String, Object> k = O(o); if (b(k, "gs")) nGs++; else if (b(k, "dc")) nDeco++; else nSide++; if (b(k, "dc") && b(k, "gs")) nDeco++; }
     nSide = 0; nDeco = 0; nGs = 0; for (Object o : B) { Map<String, Object> k = O(o); if (b(k, "dc")) nDeco++; if (!b(k, "dc") && !b(k, "gs")) nSide++; if (b(k, "gs")) nGs++; }
+    if (bkind == 4 && YardProfile.cur.trimWhy(Art.TRIM.get(btrim).name) != null) { flash(YardProfile.cur.trimWhy(Art.TRIM.get(btrim).name)); return; }
     if (bkind == 3 && nGs >= MAX_GSEG) { flash("Gun segment limit reached (" + MAX_GSEG + ")"); return; }
     if (bkind == 0 && nSide >= MAX_BANDS) { flash("Side band limit reached (" + MAX_BANDS + "). Switch 'New bands' to a decoration type for more"); return; }
     if (((bkind > 0 && bkind < 3) || bkind == 4) && nDeco >= MAX_DECO) { flash("Decoration band limit reached (" + MAX_DECO + ")"); return; }
@@ -402,7 +404,7 @@ public abstract class YardTools extends YardBase {
         if (m.get("band") != null && item("bands", (int) n(m, "band")) != null) {
           Band bd = td.bands.get((int) n(m, "band")); double[] sp = hullSpan(n(m, "y")); double h = portSize(CANNONS[(int) n(m, "type")]) / 2;
           if (sp != null) { double nx = clamp(snap5(lp[0]), sp[0] + h, sp[1] - h); m.put("x", nx); m.put("y", Bands.yAt(bd, nx)); }
-        } else { double nx = clamp(snap5(lp[0]), -LIM_X, LIM_X); if (topAt(nx) != null) { m.put("x", nx); reseatMounts(); } }
+        } else { double nx = clamp(snap5(lp[0]), -limX, limX); if (topAt(nx) != null) { m.put("x", nx); reseatMounts(); } }
       }
       return;
     }
@@ -420,13 +422,13 @@ public abstract class YardTools extends YardBase {
     if (dr.type.equals("bend2")) {
       Map<String, Object> bd = item("bands", dr.idx); if (bd == null || b(bd, "gs")) return; double lo = 1e9, hi = -1e9;
       for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
-      if (dr.e == 0) bd.put("ea", (double) Math.round(clamp(lp[0], -LIM_X, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : LIM_X, lo)))); else bd.put("eb", (double) Math.round(clamp(lp[0], Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -LIM_X, hi), LIM_X)));
+      if (dr.e == 0) bd.put("ea", (double) Math.round(clamp(lp[0], -limX, Math.min(bd.get("eb") != null ? n(bd, "eb") - 20 : limX, lo)))); else bd.put("eb", (double) Math.round(clamp(lp[0], Math.max(bd.get("ea") != null ? n(bd, "ea") + 20 : -limX, hi), limX)));
       return;
     }
     if (dr.type.equals("bend")) {
       Map<String, Object> bd = item("bands", dr.idx); if (bd == null || !b(bd, "gs")) return; double lo = 1e9, hi = -1e9;
       for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
-      if (dr.e == 0) bd.put("x0", (double) Math.round(clamp(lp[0], -LIM_X, Math.min(n(bd, "x1") - 20, lo)))); else bd.put("x1", (double) Math.round(clamp(lp[0], Math.max(n(bd, "x0") + 20, hi), LIM_X)));
+      if (dr.e == 0) bd.put("x0", (double) Math.round(clamp(lp[0], -limX, Math.min(n(bd, "x1") - 20, lo)))); else bd.put("x1", (double) Math.round(clamp(lp[0], Math.max(n(bd, "x0") + 20, hi), limX)));
       return;
     }
     if (dr.type.equals("band")) {
@@ -436,22 +438,22 @@ public abstract class YardTools extends YardBase {
     }
     if (dr.type.equals("tpt")) {
       Map<String, Object> bd = item("bands", dr.idx); List<Object> tp = bd == null ? null : L(bd.get("tp")); if (tp == null || dr.k >= tp.size()) return; List<Object> q = L(tp.get(dr.k));
-      double lo = dr.k > 0 ? Js.pt(tp.get(dr.k - 1))[0] + 3 : -LIM_X, hi2 = dr.k < tp.size() - 1 ? Js.pt(tp.get(dr.k + 1))[0] - 3 : LIM_X;
+      double lo = dr.k > 0 ? Js.pt(tp.get(dr.k - 1))[0] + 3 : -limX, hi2 = dr.k < tp.size() - 1 ? Js.pt(tp.get(dr.k + 1))[0] - 3 : limX;
       double qx = Math.round(clamp(dr.px0 + (lp[0] - dr.x0), lo, hi2)); q.set(0, qx);
       double th = clamp(dr.th0 + 2 * (dr.y0 - lp[1]), 1, 140); q.set(1, (double) Math.round(clamp(th - n(bd, "t") - Bands.tPar(td.bands.get(dr.idx), qx), -200, 200)));
       return;
     }
     if (dr.type.equals("bpt")) {
       Map<String, Object> bd = item("bands", dr.idx); List<Object> pl = bd == null ? null : L(bd.get("pts")); if (pl == null || dr.k >= pl.size()) return; List<Object> q = L(pl.get(dr.k));
-      double lo = dr.k > 0 ? Js.pt(pl.get(dr.k - 1))[0] + 3 : -LIM_X, hi = dr.k < pl.size() - 1 ? Js.pt(pl.get(dr.k + 1))[0] - 3 : LIM_X;
+      double lo = dr.k > 0 ? Js.pt(pl.get(dr.k - 1))[0] + 3 : -limX, hi = dr.k < pl.size() - 1 ? Js.pt(pl.get(dr.k + 1))[0] - 3 : limX;
       double qx = Math.round(clamp(lp[0], lo, hi)); q.set(0, qx); q.set(1, (double) Math.round(clamp(lp[1] - n(bd, "y") - Bands.parab(td.bands.get(dr.idx), qx), -300, 300)));
       sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); }
       return;
     }
     if (dr.type.equals("rend") || dr.type.equals("rmove")) {
       Map<String, Object> r = item("rails", dr.idx); if (r == null) { drag = null; return; }
-      if (dr.type.equals("rmove")) { double dx = snap5(lp[0] - dr.gx), w = dr.x1 - dr.x0, nx = clamp(dr.x0 + dx, -LIM_X, LIM_X - w); r.put("x0", nx); r.put("x1", nx + w); }
-      else { double x = clamp(snap5(lp[0]), -LIM_X, LIM_X);
+      if (dr.type.equals("rmove")) { double dx = snap5(lp[0] - dr.gx), w = dr.x1 - dr.x0, nx = clamp(dr.x0 + dx, -limX, limX - w); r.put("x0", nx); r.put("x1", nx + w); }
+      else { double x = clamp(snap5(lp[0]), -limX, limX);
         if (dr.fresh) { r.put("x0", Math.min(dr.ax, x)); r.put("x1", Math.max(Math.max(dr.ax, x), n(r, "x0") + 10)); } else if (dr.e == 0) r.put("x0", Math.min(x, n(r, "x1") - 10)); else r.put("x1", Math.max(x, n(r, "x0") + 10)); }
       infoKey = ""; return;
     }
@@ -493,7 +495,7 @@ public abstract class YardTools extends YardBase {
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);
     if (dr.type.equals("mastH") || dr.type.equals("mastX") || dr.type.equals("svx") || dr.type.equals("sed") || dr.type.equals("spd") || dr.type.equals("band") || dr.type.equals("bend") || dr.type.equals("bend2") || dr.type.equals("rten") || dr.type.equals("bpt") || dr.type.equals("tpt") || dr.type.equals("rend") || dr.type.equals("rmove")) {
-      if (dr.fresh) { Map<String, Object> r = item("rails", dr.idx); if (r != null && n(r, "x1") - n(r, "x0") < 30) r.put("x1", Math.min(LIM_X, n(r, "x0") + 60)); }
+      if (dr.fresh) { Map<String, Object> r = item("rails", dr.idx); if (r != null && n(r, "x1") - n(r, "x0") < 30) r.put("x1", Math.min(limX, n(r, "x0") + 60)); }
       if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return;
     }
     if (dr.type.equals("mount")) { if (dr.moved) pushUndo(dr.snap); refresh(true); return; }
