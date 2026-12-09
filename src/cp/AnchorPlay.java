@@ -18,10 +18,10 @@ public final class AnchorPlay {
   /** the holding of the anchors that reach the bottom here */
   public static final double BURY_SEC = 40;
   /** the holding of the anchors that reach the bottom here (a mushroom grows from 0.6 to 1.8 of its strength as it digs in) */
-  public static double capacity(World S, Body p) { double c = 0, d = depthM(S); for (Design.Anch a : p.design.anchors) { Anchors.Type t = Anchors.of(a.type); if (t.drogue() || t.cableM * REACH < d) continue; c += t.capacity() * (t.buries() ? 0.6 + 1.2 * Math.min(1, S.anchorT / BURY_SEC) : 1); } return c; }
+  public static double capacity(World S, Body p) { double c = 0, d = depthM(S); for (Design.Anch a : p.design.anchors) { Anchors.Type t = Anchors.of(a.type); if (t.drogue() || t.cableM * REACH < d) continue; c += t.capacityAt(a.size) * (t.buries() ? 0.6 + 1.2 * Math.min(1, S.anchorT / BURY_SEC) : 1); } return c; }
   /** a sea anchor needs no bottom: it drags the water and slows the drift */
   public static boolean drogue(Body p) { for (Design.Anch a : p.design.anchors) if (Anchors.of(a.type).drogue()) return true; return false; }
-  public static double kg(Body p) { double k = 0; for (Design.Anch a : p.design.anchors) k += Anchors.of(a.type).kg; return k; }
+  public static double kg(Body p) { double k = 0; for (Design.Anch a : p.design.anchors) k += Anchors.of(a.type).kgAt(a.size); return k; }
   public static double heaveSec(Body p) { double hands = p.squad != null && !p.squad.crew.isEmpty() ? p.squad.crew.size() : 2; return Math.min(90, 6 + kg(p) / (25 * hands)); }
 
   /** the anchor key */
@@ -50,12 +50,12 @@ public final class AnchorPlay {
     double depthPx = Math.min(depthM(S), 400) * Data.PX_PER_M;
     for (Design.Anch a : p.design.anchors) {
       double[] w = p.worldOf(a.x, a.y); Anchors.Type t = Anchors.of(a.type);
-      if (S.anchorSt == STOWED || S.anchorP <= 0) { AnchorDraw.draw(dr, w[0], w[1], p.ang, a.type, 255, 1); continue; }
-      if (t.drogue()) { double dy = Math.min(depthPx, 18 * Data.PX_PER_M) * S.anchorP; AnchorDraw.cable(dr, w[0], w[1], w[0], w[1] + dy - 0.05 * t.px(), 0.15, 235); AnchorDraw.draw(dr, w[0], w[1] + dy, 0, a.type, 255, 0.85); continue; }
+      if (S.anchorSt == STOWED || S.anchorP <= 0) { AnchorDraw.draw(dr, w[0], w[1], p.ang, a.type, 255, 1, a.size); continue; }
+      if (t.drogue()) { double dy = Math.min(depthPx, 18 * Data.PX_PER_M) * S.anchorP; AnchorDraw.cable(dr, w[0], w[1], w[0], w[1] + dy - 0.05 * t.px(), 0.15, 235); AnchorDraw.draw(dr, w[0], w[1] + dy, 0, a.type, 255, 0.85, a.size); continue; }
       boolean reach = t.cableM * REACH >= depthM(S); double k = S.anchorP, floorY = S.surfaceY(w[0]) + depthPx, ay = w[1] + (floorY - w[1]) * k, ax = w[0] - S.wind.dir * 0.35 * depthPx * k * (S.anchorDrag ? 0.5 : 1);
       if (!reach) { ay = w[1] + (t.cableM * REACH * Data.PX_PER_M) * k; }                         // too short: it hangs at the end of its cable and finds no bottom
       AnchorDraw.cable(dr, w[0], w[1], ax, ay - 0.1 * t.px(), S.anchorSt == SET && !S.anchorDrag ? 0.2 : 0.7, 235);
-      AnchorDraw.draw(dr, ax, ay, 0, a.type, 255, 0.85);
+      AnchorDraw.draw(dr, ax, ay, 0, a.type, 255, 0.85, a.size);
     }
   }
 }

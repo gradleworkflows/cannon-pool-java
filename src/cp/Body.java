@@ -133,6 +133,7 @@ public final class Body {
       parts.add(new double[] { m, bl.gx, bl.gy }); pb.add(bl); Mm += m; sx += m * bl.gx; sy += m * bl.gy;
     }
     for (Gun c : cannons) if (c.alive) { double m = CANNONS[c.type].mass; parts.add(new double[] { m, c.mx, c.my - 9 }); pb.add(null); Mm += m; sx += m * c.mx; sy += m * (c.my - 9); }
+    if (design != null) for (Design.Anch an : design.anchors) { double m = Anchors.of(an.type).kgAt(an.size) / 1e5; parts.add(new double[] { m, an.x, an.y }); pb.add(null); Mm += m; sx += m * an.x; sy += m * an.y; }   // the anchors are solid iron at the hawse
     if (water > 0) { parts.add(new double[] { water, wx, wy }); pb.add(null); Mm += water; sx += water * wx; sy += water * wy; }
     for (Mast k : masts) if (k.alive) { double m = Sails.mastMass(k); double[] cm = Sails.mastCom(k, facing); parts.add(new double[] { m, cm[0], cm[1] }); pb.add(null); Mm += m; sx += m * cm[0]; sy += m * cm[1]; }
     Mm = Math.max(Mm, 0.05); double ncx = sx / Mm, ncy = sy / Mm; double In = -Mm * (ncx * ncx + ncy * ncy);

@@ -44,7 +44,7 @@ public abstract class YardBase {
   public String tool = "edit"; public double zoom = 1, ox = 640, oy = 450;
   public int wmode, wstrip = -1; public final HashMap<String, String> numTxt = new HashMap<>();
   public boolean wikiOn;       // the gun wiki (YardWiki) is open
-  public int ancSel = -1, ancType = 1; public static final int MAX_ANCHORS = 4;
+  public int ancSel = -1, ancType = 1; public double ancSize = 1; public static final int MAX_ANCHORS = 4;
   public int sel = -1, psel = -1, bsel = -1, rsel = -1, band = -1, bpoint = -1, tpoint = -1, win = -1, selMount = -1, selMast = -1, selSail = 0, ropeSel = -1, gun = 0, bcol = 0, bkind = 0, btrim = 0, sedit = 0, sedge = 0, spsel = -1, sparA = -1;
   public String mat = "oak", spreset = "Sterncastle", ppreset = "Panel", pmode = "edit";
   public boolean bpt, btp, multiOn, uiHover;

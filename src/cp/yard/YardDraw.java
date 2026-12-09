@@ -70,10 +70,10 @@ public abstract class YardDraw extends YardTools {
       if (tool.equals("rail")) for (int i = 0; i < count("rails"); i++) { Map<String, Object> r = item("rails", i); for (double x : new double[] { n(r, "x0"), n(r, "x1") }) { double[] t = topAt(x); if (t == null) continue; double[] q = dtf(x, t[0] - n(r, "h")); ring(q[0], q[1], 8.5, C_DARK, 255); ring(q[0], q[1], 5.5, i == rsel ? C_YEL : C_WHITE, 255); } }
     }
     for (int i = 0; i < count("anchors"); i++) {                           // the anchors hang at their hawse, ring up, shank down along the hull
-      Map<String, Object> a = item("anchors", i); int ty = (int) n(a, "type"); double ax = n(a, "x"), ay = n(a, "y"); boolean sl = tool.equals("anchor") && i == ancSel;
+      Map<String, Object> a = item("anchors", i); int ty = (int) n(a, "type"); double ax = n(a, "x"), ay = n(a, "y"), asz = n(a, "size", 1); boolean sl = tool.equals("anchor") && i == ancSel;
       double[] r0 = dtf(ax, ay), r1 = dtf(ax + 1, ay); double sc = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]);
-      if (sl) { double[] c0 = dtf(ax, ay + 0.45 * Anchors.of(ty).px()); ring(c0[0], c0[1], Anchors.of(ty).px() * sc * 0.62, new double[] { 255, 214, 90 }, 70); }
-      AnchorDraw.draw(ui.rects, r0[0], r0[1], 0, ty, 255, 1, sc);
+      if (sl) { double[] c0 = dtf(ax, ay + 0.45 * Anchors.of(ty).px() * asz); ring(c0[0], c0[1], Anchors.of(ty).px() * asz * sc * 0.62, new double[] { 255, 214, 90 }, 70); }
+      AnchorDraw.draw(ui.rects, r0[0], r0[1], 0, ty, 255, 1, sc * asz);
     }
     if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
       double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };

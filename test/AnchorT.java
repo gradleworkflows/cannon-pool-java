@@ -40,6 +40,10 @@ public class AnchorT {
     ck("a mushroom anchor digs in: it holds more the longer it lies (" + String.format("%.2f", c0) + " then " + String.format("%.2f", c1) + ")", c1 > c0 * 2.2);
     start(design(10)); S.chartWind = true; S.floorM = 4000; S.weather.force = 3; S.weather.begin(); for (int i = 0; i < 600; i++) { S.t += 1 / 60.0; S.weather.step(1 / 60.0, 12); } S.furled = true; S.player.vx = 120; AnchorPlay.press(S, S.player); ck("a sea anchor goes out over 4000 m of water", S.anchorSt == AnchorPlay.LOWERING); run(12);
     ck("a sea anchor does not hold the ship but slows her", AnchorPlay.capacity(S, S.player) == 0 && Math.abs(S.player.vx) < 60 && !S.anchorDrag);
+    { Anchors.Type t = Anchors.of(2); ck("an anchor twice as big is eight times the iron and the cost", Math.abs(t.kgAt(2) / t.kg - 8) < 1e-9 && Math.abs(t.costAt(2) / t.costAt(1) - 8) < 1e-9);
+      ck("a bigger anchor holds more but needs more hands", t.capacityAt(1.5) > t.capacityAt(1) && t.handsAt(1.5) > t.handsAt(1) && t.capacityAt(0.6) < t.capacityAt(1));
+      ck("size is kept inside its limits", Anchors.clampSize(9) == 2.0 && Anchors.clampSize(0.1) == 0.5);
+      YardProfile.cur = YardProfile.forPort("Cutlass Port"); ck("a small yard cannot forge a huge anchor", YardProfile.cur.anchorWhy(5, 2.0) != null && YardProfile.cur.anchorWhy(1, 1.0) == null); YardProfile.cur = YardProfile.SANDBOX; }
     ck("anchors are drawn (stowed and hanging)", im1 != null);
     if (a.length > 0) ImageIO.write(im1, "png", new java.io.File(a[0]));
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); }

@@ -430,11 +430,14 @@ public abstract class YardPanel extends YardDraw {
   void anchorPanel(Yui y) {
     y.title("Anchors"); y.hint("Click the hull to hang an anchor at the hawse (up to " + MAX_ANCHORS + "), click an anchor to pick it. In the sea press the anchor key to let it go: its weight, flukes and cable decide how much weather it holds and how deep a bottom it reaches.");
     String[] l = new String[Anchors.ALL.length]; for (int i = 0; i < l.length; i++) l[i] = Anchors.ALL[i].name + (YardProfile.cur.anchorWhy(i) != null ? "  (not here)" : "");
-    int g = y.grid(l, 1, ancType); if (g >= 0 && g != ancType) { String why = YardProfile.cur.anchorWhy(g); if (why != null) flash(Anchors.ALL[g].name + ": " + why); else { ancType = g; Map<String, Object> a = item("anchors", ancSel); if (a != null) { pushUndo(snap()); a.put("type", (double) g); refresh(true); } } }
-    Anchors.Type t = Anchors.of(ancType); y.hint(String.format(Locale.ROOT, "%s\n%.0f kg, %.1f m long, holds %.1f, %.0f m of cable (a bottom %.0f m down)\n%.0f hands to forge and heave it\n%s", t.name, t.kg, t.lenM, t.capacity(), t.cableM, t.cableM * 0.8, t.hands(), t.note));
+    int g = y.grid(l, 1, ancType); if (g >= 0 && g != ancType) { String why = YardProfile.cur.anchorWhy(g); if (why != null) flash(Anchors.ALL[g].name + ": " + why); else { ancType = g; Map<String, Object> a = item("anchors", ancSel); if (a != null) { String w2 = YardProfile.cur.anchorWhy(g, n(a, "size", 1)); if (w2 != null) flash("At this size: " + w2); else { pushUndo(snap()); a.put("type", (double) g); refresh(true); } } } }
+    Map<String, Object> sa = item("anchors", ancSel); double sz = sa != null ? n(sa, "size", 1) : ancSize;
+    int sg = y.grid(new String[] { "Smaller (-0.1)", "Bigger (+0.1)" }, 2, -1);
+    if (sg >= 0) { double ns = Anchors.clampSize(sz + (sg == 0 ? -0.1 : 0.1)); if (ns != sz) { String why = sg == 1 ? YardProfile.cur.anchorWhy(ancType, ns) : null; if (why != null) flash("Too big for this yard: " + why); else { ancSize = ns; if (sa != null) { pushUndo(snap()); sa.put("size", ns); refresh(true); } sz = ns; } } }
+    Anchors.Type t = Anchors.of(ancType); y.hint(String.format(Locale.ROOT, "%s  x%.1f\n%.0f kg of iron (it goes with the cube of the size), %.1f m long, costs %.0f\nholds %.1f, %.0f m of cable (a bottom %.0f m down)\n%.0f hands to forge and heave it\n%s", t.name, sz, t.kgAt(sz), t.lenM * sz, t.costAt(sz), t.capacityAt(sz), t.cableM, t.cableM * 0.8, t.handsAt(sz), t.note));
     y.hint("Anchors on the ship: " + count("anchors") + " of " + MAX_ANCHORS + "   (total " + totalAnchorKg() + " kg)");
   }
-  int totalAnchorKg() { int s = 0; for (int i = 0; i < count("anchors"); i++) s += (int) Anchors.of((int) n(item("anchors", i), "type")).kg; return s; }
+  int totalAnchorKg() { int s = 0; for (int i = 0; i < count("anchors"); i++) s += (int) Anchors.of((int) n(item("anchors", i), "type")).kgAt(n(item("anchors", i), "size", 1)); return s; }
   void winPanel(Yui y) {
     y.title("Windows");
     int wm = y.grid(new String[] { "Single windows", "Window strips" }, 2, wmode); if (wm >= 0 && wm != wmode) { wmode = wm; win = -1; wstrip = -1; }

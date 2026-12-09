@@ -20,6 +20,7 @@ public final class Analysis {
     for (Block bl : d.blocks) { double a = Math.abs(Geo.polyArea(bl.pts)); Timbers.MatInfo m = Timbers.matOf(bl); cost += (a / 1000) * m.cost * 10 * tm; dry += a * A2M * m.dens * tm; disp += a * A2M * RHO; }
     for (Design.Mount m : d.mounts) { cost += CANNONS[m.type].cost; dry += CANNONS[m.type].mass; }
     { double[] it = Interior.interiorStats(d); cost += it[1]; dry += it[0]; }
+    for (Design.Anch a : d.anchors) { Anchors.Type t = Anchors.of(a.type); cost += t.costAt(a.size); dry += t.kgAt(a.size) / 1e5; }                // the anchors are solid iron
     int nb = 0, nd = 0; for (Band k : d.bands) if (Jx.tr(k.dc)) nd++; else nb++;
     cost += 30 * nb + 3 * nd + 4 * d.windows.size() + 3 * d.paint.size() + 6 * (d.raw != null && d.raw.has("rails") ? d.raw.get("rails").size : 0);
     for (Design.Batt r : d.batts) cost += Body.battArea(r) / 200;

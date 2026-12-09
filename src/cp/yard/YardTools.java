@@ -295,12 +295,12 @@ public abstract class YardTools extends YardBase {
   // ---- anchors
   /** click an anchor to pick it; click the hull to hang a new one there (at the hawse: near the bow or the stern) */
   public void anchorPress(double[] lp) {
-    List<Object> A = list("anchors"); int hit = -1; double bd = 1e9; for (int i = 0; i < A.size(); i++) { Map<String, Object> a = item("anchors", i); double d = Math.hypot(n(a, "x") - lp[0], n(a, "y") + 0.45 * Anchors.of((int) n(a, "type")).px() - lp[1]); if (d < Anchors.of((int) n(a, "type")).px() * 0.6 + 8 && d < bd) { bd = d; hit = i; } }
-    if (hit >= 0) { ancSel = hit; ancType = (int) n(item("anchors", hit), "type"); infoKey = ""; return; }
+    List<Object> A = list("anchors"); int hit = -1; double bd = 1e9; for (int i = 0; i < A.size(); i++) { Map<String, Object> a = item("anchors", i); double sz = n(a, "size", 1), d = Math.hypot(n(a, "x") - lp[0], n(a, "y") + 0.45 * Anchors.of((int) n(a, "type")).px() * sz - lp[1]); if (d < Anchors.of((int) n(a, "type")).px() * sz * 0.6 + 8 && d < bd) { bd = d; hit = i; } }
+    if (hit >= 0) { ancSel = hit; ancType = (int) n(item("anchors", hit), "type"); ancSize = n(item("anchors", hit), "size", 1); infoKey = ""; return; }
     if (!inHull(lp[0], lp[1])) { ancSel = -1; infoKey = ""; flash("Click on the hull to hang an anchor at its hawse (bow or stern)"); return; }
     if (A.size() >= MAX_ANCHORS) { flash("Anchor limit reached (" + MAX_ANCHORS + ")"); return; }
-    String why = YardProfile.cur.anchorWhy(ancType); if (why != null) { flash(Anchors.of(ancType).name + ": " + why); return; }
-    pushUndo(snap()); LinkedHashMap<String, Object> na = new LinkedHashMap<>(); na.put("x", (double) Math.round(lp[0])); na.put("y", (double) Math.round(lp[1])); na.put("type", (double) ancType); A.add(na); ancSel = A.size() - 1; refresh(true);
+    String why = YardProfile.cur.anchorWhy(ancType, ancSize); if (why != null) { flash(Anchors.of(ancType).name + ": " + why); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> na = new LinkedHashMap<>(); na.put("x", (double) Math.round(lp[0])); na.put("y", (double) Math.round(lp[1])); na.put("type", (double) ancType); na.put("size", ancSize); A.add(na); ancSel = A.size() - 1; refresh(true);
   }
 
   // ---- cannons

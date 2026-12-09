@@ -12,7 +12,14 @@ public final class Anchors {
   public static final class Type { public final String name, note; public final double kg, lenM, hold, cableM; public final int form; public final boolean stock;
     Type(String n, int form, double kg, double lenM, double hold, double cable, String note) { name = n; this.form = form; this.kg = kg; this.lenM = lenM; this.hold = hold; cableM = cable; this.note = note; stock = form == STOCKED; }
     /** hands that forge it, hang it and heave it (the yard's hands, as for a gun) */
-    public double hands() { return Math.max(1, Math.ceil(kg / 120)); }
+    public double hands() { return handsAt(1); }
+    /** the same anchor made bigger or smaller by size (a length factor): solid iron, so the weight goes with the cube */
+    public double kgAt(double size) { return kg * size * size * size; }
+    public double handsAt(double size) { return Math.max(1, Math.ceil(kgAt(size) / 120)); }
+    public double capacityAt(double size) { return form == DROGUE ? 0 : hold * Math.sqrt(kgAt(size)) / 10; }
+    public double pxAt(double size) { return px() * size; }
+    /** the iron (or canvas and rope) in it costs by the kilo */
+    public double costAt(double size) { return kgAt(size) * (form == DROGUE ? 0.12 : 0.3); }
     /** holding capacity in the units of the weather's pull (see Anchors.pull); a drogue holds nothing */
     public double capacity() { return form == DROGUE ? 0 : hold * Math.sqrt(kg) / 10; }
     public boolean drogue() { return form == DROGUE; }
@@ -32,6 +39,8 @@ public final class Anchors {
     new Type("Mushroom anchor", MUSHROOM, 700, 1.8, 0.8, 140, "sinks into mud and sand and holds harder the longer it lies (full strength after 40 s)"),
     new Type("Fluke anchor", FLUKE, 450, 2.0, 2.4, 150, "broad flukes, holds the most for its weight; stows flat"),
     new Type("Sea anchor (drogue)", DROGUE, 90, 2.2, 0, 400, "a canvas cone on a line: needs no bottom, does not hold the ship but slows her drift in deep water") };
+  public static final double SIZE_MIN = 0.5, SIZE_MAX = 2.0;
+  public static double clampSize(double s) { return Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(s * 10) / 10.0)); }
   public static final int RING_N = 12;
   public static Type of(int i) { return ALL[Math.max(0, Math.min(ALL.length - 1, i))]; }
 
