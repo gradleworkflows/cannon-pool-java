@@ -438,7 +438,7 @@ public final class Game {
   }
   /** a garrison works the guns: four hands to a gun for the full rate, fewer slow the loading down (never below a sixth) */
   /** how much of a fort's walls and towers still stands (the island's rock does not count) */
-  public static double fortStrength(Body b) { double hp = 0, mx = 0; for (Blk bl : b.blocks) { if ("bedrock".equals(bl.mat)) continue; mx += bl.maxHp; if (bl.alive) hp += Math.max(0, bl.hp); } return mx <= 0 ? 1 : Math.min(1, hp / mx); }
+  public static double fortStrength(Body b) { double hp = 0, mx = 0; for (Blk bl : b.blocks) { if ("bedrock".equals(bl.mat) || "turf".equals(bl.mat)) continue; mx += bl.maxHp; if (bl.alive) hp += Math.max(0, bl.hp); } return mx <= 0 ? 1 : Math.min(1, hp / mx); }
   public static double garrisonKFor(int garrison, int guns) { return Math.max(1.0 / 6, Math.min(1, garrison / (4.0 * Math.max(1, guns)))); }
   public static double garrisonK(Body b) { int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++; int g = b.design != null ? b.design.garrison : 0; return Math.max(1.0 / 6, Math.min(1, g / (4.0 * Math.max(1, ng)))); }
   static void crewTick(Body b, double dt) {

@@ -25,6 +25,11 @@ public final class Data {
     mat("iron", "Iron", 1.15, 136, 2.2, new double[] { 120, 134, 152 }, Integer.MIN_VALUE);
     mat("stone", "Stone", 2.4, 120, 1.4, new double[] { 138, 134, 126 }, Integer.MIN_VALUE);          // the walls and towers of a fort
     mat("bedrock", "Bedrock", 2.6, 4000, 0, new double[] { 96, 92, 84 }, Integer.MIN_VALUE);              // the island itself: it does not break
+    mat("tile", "Roof tile", 1.9, 40, 1.0, new double[] { 170, 80, 54 }, Integer.MIN_VALUE);
+    mat("gate", "Gate timber", 0.45, 90, 1.2, new double[] { 112, 78, 46 }, Integer.MIN_VALUE);
+    mat("floor", "Floor boards", 0.30, 30, 0.8, new double[] { 130, 92, 56 }, Integer.MIN_VALUE);
+    mat("turf", "Turf", 1.6, 400, 0, new double[] { 78, 120, 52 }, Integer.MIN_VALUE);
+    mat("darkstone", "Inner stone", 2.4, 100, 1.2, new double[] { 88, 84, 78 }, Integer.MIN_VALUE);
     mat("ballast", "Ballast", 2.6, 96, 1.5, new double[] { 70, 68, 78 }, Integer.MIN_VALUE);
     mat("wreck", "Wreckage", 1.5, 1, 0, new double[] { 104, 72, 42 }, Integer.MIN_VALUE);
     mat("cloth", "Sailcloth", 1.25, 1, 0, new double[] { 226, 218, 196 }, Integer.MIN_VALUE);

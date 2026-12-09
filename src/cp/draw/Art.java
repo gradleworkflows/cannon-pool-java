@@ -77,6 +77,7 @@ public final class Art {
       try { JsonValue pj = new JsonReader().parse(text("ports/ports.json")); double pxm = pj.getDouble("pxm", 26);   // port scene art: tileable textures repeat, props do not
         for (JsonValue it = pj.get("items").child; it != null; it = it.next) { boolean rep = it.getBoolean("tileable", false); tex("port:" + it.getString("id"), "ports/" + it.getString("file"), it.getDouble("w"), it.getDouble("h"), rep ? REPEAT : CLAMP); }
       } catch (RuntimeException e) { /* no port art in this build */ }
+      try { for (JsonValue j = new JsonReader().parse(text("fort/fort.json")).get("tiles").child; j != null; j = j.next) tex("fort:" + j.getString("key"), "fort/" + j.getString("file"), j.getDouble("w"), j.getDouble("h"), REPEAT); } catch (RuntimeException e) { /* no fort art in this build */ }   // fort stone, rock, roof, gate, floor and turf tiles (tools/bake_fort.py)
       try { JsonValue cj = new JsonReader().parse(text("captain/captain.json"));   // the captain's painted poses (CaptainSprite)
         for (JsonValue it = cj.get("frames").child; it != null; it = it.next) tex("cap:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
       } catch (RuntimeException e) { /* no captain art in this build */ }

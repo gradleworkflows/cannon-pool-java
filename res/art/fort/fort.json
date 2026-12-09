@@ -1,0 +1,46 @@
+{
+ "tiles": [
+  {
+   "key": "stone",
+   "file": "fort_stone.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "dark",
+   "file": "fort_dark.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "roof",
+   "file": "fort_roof.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "gate",
+   "file": "fort_gate.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "floor",
+   "file": "fort_floor.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "turf",
+   "file": "fort_turf.png",
+   "w": 192,
+   "h": 192
+  },
+  {
+   "key": "rock",
+   "file": "fort_rock.png",
+   "w": 184,
+   "h": 194
+  }
+ ]
+}

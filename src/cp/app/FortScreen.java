@@ -5,90 +5,93 @@ import java.util.*;
 
 /** The fort editor and the enemy picker of the sandbox's fort battle: two menu screens driven by Menus. The editor is its own small tool (an island, walls, towers, guns, a garrison); the picker shows a card for each enemy ship type with its picture and history, and lets you set how far each one lies. */
 final class FortScreen {
-  final Menus M; Fort fort = Fort.sample(); String tool = "select"; int selK = -1, sel = -1;        // selK: 0 wall, 1 tower, 2 gun
-  double dragX = Double.NaN; boolean prevDown; int gunType = 3, gunDir = 1; double newWallH = 90, newWallT = 38, newTowerW = 130, newTowerH = 200; String note = "";
-  static final double CX = 480, SEAY = 470, S = 0.3, CV_X = 24, CV_Y = 118, CV_W = 912, CV_H = 520;
+  final Menus M; Fort fort = Fort.sample(); String tool = "select"; int selK = -1, sel = -1;        // selK: 0 wall, 1 tower, 2 gun, 3 gate
+  double dragX = Double.NaN; boolean prevDown; int gunType = 3, gunDir = 1; double newWallH = 90, newTowerW = 230, camX = 0; int newFloors = 2; String note = "";
+  double S = 0.42; Design design; String sig = "";
+  static final double CX = 480, SEAY = 520, CV_X = 24, CV_Y = 118, CV_W = 912, CV_H = 520;
   static final String FILE = "CannonPool_fort.json";
   FortScreen(Menus m) { M = m; load(false); }
 
-  double sx(double x) { return CX + x * S; } double sy(double y) { return SEAY + y * S; } double wx(double px) { return (px - CX) / S; } double wy(double py) { return (py - SEAY) / S; }
+  double sx(double x) { return CX + (x - camX) * S; } double sy(double y) { return SEAY + y * S; } double wx(double px) { return (px - CX) / S + camX; } double wy(double py) { return (py - SEAY) / S; }
   void save() { try { com.badlogic.gdx.Gdx.files.external(FILE).writeString(fort.toJson(), false, "UTF-8"); note = "Fort saved"; } catch (RuntimeException e) { note = "Could not save"; } }
   void load(boolean say) { try { com.badlogic.gdx.files.FileHandle f = com.badlogic.gdx.Gdx.files.external(FILE); if (f.exists()) { Fort r = Fort.fromJson(f.readString("UTF-8")); if (r != null) { fort = r; if (say) note = "Fort loaded"; } } } catch (RuntimeException e) { /* no file */ } }
 
   // ======================================================================= the editor
   void editor() {
-    Ui ui = M.ui; M.title("Fort editor", "build the island fort: walls, towers, guns and a garrison   -   then choose who attacks it");
-    // the canvas
+    Ui ui = M.ui; M.title("Fort editor", "build the island fort: walls, towers with floors and rooms, a gatehouse, guns and a garrison   -   then choose who attacks it");
     ui.rect(CV_X - 2, CV_Y - 2, CV_W + 4, CV_H + 4, Ui.EDGE, 255); ui.rect(CV_X, CV_Y, CV_W, SEAY - CV_Y, new double[] { 112, 168, 214 }, 255); ui.rect(CV_X, SEAY, CV_W, CV_Y + CV_H - SEAY, new double[] { 30, 92, 150 }, 255);
-    double W = fort.islandW / 2, top = fort.top(), dep = Math.min(fort.islandDepth, 520);
-    ui.rects.fill(new double[][] { { sx(-W - 260), sy(dep) }, { sx(-W), sy(0) }, { sx(-W + 260), sy(top) }, { sx(W - 260), sy(top) }, { sx(W), sy(0) }, { sx(W + 260), sy(dep) } }, 100, 94, 82, 255);
-    ui.rects.fill(new double[][] { { sx(-W + 260), sy(top) }, { sx(W - 260), sy(top) }, { sx(W - 260), sy(top) + 5 }, { sx(-W + 260), sy(top) + 5 } }, 74, 120, 64, 255);
-    for (int i = 0; i < fort.walls.size(); i++) { Fort.Wall w = fort.walls.get(i); box(Math.min(w.x0, w.x1), top - w.h, Math.max(w.x0, w.x1), top, 156, 150, 140, selK == 0 && sel == i); }
-    for (int i = 0; i < fort.towers.size(); i++) { Fort.Tower t = fort.towers.get(i); box(t.x - t.w / 2, top - t.h, t.x + t.w / 2, top, 170, 164, 154, selK == 1 && sel == i);
-      if (t.roof) ui.rects.fill(new double[][] { { sx(t.x - t.w / 2 - 10), sy(top - t.h) }, { sx(t.x + t.w / 2 + 10), sy(top - t.h) }, { sx(t.x), sy(top - t.h - t.w * 0.55) } }, 138, 70, 50, 255); }
-    for (int i = 0; i < fort.guns.size(); i++) { Fort.Gun g = fort.guns.get(i); double x = sx(g.x), y = sy(g.y); boolean on = selK == 2 && sel == i; ui.line(x - 6 * g.dir, y - 3, x + 18 * g.dir, y - 6, 4, on ? new double[] { 255, 224, 120 } : new double[] { 40, 40, 44 }, 255); ui.circle(x, y - 3, 4, new double[] { 60, 50, 40 }, 255); }
-    ui.text(CV_X + 8, CV_Y + 6, 12, "sea level", new double[] { 20, 60, 100 }, false);
-    // the tools
-    double bx = 950, by = 124, bw = 150, bh = 34, gp = 4;
-    String[] tools = { "select", "wall", "tower", "gun", "delete" }; String[] tl = { "Select", "Wall (drag)", "Tower (click)", "Gun (click)", "Delete" };
-    for (int i = 0; i < tools.length; i++) if (M.btn(bx, by + i * (bh + gp), bw, bh, tl[i], M.OAK, tool.equals(tools[i]), 15)) { tool = tools[i]; }
-    double ry = by + 5 * (bh + gp) + 6;
+    if (inCanvas() && M.wheel != 0) S = Math.max(0.2, Math.min(1.1, S * (M.wheel > 0 ? 0.9 : 1.1)));
+    String sg = fort.toJson(); if (design == null || !sg.equals(sig)) { sig = sg; design = fort.toDesign(); }
+    cp.yard.FortDraw.draw(ui.rects, design, (x, y) -> new double[] { Math.max(CV_X, Math.min(CV_X + CV_W, sx(x))), Math.max(CV_Y, Math.min(CV_Y + CV_H, sy(y))) }, (x, y) -> new double[] { sx(x), sy(y) }, S);
+    double top = fort.top();
+    if (selK == 0 && sel >= 0 && sel < fort.walls.size()) { Fort.Wall w = fort.walls.get(sel); outline(Math.min(w.x0, w.x1), top - w.h - 15, Math.max(w.x0, w.x1), top); }
+    if (selK == 1 && sel >= 0 && sel < fort.towers.size()) { Fort.Tower t = fort.towers.get(sel); outline(t.x - t.w / 2, top - t.h() - 15, t.x + t.w / 2, top); }
+    if (selK == 3 && sel >= 0 && sel < fort.gates.size()) { Fort.Gate g = fort.gates.get(sel); outline(g.x - g.w / 2 - 34, top - g.h - 45, g.x + g.w / 2 + 34, top); }
+    if (selK == 2 && sel >= 0 && sel < fort.guns.size()) { Fort.Gun g = fort.guns.get(sel); ui.circle(sx(g.x), sy(g.y) - 6 * S * 3, 16 * S + 6, new double[] { 255, 224, 120 }, 90); }
+    ui.text(CV_X + 8, CV_Y + 6, 12, "sea level   -   wheel to zoom", new double[] { 20, 60, 100 }, false);
+    double bx = 950, by = 124, bw = 150, bh = 32, gp = 4;
+    String[] tools = { "select", "wall", "tower", "gate", "gun", "delete" }; String[] tl = { "Select", "Wall (drag)", "Tower (click)", "Gatehouse (click)", "Gun (click)", "Delete" };
+    for (int i = 0; i < tools.length; i++) if (M.btn(bx, by + i * (bh + gp), bw, bh, tl[i], M.OAK, tool.equals(tools[i]), 14)) { tool = tools[i]; }
+    double ry = by + 6 * (bh + gp) + 4;
     if (M.btn(bx, ry, 72, bh, "Island -", M.OAK, false, 13)) { fort.islandW = Math.max(900, fort.islandW - 100); } if (M.btn(bx + 78, ry, 72, bh, "Island +", M.OAK, false, 13)) { fort.islandW = Math.min(3000, fort.islandW + 100); }
     ry += bh + gp; if (M.btn(bx, ry, 72, bh, "Lower", M.OAK, false, 13)) { fort.islandH = Math.max(80, fort.islandH - 20); } if (M.btn(bx + 78, ry, 72, bh, "Higher", M.OAK, false, 13)) { fort.islandH = Math.min(420, fort.islandH + 20); }
     ry += bh + gp; if (M.btn(bx, ry, 72, bh, "Crew -", M.OAK, false, 13)) { fort.garrison = Math.max(0, fort.garrison - 4); } if (M.btn(bx + 78, ry, 72, bh, "Crew +", M.OAK, false, 13)) { fort.garrison = Math.min(400, fort.garrison + 4); }
-    ui.text(bx + 75, ry + bh + 14, 12, "crew " + (int) fort.garrison + " (" + String.format(Locale.ROOT, "%.0f%%", 100 * Game.garrisonKFor((int) fort.garrison, fort.guns.size())) + " gun rate)", M.SUB, true);
-    // the properties of what is selected / what is placed next
+    ry += bh + gp; if (M.btn(bx, ry, 72, bh, "< pan", M.OAK, false, 13)) camX -= 160; if (M.btn(bx + 78, ry, 72, bh, "pan >", M.OAK, false, 13)) camX += 160;
+    ui.text(bx + 75, ry + bh + 12, 12, "crew " + (int) fort.garrison + " (" + String.format(Locale.ROOT, "%.0f%%", 100 * Game.garrisonKFor((int) fort.garrison, fort.guns.size())) + " gun rate)", M.SUB, true);
     double px = 1112, py = 124, pw = 150; ui.panel(px - 6, py - 6, pw + 12, 420, 255); ui.text(px + pw / 2, py + 4, 14, "PROPERTIES", Ui.BRASS_HI, true); double y = py + 30;
-    if (selK == 0 && sel >= 0 && sel < fort.walls.size()) { Fort.Wall w = fort.walls.get(sel); ui.text(px + pw / 2, y, 13, "wall  h " + (int) w.h + "  t " + (int) w.t, M.SUB, true); y += 22;
+    if (selK == 0 && sel >= 0 && sel < fort.walls.size()) { Fort.Wall w = fort.walls.get(sel); ui.text(px + pw / 2, y, 13, "wall  height " + (int) w.h, M.SUB, true); y += 22;
       if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) w.h = Math.min(320, w.h + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) w.h = Math.max(30, w.h - 10); y += 34;
-      if (M.btn(px, y, 72, 30, "Thicker", M.OAK, false, 13)) w.t = Math.min(120, w.t + 4); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) w.t = Math.max(12, w.t - 4); y += 34;
       if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) { w.x0 -= 20; w.x1 -= 20; } if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) { w.x0 += 20; w.x1 += 20; } y += 34;
       if (M.btn(px, y, 72, 30, "Longer", M.OAK, false, 13)) { if (w.x1 >= w.x0) w.x1 += 20; else w.x0 += 20; } if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) { if (Math.abs(w.x1 - w.x0) > 60) { if (w.x1 >= w.x0) w.x1 -= 20; else w.x0 -= 20; } } y += 34;
-    } else if (selK == 1 && sel >= 0 && sel < fort.towers.size()) { Fort.Tower t = fort.towers.get(sel); ui.text(px + pw / 2, y, 13, "tower  w " + (int) t.w + "  h " + (int) t.h, M.SUB, true); y += 22;
-      if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) t.h = Math.min(420, t.h + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) t.h = Math.max(60, t.h - 10); y += 34;
-      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) t.w = Math.min(320, t.w + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) t.w = Math.max(60, t.w - 10); y += 34;
+      if (M.btn(px, y, 150, 30, w.crenel ? "Battlements: on" : "Battlements: off", M.OAK, w.crenel, 13)) w.crenel = !w.crenel; y += 34;
+    } else if (selK == 1 && sel >= 0 && sel < fort.towers.size()) { Fort.Tower t = fort.towers.get(sel); ui.text(px + pw / 2, y, 13, "tower  " + t.floors + " floors  w " + (int) t.w, M.SUB, true); y += 22;
+      if (M.btn(px, y, 72, 30, "+ floor", M.OAK, false, 13)) t.floors = Math.min(4, t.floors + 1); if (M.btn(px + 78, y, 72, 30, "- floor", M.OAK, false, 13)) t.floors = Math.max(1, t.floors - 1); y += 34;
+      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) t.w = Math.min(320, t.w + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) t.w = Math.max(190, t.w - 10); y += 34;
       if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) t.x -= 20; if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) t.x += 20; y += 34;
-      if (M.btn(px, y, 150, 30, t.roof ? "Roof: on" : "Roof: off", M.OAK, t.roof, 13)) t.roof = !t.roof; y += 34;
+      if (M.btn(px, y, 150, 30, t.roofKind == 1 ? "Roof: tiles" : "Roof: battlements", M.OAK, false, 13)) t.roofKind = 1 - t.roofKind; y += 38;
+      for (int i = t.floors - 1; i >= 0; i--) { String r = t.rooms[i]; int ri = Math.max(0, Arrays.asList(Fort.ROOMS).indexOf(r)); if (M.btn(px, y, 150, 28, "Floor " + (i + 1) + ": " + Fort.ROOM_NAME[ri], M.OAK, false, 12)) t.rooms[i] = Fort.ROOMS[(ri + 1) % Fort.ROOMS.length]; y += 31; }
+    } else if (selK == 3 && sel >= 0 && sel < fort.gates.size()) { Fort.Gate g = fort.gates.get(sel); ui.text(px + pw / 2, y, 13, "gatehouse  w " + (int) g.w, M.SUB, true); y += 22;
+      if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) g.h = Math.min(200, g.h + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) g.h = Math.max(90, g.h - 10); y += 34;
+      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) g.w = Math.min(200, g.w + 10); if (M.btn(px + 78, y, 72, 30, "Narrower", M.OAK, false, 13)) g.w = Math.max(70, g.w - 10); y += 34;
+      if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) g.x -= 20; if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) g.x += 20; y += 34;
     } else if (selK == 2 && sel >= 0 && sel < fort.guns.size()) { Fort.Gun g = fort.guns.get(sel); ui.text(px + pw / 2, y, 13, "gun", M.SUB, true); y += 22; gunInfo(px, y, pw, g.type); y += 56;
       if (M.btn(px, y, 72, 30, "< type", M.OAK, false, 13)) g.type = nextGun(g.type, -1); if (M.btn(px + 78, y, 72, 30, "type >", M.OAK, false, 13)) g.type = nextGun(g.type, 1); y += 34;
       if (M.btn(px, y, 150, 30, g.dir > 0 ? "Faces: right" : "Faces: left", M.OAK, false, 13)) g.dir = -g.dir; y += 34;
     } else if (tool.equals("gun")) { ui.text(px + pw / 2, y, 13, "next gun", M.SUB, true); y += 22; gunInfo(px, y, pw, gunType); y += 56;
       if (M.btn(px, y, 72, 30, "< type", M.OAK, false, 13)) gunType = nextGun(gunType, -1); if (M.btn(px + 78, y, 72, 30, "type >", M.OAK, false, 13)) gunType = nextGun(gunType, 1); y += 34;
       if (M.btn(px, y, 150, 30, gunDir > 0 ? "Faces: right" : "Faces: left", M.OAK, false, 13)) gunDir = -gunDir; y += 34;
-    } else if (tool.equals("wall")) { ui.text(px + pw / 2, y, 13, "next wall  h " + (int) newWallH + "  t " + (int) newWallT, M.SUB, true); y += 22;
+    } else if (tool.equals("wall")) { ui.text(px + pw / 2, y, 13, "next wall  height " + (int) newWallH, M.SUB, true); y += 22;
       if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) newWallH = Math.min(320, newWallH + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) newWallH = Math.max(30, newWallH - 10); y += 34;
-      if (M.btn(px, y, 72, 30, "Thicker", M.OAK, false, 13)) newWallT = Math.min(120, newWallT + 4); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) newWallT = Math.max(12, newWallT - 4); y += 34;
-    } else if (tool.equals("tower")) { ui.text(px + pw / 2, y, 13, "next tower  w " + (int) newTowerW + "  h " + (int) newTowerH, M.SUB, true); y += 22;
-      if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) newTowerH = Math.min(420, newTowerH + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) newTowerH = Math.max(60, newTowerH - 10); y += 34;
-      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) newTowerW = Math.min(320, newTowerW + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) newTowerW = Math.max(60, newTowerW - 10); y += 34;
+    } else if (tool.equals("tower")) { ui.text(px + pw / 2, y, 13, "next tower  " + newFloors + " floors", M.SUB, true); y += 22;
+      if (M.btn(px, y, 72, 30, "+ floor", M.OAK, false, 13)) newFloors = Math.min(4, newFloors + 1); if (M.btn(px + 78, y, 72, 30, "- floor", M.OAK, false, 13)) newFloors = Math.max(1, newFloors - 1); y += 34;
+      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) newTowerW = Math.min(320, newTowerW + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) newTowerW = Math.max(190, newTowerW - 10); y += 34;
     } else ui.text(px + pw / 2, y, 12, "pick a tool, or click a part to select it", M.DIM, true);
-    // the bottom row
     double yb = 650; if (M.btn(24, yb, 140, 44, "Back", M.OAK, false, 18)) { M.go(Menus.Screen.SBMODE); return; }
     if (M.btn(176, yb, 120, 44, "Save", M.OAK, false, 18)) save(); if (M.btn(308, yb, 120, 44, "Load", M.OAK, false, 18)) load(true); if (M.btn(440, yb, 160, 44, "Sample fort", M.OAK, false, 16)) { fort = Fort.sample(); sel = -1; note = "Sample fort"; }
     if (M.btn(1010, yb, 250, 44, "Choose the enemy  >", M.GREEN, false, 18)) { if (fort.guns.isEmpty()) note = "Put at least one gun on the fort first"; else { save(); pickerInit(); M.go(Menus.Screen.FORTFOES); return; } }
     ui.text(700, yb + 12, 14, note, M.GOLD, true);
     canvasInput();
   }
-  void box(double x0, double y0, double x1, double y1, double r, double g, double b, boolean on) {
-    M.ui.rects.fill(new double[][] { { sx(x0), sy(y0) }, { sx(x1), sy(y0) }, { sx(x1), sy(y1) }, { sx(x0), sy(y1) } }, r, g, b, 255);
-    if (on) { M.ui.line(sx(x0), sy(y0), sx(x1), sy(y0), 2, new double[] { 255, 224, 120 }, 255); M.ui.line(sx(x1), sy(y0), sx(x1), sy(y1), 2, new double[] { 255, 224, 120 }, 255); M.ui.line(sx(x1), sy(y1), sx(x0), sy(y1), 2, new double[] { 255, 224, 120 }, 255); M.ui.line(sx(x0), sy(y1), sx(x0), sy(y0), 2, new double[] { 255, 224, 120 }, 255); }
-  }
+  void outline(double x0, double y0, double x1, double y1) { double[] c = { 255, 224, 120 }; Ui u = M.ui; u.line(sx(x0), sy(y0), sx(x1), sy(y0), 2, c, 255); u.line(sx(x1), sy(y0), sx(x1), sy(y1), 2, c, 255); u.line(sx(x1), sy(y1), sx(x0), sy(y1), 2, c, 255); u.line(sx(x0), sy(y1), sx(x0), sy(y0), 2, c, 255); }
   int nextGun(int t, int d) { int n = Data.CANNONS.length; for (int k = 1; k <= n; k++) { int i = ((t + d * k) % n + n) % n; if (Data.CANNONS[i] != null) return i; } return t; }
   void gunInfo(double x, double y, double w, int type) { Data.Cannon c = type >= 0 && type < Data.CANNONS.length ? Data.CANNONS[type] : null; if (c == null) return; M.ui.text(x + w / 2, y, 13, Ui.clip(c.name, 13, w), Ui.CREAM, true); M.ui.text(x + w / 2, y + 18, 11, String.format(Locale.ROOT, "mass %.0f t  reload %.0f s", c.mass * 100, c.reload), M.DIM, true); }
   boolean inCanvas() { return Ui.in(M.mx, M.my, CV_X, CV_Y, CV_W, CV_H); }
   void canvasInput() {
-    boolean rel = prevDown && !M.down; prevDown = M.down; double x = Math.round(wx(M.mx) / 10) * 10, y = wy(M.my); double top = fort.top(), W = fort.islandW / 2 - 260;
-    if (tool.equals("wall")) { if (M.pressed && inCanvas()) dragX = x; if (!Double.isNaN(dragX) && M.down) { double a = Math.min(dragX, x), b = Math.max(dragX, x); box(a, top - newWallH, b, top, 156, 150, 140, true); } if (rel && !Double.isNaN(dragX)) { double a = Math.max(-W, Math.min(dragX, x)), b = Math.min(W, Math.max(dragX, x)); dragX = Double.NaN; if (b - a >= 40) { fort.walls.add(new Fort.Wall(a, b, newWallH, newWallT)); selK = 0; sel = fort.walls.size() - 1; } } return; }
+    boolean rel = prevDown && !M.down; prevDown = M.down; double x = Math.round(wx(M.mx) / 10) * 10, top = fort.top(), W = fort.islandW / 2 - 240;
+    if (tool.equals("wall")) { if (M.pressed && inCanvas()) dragX = x; if (!Double.isNaN(dragX) && M.down) { double a = Math.min(dragX, x), b = Math.max(dragX, x); outline(a, top - newWallH - 15, b, top); } if (rel && !Double.isNaN(dragX)) { double a = Math.max(-W, Math.min(dragX, x)), b = Math.min(W, Math.max(dragX, x)); dragX = Double.NaN; if (b - a >= 40) { fort.walls.add(new Fort.Wall(a, b, newWallH, 38)); selK = 0; sel = fort.walls.size() - 1; } } return; }
     if (!M.pressed || !inCanvas()) return;
-    if (tool.equals("tower")) { if (Math.abs(x) <= W + 60) { fort.towers.add(new Fort.Tower(x, newTowerW, newTowerH)); selK = 1; sel = fort.towers.size() - 1; } return; }
-    if (tool.equals("gun")) { if (Math.abs(x) <= W + 60) { fort.guns.add(new Fort.Gun(x, fort.topAt(x), gunType, gunDir)); selK = 2; sel = fort.guns.size() - 1; } return; }
+    if (tool.equals("tower")) { if (Math.abs(x) <= W + 60) { fort.towers.add(new Fort.Tower(x, newTowerW, newFloors)); selK = 1; sel = fort.towers.size() - 1; } return; }
+    if (tool.equals("gate")) { if (Math.abs(x) <= W + 60) { fort.gates.add(new Fort.Gate(x)); selK = 3; sel = fort.gates.size() - 1; } return; }
+    if (tool.equals("gun")) { if (Math.abs(x) <= W + 60) { fort.guns.add(new Fort.Gun(x, fort.standY(x, wy(M.my)), gunType, gunDir)); selK = 2; sel = fort.guns.size() - 1; } return; }
     int bk = -1, bi = -1; double bd = 1e9; double wxm = wx(M.mx), wym = wy(M.my);
-    for (int i = 0; i < fort.guns.size(); i++) { Fort.Gun g = fort.guns.get(i); double d = Math.hypot(g.x - wxm, g.y - wym); if (d < 40 && d < bd) { bd = d; bk = 2; bi = i; } }
-    if (bk < 0) for (int i = 0; i < fort.towers.size(); i++) { Fort.Tower t = fort.towers.get(i); if (Math.abs(wxm - t.x) <= t.w / 2 && wym >= top - t.h - (t.roof ? t.w * 0.55 : 0) && wym <= top) { bk = 1; bi = i; } }
-    if (bk < 0) for (int i = 0; i < fort.walls.size(); i++) { Fort.Wall w = fort.walls.get(i); if (wxm >= Math.min(w.x0, w.x1) && wxm <= Math.max(w.x0, w.x1) && wym >= top - w.h && wym <= top) { bk = 0; bi = i; } }
-    if (tool.equals("delete")) { if (bk == 0) fort.walls.remove(bi); else if (bk == 1) fort.towers.remove(bi); else if (bk == 2) fort.guns.remove(bi); selK = -1; sel = -1; return; }
+    for (int i = 0; i < fort.guns.size(); i++) { Fort.Gun g = fort.guns.get(i); double d = Math.hypot(g.x - wxm, g.y - 20 - wym); if (d < 40 && d < bd) { bd = d; bk = 2; bi = i; } }
+    if (bk < 0) for (int i = 0; i < fort.gates.size(); i++) { Fort.Gate g = fort.gates.get(i); if (Math.abs(wxm - g.x) <= g.w / 2 + 34 && wym >= top - g.h - 45 && wym <= top) { bk = 3; bi = i; } }
+    if (bk < 0) for (int i = 0; i < fort.towers.size(); i++) { Fort.Tower t = fort.towers.get(i); if (Math.abs(wxm - t.x) <= t.w / 2 && wym >= top - t.h() - (t.roofKind == 1 ? t.w * 0.62 : 15) && wym <= top) { bk = 1; bi = i; } }
+    if (bk < 0) for (int i = 0; i < fort.walls.size(); i++) { Fort.Wall w = fort.walls.get(i); if (wxm >= Math.min(w.x0, w.x1) && wxm <= Math.max(w.x0, w.x1) && wym >= top - w.h - 15 && wym <= top) { bk = 0; bi = i; } }
+    if (tool.equals("delete")) { if (bk == 0) fort.walls.remove(bi); else if (bk == 1) fort.towers.remove(bi); else if (bk == 2) fort.guns.remove(bi); else if (bk == 3) fort.gates.remove(bi); selK = -1; sel = -1; return; }
     selK = bk; sel = bi;
   }
+
 
   // ======================================================================= the enemy picker
   final List<EnemyCatalog.Card> cards = EnemyCatalog.load(); int cardSel = 0; double listOff; final ArrayList<String> chosen = new ArrayList<>(); final ArrayList<Double> dists = new ArrayList<>(); int distSel = -1;

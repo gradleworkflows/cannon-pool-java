@@ -19,14 +19,15 @@ public class FortMenuShot {
     m.go(Menus.Screen.MODE); shot(m, null, 640, 422, true, true, 0, -1); ck("Sandbox opens the choice of the two fights", m.screen == Menus.Screen.SBMODE); shot(m, a[0] + "_sb.png", 0, 0, false, false, 0, -1);
     shot(m, null, 640, 378, true, true, 0, -1); ck("Fort battle opens the fort editor", m.screen == Menus.Screen.FORT); shot(m, null, 0, 0, false, false, 0, -1);
     // a wall dragged on the island, then a tower and a gun clicked
-    shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 1020, 177, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);        // Wall tool
+    shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 1020, 176, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);        // Wall tool
     int w0 = 0; { java.lang.reflect.Field f = m.getClass().getDeclaredField("fortScr"); f.setAccessible(true); FortScreenAccess.fs = f.get(m); }
     w0 = FortScreenAccess.walls(); shot(m, null, 300, 400, true, true, 0, -1); shot(m, null, 420, 400, true, false, 0, -1); shot(m, null, 420, 400, false, false, 0, -1);
     ck("dragging with the wall tool adds a wall (" + w0 + " -> " + FortScreenAccess.walls() + ")", FortScreenAccess.walls() == w0 + 1);
-    shot(m, null, 1020, 215, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); int t0 = FortScreenAccess.towers(); shot(m, null, 480, 380, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
+    shot(m, null, 1020, 212, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); int t0 = FortScreenAccess.towers(); shot(m, null, 480, 380, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
     ck("the tower tool adds a tower", FortScreenAccess.towers() == t0 + 1);
-    shot(m, null, 1020, 253, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); int g0 = FortScreenAccess.guns(); shot(m, null, 560, 372, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
+    shot(m, null, 1020, 284, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); int g0 = FortScreenAccess.guns(); shot(m, null, 560, 372, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
     ck("the gun tool adds a gun", FortScreenAccess.guns() == g0 + 1); shot(m, a[0] + "_editor.png", 0, 0, false, false, 0, -1);
+    FortScreenAccess.view(1.0, -860); shot(m, a[0] + "_zoom.png", 0, 0, false, false, 0, -1); FortScreenAccess.view(1.0, 0); shot(m, a[0] + "_zoom2.png", 0, 0, false, false, 0, -1); FortScreenAccess.view(0.42, 0);
     shot(m, null, 1100, 662, true, true, 0, -1); ck("Choose the enemy opens the picker", m.screen == Menus.Screen.FORTFOES); shot(m, null, 0, 0, false, false, 0, -1);
     shot(m, null, 560, 600, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 80, 240, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1); shot(m, null, 560, 600, true, true, 0, -1); shot(m, null, 0, 0, false, false, 0, -1);
     ck("cards can be added to the fight (" + FortScreenAccess.chosen() + ")", FortScreenAccess.chosen() == 2); shot(m, a[0] + "_picker.png", 0, 0, false, false, 0, -1);
