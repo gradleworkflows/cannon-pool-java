@@ -13,7 +13,7 @@ public final class CreatureDraw {
     String set = (a.mouth > -0.5 && j.get("sets").has("open")) ? "open" : "swim"; if (!j.get("sets").has(set)) return false;
     com.badlogic.gdx.utils.JsonValue st = j.get("sets").get(set); int n = st.getInt("n"), row = st.getInt("row"), cols = j.getInt("cols"), cw = j.getInt("cw"), ch = j.getInt("ch");
     int f = a.dead || a.corpse ? 0 : (int) Math.floor(((b.phase / (2 * Math.PI)) % 1 + 1) % 1 * n) % n; double mag = j.getDouble("mag");
-    com.badlogic.gdx.utils.JsonValue nz = j.get("nose").get(set).get(Math.min(f, j.get("nose").get(set).size - 1)); double nx = nz.getDouble(0), ny = nz.getDouble(1);
+    com.badlogic.gdx.utils.JsonValue nzs = j.get("nose").get("swim"); com.badlogic.gdx.utils.JsonValue nz = nzs.get(Math.min(f, nzs.size - 1)); double nx = nz.getDouble(0), ny = nz.getDouble(1);          // the closed-mouth snout: the jaws open around a fixed head, the anchor must not jump with them double nx = nz.getDouble(0), ny = nz.getDouble(1);
     int col = f % cols, r2 = row + f / cols; double u0 = col * cw, v0 = r2 * ch;
     double sx = mag, sy = mag * (b.facing < 0 ? -1 : 1) * (a.corpse ? -1 : 1), c = Math.cos(b.heading), s = Math.sin(b.heading);
     double[] m = { c * sx, s * sx, -s * sy, c * sy, 0, 0 };                                                    // image px (u, v) -> world: rotate (u*sx, v*sy)

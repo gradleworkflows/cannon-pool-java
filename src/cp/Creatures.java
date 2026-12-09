@@ -399,11 +399,18 @@ public final class Creatures {
   void swallow(World S, Animal a, Body tgt) {
     Beast b = a.b; stats[5]++; double tx = tgt.x, ty = tgt.y; double mx = b.x, my = b.y;
     if (tgt.squad != null) for (Crew c : new ArrayList<>(tgt.squad.everyone())) if (!c.dead() && !c.inWater) c.ballKill();
-    ArrayList<double[]> bits = new ArrayList<>(); for (Body.Blk bl : tgt.blocks) { if (!bl.alive) continue; double[][] P = tgt.worldPts(bl); double[] g = Geo.polyCentroid(P); bits.add(new double[] { g[0], g[1], Math.sqrt(Math.abs(bl.area)) }); }
+    // the jaws crush the ship where it lies: every block becomes a loose piece of its own shape; about 40 % stay in the mouth (they drift, then tumble out as it closes and sinks), the rest are thrown out and up, some far into the sky
+    ArrayList<Object[]> bits = new ArrayList<>(); for (Body.Blk bl : tgt.blocks) { if (!bl.alive) continue; double[][] P = tgt.worldPts(bl); double[] g = Geo.polyCentroid(P); bits.add(new Object[] { P, g, Math.sqrt(Math.abs(bl.area)) }); }
     tgt.sunk = true; tgt.dead = true; if (tgt.player && !S.over) Combat.endRun("sunk"); tgt.blocks.clear();
-    int n = Math.min(60, Math.max(14, bits.size())), made = 0;
-    for (int i = 0; i < n && S.spl.size() < Break.SPL_MAX - 10; i++) { double[] bt = bits.isEmpty() ? new double[] { tx, ty, 14 } : bits.get(i % bits.size()); World.Splinter q = new World.Splinter(); double l = clamp(bt[2] * 0.5, 6, 40), an = r(-2.6, -0.5);
-      q.poly = new double[][] { { -l, -l * 0.2 }, { l, -l * 0.15 }, { l * 0.8, l * 0.22 }, { -l * 0.9, l * 0.18 } }; q.x = mx + r(-80, 80); q.y = my - 40; q.rot = r(0, 6.28); double sp = r(500, 1600); q.vx = Math.cos(an) * sp * (RNG.nextBoolean() ? 1 : -1); q.vy = Math.sin(an) * sp; q.w = r(-9, 9); q.t = 0; q.life = r(2.5, 5); q.col = new double[] { 120, 85, 50 }; q.edge = new double[] { 190, 160, 110 }; q.drag = 0.4; S.spl.add(q); made++; }
+    int step = Math.max(1, bits.size() / 150), made = 0;
+    for (int i = 0; i < bits.size() && S.spl.size() < Break.SPL_MAX - 10; i += step) {
+      Object[] bt = bits.get(i); double[][] P = (double[][]) bt[0]; double[] g = (double[]) bt[1]; World.Splinter q = new World.Splinter();
+      q.poly = new double[P.length][]; for (int k = 0; k < P.length; k++) q.poly[k] = new double[] { P[k][0] - g[0], P[k][1] - g[1] };
+      q.x = g[0]; q.y = g[1]; q.rot = 0; q.t = 0; q.hit = true; q.drag = 0; q.col = new double[] { 120, 85, 50 }; q.edge = new double[] { 190, 160, 110 };
+      boolean fly = RNG.nextDouble() < 0.6; double dx = g[0] - mx, an, big = fly ? (RNG.nextDouble() < 0.15 ? 4.5 : 2.5) : 1.5; for (double[] pt : q.poly) { pt[0] *= big; pt[1] *= big; }       // each piece stands for a clump of timber
+      if (fly) { an = -Math.PI / 2 + clamp(dx / 900, -1, 1) * 0.9 + r(-0.7, 0.7); double v = RNG.nextDouble() < 0.3 ? r(2200, 3300) : r(900, 2200); q.vx = Math.cos(an) * v; q.vy = Math.sin(an) * v; q.w = r(-12, 12); q.life = 16; }
+      else { q.vx = r(-160, 160); q.vy = r(-120, 40); q.w = r(-2, 2); q.life = 16; }
+      S.spl.add(q); made++; }
     Splash.piece(S, mx, S.surfaceY(mx), 0, 1400, a.sp.len * a.sp.girth, a.sp.len * 0.1, true); Splash.wave(S, mx, 240, true); S.say("The Colossus' jaws shut: the ship is gone.");
   }
 
