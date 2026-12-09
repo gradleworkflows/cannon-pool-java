@@ -104,7 +104,7 @@ class Canvas:
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- the tackle
-def arm(c, s, spread=1.3, R=0.44, crown_y=0.93, w0=0.08, w1=0.05, palm=0.30, pw=0.19):
+def arm(c, s, spread=1.3, R=0.44, crown_y=0.93, w0=0.08, w1=0.05, palm=0.21, pw=0.13):
     """a curved arm from the crown, an arc, out to a spade-shaped fluke, mirrored by s"""
     pts = [(s * R * math.sin(t), crown_y - R + R * math.cos(t)) for t in np.linspace(0, spread, 9)]
     c.bar(pts, w0, w1, IRON, hscale=0.55); tip = pts[-1]; tang = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
@@ -126,7 +126,7 @@ def stocked(c, stock=True, sheet=False):
 
 def stockless(c):
     c.bar([(0, 0.0), (0, 0.6), (0, 0.80)], 0.056, 0.078, IRON, hscale=0.55)
-    for s_ in (-1, 1): arm(c, s_, spread=1.2, R=0.40, crown_y=0.90, w0=0.09, w1=0.06, palm=0.36, pw=0.26)
+    for s_ in (-1, 1): arm(c, s_, spread=1.2, R=0.40, crown_y=0.90, w0=0.09, w1=0.06, palm=0.27, pw=0.18)
     c.plate([(-0.12, 0.76), (0.12, 0.76), (0.15, 0.90), (0.06, 1.0), (-0.06, 1.0), (-0.15, 0.90)], IRON, bevel=0.02, thick=0.06)             # the head the flukes turn on
     c.bar([(0, 0.70), (0, 0.80)], 0.12, 0.12, IRON, hscale=0.8); c.ring((0, -0.085), 0.07, 0.036)
 
