@@ -1,1 +1,527 @@
-[{"name":"Burmese Teak","botanical_name":"Tectona grandis","density_kg_m3":650,"janka_hardness_n":4740,"radial_shrinkage_pct":2.6,"splinter_modifier":0.1,"primary_use":"Decking","special_attributes":"Natural oils prevent fastener rust; unmatched wet traction via silica content.","col":[176,125,66],"fx":{"grip":1}},{"name":"Cuban Mahogany","botanical_name":"Swietenia mahagoni","density_kg_m3":750,"janka_hardness_n":4180,"radial_shrinkage_pct":3.5,"splinter_modifier":0.2,"primary_use":"Hull Planking / Framing","special_attributes":"Extreme dimensional stability; compresses under iron shot instead of shattering.","col":[128,58,34],"fx":{"compress":1}},{"name":"Lignum Vitae","botanical_name":"Guaiacum officinale","density_kg_m3":1230,"janka_hardness_n":19570,"radial_shrinkage_pct":0,"splinter_modifier":0,"primary_use":"Hardware / Bearings","special_attributes":"Natural guaiac resin makes it self-lubricating. Sinks instantly. Indestructible hardware.","col":[62,54,42],"fx":{"hard":1}},{"name":"American Live Oak","botanical_name":"Quercus virginiana","density_kg_m3":1000,"janka_hardness_n":12000,"radial_shrinkage_pct":6.6,"splinter_modifier":0.3,"primary_use":"Framing / Keel","special_attributes":"Interlocking grain layout absorbs heavy kinetic shocks; creates massive armor mass.","col":[150,112,70],"fx":{"shock":0.78}},{"name":"English Oak","botanical_name":"Quercus robur","density_kg_m3":770,"janka_hardness_n":6000,"radial_shrinkage_pct":5.6,"splinter_modifier":0.8,"primary_use":"Framing","special_attributes":"Exceptional structural load capacity; high tannic acid rapidly corrodes unprotected iron.","col":[158,116,66],"fx":{"load":1.25}},{"name":"Southern Pitch Pine","botanical_name":"Pinus palustris","density_kg_m3":650,"janka_hardness_n":3870,"radial_shrinkage_pct":4.8,"splinter_modifier":0.6,"primary_use":"Decking / Planking","special_attributes":"Heavy resin seals out water naturally; highly combustible if targeted by fire-shot.","col":[201,148,76],"fx":{"flam":1.8}},{"name":"Douglas Fir","botanical_name":"Pseudotsuga menziesii","density_kg_m3":530,"janka_hardness_n":3200,"radial_shrinkage_pct":4.8,"splinter_modifier":0.7,"primary_use":"Masts / Decks","special_attributes":"High shear strength handles intense rigging loads; breaks into long, sharp spears.","col":[196,138,86],"fx":{"spear":1,"shear":1.2}},{"name":"Northern White Pine","botanical_name":"Pinus strobus","density_kg_m3":400,"janka_hardness_n":1690,"radial_shrinkage_pct":2.1,"splinter_modifier":0.9,"primary_use":"Masts / Spars","special_attributes":"Ultra-lightweight; grows perfectly straight for single-piece masts. Brittle under fire.","col":[226,196,140],"fx":{"flam":1.5,"brittle":1}},{"name":"Sitka Spruce","botanical_name":"Picea sitchensis","density_kg_m3":420,"janka_hardness_n":2260,"radial_shrinkage_pct":4.3,"splinter_modifier":0.8,"primary_use":"Masts / Spars","special_attributes":"Incredible strength-to-weight ratio; highly elastic grain flexes deep before snapping.","col":[226,208,162],"fx":{"flex":1.25}},{"name":"Greenheart","botanical_name":"Chlorocardium rodiei","density_kg_m3":1010,"janka_hardness_n":11260,"radial_shrinkage_pct":8.2,"splinter_modifier":0.2,"primary_use":"Outer Hull Sheathing","special_attributes":"Immune to marine boring worms and barnacle chemical decay; extreme density armor.","col":[98,108,54],"fx":{}},{"name":"European Larch","botanical_name":"Larix decidua","density_kg_m3":590,"janka_hardness_n":3700,"radial_shrinkage_pct":4.2,"splinter_modifier":0.7,"primary_use":"Hull Planking","special_attributes":"Tough, durable softwood; highly resistant to pitch pocket cracking under strain.","col":[182,112,64],"fx":{"crack":0.7}},{"name":"African Padauk","botanical_name":"Pterocarpus soyauxii","density_kg_m3":745,"janka_hardness_n":8760,"radial_shrinkage_pct":3.3,"splinter_modifier":0.4,"primary_use":"Hull Armor / Deck Accent","special_attributes":"Outstanding shock resistance; stable moisture profile; unique vivid defensive barrier.","col":[190,62,32],"fx":{"shock":0.85}},{"name":"Iroko","botanical_name":"Milicia excelsa","density_kg_m3":660,"janka_hardness_n":5610,"radial_shrinkage_pct":2.8,"splinter_modifier":0.3,"primary_use":"Decking / Railings","special_attributes":"Contains hard calcium carbonate deposits that dull enemy saws and axes during boarding.","col":[168,120,50],"fx":{}},{"name":"Spanish Cedar","botanical_name":"Cedrela odorata","density_kg_m3":470,"janka_hardness_n":2670,"radial_shrinkage_pct":4.1,"splinter_modifier":0.6,"primary_use":"Internal Cabins / Lining","special_attributes":"Lightweight; highly pungent aromatic oils completely repel wood-boring insects.","col":[162,84,54],"fx":{}},{"name":"European Beech","botanical_name":"Fagus sylvatica","density_kg_m3":710,"janka_hardness_n":5780,"radial_shrinkage_pct":5.8,"splinter_modifier":1,"primary_use":"Keel (Submerged Only)","special_attributes":"Incredible longevity if 100% submerged; completely rots and shatters if exposed to air.","col":[214,170,120],"fx":{"wetOnly":0.45}},{"name":"Rainbowwood","botanical_name":"Eucalyptus deglupta","density_kg_m3":480,"janka_hardness_n":2900,"radial_shrinkage_pct":4.1,"splinter_modifier":0.4,"primary_use":"Upper Hull Planking","special_attributes":"Ultra-lightweight hardwood; peels apart in long fibrous strings rather than throwing sharp fragments.","col":[192,134,112],"fx":{"strings":1}},{"name":"Mangrove","botanical_name":"Rhizophora mangle","density_kg_m3":1050,"janka_hardness_n":11200,"radial_shrinkage_pct":8.6,"splinter_modifier":0.7,"primary_use":"Keel / Underwater Armor","special_attributes":"Excellent ballast wood; completely rot-proof in salt water; warps wildly if exposed to dry sun.","col":[106,68,50],"fx":{"wetOnly":0.8}},{"name":"Purpleheart","botanical_name":"Peltogyne spp.","density_kg_m3":905,"janka_hardness_n":11190,"radial_shrinkage_pct":3.8,"splinter_modifier":0.2,"primary_use":"Heavy Gun Decks / Keel","special_attributes":"Incredibly dense and stiff; unmatched resistance to dynamic structural deformation under cannon recoil.","col":[98,42,72],"fx":{"recoil":1.3}},{"name":"Gaboon Ebony","botanical_name":"Diospyros crassiflora","density_kg_m3":1030,"janka_hardness_n":13700,"radial_shrinkage_pct":5.5,"splinter_modifier":0.9,"primary_use":"Elite Trim / Reinforced Joints","special_attributes":"Extreme compressive strength; ultra-brittle under ballistic force. Explodes into lethal glass-like shards.","col":[36,32,30],"fx":{"shatter":1}},{"name":"Cocobolo","botanical_name":"Dalbergia retusa","density_kg_m3":1095,"janka_hardness_n":14140,"radial_shrinkage_pct":2.7,"splinter_modifier":0.1,"primary_use":"Waterline Armor Strips","special_attributes":"Completely waterproof due to thick natural resins. Sinks. Nearly zero water absorption or expansion.","col":[142,62,32],"fx":{"dry":1}},{"name":"Zebrawood","botanical_name":"Microberlinia brazzavillensis","density_kg_m3":805,"janka_hardness_n":8160,"radial_shrinkage_pct":6.8,"splinter_modifier":0.5,"primary_use":"Rib Framing Alternators","special_attributes":"Alternating grain layers create natural shear-stress boundaries, containing cracks locally.","col":[202,172,112],"fx":{"crack":0.6}},{"name":"Honduran Rosewood","botanical_name":"Dalbergia stevensonii","density_kg_m3":960,"janka_hardness_n":9790,"radial_shrinkage_pct":4.8,"splinter_modifier":0.3,"primary_use":"Heavy Framing / Capstans","special_attributes":"High resonant and structural density; resists deep structural crushing from high-impact collisions.","col":[98,48,36],"fx":{"crush":1.2}},{"name":"Ziricote","botanical_name":"Cordia dodecandra","density_kg_m3":810,"janka_hardness_n":8780,"radial_shrinkage_pct":5.4,"splinter_modifier":0.3,"primary_use":"Deck Furniture / Cabins","special_attributes":"Highly interlocked spiderweb grain layout. Resists splitting along traditional parallel shear planes.","col":[82,52,40],"fx":{"crack":0.7}},{"name":"Guanacaste","botanical_name":"Enterolobium cyclocarpum","density_kg_m3":450,"janka_hardness_n":2310,"radial_shrinkage_pct":2,"splinter_modifier":0.5,"primary_use":"Internal Decking / Flotation","special_attributes":"Extremely low density/weight. Spongy cell layout absorbs water slowly but provides high buoyancy hulls.","col":[198,152,102],"fx":{"spongy":1}}]
+[
+ {
+  "name": "Burmese Teak",
+  "botanical_name": "Tectona grandis",
+  "density_kg_m3": 650,
+  "janka_hardness_n": 4740,
+  "radial_shrinkage_pct": 2.6,
+  "splinter_modifier": 0.1,
+  "primary_use": "Decking",
+  "special_attributes": "Natural oils prevent fastener rust; unmatched wet traction via silica content.",
+  "col": [
+   176,
+   125,
+   66
+  ],
+  "fx": {
+   "grip": 1
+  }
+ },
+ {
+  "name": "Cuban Mahogany",
+  "botanical_name": "Swietenia mahagoni",
+  "density_kg_m3": 750,
+  "janka_hardness_n": 4180,
+  "radial_shrinkage_pct": 3.5,
+  "splinter_modifier": 0.2,
+  "primary_use": "Hull Planking / Framing",
+  "special_attributes": "Extreme dimensional stability; compresses under iron shot instead of shattering.",
+  "col": [
+   128,
+   58,
+   34
+  ],
+  "fx": {
+   "compress": 1
+  }
+ },
+ {
+  "name": "Lignum Vitae",
+  "botanical_name": "Guaiacum officinale",
+  "density_kg_m3": 1230,
+  "janka_hardness_n": 19570,
+  "radial_shrinkage_pct": 0,
+  "splinter_modifier": 0,
+  "primary_use": "Hardware / Bearings",
+  "special_attributes": "Natural guaiac resin makes it self-lubricating. Sinks instantly. Indestructible hardware.",
+  "col": [
+   62,
+   54,
+   42
+  ],
+  "fx": {
+   "hard": 1
+  }
+ },
+ {
+  "name": "American Live Oak",
+  "botanical_name": "Quercus virginiana",
+  "density_kg_m3": 1000,
+  "janka_hardness_n": 12000,
+  "radial_shrinkage_pct": 6.6,
+  "splinter_modifier": 0.3,
+  "primary_use": "Framing / Keel",
+  "special_attributes": "Interlocking grain layout absorbs heavy kinetic shocks; creates massive armor mass.",
+  "col": [
+   150,
+   112,
+   70
+  ],
+  "fx": {
+   "shock": 0.78
+  }
+ },
+ {
+  "name": "English Oak",
+  "botanical_name": "Quercus robur",
+  "density_kg_m3": 770,
+  "janka_hardness_n": 6000,
+  "radial_shrinkage_pct": 5.6,
+  "splinter_modifier": 0.8,
+  "primary_use": "Framing",
+  "special_attributes": "Exceptional structural load capacity; high tannic acid rapidly corrodes unprotected iron.",
+  "col": [
+   158,
+   116,
+   66
+  ],
+  "fx": {
+   "load": 1.25
+  }
+ },
+ {
+  "name": "Southern Pitch Pine",
+  "botanical_name": "Pinus palustris",
+  "density_kg_m3": 650,
+  "janka_hardness_n": 3870,
+  "radial_shrinkage_pct": 4.8,
+  "splinter_modifier": 0.6,
+  "primary_use": "Decking / Planking",
+  "special_attributes": "Heavy resin seals out water naturally; highly combustible if targeted by fire-shot.",
+  "col": [
+   201,
+   148,
+   76
+  ],
+  "fx": {
+   "flam": 1.8
+  }
+ },
+ {
+  "name": "Douglas Fir",
+  "botanical_name": "Pseudotsuga menziesii",
+  "density_kg_m3": 530,
+  "janka_hardness_n": 3200,
+  "radial_shrinkage_pct": 4.8,
+  "splinter_modifier": 0.7,
+  "primary_use": "Masts / Decks",
+  "special_attributes": "High shear strength handles intense rigging loads; breaks into long, sharp spears.",
+  "col": [
+   196,
+   138,
+   86
+  ],
+  "fx": {
+   "spear": 1,
+   "shear": 1.2
+  }
+ },
+ {
+  "name": "Northern White Pine",
+  "botanical_name": "Pinus strobus",
+  "density_kg_m3": 400,
+  "janka_hardness_n": 1690,
+  "radial_shrinkage_pct": 2.1,
+  "splinter_modifier": 0.9,
+  "primary_use": "Masts / Spars",
+  "special_attributes": "Ultra-lightweight; grows perfectly straight for single-piece masts. Brittle under fire.",
+  "col": [
+   226,
+   196,
+   140
+  ],
+  "fx": {
+   "flam": 1.5,
+   "brittle": 1
+  }
+ },
+ {
+  "name": "Sitka Spruce",
+  "botanical_name": "Picea sitchensis",
+  "density_kg_m3": 420,
+  "janka_hardness_n": 2260,
+  "radial_shrinkage_pct": 4.3,
+  "splinter_modifier": 0.8,
+  "primary_use": "Masts / Spars",
+  "special_attributes": "Incredible strength-to-weight ratio; highly elastic grain flexes deep before snapping.",
+  "col": [
+   226,
+   208,
+   162
+  ],
+  "fx": {
+   "flex": 1.25
+  }
+ },
+ {
+  "name": "Greenheart",
+  "botanical_name": "Chlorocardium rodiei",
+  "density_kg_m3": 1010,
+  "janka_hardness_n": 11260,
+  "radial_shrinkage_pct": 8.2,
+  "splinter_modifier": 0.2,
+  "primary_use": "Outer Hull Sheathing",
+  "special_attributes": "Immune to marine boring worms and barnacle chemical decay; extreme density armor.",
+  "col": [
+   98,
+   108,
+   54
+  ],
+  "fx": {}
+ },
+ {
+  "name": "European Larch",
+  "botanical_name": "Larix decidua",
+  "density_kg_m3": 590,
+  "janka_hardness_n": 3700,
+  "radial_shrinkage_pct": 4.2,
+  "splinter_modifier": 0.7,
+  "primary_use": "Hull Planking",
+  "special_attributes": "Tough, durable softwood; highly resistant to pitch pocket cracking under strain.",
+  "col": [
+   182,
+   112,
+   64
+  ],
+  "fx": {
+   "crack": 0.7
+  }
+ },
+ {
+  "name": "African Padauk",
+  "botanical_name": "Pterocarpus soyauxii",
+  "density_kg_m3": 745,
+  "janka_hardness_n": 8760,
+  "radial_shrinkage_pct": 3.3,
+  "splinter_modifier": 0.4,
+  "primary_use": "Hull Armor / Deck Accent",
+  "special_attributes": "Outstanding shock resistance; stable moisture profile; unique vivid defensive barrier.",
+  "col": [
+   190,
+   62,
+   32
+  ],
+  "fx": {
+   "shock": 0.85
+  }
+ },
+ {
+  "name": "Iroko",
+  "botanical_name": "Milicia excelsa",
+  "density_kg_m3": 660,
+  "janka_hardness_n": 5610,
+  "radial_shrinkage_pct": 2.8,
+  "splinter_modifier": 0.3,
+  "primary_use": "Decking / Railings",
+  "special_attributes": "Contains hard calcium carbonate deposits that dull enemy saws and axes during boarding.",
+  "col": [
+   168,
+   120,
+   50
+  ],
+  "fx": {}
+ },
+ {
+  "name": "Spanish Cedar",
+  "botanical_name": "Cedrela odorata",
+  "density_kg_m3": 470,
+  "janka_hardness_n": 2670,
+  "radial_shrinkage_pct": 4.1,
+  "splinter_modifier": 0.6,
+  "primary_use": "Internal Cabins / Lining",
+  "special_attributes": "Lightweight; highly pungent aromatic oils completely repel wood-boring insects.",
+  "col": [
+   162,
+   84,
+   54
+  ],
+  "fx": {}
+ },
+ {
+  "name": "European Beech",
+  "botanical_name": "Fagus sylvatica",
+  "density_kg_m3": 710,
+  "janka_hardness_n": 5780,
+  "radial_shrinkage_pct": 5.8,
+  "splinter_modifier": 1,
+  "primary_use": "Keel (Submerged Only)",
+  "special_attributes": "Incredible longevity if 100% submerged; completely rots and shatters if exposed to air.",
+  "col": [
+   214,
+   170,
+   120
+  ],
+  "fx": {
+   "wetOnly": 0.45
+  }
+ },
+ {
+  "name": "Rainbowwood",
+  "botanical_name": "Eucalyptus deglupta",
+  "density_kg_m3": 480,
+  "janka_hardness_n": 2900,
+  "radial_shrinkage_pct": 4.1,
+  "splinter_modifier": 0.4,
+  "primary_use": "Upper Hull Planking",
+  "special_attributes": "Ultra-lightweight hardwood; peels apart in long fibrous strings rather than throwing sharp fragments.",
+  "col": [
+   192,
+   134,
+   112
+  ],
+  "fx": {
+   "strings": 1
+  }
+ },
+ {
+  "name": "Mangrove",
+  "botanical_name": "Rhizophora mangle",
+  "density_kg_m3": 1050,
+  "janka_hardness_n": 11200,
+  "radial_shrinkage_pct": 8.6,
+  "splinter_modifier": 0.7,
+  "primary_use": "Keel / Underwater Armor",
+  "special_attributes": "Excellent ballast wood; completely rot-proof in salt water; warps wildly if exposed to dry sun.",
+  "col": [
+   106,
+   68,
+   50
+  ],
+  "fx": {
+   "wetOnly": 0.8
+  }
+ },
+ {
+  "name": "Purpleheart",
+  "botanical_name": "Peltogyne spp.",
+  "density_kg_m3": 905,
+  "janka_hardness_n": 11190,
+  "radial_shrinkage_pct": 3.8,
+  "splinter_modifier": 0.2,
+  "primary_use": "Heavy Gun Decks / Keel",
+  "special_attributes": "Incredibly dense and stiff; unmatched resistance to dynamic structural deformation under cannon recoil.",
+  "col": [
+   98,
+   42,
+   72
+  ],
+  "fx": {
+   "recoil": 1.3
+  }
+ },
+ {
+  "name": "Gaboon Ebony",
+  "botanical_name": "Diospyros crassiflora",
+  "density_kg_m3": 1030,
+  "janka_hardness_n": 13700,
+  "radial_shrinkage_pct": 5.5,
+  "splinter_modifier": 0.9,
+  "primary_use": "Elite Trim / Reinforced Joints",
+  "special_attributes": "Extreme compressive strength; ultra-brittle under ballistic force. Explodes into lethal glass-like shards.",
+  "col": [
+   36,
+   32,
+   30
+  ],
+  "fx": {
+   "shatter": 1
+  }
+ },
+ {
+  "name": "Cocobolo",
+  "botanical_name": "Dalbergia retusa",
+  "density_kg_m3": 1095,
+  "janka_hardness_n": 14140,
+  "radial_shrinkage_pct": 2.7,
+  "splinter_modifier": 0.1,
+  "primary_use": "Waterline Armor Strips",
+  "special_attributes": "Completely waterproof due to thick natural resins. Sinks. Nearly zero water absorption or expansion.",
+  "col": [
+   142,
+   62,
+   32
+  ],
+  "fx": {
+   "dry": 1
+  }
+ },
+ {
+  "name": "Zebrawood",
+  "botanical_name": "Microberlinia brazzavillensis",
+  "density_kg_m3": 805,
+  "janka_hardness_n": 8160,
+  "radial_shrinkage_pct": 6.8,
+  "splinter_modifier": 0.5,
+  "primary_use": "Rib Framing Alternators",
+  "special_attributes": "Alternating grain layers create natural shear-stress boundaries, containing cracks locally.",
+  "col": [
+   202,
+   172,
+   112
+  ],
+  "fx": {
+   "crack": 0.6
+  }
+ },
+ {
+  "name": "Honduran Rosewood",
+  "botanical_name": "Dalbergia stevensonii",
+  "density_kg_m3": 960,
+  "janka_hardness_n": 9790,
+  "radial_shrinkage_pct": 4.8,
+  "splinter_modifier": 0.3,
+  "primary_use": "Heavy Framing / Capstans",
+  "special_attributes": "High resonant and structural density; resists deep structural crushing from high-impact collisions.",
+  "col": [
+   98,
+   48,
+   36
+  ],
+  "fx": {
+   "crush": 1.2
+  }
+ },
+ {
+  "name": "Ziricote",
+  "botanical_name": "Cordia dodecandra",
+  "density_kg_m3": 810,
+  "janka_hardness_n": 8780,
+  "radial_shrinkage_pct": 5.4,
+  "splinter_modifier": 0.3,
+  "primary_use": "Deck Furniture / Cabins",
+  "special_attributes": "Highly interlocked spiderweb grain layout. Resists splitting along traditional parallel shear planes.",
+  "col": [
+   82,
+   52,
+   40
+  ],
+  "fx": {
+   "crack": 0.7
+  }
+ },
+ {
+  "name": "Guanacaste",
+  "botanical_name": "Enterolobium cyclocarpum",
+  "density_kg_m3": 450,
+  "janka_hardness_n": 2310,
+  "radial_shrinkage_pct": 2,
+  "splinter_modifier": 0.5,
+  "primary_use": "Internal Decking / Flotation",
+  "special_attributes": "Extremely low density/weight. Spongy cell layout absorbs water slowly but provides high buoyancy hulls.",
+  "col": [
+   198,
+   152,
+   102
+  ],
+  "fx": {
+   "spongy": 1
+  }
+ },
+ {
+  "name": "African Blackwood",
+  "botanical_name": "Dalbergia melanoxylon",
+  "density_kg_m3": 1270,
+  "janka_hardness_n": 16300,
+  "radial_shrinkage_pct": 2.5,
+  "splinter_modifier": 0.4,
+  "primary_use": "Fine Fittings / Winch Cores",
+  "special_attributes": "The densest, finest-grained black wood: takes a glass polish and does not warp. Hard as horn, but a hard blow splits it clean.",
+  "col": [
+   30,
+   24,
+   24
+  ],
+  "fx": {
+   "hard": 1,
+   "shatter": 0.5
+  },
+  "late": true
+ },
+ {
+  "name": "Agarwood (Oud)",
+  "botanical_name": "Aquilaria malaccensis",
+  "density_kg_m3": 560,
+  "janka_hardness_n": 3000,
+  "radial_shrinkage_pct": 3.0,
+  "splinter_modifier": 0.8,
+  "primary_use": "Resinous Planking / Perfumed Cabins",
+  "special_attributes": "Light, soft heartwood soaked in fragrant resin that rot and worm will not touch. Worth more than the ship it is cut from.",
+  "col": [
+   120,
+   92,
+   58
+  ],
+  "fx": {
+   "flex": 1.1
+  },
+  "late": true
+ },
+ {
+  "name": "Brazilian Rosewood",
+  "botanical_name": "Dalbergia nigra",
+  "density_kg_m3": 850,
+  "janka_hardness_n": 12400,
+  "radial_shrinkage_pct": 2.7,
+  "splinter_modifier": 0.3,
+  "primary_use": "Heavy Framing / Fine Decks",
+  "special_attributes": "The great rosewood of the old coast, now nearly all felled. Stable, oily and unbelievably strong in compression.",
+  "col": [
+   84,
+   40,
+   30
+  ],
+  "fx": {
+   "crush": 1.4
+  },
+  "late": true
+ },
+ {
+  "name": "Snakewood",
+  "botanical_name": "Brosimum guianense",
+  "density_kg_m3": 1300,
+  "janka_hardness_n": 16900,
+  "radial_shrinkage_pct": 3.2,
+  "splinter_modifier": 0.8,
+  "primary_use": "Fittings / Inlay",
+  "special_attributes": "Only the small speckled heart of the tree is any use: very dense, very hard and brittle as glass.",
+  "col": [
+   110,
+   52,
+   34
+  ],
+  "fx": {
+   "hard": 0.7,
+   "shatter": 0.8
+  },
+  "late": true
+ },
+ {
+  "name": "Pink Ivory",
+  "botanical_name": "Berchemia zeyheri",
+  "density_kg_m3": 1100,
+  "janka_hardness_n": 12000,
+  "radial_shrinkage_pct": 2.0,
+  "splinter_modifier": 0.3,
+  "primary_use": "Royal Trim / Decks",
+  "special_attributes": "Was once cut only for a king. Tough, fine and rose-pink, it takes blows without splitting.",
+  "col": [
+   168,
+   84,
+   72
+  ],
+  "fx": {
+   "shock": 0.8
+  },
+  "late": true
+ }
+]

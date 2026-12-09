@@ -121,10 +121,11 @@ public abstract class YardRigPanel extends YardRigTools {
   }
   void mastWood(Yui y) {
     Map<String, Object> k = mast(selMast); y.head("MAST WOOD");
-    ArrayList<String> items = new ArrayList<>(); items.add("(plain material)"); for (int i = 0; i < Timbers.TIMBER_COUNT; i++) { Timbers.Timber t = Timbers.timberOf(i); items.add(t.name + "  [" + t.use + "]"); }
-    int cur = k == null || k.get("wood") == null ? 0 : (int) n(k, "wood") + 1; int pick = y.dropdown("mastwood", items.toArray(new String[0]), cur);
-    if (pick > -2) withMast((kk, dd) -> { if (pick - 1 < 0) kk.remove("wood"); else kk.put("wood", (double) (pick - 1)); });
-    if (cur > 0) y.hint(timberInfo(Timbers.timberOf(cur - 1)), Yui.HINT, 10);
+    ArrayList<String> items = new ArrayList<>(); items.add("(plain material)"); final ArrayList<Integer> wn = new ArrayList<>(); wn.add(-1);        // a pick -> the wood number (the metals are not mast woods)
+    for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) { Timbers.Timber t = Timbers.timberOf(i); if (t == null) continue; wn.add(i); items.add(t.name + "  [" + t.use + "]"); }
+    int wk = k == null || k.get("wood") == null ? -1 : (int) n(k, "wood"); int cur = Math.max(0, wn.indexOf(wk)); int pick = y.dropdown("mastwood", items.toArray(new String[0]), cur);
+    if (pick > -2) withMast((kk, dd) -> { int wv = pick < 0 ? -1 : wn.get(pick); if (wv < 0) kk.remove("wood"); else kk.put("wood", (double) wv); });
+    if (cur > 0) y.hint(timberInfo(Timbers.timberOf(wk)), Yui.HINT, 10);
   }
   public void xtOp(int which) {
     Map<String, Object> k0 = mast(selMast); if (k0 == null) { flash("Select one first (click it on the ship)"); return; }

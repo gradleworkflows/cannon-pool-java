@@ -58,6 +58,7 @@ public final class YardProfile {
   /** a wood or metal (Timbers.STRUCT_MATS index): null if the yard works it */
   public String matWhy(int i) {
     if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (has(t.name)) return null;
+    if (Timbers.isUltra(i)) return "nobody sells " + t.name + " here: it is among the rarest woods in the world and only a few ports hold any";
     if (exotic && !Timbers.isMetal(i) && RARE.contains(t.name.toLowerCase()) && !cannot.contains(t.name.toLowerCase())) return null;      // the island yards grew up on the exotic woods: seasoning, bending and the price are no trouble
     if (Timbers.isMetal(i)) { for (int k = 0; k < METAL_NAMES.length; k++) if (METAL_NAMES[k].equalsIgnoreCase(t.name)) return tier >= METAL_TIER[k] ? null : "needs a " + TIER_NAME[METAL_TIER[k]] + " (the smiths here do not work " + t.name.toLowerCase() + ")"; return null; }
     if (t.cost > WOODCAP[tier]) return "this yard has none of " + t.name + " and cannot season it";
