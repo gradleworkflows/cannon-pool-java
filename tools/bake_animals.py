@@ -10,13 +10,13 @@ F = 12; sn = lambda p: math.sin(2 * math.pi * p)
 # species -> (game length px, bake factor: how much smaller than the game size the picture is stored (the game draws it bigger), frames per cycle)
 M = 24.6      # px per metre in the game (a sailor is 43 px = 1.75 m); real lengths in metres below, the same as cp/Creatures.java
 LEN_M = {'clown': 0.11, 'butterfly': 0.18, 'angel': 0.28, 'lion': 0.33, 'grouper': 1.8, 'tuna': 2.2, 'shark0': 5.0, 'shark1': 3.2, 'shark2': 3.0, 'shark3': 3.8, 'shark4': 4.2,
-         'leviathan_a': 150, 'leviathan_b': 130, 'colossus': 600}
+         'leviathan_a': 150, 'leviathan_b': 130, 'colossus': 1000}
 for i, m in enumerate([11, 12, 13, 14, 16, 18]): LEN_M[f'whale{i}'] = m
 for i, m in enumerate([13, 14, 14.5, 15, 16]): LEN_M[f'humpback{i}'] = m
 for i, m in enumerate([4, 4.3, 4.6, 5, 5.5]): LEN_M[f'beluga{i}'] = m
 for i, m in enumerate([4, 4.2, 4.5, 4.8, 5]): LEN_M[f'narwhal{i}'] = m
 LEN = {k: v * M for k, v in LEN_M.items()}
-BAKE = {'leviathan_a': 0.3, 'leviathan_b': 0.3, 'colossus': 0.1, 'clown': 4.0, 'butterfly': 3.0, 'angel': 2.5, 'lion': 2.0}
+BAKE = {'leviathan_a': 0.3, 'leviathan_b': 0.3, 'colossus': 0.075, 'clown': 4.0, 'butterfly': 3.0, 'angel': 2.5, 'lion': 2.0}
 NF = {'colossus': 8, 'leviathan_a': 10, 'leviathan_b': 10}
 
 def sets_of(name):

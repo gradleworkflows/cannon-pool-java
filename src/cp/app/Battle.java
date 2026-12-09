@@ -225,7 +225,7 @@ public final class Battle {
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
-    if (S.sea.cinematic > 0 && !paused) cam.z += (Math.max(Cam.ZMIN, 0.18) - cam.z) * Math.min(1, dt * 0.9) * S.sea.cinematic;      // the Colossus rises: the camera pulls back to take it in
+    if (S.sea.cinematic > 0 && !paused) cam.z += (Math.max(Cam.ZMIN, 0.1) - cam.z) * Math.min(1, dt * 0.9) * S.sea.cinematic;      // the Colossus rises: the camera pulls back to take it in
     S.camX = cam.cx; S.camZ = cam.z;
     q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;
     if (S.over) { S.overT += dt; if (S.overT > (("nofloat").equals(S.result) ? 0.3 : 1.2)) overlay = true; if (in.restart) action = "rematch"; }

@@ -46,7 +46,7 @@ public final class Creatures {
     double[] nar = { 4, 4.2, 4.5, 4.8, 5 }; for (int i = 0; i < 5; i++) SP.add(sp("narwhal" + i, WHALE, nar[i], 1.2, 20, 800, 30, 1e9, 1, 0.3, 0.1, c(150, 150, 155)).hp(4));
     SP.add(sp("leviathan_a", LEVI, 150, 3, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(60, 85, 80)).bite(900, 4500).pit().hp(80));
     SP.add(sp("leviathan_b", LEVI, 130, 3, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(75, 70, 60)).bite(900, 4500).pit().hp(70));
-    SP.add(sp("colossus", COLOSSUS, 600, 4, 5000, 11000, 3000, 1e9, 0, 0.0, 0.07, c(55, 70, 85)).bite(1e9, 9000).pit().hp(Double.POSITIVE_INFINITY));       // 600 m: its mouth, 85 m wide, takes the biggest ship (66 m) whole
+    SP.add(sp("colossus", COLOSSUS, 1000, 4, 5000, 11000, 3000, 1e9, 0, 0.0, 0.07, c(55, 70, 85)).bite(1e9, 9000).pit().hp(Double.POSITIVE_INFINITY));       // 1000 m: the open mouth is ~290 m wide, 1.26x the widest thing the shipyard allows (5600 px = 228 m)
   }
   public static Sp find(String id) { for (Sp s : SP) if (s.id.equals(id)) return s; return null; }
 
@@ -367,7 +367,9 @@ public final class Creatures {
   static final Object[][] PH = {
     { "lurk", 2.0, -0.80, -0.70, 0.05, 0.05, -1.3, -0.9, 1.50, 1.50, 0 }, { "rise", 2.0, -0.70, 1.00, 0.05, 0.08, -0.9, 0.9, 1.50, 1.50, 0 }, { "engulf", 0.7, 1.00, 1.00, 0.08, 0.08, 0.9, 1.1, 1.50, 1.50, 0 },
     { "snap", 0.15, 1.00, -1.00, 0.08, 0.08, 1.1, 1.1, 1.50, 1.48, 2 }, { "hang", 0.9, -1.00, -1.00, 0.08, 0.20, 1.1, 1.1, 1.48, 1.30, 0 }, { "sink", 6.0, -1.00, -1.00, 0.20, 0.55, 1.1, -2.8, 1.30, -1.25, 0 } };
-  public static double ambushLength() { double s = 0; for (Object[] p : PH) s += (Double) p[1]; return s; }
+  /** the Colossus is vast, so everything it does takes longer than the table says */
+  public static final double TS = 1.5;
+  public static double ambushLength() { double s = 0; for (Object[] p : PH) s += (Double) p[1]; return s * TS; }
   static double ease(double u, int e) { u = clamp(u, 0, 1); return e == 1 ? u * u : e == 2 ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); }
   /** {phase index, mouth, steer, rise, pitch} at time t into the ambush, or null when it is over */
   static double[] pose(double t) { for (int i = 0; i < PH.length; i++) { double d = (Double) PH[i][1]; if (t < d) { double k = ease(t / d, (Integer) PH[i][10]); double[] o = new double[5]; o[0] = i; for (int j = 0; j < 4; j++) o[1 + j] = (Double) PH[i][2 + 2 * j] + ((Double) PH[i][3 + 2 * j] - (Double) PH[i][2 + 2 * j]) * k; return o; } t -= d; } return null; }
@@ -385,7 +387,7 @@ public final class Creatures {
         if (Math.abs(tg.x - b.x) < 220 || a.age > 90) { double[] h = hull.get(tg); double keel = SEA + (h != null ? h[1] : 0); a.st = ST_AMBUSH; a.scripted = true; a.ambushDone = false; a.repickT = 0; a.oy = keel; a.ox = Math.max(0, b.y - keel); a.hp = Math.max(3, Math.min(9, a.ox / 1000)); } break; }
       case ST_AMBUSH: { a.repickT += dt; double bw = sp.len * 0.14, T0 = a.hp, t2 = a.repickT - T0, rise, mouth, steer, pit; int ph;
         if (t2 < 0) { double u = ease(a.repickT / T0, 0); rise = (-a.ox / bw) * (1 - u) + (-1.3) * u; mouth = -0.8; steer = 0.02; pit = 1.5; ph = 0; }       // up out of the dark, straight at the keel
-        else { double[] p = pose(t2); if (p == null) { a.scripted = false; a.st = ST_RETREAT; a.stT = 20; b.heading = -1.2; b.speed = 40; a.target = null; break; } ph = (int) p[0] + 1; mouth = p[1]; steer = p[2]; rise = p[3]; pit = p[4]; }
+        else { double[] p = pose(t2 / TS); if (p == null) { a.scripted = false; a.st = ST_RETREAT; a.stT = 20; b.heading = -1.2; b.speed = 40; a.target = null; break; } ph = (int) p[0] + 1; mouth = p[1]; steer = p[2]; rise = p[3]; pit = p[4]; }
         if (ph < 4 && tg != null && !tg.dead) { double[] h = hull.get(tg); a.tx = tg.x; a.oy = SEA + (h != null ? h[1] : 0); }
         b.x += (a.tx - b.x) * Math.min(1, dt * 3); if (a.repickT < 0.05) b.x = b.x; b.y = a.oy - rise * bw; b.heading = -pit; b.facing = 1; b.speed = 0; a.mouth = mouth; a.steer = steer; a.pitch = pit; a.rise = rise;
         if (ph >= 4 && !a.ambushDone && tg != null) { a.ambushDone = true; swallow(S, a, tg); }
