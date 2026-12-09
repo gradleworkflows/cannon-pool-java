@@ -115,6 +115,29 @@
   ],
   "total_sec": 11.75,
   "trigger_idle_sec": 180,
-  "note": "head_rise in body widths over the hull keel (negative=deeper); pitch rad, +pi/2 = straight up; rises vertically from the deep"
+  "note": "head_rise in body widths over the hull keel (negative=deeper); pitch rad, +pi/2 = straight up; rises vertically from the deep",
+  "events": [
+   {
+    "at_phase": "snap",
+    "at": "end",
+    "type": "debris",
+    "note": "ship was swallowed whole; when the jaws shut, splinters/planks/rigging and a few crew-sized bits spray out of the mouth corners and the seam, with water spray",
+    "count": [
+     12,
+     24
+    ],
+    "speed_body_widths_per_sec": [
+     1.5,
+     4.0
+    ],
+    "spread_deg": [
+     -70,
+     70
+    ],
+    "from": "mouth_seam",
+    "gravity": true,
+    "despawn_sec": 3.0
+   }
+  ]
  }
 }
