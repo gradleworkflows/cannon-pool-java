@@ -118,7 +118,9 @@ def grassfringe():
     return im.crop((W, 0, 2 * W, H))
 
 os.makedirs(OUT, exist_ok=True)
-grassfringe().save(os.path.join(OUT, 'fort_grassfringe.png'))
+def bleed(im):                                   # transparent texels take the grass colour so filtering at the edges never darkens
+    a = np.array(im); m = a[..., 3] == 0; a[m, 0] = 110; a[m, 1] = 170; a[m, 2] = 50; return Image.fromarray(a)
+bleed(grassfringe()).save(os.path.join(OUT, 'fort_grassfringe.png'))
 tiles = {'rock': rock(), 'stone': ashlar(1, (152, 146, 134)), 'dark': ashlar(5, (140, 134, 124), 24, 0.12), 'roof': roof(), 'gate': planks(True), 'floor': planks(False, 51, (138, 98, 60), 8), 'turf': turf()}
 for k, v in tiles.items(): save('fort_' + k + '.png', v)
 json.dump({'tiles': [{'key': k, 'file': 'fort_' + k + '.png', 'w': S, 'h': S} for k in tiles] + [{'key': 'grassfringe', 'file': 'fort_grassfringe.png', 'w': 256, 'h': 52}]}, open(os.path.join(OUT, 'fort.json'), 'w'), indent=1)
