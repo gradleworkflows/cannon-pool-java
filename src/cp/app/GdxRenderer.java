@@ -56,7 +56,7 @@ public final class GdxRenderer {
     if (perfLog > 5) { perfLog = 0; try { java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), (java.time.LocalTime.now().withNano(0) + "  " + perfTxt.replace("\n", " | ") + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception e) { } }
   }
   int vertsDrawn;
-  static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; }
+  static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; cp.draw.Atlas.Packed pk; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
   ShaderProgram sh, wsh, ssh, gsh, rsh, ish, nsh; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
@@ -134,14 +134,17 @@ public final class GdxRenderer {
   // ---- meshes ----
   void upload(Batch2 b, Cached c) {
     if (c.mesh == null || c.cap < b.n) { if (c.mesh != null) c.mesh.dispose(); c.cap = Math.max(b.n + b.n / 4, 256); c.mesh = new Mesh(false, c.cap, 0, attrs); c.version = -1; }
-    if (c.version != b.version) { c.mesh.setVertices(b.v, 0, b.n * Batch2.STRIDE); c.version = b.version; }
+    if (c.version != b.version) {
+      if (cp.draw.Atlas.on()) { if (c.pk == null) c.pk = new cp.draw.Atlas.Packed(); cp.draw.Atlas.pack(b, c.pk); c.mesh.setVertices(c.pk.v, 0, b.n * Batch2.STRIDE); }
+      else c.mesh.setVertices(b.v, 0, b.n * Batch2.STRIDE);
+      c.version = b.version; }
   }
   void draw(Batch2 b, ShaderProgram s, double[] m, double alpha) {
     if (b == null || b.n == 0) return;
     Cached c = meshes.get(b); if (c == null) { c = new Cached(); meshes.put(b, c); } c.lastUsed = frameNo; upload(b, c);
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
-    for (Batch2.Run r : b.runs) { if (r.count == 0) continue;
+    for (Batch2.Run r : (cp.draw.Atlas.on() && c.pk != null ? c.pk.runs : b.runs)) { if (r.count == 0) continue;
       if (r.tex.equals("@snow")) { drawSnow(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ice")) { drawIce(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }

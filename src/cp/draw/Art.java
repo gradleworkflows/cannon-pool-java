@@ -39,7 +39,7 @@ public final class Art {
   public static double ropeW = 1024, ropeH = 46;
   static boolean loaded; public static final HashMap<String, JsonValue> ANIM = new HashMap<>();
 
-  static void tex(String key, String file, double w, double h, int wrap) { Tex t = new Tex(); t.key = key; t.file = file; t.w = (int) w; t.h = (int) h; t.wrap = wrap; TEX.put(key, t); }
+  public static void tex(String key, String file, double w, double h, int wrap) { Tex t = new Tex(); t.key = key; t.file = file; t.w = (int) w; t.h = (int) h; t.wrap = wrap; TEX.put(key, t); }
 
   public static synchronized void load(String d) {
     if (loaded) return; if (d != null) dir = d;
@@ -86,6 +86,7 @@ public final class Art {
       try { JsonValue aj = new JsonReader().parse(text("animals/animals.json"));   // the sea creatures baked from their rigs (CreatureDraw)
         for (JsonValue it = aj.child; it != null; it = it.next) { ANIM.put(it.name, it); tex("an:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP); }
       } catch (RuntimeException e) { /* no creature art in this build */ }
+      try { Atlas.load(text("atlas/atlas.json")); } catch (RuntimeException e) { /* no atlas made: the pictures are drawn bare */ }
       JsonValue rp = r.get("ROPE_TEX"); ropeW = rp.getDouble("w"); ropeH = rp.getDouble("h"); tex("rope", rp.getString("file"), ropeW, ropeH, REPEAT);
       JsonValue wt = r.get("WATER_TEX"); tex("water", wt.getString("file"), wt.getDouble("w"), wt.getDouble("h"), REPEAT);
     }
