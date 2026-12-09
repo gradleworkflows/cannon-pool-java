@@ -30,6 +30,7 @@ public final class Art {
   /** the video curtain: VC_N frames of VC_W x VC_H each for shutting ("s") and opening ("o") */
   public static final int VC_N = 24, VC_W = 480, VC_H = 270;
   public static final HashMap<String, Tex> TEX = new HashMap<>();
+  public static boolean has(String key) { return TEX.containsKey(key); }
   public static final HashMap<String, Can> CAN = new HashMap<>();
   public static final HashMap<String, Spar> SPAR = new HashMap<>();
   public static final ArrayList<Sail> SAIL = new ArrayList<>();

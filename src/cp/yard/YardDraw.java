@@ -71,7 +71,9 @@ public abstract class YardDraw extends YardTools {
     }
     for (int i = 0; i < count("anchors"); i++) {                           // the anchors hang at their hawse, ring up, shank down along the hull
       Map<String, Object> a = item("anchors", i); int ty = (int) n(a, "type"); double ax = n(a, "x"), ay = n(a, "y"); boolean sl = tool.equals("anchor") && i == ancSel;
-      for (double[][] P : Anchors.shape(ty)) { double[][] Q = new double[P.length][]; for (int k = 0; k < P.length; k++) Q[k] = dtf(ax + P[k][0], ay + P[k][1]); ui.rects.fill(Q, sl ? 255 : 58, sl ? 214 : 60, sl ? 90 : 66, 255); }
+      double[] r0 = dtf(ax, ay), r1 = dtf(ax + 1, ay); double sc = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]);
+      if (sl) { double[] c0 = dtf(ax, ay + 0.45 * Anchors.of(ty).px()); ring(c0[0], c0[1], Anchors.of(ty).px() * sc * 0.62, new double[] { 255, 214, 90 }, 70); }
+      AnchorDraw.draw(ui.rects, r0[0], r0[1], 0, ty, 255, 1, sc);
     }
     if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
       double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };
