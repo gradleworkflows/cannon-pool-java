@@ -40,7 +40,7 @@ def catmull(pts, n=18):
 def spade(tip, tang, length=0.2, width=0.12):
     """the palm of a fluke: a rounded spade laid along the tangent where the arm ends"""
     tx, ty = tang; l = math.hypot(tx, ty); tx, ty = tx / l, ty / l; nx, ny = -ty, tx; pts = []
-    prof = [(-0.30, 0.18), (-0.18, 0.55), (0.05, 0.92), (0.32, 0.78), (0.64, 0.42), (1.0, 0.0)]
+    prof = [(-0.25, 0.25), (-0.05, 0.85), (0.12, 1.0), (0.50, 0.62), (1.0, 0.0)]
     for a, w in prof: pts.append((tip[0] + tx * a * length + nx * w * width / 2, tip[1] + ty * a * length + ny * w * width / 2))
     for a, w in reversed(prof[:-1]): pts.append((tip[0] + tx * a * length - nx * w * width / 2, tip[1] + ty * a * length - ny * w * width / 2))
     return pts
@@ -104,7 +104,7 @@ class Canvas:
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- the tackle
-def arm(c, s, spread=1.0, R=0.50, crown_y=0.93, w0=0.075, w1=0.052, palm=0.24, pw=0.17):
+def arm(c, s, spread=1.3, R=0.44, crown_y=0.93, w0=0.08, w1=0.05, palm=0.30, pw=0.19):
     """a curved arm from the crown, an arc, out to a spade-shaped fluke, mirrored by s"""
     pts = [(s * R * math.sin(t), crown_y - R + R * math.cos(t)) for t in np.linspace(0, spread, 9)]
     c.bar(pts, w0, w1, IRON); tip = pts[-1]; tang = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
@@ -123,7 +123,7 @@ def stocked(c, stock=True, sheet=False):
 
 def stockless(c):
     c.bar([(0, 0.0), (0, 0.6), (0, 0.80)], 0.056, 0.078, IRON)
-    for s_ in (-1, 1): arm(c, s_, spread=0.95, R=0.42, crown_y=0.90, w0=0.09, w1=0.06, palm=0.34, pw=0.25)
+    for s_ in (-1, 1): arm(c, s_, spread=1.2, R=0.40, crown_y=0.90, w0=0.09, w1=0.06, palm=0.36, pw=0.26)
     c.blob([(0.10 * math.cos(a), 0.86 + 0.13 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)], IRON, h=0.10)             # the head the flukes turn on
     c.bar([(0, 0.70), (0, 0.80)], 0.12, 0.12, IRON, hscale=0.8); c.ring((0, -0.085), 0.07, 0.036)
 
