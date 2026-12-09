@@ -49,6 +49,7 @@ void main() {
   vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
   float d = dep + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;
   float wd = edge(smoothstep(2.0, 24.0, hm + (nm - 0.5) * 6.0), dirt);          // beach sand -> earth, as the land rises
+  wd = max(wd, smoothstep(10.0, 46.0, dep + (nm - 0.5) * 14.0));                  // sand is a skin: below it the earth, so a steep bank has no hard sand/earth seam
   vec3 c = mix(sand, dirt, wd);
   c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
   c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));

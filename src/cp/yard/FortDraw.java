@@ -10,7 +10,9 @@ public final class FortDraw {
   public static void draw(Painter dr, Design d, Gfx.Tf tf, double zoom) { draw(dr, d, tf, tf, zoom); }
   /** tf may clamp the points it makes to a window (the editor canvas); texTf is the true map, for the picture matrix */
   public static void draw(Painter dr, Design d, Gfx.Tf tf, Gfx.Tf texTf, double zoom) {
-    double[] tm = Gfx.texMatrix(texTf);
+    double[] tm = Gfx.texMatrix(texTf); Gfx.GROUND_SHADE = d.groundShade; try { draw1(dr, d, tf, tm, zoom); } finally { Gfx.GROUND_SHADE = null; }
+  }
+  static void draw1(Painter dr, Design d, Gfx.Tf tf, double[] tm, double zoom) {
     for (Design.Paint p : d.paint) if (p.z == 0) { Gfx.Look lk = new Gfx.Look(); lk.m = tm; Gfx.block(dr, p.pts, p.mat, 1, tf, 255, lk); }
     GfxInside.papers(dr, d.rooms, tf, 255);
     GfxInside.interior(dr, d.decks, d.beams, d.walls, tf, 255, new ArrayList<>(), null);

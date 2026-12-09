@@ -104,9 +104,11 @@ public final class Batch2 implements Painter {
 
   /** one column of ground for the ground shader (res/shaders/ground.frag): the top edge follows the surface from height ha to hb (above the sea), the column runs down to y = bottom.
    *  ya, yb are the screen heights of the surface; world x = screen x + camX is what the textures and the noise are laid out in. */
-  public void ground(double xa, double ya, double xb, double yb, double ha, double hb, double bottom, double camX) {
+  public void ground(double xa, double ya, double xb, double yb, double ha, double hb, double bottom, double camX) { ground(xa, ya, xb, yb, ha, hb, ha, hb, bottom, camX); }
+  /** the same, with the heights the layers are mixed by (haS, hbS) apart from the true ones (ha, hb, which give the slope): the mix of sand, earth and rock follows a smoothed height, so a steep step does not show a hard seam */
+  public void ground(double xa, double ya, double xb, double yb, double ha, double hb, double haS, double hbS, double bottom, double camX) {
     Run ru = run("@ground"); ensure(6); float sl = (float) Math.min(2, Math.abs(hb - ha) / Math.max(1e-6, xb - xa)) * 127.5f;
-    double[][] q = { { xa, ya, ha, 0 }, { xb, yb, hb, 0 }, { xb, bottom, hb, bottom - yb }, { xa, bottom, ha, bottom - ya } };
+    double[][] q = { { xa, ya, haS, 0 }, { xb, yb, hbS, 0 }, { xb, bottom, hbS, bottom - yb }, { xa, bottom, haS, bottom - ya } };
     for (int i : new int[] { 0, 1, 2, 0, 2, 3 }) { double[] c = q[i]; vert(ru, c[0], c[1], c[0] + camX, c[1], pack(Math.max(0, Math.min(255, (c[2] + 400) / 800 * 255)), sl, 0, 255), (float) c[3]); }
   }
   /** set by the renderer when the ice shader works (res/shaders/ice.frag): the bergs are then drawn with it, and with textures otherwise */

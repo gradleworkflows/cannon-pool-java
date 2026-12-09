@@ -157,7 +157,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   }
   void startFort(cp.Fort fort, List<String> srcs, double[] dists) {
     ArrayList<cp.Game.Slot> B = new ArrayList<>(); ArrayList<Double> D = new ArrayList<>();
-    for (int i = 0; i < srcs.size(); i++) { boolean lf = fort.attack == 1 || (fort.attack == 2 && i % 2 == 1); Design d = foeDesign(srcs.get(i), lf); if (d != null) { cp.Game.Slot sl = new cp.Game.Slot(d, srcs.get(i).replaceFirst("^[a-z]+:", ""), false); sl.left = lf; B.add(sl); D.add(i < dists.length ? dists[i] : 1500.0); } }
+    for (int i = 0; i < srcs.size(); i++) { boolean lf = fort.attack == 1 || (fort.attack == 2 && i % 2 == 1); Design d = foeDesign(srcs.get(i), lf); if (d != null) { cp.Game.Slot sl = new cp.Game.Slot(d, srcs.get(i).replaceFirst("^[a-z]+:", ""), false); sl.left = lf; B.add(sl); D.add(Math.max(i < dists.length ? dists[i] : 1500.0, fort.shoreX() + 300)); } }
     if (B.isEmpty()) return; double[] dd = new double[D.size()]; for (int i = 0; i < dd.length; i++) dd[i] = D.get(i);
     List<Gallery.Entry> L = all(); Gallery.Entry y = L.get(0); seed(); cp.Game.PEACE = false; commitInventory();
     battle = new Battle(fort, B, dd, loadHold(y), y.cap); battle.invt = invt; rollSky(); lastStart = () -> startFort(fort, srcs, dists);

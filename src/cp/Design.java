@@ -91,7 +91,7 @@ public final class Design {
   public final ArrayList<Win> windows = new ArrayList<>();
   public final ArrayList<Anch> anchors = new ArrayList<>();
   /** a fort on an island: the body does not float or move, and its garrison (crew) is not a ship's crew */
-  public boolean fort; public int garrison;
+  public boolean fort; public int garrison; /** a fort's smoothed ground height above the sea at x (the ground shader mixes its layers by it) */ public java.util.function.DoubleUnaryOperator groundShade;
   public final ArrayList<Paint> paint = new ArrayList<>();
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only

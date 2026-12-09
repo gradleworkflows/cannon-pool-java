@@ -102,8 +102,24 @@ def turf():
         for k in range(h): img[(y - k) % S, (x + (k // 3)) % S] = np.array([70, 128, 44]) * t * (0.8 + 0.05 * k)
     return img
 
+
+def grassfringe():
+    """a tileable strip of grass blades with their own tapered tips (alpha), drawn along the top edge of the ground"""
+    from PIL import ImageDraw
+    W, H = 256, 52; r = np.random.default_rng(77); im = Image.new('RGBA', (W * 3, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for layer in range(3):
+        for _ in range(170):
+            x = r.uniform(0, W); h = r.uniform(16, 46) * (0.75 + 0.1 * layer); lean = r.uniform(-9, 9); w = r.uniform(2.0, 4.2); tone = r.uniform(0.7, 1.15) * (0.7 + 0.15 * layer)
+            base = (int(62 * tone), int(112 * tone), int(38 * tone), 255); tip = (int(150 * tone), int(190 * tone), 70, 255)
+            for off in (0, W, 2 * W):
+                bx = x + off; pts = [(bx - w / 2, H), (bx + lean * 0.35 - w * 0.35, H - h * 0.55), (bx + lean, H - h), (bx + lean * 0.35 + w * 0.35, H - h * 0.55), (bx + w / 2, H)]
+                d.polygon(pts, fill=base); d.polygon([pts[1], pts[2], pts[3], (bx + lean * 0.2, H - h * 0.4)], fill=tip)
+    d.rectangle([0, H - 6, W * 3, H], fill=(58, 98, 34, 255))
+    return im.crop((W, 0, 2 * W, H))
+
 os.makedirs(OUT, exist_ok=True)
+grassfringe().save(os.path.join(OUT, 'fort_grassfringe.png'))
 tiles = {'rock': rock(), 'stone': ashlar(1, (152, 146, 134)), 'dark': ashlar(5, (140, 134, 124), 24, 0.12), 'roof': roof(), 'gate': planks(True), 'floor': planks(False, 51, (138, 98, 60), 8), 'turf': turf()}
 for k, v in tiles.items(): save('fort_' + k + '.png', v)
-json.dump({'tiles': [{'key': k, 'file': 'fort_' + k + '.png', 'w': S, 'h': S} for k in tiles]}, open(os.path.join(OUT, 'fort.json'), 'w'), indent=1)
+json.dump({'tiles': [{'key': k, 'file': 'fort_' + k + '.png', 'w': S, 'h': S} for k in tiles] + [{'key': 'grassfringe', 'file': 'fort_grassfringe.png', 'w': 256, 'h': 52}]}, open(os.path.join(OUT, 'fort.json'), 'w'), indent=1)
 print('ok')

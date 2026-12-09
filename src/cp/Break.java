@@ -153,6 +153,7 @@ public final class Break {
     ArrayList<Comp> hard = hullComps(b, THIN_CUT); if (hard.isEmpty()) return;
     Comp main = hard.get(0); for (Comp c : hard) if (c.area > main.area) main = c;
     for (Comp c : hard) if (c != main) detachBlocks(b, c.blocks, 0.7);
+    if (b.fixed) { b.hang = new ArrayList<>(); return; }       // a fort stands on the ground: no plank of it hangs by a joint to a root, only pieces cut loose from the ground fall
     // a piece hangs by a joint, and a joint carries by its width: how much weight, and how far out that weight sits (a long thin line that ends on a big blob breaks, the blob's weight times its distance bends it). The hull is taken as a tree of planks (the widest joints first), rooted in the main hull; every branch is a piece hanging on the joints that cross its boundary. A branch whose joints are narrower than neckAllowed(its area, its lever) breaks off, the biggest such branch first.
     ArrayList<Body.Hang> old = b.hang, list = new ArrayList<>(); HashSet<Blk> taken = new HashSet<>();
     ArrayList<Comp> oldC = new ArrayList<>(); for (Comp c : hullComps(b, THIN_HANG)) { boolean any = false; for (Blk x : c.blocks) if (x.alive) any = true; if (any) oldC.add(c); }

@@ -6,7 +6,7 @@ import java.util.*;
 /** The fort editor and the enemy picker of the sandbox's fort battle: two menu screens driven by Menus. The editor is its own small tool (an island, walls, towers, guns, a garrison); the picker shows a card for each enemy ship type with its picture and history, and lets you set how far each one lies. */
 final class FortScreen {
   final Menus M; Fort fort = Fort.sample(); String tool = "select"; int selK = -1, sel = -1;        // selK: 0 wall, 1 tower, 2 gun, 3 gate
-  double dragX = Double.NaN; boolean prevDown; int gunType = 3, gunDir = 1; double newWallH = 90, newTowerW = 280, camX = 0; int newFloors = 2; String note = "";
+  double dragX = Double.NaN; boolean prevDown; int gunType = 5, gunDir = 1; double newWallH = 90, newTowerW = 280, camX = 0; int newFloors = 2; String note = "";
   double S = 0.3; Design design; String sig = "";
   static final double CX = 480, SEAY = 520, CV_X = 24, CV_Y = 118, CV_W = 912, CV_H = 520;
   static final String FILE = "CannonPool_fort.json";

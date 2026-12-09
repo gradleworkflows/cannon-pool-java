@@ -29,7 +29,7 @@ public final class Fort {
     Tower b = new Tower(860, 280, 2); b.rooms = new String[] { "magazine", "barracks", "store", "store" }; f.towers.add(b);
     Tower c = new Tower(0, 300, 3); c.roofKind = 1; c.rooms = new String[] { "store", "barracks", "barracks", "store" }; f.towers.add(c);
     f.gates.add(new Gate(-420));
-    double t = f.top(); f.guns.add(new Gun(520, t - 90, 3, 1)); f.guns.add(new Gun(660, t - 90, 3, 1)); f.guns.add(new Gun(860, t - 2 * FH - 12, 3, 1)); f.guns.add(new Gun(-520, t - 90, 3, -1)); f.guns.add(new Gun(-860, t - 2 * FH - 12, 3, -1)); f.guns.add(new Gun(0, t - 3 * FH - 12, 3, 1));
+    double t = f.top(); f.guns.add(new Gun(520, t - 90, 5, 1)); f.guns.add(new Gun(660, t - 90, 5, 1)); f.guns.add(new Gun(860, t - 2 * FH - 12, 5, 1)); f.guns.add(new Gun(-520, t - 90, 5, -1)); f.guns.add(new Gun(-860, t - 2 * FH - 12, 5, -1)); f.guns.add(new Gun(0, t - 3 * FH - 12, 5, 1));
     return f;
   }
   // ---- saving
@@ -83,6 +83,8 @@ public final class Fort {
     return Math.min(islandH, steep + n);
   }
   public static final double COL = 20;
+  /** how far from the middle the ground still reaches ships (it is shallower than 60 px): enemies start beyond it */
+  public double shoreX() { double x = islandW / 2 - 120; while (x < groundX1() && height(x) > -60) x += COL; return x; }
   /** the ground as columns {x0, x1}: every one a block of the Design (rock that does not break) */
   public double groundX0() { return -(islandW / 2 - 120) - (560 + islandH * 1.2); }
   public double groundX1() { return -groundX0(); }
@@ -131,7 +133,7 @@ public final class Fort {
         if (i > 0) { if (i % 2 == 1) fl = il + 90; else fr = ir - 90; }
         if (i % 2 == 0) fl = Math.max(fl, il + 90); else fr = Math.min(fr, ir - 90);
         if (kind.equals("barracks")) for (double bx = fl + 34; bx + 34 <= fr; bx += 72) { LinkedHashMap<String, Object> b = o(); b.put("x", bx); b.put("y", y - 1); beds.add(b); bunks++; }
-        else if (kind.equals("magazine")) for (double fx = fl + 18; fx + 18 <= fr; fx += 42) { LinkedHashMap<String, Object> f = o(); f.put("t", "cask"); f.put("x", fx); f.put("y", y - 1); furn.add(f); }
+        else if (kind.equals("magazine")) for (double fx = fl + 18; fx + 18 <= fr; fx += 42) { LinkedHashMap<String, Object> f = o(); f.put("t", "iron_chest"); f.put("x", fx); f.put("y", y - 1); furn.add(f); }
         else if (kind.equals("store")) for (double fx = fl + 22; fx + 22 <= fr; fx += 56) { LinkedHashMap<String, Object> f = o(); f.put("t", (fx / 56) % 2 < 1 ? "iron_chest" : "sea_chest"); f.put("x", fx); f.put("y", y - 1); furn.add(f); }
         else if (kind.equals("guns")) for (double fx = fl + 18; fx + 18 <= fr; fx += 80) { LinkedHashMap<String, Object> f = o(); f.put("t", "ball_rack"); f.put("x", fx); f.put("y", y - 1); furn.add(f); }
       }
@@ -139,7 +141,7 @@ public final class Fort {
     for (Gun g : guns) { LinkedHashMap<String, Object> m = o(); m.put("x", g.x); m.put("y", g.y); m.put("z", 0.0); m.put("type", (double) g.type); m.put("dir", (double) g.dir); mt.add(m); }
     d.put("blocks", bl); d.put("mounts", mt); d.put("decks", decks); d.put("stairs", stairs); d.put("beds", beds); d.put("furn", furn); d.put("rooms", rooms); d.put("paint", paint);
     d.put("fort", true); d.put("garrison", garrison); d.put("crew", garrison);
-    return Design.parse(Js.str(d));
+    Design dz = Design.parse(Js.str(d)); dz.groundShade = x -> { double s = 0; for (int k = -4; k <= 4; k++) s += height(x + k * 40); return s / 9; }; return dz;
   }
   static Map<String, Object> deck(double x0, double x1, double y) { LinkedHashMap<String, Object> k = o(); k.put("x0", x0); k.put("x1", x1); k.put("y", y); k.put("t", DECK); k.put("w", 1.0); return k; }
   static Map<String, Object> paintBlock(double[][] pts, String mat) { Map<String, Object> p = block(pts, mat); p.put("z", 0.0); return p; }

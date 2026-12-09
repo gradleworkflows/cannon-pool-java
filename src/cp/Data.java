@@ -25,7 +25,7 @@ public final class Data {
     mat("iron", "Iron", 1.15, 136, 2.2, new double[] { 120, 134, 152 }, Integer.MIN_VALUE);
     mat("stone", "Stone", 2.4, 120, 1.4, new double[] { 138, 134, 126 }, Integer.MIN_VALUE);          // the walls and towers of a fort
     mat("bedrock", "Bedrock", 2.6, 4000, 0, new double[] { 96, 92, 84 }, Integer.MIN_VALUE);              // the island itself: it does not break
-    mat("void", "Tower air", 0.12, 25, 0, new double[] { 20, 20, 24 }, Integer.MIN_VALUE);       // the empty inside of a tower: part of the hull to the crew's walking and the shells, never drawn
+    mat("void", "Tower air", 0.12, 4000, 0, new double[] { 20, 20, 24 }, Integer.MIN_VALUE);       // the empty inside of a tower: part of the hull to the crew's walking and the shells, never drawn
     mat("tile", "Roof tile", 1.9, 40, 1.0, new double[] { 170, 80, 54 }, Integer.MIN_VALUE);
     mat("gate", "Gate timber", 0.45, 90, 1.2, new double[] { 112, 78, 46 }, Integer.MIN_VALUE);
     mat("floor", "Floor boards", 0.30, 30, 0.8, new double[] { 130, 92, 56 }, Integer.MIN_VALUE);

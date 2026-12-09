@@ -33,6 +33,7 @@ public final class ShipView {
     long s = signature(b); if (s == sig) return false; sig = s; rebuilds++; stat.clear();
     double a = 255; double[] m = IDM;
     { long k = 1469598103934665603L; for (Blk bl : b.blocks) { k = mix(k, bl.alive ? 1 : 0); if (bl.alive) for (double[] p : bl.pts) { k = mix(k, hbits(p[0])); k = mix(k, hbits(p[1])); } } bandMesh.key = mix(k, b.bands.size()); }   // the bands follow the outlines of the live blocks, not their wear
+    Gfx.GROUND_SHADE = b.design != null ? b.design.groundShade : null;
     GfxShip.Layers L = new GfxShip.Layers();
     if (!b.voids.isEmpty()) L.add(-1, GfxShip.K_INNER, () -> GfxInside.innards(stat, b, null, a));
     for (Blk bl : b.blocks) if (bl.alive) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> {
@@ -41,7 +42,7 @@ public final class ShipView {
       Gfx.block(stat, bl.pts, bl.mat, Math.floor(16 * clamp(bl.hp / bl.maxHp, 0, 1)) / 16, null, a, lk);
     });
     GfxShip.addDecor(L, stat, b.paint, b.rails, b.windows, b.blocks, b.bands, null, 1, a, m, bandCache, bandMesh);
-    L.run();
+    try { L.run(); } finally { Gfx.GROUND_SHADE = null; }
     return true;
   }
   /** the sail outlines of this frame, ship-local (for shadows) */
