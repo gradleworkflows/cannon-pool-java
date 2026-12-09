@@ -600,7 +600,7 @@ public final class PortScreen {
   void landLayers(double xa, double xb, double ya, double yb, double hm, double slope, double hsa, double hsb) {
     boolean beach = hm < 30; double k = 1.15, lh = 51 * k * 2.3; double m = (ya + yb) / 2; double[] mp = { k, 0, 0, k, -camX, 0 };
     ui.rects.ground(xa, ya, xb, yb, (SEA - ya), (SEA - yb), hsa, hsb, 722, camX);                                                                  // all the layers, blended per pixel by the ground shader
-    if (!beach && slope <= 1.2) { double gh = 31 * 1.0; ui.rects.tex(new double[][] { { xa, ya - gh + 6 }, { xb, yb - gh + 6 }, { xb, yb + 1 }, { xa, ya + 6 } }, "port:S_ground_grass", 255, 255, 255, 255, new double[] { 1.0, 0, 0, 1.0, -camX, m - gh + 6 }); }
+    if (!beach && slope <= 1.2) cp.draw.Gfx.grassFringe(ui.rects, xa, ya, xb, yb, xa + camX, 1.0);       // the same grass the forts use
   }
   /** wood: the plank texture in a box (vertical = grain runs up), a little shaded at one side; falls back to flat brown */
   void wood(double x0, double y0, double x1, double y1, boolean vertical, double shade) {

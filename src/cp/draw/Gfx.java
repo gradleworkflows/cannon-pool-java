@@ -109,11 +109,14 @@ public final class Gfx {
     double[][] Q = map(tf, P); double ha = -P[0][1], hb = -P[1][1], camX = P[0][0] - Q[0][0], sc = tf != null ? Math.abs(texMatrix(tf)[0]) : 1, slope = Math.abs(hb - ha) / Math.max(1e-6, P[1][0] - P[0][0]);
     double haS = GROUND_SHADE != null ? GROUND_SHADE.applyAsDouble(P[0][0]) : ha, hbS = GROUND_SHADE != null ? GROUND_SHADE.applyAsDouble(P[1][0]) : hb;
     dr.ground(Q[0][0], Q[0][1], Q[1][0], Q[1][1], ha, hb, haS, hbS, Q[2][1], camX);
-    if (slope <= 1.0 && ha >= 28 && hb >= 28 && Art.tex("fort:grassfringe") != null) {       // the grass fringe lies along the top, turned with the slope
-      double dx = Q[1][0] - Q[0][0], dy = Q[1][1] - Q[0][1], L = Math.max(1e-6, Math.hypot(dx, dy)), tx = dx / L, ty = dy / L, nx = ty, ny = -tx, up = 40 * sc, cut = 3 * sc, dn = 6 * sc;       // the quad starts 3 px below the picture's edge so filtering never wraps to its opaque bottom row
-      double[][] G = { { Q[0][0] + nx * (up - cut), Q[0][1] + ny * (up - cut) }, { Q[1][0] + nx * (up - cut), Q[1][1] + ny * (up - cut) }, { Q[1][0] - nx * dn, Q[1][1] - ny * dn }, { Q[0][0] - nx * dn, Q[0][1] - ny * dn } };
-      dr.tex(G, "fort:grassfringe", 255, 255, 255, 255, new double[] { sc * tx, sc * ty, -sc * nx, -sc * ny, Q[0][0] + nx * up - sc * tx * P[0][0], Q[0][1] + ny * up - sc * ty * P[0][0] });
-    }
+    if (slope <= 1.0 && ha >= 28 && hb >= 28) grassFringe(dr, Q[0][0], Q[0][1], Q[1][0], Q[1][1], P[0][0], sc);
+  }
+  /** the grass blades along one column of ground surface from screen (xa, ya) to (xb, yb), turned with the slope; wx is the world x of the first end (so the blades tile), sc the scale. Used by the fort and the harbour islands alike */
+  public static void grassFringe(Batch2 dr, double xa, double ya, double xb, double yb, double wx, double sc) {
+    if (Art.tex("fort:grassfringe") == null) return;
+    double dx = xb - xa, dy = yb - ya, L = Math.max(1e-6, Math.hypot(dx, dy)), tx = dx / L, ty = dy / L, nx = ty, ny = -tx, up = 40 * sc, cut = 3 * sc, dn = 6 * sc;       // the quad starts 3 px below the picture's edge so filtering never wraps to its opaque bottom row
+    double[][] G = { { xa + nx * (up - cut), ya + ny * (up - cut) }, { xb + nx * (up - cut), yb + ny * (up - cut) }, { xb - nx * dn, yb - ny * dn }, { xa - nx * dn, ya - ny * dn } };
+    dr.tex(G, "fort:grassfringe", 255, 255, 255, 255, new double[] { sc * tx, sc * ty, -sc * nx, -sc * ny, xa + nx * up - sc * tx * wx, ya + ny * up - sc * ty * wx });
   }
   static double fortScale(String k) { switch (k) { case "fort:stone": case "fort:dark": return 0.42; case "fort:roof": return 0.45; case "fort:gate": case "fort:floor": return 0.55; case "fort:turf": return 0.7; default: return 1.2; } }
   public static void block(Painter dr, double[][] P, String mat, double hpf, Tf tf, double alpha, Look look) {
