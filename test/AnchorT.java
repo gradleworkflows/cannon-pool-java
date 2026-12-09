@@ -43,6 +43,11 @@ public class AnchorT {
     { Anchors.Type t = Anchors.of(2); ck("an anchor twice as big is eight times the iron and the cost", Math.abs(t.kgAt(2) / t.kg - 8) < 1e-9 && Math.abs(t.costAt(2) / t.costAt(1) - 8) < 1e-9);
       ck("a bigger anchor holds more but needs more hands", t.capacityAt(1.5) > t.capacityAt(1) && t.handsAt(1.5) > t.handsAt(1) && t.capacityAt(0.6) < t.capacityAt(1));
       ck("size is kept inside its limits", Anchors.clampSize(9) == 2.0 && Anchors.clampSize(0.1) == 0.5);
+      { YardProfile h = YardProfile.forPort("Hanalo"), sk = YardProfile.forPort("Skarholt"), ro = YardProfile.forPort("Port Aurelia"), br = YardProfile.forPort("Brannvik");
+        ck("a bigger yard's smiths forge bigger anchors (hamlet x" + h.anchorSizeMax() + ", royal x" + ro.anchorSizeMax() + ")", h.anchorSizeMax() < ro.anchorSizeMax() && ro.anchorSizeMax() == 2.0 && YardProfile.SANDBOX.anchorSizeMax() == 2.0);
+        ck("an anchor specialist in a town yard beats its tier (Skarholt x" + sk.anchorSizeMax() + ")", sk.anchorSizeMax() > YardProfile.forPort("Vindrake").anchorSizeMax() && sk.ironFrac() < 0.6);
+        ck("too big an anchor is refused with the smith's limit", h.anchorWhy(1, 1.9) != null && h.anchorWhy(1, 1.9).contains("smiths"));
+        ck("a master smith of a small port is good at iron too (Brannvik)", br.ironFrac() > YardProfile.forPort("Kaimana Reef").ironFrac() && br.ironWhy(46, 48) != null && ro.ironWhy(48, 48) == null && YardProfile.SANDBOX.ironWhy(48, 48) == null); }
       YardProfile.cur = YardProfile.forPort("Cutlass Port"); ck("a small yard cannot forge a huge anchor", YardProfile.cur.anchorWhy(5, 2.0) != null && YardProfile.cur.anchorWhy(1, 1.0) == null); YardProfile.cur = YardProfile.SANDBOX; }
     ck("anchors are drawn (stowed and hanging)", im1 != null);
     if (a.length > 0) ImageIO.write(im1, "png", new java.io.File(a[0]));

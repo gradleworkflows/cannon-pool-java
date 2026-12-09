@@ -435,6 +435,7 @@ public abstract class YardPanel extends YardDraw {
     int sg = y.grid(new String[] { "Smaller (-0.1)", "Bigger (+0.1)" }, 2, -1);
     if (sg >= 0) { double ns = Anchors.clampSize(sz + (sg == 0 ? -0.1 : 0.1)); if (ns != sz) { String why = sg == 1 ? YardProfile.cur.anchorWhy(ancType, ns) : null; if (why != null) flash("Too big for this yard: " + why); else { ancSize = ns; if (sa != null) { pushUndo(snap()); sa.put("size", ns); refresh(true); } sz = ns; } } }
     Anchors.Type t = Anchors.of(ancType); y.hint(String.format(Locale.ROOT, "%s  x%.1f\n%.0f kg of iron (it goes with the cube of the size), %.1f m long, costs %.0f\nholds %.1f, %.0f m of cable (a bottom %.0f m down)\n%.0f hands to forge and heave it\n%s", t.name, sz, t.kgAt(sz), t.lenM * sz, t.costAt(sz), t.capacityAt(sz), t.cableM, t.cableM * 0.8, t.handsAt(sz), t.note));
+    y.hint("The smiths here forge anchors up to x" + String.format(Locale.ROOT, "%.1f", YardProfile.cur.anchorSizeMax()) + (YardProfile.cur.smith.isEmpty() ? "" : " (" + YardProfile.cur.smith + ")"));
     y.hint("Anchors on the ship: " + count("anchors") + " of " + MAX_ANCHORS + "   (total " + totalAnchorKg() + " kg)");
   }
   int totalAnchorKg() { int s = 0; for (int i = 0; i < count("anchors"); i++) s += (int) Anchors.of((int) n(item("anchors", i), "type")).kgAt(n(item("anchors", i), "size", 1)); return s; }

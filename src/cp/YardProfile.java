@@ -13,8 +13,10 @@ public final class YardProfile {
 
   public String name = "Sandbox yard"; public int tier = 5; public boolean sandbox = true; public double vol = 1, price = 0, hands = 1e9;
   public final Set<String> extra = new HashSet<>(), craft = new HashSet<>(); public boolean lift; public String master = "";
+  /** the yard's blacksmiths: how well they forge anchors and heavy ironwork (0..1); some are specialists, a few are good at everything */
+  public double smithAnchor = 1, smithIron = 1; public String smith = "";
 
-  static final double[] VOL = { 0, 0.40, 0.55, 0.70, 0.85, 1.0 }, PRICE = { 0, 0.6, 0.8, 1.0, 1.2, 1.4 }, HANDS = { 0, 6, 14, 30, 70, 1e9 }, WOODCAP = { 0, 1.0, 1.15, 1.3, 1.45, 99 };
+  static final double[] VOL = { 0, 0.40, 0.55, 0.70, 0.85, 1.0 }, PRICE = { 0, 0.6, 0.8, 1.0, 1.2, 1.4 }, HANDS = { 0, 6, 14, 30, 70, 1e9 }, SMITH = { 0, 0.30, 0.45, 0.60, 0.80, 1.0 }, WOODCAP = { 0, 1.0, 1.15, 1.3, 1.45, 99 };
   static final String[] TIER_NAME = { "", "hamlet slip", "small yard", "town yard", "great yard", "royal dockyard" };
   static final String[] METAL_NAMES = { "Cast iron", "Wrought iron", "Copper", "Steel" }; static final int[] METAL_TIER = { 1, 2, 3, 4 };
   static final Set<String> GOLD_TRIMS = new HashSet<>(Arrays.asList("Crowns", "Rosettes", "Filigree", "Stars", "Laurel")), MID_TRIMS = new HashSet<>(Arrays.asList("Scroll", "Panels", "Drapes", "Vine", "Lattice", "Twist"));
@@ -31,6 +33,10 @@ public final class YardProfile {
       List<Object> ex = Js.L(e.get("extra")); if (ex != null) for (Object o : ex) p.extra.add(String.valueOf(o).toLowerCase());
       Map<String, Object> m = Js.O(e.get("master")); if (m != null) { p.master = m.get("title") == null ? "a master" : String.valueOf(m.get("title")); List<Object> c = Js.L(m.get("craft")); if (c != null) for (Object o : c) p.craft.add(String.valueOf(o)); p.lift = Boolean.TRUE.equals(m.get("lift")); }
     }
+    p.smithAnchor = p.smithIron = SMITH[p.tier];
+    if (e != null && !p.sandbox) { Map<String, Object> sm = Js.O(e.get("smith")); if (sm != null) { p.smith = sm.get("title") == null ? "a blacksmith" : String.valueOf(sm.get("title"));
+        if (sm.get("all") instanceof Number) p.smithAnchor = p.smithIron = ((Number) sm.get("all")).doubleValue();
+        if (sm.get("anchor") instanceof Number) p.smithAnchor = ((Number) sm.get("anchor")).doubleValue(); if (sm.get("iron") instanceof Number) p.smithIron = ((Number) sm.get("iron")).doubleValue(); } }
     if (p.lift && !p.sandbox) p.hands *= 3;
     return p;
   }
@@ -61,8 +67,13 @@ public final class YardProfile {
   /** hands needed to carry a gun of this mass (units of 100 tons) */
   public static double handsFor(double mass) { return Math.max(2, Math.ceil(mass * 100 * 2)); }
   /** an anchor (Anchors.ALL index): the yard needs the hands to forge it, hang it and heave it */
+  /** the biggest anchor (a length factor, 0.5..2) the smiths here can forge: big ones are where a smith trips */
+  public double anchorSizeMax() { return sandbox ? Anchors.SIZE_MAX : Math.max(1.0, Math.min(Anchors.SIZE_MAX, Math.floor((1 + smithAnchor) * 10 + 1e-9) / 10)); }
+  /** the thickest iron deck, beam or wall (as a fraction of the editor's limit) the smiths here can forge */
+  public double ironFrac() { return sandbox ? 1 : Math.max(0.15, smithIron); }
+  public String ironWhy(double t, double tmax) { double cap = tmax * ironFrac(); return t <= cap + 1e-9 ? null : String.format(Locale.ROOT, "the smiths here cannot forge iron past %.0f px thick (%s)", Math.floor(cap), smith.isEmpty() ? "none of them is a master of heavy ironwork" : smith); }
   public String anchorWhy(int type) { return anchorWhy(type, 1); }
-  public String anchorWhy(int type, double size) { if (sandbox) return null; double need = Anchors.of(type).handsAt(size); return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this anchor needs %.0f to forge and hang it and the yard has %.0f", need, hands); }
+  public String anchorWhy(int type, double size) { if (sandbox) return null; if (size > anchorSizeMax() + 1e-9) return String.format(Locale.ROOT, "too big for the smiths here: they can forge an anchor up to x%.1f%s", anchorSizeMax(), smith.isEmpty() ? " (big anchors are where a blacksmith trips; a specialist at anchors would do it)" : " (" + smith + ")"); double need = Anchors.of(type).handsAt(size); return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this anchor needs %.0f to forge and hang it and the yard has %.0f", need, hands); }
   public String gunWhy(int gun) {
     if (sandbox || gun < 0 || gun >= Data.CANNONS.length || Data.CANNONS[gun] == null) return null; double need = handsFor(Data.CANNONS[gun].mass);
     return need <= hands ? null : String.format(Locale.ROOT, "not enough hands: this gun needs %.0f to move it and the yard has %.0f", need, hands);

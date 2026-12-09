@@ -1,13 +1,13 @@
 {
-  "_note": "Campaign shipyards by port name. tier 1..5 (volume, hands, woods, metals, trims, stairs, dyes, price); price multiplies costs; vol overrides the build volume (1 = the sandbox yard); sandbox true = a hidden yard as free as the sandbox; extra = materials this port alone sells; master = {title, craft: [joiner, sailmaker], lift: true moves heavy guns}",
+  "_note": "smith = {title, anchor, iron, all} 0..1: how well the blacksmiths forge anchors and thick iron (default from the tier). Campaign shipyards by port name. tier 1..5 (volume, hands, woods, metals, trims, stairs, dyes, price); price multiplies costs; vol overrides the build volume (1 = the sandbox yard); sandbox true = a hidden yard as free as the sandbox; extra = materials this port alone sells; master = {title, craft: [joiner, sailmaker], lift: true moves heavy guns}",
   "ports": {
     "Port Aurelia": { "tier": 5 }, "Castelrey": { "tier": 5 }, "Al-Mirsad": { "tier": 5 },
     "San Corvane": { "tier": 4 }, "Valdemar Quay": { "tier": 4 }, "Marisol": { "tier": 4 }, "Hollmgard": { "tier": 4 }, "Dar Safina": { "tier": 4 }, "Qasr Nahr": { "tier": 4 }, "Cutlass Port": { "tier": 4 },
-    "Skarholt": { "tier": 3 }, "Vindrake": { "tier": 3 }, "Ulfsund": { "tier": 3, "master": { "title": "a master gunner who moves guns with tackle and wedges", "lift": true } },
+    "Skarholt": { "tier": 3, "smith": { "title": "a smith who forges nothing but anchors", "anchor": 1.0, "iron": 0.5 } }, "Vindrake": { "tier": 3 }, "Ulfsund": { "tier": 3, "master": { "title": "a master gunner who moves guns with tackle and wedges", "lift": true } },
     "Zahrat": { "tier": 3 }, "Lantern Cay": { "tier": 3 }, "Tolu'ani": { "tier": 3 }, "Rook's Rest": { "tier": 3 },
-    "Brannvik": { "tier": 2, "extra": ["Steel"], "master": { "title": "an old ironmaster", "lift": true } },
+    "Brannvik": { "tier": 2, "extra": ["Steel"], "smith": { "title": "a master smith good at everything in iron", "all": 0.9 }, "master": { "title": "an old ironmaster", "lift": true } },
     "Kaimana Reef": { "tier": 2, "extra": ["Ziricote", "Cocobolo"] }, "Tavae": { "tier": 2, "master": { "title": "a master joiner", "craft": ["joiner"] } },
-    "Motu Raha": { "tier": 2, "extra": ["Rainbowwood", "Lignum Vitae"] }, "Scuttle Haven": { "tier": 2, "master": { "title": "a one-eyed master rigger", "craft": ["sailmaker"], "lift": true } },
+    "Motu Raha": { "tier": 2, "smith": { "title": "an anchor-maker of the old reef folk", "anchor": 0.95 }, "extra": ["Rainbowwood", "Lignum Vitae"] }, "Scuttle Haven": { "tier": 2, "master": { "title": "a one-eyed master rigger", "craft": ["sailmaker"], "lift": true } },
     "Hanalo": { "tier": 1, "extra": ["Gaboon Ebony", "Honduran Rosewood"], "master": { "title": "a master sailmaker", "craft": ["sailmaker"] } },
     "Blackwater Hold": { "tier": 1, "sandbox": true, "price": 0.5 },
     "Last Anchor": { "tier": 1, "sandbox": true, "price": 0.5 },

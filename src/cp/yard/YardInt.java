@@ -501,11 +501,13 @@ final class YardInt {
   }
   void setWood(int w) {
     String why = YardProfile.cur.matWhy(w); if (why != null) { y.flash(Timbers.structOf(w).name + ": " + why); return; }
-    wood = w; Map<String, Object> o = selItem(); if (o != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair"))) { y.pushUndo(y.snap()); o.put("w", (double) w); y.refresh(true); }
+    int oldWood = wood; wood = w; Map<String, Object> o = selItem(); if (o != null && Timbers.isMetal(w) && selK != null && !selK.equals("stair") && !selK.equals("furn")) { double tm = selK.equals("beam") ? BEAM_TMAX : INT_TMAX; String iw = YardProfile.cur.ironWhy(n(o, "t"), tm); if (iw != null) { y.flash(Timbers.structOf(w).name + ": " + iw + " - thin it first"); wood = oldWood; return; } }
+    if (o != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair"))) { y.pushUndo(y.snap()); o.put("w", (double) w); y.refresh(true); }
   }
   void thick(double delta) {
     String kind = selK != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall")) ? selK : tool.equals("beam") ? "beam" : tool.equals("wall") ? "wall" : "deck"; Map<String, Object> o = selItem(); boolean sel = o != null && selK.equals(kind);
-    double cur = sel ? n(o, "t") : dt(kind), v = clamp(cur + delta, INT_TMIN, kind.equals("beam") ? BEAM_TMAX : INT_TMAX); if (kind.equals("deck")) dT = v; else if (kind.equals("wall")) wT = v; else bT = v;
+    double cur = sel ? n(o, "t") : dt(kind), tmax = kind.equals("beam") ? BEAM_TMAX : INT_TMAX, v = clamp(cur + delta, INT_TMIN, tmax);
+    int mat = sel ? (int) n(o, "w", 0) : wood; if (Timbers.isMetal(mat) && delta > 0) { String iw = YardProfile.cur.ironWhy(v, tmax); if (iw != null) { v = Math.max(cur, Math.max(INT_TMIN, Math.floor(tmax * YardProfile.cur.ironFrac()))); y.flash(iw); if (v <= cur) return; } } if (kind.equals("deck")) dT = v; else if (kind.equals("wall")) wT = v; else bT = v;
     if (sel) { y.pushUndo(y.snap()); double was = n(o, "t"); o.put("t", v); y.sync(); if (Nav.bedCut(y.td) >= 0) { o.put("t", was); y.undo.remove(y.undo.size() - 1); y.undoN--; y.refresh(false); y.flash("Too thick: it would cut a bunk bed"); return; } y.refresh(true); }
   }
   void clearAll() { y.pushUndo(y.snap()); y.d.put("decks", new ArrayList<Object>()); y.d.put("beams", new ArrayList<Object>()); y.d.put("walls", new ArrayList<Object>()); y.d.put("beds", new ArrayList<Object>()); y.d.put("stairs", new ArrayList<Object>()); y.d.put("rooms", new ArrayList<Object>()); y.d.put("furn", new ArrayList<Object>()); selK = null; selI = -1; y.refresh(true); y.flash("Interior cleared"); }
