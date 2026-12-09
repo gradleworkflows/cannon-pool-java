@@ -12,7 +12,7 @@ public final class SceneView {
   /** things behind the sea and the ships, in front of the sky (the harbour's far hills) */
   public final Batch2 back = new Batch2();
   public final Lights lights = new Lights();
-  public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
+  public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), critters = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)
   public boolean sky;                          // draw the sky behind the sea (battles only)
   public double hour = 12; public int skyQ = 2; public Weather weather = Weather.fair();   // the storm and the clouds (World.S's)   // the time of day (0..24) and the sky quality 2 fancy .. 0 simple
@@ -62,8 +62,8 @@ public final class SceneView {
       ShipDraw d = new ShipDraw(); d.v = v; d.alpha = b.debris ? Math.round(255 * clamp(b.life / 3, 0.2, 1)) : 255; ships.add(d);
     }
     shade.clear(); if (sky && weather.darkness() < 0.5) Shadows.shade(shade, S.bodies, views, hour, cx, w);
-    top.clear(); add.clear(); shots.clear(); puffs.clear();
-    CreatureDraw.draw(top, S, cx, w); CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
+    top.clear(); critters.clear(); add.clear(); shots.clear(); puffs.clear();
+    CreatureDraw.draw(top, critters, S, cx, w); CrewDraw.drawSwimmers(top, S.swimmers, 255); CrewDraw.drawFlyers(top, S.flyers, 255);
     splinters(S); dangles(S); grapples(S); deckSnow(S);
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
     if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);

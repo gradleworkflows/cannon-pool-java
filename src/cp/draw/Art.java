@@ -37,7 +37,7 @@ public final class Art {
   public static final ArrayList<Wood> WOOD = new ArrayList<>();
   public static final ArrayList<Win> WIN = new ArrayList<>();
   public static double ropeW = 1024, ropeH = 46;
-  static boolean loaded;
+  static boolean loaded; public static final HashMap<String, JsonValue> ANIM = new HashMap<>();
 
   static void tex(String key, String file, double w, double h, int wrap) { Tex t = new Tex(); t.key = key; t.file = file; t.w = (int) w; t.h = (int) h; t.wrap = wrap; TEX.put(key, t); }
 
@@ -83,6 +83,9 @@ public final class Art {
       try { JsonValue chj = new JsonReader().parse(text("chars/chars.json"));   // the crew characters baked from their rigs (CaptainSprite.drawCrew)
         for (JsonValue ch = chj.get("chars").child; ch != null; ch = ch.next) for (JsonValue it = ch.get("frames").child; it != null; it = it.next) tex("chr:" + ch.name + "/" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
       } catch (RuntimeException e) { /* no crew character art in this build */ }
+      try { JsonValue aj = new JsonReader().parse(text("animals/animals.json"));   // the sea creatures baked from their rigs (CreatureDraw)
+        for (JsonValue it = aj.child; it != null; it = it.next) { ANIM.put(it.name, it); tex("an:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP); }
+      } catch (RuntimeException e) { /* no creature art in this build */ }
       JsonValue rp = r.get("ROPE_TEX"); ropeW = rp.getDouble("w"); ropeH = rp.getDouble("h"); tex("rope", rp.getString("file"), ropeW, ropeH, REPEAT);
       JsonValue wt = r.get("WATER_TEX"); tex("water", wt.getString("file"), wt.getDouble("w"), wt.getDouble("h"), REPEAT);
     }

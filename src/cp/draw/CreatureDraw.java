@@ -6,9 +6,28 @@ import cp.*;
  *  This is the stand-in until the painted strips are mapped on the same spine. */
 public final class CreatureDraw {
   static double[] mix(int[] c, double k) { return new double[] { Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k) }; }
-  public static void draw(Batch2 top, World S, double cx, double viewW) {
+  /** the painted sprite of an animal (baked by tools/bake_animals.py from the real puppet rigs): the nose of the picture sits on the head of the spine, it turns with the heading, mirrors when it faces left and is belly up when dead.
+   *  Returns false when there is no picture (the silhouette is drawn instead). */
+  static boolean sprite(Batch2 dr, Creatures.Animal a, double k) {
+    com.badlogic.gdx.utils.JsonValue j = Art.ANIM.get(a.sp.art); if (j == null) return false; Beast b = a.b;
+    String set = (a.mouth > -0.5 && j.get("sets").has("open")) ? "open" : "swim"; if (!j.get("sets").has(set)) return false;
+    com.badlogic.gdx.utils.JsonValue st = j.get("sets").get(set); int n = st.getInt("n"), row = st.getInt("row"), cols = j.getInt("cols"), cw = j.getInt("cw"), ch = j.getInt("ch");
+    int f = a.dead || a.corpse ? 0 : (int) Math.floor(((b.phase / (2 * Math.PI)) % 1 + 1) % 1 * n) % n; double mag = j.getDouble("mag");
+    com.badlogic.gdx.utils.JsonValue nz = j.get("nose").get(set).get(Math.min(f, j.get("nose").get(set).size - 1)); double nx = nz.getDouble(0), ny = nz.getDouble(1);
+    int col = f % cols, r2 = row + f / cols; double u0 = col * cw, v0 = r2 * ch;
+    double sx = mag, sy = mag * (b.facing < 0 ? -1 : 1) * (a.corpse ? -1 : 1), c = Math.cos(b.heading), s = Math.sin(b.heading);
+    double[] m = { c * sx, s * sx, -s * sy, c * sy, 0, 0 };                                                    // image px (u, v) -> world: rotate (u*sx, v*sy)
+    m[4] = b.x - (m[0] * (u0 + nx) + m[2] * (v0 + ny)); m[5] = b.y - (m[1] * (u0 + nx) + m[3] * (v0 + ny));
+    double[][] P = new double[4][]; double[][] Q = { { u0, v0 }, { u0 + cw, v0 }, { u0 + cw, v0 + ch }, { u0, v0 + ch } };
+    for (int i = 0; i < 4; i++) P[i] = new double[] { m[0] * Q[i][0] + m[2] * Q[i][1] + m[4], m[1] * Q[i][0] + m[3] * Q[i][1] + m[5] };
+    dr.tex(P, "an:" + a.sp.art, 255 * k, 255 * k, 255 * k, 255 * Math.min(1, a.fade), m); return true;
+  }
+  /** lane 1 (front) goes into top, drawn over the ships; lane 0 (the sea behind the ships) into back, drawn before them and a little darker */
+  public static void draw(Batch2 top, Batch2 back, World S, double cx, double viewW) {
     for (Creatures.Animal a : S.sea.animals) {
-      if (a.dead || Math.abs(a.b.x - cx) > viewW / 2 + a.sp.len + 600) continue; body(top, a);
+      if (a.dead || Math.abs(a.b.x - cx) > viewW / 2 + a.sp.len + 600) continue;
+      boolean front = a.front(); Batch2 dr = front ? top : back; double k = front ? 1 : 0.78;
+      if (!sprite(dr, a, k)) body(dr, a);
     }
     for (Creatures.Faller f : S.sea.fallers) { if (Math.abs(f.x - cx) > viewW / 2 + 200) continue; double s = Math.max(3, f.size * 0.5); double[][] P = new double[8][]; for (int i = 0; i < 8; i++) P[i] = new double[] { f.x + Math.cos(i * 0.785) * s * 1.3, f.y + Math.sin(i * 0.785) * s * 0.8 }; top.fillConvex(P, 150, 120, 90, 255); }
   }

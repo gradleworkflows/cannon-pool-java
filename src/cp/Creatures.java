@@ -16,34 +16,37 @@ public final class Creatures {
 
   /** one species: data only. len px; cruise px/s; depth band px under the surface; floor = chart depth range (m) it lives over; cold: -1 warm water only, 1 cold only; surf = how often it cruises right under the surface */
   public static final class Sp {
-    public String id, art; public int cls; public double len, cruise, d0, d1, floorMin, floorMax, surf, girth, bite, sense, school; public int cold; public int[] rgb; public boolean leap, pit;
+    public String id, art; public int cls; public double len, cruise, d0, d1, floorMin, floorMax, surf, girth, bite, sense, school; public int cold; public int[] rgb; public boolean leap, pit; public double hp = 1;
     Sp(String id, int cls, double len, double cruise, double d0, double d1, double fmin, double fmax, int cold, double surf, double girth, int[] rgb) { this.id = id; art = id; this.cls = cls; this.len = len; this.cruise = cruise; this.d0 = d0; this.d1 = d1; floorMin = fmin; floorMax = fmax; this.cold = cold; this.surf = surf; this.girth = girth; this.rgb = rgb; }
     Sp bite(double b, double sense) { this.bite = b; this.sense = sense; return this; }
     Sp school(double n) { school = n; return this; }
     Sp leap() { leap = true; return this; }
+    Sp hp(double h) { hp = h; return this; }
     Sp pit() { pit = true; return this; }
   }
   public static final ArrayList<Sp> SP = new ArrayList<>();
   static int[] c(int r, int g, int b) { return new int[] { r, g, b }; }
+  /** real lengths (m) and cruising speeds (m/s): clownfish 0.11 m, great white 5 m, sperm whale 11-18 m, humpback 13-16 m; the sea monsters are as long as the shipyard's biggest ship is not (ships here are 55-66 m) */
+  static Sp sp(String id, int cls, double lenM, double ms, double d0, double d1, double fmin, double fmax, int cold, double surf, double girth, int[] rgb) { return new Sp(id, cls, lenM * M, ms * M, d0, d1, fmin, fmax, cold, surf, girth, rgb); }
   static {
-    SP.add(new Sp("clown", FISH, 14, 22, 5, 260, 2, 40, -1, 0.1, 0.22, c(235, 120, 40)).school(9));
-    SP.add(new Sp("butterfly", FISH, 16, 22, 5, 300, 2, 60, -1, 0.1, 0.24, c(235, 215, 90)).school(6));
-    SP.add(new Sp("angel", FISH, 20, 20, 10, 350, 3, 80, -1, 0.05, 0.3, c(90, 140, 205)).school(4));
-    SP.add(new Sp("lion", FISH, 24, 16, 10, 400, 3, 120, -1, 0.03, 0.28, c(170, 80, 60)).school(2));
-    SP.add(new Sp("grouper", FISH, 58, 26, 60, 900, 8, 400, 0, 0.05, 0.2, c(120, 110, 80)).school(3));
-    SP.add(new Sp("tuna", FISH, 60, 55, 15, 1100, 40, 1e9, 0, 0.18, 0.17, c(70, 95, 125)).school(10).leap());
-    SP.add(new Sp("shark0", SHARK, 130, 34, 40, 900, 25, 1e9, 0, 0.25, 0.1, c(110, 125, 140)).bite(70, 900));        // great white
-    SP.add(new Sp("shark1", SHARK, 95, 52, 30, 1200, 90, 1e9, 0, 0.2, 0.1, c(70, 95, 130)).bite(45, 800).leap());      // mako: fast, leaps
-    SP.add(new Sp("shark2", SHARK, 85, 30, 8, 500, 3, 150, 0, 0.5, 0.12, c(125, 130, 135)).bite(55, 700));            // bull, coastal
-    SP.add(new Sp("shark3", SHARK, 100, 16, 2600, 9500, 500, 1e9, 0, 0.0, 0.09, c(190, 140, 150)).bite(40, 500));     // goblin, deep
-    SP.add(new Sp("shark4", SHARK, 115, 30, 10, 800, 8, 900, -1, 0.4, 0.1, c(120, 115, 100)).bite(65, 850));           // tiger
-    for (int i = 0; i < 6; i++) SP.add(new Sp("whale" + i, WHALE, 340 + 48 * i, 26, 250, 3200, 60, 1e9, 0, 0.3, 0.12, c(80, 95, 115)));
-    for (int i = 0; i < 5; i++) { Sp s = new Sp("humpback" + i, WHALE, 330 + 14 * i, 24, 150, 2000, 40, 1e9, 0, 0.3, 0.12, c(60, 75, 95)); s.leap = true; SP.add(s); }
-    for (int i = 0; i < 5; i++) SP.add(new Sp("beluga" + i, WHALE, 100 + 6 * i, 30, 10, 500, 10, 1e9, 1, 0.45, 0.13, c(225, 228, 230)));
-    SP.add(new Sp("narwhal0", WHALE, 115, 28, 20, 800, 30, 1e9, 1, 0.3, 0.1, c(150, 150, 155)));
-    SP.add(new Sp("leviathan_a", LEVI, 2300, 70, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(60, 85, 80)).bite(900, 4500).pit());
-    SP.add(new Sp("leviathan_b", LEVI, 2000, 70, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(75, 70, 60)).bite(900, 4500).pit());
-    SP.add(new Sp("colossus", COLOSSUS, 6200, 80, 5000, 11000, 3000, 1e9, 0, 0.0, 0.07, c(55, 70, 85)).bite(1e9, 9000).pit());
+    SP.add(sp("clown", FISH, 0.11, 0.3, 5, 260, 2, 40, -1, 0.1, 0.22, c(235, 120, 40)).school(9).hp(0.3));
+    SP.add(sp("butterfly", FISH, 0.18, 0.4, 5, 300, 2, 60, -1, 0.1, 0.24, c(235, 215, 90)).school(6).hp(0.3));
+    SP.add(sp("angel", FISH, 0.28, 0.4, 10, 350, 3, 80, -1, 0.05, 0.3, c(90, 140, 205)).school(4).hp(0.4));
+    SP.add(sp("lion", FISH, 0.33, 0.2, 10, 400, 3, 120, -1, 0.03, 0.28, c(170, 80, 60)).school(2).hp(0.4));
+    SP.add(sp("grouper", FISH, 1.8, 0.5, 60, 900, 8, 400, 0, 0.05, 0.2, c(120, 110, 80)).school(3).hp(0.8));
+    SP.add(sp("tuna", FISH, 2.2, 2.5, 15, 1100, 40, 1e9, 0, 0.18, 0.17, c(70, 95, 125)).school(10).leap().hp(0.8));
+    SP.add(sp("shark0", SHARK, 5.0, 1.2, 40, 900, 25, 1e9, 0, 0.25, 0.1, c(110, 125, 140)).bite(70, 900).hp(5));        // great white
+    SP.add(sp("shark1", SHARK, 3.2, 2.0, 30, 1200, 90, 1e9, 0, 0.2, 0.1, c(70, 95, 130)).bite(45, 800).leap().hp(3));  // mako: fast, leaps
+    SP.add(sp("shark2", SHARK, 3.0, 1.2, 8, 500, 3, 150, 0, 0.5, 0.12, c(125, 130, 135)).bite(55, 700).hp(3.5));      // bull, coastal
+    SP.add(sp("shark3", SHARK, 3.8, 0.6, 2600, 9500, 500, 1e9, 0, 0.0, 0.09, c(190, 140, 150)).bite(40, 500).hp(3));   // goblin, deep
+    SP.add(sp("shark4", SHARK, 4.2, 1.0, 10, 800, 8, 900, -1, 0.4, 0.1, c(120, 115, 100)).bite(65, 850).hp(4.5));      // tiger
+    double[] sperm = { 11, 12, 13, 14, 16, 18 }; for (int i = 0; i < 6; i++) SP.add(sp("whale" + i, WHALE, sperm[i], 1.2, 250, 3200, 60, 1e9, 0, 0.3, 0.12, c(80, 95, 115)).hp(14 + i));      // sperm whales
+    double[] hump = { 13, 14, 14.5, 15, 16 }; for (int i = 0; i < 5; i++) SP.add(sp("humpback" + i, WHALE, hump[i], 1.5, 150, 2000, 40, 1e9, 0, 0.3, 0.12, c(60, 75, 95)).leap().hp(14 + i));
+    double[] bel = { 4, 4.3, 4.6, 5, 5.5 }; for (int i = 0; i < 5; i++) SP.add(sp("beluga" + i, WHALE, bel[i], 1.3, 10, 500, 10, 1e9, 1, 0.45, 0.13, c(225, 228, 230)).hp(4));
+    double[] nar = { 4, 4.2, 4.5, 4.8, 5 }; for (int i = 0; i < 5; i++) SP.add(sp("narwhal" + i, WHALE, nar[i], 1.2, 20, 800, 30, 1e9, 1, 0.3, 0.1, c(150, 150, 155)).hp(4));
+    SP.add(sp("leviathan_a", LEVI, 150, 3, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(60, 85, 80)).bite(900, 4500).pit().hp(80));
+    SP.add(sp("leviathan_b", LEVI, 130, 3, 2500, 10500, 3000, 1e9, 0, 0.0, 0.06, c(75, 70, 60)).bite(900, 4500).pit().hp(70));
+    SP.add(sp("colossus", COLOSSUS, 600, 4, 5000, 11000, 3000, 1e9, 0, 0.0, 0.07, c(55, 70, 85)).bite(1e9, 9000).pit().hp(Double.POSITIVE_INFINITY));       // 600 m: its mouth, 85 m wide, takes the biggest ship (66 m) whole
   }
   public static Sp find(String id) { for (Sp s : SP) if (s.id.equals(id)) return s; return null; }
 
@@ -53,9 +56,14 @@ public final class Creatures {
   public static final class Animal {
     public Sp sp; public Beast b; public int id, st; public School school; public double ox, oy, seed;
     public double tx, ty, spd, stT, cd, blowT, hp = 1, vx, vy, mouth = -1, steer, blood, fedT, splashT, foamT, turnWant, wantD, repickT;
-    public boolean air, leaping, scripted, dead, ambushDone, up0; public Object target; public double[] spineY; public boolean[] above;
+    public boolean air, leaping, scripted, dead, corpse, ambushDone, up0; public double E, waveT, cT, hurtT; public Object target; public double[] spineY; public boolean[] above;
     public double pitch, rise;                       // the colossus' scripted pose
     public double age, fade = 0; public int ph;
+    /** which layer it is drawn on: true = in front of the ships; false = in the sea behind them. The big ones, anything in the air and anything that is attacking are always in front */
+    public boolean front() {
+      if (sp.cls >= LEVI || air || corpse || leaping) return true; if (st == ST_ATTACK || st == ST_LUNGE || st == ST_FEED || st == ST_BREACH || st == ST_SURFACE) return true;
+      int pct = sp.cls == FISH ? 3 : 6; return ((int) (seed * 7) % 10 + 10) % 10 < pct;
+    }
   }
   /** something that fell into the sea: a cat, a rat, a crate. It splashes, paddles for the nearest hull (or sinks) and the sharks can have it */
   public static final class Faller { public String kind; public double x, y, vx, vy, size, t, depth; public boolean swims, in, saved, gone; }
@@ -80,7 +88,7 @@ public final class Creatures {
   }
   public Animal spawn(World S, Sp sp, double x, double y) {
     Animal a = new Animal(); a.sp = sp; a.id = nextId++; a.seed = RNG.nextDouble() * 100; a.b = make(sp); double dir = RNG.nextBoolean() ? 1 : -1; a.b.place(x, y, dir); a.spd = sp.cruise; a.tx = x + dir * 300; a.ty = y; a.fade = 0;
-    a.spineY = new double[a.b.px.length]; a.above = new boolean[a.b.px.length]; a.hp = sp.cls == SHARK ? 3 : 1; a.repickT = 0; animals.add(a); return a;
+    a.spineY = new double[a.b.px.length]; a.above = new boolean[a.b.px.length]; a.hp = 1; a.repickT = 0; animals.add(a); return a;
   }
   static Beast make(Sp s) {
     Beast b;
@@ -120,10 +128,44 @@ public final class Creatures {
     colossusTimer(S, dt, in); boolean cin = false; for (Animal a : animals) if (a.sp.cls == COLOSSUS && !a.dead && a.st == ST_AMBUSH) cin = true; cinematic += ((cin ? 1 : 0) - cinematic) * Math.min(1, dt * 1.5);
     // the noise and the hull overhead that scare the small fish
     for (School sc : schools()) schoolThink(S, sc, dt);
-    for (int i = 0; i < animals.size(); i++) { Animal a = animals.get(i); if (a.dead) continue; a.age += dt; a.fade = Math.min(1, a.fade + dt * 0.5);
+    hitBalls(S);
+    for (int i = 0; i < animals.size(); i++) { Animal a = animals.get(i); if (a.dead) continue; if (a.corpse) { corpse(S, a, dt); continue; } a.age += dt; a.fade = Math.min(1, a.fade + dt * 0.5);
       switch (a.sp.cls) { case FISH: fish(S, a, dt); break; case SHARK: shark(S, a, dt); break; case WHALE: whale(S, a, dt); break; case LEVI: leviathan(S, a, dt); break; default: colossus(S, a, dt); }
       surface(S, a, dt); }
     for (int i = fallers.size() - 1; i >= 0; i--) if (!fall(S, fallers.get(i), dt)) fallers.remove(i);
+  }
+  // ------------------------------------------------------------------ cannonballs against animals
+  final IdentityHashMap<Combat.Ball, double[]> prev = new IdentityHashMap<>(); public int hits;
+  static double segDist(double px, double py, double ax, double ay, double bx, double by) { double dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 < 1e-9 ? 0 : clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1); return Math.hypot(px - (ax + dx * t), py - (ay + dy * t)); }
+  /** does a body of the animal lie within r of (x, y)? the spine is a chain of capsules as wide as the animal */
+  boolean touches(Animal a, double x, double y, double r) {
+    Beast b = a.b; if (Math.hypot(x - b.x, y - b.y) > a.sp.len * 1.1 + r) return false;
+    for (int i = 0; i + 1 < b.px.length; i++) { double w = Math.max(1, Math.max(halfW(a, i), halfW(a, i + 1))); if (segDist(x, y, b.px[i], b.py[i], b.px[i + 1], b.py[i + 1]) < w + r) return true; }
+    return false;
+  }
+  /** a ball that passes through an animal hurts it (an explosive one twice as much) and loses most of its speed; the Colossus cannot be hurt, the ball just bounces off. Damage scales with the ball's size and speed */
+  void hitBalls(World S) {
+    prev.keySet().retainAll(new HashSet<>(S.balls));
+    for (Combat.Ball c : S.balls) {
+      if (c.dead) continue; double[] p = prev.get(c); double px = p != null ? p[0] : c.x, py = p != null ? p[1] : c.y; prev.put(c, new double[] { c.x, c.y });
+      double spd = Math.hypot(c.vx, c.vy); if (spd < 60) continue;
+      for (Animal a : animals) {
+        if (a.dead || a.corpse || a.fade < 0.3 || c.seen.contains(a)) continue; boolean hit = false;
+        for (int k = 0; k <= 2 && !hit; k++) hit = touches(a, px + (c.x - px) * k / 2, py + (c.y - py) * k / 2, Math.min(c.r, 20) * 0.5);
+        if (!hit) continue; c.seen.add(a); hits++;
+        double dmg = clamp(Math.pow(c.r / 11, 2) * (spd / 700), 0.2, 6) * (c.ammo != null && c.ammo.blast != null ? 2 : 1);
+        if (a.sp.cls == COLOSSUS) { c.vx *= -0.2; c.vy *= -0.2; if (S.puffs.size() < 24) S.puffs.add(new double[] { c.x, c.y, 0.5 }); continue; }
+        c.vx *= 0.35; c.vy *= 0.35; a.hp -= dmg / a.sp.hp; a.hurtT = 3; bleed(S, c.x, c.y, clamp(dmg * 0.4, 0.2, 2));
+        if (a.hp <= 0) { a.corpse = true; a.cT = 0; a.scripted = false; a.air = false; a.mouth = -1; stats[7]++; continue; }
+        switch (a.sp.cls) { case FISH: if (a.school != null) a.school.scare = 4; a.st = ST_FLEE; a.stT = 3; break; case SHARK: a.st = ST_FLEE; a.stT = 6; a.target = null; break; case WHALE: a.st = ST_DIVE; a.stT = 9; a.leaping = false; break; default: if (a.st != ST_AMBUSH) { a.st = ST_RETREAT; a.stT = 12; a.target = null; } }
+      }
+    }
+  }
+  /** a dead animal: belly up, the fish and whales float to the surface, the sharks sink; it fades away */
+  void corpse(World S, Animal a, double dt) {
+    Beast b = a.b; a.cT += dt; double sy = S.surfaceY(b.x), hw = Math.max(2, halfW(a, 3)); a.fade = clamp(1 - (a.cT - 30) / 10, 0, 1); if (a.cT > 40) { a.dead = true; return; }
+    boolean floats = a.sp.cls == FISH || a.sp.cls == WHALE; double ty = floats ? sy + hw * 0.4 : b.y + 40; b.y += clamp(ty - b.y, -40, 40) * dt * 0.8; b.x += Math.sin(S.t * 0.7 + a.seed) * 3 * dt; b.speed = 0;
+    b.heading += (-b.heading + (b.facing < 0 ? Math.PI : 0)) * Math.min(1, dt * 1.5); b.step(dt); if (a.cT < 6 && RNG.nextDouble() < dt * 2) bleed(S, b.x, b.y, 0.5);
   }
   ArrayList<School> schools() { LinkedHashSet<School> h = new LinkedHashSet<>(); for (Animal a : animals) if (a.school != null && !a.dead) h.add(a.school); return new ArrayList<>(h); }
 
@@ -145,16 +187,17 @@ public final class Creatures {
   double halfW(Animal a, int i) { return a.b.wid[Math.min(i, a.b.wid.length - 1)] * a.sp.girth * a.sp.len; }
   /** the splash where any part of the body goes through the surface, foam where it ploughs along it, the blow of a whale */
   void surface(World S, Animal a, double dt) {
-    Beast b = a.b; a.splashT -= dt; a.foamT -= dt; boolean headUp = false;
+    Beast b = a.b; a.splashT -= dt; a.foamT -= dt; a.waveT -= dt; boolean headUp = false; double E = 0;
     for (int i = 0; i < b.px.length; i++) {
       double sy = S.surfaceY(b.px[i]), y = b.py[i]; boolean up = y < sy; double vy = Math.abs(y - a.spineY[i]) / Math.max(1e-3, dt);
       if (a.age > 0.3 && up != a.above[i] && vy > 70 && a.splashT <= 0) {
-        double hw = Math.max(3, halfW(a, i)), r = clamp(hw * 0.9, 3, 42), v = vy * (up ? -1 : 1);
-        S.splash(b.px[i], clamp(vy / 60 * 0.35 * Math.pow(Math.max(0.5, hw / 11), 1.2), 1.2, 12), clamp(1.5 + hw / 14, 2, 8));
-        if (S.seaHits.size() < 64) S.seaHits.add(new double[] { b.px[i], sy, a.air ? a.vx : b.speed * Math.cos(b.heading), v, r, 0, 0 }); stats[6]++; a.splashT = a.sp.cls == FISH ? 0.2 : 0.12;
+        double hw = Math.max(0.5, halfW(a, i)), segL = a.sp.len / Math.max(1, b.px.length - 1), vxx = a.air ? a.vx : b.speed * Math.cos(b.heading);
+        E += Splash.piece(S, b.px[i], sy, vxx, vy * (up ? -1 : 1), hw, segL, !up); stats[6]++; a.splashT = a.sp.cls == FISH ? 0.2 : a.sp.cls >= LEVI ? 0.03 : 0.12;
       }
       a.above[i] = up; a.spineY[i] = y; if (i < 3 && up) headUp = true;
     }
+    a.E = a.E * Math.exp(-dt * 1.2) + E;                                                        // everything that crossed the surface lately builds the wave; only a huge body makes a tsunami
+    double am = Splash.amp(a.E); if (am >= 5 && a.waveT <= 0 && E == 0) { Splash.wave(S, b.x, am, a.sp.cls == COLOSSUS); a.waveT = 3; a.E = 0; }
     // foam: the animal is at the surface and moving
     double hd = b.y - S.surfaceY(b.x), hw = Math.max(2, halfW(a, 3));
     if (a.foamT <= 0 && !a.air && hd < hw * 2.2 && b.speed > 14 && a.sp.cls != FISH) {
@@ -315,7 +358,7 @@ public final class Creatures {
     Beast b = a.b; double R = a.sp.len * 0.07; stats[5]++; double[] tip = { b.x + Math.cos(b.heading) * R, b.y + Math.sin(b.heading) * R };
     for (Body.Blk bl : new ArrayList<>(tgt.blocks)) { if (!bl.alive) continue; double[] w = tgt.worldPts(bl)[0]; if (Math.hypot(w[0] - tip[0], w[1] - tip[1]) < R * 1.2) Combat.hitBlock(tgt, bl, a.sp.bite, w); }
     if (tgt.squad != null) for (Crew c : new ArrayList<>(tgt.squad.crew)) if (!c.dead() && !c.inWater) { double[] f = feet(tgt, c); if (Math.hypot(f[0] - tip[0], f[1] - tip[1]) < R * 1.3) c.ballKill(); }
-    S.splash(tip[0], 14, 10); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { tip[0], S.surfaceY(tip[0]), 0, 900, 40, 0, 0 });
+    Splash.piece(S, tip[0], S.surfaceY(tip[0]), 0, 900, a.sp.len * a.sp.girth, a.sp.len * 0.08, true);
   }
 
   // ------------------------------------------------------------------ the Colossus: waits for a ship that has not been steered for three minutes, rises under it, swallows it whole, spits the splinters out
@@ -361,7 +404,7 @@ public final class Creatures {
     int n = Math.min(60, Math.max(14, bits.size())), made = 0;
     for (int i = 0; i < n && S.spl.size() < Break.SPL_MAX - 10; i++) { double[] bt = bits.isEmpty() ? new double[] { tx, ty, 14 } : bits.get(i % bits.size()); World.Splinter q = new World.Splinter(); double l = clamp(bt[2] * 0.5, 6, 40), an = r(-2.6, -0.5);
       q.poly = new double[][] { { -l, -l * 0.2 }, { l, -l * 0.15 }, { l * 0.8, l * 0.22 }, { -l * 0.9, l * 0.18 } }; q.x = mx + r(-80, 80); q.y = my - 40; q.rot = r(0, 6.28); double sp = r(500, 1600); q.vx = Math.cos(an) * sp * (RNG.nextBoolean() ? 1 : -1); q.vy = Math.sin(an) * sp; q.w = r(-9, 9); q.t = 0; q.life = r(2.5, 5); q.col = new double[] { 120, 85, 50 }; q.edge = new double[] { 190, 160, 110 }; q.drag = 0.4; S.spl.add(q); made++; }
-    S.splash(mx, 30, 14); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { mx, S.surfaceY(mx), 0, 1400, 40, 2, 120 }); S.say("The Colossus' jaws shut: the ship is gone.");
+    Splash.piece(S, mx, S.surfaceY(mx), 0, 1400, a.sp.len * a.sp.girth, a.sp.len * 0.1, true); Splash.wave(S, mx, 240, true); S.say("The Colossus' jaws shut: the ship is gone.");
   }
 
   // ------------------------------------------------------------------ things that fall into the sea
@@ -369,7 +412,7 @@ public final class Creatures {
   public void drop(String kind, double x, double y, double vx, double vy, double size, boolean swims) { Faller f = new Faller(); f.kind = kind; f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.size = size; f.swims = swims; fallers.add(f); }
   boolean fall(World S, Faller f, double dt) {
     double sy = S.surfaceY(f.x); f.t += dt;
-    if (!f.in) { f.vy += G * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y >= S.surfaceY(f.x) && f.vy > 0) { f.in = true; double v = Math.abs(f.vy); S.splash(f.x, clamp(v / 60 * 0.4 * Math.pow(Math.max(0.5, f.size / 11), 1.2), 1.2, 9), clamp(1.5 + f.size / 12, 2, 6)); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { f.x, S.surfaceY(f.x), f.vx, f.vy, clamp(f.size * 0.8, 4, 30), 0, 0 }); stats[6]++; f.t = 0; f.vx *= 0.2; }
+    if (!f.in) { f.vy += G * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y >= S.surfaceY(f.x) && f.vy > 0) { f.in = true; Splash.piece(S, f.x, S.surfaceY(f.x), f.vx, f.vy, Math.max(1, f.size * 0.5), f.size, true); stats[6]++; f.t = 0; f.vx *= 0.2; }
       return f.t < 30; }
     if (f.gone) return false;
     if (f.swims && f.t < 40) { Body nb = nearestShip(S, f.x, f.y); f.y = sy + Math.sin(S.t * 3 + f.x) * 1.2; if (nb != null) { double[] h = hull.get(nb); double dx = nb.x - f.x; if (h != null && Math.abs(dx) < h[0] * 0.9) { f.saved = true; return false; } f.x += Math.signum(dx) * Math.min(Math.abs(dx), 26 * dt); } if (RNG.nextDouble() < dt * 2.5 && S.foams.size() < 48) S.foams.add(new double[] { f.x, sy, 0.3, 20 }); }

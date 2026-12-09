@@ -36,6 +36,25 @@ public class CreaturesT {
     ck("the colossus rises after three idle minutes and swallows the ship", seen && "sunk".equals(S.result));
     ck("the ship's bits fly out", S.spl.size() > 10 || sp0 < S.spl.size());
     S = fresh(true, 9000); run(S, 5, 1); S.sea.idleT = Creatures.IDLE_SEC - 1; run(S, 5, 1); boolean none = true; for (Creatures.Animal an : S.sea.animals) if (an.sp.cls == Creatures.COLOSSUS) none = false; ck("steering resets the three minutes", none);
+    // 8. real sizes, the baked sprites, the splash that scales with the body, tsunamis
+    boolean allArt = true, sizeOk = true; for (Creatures.Sp q : Creatures.SP) { com.badlogic.gdx.utils.JsonValue j = Art.ANIM.get(q.art); if (j == null) { allArt = false; System.out.println("   no sprite for " + q.id); continue; } if (Math.abs(j.getDouble("len") - q.len) > 0.6) { sizeOk = false; System.out.println("   size differs " + q.id + " " + j.getDouble("len") + " vs " + q.len); } }
+    ck("every species has its painted sprite", allArt); ck("the sprite was baked at the species' real length", sizeOk);
+    ck("a great white is 5 m, a clownfish 11 cm, a sperm whale 11-18 m", Math.abs(Creatures.find("shark0").len / Creatures.M - 5) < 0.01 && Math.abs(Creatures.find("clown").len / Creatures.M - 0.11) < 0.01 && Creatures.find("whale0").len / Creatures.M >= 11 && Creatures.find("whale5").len / Creatures.M <= 18);
+    ck("the Colossus is long enough to swallow the biggest ship whole", Creatures.find("colossus").len * Creatures.find("colossus").girth * 2 > 1700);
+    S = fresh(false, 600); double eS = Splash.piece(S, S.player.x + 500, Data.SEA, 0, 300, 12, 60, true), eW = Splash.piece(S, S.player.x + 700, Data.SEA, 0, 400, 47, 40, true), eC = Splash.piece(S, S.player.x + 900, Data.SEA, 0, 300, 800, 600, true);
+    System.out.println("   splash energy shark " + eS + " whale " + eW + " colossus " + eC + "  waves " + Splash.amp(eS) + " " + Splash.amp(eW) + " " + Splash.amp(eC));
+    ck("a bigger body makes a much bigger splash", eS < eW && eW < eC * 1e-3); ck("a shark makes no wave, a Colossus a tsunami", Splash.amp(eS) < 5 && Splash.amp(eC) > 60);
+    int np = S.water.pulses.size(); Splash.wave(S, S.player.x, Splash.amp(eC), true); boolean tsu = false; for (Water.Pulse pu : S.water.pulses) if (pu.type == Water.TSUNAMI) tsu = true; ck("the Colossus' wave is a tsunami travelling both ways", tsu && S.water.pulses.size() == np + 2);
+    // 9. cannonballs hurt the animals, but not the Colossus
+    S = fresh(false, 2000); run(S, 1, 0); S.sea.animals.clear(); Creatures.Animal sk = S.sea.spawn(S, Creatures.find("shark0"), S.player.x + 900, S.surfaceY(S.player.x + 900) + 120); sk.fade = 1;
+    boolean hurt = false; for (int i = 0; i < 12 && !sk.corpse; i++) { Combat.Ball ball = new Combat.Ball(); ball.x = sk.b.px[3]; ball.y = sk.b.py[3]; ball.vx = 800; ball.vy = 0; ball.r = 11; ball.mass = 1; S.balls.add(ball); S.sea.step(S, 1 / 60.0, new Game.Input()); if (sk.hp < 1 || sk.corpse) hurt = true; S.balls.remove(ball); }
+    ck("a cannonball wounds a shark", hurt); ck("enough of them kill it and it becomes a corpse that is still drawn", sk.corpse && !sk.dead);
+    for (int i = 0; i < 60 * 45; i++) S.sea.step(S, 1 / 60.0, new Game.Input()); ck("the corpse fades away after a while", sk.dead);
+    Creatures.EVERYWHERE = true; S = fresh(true, 9000); run(S, 1, 0); S.sea.animals.clear(); Creatures.Animal col = S.sea.spawn(S, Creatures.find("colossus"), S.player.x + 3000, S.surfaceY(S.player.x) + 6000); col.fade = 1;
+    for (int i = 0; i < 20; i++) { Combat.Ball ball = new Combat.Ball(); ball.x = col.b.px[3]; ball.y = col.b.py[3]; ball.vx = 900; ball.r = 17; ball.mass = 1; S.balls.add(ball); S.sea.step(S, 1 / 60.0, new Game.Input()); S.balls.remove(ball); }
+    ck("the Colossus cannot be killed", !col.corpse && !col.dead && col.hp >= 0.99 * 1);
+    boolean l0 = false, l1 = false; for (int i = 0; i < 20; i++) { Creatures.Animal fa = new Creatures.Animal(); fa.sp = Creatures.find("clown"); fa.seed = i * 13.7; if (fa.front()) l1 = true; else l0 = true; } ck("the small fish swim on both layers: in front of the ships and behind them", l0 && l1);
+    ck("the Colossus is always in front", col.front());
     // 7. a cat falls in the sea
     S = fresh(false, 600); S.sea.drop("cat", S.player.x + 200, S.player.y - 200, 0, 0, 14, true); run(S, 2, 0); ck("a cat that falls in splashes", S.sea.stats[6] > 0);
     System.out.println(fail == 0 ? "ALL OK" : fail + " FAILED"); System.exit(fail); } }

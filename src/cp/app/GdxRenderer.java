@@ -227,6 +227,7 @@ public final class GdxRenderer {
     if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
     waterPass(sv.waterBack, sv, t, true, vx, vy, vw, vh);
     mark(1); sh.bind(); draw(sv.shadow, sh, null, 1);
+    draw(sv.critters, sh, null, 1);
     for (SceneView.ShipDraw d : sv.ships) { double a = d.alpha / 255; draw(d.v.stat, sh, d.v.model, a); draw(d.v.dyn, sh, null, a); }
     draw(sv.shade, sh, null, 1);
     draw(sv.top, sh, null, 1);

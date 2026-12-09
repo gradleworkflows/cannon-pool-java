@@ -9,7 +9,7 @@ import static cp.Geo.clamp;
 public final class Fx {
   static final double q = 0.7; static final int cap = 1100, hard = 2600, maxShots = 400; static final double h = 1.0 / 48, budget = 900;
   public static int live = 0; public static final ArrayList<Shot> shots = new ArrayList<>(); static ArrayList<Double> recent = new ArrayList<>();
-  static final Random R = new Random(12345);
+  static final Random R = new Random(12345); public static double SZMAX = 14;
 
   static double[] hex(String s) { s = s.replace("#", ""); if (s.length() == 3) { String t = ""; for (char c : s.toCharArray()) t += "" + c + c; s = t; } return new double[] { Integer.parseInt(s.substring(0, 2), 16), Integer.parseInt(s.substring(2, 4), 16), Integer.parseInt(s.substring(4, 6), 16) }; }
   /** colour stops: {t, r, g, b} */
@@ -162,12 +162,12 @@ public final class Fx {
   @SuppressWarnings("unchecked")
   public static void splash(double x, double y, double vx, double vy, double r, int kind, double blastR) {
     double sp = Math.hypot(vx, vy); if (sp < 40) return;
-    double vn = clamp(sp / 1000, 0.18, 2.0), sz = clamp(r / 11, 0.45, 3.2);
+    double vn = clamp(sp / 1000, 0.18, 2.0), sz = clamp(r / 11, 0.45, SZMAX);
     if (kind == 2) sz = Math.max(sz, clamp(blastR / 70, 0.8, 3.5));
     boolean skip = Math.abs(vy) / sp < 0.3 && sp > 300;
     double lean = Math.signum(vx) * clamp(Math.toDegrees(Math.atan2(Math.abs(vx), Math.max(1, Math.abs(vy)))) * 0.55, 0, skip ? 52 : 40), d = -90 + lean;
     double graze = Math.abs(vy) / sp, up = 0.5 + 0.5 * graze;   // 1 = straight down: tall column; grazing: low, long spray instead
-    double lod = clamp(1.2 - live / 2200.0, 0.25, 1), vf = 0.55 + 0.5 * Math.min(vn, 1.6), cn = lod * (0.45 + 0.6 * Math.min(vn, 1.6)) * Math.pow(sz, 0.8);
+    double lod = clamp(1.2 - live / 2200.0, 0.25, 1), vf = 0.55 + 0.5 * Math.min(vn, 1.6), cn = lod * (0.45 + 0.6 * Math.min(vn, 1.6)) * Math.pow(Math.min(sz, 5), 0.8);
     double sc = 2.2 * Math.pow(sz, 0.9), g = 190 * jit(0.9, 1.1);
     double colN = 60 * cn * jit(0.8, 1.25), colSp = Math.max(4, 5.5 * jit(0.85, 1.25) + (1 - Math.min(vn, 1)) * 5), W = 3 * jit(0.8, 1.3);
     double[] cs = { 42 * vf * jit(0.9, 1.1), 144 * vf * jit(0.9, 1.1) }, colSize = { 2.3, 2.6, 0.9 }, colLife = { 0.55, 0.85 };
