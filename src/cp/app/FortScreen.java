@@ -6,7 +6,7 @@ import java.util.*;
 /** The fort editor and the enemy picker of the sandbox's fort battle: two menu screens driven by Menus. The editor is its own small tool (an island, walls, towers, guns, a garrison); the picker shows a card for each enemy ship type with its picture and history, and lets you set how far each one lies. */
 final class FortScreen {
   final Menus M; Fort fort = Fort.sample(); String tool = "select"; int selK = -1, sel = -1;        // selK: 0 wall, 1 tower, 2 gun, 3 gate
-  double dragX = Double.NaN; boolean prevDown; int gunType = 3, gunDir = 1; double newWallH = 90, newTowerW = 230, camX = 0; int newFloors = 2; String note = "";
+  double dragX = Double.NaN; boolean prevDown; int gunType = 3, gunDir = 1; double newWallH = 90, newTowerW = 280, camX = 0; int newFloors = 2; String note = "";
   double S = 0.42; Design design; String sig = "";
   static final double CX = 480, SEAY = 520, CV_X = 24, CV_Y = 118, CV_W = 912, CV_H = 520;
   static final String FILE = "CannonPool_fort.json";
@@ -46,10 +46,10 @@ final class FortScreen {
       if (M.btn(px, y, 150, 30, w.crenel ? "Battlements: on" : "Battlements: off", M.OAK, w.crenel, 13)) w.crenel = !w.crenel; y += 34;
     } else if (selK == 1 && sel >= 0 && sel < fort.towers.size()) { Fort.Tower t = fort.towers.get(sel); ui.text(px + pw / 2, y, 13, "tower  " + t.floors + " floors  w " + (int) t.w, M.SUB, true); y += 22;
       if (M.btn(px, y, 72, 30, "+ floor", M.OAK, false, 13)) t.floors = Math.min(4, t.floors + 1); if (M.btn(px + 78, y, 72, 30, "- floor", M.OAK, false, 13)) t.floors = Math.max(1, t.floors - 1); y += 34;
-      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) t.w = Math.min(320, t.w + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) t.w = Math.max(190, t.w - 10); y += 34;
+      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) t.w = Math.min(420, t.w + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) t.w = Math.max(240, t.w - 10); y += 34;
       if (M.btn(px, y, 72, 30, "< move", M.OAK, false, 13)) t.x -= 20; if (M.btn(px + 78, y, 72, 30, "move >", M.OAK, false, 13)) t.x += 20; y += 34;
       if (M.btn(px, y, 150, 30, t.roofKind == 1 ? "Roof: tiles" : "Roof: battlements", M.OAK, false, 13)) t.roofKind = 1 - t.roofKind; y += 38;
-      for (int i = t.floors - 1; i >= 0; i--) { String r = t.rooms[i]; int ri = Math.max(0, Arrays.asList(Fort.ROOMS).indexOf(r)); if (M.btn(px, y, 150, 28, "Floor " + (i + 1) + ": " + Fort.ROOM_NAME[ri], M.OAK, false, 12)) t.rooms[i] = Fort.ROOMS[(ri + 1) % Fort.ROOMS.length]; y += 31; }
+      for (int i = t.floors - 1; i >= 0; i--) { String r = t.rooms[i]; int ri = Math.max(0, Arrays.asList(Fort.ROOMS).indexOf(r)); if (M.btn(px, y, 150, 28, "Floor " + (i + 1) + ": " + Fort.ROOM_NAME[ri], M.OAK, false, 12)) { int nx = (ri + 1) % Fort.ROOMS.length; if (i == 0 && Fort.ROOMS[nx].equals("barracks")) nx = (nx + 1) % Fort.ROOMS.length; t.rooms[i] = Fort.ROOMS[nx]; } y += 31; }
     } else if (selK == 3 && sel >= 0 && sel < fort.gates.size()) { Fort.Gate g = fort.gates.get(sel); ui.text(px + pw / 2, y, 13, "gatehouse  w " + (int) g.w, M.SUB, true); y += 22;
       if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) g.h = Math.min(200, g.h + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) g.h = Math.max(90, g.h - 10); y += 34;
       if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) g.w = Math.min(200, g.w + 10); if (M.btn(px + 78, y, 72, 30, "Narrower", M.OAK, false, 13)) g.w = Math.max(70, g.w - 10); y += 34;
@@ -64,7 +64,7 @@ final class FortScreen {
       if (M.btn(px, y, 72, 30, "Taller", M.OAK, false, 13)) newWallH = Math.min(320, newWallH + 10); if (M.btn(px + 78, y, 72, 30, "Shorter", M.OAK, false, 13)) newWallH = Math.max(30, newWallH - 10); y += 34;
     } else if (tool.equals("tower")) { ui.text(px + pw / 2, y, 13, "next tower  " + newFloors + " floors", M.SUB, true); y += 22;
       if (M.btn(px, y, 72, 30, "+ floor", M.OAK, false, 13)) newFloors = Math.min(4, newFloors + 1); if (M.btn(px + 78, y, 72, 30, "- floor", M.OAK, false, 13)) newFloors = Math.max(1, newFloors - 1); y += 34;
-      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) newTowerW = Math.min(320, newTowerW + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) newTowerW = Math.max(190, newTowerW - 10); y += 34;
+      if (M.btn(px, y, 72, 30, "Wider", M.OAK, false, 13)) newTowerW = Math.min(420, newTowerW + 10); if (M.btn(px + 78, y, 72, 30, "Thinner", M.OAK, false, 13)) newTowerW = Math.max(240, newTowerW - 10); y += 34;
     } else ui.text(px + pw / 2, y, 12, "pick a tool, or click a part to select it", M.DIM, true);
     double yb = 650; if (M.btn(24, yb, 140, 44, "Back", M.OAK, false, 18)) { M.go(Menus.Screen.SBMODE); return; }
     if (M.btn(176, yb, 120, 44, "Save", M.OAK, false, 18)) save(); if (M.btn(308, yb, 120, 44, "Load", M.OAK, false, 18)) load(true); if (M.btn(440, yb, 160, 44, "Sample fort", M.OAK, false, 16)) { fort = Fort.sample(); sel = -1; note = "Sample fort"; }
@@ -120,6 +120,7 @@ final class FortScreen {
       if (M.btn(RX + RW - 78, y + 8, 60, 28, "remove", M.RED, false, 11)) { chosen.remove(i); dists.remove(i); distSel = -1; break; } y += 72; }
     if (chosen.isEmpty()) ui.text(RX + RW / 2, LY + 120, 13, "add at least one ship", M.DIM, true);
     double yb = 650; if (M.btn(24, yb, 140, 44, "Back", M.OAK, false, 18)) { M.go(Menus.Screen.FORT); return; }
+    if (M.btn(176, yb, 260, 44, "Attack from: " + new String[] { "the right", "the left", "both sides" }[fort.attack], M.OAK, false, 16)) { fort.attack = (fort.attack + 1) % 3; save(); }
     if (M.btn(1010, yb, 250, 44, "Start the battle", M.GREEN, false, 20)) { if (chosen.isEmpty()) note = "Add at least one enemy ship"; else { double[] d = new double[dists.size()]; for (int i = 0; i < d.length; i++) d[i] = dists.get(i); ArrayList<String> src = new ArrayList<>(); for (String id : chosen) { EnemyCatalog.Card c = byId(id); if (c != null) src.add(c.source); } M.host.fortBattle(fort, src, d); } }
     ui.text(640, yb + 12, 14, note, M.GOLD, true);
   }

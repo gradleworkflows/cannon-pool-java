@@ -24,7 +24,7 @@ public final class Game {
     S.vsEnemy = S.bodies.get(S.bodies.size() - 1);
   }
   /** one place in a fleet line: the design as it sails (enemies already mirrored), its name, and whether the player sails it */
-  public static final class Slot { public Design design; public String name; public boolean you; public Slot(Design d, String n, boolean y) { design = d; name = n; you = y; } }
+  public static final class Slot { public Design design; public String name; public boolean you, left; public Slot(Design d, String n, boolean y) { design = d; name = n; you = y; } }
   static double[] hullExt(Design d) { double x0 = 1e9, x1 = -1e9; for (Block bl : d.blocks) for (double[] pt : bl.pts) { x0 = Math.min(x0, pt[0]); x1 = Math.max(x1, pt[0]); } return new double[] { x0, x1 }; }
   public static final int VS_MAX = 5;
   /** a fleet battle (run.js fleetPlan + spawnFleet): your team on the left (front first), the enemy team on the right (front first); mid = water between the two front ships, gap = water between neighbours */
@@ -57,9 +57,9 @@ public final class Game {
     S.inv = Arrays.copyOf(inv, Data.AMMO_ITEMS.length); S.invCap = invCap; S.vsFoes = new ArrayList<>(); S.vsAllies = new ArrayList<>();
     double far = 0;
     for (int i = 0; i < foes.size(); i++) {
-      Slot e = foes.get(i); Body k = Body.make(e.design, 1); double x = 400 + (dist != null && i < dist.length ? dist[i] : 1500 + 400 * i); k.placeBody(x, SEA - 22 - lowest(k)); k.ai.hold = Combat.aiHold(k); k.label = e.name;
+      Slot e = foes.get(i); Body k = Body.make(e.design, 1); double dd = dist != null && i < dist.length ? dist[i] : 1500 + 400 * i, x = e.left ? 400 - dd : 400 + dd; k.placeBody(x, SEA - 22 - lowest(k)); k.ai.hold = Combat.aiHold(k); k.label = e.name;
       for (Body.Gun c : k.cannons) c.cd = 2 + Rng.random() * 3;
-      S.vsFoes.add(k); S.bodies.add(k); far = Math.max(far, x - 400);
+      S.vsFoes.add(k); S.bodies.add(k); far = Math.max(far, Math.abs(x - 400));
     }
     S.vsSpan = far + 600; S.vsEnemy = S.vsFoes.isEmpty() ? null : S.vsFoes.get(0); S.camZ = clamp(1000 / (S.vsSpan + 500), 0.025, 1);
   }
@@ -438,7 +438,7 @@ public final class Game {
   }
   /** a garrison works the guns: four hands to a gun for the full rate, fewer slow the loading down (never below a sixth) */
   /** how much of a fort's walls and towers still stands (the island's rock does not count) */
-  public static double fortStrength(Body b) { double hp = 0, mx = 0; for (Blk bl : b.blocks) { if ("bedrock".equals(bl.mat) || "turf".equals(bl.mat)) continue; mx += bl.maxHp; if (bl.alive) hp += Math.max(0, bl.hp); } return mx <= 0 ? 1 : Math.min(1, hp / mx); }
+  public static double fortStrength(Body b) { double hp = 0, mx = 0; for (Blk bl : b.blocks) { if ("bedrock".equals(bl.mat) || "turf".equals(bl.mat) || "void".equals(bl.mat)) continue; mx += bl.maxHp; if (bl.alive) hp += Math.max(0, bl.hp); } return mx <= 0 ? 1 : Math.min(1, hp / mx); }
   public static double garrisonKFor(int garrison, int guns) { return Math.max(1.0 / 6, Math.min(1, garrison / (4.0 * Math.max(1, guns)))); }
   public static double garrisonK(Body b) { int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++; int g = b.design != null ? b.design.garrison : 0; return Math.max(1.0 / 6, Math.min(1, g / (4.0 * Math.max(1, ng)))); }
   static void crewTick(Body b, double dt) {
@@ -446,6 +446,7 @@ public final class Game {
     if (b.squad != null && b.sunk && !b.debris) { b.squad.abandon(S, dt, b); if (b.player) S.crewFrac = b.squad.hpFrac(); return; }
     if (b.debris || b.sunk || b.dead) return;
     if (b.squad == null) { if (b.idz == null || b.idz.beds.isEmpty()) return; b.squad = Squad.forBody(b); if (b.squad == null) return; }
+    if (b.fixed) b.squad.showInside = true;      // a fort is always seen from inside: its rooms, stairs and garrison
     boolean foe = false; for (Body o : S.bodies) if (o != b && !o.debris && !o.sunk && o.team != b.team && Math.hypot(o.x - b.x, o.y - b.y) < 3600) { foe = true; break; }      // the crews wake when an enemy is within gun range (it used to be 1800 sideways: the guns reached further than the crew woke)
     b.squad.alarm(foe || b.squad.held); b.squad.update(dt);
     if (b.player) { jobsTick(b, dt); S.crewFrac = b.squad.hpFrac(); if (!S.over && S.crewFrac <= 0 && b.squad.everyone().size() > 0) { S.say("Your crew is dead!"); Combat.endRun("crew"); } }   // no crew left: the battle is lost at once

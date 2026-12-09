@@ -50,21 +50,14 @@ def ashlar(seed, base, course=24, var=0.16, dark=False):
     return img
 
 def rock():
-    """faceted cliff: periodic Worley cells squashed into slabs, each a flat facet with its own tone, light from the upper left, dark seams, grit"""
-    r = np.random.default_rng(12); gx_, gy_ = 5, 8; cw, ch = S / gx_, S / gy_
-    pts = np.array([[(i + r.random()) * cw, (j + r.random()) * ch] for j in range(gy_) for i in range(gx_)]); n = len(pts); tone = r.uniform(0.66, 1.12, n); ang = r.uniform(-0.9, 0.9, n)
-    yy, xx = np.mgrid[0:S, 0:S].astype(float); best = np.full((S, S), 1e9); sec = np.full((S, S), 1e9); cx = np.zeros((S, S)); cy = np.zeros((S, S)); ci = np.zeros((S, S), int)
-    for k, (px, py) in enumerate(pts):
-        for ox in (-S, 0, S):
-            for oy in (-S, 0, S):
-                d = np.hypot((xx - px - ox) * 0.55, (yy - py - oy) * 1.0); m = d < best
-                sec = np.where(m, best, np.minimum(sec, d)); cx = np.where(m, px + ox, cx); cy = np.where(m, py + oy, cy); ci = np.where(m, k, ci); best = np.where(m, d, best)
-    seam = np.clip((sec - best) / 2.5, 0, 1)
-    u = (xx - cx) / cw; v_ = (yy - cy) / ch; light = 1 + 0.30 * (-(u * np.cos(ang[ci]) + v_ * np.sin(ang[ci])))
-    v = tone[ci] * light * (0.5 + 0.5 * seam) * (0.86 + 0.28 * pnoise(S, 28, 14))
-    img = np.stack([v * 126, v * 118, v * 106], -1)
-    img[..., 0] += 6 * (pnoise(S, 5, 15) - 0.5) * 4; img[..., 1] += 8 * (pnoise(S, 6, 16) - 0.5) * 4
-    moss = (pnoise(S, 7, 17) > 0.74)[..., None] * np.array([-26, 14, -24]) * (0.4 + pnoise(S, 30, 18)[..., None]); img += moss
+    """a natural sea cliff: sloping strata of grey-brown rock, earthy stains, dark irregular cracks, grit (no masonry)"""
+    yy, xx = np.mgrid[0:S, 0:S].astype(float); n1 = pnoise(S, 3, 61); n2 = pnoise(S, 8, 62); n3 = pnoise(S, 26, 63)
+    strata = np.sin(((yy / S) * 7 + n1 * 3.2 + (xx / S) * 1.0) * 2 * np.pi) * 0.5 + 0.5
+    v = 0.52 + 0.22 * strata + 0.30 * (n2 - 0.5) + 0.22 * (n3 - 0.5)
+    img = np.stack([v * 132, v * 124, v * 112], -1)
+    earth = (pnoise(S, 5, 64) > 0.55)[..., None] * np.array([10, 2, -8]) * (0.5 + n3[..., None]); img += earth
+    ang = pnoise(S, 4, 65) * 6.0; cr = np.abs(np.sin((xx * np.cos(ang) + yy * np.sin(ang)) / S * 2 * np.pi * 2 + pnoise(S, 6, 66) * 9)); img[cr < 0.05] *= 0.55
+    ridge = np.abs(pnoise(S, 10, 67) - 0.5) < 0.018; img[ridge] *= 1.28
     return img
 
 def roof():
@@ -110,8 +103,7 @@ def turf():
     return img
 
 os.makedirs(OUT, exist_ok=True)
-tiles = {'stone': ashlar(1, (152, 146, 134)), 'dark': ashlar(5, (88, 84, 78), 24, 0.12), 'roof': roof(), 'gate': planks(True), 'floor': planks(False, 51, (138, 98, 60), 8), 'turf': turf()}
+tiles = {'rock': rock(), 'stone': ashlar(1, (152, 146, 134)), 'dark': ashlar(5, (140, 134, 124), 24, 0.12), 'roof': roof(), 'gate': planks(True), 'floor': planks(False, 51, (138, 98, 60), 8), 'turf': turf()}
 for k, v in tiles.items(): save('fort_' + k + '.png', v)
-# the cliff uses the painted mossy stone tile from the port art (res/art/fort/fort_rock.png, copied from ports/tex_S_stone_wall_dark_mossy.png)
-json.dump({'tiles': [{'key': k, 'file': 'fort_' + k + '.png', 'w': S, 'h': S} for k in tiles] + [{'key': 'rock', 'file': 'fort_rock.png', 'w': 184, 'h': 194}]}, open(os.path.join(OUT, 'fort.json'), 'w'), indent=1)
+json.dump({'tiles': [{'key': k, 'file': 'fort_' + k + '.png', 'w': S, 'h': S} for k in tiles]}, open(os.path.join(OUT, 'fort.json'), 'w'), indent=1)
 print('ok')

@@ -102,7 +102,9 @@ public final class Gfx {
 
   /** the fort's texture for a material, or null */
   static String fortTile(String mat) { if (mat == null) return null; switch (mat) { case "stone": return "fort:stone"; case "bedrock": return "fort:rock"; case "tile": return "fort:roof"; case "gate": return "fort:gate"; case "floor": return "fort:floor"; case "turf": return "fort:turf"; case "darkstone": return "fort:dark"; default: return null; } }
+  static double fortScale(String k) { switch (k) { case "fort:stone": case "fort:dark": return 0.42; case "fort:roof": return 0.45; case "fort:gate": case "fort:floor": return 0.55; case "fort:turf": return 0.7; default: return 1.2; } }
   public static void block(Painter dr, double[][] P, String mat, double hpf, Tf tf, double alpha, Look look) {
+    if ("void".equals(mat)) return;                               // the empty inside of a fort tower
     boolean[] inner = look != null ? look.inner : null;
     double k = 0.45 + 0.55 * clamp(hpf, 0, 1), a = alpha, th = 1.8;
     if (look != null && look.cl >= 0 && look.m != null && GfxCloth.sailPoly(dr, P, look.cl, look.tint, k, a, look.m, tf)) {
@@ -112,7 +114,7 @@ public final class Gfx {
     String fk = fortTile(mat);
     if (fk != null && (look == null || look.tex < 0) && Art.tex(fk) != null) {                                   // the fort's own stone, rock, roof, gate and turf pictures: one picture pixel is one world pixel
       double[] m = look != null && look.m != null ? look.m : tf != null ? texMatrix(tf) : new double[] { 1, 0, 0, 1, 0, 0 };
-      if (fk.equals("fort:rock")) m = new double[] { m[0] * 1.5, m[1] * 1.5, m[2] * 1.5, m[3] * 1.5, m[4], m[5] };      // the cliff is read at a larger scale than a wall
+      double sc = fortScale(fk); m = new double[] { m[0] * sc, m[1] * sc, m[2] * sc, m[3] * sc, m[4], m[5] };      // the pictures are drawn smaller than their pixels: bricks of a fort are small
       dr.tex(map(tf, P), fk, Math.round(255 * k), Math.round(255 * k), Math.round(255 * k), alpha, m);
       double[] ec = rgb(Data.MATS.get(mat).col, k * 0.42);
       for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; line(dr, P[i][0], P[i][1], q[0], q[1], 1.2, ec, a, tf); }

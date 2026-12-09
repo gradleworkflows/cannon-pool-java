@@ -1,6 +1,12 @@
 {
  "tiles": [
   {
+   "key": "rock",
+   "file": "fort_rock.png",
+   "w": 192,
+   "h": 192
+  },
+  {
    "key": "stone",
    "file": "fort_stone.png",
    "w": 192,
@@ -35,12 +41,6 @@
    "file": "fort_turf.png",
    "w": 192,
    "h": 192
-  },
-  {
-   "key": "rock",
-   "file": "fort_rock.png",
-   "w": 184,
-   "h": 194
   }
  ]
 }

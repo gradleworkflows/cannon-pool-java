@@ -106,6 +106,7 @@ public final class ShipView {
   void cutaway(Body b, Tf tf) {
     List<ExpPart> parts = Inside.silParts(b);
     double[] w0 = tf.at(0, 0), w1 = tf.at(1, 0), w2 = tf.at(0, 1); double[] hm = { w1[0] - w0[0], w1[1] - w0[1], w2[0] - w0[0], w2[1] - w0[1], w0[0], w0[1] };   // the grain follows the hull as it tilts
+    if (b.fixed) parts = new java.util.ArrayList<>();      // a fort keeps its stone as it is: only the rooms inside the towers are drawn over it
     for (ExpPart pt : parts) {   // the same planks as the outside, lighter (wallpaper will go over this)
       double[] base = pt.tex >= 0 ? woodAvg(pt.tex, pt.tint) : pt.tint != null ? pt.tint : Data.MATS.get(pt.mat).col;
       if (pt.tex >= 0 && texPoly(dyn, pt.pts, pt.tex, pt.tint, 1.0, 255, hm, tf)) { poly(dyn, pt.pts, c(255, 236, 205), 92, tf); continue; }

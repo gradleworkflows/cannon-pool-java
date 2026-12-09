@@ -80,8 +80,8 @@ public final class Squad {
   public static Squad forBody(Body b) {
     Design d = b.idz; if (d == null || d.beds.isEmpty()) return null;
     long seed = Double.doubleToLongBits(b.x) ^ d.beds.size() * 7919L;
-    Squad q = b.player && Roster.R != null ? of(d, b, b.team, seed, Roster.R.aboard()) : of(d, b, b.team, seed, null);
-    if (q != null && b.player) q.makeCaptain();
+    Squad q = b.player && !b.fixed && Roster.R != null ? of(d, b, b.team, seed, Roster.R.aboard()) : of(d, b, b.team, seed, null);
+    if (q != null && b.player && !b.fixed) q.makeCaptain();   // a fort has a garrison of its own, no captain
     return q;
   }
   public static Squad of(Design d, Body b, int team, long seed) { return of(d, b, team, seed, null); }
