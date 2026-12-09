@@ -16,7 +16,7 @@ public final class YardProfile {
   /** the yard's blacksmiths: how well they forge anchors and heavy ironwork (0..1); some are specialists, a few are good at everything */
   public double smithAnchor = 1, smithIron = 1; public String smith = "";
   /** the yard's shipwrights (0..1): which hard woods they can work, how thick a hull they can plank, and (with a master) how big a hull they can raise */
-  public double wright = 1; public String wrightTitle = "";
+  public double wright = 1; public String wrightTitle = ""; public final Set<String> knows = new HashSet<>(), cannot = new HashSet<>();
 
   static final double[] VOL = { 0, 0.40, 0.55, 0.70, 0.85, 1.0 }, PRICE = { 0, 0.6, 0.8, 1.0, 1.2, 1.4 }, HANDS = { 0, 6, 14, 30, 70, 1e9 }, SMITH = { 0, 0.30, 0.45, 0.60, 0.80, 1.0 }, WOODCAP = { 0, 1.0, 1.15, 1.3, 1.45, 99 };
   static final String[] TIER_NAME = { "", "hamlet slip", "small yard", "town yard", "great yard", "royal dockyard" };
@@ -40,7 +40,8 @@ public final class YardProfile {
         if (sm.get("all") instanceof Number) p.smithAnchor = p.smithIron = ((Number) sm.get("all")).doubleValue();
         if (sm.get("anchor") instanceof Number) p.smithAnchor = ((Number) sm.get("anchor")).doubleValue(); if (sm.get("iron") instanceof Number) p.smithIron = ((Number) sm.get("iron")).doubleValue(); } }
     p.wright = SMITH[p.tier];
-    if (e != null && !p.sandbox) { Map<String, Object> w = Js.O(e.get("wright")); if (w != null) { p.wrightTitle = w.get("title") == null ? "a shipwright" : String.valueOf(w.get("title")); if (w.get("skill") instanceof Number) p.wright = ((Number) w.get("skill")).doubleValue(); }
+    if (e != null && !p.sandbox) { Map<String, Object> w = Js.O(e.get("wright")); if (w != null) { p.wrightTitle = w.get("title") == null ? "a shipwright" : String.valueOf(w.get("title")); if (w.get("skill") instanceof Number) p.wright = ((Number) w.get("skill")).doubleValue();
+        List<Object> kn = Js.L(w.get("knows")), cn = Js.L(w.get("cannot")); if (kn != null) for (Object o : kn) p.knows.add(String.valueOf(o).toLowerCase()); if (cn != null) for (Object o : cn) p.cannot.add(String.valueOf(o).toLowerCase()); }
       if (p.craft.contains("shipwright")) { p.wright = Math.max(p.wright, Math.min(1, p.wright + 0.35)); p.vol = Math.min(1, p.vol + 0.2); if (p.wrightTitle.isEmpty()) p.wrightTitle = p.master; } }
     if (p.lift && !p.sandbox) p.hands *= 3;
     return p;
@@ -58,7 +59,18 @@ public final class YardProfile {
     if (sandbox) return null; Timbers.Timber t = Timbers.structOf(i); if (has(t.name)) return null;
     if (Timbers.isMetal(i)) { for (int k = 0; k < METAL_NAMES.length; k++) if (METAL_NAMES[k].equalsIgnoreCase(t.name)) return tier >= METAL_TIER[k] ? null : "needs a " + TIER_NAME[METAL_TIER[k]] + " (the smiths here do not work " + t.name.toLowerCase() + ")"; return null; }
     if (t.cost > WOODCAP[tier]) return "this yard has none of " + t.name + " and cannot season it";
+    String kn = knowsWhy(t); if (kn != null) return kn;
     double hard = Math.max(0, Math.min(1, (t.janka - 3000) / 14000)); return hard <= wright + 1e-9 ? null : String.format(Locale.ROOT, "too hard to work: the shipwrights here are not skilled enough for %s (hardness %.0f)%s", t.name, t.janka, wrightTitle.isEmpty() ? " - a master shipwright could"  : " (" + wrightTitle + ")");
+  }
+  /** the uncommon woods (the rest are the common timbers of every yard) */
+  public static final Set<String> RARE = new HashSet<>(Arrays.asList("lignum vitae", "greenheart", "rainbowwood", "purpleheart", "gaboon ebony", "cocobolo", "zebrawood", "honduran rosewood", "ziricote", "burmese teak", "cuban mahogany", "african padauk"));
+  /** a rare wood must be known to the yard's shipwrights: a master can have learned it (knows) or never worked it (cannot); otherwise a yard knows about as many of the rare woods as its skill (a fixed pick for each yard), the royal dockyards all of them */
+  public String knowsWhy(Timbers.Timber t) {
+    String k = t.name.toLowerCase(); if (!RARE.contains(k)) return cannot.contains(k) ? "the shipwrights here have never worked " + t.name : null;
+    if (cannot.contains(k)) return "the master here has never worked " + t.name + ": it is rare and he will not risk it";
+    if (knows.contains(k) || wright >= 0.999) return null;
+    int h = Math.floorMod((name.toLowerCase() + "|" + k).hashCode(), 1000); if (h < wright * 1000) return null;
+    return "nobody here knows " + t.name + ": it is a rare wood to season, bend and fasten" + (wrightTitle.isEmpty() ? "" : " (" + wrightTitle + " cannot)");
   }
   /** the thickest hull planking (the thickness slider, 0.5..2.5) the shipwrights here can lay; thick hulls are hard to bend and fasten */
   public double hullThickMax() { return sandbox ? 2.5 : Math.min(2.5, Math.max(1.0, Math.floor((0.5 + 2.0 * wright) * 10 + 1e-9) / 10)); }

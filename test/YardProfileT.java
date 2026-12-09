@@ -12,6 +12,10 @@ public class YardProfileT {
     { YardProfile kr = YardProfile.forPort("Kaimana Reef"); int lv = Timbers.STRUCT_MATS.size() - 1; int hard = -1, soft = -1; for (Timbers.Timber t : Timbers.STRUCT_MATS) { if (!t.iron && t.janka > 12500 && t.cost <= 1.0) hard = t.i; if (!t.iron && t.janka < 4000 && t.cost <= 1.0) soft = t.i; }
       ck("a master shipwright of a small yard raises a bigger hull and works harder woods (Tavae beats a plain small yard)", small.limX() > kr.limX() && small.wright > kr.wright && small.hullThickMax() > kr.hullThickMax());
       ck("hull planking thickness grows with the shipwrights' skill and is free in the sandbox", tiny.hullThickMax() < big.hullThickMax() && big.hullThickMax() == 2.5 && sb.hullThickMax() == 2.5 && tiny.hullThickMax() >= 1.0);
+      { int rare = 0, known = 0; for (Timbers.Timber t : Timbers.STRUCT_MATS) if (!t.iron && YardProfile.RARE.contains(t.name.toLowerCase())) { rare++; if (YardProfile.forPort("Skarholt").knowsWhy(t) == null) known++; }
+        ck("a mid yard knows some rare woods but not all (" + known + " of " + rare + ")", rare > 3 && known > 0 && known < rare);
+        ck("a master's own list beats the odds: Tavae knows teak and cannot work ebony", Timbers.STRUCT_MATS.stream().filter(t -> t.name.equals("Burmese Teak")).allMatch(t -> small.knowsWhy(t) == null) && Timbers.STRUCT_MATS.stream().filter(t -> t.name.equals("Gaboon Ebony")).allMatch(t -> small.knowsWhy(t) != null));
+        ck("the royal dockyards know every rare wood", Timbers.STRUCT_MATS.stream().filter(t -> !t.iron && YardProfile.RARE.contains(t.name.toLowerCase())).allMatch(t -> big.knowsWhy(t) == null)); }
       ck("a hard wood is refused where the shipwrights are not skilled, a soft one is fine", soft < 0 || tiny.matWhy(soft) == null);
       ck("a hard cheap wood needs skill", hard < 0 || (tiny.matWhy(hard) != null && big.matWhy(hard) == null)); }
     ck("big ports charge more, small ones less", big.price > mid.price && mid.price > tiny.price);
