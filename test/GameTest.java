@@ -15,6 +15,7 @@ public class GameTest {
     JsonValue mj = j.get("masts"); for (int i = 0; i < Math.min(mj.size, b.masts.size()); i++) { Mast k = b.masts.get(i); JsonValue q = mj.get(i); ok((k.alive ? 1 : 0) == q.get(0).asInt() && eqj(k.phi, q.get(1)) && eqj(k.tear, q.get(2)), id + " mast" + i + " " + k.alive + "," + k.phi + " vs " + q); }
   }
   public static void main(String[] args) throws Exception {
+    Creatures.ON = false;           // the references are the JS game: no sea creatures
     for (String file : args) {
       JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get(file))));
       String tag = r.getInt("PA") + "v" + r.getInt("PB");

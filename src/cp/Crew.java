@@ -779,7 +779,7 @@ public final class Crew {
     }
     if (!rolled) {
       wvy += Data.PXG * dt; wy += wvy * dt; act = CrewAnim.A_JUMP; u = Math.min(0.9, actT * 1.4);
-      if (wy >= surf) { wy = surf; rolled = true; doom = sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); S.splash(wx, 3, 2); sinkT = 0; act = CrewAnim.A_CLIMB; }
+      if (wy >= surf) { wy = surf; rolled = true; doom = sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); S.splash(wx, 3, 2); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { wx, surf, 0, wvy, 9, 0, 0 }); sinkT = 0; act = CrewAnim.A_CLIMB; }
       pose(dt); return true;
     }
     if (S.saved) { doom = false; depth = Math.max(0, depth - 60 * dt); }                                                             // the battle ended before they went under

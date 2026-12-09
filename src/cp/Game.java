@@ -328,6 +328,7 @@ public final class Game {
     S.balls.addAll(born);
     S.balls.removeIf(b -> b.dead);
 
+    S.sea.step(S, dt, in);
     // --- effects ---
     for (World.Fx e : S.fxList) e.t += dt;
     S.fxList.removeIf(e -> e.t >= e.life);

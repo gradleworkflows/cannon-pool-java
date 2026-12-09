@@ -218,12 +218,14 @@ public final class Battle {
       if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
       { double vs = Math.abs(S.player.vx); if (vs > 20) camp.cruise = vs > camp.cruise ? vs : camp.cruise + (vs - camp.cruise) * Math.min(1, dt / 60); }       // what this ship really does under way (load, damage, wind in the sails)
       Waves.volcanoDist = Math.hypot(camp.x - 1650, camp.y - 1298);      // the Isle of Ashes
+      map.ensureBathy(); S.floorM = map.bathy.at(camp.x, camp.y); S.pit = Math.hypot(camp.x - 2250, camp.y - 1480) < 190;      // what swims here depends on the depth under the ship, and Leviathan's Rest has its own
       double px = S.player.x; if (!Double.isNaN(lastPX)) { double d0 = px - lastPX; if (Math.abs(d0) < 400) voyAcc += d0; voyT += dt; if (voyT >= 1.0) { double d = voyAcc; voyAcc = 0; voyT = 0; voy.step(camp, map, S.heading, d); camp.hour = scene.hour;
         if (voy.blocked) { S.player.vx = 0; if (S.msgT <= 0 || S.t - landT > 3) { landT = S.t; S.say("Land ahead: the way along this heading is shoal water. Turn the heading with , and ."); } }
         if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y), map.peakAt(camp.x, camp.y)); } } lastPX = px; }
     Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
+    if (S.sea.cinematic > 0 && !paused) cam.z += (Math.max(Cam.ZMIN, 0.18) - cam.z) * Math.min(1, dt * 0.9) * S.sea.cinematic;      // the Colossus rises: the camera pulls back to take it in
     S.camX = cam.cx; S.camZ = cam.z;
     q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;
     if (S.over) { S.overT += dt; if (S.overT > (("nofloat").equals(S.result) ? 0.3 : 1.2)) overlay = true; if (in.restart) action = "rematch"; }

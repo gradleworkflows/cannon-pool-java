@@ -262,8 +262,9 @@ public final class MapScreen {
   // ---- the depth map: the sea floor in metres, darker = deeper, with isobaths (a button on the chart's left shows it over the water)
   public cp.Bathy bathy; public boolean showDepth; java.util.ArrayList<double[]>[] iso; static final double[] ISO = { 20, 100, 500, 1500, 3000, 6000, 9000 };
   static double depthT(double d) { return Math.log(1 + Math.max(0, d) / 30) / Math.log(1 + 10000.0 / 30); }
-  @SuppressWarnings("unchecked") void depthMap(Ui ui) {
-    if (bathy == null) { bathy = new cp.Bathy(grid, cell); iso = new java.util.ArrayList[ISO.length]; for (int i = 0; i < ISO.length; i++) iso[i] = new java.util.ArrayList<>(bathy.contour(ISO[i])); }
+  @SuppressWarnings("unchecked") public void ensureBathy() { if (bathy == null) { bathy = new cp.Bathy(grid, cell); iso = new java.util.ArrayList[ISO.length]; for (int i = 0; i < ISO.length; i++) iso[i] = new java.util.ArrayList<>(bathy.contour(ISO[i])); } }
+  void depthMap(Ui ui) {
+    ensureBathy();
     double sc = scale(), cs = cell * sc; int x0 = Math.max(0, (int) Math.floor(((0 - CX0) / sc + vcx) / cell - 1)), x1 = Math.min(GW - 2, (int) Math.ceil(((1280 - CX0) / sc + vcx) / cell)), y0 = Math.max(0, (int) Math.floor(((0 - CY0) / sc + vcy) / cell - 1)), y1 = Math.min(GH - 2, (int) Math.ceil(((720 - CY0) / sc + vcy) / cell));
     for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
       double[] n = { Math.max(3, bathy.d[y][x]), Math.max(3, bathy.d[y][x + 1]), Math.max(3, bathy.d[y + 1][x]), Math.max(3, bathy.d[y + 1][x + 1]) }; double X = sx((x + 0.5) * cell), Y = sy((y + 0.5) * cell);

@@ -198,6 +198,36 @@ public final class Fx {
     if (shots.size() >= maxShots) shots.remove(0);
     Shot s = new Shot(); s.x = x; s.y = y; s.sx = 1; s.sc = sc; s.dur = 2; s.kn = 1; s.ks = jit(0.95, 1.05); s.kbig = 1; s.lay = new ArrayList[7]; for (int i = 0; i < 7; i++) s.lay[i] = new ArrayList<>(); s.em = E; shots.add(s);
   }
+  /** a one-off emitter shot: the emitters are given already built */
+  @SuppressWarnings("unchecked")
+  static void shotOf(double x, double y, double sc, double dur, ArrayList<Em> E) {
+    for (Em e : E) { e.bi = 0; e.acc = 0; if (e.bursts != null) Arrays.sort(e.bursts, (a, b) -> Double.compare(a[0], b[0])); }
+    if (shots.size() >= maxShots) shots.remove(0);
+    Shot s = new Shot(); s.x = x; s.y = y; s.sx = 1; s.sc = sc; s.dur = dur; s.kn = 1; s.ks = 1; s.kbig = 1; s.lay = new ArrayList[7]; for (int i = 0; i < 7; i++) s.lay[i] = new ArrayList<>(); s.em = E; shots.add(s);
+  }
+  /** white water where a body ploughs through the surface: a patch of foam that drifts along the sea (size 0.3 .. 6, vx = the way it is moving) */
+  public static void foam(double x, double y, double size, double vx) {
+    double lod = clamp(1.2 - live / 2200.0, 0.25, 1), n = Math.max(1, Math.round((3 + 6 * Math.min(size, 3)) * lod)), w = 6 + 14 * size, dir = vx >= 0 ? 0 : 180;
+    ArrayList<Em> E = new ArrayList<>();
+    E.add(wem(0, 0, w, 3, 0, n, v(dir - 14, dir + 14), v(2, 14 + Math.min(40, Math.abs(vx) * 0.12)), v(0.9, 2.0), 0, 1.2, 0.8, v(2.2 + 2 * size, 3.5 + 3 * size, 1.5), MIST_C, v(0.75, 0.55, 0), 5));
+    E.add(wem(0, 0, w * 0.7, 2, 0.02, Math.max(1, n / 2), v(-100, -80), v(4, 18), v(0.5, 1.0), 0, 1.5, 0.9, v(2 + size, 4 + 2 * size, 2), MIST_C, v(0.35, 0.2, 0), 1));
+    shotOf(x, y, 1, 2.4, E);
+  }
+  /** a cloud in the water or a puff on it (blood, ink, silt): col as "#rrggbb" */
+  public static void puff(double x, double y, double size, String col) {
+    ArrayList<Em> E = new ArrayList<>(); String[] c = { col, col };
+    E.add(wem(0, 0, 4 * size, 3 * size, 0, Math.max(2, 6 * Math.min(size, 3)), v(0, 360), v(1, 8), v(1.5, 3.5), 0, 1.0, 1.0, v(5 * size, 11 * size, 14 * size), c, v(0.45, 0.35, 0), 1));
+    shotOf(x, y, 1, 3.6, E);
+  }
+  /** the blow of a whale: a jet of mist and drops, h = how high it goes (px) */
+  public static void spout(double x, double y, double h) {
+    double k = clamp(h / 120, 0.4, 5), up = 60 + 1.2 * h, lod = clamp(1.2 - live / 2200.0, 0.3, 1);
+    ArrayList<Em> E = new ArrayList<>();
+    E.add(wem(0, 0, 3 * k, 1, 0, 26 * lod * Math.min(k, 2.5), v(-96, -84), v(up * 0.8, up * 1.15), v(0.7, 1.2), 190, 0.5, 0.8, v(2.4 * k, 3 * k, 1), WATER_C, v(0.9, 0.7, 0), 3));
+    E.add(wem(0, 0, 6 * k, 1, 0.1, 18 * lod * Math.min(k, 2.5), v(-100, -80), v(up * 0.35, up * 0.7), v(0.9, 1.6), 20, 1.6, 1.0, v(5 * k, 9 * k, 12 * k), MIST_C, v(0.4, 0.3, 0), 1));
+    E.add(wem(0, 0, 4 * k, 1, 0.15, 12 * lod * Math.min(k, 2.5), v(-125, -55), v(up * 0.3, up * 0.6), v(0.6, 1.1), 260, 0.3, 1.0, v(1.6 * k, 0.8 * k), DROP_C, v(1, 1, 0.6), 4));
+    shotOf(x, y, 1, 2.2, E);
+  }
   static void stepShot(Shot sh, double hh) {
     double t = sh.t;
     for (Em e : sh.em) {

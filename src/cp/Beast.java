@@ -14,7 +14,7 @@ public final class Beast {
   public boolean arch;                                 // the seal: the body humps along the ground instead of swimming
   public final ArrayList<Fin> fins = new ArrayList<>(); public final ArrayList<Tent> tents = new ArrayList<>(); public final ArrayList<Leg> legs = new ArrayList<>();
   public double groundY = Double.NaN;                  // land animals walk on this
-  public double bodyLen;
+  public double bodyLen, turnRate = 2.2;
 
   /** a flipper, fin or fluke on the spine: swings about its root with a phase offset */
   public static final class Fin { public int at; public double side = 1, length, width, swing, phaseOff, baseAng; public boolean tail; public double ang, sq = 1; public double[] tip = new double[2], root = new double[2]; }
@@ -61,7 +61,7 @@ public final class Beast {
   /** move the head toward (tx, ty) at the given speed (px/s); the body follows */
   public void swim(double dt, double tx, double ty, double spd) {
     double dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); double want = Math.atan2(dy, dx); if (d < 1) want = heading;
-    double da = Math.atan2(Math.sin(want - heading), Math.cos(want - heading)); double turn = Math.max(-2.2 * dt, Math.min(2.2 * dt, da)); heading += turn; facing = Math.cos(heading) >= 0 ? 1 : -1;
+    double da = Math.atan2(Math.sin(want - heading), Math.cos(want - heading)); double turn = Math.max(-turnRate * dt, Math.min(turnRate * dt, da)); heading += turn; facing = Math.cos(heading) >= 0 ? 1 : -1;
     speed += (spd - speed) * Math.min(1, dt * 3); x += Math.cos(heading) * speed * dt; y += Math.sin(heading) * speed * dt;
     step(dt);
   }
