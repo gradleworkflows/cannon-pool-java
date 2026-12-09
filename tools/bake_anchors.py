@@ -107,24 +107,27 @@ class Canvas:
 def arm(c, s, spread=1.3, R=0.44, crown_y=0.93, w0=0.08, w1=0.05, palm=0.30, pw=0.19):
     """a curved arm from the crown, an arc, out to a spade-shaped fluke, mirrored by s"""
     pts = [(s * R * math.sin(t), crown_y - R + R * math.cos(t)) for t in np.linspace(0, spread, 9)]
-    c.bar(pts, w0, w1, IRON); tip = pts[-1]; tang = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
-    c.plate(spade(tip, tang, palm, pw), IRON, bevel=0.035, thick=0.05, soft=True)
+    c.bar(pts, w0, w1, IRON, hscale=0.55); tip = pts[-1]; tang = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
+    c.plate(spade(tip, tang, palm, pw), IRON, bevel=0.012, thick=0.022, soft=False)
+    tx, ty = tang; l = math.hypot(tx, ty); tx, ty = tx / l, ty / l
+    c.bar([(tip[0] - tx * 0.05, tip[1] - ty * 0.05), (tip[0] + tx * palm * 0.85, tip[1] + ty * palm * 0.85)], 0.022, 0.008, IRON, hscale=0.5)   # the rib down the palm
 
 
 def stocked(c, stock=True, sheet=False):
-    c.bar([(0, 0.0), (0, 0.55), (0, 0.84)], 0.052, 0.07, IRON)                                              # the shank, stouter toward the crown
+    c.bar([(0, 0.0), (0, 0.55), (0, 0.84)], 0.05, 0.068, IRON, hscale=0.55)                                              # the shank, stouter toward the crown
     for s in (-1, 1): arm(c, s)
-    c.blob([(0.10 * math.cos(a), 0.89 + 0.115 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)], IRON, h=0.085)                    # the crown
+    c.plate([(-0.11, 0.80), (0.11, 0.80), (0.13, 0.92), (0.05, 1.0), (-0.05, 1.0), (-0.13, 0.92)], IRON, bevel=0.018, thick=0.05)                    # the crown
     if stock:
-        c.bar([(-0.38, 0.115), (0.38, 0.115)], 0.034, 0.034, IRON); c.bar([(-0.38, 0.115), (-0.38, 0.115)], 0.07, 0.07, IRON); c.bar([(0.38, 0.115), (0.38, 0.115)], 0.07, 0.07, IRON)   # the stock and its knobs
-        c.bar([(-0.075, 0.115), (0.075, 0.115)], 0.1, 0.1, IRON, hscale=0.8)                                  # the collar where the stock passes the shank
+        c.bar([(-0.38, 0.115), (0.38, 0.115)], 0.034, 0.034, IRON, hscale=0.55)
+        for sx in (-1, 1): c.plate([(sx * 0.35, 0.085), (sx * 0.41, 0.085), (sx * 0.41, 0.145), (sx * 0.35, 0.145)], IRON, bevel=0.01, thick=0.03)   # the stock and its knobs
+        c.plate([(-0.07, 0.07), (0.07, 0.07), (0.07, 0.16), (-0.07, 0.16)], IRON, bevel=0.012, thick=0.04)                                  # the collar where the stock passes the shank
     c.ring((0, -0.075), 0.062, 0.03)
 
 
 def stockless(c):
-    c.bar([(0, 0.0), (0, 0.6), (0, 0.80)], 0.056, 0.078, IRON)
+    c.bar([(0, 0.0), (0, 0.6), (0, 0.80)], 0.056, 0.078, IRON, hscale=0.55)
     for s_ in (-1, 1): arm(c, s_, spread=1.2, R=0.40, crown_y=0.90, w0=0.09, w1=0.06, palm=0.36, pw=0.26)
-    c.blob([(0.10 * math.cos(a), 0.86 + 0.13 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)], IRON, h=0.10)             # the head the flukes turn on
+    c.plate([(-0.12, 0.76), (0.12, 0.76), (0.15, 0.90), (0.06, 1.0), (-0.06, 1.0), (-0.15, 0.90)], IRON, bevel=0.02, thick=0.06)             # the head the flukes turn on
     c.bar([(0, 0.70), (0, 0.80)], 0.12, 0.12, IRON, hscale=0.8); c.ring((0, -0.085), 0.07, 0.036)
 
 
