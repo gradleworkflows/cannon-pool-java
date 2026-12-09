@@ -12,7 +12,7 @@ public class AnchorT {
   static BufferedImage shot(double cx, double cy, double z, int w, int h) { Batch2 crit = new Batch2(), back = new Batch2(), front = new Batch2(), top = new Batch2(); SceneView sc = new SceneView(); sc.update(S, 1 / 60.0, cx, cy, w / z, h / z, z);
     SoftRaster sr = new SoftRaster(w, h); sr.clear(150, 190, 225); sr.view(cx, cy, z); sr.draw(sc.waterBack, null); for (SceneView.ShipDraw d : sc.ships) { sr.draw(d.v.stat, d.v.model, 1, false); sr.draw(d.v.dyn, null, 1, false); } sr.draw(sc.top, null); sr.draw(sc.waterFront, null); return sr.image(); }
   public static void main(String[] a) throws Exception { Art.load("res/art"); Fracture.ON = true; Weapon.load();
-    ck("six patterns, the heavier holds more", Anchors.ALL.length == 6 && Anchors.of(0).capacity() < Anchors.of(1).capacity() && Anchors.of(1).capacity() < Anchors.of(2).capacity() && Anchors.of(2).capacity() < Anchors.of(5).capacity());
+    ck("the first six keep their place and the heavier stocked ones hold more", Anchors.ALL.length >= 11 && Anchors.of(0).capacity() < Anchors.of(1).capacity() && Anchors.of(1).capacity() < Anchors.of(2).capacity() && Anchors.of(2).capacity() < Anchors.of(5).capacity());
     ck("the great bower needs a royal dockyard, a hamlet slip forges only a kedge", YardProfile.forPort("Hanalo").anchorWhy(0) == null && YardProfile.forPort("Hanalo").anchorWhy(1) != null && YardProfile.forPort("Port Aurelia").anchorWhy(5) == null && YardProfile.forPort("Skarholt").anchorWhy(5) != null && YardProfile.SANDBOX.anchorWhy(5) == null);
     ck("a ship parses its anchors (position, pattern)", design(1, 3).anchors.size() == 2 && design(1, 3).anchors.get(1).type == 3);
     ck("a design with no anchor has none", design().anchors.isEmpty());
@@ -31,6 +31,15 @@ public class AnchorT {
     ck("a heavy anchor takes longer to heave than a light one", AnchorPlay.heaveSec(S.player) > 6 + 120 / (25.0 * 2) - 1e-9);
     // deep water
     start(design(2)); S.chartWind = true; S.floorM = 3000; AnchorPlay.press(S, S.player); ck("too deep for the cable: it stays stowed", S.anchorSt == AnchorPlay.STOWED); S.floorM = 120; AnchorPlay.press(S, S.player); ck("a shoal bottom within the cable's reach lets it go", S.anchorSt == AnchorPlay.LOWERING);
+    // other kinds of tackle
+    HashSet<String> shapes = new HashSet<>(); for (int i = 0; i < Anchors.ALL.length; i++) { StringBuilder sb = new StringBuilder(); for (Anchors.Part q : Anchors.shape(i)) sb.append(q.p.length).append(q.mat).append(','); shapes.add(Anchors.of(i).form + ":" + sb); }
+    ck("every kind of tackle has its own shape (killick, grapnel, mushroom, fluke, sea anchor, stocked, stockless)", shapes.size() >= 7 && Anchors.of(6).form == Anchors.KILLICK && Anchors.of(7).form == Anchors.GRAPNEL && Anchors.of(8).form == Anchors.MUSHROOM && Anchors.of(9).form == Anchors.FLUKE && Anchors.of(10).form == Anchors.DROGUE);
+    ck("a killick is a wooden boat's anchor a hamlet slip can make", YardProfile.forPort("Hanalo").anchorWhy(6) == null && YardProfile.forPort("Hanalo").anchorWhy(10) == null);
+    ck("a fluke anchor holds more than a bower of twice its weight", Anchors.of(9).capacity() > Anchors.of(1).capacity() && Anchors.of(9).kg < Anchors.of(1).kg);
+    start(design(8)); S.weather.force = 2; S.weather.begin(); for (int i = 0; i < 600; i++) { S.t += 1 / 60.0; S.weather.step(1 / 60.0, 12); } S.furled = true; AnchorPlay.press(S, S.player); run(5.5); double c0 = AnchorPlay.capacity(S, S.player); run(45); double c1 = AnchorPlay.capacity(S, S.player);
+    ck("a mushroom anchor digs in: it holds more the longer it lies (" + String.format("%.2f", c0) + " then " + String.format("%.2f", c1) + ")", c1 > c0 * 2.2);
+    start(design(10)); S.chartWind = true; S.floorM = 4000; S.weather.force = 3; S.weather.begin(); for (int i = 0; i < 600; i++) { S.t += 1 / 60.0; S.weather.step(1 / 60.0, 12); } S.furled = true; S.player.vx = 120; AnchorPlay.press(S, S.player); ck("a sea anchor goes out over 4000 m of water", S.anchorSt == AnchorPlay.LOWERING); run(12);
+    ck("a sea anchor does not hold the ship but slows her", AnchorPlay.capacity(S, S.player) == 0 && Math.abs(S.player.vx) < 60 && !S.anchorDrag);
     ck("anchors are drawn (stowed and hanging)", im1 != null);
     if (a.length > 0) ImageIO.write(im1, "png", new java.io.File(a[0]));
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); }
