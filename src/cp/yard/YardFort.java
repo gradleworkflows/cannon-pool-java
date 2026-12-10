@@ -75,7 +75,7 @@ public final class YardFort {
     p.title("Island, garrison and attack");
     p.hint("The island is the ground the fort stands on (the same terrain as the real islands). The garrison is the crew: they man the guns from the bunks you place.");
     p.head("ISLAND");
-    slider(p, "fi_w", "island width", "islandW", 900, 8000, 50, "%.0f", f.islandW);
+    slider(p, "fi_w", "island width", "islandW", 900, 6000, 50, "%.0f", f.islandW);
     slider(p, "fi_h", "height above the sea", "islandH", 40, 700, 5, "%.0f", f.islandH);
     slider(p, "fi_d", "depth below the ground", "islandDepth", 200, 1500, 50, "%.0f", f.islandDepth);
     slider(p, "fi_s", "shape of the slopes (seed)", "seed", 0, 99, 1, "%.0f", f.seed);

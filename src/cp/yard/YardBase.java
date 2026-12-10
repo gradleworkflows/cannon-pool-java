@@ -11,9 +11,9 @@ import java.util.function.Function;
 /** The shipyard's state and the parts every tool shares: the design tree, undo, the view, legality of blocks, the hull tools (js: dock.js). */
 public abstract class YardBase {
   public static int MAX_BLOCKS = 40, MAX_VERTS = 100, MAX_MOUNTS = 700, MAX_PAINT = 3000, MAX_WSTRIPS = 12, MAX_ROPES = 200, MAX_WINDOWS = 40, MAX_RAILS = 16, MAX_BANDS = 6, MAX_DECO = 100, MAX_GSEG = 20, MAX_MASTS = 10, MAX_SPECIAL = 12, MAX_BATTS = 12;
-  /** the fort yard has no ship limits: a fort is as big as the island, so the counts and the build volume are lifted while it is open (and put back when it closes) */
+  /** the fort yard has no ship limits: a fort is as big as the island, so the counts are lifted and the build volume is one and a half times the sandbox yard (4200 x 2100 each way) while it is open (and put back when it closes) */
   public static void fortLimits(boolean on) {
-    if (on) { MAX_BLOCKS = 4000; MAX_VERTS = 600; MAX_MOUNTS = 400; MAX_PAINT = 8000; MAX_WINDOWS = 400; MAX_RAILS = 400; MAX_DECO = 400; MAX_WSTRIPS = 60; limX = 5200; limY = 2600; Interior.MAX_DECKS = 2000; Interior.MAX_BEAMS = 4000; Interior.MAX_WALLS = 400; Nav.MAX_BEDS = 600; Nav.MAX_STAIRS = 200; }
+    if (on) { MAX_BLOCKS = 4000; MAX_VERTS = 600; MAX_MOUNTS = 400; MAX_PAINT = 8000; MAX_WINDOWS = 400; MAX_RAILS = 400; MAX_DECO = 400; MAX_WSTRIPS = 60; limX = LIM_X * 1.5; limY = LIM_Y * 1.5; Interior.MAX_DECKS = 2000; Interior.MAX_BEAMS = 4000; Interior.MAX_WALLS = 400; Nav.MAX_BEDS = 600; Nav.MAX_STAIRS = 200; }
     else { MAX_BLOCKS = 40; MAX_VERTS = 100; MAX_MOUNTS = 700; MAX_PAINT = 3000; MAX_WSTRIPS = 12; MAX_ROPES = 200; MAX_WINDOWS = 40; MAX_RAILS = 16; MAX_BANDS = 6; MAX_DECO = 100; MAX_GSEG = 20; MAX_MASTS = 10; MAX_SPECIAL = 12; MAX_BATTS = 12; limX = LIM_X; limY = LIM_Y; Interior.MAX_DECKS = 100; Interior.MAX_BEAMS = 800; Interior.MAX_WALLS = 60; Nav.MAX_BEDS = 120; Nav.MAX_STAIRS = 24; }
   }
   /** set while the fort yard is open: the island and the rules of a fort (null for a ship) */

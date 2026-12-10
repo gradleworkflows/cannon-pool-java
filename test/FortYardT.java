@@ -19,7 +19,7 @@ public class FortYardT {
     Yard.Host h = new Yard.Host() { public void saveGallery(String j) {} public void saveCurrent(String j) { check("a fort never saves over the ship", false); } public void sail(Map<String, Object> d) {} public void exit() {}
       public void saveFort(String j) { saved = j; } public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Dsg.blankDesign(); } };
     in = new YIn(); y = new Yard(h); Fort f = Fort.sample(); y.enterFort(f); frame(); frame(); shot("1_open");
-    check("fort mode on", y.isFort()); check("sample structure loaded: blocks " + n("blocks"), n("blocks") > 20); check("no ship block limit: " + YardBase.MAX_BLOCKS, YardBase.MAX_BLOCKS >= 1000);
+    check("fort mode on", y.isFort()); check("sample structure loaded: blocks " + n("blocks"), n("blocks") > 20); check("no ship block limit: " + YardBase.MAX_BLOCKS, YardBase.MAX_BLOCKS >= 1000); check("build area is 1.5x the sandbox yard: " + YardBase.limX + " x " + YardBase.limY, YardBase.limX == 4200 && YardBase.limY == 2100);
     boolean[] ok = { true }; String t = y.infoText(ok); check("report says FORT, not a float test", !t.contains("Float test") && t.contains("Garrison")); System.out.println(t.split("\n")[0] + " | " + t.split("\n")[3]);
     check("crew from bunks: " + y.quarters().crewCount(), y.quarters().crewCount() > 0);
     // place a tall tower far from anything, with 8 floors (a ship yard would refuse it)
