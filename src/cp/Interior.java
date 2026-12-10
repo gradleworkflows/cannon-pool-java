@@ -7,7 +7,7 @@ import cp.Design.*;
 /** interior.js (run-time part): decks and beams inside the hull, and how a gun's weight and recoil spread through them. */
 public final class Interior {
   private Interior() {}
-  public static final int MAX_DECKS = 100, MAX_BEAMS = 800, MAX_WALLS = 60; public static final double DECK_T0 = 5, BEAM_T0 = 8, WALL_T0 = 6, INT_TMIN = 3, INT_TMAX = 24, BEAM_TMAX = 48, DECK_REACH = 30;
+  /** raised while the fort yard is open (YardBase.fortLimits) */ public static int MAX_DECKS = 100, MAX_BEAMS = 800, MAX_WALLS = 60; public static final double DECK_T0 = 5, BEAM_T0 = 8, WALL_T0 = 6, INT_TMIN = 3, INT_TMAX = 24, BEAM_TMAX = 48, DECK_REACH = 30;
   public static double gunWeight(Data.Cannon t) { return t.mass * 1000; }
   public static double gunRecoil(Data.Cannon t) { return 30 * (Jx.tr(t.rec) ? t.rec : 1) * t.cal * t.cal * (t.emin >= 50 ? 1.5 : 1); }
   public static double gunLoad(Data.Cannon t) { return gunWeight(t) + gunRecoil(t); }

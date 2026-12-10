@@ -776,7 +776,8 @@ final class YardInt {
     u.head("CREW");
     if (u.btn("Show walking paths", Yui.BTN, showNav)) showNav = !showNav;
     Nav nv = nav(); int cap = nv.bunks();
-    if (cap > 0) { double cur = d.crew >= 0 ? Math.min(d.crew, cap) : cap; double nvv = u.slider("crew", "Crew", cur, 0, cap, 1, "%.0f"); if (u.sliderStarted) y.pushUndo(y.snap()); if (u.sliderChanged) { if (nvv >= cap) y.d.remove("crew"); else y.d.put("crew", nvv); y.refresh(true); } }
+    if (y.fort != null) u.hint("The garrison is set on the ISLAND tab of the fort yard: it is how many of the bunks are manned.");
+    else if (cap > 0) { double cur = d.crew >= 0 ? Math.min(d.crew, cap) : cap; double nvv = u.slider("crew", "Crew", cur, 0, cap, 1, "%.0f"); if (u.sliderStarted) y.pushUndo(y.snap()); if (u.sliderChanged) { if (nvv >= cap) y.d.remove("crew"); else y.d.put("crew", nvv); y.refresh(true); } }
     u.head("ACTIONS");
     if (u.btn("Remove the selected item (Del)", Yui.RED, false)) delete();
     if (u.btn("Clear whole interior", Yui.BROWN, false)) clearAll();
@@ -847,6 +848,7 @@ final class YardInt {
     u.scroll = rscroll; u.begin(y.in, Yard.RX, Yard.PY, Yard.RW, Yard.PH); boolean[] ok = { true }; String t = info(ok);
     u.hint(t, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11);
     u.sep();
+    if (y.fort != null) { if (u.btn("BACK TO THE FORT YARD", new double[] { 90, 74, 138 }, false)) exit(); u.end(); rscroll = u.scroll; return; }
     boolean can = y.canSailNow();
     if (u.btn(can ? "SET SAIL" : "SET SAIL (fix problems first)", can ? new double[] { 168, 96, 26 } : new double[] { 60, 60, 70 }, false) && can && y.host != null) y.host.sail(O(Js.clone(y.d)));
     if (u.btn("BACK TO THE SHIPYARD", new double[] { 90, 74, 138 }, false)) exit();

@@ -106,9 +106,9 @@ public final class Gfx {
   /** set while a fort is drawn: the smoothed ground height the layers mix by */
   public static java.util.function.DoubleUnaryOperator GROUND_SHADE;
   static void groundColumn(Batch2 dr, double[][] P, Tf tf) {
-    double[][] Q = map(tf, P); double ha = -P[0][1], hb = -P[1][1], camX = P[0][0] - Q[0][0], sc = tf != null ? Math.abs(texMatrix(tf)[0]) : 1, slope = Math.abs(hb - ha) / Math.max(1e-6, P[1][0] - P[0][0]);
+    double[][] Q = map(tf, P); double ha = -P[0][1], hb = -P[1][1], sc = tf != null ? Math.abs(texMatrix(tf)[0]) : 1, camX = P[0][0] * sc - Q[0][0], camY = P[0][1] * sc - Q[0][1], slope = Math.abs(hb - ha) / Math.max(1e-6, P[1][0] - P[0][0]);
     double haS = GROUND_SHADE != null ? GROUND_SHADE.applyAsDouble(P[0][0]) : ha, hbS = GROUND_SHADE != null ? GROUND_SHADE.applyAsDouble(P[1][0]) : hb;
-    dr.ground(Q[0][0], Q[0][1], Q[1][0], Q[1][1], ha, hb, haS, hbS, Q[2][1], camX);
+    dr.ground(Q[0][0], Q[0][1], Q[1][0], Q[1][1], ha, hb, haS, hbS, Q[2][1], camX, camY, sc);
     if (slope <= 1.0 && ha >= 28 && hb >= 28) grassFringe(dr, Q[0][0], Q[0][1], Q[1][0], Q[1][1], P[0][0], sc);
   }
   /** the grass blades along one column of ground surface from screen (xa, ya) to (xb, yb), turned with the slope; wx is the world x of the first end (so the blades tile), sc the scale. Used by the fort and the harbour islands alike */

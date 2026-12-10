@@ -13,11 +13,12 @@ public final class Fort {
   public static final class Wall { public double x0, x1, h = 90, t = 36; public String mat = "stone"; public boolean crenel = true; public Wall(double x0, double x1, double h, double t) { this.x0 = x0; this.x1 = x1; this.h = h; this.t = t; } }
   public static final class Tower { public double x, w = 280; public int floors = 2, roofKind = 0, doors = 3;   // doors: side doors of the ground floor, bit 1 left, bit 2 right
     public String mat = "stone"; public String[] rooms = { "barracks", "guns", "store", "store" };
-    public Tower(double x, double w, int floors) { this.x = x; this.w = w; this.floors = Math.max(1, Math.min(4, floors)); }
+    public Tower(double x, double w, int floors) { this.x = x; this.w = w; this.floors = Math.max(1, Math.min(12, floors)); }
     public double h() { return floors * FH + 14; } }
   public static final class Gate { public double x, w = 110, h = 128; public int kind;   // kind 0: a front gate (the leaf faces us), 1: a side gate (an open passage, the leaf swung back)
     public String mat = "stone"; public Gate(double x) { this.x = x; } }
   public static final class Gun { public double x, y; public int type, dir = 1; public Gun(double x, double y, int type, int dir) { this.x = x; this.y = y; this.type = type; this.dir = dir; } }
+  /** the structure as a shipyard design map (blocks, decks, stairs, beds, furniture, rooms, paint, guns) without the ground: what the fort editor edits freely. Null: the structure is made from the wall / tower / gate / gun lists (the template parts). */ public Map<String, Object> body;
   public final ArrayList<Wall> walls = new ArrayList<>(); public final ArrayList<Tower> towers = new ArrayList<>(); public final ArrayList<Gate> gates = new ArrayList<>(); public final ArrayList<Gun> guns = new ArrayList<>();
 
   /** the plateau the fort stands on: y (design, negative = above the sea) */
@@ -38,12 +39,7 @@ public final class Fort {
   static LinkedHashMap<String, Object> o() { return new LinkedHashMap<>(); }
   public String toJson() {
     LinkedHashMap<String, Object> m = o(); m.put("islandW", islandW); m.put("islandH", islandH); m.put("islandDepth", islandDepth); m.put("garrison", garrison); m.put("seed", (double) seed); m.put("attack", (double) attack);
-    ArrayList<Object> w = new ArrayList<>(), t = new ArrayList<>(), g = new ArrayList<>(), ga = new ArrayList<>();
-    for (Wall k : walls) { LinkedHashMap<String, Object> q = o(); q.put("x0", k.x0); q.put("x1", k.x1); q.put("h", k.h); q.put("t", k.t); q.put("mat", k.mat); q.put("crenel", k.crenel); w.add(q); }
-    for (Tower k : towers) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("floors", (double) k.floors); q.put("roofKind", (double) k.roofKind); q.put("doors", (double) k.doors); q.put("mat", k.mat); ArrayList<Object> r = new ArrayList<>(); for (String s : k.rooms) r.add(s); q.put("rooms", r); t.add(q); }
-    for (Gate k : gates) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("w", k.w); q.put("h", k.h); q.put("mat", k.mat); q.put("kind", (double) k.kind); ga.add(q); }
-    for (Gun k : guns) { LinkedHashMap<String, Object> q = o(); q.put("x", k.x); q.put("y", k.y); q.put("type", (double) k.type); q.put("dir", (double) k.dir); g.add(q); }
-    m.put("walls", w); m.put("towers", t); m.put("gates", ga); m.put("guns", g); return Js.str(m);
+    m.put("body", Js.O(Js.parse(Js.str(bodyMap())))); return Js.str(m);
   }
   public static Fort fromJson(String json) {
     try {
@@ -53,6 +49,7 @@ public final class Fort {
       if (t != null) for (Object q : t) { Map<String, Object> k = Js.O(q); Tower x = new Tower(Js.n(k.get("x"), 0), Js.n(k.get("w"), 280), (int) Js.n(k.get("floors"), k.get("h") != null ? Math.round((Js.n(k.get("h"), 190) - 14) / FH) : 2)); x.roofKind = (int) Js.n(k.get("roofKind"), Boolean.FALSE.equals(k.get("roof")) ? 0 : 1); x.doors = (int) Js.n(k.get("doors"), 3); if (k.get("mat") != null) x.mat = String.valueOf(k.get("mat")); List<Object> r = Js.L(k.get("rooms")); if (r != null) for (int i = 0; i < Math.min(4, r.size()); i++) x.rooms[i] = String.valueOf(r.get(i)); f.towers.add(x); }
       if (ga != null) for (Object q : ga) { Map<String, Object> k = Js.O(q); Gate x = new Gate(Js.n(k.get("x"), 0)); x.w = Js.n(k.get("w"), 110); x.h = Js.n(k.get("h"), 128); x.kind = (int) Js.n(k.get("kind"), 0); f.gates.add(x); }
       if (g != null) for (Object q : g) { Map<String, Object> k = Js.O(q); f.guns.add(new Gun(Js.n(k.get("x"), 0), Js.n(k.get("y"), 0), (int) Js.n(k.get("type"), 0), Js.n(k.get("dir"), 1) < 0 ? -1 : 1)); }
+      if (m.get("body") != null) f.body = Js.O(m.get("body")); else f.body = f.buildBody();      // an older save lists towers and walls: they become the free structure
       return f;
     } catch (RuntimeException e) { return null; }
   }
@@ -92,10 +89,10 @@ public final class Fort {
   public double groundX1() { return -groundX0(); }
   static void crenels(List<Object> bl, double x0, double x1, double ytop, String mat) { for (double x = x0 + 5; x + 17 <= x1 - 2; x += 33) bl.add(block(rect(x, ytop - 15, x + 18, ytop + 3), mat)); }
 
-  public Design toDesign() {
+  /** the structure made from the template parts (walls, towers, gates, guns) */
+  public Map<String, Object> buildBody() {
     LinkedHashMap<String, Object> d = o(); ArrayList<Object> bl = new ArrayList<>(), mt = new ArrayList<>(), decks = new ArrayList<>(), stairs = new ArrayList<>(), beds = new ArrayList<>(), furn = new ArrayList<>(), rooms = new ArrayList<>(), paint = new ArrayList<>();
     double W = islandW / 2, top = top();
-    for (double x = groundX0(); x < groundX1() - 1; x += COL) { double ya = -height(x), yb = -height(x + COL); bl.add(block(new double[][] { { x, ya }, { x + COL, yb }, { x + COL, islandDepth }, { x, islandDepth } }, "bedrock")); }
     for (Wall w : walls) {
       double a = Math.min(w.x0, w.x1), b = Math.max(w.x0, w.x1); bl.add(block(rect(a, top - w.h, b, top + 4), w.mat)); if (w.crenel) crenels(bl, a, b, top - w.h, w.mat);
     }
@@ -145,6 +142,15 @@ public final class Fort {
     }
     for (Gun g : guns) { LinkedHashMap<String, Object> m = o(); m.put("x", g.x); m.put("y", g.y); m.put("z", 0.0); m.put("type", (double) g.type); m.put("dir", (double) g.dir); mt.add(m); }
     d.put("blocks", bl); d.put("mounts", mt); d.put("decks", decks); d.put("stairs", stairs); d.put("beds", beds); d.put("furn", furn); d.put("rooms", rooms); d.put("paint", paint);
+    return d;
+  }
+  public Map<String, Object> bodyMap() { if (body == null) body = buildBody(); return body; }
+  /** the Design the battle runs: the structure plus the ground, a block of rock for every column of the island */
+  public Design toDesign() {
+    Map<String, Object> d = Js.O(Js.parse(Js.str(bodyMap()))); List<Object> bl = Js.L(d.get("blocks")); if (bl == null) { bl = new ArrayList<>(); d.put("blocks", bl); }
+    ArrayList<Object> g = new ArrayList<>();
+    for (double x = groundX0(); x < groundX1() - 1; x += COL) { double ya = -height(x), yb = -height(x + COL); g.add(block(new double[][] { { x, ya }, { x + COL, yb }, { x + COL, islandDepth }, { x, islandDepth } }, "bedrock")); }
+    g.addAll(bl); d.put("blocks", g);
     d.put("fort", true); d.put("garrison", garrison); d.put("crew", garrison);
     Design dz = Design.parse(Js.str(d)); dz.groundShade = x -> { double s = 0; for (int k = -4; k <= 4; k++) s += height(x + k * 40); return s / 9; }; return dz;
   }

@@ -42,16 +42,16 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-limX, -limY, limX, -limY, 2, lim, 90, tf); ln(-limX, limY, limX, limY, 2, lim, 90, tf); ln(-limX, -limY, -limX, limY, 2, lim, 90, tf); ln(limX, -limY, limX, limY, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V) { if (SHOW_END_VIEWS) drawEndVolumes(tf); drawEndMarkers(); }
+    if (!V && fort == null) { if (SHOW_END_VIEWS) drawEndVolumes(tf); drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
-    L.run();
-    Sea.Att att = V ? null : cAtt;
+    L.run(); if (fort != null) fortInterior(tf);
+    Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
-      for (int i = 0; i < td.paint.size(); i++) if (!att.paint[i]) outline(td.paint.get(i).pts, 2.2, C_REDL, 255, tf);
-      for (int i = 0; i < td.rails.size(); i++) if (i < att.rails.length && !att.rails[i]) { Map<String, Object> r = item("rails", i); ln(n(r, "x0"), -4, n(r, "x1"), -4, 2, C_REDL, 255, tf); }
-      int bi = 0; for (Object o : list("batts")) { Map<String, Object> r = O(o); if (!(bi < cBattIn.length ? cBattIn[bi++] : Dsg.battInside(d, r))) { double x0 = n(r, "x0"), y0 = n(r, "y0"), x1 = n(r, "x1"), y1 = n(r, "y1"); outline(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, 2.2, C_REDL, 255, tf); } }
+      if (att != null) for (int i = 0; i < td.paint.size(); i++) if (!att.paint[i]) outline(td.paint.get(i).pts, 2.2, C_REDL, 255, tf);
+      if (att != null) for (int i = 0; i < td.rails.size(); i++) if (i < att.rails.length && !att.rails[i]) { Map<String, Object> r = item("rails", i); ln(n(r, "x0"), -4, n(r, "x1"), -4, 2, C_REDL, 255, tf); }
+      int bi = 0; if (att != null) for (Object o : list("batts")) { Map<String, Object> r = O(o); if (!(bi < cBattIn.length ? cBattIn[bi++] : Dsg.battInside(d, r))) { double x0 = n(r, "x0"), y0 = n(r, "y0"), x1 = n(r, "x1"), y1 = n(r, "y1"); outline(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, 2.2, C_REDL, 255, tf); } }
       for (int i = 0; i < td.bands.size(); i++) {                  // end lines of the selected band
         Band bd = td.bands.get(i); if (bd.gs || !bd.hasEnds() || i != band || !tool.equals("bands")) continue;
         for (double x : new double[] { bd.ea, bd.eb }) { if (!Jx.def(x)) continue; double yc = Bands.yAt(bd, x), h = Dsg.bandHalfAt(bd, x) + 6; ln(x, yc - h, x, yc + h, 2, new double[] { 90, 220, 255 }, 255, tf); dot(dtf(x, yc), 5, new double[] { 90, 220, 255 }); }
@@ -162,6 +162,7 @@ public abstract class YardDraw extends YardTools {
     }
   }
   public void drawWaterPlane(Gfx.Tf tf) {}
+  public void fortInterior(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {
     Rig.RopeInfo ri = td.ropes.isEmpty() && td.masts.isEmpty() ? null : Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1);
     for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }

@@ -11,6 +11,7 @@ public final class Menus {
     String thumbKey(int ship);                // a texture key for the ship's picture, or null
     void duel(int mine, int foe, double dist); void fleet(List<Integer> mine, List<Integer> foes, int you, double mid, double gap); void endless(int mine);
     void shipyard(); void reload(); void quit();
+    default boolean fortYard() { return false; }       // open the fort yard (the shipyard's editor for forts); false: the application has none
     default void fortBattle(cp.Fort fort, java.util.List<String> sources, double[] dists) {}      // the sandbox's fort battle: the enemy ships by their catalog source
     default String foeThumb(String source) { return null; }
     void settingsChanged();                   // apply and save
@@ -30,7 +31,7 @@ public final class Menus {
   /** true while you came from a port: the doors you walk through come back to the port instead of the main menu */
   public boolean inPort; public java.util.function.IntPredicate held = k -> false; public final PortScreen portScr = new PortScreen();
   Screen home() { return inPort ? Screen.PORT : Screen.MAIN; }
-  public void go(Screen s) { if (s == Screen.MAIN) inPort = false; if (s == Screen.PORT) inPort = true; screen = s; scroll = 0; waiting = null; activeSlider = null; }
+  public void go(Screen s) { if (s == Screen.FORT) { if (host.fortYard()) return; s = Screen.FORTFOES; } if (s == Screen.FORTFOES) fortScr().load(false); if (s == Screen.MAIN) inPort = false; if (s == Screen.PORT) inPort = true; screen = s; scroll = 0; waiting = null; activeSlider = null; }
 
   // ---- one frame: handle the mouse / keys, then draw
   double mx, my, wheel; boolean down, pressed; int key; Ui ui;
@@ -38,7 +39,7 @@ public final class Menus {
     this.ui = ui; this.mx = mx; this.my = my; this.down = down; this.pressed = pressed; this.wheel = wheel; this.key = key;
     if (!(screen == Screen.PORT && portScr.ship != null)) background();       // the port draws its own sky and sea through the scene: a full-screen menu picture here would cover them (it showed the controls background as the "sky")
     if (key == Input.Keys.ESCAPE && waiting == null) { if (screen != Screen.MAIN) { if (screen == Screen.SETTINGS || screen == Screen.CONTROLS) host.settingsChanged(); go(screen == Screen.PORT ? Screen.MAIN : home()); return; } }
-    switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case SBMODE: sbmode(); break; case FORT: fortScr().editor(); break; case FORTFOES: fortScr().picker(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; case SMITH: smith(); break; default: settings(); }
+    switch (screen) { case MAIN: main(); break; case MODE: mode(); break; case SBMODE: sbmode(); break; case FORT: go(Screen.FORTFOES); break; case FORTFOES: fortScr().picker(); break; case PORT: port(); break; case PLAY: play(); break; case CONTROLS: controls(); break; case HOLD: hold(); break; case CREW: crew(); break; case SHOP: shop(); break; case SMITH: smith(); break; default: settings(); }
   }
 
   /** the mockup main menu (full picture + plank cutouts) is parked: it did not match the other screens. Set true to bring it back. */

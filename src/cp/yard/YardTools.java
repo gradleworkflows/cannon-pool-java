@@ -74,6 +74,8 @@ public abstract class YardTools extends YardBase {
   public void onPress(double mx, double my) {
     { sync(); if (!isMulti() && endPress(dinv(mx, my))) return; }
     if (tool.equals("view")) return;
+    if (tool.equals("fort")) return;
+    if (tool.equals("part")) { double[] q = dinv(mx, my); fortPlace(q[0]); return; }
     sync(); double[] lp = dinv(mx, my); double R = 10 / zoom;
     if (!isMulti() && in.shift && !in.ctrl && !tool.equals("rope") && !(tool.equals("bands") && (bpt || btp))) { msSeedHook(); flash("Multi-select ON: Shift+click adds / removes, drag moves the group, D duplicates, M leaves"); }
     if (isMulti()) { multiPress(lp, mx); return; }
@@ -325,6 +327,10 @@ public abstract class YardTools extends YardBase {
       String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
       pushUndo(snap()); M.add(nm); refresh(true); return;
     }
+    if (fort != null) {                                                     // a fort's gun stands on any floor, wall top, roof or the ground: where it was clicked, drawn to the nearest surface
+      if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
+      LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", snap5(lp[0])); nm.put("y", fortStandY(snap5(lp[0]), lp[1])); nm.put("z", 0.0); nm.put("type", (double) gun); nm.put("dir", fortDir); pushUndo(snap()); M.add(nm); selMount = M.size() - 1; refresh(true); return;
+    }
     double[] t = topAt(lp[0]);
     if (t == null || Math.abs(lp[1] - t[0]) > 60) { flash("Click on top of the hull to place a cannon"); return; }
     if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
@@ -332,11 +338,22 @@ public abstract class YardTools extends YardBase {
     String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
     pushUndo(snap()); M.add(nm); refresh(true);
   }
+  /** the way new fort guns face: 1 shoots right, -1 left */
+  public double fortDir = 1;
+  /** the surface a fort gun clicked at (x, y) stands on: a deck, the top of whatever is there, or the ground, whichever is nearest and within 70 px; else the click itself */
+  public double fortStandY(double x, double y) {
+    double best = Math.round(y), bd = 70; sync();
+    double[] t = topAt(x); if (t != null && Math.abs(t[0] - y) < bd) { bd = Math.abs(t[0] - y); best = t[0]; }
+    if (fort != null) { double gy = -fort.height(x); if (Math.abs(gy - y) < bd) { bd = Math.abs(gy - y); best = gy; } }
+    for (Design.Deck k : td.decks) if (x >= k.x0 && x <= k.x1 && Math.abs(k.y - y) < bd) { bd = Math.abs(k.y - y); best = k.y; }
+    return Math.round(best);
+  }
   public double rowGap = 0;       // px added between two ports (0 = as close as the rules allow)
   public double rowStep(Cannon t) { return portSize(t) + 2 + rowGap; }
 
   /** mountProblem of the design with one more mount */
   public String mountCheck(Map<String, Object> extra) {
+    if (fort != null) return "";
     LinkedHashMap<String, Object> t = new LinkedHashMap<>(); t.put("blocks", d.get("blocks")); t.put("bands", list("bands")); ArrayList<Object> ms = new ArrayList<>(list("mounts")); if (extra != null) ms.add(extra); t.put("mounts", ms);
     return Dsg.mountProblem(t);
   }
@@ -416,7 +433,8 @@ public abstract class YardTools extends YardBase {
         if (m.get("band") != null && item("bands", (int) n(m, "band")) != null) {
           Band bd = td.bands.get((int) n(m, "band")); double[] sp = hullSpan(n(m, "y")); double h = portSize(CANNONS[(int) n(m, "type")]) / 2;
           if (sp != null) { double nx = clamp(snap5(lp[0]), sp[0] + h, sp[1] - h); m.put("x", nx); m.put("y", Bands.yAt(bd, nx)); }
-        } else { double nx = clamp(snap5(lp[0]), -limX, limX); if (topAt(nx) != null) { m.put("x", nx); reseatMounts(); } }
+        } else if (fort != null) { m.put("x", clamp(snap5(lp[0]), -limX, limX)); m.put("y", fortStandY(n(m, "x"), lp[1] + 8)); }
+        else { double nx = clamp(snap5(lp[0]), -limX, limX); if (topAt(nx) != null) { m.put("x", nx); reseatMounts(); } }
       }
       return;
     }

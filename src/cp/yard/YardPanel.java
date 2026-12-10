@@ -167,10 +167,12 @@ public abstract class YardPanel extends YardDraw {
     }
   }
   public boolean toolAvailable(String t) { return true; }
+  /** the materials a block can be made of: a ship's four, or the fort's stone, tile, planks and iron */
+  String[] matList() { return fort != null ? YardFort.MATS : MAT_LIST; }
 
   void matButtons(Yui y, boolean forSel) {
     Map<String, Object> b = blk(sel); String cur = b != null ? s(b, "mat", mat) : mat;
-    for (String k : MAT_LIST) if (y.btn(MATS.get(k).name + (MATS.get(k).dens > 1 ? " (sinks!)" : ""), Yui.BTN, k.equals(cur))) setMaterial(k);
+    for (String k : matList()) if (y.btn(MATS.get(k).name + (fort == null && MATS.get(k).dens > 1 ? " (sinks!)" : ""), Yui.BTN, k.equals(cur))) setMaterial(k);
   }
   void timberPick(Yui y, String title, String id) {
     y.head(title);
@@ -247,6 +249,8 @@ public abstract class YardPanel extends YardDraw {
       case "batt": battPanel(y); break;
       case "rail": railPanel(y); break;
       case "mount": gunPanel(y); break;
+      case "fort": fortHook(y, 0); break;
+      case "part": fortHook(y, 1); break;
       case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); } break;
       case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
       case "win": winPanel(y); break;
@@ -262,9 +266,9 @@ public abstract class YardPanel extends YardDraw {
     y.title("Hull blocks");
     y.hint("Edit: drag white dots to reshape, orange squares to stretch, the middle to move.\n+ / - Vertex: click an edge / a corner.");
     y.head("ADD BLOCK");
-    String[] ks = PRESETS.keySet().toArray(new String[0]); int g = y.grid(ks, 2, -1); if (g >= 0) addPreset(ks[g]);
+    String[] ks = (fort != null ? YardFort.PRESETS : PRESETS).keySet().toArray(new String[0]); int g = y.grid(ks, 2, -1); if (g >= 0) addPreset(ks[g]);
     y.head("MATERIAL (of the selected block)"); matButtons(y, true);
-    thickness(y);
+    if (fort == null) thickness(y);
     timberPick(y, "TIMBER (selected block)", "tmb_hull");
     if (y.btn("Delete block (Del)", Yui.RED, false)) deleteSelected();
   }
@@ -291,7 +295,7 @@ public abstract class YardPanel extends YardDraw {
     if (y.btn("Stack: lower one step")) withPaint((q, dd) -> { List<Object> l = list("paint"); int i = psel; if (i > 0) { l.remove(i); l.add(i - 1, q); psel = i - 1; } });
     y.head("PLAIN COLOUR (when no wood texture)");
     String pmat = p != null ? s(p, "mat", "oak") : mat;
-    for (String k : MAT_LIST) if (y.btn(MATS.get(k).name, Yui.BTN, k.equals(pmat))) { mat = k; if (p != null) { pushUndo(snap()); p.put("mat", k); refresh(true); } }
+    for (String k : matList()) if (y.btn(MATS.get(k).name, Yui.BTN, k.equals(pmat))) { mat = k; if (p != null) { pushUndo(snap()); p.put("mat", k); refresh(true); } }
     if (y.btn("Delete paint block (Del)", Yui.RED, false)) deleteSelected();
   }
   void battPanel(Yui y) {
@@ -389,6 +393,7 @@ public abstract class YardPanel extends YardDraw {
     if (y.btn("OPEN THE GUN WIKI (choose a gun)", new double[] { 150, 62, 30 }, false)) wikiOn = true;
     rowPanel(y); y.sep();
     y.head("SELECTED CANNON");
+    if (fort != null) { if (y.btn("New and selected guns face: " + (fortDir > 0 ? "RIGHT >" : "< LEFT"))) { fortDir = -fortDir; Map<String, Object> m = item("mounts", selMount); if (m != null) { pushUndo(snap()); m.put("dir", fortDir); refresh(true); } } }
     if (y.btn("Selected cannon: next type")) {
       Map<String, Object> m = item("mounts", selMount); if (m == null) flash("Click a cannon first (Cannons tool)");
       else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side) || YardProfile.cur.gunWhy(nt) != null) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }

@@ -30,13 +30,15 @@ public class Yard extends YardMulti {
     default String exportGallery(Gallery g) { return null; }             // write the whole gallery to a file; returns where
     default int cannonStock(int slot) { return 0; }          // cast guns of a type in the warehouse
     default void takeCannons(int slot, int n) {}               // take them out (to melt them)
+    default void saveFort(String json) {}                 // the fort being edited changed
+    default void fortDone() {}                             // leave the fort yard for the enemy picker
     Map<String, Object> starter();                       // the ship to begin with when nothing was saved
   }
   public Host host;
-  final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this);
+  public final YardFort ft = new YardFort(this); final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this);
   Nav navC; String navCK;
   /** the crew quarters of the design being edited (cached until the design changes) */
-  Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
+  public Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
   public void interiorOn() { ig.enter(); }
   public void forgeOn() { fg.enter(); }
   public boolean forgeIsOn() { return fg.on; }
@@ -65,7 +67,18 @@ public class Yard extends YardMulti {
   int pdrag;
 
   public Yard(Host host) { this.host = host; setDesign(host != null && host.starter() != null ? host.starter() : Dsg.blankDesign()); }
-  @Override public void onRefreshed(boolean saveIt) { if (saveIt && host != null) host.saveCurrent(snap()); }
+  @Override public void onRefreshed(boolean saveIt) { if (fort != null) { ft.readCfg(); if (saveIt && host != null) host.saveFort(ft.json()); return; } if (saveIt && host != null) host.saveCurrent(snap()); }
+  // ---- the fort yard: the same yard with a fort's rules (no float test, no rigging, any size, parts that need not touch), the island behind the structure and the template parts
+  public void enterFort(Fort f) {
+    fort = f; YardBase.fortLimits(true); setDesign(O(Js.parse(Js.str(f.bodyMap())))); ft.writeCfg(); undo.clear(); tool = "edit"; ws = "STRUCTURE"; mat = "stone"; refresh(false); fitView();
+  }
+  public void leaveFort() { if (fort != null) { fort = null; YardBase.fortLimits(false); } }
+  @Override public void fortHook(Yui y, int k) { if (k == 0) ft.islandPanel(y); else ft.partPanel(y); }
+  @Override public boolean fortFitsIsland() { return !ig.on; }
+  @Override public void fortPlace(double x) { ft.place(x); }
+  @Override public void fortAdd(String name) { ft.addPreset(name); }
+  @Override public void fortInterior(Gfx.Tf tf) { ft.drawInterior(tf); }
+  @Override public void drawWaterPlane(Gfx.Tf tf) { if (fort != null) ft.drawGround(tf); }
 
   // ---- multi-select and rigging are filled in by later stages
 
@@ -83,6 +96,7 @@ public class Yard extends YardMulti {
   }
   String dupBlock() {
     Map<String, Object> bl = blk(sel); if (bl == null) return "Select a block first (Edit / Structures tool)"; if (count("blocks") >= MAX_BLOCKS) return "Block limit reached (" + MAX_BLOCKS + ")";
+    if (fort != null) { double[][] sp = pts(sel); double w = 0, x0 = 1e9; for (double[] q : sp) { x0 = Math.min(x0, q[0]); w = Math.max(w, q[0]); } double dx = Math.max(12, Math.round(w - x0) + 2); double[][] np = new double[sp.length][]; for (int i = 0; i < np.length; i++) np[i] = new double[] { sp[i][0] + dx, sp[i][1] }; Map<String, Object> c = O(Js.clone(bl)); c.put("pts", Js.ptsList(np)); blocks().add(c); sel = count("blocks") - 1; return ""; }
     ArrayList<double[]> offs = new ArrayList<>(); for (int ox = -160; ox <= 160; ox += 8) for (int oy = -120; oy <= 120; oy += 8) offs.add(new double[] { ox, oy });
     offs.sort((p, q) -> Double.compare(Math.hypot(p[0], p[1]), Math.hypot(q[0], q[1])));
     double[][] src = pts(sel);
@@ -219,6 +233,7 @@ public class Yard extends YardMulti {
 
   // ---- the info panel (js: dockInfo; the float analysis arrives with the float-test stage)
   public String infoText(boolean[] ok) {
+    if (fort != null) return ft.info(ok);
     // everything below that depends only on the design is worked out once per change, not once per frame
     if (derive() || icPr == null) { icPr = Dsg.problems(d, td); icAc = Dsg.ammoCapacity(d);
       icHang = 0; for (boolean v : cAtt.paint) if (!v) icHang++; for (boolean v : cAtt.rails) if (!v) icHang++; for (boolean v : cAtt.ropes) if (!v) icHang++;
@@ -385,7 +400,7 @@ public class Yard extends YardMulti {
       if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);
       Yui.drawMenu(ui, in); ig.pick(); return;
     }
-    ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255);
+    ui.rect(0, 0, 1280, 720, fort != null ? new double[] { 52, 96, 140 } : new double[] { 18, 52, 84 }, 255);
     drawBlueprint(ui);
     if (viewMode()) { ui.text(640, 14, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
     Yui l = new Yui(ui), r = new Yui(ui); boolean pr = in.pressed; double wh = in.wheel;
@@ -423,6 +438,7 @@ public class Yard extends YardMulti {
     m.item("del", "Delete  (Del)", false);
     m.item("scaleup", "Size +10% (selection)", false); m.item("scaledn", "Size -10% (selection)", false); m.item("fliph", "Flip left-right", false); m.item("flipv", "Flip up-down", false);
     m.item("undo", "Undo  (" + K_UNDO + ")", false, !undo.isEmpty()); m.item("fit", "Fit ship  (" + K_FIT + ")", false);
+    if (fort != null) { m.head("TOOLS"); for (String[] g : WS_FORT) for (int i = 1; i < g.length; i += 2) m.item("tool:" + g[i], g[i + 1], tool.equals(g[i])); Yui.openMenu(m, in.mx + 4, in.my + 4); return; }
     for (String[] g : CTX_TOOLS) { m.head(g[0]); for (int i = 1; i < g.length; i += 2) m.item("tool:" + g[i], g[i + 1], tool.equals(g[i])); }
     m.head("VIEW"); m.item("tool:view", "View mode (hide guides)", tool.equals("view"));
     Yui.openMenu(m, in.mx + 4, in.my + 4);
@@ -447,25 +463,34 @@ public class Yard extends YardMulti {
   Yui leftYui; public double leftScroll, rightScroll;
   /** the SHIP REPORT: counts and problems, and the starter-ship reset */
   void rightPanel(Yui y, double x, double yy, double w, double h) {
-    y.scroll = rightScroll; y.begin(in, x, yy, w, h); y.head("SHIP REPORT");
+    y.scroll = rightScroll; y.begin(in, x, yy, w, h); y.head(fort != null ? "FORT REPORT" : "SHIP REPORT");
     boolean[] ok = { true }; String t = infoText(ok);
     y.hint(t, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11.5);
     y.sep();
+    if (fort != null) { y.end(); rightScroll = y.scroll; return; }
     if (y.btn("Reset to starter ship")) { Map<String, Object> st = host != null ? host.starter() : null; loadShip(st != null ? st : Dsg.blankDesign(), "Starter ship restored (Undo brings your ship back)"); }
     y.end(); rightScroll = y.scroll;
   }
 
 
   // ---- the main screen's chrome: header (workspace tabs, actions), tool shelf, properties, status bar
-  String ws = "HULL";
+  public String ws = "HULL";
   static final String[][] WS = {
     { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures", "batt", "Batteries (ammo)", "multi", "Select several" },
     { "DECOR", "paint", "Paint blocks", "rail", "Balustrade" },
     { "FITTINGS", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "anchor", "Anchors", "ends", "Bow / stern dots" },
     { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Free sails", "rope", "Ropes" },
     { "VIEW", "view", "View mode (hide guides)" } };
-  String[] wsGroup(String name) { for (String[] g : WS) if (g[0].equals(name)) return g; return WS[0]; }
-  String wsOfTool(String t) { for (String[] g : WS) for (int i = 1; i < g.length; i += 2) if (g[i].equals(t)) return g[0]; return null; }
+  static final String[][] WS_FORT = {
+    { "STRUCTURE", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "multi", "Select several" },
+    { "PARTS", "part", "Tower / wall / gatehouse" },
+    { "DECOR", "paint", "Paint blocks", "rail", "Balustrade", "win", "Windows" },
+    { "GUNS", "mount", "Cannons" },
+    { "ISLAND", "fort", "Island, garrison, attack" },
+    { "VIEW", "view", "View mode (hide guides)" } };
+  String[][] wsList() { return fort != null ? WS_FORT : WS; }
+  String[] wsGroup(String name) { for (String[] g : wsList()) if (g[0].equals(name)) return g; return wsList()[0]; }
+  String wsOfTool(String t) { for (String[] g : wsList()) for (int i = 1; i < g.length; i += 2) if (g[i].equals(t)) return g[0]; return null; }
   /** a button of the chrome: a plate with a one-line label shrunk to fit; true when it was clicked */
   boolean cbtn(Ui ui, double x, double y, double w, double h, String label, double[] col, boolean on, double size) {
     boolean hot = Yui.menu == null && Ui.in(in.mx, in.my, x, y, w, h), down = hot && in.down; ui.plate(x, y, w, h, col, on, hot, down);
@@ -480,6 +505,7 @@ public class Yard extends YardMulti {
   }
   void drawHeader(Ui ui) {
     ui.rect(0, 0, 1280, HDR, new double[] { 22, 16, 11 }, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.BRASS, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.BRASS_LO, 255);
+    if (fort != null) { drawFortHeader(ui); return; }
     ui.heading(10, 8, 17, "SHIPYARD", Yui.TITLE, false);
     double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
     String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "INTERIOR", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
@@ -495,10 +521,23 @@ public class Yard extends YardMulti {
     }
     if (newSure && System.currentTimeMillis() - newSureAt > 4000) newSure = false;
   }
+  void drawFortHeader(Ui ui) {
+    ui.heading(10, 8, 17, "FORT YARD", Yui.TITLE, false);
+    double x = 132; for (String[] g : WS_FORT) { if (cbtn(ui, x, 4, 88, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 92; }
+    String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "INTERIOR", "MENU", "CHOOSE FOES" }; double[] wd = { 52, 40, 28, 28, 48, 74, 52, 108 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
+    for (int i = 0; i < lab.length; i++) {
+      double[] col = i == 7 ? new double[] { 168, 96, 26 } : i == 5 ? new double[] { 138, 90, 26 } : i == 4 ? Yui.GREEN : Yui.BTN;
+      if (cbtn(ui, bx, 4, wd[i], 26, lab[i], col, false, 11)) {
+        switch (i) { case 0: undo(); break; case 1: fitView(); break; case 2: zoomAt(1.3, areaCx(), 365); break; case 3: zoomAt(1 / 1.3, areaCx(), 365); break; case 4: duplicateSelected(); break;
+          case 5: ig.enter(); break; case 6: settleDrag(); if (host != null) { host.saveFort(ft.json()); host.exit(); } break; default: settleDrag(); if (host != null) { host.saveFort(ft.json()); host.fortDone(); } break; }
+      }
+      bx += wd[i] + 4;
+    }
+  }
   void drawShelf(Ui ui) {
     flatRect(ui, LX, PY, LW, PH); String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255);
     for (int i = 1; i < g.length; i += 2) { if (cbtn(ui, LX + 6, y, LW - 12, 28, g[i + 1], t(g[i]), tool.equals(g[i]), 11)) { setTool(g[i]); } y += 32; }
-    if (ws.equals("HULL") || ws.equals("DECOR")) {
+    if (ws.equals("HULL") || ws.equals("DECOR") || ws.equals("STRUCTURE")) {
       y += 6; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "TRANSFORM", Yui.HEAD, true); y += 20; double hw = (LW - 16) / 2;
       if (cbtn(ui, LX + 6, y, hw, 26, "FLIP L/R", Yui.BLUE2, false, 10)) flipSelected("h"); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "FLIP U/D", Yui.BLUE2, false, 10)) flipSelected("v"); y += 30;
       if (cbtn(ui, LX + 6, y, hw, 26, "SIZE -10%", Yui.BLUE2, false, 10)) scaleSelected(0.9); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE +10%", Yui.BLUE2, false, 10)) scaleSelected(1.1); y += 30;

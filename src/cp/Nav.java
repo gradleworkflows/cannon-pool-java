@@ -7,7 +7,7 @@ import static cp.Interior.*;
  *  the shipyard uses it to check the quarters, the crew at sea use the same graph to find their way (A*). Units are game pixels, y grows downward. */
 public final class Nav {
   public static double CREW_PX = 43; public static final double CREW_H = 48, BED_W = 66, BED_H = 71, HAM_W = 56, HAM_H = 50, HAM_ROPE = 120, HAM_END_MIN = 22, STEP = 6, MAX_SLOPE = 1.35, JOIN_DX = 14, JOIN_DY = 14, FLOOR_IN = 6, RIM = 6;
-  public static final int BUNKS = 4, MAX_BEDS = 120, MAX_STAIRS = 24, K_FLOOR = 0, K_DECK = 1, K_TOP = 2, K_STAIR = 3;
+  public static int MAX_BEDS = 120, MAX_STAIRS = 24; public static final int BUNKS = 4, K_FLOOR = 0, K_DECK = 1, K_TOP = 2, K_STAIR = 3;
 
   public static final class Edge { public final int to; public final double cost; public final int stair; Edge(int to, double cost, int stair) { this.to = to; this.cost = cost; this.stair = stair; } }
 

@@ -10,7 +10,21 @@ import java.util.function.Function;
 
 /** The shipyard's state and the parts every tool shares: the design tree, undo, the view, legality of blocks, the hull tools (js: dock.js). */
 public abstract class YardBase {
-  public static final int MAX_BLOCKS = 40, MAX_VERTS = 100, MAX_MOUNTS = 700, MAX_PAINT = 3000, MAX_WSTRIPS = 12, MAX_ROPES = 200, MAX_WINDOWS = 40, MAX_RAILS = 16, MAX_BANDS = 6, MAX_DECO = 100, MAX_GSEG = 20, MAX_MASTS = 10, MAX_SPECIAL = 12, MAX_BATTS = 12;
+  public static int MAX_BLOCKS = 40, MAX_VERTS = 100, MAX_MOUNTS = 700, MAX_PAINT = 3000, MAX_WSTRIPS = 12, MAX_ROPES = 200, MAX_WINDOWS = 40, MAX_RAILS = 16, MAX_BANDS = 6, MAX_DECO = 100, MAX_GSEG = 20, MAX_MASTS = 10, MAX_SPECIAL = 12, MAX_BATTS = 12;
+  /** the fort yard has no ship limits: a fort is as big as the island, so the counts and the build volume are lifted while it is open (and put back when it closes) */
+  public static void fortLimits(boolean on) {
+    if (on) { MAX_BLOCKS = 4000; MAX_VERTS = 600; MAX_MOUNTS = 400; MAX_PAINT = 8000; MAX_WINDOWS = 400; MAX_RAILS = 400; MAX_DECO = 400; MAX_WSTRIPS = 60; limX = 5200; limY = 2600; Interior.MAX_DECKS = 2000; Interior.MAX_BEAMS = 4000; Interior.MAX_WALLS = 400; Nav.MAX_BEDS = 600; Nav.MAX_STAIRS = 200; }
+    else { MAX_BLOCKS = 40; MAX_VERTS = 100; MAX_MOUNTS = 700; MAX_PAINT = 3000; MAX_WSTRIPS = 12; MAX_ROPES = 200; MAX_WINDOWS = 40; MAX_RAILS = 16; MAX_BANDS = 6; MAX_DECO = 100; MAX_GSEG = 20; MAX_MASTS = 10; MAX_SPECIAL = 12; MAX_BATTS = 12; limX = LIM_X; limY = LIM_Y; Interior.MAX_DECKS = 100; Interior.MAX_BEAMS = 800; Interior.MAX_WALLS = 60; Nav.MAX_BEDS = 120; Nav.MAX_STAIRS = 24; }
+  }
+  /** set while the fort yard is open: the island and the rules of a fort (null for a ship) */
+  public Fort fort;
+  public final boolean isFort() { return fort != null; }
+  public String fortSnap;
+  /** hooks the fort yard fills in (Yard): the island panel, the parts panel, placing a part, a preset block in the middle of the view */
+  public void fortHook(Yui y, int k) {}
+  public void fortPlace(double x) {}
+  public boolean fortFitsIsland() { return true; }
+  public void fortAdd(String name) {}
   public static final double LIM_X = 2800, LIM_Y = 1400;      // the sandbox yard: the biggest build volume there is
   /** the build volume of the yard that is open now (YardProfile): the whole of LIM at a great port, less at a small one */
   public static double limX = LIM_X, limY = LIM_Y;
@@ -98,7 +112,7 @@ public abstract class YardBase {
     for (double[] p : pts) if (Math.abs(p[0]) > limX || Math.abs(p[1]) > limY) return false;
     for (int i = 0; i < pts.length; i++) { double[] q = pts[(i + 1) % pts.length]; if (Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]) < 4) return false; }
     Map<String, Object> me = idx >= 0 ? blk(idx) : null; boolean mine = st || (me != null && b(me, "st"));
-    if (!paint && !mine) for (int i = 0; i < count("blocks"); i++) if (i != idx && !b(blk(i), "st") && partsGap(pts, pts(i)) < -3) return false;
+    if (!paint && !mine && fort == null) for (int i = 0; i < count("blocks"); i++) if (i != idx && !b(blk(i), "st") && partsGap(pts, pts(i)) < -3) return false;
     return true;
   }
   public boolean okBlock(int idx, double[][] pts) { return okBlock(idx, pts, false, false); }
@@ -115,6 +129,7 @@ public abstract class YardBase {
   /** hooks the later parts fill in: masts follow the deck, ports slide along their bands */
   public void reseatMasts() {}
   public final void reseatMounts() {
+    if (fort != null) { sync(); if (selMount >= count("mounts")) selMount = -1; return; }       // a fort's guns stand where they were put (on a floor, a wall top, a roof)
     List<Object> bands = list("bands"); sync();
     List<Object> ws = list("windows"); ArrayList<Object> keepW = new ArrayList<>(); for (Object o : ws) { Map<String, Object> w = O(o); if (inHull(n(w, "x"), n(w, "y"))) keepW.add(o); } d.put("windows", keepW);
     if (win >= keepW.size()) win = -1;
@@ -140,7 +155,7 @@ public abstract class YardBase {
   public void refresh(boolean saveIt) {
     reseatMounts();
     boolean pushed = undoN != seenN, skip = noGate; seenN = undoN; noGate = false;
-    if (saveIt && pushed && !skip && !undo.isEmpty()) {            // an edit may not leave anything floating that was not floating before: it is taken back
+    if (saveIt && pushed && !skip && !undo.isEmpty() && fort == null) {            // an edit may not leave anything floating that was not floating before: it is taken back
       Map<String, Object> before = O(Js.parse(undo.get(undo.size() - 1)));
       if (before != null && badness(d) > badness(before)) {
         Sea.Att a = Sea.attachInfo(d); boolean anyRope = false; for (boolean v : a.ropes) if (!v) anyRope = true;
@@ -165,6 +180,7 @@ public abstract class YardBase {
     double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (double[][] P : allBlockPts()) for (double[] p : P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     for (Mast k : td.masts) { double[] tp = Sails.mastTip(k, 1); for (double[] p : new double[][] { { k.x, k.y }, tp }) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
+    if (fort != null && fortFitsIsland()) { x0 = Math.min(x0, -fort.islandW / 2 + 100); x1 = Math.max(x1, fort.islandW / 2 - 100); y0 = Math.min(y0, -fort.islandH - 150); y1 = Math.max(y1, 120); }
     if (x0 > x1) { x0 = -150; x1 = 150; y0 = -60; y1 = 60; }
     double aw = Yard.RX - Yard.LX - Yard.LW - 80; zoom = clamp(Math.min(aw / Math.max(60, x1 - x0), 460 / Math.max(60, y1 - y0)), DZ_MIN, 1.6); ox = Yard.areaCx() - ((x0 + x1) / 2) * zoom; oy = 380 - ((y0 + y1) / 2) * zoom;
   }
@@ -184,6 +200,7 @@ public abstract class YardBase {
     return out;
   }
   public void addPreset(String name) {
+    if (fort != null) { fortAdd(name); return; }
     if (count("blocks") >= MAX_BLOCKS) { flash("Block limit reached (" + MAX_BLOCKS + ")"); return; }
     double[][] base = Geo.copy(PRESETS.get(name)); double[][] best = null; double bestScore = 1e9, bx0 = 0, bx1 = 0, by0 = 0, by1 = 0;
     for (int i = 0; i < count("blocks"); i++) for (double[] q : pts(i)) { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }
