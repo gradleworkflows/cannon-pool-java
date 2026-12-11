@@ -63,7 +63,7 @@ public abstract class YardTools extends YardBase {
   public List<Object> endProfile(boolean st, boolean left, boolean make) {
     Map<String, Object> m = sectMap(false); String k = END_KEYS[st ? 1 : 0] + (left && endAsym(st) ? "L" : "");
     List<Object> l = m == null ? null : L(m.get(k)); if (l != null && l.size() >= 2) return l;
-    double[] bx = hullBox(); l = new ArrayList<>(); if (bx != null) for (int i = 0; i <= 4; i++) { double y = bx[2] + (bx[3] - bx[2]) * i / 4; l.add(Js.pt(Math.round(halfBeam(y, bx[2], bx[3], bx[1] - bx[0]) * (st ? 0.9 : 1)), Math.round(y))); }
+    double[] bx = hullBox(); l = new ArrayList<>(); if (bx != null) for (int i = 0; i <= 6; i++) { double u = i / 6.0, y = bx[2] + (bx[3] - bx[2]) * u, f = u < 0.3 ? 0.8 + 0.2 * (u / 0.3) : 1 - 0.65 * Math.pow((u - 0.3) / 0.7, 2); l.add(Js.pt(Math.round((bx[1] - bx[0]) * 0.09 * f), Math.round(y))); }      // tumblehome: widest a third of the way down, the upper works fall inward (a high-charged galleon, La Couronne)
     if (make && bx != null) sectMap(true).put(k, l); return l;
   }
   /** half the beam of one end at height y (interpolated along the profile) */
@@ -104,7 +104,7 @@ public abstract class YardTools extends YardBase {
   public void setSectNum(String k, double v) { sectMap(true).put(k, Double.valueOf(v)); }
   /** the beam at a station as a fraction of the widest section: sb = distance from the bow end, 0..1 of the length */
   public double taperAt(double sb) {
-    double tb = sectNum("bowTip", 0.12), ts = sectNum("sternTip", 0.5), fine = Math.max(0.05, sectNum("fine", 0.32)); double a = Math.max(0, Math.min(1, sb / fine)), b = Math.max(0, Math.min(1, (1 - sb) / (fine * 0.8)));
+    double tb = sectNum("bowTip", 0.12), ts = sectNum("sternTip", 0.85), fine = Math.max(0.05, sectNum("fine", 0.32)); double a = Math.max(0, Math.min(1, sb / fine)), b = Math.max(0, Math.min(1, (1 - sb) / (fine * 0.8)));
     return (tb + (1 - tb) * a * a * (3 - 2 * a)) * (ts + (1 - ts) * b * b * (3 - 2 * b));
   }
   protected double[][] stCache; protected String stKey;

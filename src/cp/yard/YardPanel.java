@@ -322,7 +322,7 @@ public abstract class YardPanel extends YardDraw {
     if (g == 2) { pushUndo(snap()); resetEnd(st); refresh(true); } if (g == 3) { pushUndo(snap()); copyEnd(st); refresh(true); }
     y.head("SHAPE ALONG THE SHIP");
     y.hint("The end view is lofted from your side hull: the white points set the widest section, these set how it narrows toward the ends.");
-    double bt = sectNum("bowTip", 0.12), stp = sectNum("sternTip", 0.5), fn = sectNum("fine", 0.32);
+    double bt = sectNum("bowTip", 0.12), stp = sectNum("sternTip", 0.85), fn = sectNum("fine", 0.32);
     double nb = y.slider("etb", "Bow tip width", bt, 0.02, 1, 0.01, "%.2f"), ns = y.slider("ets", "Stern tip width", stp, 0.02, 1, 0.01, "%.2f"), nf = y.slider("etf", "Taper length", fn, 0.1, 0.8, 0.01, "%.2f");
     if (nb != bt || ns != stp || nf != fn) { if (y.sliderStarted) pushUndo(snap()); setSectNum("bowTip", nb); setSectNum("sternTip", ns); setSectNum("fine", nf); } if (y.sliderEnded) refresh(true);
     y.head("FACE");
