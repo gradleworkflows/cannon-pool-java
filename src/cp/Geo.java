@@ -244,4 +244,18 @@ public final class Geo {
     for (int i = 0; i < P.length; i++) if (distSeg(x, y, P[i], P[(i + 1) % P.length])[0] <= tol) return true;
     return false;
   }
+
+  /** the parts of a polygon that lie on the ship: its intersection with the union of the hull polygons (any shapes, concave too); each piece as a polygon. The area outside the hull is dropped. */
+  public static java.util.List<double[][]> clipToUnion(double[][] poly, java.util.List<double[][]> hull) {
+    java.util.List<double[][]> out = new java.util.ArrayList<>(); if (poly == null || poly.length < 3 || hull == null || hull.isEmpty()) return out;
+    java.awt.geom.Area a = new java.awt.geom.Area(path(poly)), h = new java.awt.geom.Area(); for (double[][] hp : hull) if (hp != null && hp.length >= 3) h.add(new java.awt.geom.Area(path(hp)));
+    a.intersect(h); java.util.List<double[]> cur = new java.util.ArrayList<>(); double[] c = new double[6];
+    for (java.awt.geom.PathIterator it = a.getPathIterator(null, 0.25); !it.isDone(); it.next()) { int t = it.currentSegment(c);
+      if (t == java.awt.geom.PathIterator.SEG_MOVETO) { cur = new java.util.ArrayList<>(); cur.add(new double[] { c[0], c[1] }); } else if (t == java.awt.geom.PathIterator.SEG_LINETO) cur.add(new double[] { c[0], c[1] });
+      else if (t == java.awt.geom.PathIterator.SEG_CLOSE) { if (cur.size() >= 3) { double[][] pg = cur.toArray(new double[0][]); if (Math.abs(polyArea(pg)) >= 1) out.add(pg); } cur = new java.util.ArrayList<>(); } }
+    return out;
+  }
+  static java.awt.geom.Path2D.Double path(double[][] p) { java.awt.geom.Path2D.Double q = new java.awt.geom.Path2D.Double(); q.moveTo(p[0][0], p[0][1]); for (int i = 1; i < p.length; i++) q.lineTo(p[i][0], p[i][1]); q.closePath(); return q; }
+  /** how much of a polygon's area lies outside the hull (0 = fully on it) */
+  public static double outsideArea(double[][] poly, java.util.List<double[][]> hull) { double tot = Math.abs(polyArea(poly)), in = 0; for (double[][] q : clipToUnion(poly, hull)) in += Math.abs(polyArea(q)); return Math.max(0, tot - in); }
 }

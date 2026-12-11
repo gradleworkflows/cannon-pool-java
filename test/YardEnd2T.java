@@ -14,6 +14,7 @@ public class YardEnd2T {
     ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   static int n(String k) { return y.count(k); }
+  static java.util.List<double[][]> hpl(Yard y) { java.util.List<double[][]> r = new java.util.ArrayList<>(); for (cp.Block b : y.td.blocks) r.add(b.pts); return r; }
   public static Map<String, Object> galleon() throws Exception { com.badlogic.gdx.utils.JsonValue sa = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")), "UTF-8")).get("ships"); return Js.O(Js.parse(sa.get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); }
   public static void main(String[] a) throws Exception {
     pre = a[0]; Art.load("res/art"); Rng.seedM32(5); Yard.SYNC_ANALYSIS = true; final Map<String, Object> g0 = galleon();
@@ -41,6 +42,10 @@ public class YardEnd2T {
     { y.d.put("planCustom", Boolean.TRUE); y.refresh(true); int c0 = y.count("cuts"); Plans.addCut(y); check("a cut line is added: " + c0 + " -> " + y.count("cuts"), y.count("cuts") == c0 + 1); y.setTool("ends"); y.zoom = 0.5; y.ox = 640; y.oy = 300; frame();
       double cy0 = Js.n(y.item("cuts", 0), "y", 0); double[] sp = y.dtf(0, cy0); drag(sp[0], sp[1], sp[0], sp[1] - 30 * y.zoom); double cy1 = Js.n(y.item("cuts", 0), "y", 0); check("the cut line moves: " + cy0 + " -> " + cy1, cy1 < cy0 - 15);
       check("it becomes a plan slice", Plans.slices(y).stream().anyMatch(s0 -> s0.custom)); check("Design has it too", y.count("cuts") == 1); frame(); shot("cuts"); }
+    { java.util.List<double[][]> sq = new java.util.ArrayList<>(); sq.add(new double[][] { { 0, 0 }, { 100, 0 }, { 100, 100 }, { 0, 100 } }); double[][] half = { { 50, 20 }, { 150, 20 }, { 150, 80 }, { 50, 80 } };
+      check("clip keeps only the part on the hull: outside area " + Geo.outsideArea(half, sq), Math.abs(Geo.outsideArea(half, sq) - 3000) < 1); check("fully inside paint is unchanged", Geo.outsideArea(new double[][] { { 10, 10 }, { 20, 10 }, { 20, 20 } }, sq) < 0.5);
+      for (int pi : y.paintOut()) { double[][] pp = y.td.paint.get(pi).pts; double cx0 = 0, cy0 = 0; for (double[] qq : pp) { cx0 += qq[0]; cy0 += qq[1]; } System.out.println("   PO " + pi + " at " + Math.round(cx0 / pp.length) + "," + Math.round(cy0 / pp.length) + " area " + Math.round(Math.abs(Geo.polyArea(pp))) + " outside " + Math.round(Geo.outsideArea(pp, hpl(y)))); }
+      System.out.println("   galleon paint blocks sticking out: " + y.paintOut().size() + " of " + y.td.paint.size()); y.zoom = 0.5; y.ox = 640; y.oy = 300; frame(); shot("paint"); }
     y.undo(); y.undo(); System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
   }
 }

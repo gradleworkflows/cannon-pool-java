@@ -85,7 +85,8 @@ public final class Body {
     }
     for (Mount m : design.mounts) { Data.Cannon t = CANNONS[m.type]; Gun c = new Gun(); c.mx = m.x; c.my = m.y; c.type = m.type; c.band = m.band; c.tilt = m.tilt; c.host = hostBlock(b.blocks, m.x, m.y); c.hp = t.hp; c.maxHp = t.hp; c.cd = 0; c.face = m.dir * (team == 1 ? -1 : 1); c.aim = Data.clampAim(c.face > 0 ? -Data.restAim(t) : -(180 - Data.restAim(t)), t); b.cannons.add(c); }
     for (Design.Batt r : design.batts) { Batt t = new Batt(); t.kind = r.kind == null ? "" : r.kind; t.x0 = r.x0; t.y0 = r.y0; t.x1 = r.x1; t.y1 = r.y1; t.hp = Math.max(30, battArea(r) / 20); b.batts.add(t); }
-    for (Design.Paint p : design.paint) { double[] g = polyCentroid(p.pts); PaintRt q = new PaintRt(); q.pts = Geo.copy(p.pts); q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; q.host = hostBlock(b.blocks, g[0], g[1]); b.paint.add(q); }
+    { java.util.List<double[][]> hullP = new ArrayList<>(); for (cp.Block hb : design.blocks) hullP.add(hb.pts);
+      for (Design.Paint p : design.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hullP)) { double[] g = polyCentroid(pc); PaintRt q = new PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; q.host = hostBlock(b.blocks, g[0], g[1]); b.paint.add(q); } }      // paint is only colour: it is drawn only where there is hull under it
     for (RailRt r0 : design.rails) { RailRt r = new RailRt(); r.rgb = r0.rgb; r.h = r0.h; r.d = r0.d; for (PillarRt p0 : r0.pillars) { PillarRt p = new PillarRt(); p.j = p0.j; p.x = p0.x; p.y = p0.y; p.h = p0.h; p.end = p0.end; p.link = p0.link; p.host = hostBlock(b.blocks, p.x, p.y); r.pillars.add(p); } b.rails.add(r); }
     for (Design.Win w : design.windows) { WinRt r = new WinRt(); r.x = w.x; r.y = w.y; r.w = w.w; r.h = w.h; r.s = w.s; r.fl = w.fl; r.d = w.d; r.a = w.a; r.host = hostBlock(b.blocks, w.x, w.y); b.windows.add(r); }
     for (Mast k : design.masts) {

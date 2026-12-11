@@ -28,7 +28,9 @@ public abstract class YardDraw extends YardTools {
     for (Body.ExpPart e : Body.expand(td.blocks)) { Body.Blk b = new Body.Blk(); b.pts = e.pts; b.mat = e.mat; b.wood = e.wood; b.tex = e.tex; b.cl = e.cl; b.tint = e.tint; b.inner = e.inner; b.src = e.src; b.d = e.d; b.alive = true; b.hp = b.maxHp = 1; r.add(b); }
     return r;
   }
-  List<Body.PaintRt> paintRt() { ArrayList<Body.PaintRt> r = new ArrayList<>(); for (Design.Paint p : td.paint) { Body.PaintRt q = new Body.PaintRt(); q.pts = p.pts; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
+  List<Body.PaintRt> paintRt() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
+  /** the paint blocks that stick out past the hull */
+  public List<Integer> paintOut() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
   List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
 
   public void drawBlueprint(Ui ui) {
@@ -47,6 +49,7 @@ public abstract class YardDraw extends YardTools {
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
     L.run(); if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
       if (att != null) for (int i = 0; i < td.paint.size(); i++) if (!att.paint[i]) outline(td.paint.get(i).pts, 2.2, C_REDL, 255, tf);
