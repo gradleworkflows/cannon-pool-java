@@ -766,8 +766,8 @@ public final class PortScreen {
   /** a foot hits or leaves the sand: grains are thrown up (more, higher and farther the faster he goes), hang, then sink back; a soft sandy cloud hangs where they were lifted */
   void kick(double gx, double n, double power) {
     double k = Math.min(2.2, power / 90);
-    for (int i = 0; i < n * 12 && silts.size() < 900; i++) { Silt q = new Silt(); q.grain = true; q.x = gx + (siltRnd.nextDouble() - 0.5) * 14; q.h = 0.5 + siltRnd.nextDouble() * 2; q.vx = (siltRnd.nextDouble() - 0.5) * (26 + 22 * k) + (moving ? (face >= 0 ? 1 : -1) * power * 0.22 : 0); q.vy = 18 + siltRnd.nextDouble() * (34 + 26 * k); q.r = 0.45 + siltRnd.nextDouble() * 0.5; q.life = 2.5 + siltRnd.nextDouble() * 3.5; q.a = 0.55 + siltRnd.nextDouble() * 0.45; silts.add(q); }
-    for (int i = 0; i < n && silts.size() < 900; i++) { Silt q = new Silt(); q.x = gx + (siltRnd.nextDouble() - 0.5) * 16; q.h = 1 + siltRnd.nextDouble() * 3; q.vx = (siltRnd.nextDouble() - 0.5) * 14 + (moving ? (face >= 0 ? 1 : -1) * power * 0.12 : 0); q.vy = 5 + siltRnd.nextDouble() * 9 + power * 0.03; q.r = 10 + siltRnd.nextDouble() * 8; q.life = 6 + siltRnd.nextDouble() * 6; q.a = 0.6 + siltRnd.nextDouble() * 0.4; silts.add(q); }
+    for (int i = 0; i < n * 5 && silts.size() < 900; i++) { Silt q = new Silt(); q.grain = true; q.x = gx + (siltRnd.nextDouble() - 0.5) * 14; q.h = 0.5 + siltRnd.nextDouble() * 2; q.vx = (siltRnd.nextDouble() - 0.5) * (26 + 22 * k) + (moving ? (face >= 0 ? 1 : -1) * power * 0.22 : 0); q.vy = 18 + siltRnd.nextDouble() * (34 + 26 * k); q.r = 0.45 + siltRnd.nextDouble() * 0.5; q.life = 2.5 + siltRnd.nextDouble() * 3.5; q.a = 0.55 + siltRnd.nextDouble() * 0.45; silts.add(q); }
+    for (int i = 0; i < n * 3 && silts.size() < 900; i++) { Silt q = new Silt(); q.x = gx + (siltRnd.nextDouble() - 0.5) * 22; q.h = 1 + siltRnd.nextDouble() * 3; q.vx = (siltRnd.nextDouble() - 0.5) * 14 + (moving ? (face >= 0 ? 1 : -1) * power * 0.12 : 0); q.vy = 5 + siltRnd.nextDouble() * 9 + power * 0.03; q.r = 12 + siltRnd.nextDouble() * 10; q.life = 7 + siltRnd.nextDouble() * 7; q.a = 0.6 + siltRnd.nextDouble() * 0.4; silts.add(q); }
   }
   void siltStep(double dt) {
     for (int i = silts.size() - 1; i >= 0; i--) { Silt q = silts.get(i); q.age += dt; if (q.age > q.life) { silts.remove(i); continue; }
@@ -778,9 +778,10 @@ public final class PortScreen {
     for (Silt q : silts) { double x = sx(q.x), bedY = sy(isl.walk(q.x, capZ)) + 26 * lane(q.x), top = surfAt(x), D = bedY - top; if (D < 3) continue;     // the water over the bed at that spot
       double u = q.age / q.life, dk = 1 - 0.5 * dark();
       if (q.grain) { double y = bedY - Math.min(q.h, D - 1), fade = Math.min(1, q.age / 0.1) * Math.min(1, (q.life - q.age) / 0.8); rect(x - q.r, y - q.r, x + q.r, y + q.r, 222 * dk, 200 * dk, 142 * dk, 215 * q.a * fade); continue; }
-      double fade = Math.min(1, q.age / 0.3) * (1 - u) * (1 - u), y = bedY - Math.min(q.h, D * 0.85), ry = Math.max(2, Math.min(q.r * 0.8, y - top)), rx = q.r * 1.8, cy = y - ry * 0.7, al = 34 * q.a * fade; int n = 14; double[][] P = new double[n][];
-      for (int i = 0; i < n; i++) { double an = i * 2 * Math.PI / n; P[i] = new double[] { x + Math.cos(an) * rx, Math.max(top + 1, cy + Math.sin(an) * ry) }; }
-      fill(P, 196 * dk, 174 * dk, 124 * dk, al); }
+      double fade = Math.min(1, q.age / 0.5) * (1 - u) * (1 - u), y = bedY - Math.min(q.h, D * 0.85), ry = Math.max(2, Math.min(q.r * 0.8, y - top)), rx = q.r * 2.8, cy = y - ry * 0.55;
+      for (int l = 0; l < 3; l++) { double sc = 1 - 0.3 * l, al = (30 + 10 * l) * q.a * fade; int n = 16; double[][] P = new double[n][];     // a cloud: three nested layers, dense in the middle and thin at the rim; the rim wobbles so it billows
+        for (int i = 0; i < n; i++) { double an = i * 2 * Math.PI / n, w = 1 + 0.16 * Math.sin(an * 3 + q.age * 0.9 + q.x * 0.1); P[i] = new double[] { x + Math.cos(an) * rx * sc * w, Math.max(top + 1, cy + Math.sin(an) * ry * sc * w) }; }
+        fill(P, 168 * dk, 148 * dk, 104 * dk, al); } }
   }
   boolean wasWet; double wakeT, plantT; int stepIdx = -1, liftIdx = -1;
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
