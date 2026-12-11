@@ -17,15 +17,29 @@ public final class Plans {
   public static double top() { return YardDraw.OFF_Y + YardBase.LIM_Y + YardDraw.END_GAP + 140; }
   public static double boxCy(int i) { return top() + ph() + i * (2 * ph() + 90); }
 
-  /** how many extra slices this hull needs: its height (hull and structures together) against what its decks account for (about 2.3 m a deck plus 3 m of hold) */
-  public static int needed(YardTools y) {
-    double[] bx = y.hullBox(); if (bx == null) return 0; double lo = bx[2], hi = bx[3];
-    for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
-    double allowed = (y.td.decks.size() * DECK_M + HOLD_M) * Data.PX_PER_M, excess = (hi - lo) - allowed; return excess > 0 ? (int) Math.min(MAX_EXTRA, Math.ceil(excess / (DECK_M * Data.PX_PER_M))) : 0;
+  /** the vertical zones of the hull: {top y, bottom y, allowed height px, kind (0 hold, 1 between decks, 2 above the top deck)}, from the top down */
+  public static List<double[]> regions(YardTools y) {
+    List<double[]> r = new ArrayList<>(); double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } if (hi <= lo) return r;
+    List<Double> ds = new ArrayList<>(); for (Design.Deck k : y.td.decks) ds.add(k.y); Collections.sort(ds); double pm = Data.PX_PER_M;
+    double beam = 0; for (int e = 0; e < 2; e++) for (Object o : y.endProfile(e == 1, false, false)) beam = Math.max(beam, 2 * Js.pt(o)[0]);
+    double hold = Math.max(3.0, Math.min(7.0, 0.5 * beam / pm)) * pm;                        // the depth of the hold is about 0.4 to 0.5 of the beam, the upper figure is allowed in real ships
+    if (ds.isEmpty()) { r.add(new double[] { lo, hi, hold, 0 }); return r; }
+    r.add(new double[] { lo, ds.get(0), 3.0 * pm, 2 }); for (int i = 0; i + 1 < ds.size(); i++) r.add(new double[] { ds.get(i), ds.get(i + 1), 2.6 * pm, 1 }); r.add(new double[] { ds.get(ds.size() - 1), hi, hold, 0 }); return r;
   }
+  /** slices a zone needs: none if it is no taller than a real ship allows there, else at least 2 (the cutouts at its two ends of void), more the taller it is */
+  public static int need(double[] rg) { double h = rg[1] - rg[0]; return h <= rg[2] ? 0 : (int) Math.max(2, Math.ceil(h / (DECK_M * Data.PX_PER_M)) - 1); }
+  public static int needed(YardTools y) { int t = 0; for (double[] rg : regions(y)) t += need(rg); return (int) Math.min(MAX_EXTRA, t); }
   public static double heightPx(YardTools y) { double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } return hi > lo ? hi - lo : 0; }
-  /** the extra slices the player wants: never fewer than needed */
-  public static int extraCount(YardTools y) { int need = needed(y); if (need == 0) return 0; Object o = y.d.get("planExtra"); int c = o instanceof Number ? ((Number) o).intValue() : need; return (int) Math.max(need, Math.min(MAX_EXTRA, c)); }
+  /** the player's extra slices on top of the required ones */
+  public static int extraAdd(YardTools y) { if (needed(y) == 0) return 0; Object o = y.d.get("planAdd"); return o instanceof Number ? (int) Math.max(0, Math.min(MAX_EXTRA - needed(y), ((Number) o).intValue())) : 0; }
+  public static int extraCount(YardTools y) { return needed(y) + extraAdd(y); }
+  /** where the slices go: the required ones spread evenly inside each zone that needs them, then the extra ones in the middle of the tallest remaining gaps */
+  static List<Double> sliceYs(YardTools y) {
+    List<Double> ys = new ArrayList<>(); List<double[]> rgs = regions(y); for (double[] rg : rgs) { int k = need(rg); for (int j = 0; j < k; j++) ys.add(Math.round(rg[0] + (rg[1] - rg[0]) * (j + 1) / (k + 1)) * 1.0); }
+    int add = extraAdd(y); List<Double> lv = new ArrayList<>(); for (double[] rg : rgs) { lv.add(rg[0]); lv.add(rg[1]); } lv.addAll(ys); Collections.sort(lv);
+    for (int k = 0; k < add; k++) { int bi = 0; double bg = -1; for (int i = 0; i + 1 < lv.size(); i++) if (lv.get(i + 1) - lv.get(i) > bg) { bg = lv.get(i + 1) - lv.get(i); bi = i; } double my = (lv.get(bi) + lv.get(bi + 1)) / 2; lv.add(bi + 1, my); ys.add(Math.round(my) * 1.0); }
+    Collections.sort(ys); return ys;
+  }
 
   public static List<Sl> slices(YardTools y) {
     List<Sl> r = new ArrayList<>(); List<Object> D = y.list("decks"); List<double[]> ds = new ArrayList<>();
@@ -33,9 +47,7 @@ public final class Plans {
     ds.sort((a, b) -> Double.compare(a[0], b[0]));                                     // the highest deck first, like the drawings
     double[] bx = y.hullBox(); if (bx == null) return r;
     for (double[] e : ds) { Map<String, Object> m = O(D.get((int) e[1])); Sl s = new Sl(); s.deck = true; s.idx = (int) e[1]; s.y = e[0]; s.holder = m; s.x0 = n(m, "x0", bx[0]); s.x1 = n(m, "x1", bx[1]); s.name = "DECK " + (ds.size() - r.size()); r.add(s); }
-    int ex = extraCount(y); List<Double> lv = new ArrayList<>(); lv.add(bx[2]); lv.add(bx[3]); for (double[] e : ds) lv.add(e[0]); Collections.sort(lv); List<Double> ys = new ArrayList<>();
-    for (int k = 0; k < ex; k++) { int bi = 0; double bg = -1; for (int i = 0; i + 1 < lv.size(); i++) if (lv.get(i + 1) - lv.get(i) > bg) { bg = lv.get(i + 1) - lv.get(i); bi = i; } double my = (lv.get(bi) + lv.get(bi + 1)) / 2; lv.add(bi + 1, my); ys.add(Math.round(my) * 1.0); }
-    Collections.sort(ys); List<Object> H = y.d.get("hullSlices") instanceof List ? y.list("hullSlices") : new ArrayList<>();
+    List<Double> ys = sliceYs(y); List<Object> H = y.d.get("hullSlices") instanceof List ? y.list("hullSlices") : new ArrayList<>();
     for (int k = 0; k < ys.size(); k++) { Sl s = new Sl(); s.deck = false; s.idx = k; s.y = ys.get(k); s.name = "HULL SLICE " + (k + 1); double[] xr = hullSpan(y, s.y); s.x0 = xr[0]; s.x1 = xr[1];
       for (Object o : H) { Map<String, Object> m = O(o); if (Math.abs(n(m, "y", 1e9) - s.y) < 9) s.holder = m; } r.add(s); }
     r.sort((a, b) -> Double.compare(a.y, b.y)); for (int i = 0; i < r.size(); i++) r.get(i).box = i; return r;
