@@ -38,6 +38,9 @@ public class YardEnd2T {
     { java.util.List<Plans.Sl> sl = Plans.slices(y); Plans.Sl dk = null; for (Plans.Sl s0 : sl) if (s0.deck && s0.name.equals("DECK 3")) dk = s0; double cy = Plans.boxCy(dk.box); java.util.List<Object> pl = Plans.plan(y, dk); double[] p3 = Js.pt(pl.get(4)); double[] sc2 = y.dtf(p3[0], cy - p3[1]);
       drag(sc2[0], sc2[1], sc2[0], sc2[1] - 40 * y.zoom); java.util.List<Object> pl2 = Plans.plan(y, Plans.slices(y).get(dk.box)); double[] p3b = Js.pt(pl2.get(4)); check("deck plan point dragged: hb " + p3[1] + " -> " + p3b[1], p3b[1] > p3[1] + 20);
       check("stored in the deck and parsed", y.td.decks.size() > 0 && java.util.Arrays.stream(y.td.decks.toArray(new Design.Deck[0])).anyMatch(k -> k.plan != null)); }
+    { y.d.put("planCustom", Boolean.TRUE); y.refresh(true); int c0 = y.count("cuts"); Plans.addCut(y); check("a cut line is added: " + c0 + " -> " + y.count("cuts"), y.count("cuts") == c0 + 1); y.setTool("ends"); y.zoom = 0.5; y.ox = 640; y.oy = 300; frame();
+      double cy0 = Js.n(y.item("cuts", 0), "y", 0); double[] sp = y.dtf(0, cy0); drag(sp[0], sp[1], sp[0], sp[1] - 30 * y.zoom); double cy1 = Js.n(y.item("cuts", 0), "y", 0); check("the cut line moves: " + cy0 + " -> " + cy1, cy1 < cy0 - 15);
+      check("it becomes a plan slice", Plans.slices(y).stream().anyMatch(s0 -> s0.custom)); check("Design has it too", y.count("cuts") == 1); frame(); shot("cuts"); }
     y.undo(); y.undo(); System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
   }
 }

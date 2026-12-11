@@ -212,7 +212,7 @@ public abstract class YardTools extends YardBase {
     if (Math.abs(z) < 4) z = 0; k.put("z", Double.valueOf(z)); infoKey = "";
   }
   public void onPress(double mx, double my) {
-    { sync(); if (!isMulti() && endPress(dinv(mx, my))) return; }
+    { sync(); if (!isMulti() && Plans.cutPress(this, dinv(mx, my))) return; if (!isMulti() && endPress(dinv(mx, my))) return; }
     if (tool.equals("view")) return;
     if (tool.equals("fort")) return;
     if (tool.equals("part")) { double[] q = dinv(mx, my); fortPlace(q[0]); return; }
@@ -563,6 +563,7 @@ public abstract class YardTools extends YardBase {
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
     if (dr.type.equals("plan")) { Plans.drag(this, dr, lp); return; }
+    if (dr.type.equals("cut")) { Plans.cutDrag(this, dr, lp); return; }
     if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { endDrag(dr, lp); return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
     if (rigDrag(dr, lp, mx)) return;
@@ -661,7 +662,7 @@ public abstract class YardTools extends YardBase {
 
   @Override public void onRelease() {
     Drag dr = drag; if (dr == null) return; drag = null; sync();
-    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp") || dr.type.equals("plan")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp") || dr.type.equals("plan") || dr.type.equals("cut")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);

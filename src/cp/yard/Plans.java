@@ -10,7 +10,7 @@ public final class Plans {
   private Plans() {}
   public static final double DECK_M = 2.3, HOLD_M = 3.0, MAX_EXTRA = 12;
   /** one plan slice: a deck (its outline lives in the deck) or an extra hull slice */
-  public static final class Sl { public String name; public double y, x0, x1; public Map<String, Object> holder; public boolean deck; public int idx; public int box; }
+  public static final class Sl { public String name; public double y, x0, x1; public Map<String, Object> holder; public boolean deck, custom; public int idx; public int box; }
 
   /** half the height of a plan box (the z extent either side of the centreline) and the drawn gap */
   public static double ph() { return YardBase.limY / 3; }
@@ -53,6 +53,8 @@ public final class Plans {
     List<Double> ys = sliceYs(y); List<Object> H = y.d.get("hullSlices") instanceof List ? y.list("hullSlices") : new ArrayList<>();
     for (int k = 0; k < ys.size(); k++) { Sl s = new Sl(); s.deck = false; s.idx = k; s.y = ys.get(k); s.name = "HULL SLICE " + (k + 1); double[] xr = hullSpan(y, s.y); s.x0 = xr[0]; s.x1 = xr[1];
       for (Object o : H) { Map<String, Object> m = O(o); if (Math.abs(n(m, "y", 1e9) - s.y) < 9) s.holder = m; } r.add(s); }
+    List<Object> CU = y.d.get("cuts") instanceof List ? y.list("cuts") : new ArrayList<>();
+    for (int k = 0; k < CU.size(); k++) { Map<String, Object> m = O(CU.get(k)); Sl s = new Sl(); s.deck = false; s.custom = true; s.idx = k; s.y = n(m, "y", 0); s.holder = m; s.name = "CUSTOM CUT " + (k + 1); double[] xr = hullSpan(y, s.y); s.x0 = xr[0]; s.x1 = xr[1]; r.add(s); }
     r.sort((a, b) -> Double.compare(a.y, b.y)); for (int i = 0; i < r.size(); i++) r.get(i).box = i; return r;
   }
   /** the x extent of the hull (structures left out) at height y */
@@ -78,7 +80,7 @@ public final class Plans {
     for (Sl s : sls) { double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph();
       y.ln(L, T, R, T, 4, red, 220, tf); y.ln(L, B, R, B, 4, red, 220, tf); y.ln(L, T, L, B, 4, red, 220, tf); y.ln(R, T, R, B, 4, red, 220, tf);
       for (double x = L; x < R; x += 40) y.ln(x, cy, Math.min(R, x + 20), cy, 1, Yui_CYAN, 70, tf);                       // the centreline
-      double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : "  (empty hull at " + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255, 200, 170 }, false);
+      double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : (s.custom ? "  (your cut at " : "  (empty hull at ") + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255, 200, 170 }, false);
       List<Object> p = plan(y, s); int N = p.size(); double[][] poly = new double[2 * N][]; for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); poly[i] = new double[] { q[0], cy - q[1] }; poly[2 * N - 1 - i] = new double[] { q[0], cy + q[1] }; }
       Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tm; Gfx.block(y.ui.rects, poly, hb0.mat, 1, tf, 255, lk); y.outline(poly, 2, new double[] { 245, 215, 150 }, 240, tf);
       for (Design.Mount m : y.td.mounts) if (m.band == Design.NOBAND && m.ch == 0 && m.y <= s.y + 4 && m.y > s.y - 80) { double[] q = y.dtf(m.x, cy + m.z); y.ring(q[0], q[1], 5, new double[] { 255, 200, 120 }, 255); }     // the guns of this deck
@@ -106,5 +108,32 @@ public final class Plans {
     List<Object> q = Js.L(p.get(dr.idx)); double x = y.in.shift ? lp[0] : y.snap5(lp[0]), hb = Math.abs(y.in.shift ? lp[1] - cy : y.snap5(lp[1] - cy));
     double lo = dr.idx > 0 ? Js.pt(p.get(dr.idx - 1))[0] + 2 : -YardBase.limX, hi = dr.idx + 1 < p.size() ? Js.pt(p.get(dr.idx + 1))[0] - 2 : YardBase.limX; x = Math.max(lo, Math.min(hi, x)); hb = Math.max(2, Math.min(ph() - 4, hb));
     q.set(0, (Object) Double.valueOf(x)); q.set(1, (Object) Double.valueOf(hb)); y.infoKey = "";
+  }
+
+  // ---- the green cut lines in the side view, and your own cuts
+  public static boolean custom(YardTools y) { return Boolean.TRUE.equals(y.d.get("planCustom")); }
+  /** bright green lines across the hull in the side view: where each empty-hull slice cuts it */
+  public static void drawLines(YardDraw y, Gfx.Tf tf) {
+    double[] green = { 60, 255, 90 };
+    for (Sl s : slices(y)) { if (s.deck) continue; double[] xr = hullSpan(y, s.y); y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, s.custom ? 3 : 2.2, green, 255, tf);
+      double[] a = y.dtf(xr[0] - 14, s.y), b = y.dtf(xr[1] + 14, s.y); y.ring(a[0], a[1], 4, green, 255); y.ring(b[0], b[1], 4, green, 255); y.ui.text(b[0] + 8, b[1] - 8, 11, (s.custom ? "CUT " : "SLICE ") + (s.idx + 1), green, false); }
+  }
+  /** add a cut line in the middle of the tallest stretch of hull between the decks, cuts and the hull's ends */
+  public static void addCut(YardTools y) {
+    double[] bx = y.hullBox(); if (bx == null) return; List<Double> lv = new ArrayList<>(); double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } lv.add(lo); lv.add(hi);
+    for (Sl s : slices(y)) lv.add(s.y); Collections.sort(lv); int bi = 0; double bg = -1; for (int i = 0; i + 1 < lv.size(); i++) if (lv.get(i + 1) - lv.get(i) > bg) { bg = lv.get(i + 1) - lv.get(i); bi = i; }
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("y", Double.valueOf(Math.round((lv.get(bi) + lv.get(bi + 1)) / 2))); y.pushUndo(y.snap()); y.list("cuts").add(m); y.refresh(true);
+  }
+  /** custom-cut mode: press a green line to drag it up or down (Ctrl+click removes it) */
+  public static boolean cutPress(YardTools y, double[] lp) {
+    if (!custom(y) || !"ends".equals(y.tool)) return false; double tol = 9 / y.zoom;
+    for (Sl s : slices(y)) { if (!s.custom) continue; double[] xr = hullSpan(y, s.y); if (lp[0] < xr[0] - 24 || lp[0] > xr[1] + 24 || Math.abs(lp[1] - s.y) > tol) continue;
+      if (y.in.ctrl) { y.pushUndo(y.snap()); y.list("cuts").remove(s.idx); y.refresh(true); return true; }
+      YardBase.Drag dr = new YardBase.Drag(); dr.type = "cut"; dr.idx = s.idx; dr.snap = y.snap(); dr.orig = dr.snap; y.drag = dr; return true; }
+    return false;
+  }
+  public static void cutDrag(YardTools y, YardBase.Drag dr, double[] lp) {
+    Map<String, Object> m = y.item("cuts", dr.idx); if (m == null) { y.drag = null; return; } double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+    m.put("y", Double.valueOf(Math.max(lo + 4, Math.min(hi - 4, y.in.shift ? lp[1] : y.snap5(lp[1]))))); y.infoKey = "";
   }
 }
