@@ -157,6 +157,20 @@ public final class GdxRenderer {
     }
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
   }
+  /** the far layers do not stop at the waterline: the part of each tile below the sea line is laid over the water again, dim and teal, so the land behind runs on down under the water to the floor in front of it (the front water alone is too opaque to show it) */
+  void drawFarUnder(SceneView sv, int vx, int vy, int vw, int vh) {
+    if (sv.farTiles.isEmpty() || farMesh == null) return; double ppw = vw / sv.viewW, sea = cp.Data.SEA;
+    sh.bind(); Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.setUniformMatrix("u_proj", proj); sh.setUniformf("u_alpha", 1f); sh.setUniformf("u_light", 1f, 1f, 1f);
+    float a = 0.62f, cf = Color.toFloatBits(0.46f * a, 0.66f * a, 0.72f * a, a); int S = Batch2.STRIDE;
+    for (SceneView.FarTile ft : sv.farTiles) { if (ft.ahead || sea <= ft.y0 || sea >= ft.y1) continue; FarT e = far.get(ft.id); if (e == null || e.fb == null) continue;
+      double u0 = (ft.qx0 - ft.x0) / (ft.x1 - ft.x0), u1 = (ft.qx1 - ft.x0) / (ft.x1 - ft.x0), f = (sea - ft.y0) / (ft.y1 - ft.y0), left = sv.camX - sv.viewW / 2, top = sv.camY - sv.viewH / 2;
+      double ax = left + Math.round((ft.qx0 - left) * ppw) / ppw, bx = left + Math.round((ft.qx1 - left) * ppw) / ppw, ay = top + Math.round((sea - top) * ppw) / ppw, by = top + Math.round((ft.y1 - top) * ppw) / ppw;
+      double[][] q = { { ax, ay, u0, 1 - f }, { bx, ay, u1, 1 - f }, { bx, by, u1, 0 }, { ax, by, u0, 0 } }; int[] ix = { 0, 1, 2, 0, 2, 3 };
+      for (int k = 0; k < 6; k++) { double[] c = q[ix[k]]; farV[k * S] = (float) c[0]; farV[k * S + 1] = (float) c[1]; farV[k * S + 2] = (float) c[2]; farV[k * S + 3] = (float) c[3]; farV[k * S + 4] = cf; farV[k * S + 5] = 1f; }
+      farMesh.setVertices(farV, 0, 6 * S); e.fb.getColorBufferTexture().bind(0); sh.setUniformi("u_tex", 0); farMesh.render(sh, GL20.GL_TRIANGLES, 0, 6); drawCalls++; vertsDrawn += 6;
+    }
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+  }
   void buildFar(FarT e, SceneView.FarTile ft, double ppw, int vx, int vy, int vw, int vh) {
     int w = Math.min(8192, (int) Math.round((ft.x1 - ft.x0) * ppw)), h = Math.min(4096, (int) Math.round((ft.y1 - ft.y0) * ppw));
     if (e.fb == null || e.fb.getWidth() != w || e.fb.getHeight() != h) { if (e.fb != null) e.fb.dispose(); e.fb = new com.badlogic.gdx.graphics.glutils.FrameBuffer(Pixmap.Format.RGBA8888, w, h, false); e.fb.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); e.fb.getColorBufferTexture().setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge); }
@@ -274,7 +288,7 @@ public final class GdxRenderer {
     curLight = new float[] { 1f, 1f, 1f }; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); draw(sv.add, sh, null, 1);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     draw(sv.shots, sh, null, 1); curLight = sv.sky ? sky.light : curLight; draw(sv.puffs, sh, null, 1);
-    mark(2); waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh); mark(3);
+    mark(2); waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh); drawFarUnder(sv, vx, vy, vw, vh); mark(3);
     curLight = new float[] { 1f, 1f, 1f };
     if (sv.sky && rsh != null && wx != null && wx.rain() > 0.02) {                // the rain, over the sea and the ships, under the interface
       Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); rsh.bind(); float k = 0.55f + 0.45f * (float) (1 - wx.darkness());
