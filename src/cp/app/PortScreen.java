@@ -165,6 +165,10 @@ public final class PortScreen {
   double[] hzCol = { 150, 176, 206 };
   double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); double nt = 1 - 0.6 * dark(); return new double[] { k.hor[0] * 255 * nt, k.hor[1] * 255 * nt, k.hor[2] * 255 * nt }; }   // at night the distance fades into the dark, not into a milky glow
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
+  /** how far a far layer's ground stands up on its perspective lift at column i: all of it inland, tapering to nothing over the last 200 px before the sea, so the layer ends in a long wedge at the waterline instead of a wall; only the shore moves, the houses and trees inland keep their footing */
+  static double coastK(double[] h, int i) {
+    int n = 10; for (int k = 0; k <= n; k++) { int a = i - k, b = i + k; if (a >= 0 && h[a] < 0 || b < h.length && h[b] < 0) return PortGen.ss(k * PortGen.STEP / 200.0); } return 1;
+  }
   double[] hzSoft, hzSrc;
   /** seen from another footstep the harbour strip is a hazy hill: its quay face (a sheer drop of 85 px in 40) would show as a cliff of dirt standing in the sea, so the picture of it uses the heights smoothed over about 240 px */
   double[] softHarbour(double[] h) {
@@ -177,7 +181,7 @@ public final class PortScreen {
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + vw + 16) / S));
     for (int i = i0; i <= i1; i++) {
-      if (h[i] < 0 && h[i + 1] < 0) continue; double fv = far ? 1 : PortGen.ss((Math.max(h[i], h[i + 1]) - 6) / 36) * PortGen.ss((Math.max(h[i], h[i + 1]) - d * 12 - Math.max(hc[i], hc[i + 1]) + 4) / 30) * (far ? 1 : PortGen.ss((Math.min(hc[i], hc[i + 1]) + 4) / 22)); if (fv < 0.02) continue; double ai = a * fv; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - (far ? lift * PortGen.ss(h[i] / 24) : lift), yb = SEA - Math.max(0, h[i + 1]) * sc - (far ? lift * PortGen.ss(h[i + 1] / 24) : lift), bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
+      if (h[i] < 0 && h[i + 1] < 0) continue; double fv = far ? 1 : PortGen.ss((Math.max(h[i], h[i + 1]) - 6) / 36) * PortGen.ss((Math.max(h[i], h[i + 1]) - d * 12 - Math.max(hc[i], hc[i + 1]) + 4) / 30) * (far ? 1 : PortGen.ss((Math.min(hc[i], hc[i + 1]) + 4) / 22)); if (fv < 0.02) continue; double ai = a * fv; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - (far ? lift * coastK(h, i) : lift), yb = SEA - Math.max(0, h[i + 1]) * sc - (far ? lift * coastK(h, i + 1) : lift), bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
       double[][] E = { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, G = { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } };
       if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], ai * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], ai * haze); }
       else { fill(E, earth[0], earth[1], earth[2], ai); fill(G, grass[0], grass[1], grass[2], ai); }
