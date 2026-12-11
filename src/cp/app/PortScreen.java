@@ -58,6 +58,7 @@ public final class PortScreen {
     double g = isl.walk(capX, capZ);
     if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
     else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
+    wadeFx(dt);
     camX += (clampCam(capX - W / 2 + face * 90) - camX) * Math.min(1, dt * 4);
     if (style == null) { Weapon sw = Weapon.get("arming"); style = CrewAnim.style(sw, null); }
     CrewAnim.target(moving ? (run ? CrewAnim.A_RUN : CrewAnim.A_WALK) : CrewAnim.A_IDLE, style, null, 0, phase, 1, t, J); CrewAnim.step(rig, J, dt, moving ? 18 : 12);
@@ -169,10 +170,10 @@ public final class PortScreen {
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + vw + 16) / S));
     for (int i = i0; i <= i1; i++) {
-      if (h[i] < 0 && h[i + 1] < 0) continue; if (!far && (h[i] < 14 && h[i + 1] < 14 || Math.max(h[i], h[i + 1]) - d * 12 <= Math.max(hc[i], hc[i + 1]))) continue; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
+      if (h[i] < 0 && h[i + 1] < 0) continue; double fv = far ? 1 : PortGen.ss((Math.max(h[i], h[i + 1]) - 6) / 36) * PortGen.ss((Math.max(h[i], h[i + 1]) - d * 12 - Math.max(hc[i], hc[i + 1]) + 4) / 30); if (fv < 0.02) continue; double ai = a * fv; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
       double[][] E = { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, G = { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } };
-      if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], a * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, a, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], a * haze); }
-      else { fill(E, earth[0], earth[1], earth[2], a); fill(G, grass[0], grass[1], grass[2], a); }
+      if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], ai * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], ai * haze); }
+      else { fill(E, earth[0], earth[1], earth[2], ai); fill(G, grass[0], grass[1], grass[2], ai); }
     }
     if (far) for (cp.port.Island.B b : isl.city(z)) { boolean big = b.kind == 3 || b.kind == 4; bldg(b, z, sc, lift + (big ? 300 * sc : 0), big ? Math.min(haze, 0.42) : haze, a); }                    // see-through houses stacked on each other look like mush: the faded near layers keep only ground and plants
     if (!far) return;                                                                                       // the faded near layers: only the ground strip, never trees showing through things
@@ -737,19 +738,30 @@ public final class PortScreen {
     return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
   }
   void captain() { captain0(); wadeWater(); }
-  /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (soft at both sides), a bright foam line at the surface, a ripple ring that widens while he moves, a splash when he steps in, and drops that fly up with each stride */
-  double splashT = 0; boolean wasWet;
+  /** the surface of the sea on this screen at screen x (the harbour world's own waves, so the waterline on his legs rides the swell and every splash he makes) */
+  double surfAt(double sxp) { return world == null ? SEA : SEA + (world.surfaceY((sxp + camX) / Z) - Data.SEA) * Z; }
+  boolean wasWet; double wakeT, plantT; int stepIdx = -1, liftIdx = -1;
+  /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
+   *  The splashes are not drawn here: wadeFx feeds them into the battle's own water (Splash.piece), which raises real waves, spray, crowns and foam sized and aimed by his speed */
   void wadeWater() {
-    boolean wet = capH < -1.5; if (wet && !wasWet) splashT = 0.7; wasWet = wet; if (!wet) { return; }
-    double x = sx(capX), top = SEA, bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-capH - 1.5) / 8), fs = face >= 0 ? 1 : -1;
-    double fadeH = Math.min(14, bot - top); int ns = 7;                                                                          // the veil melts away at the soles, so there is no box under his feet
-    for (int j = 0; j < ns; j++) { double y0 = top + (bot - top) * j / ns, y1 = top + (bot - top) * (j + 1) / ns, fy = Math.min(1, (bot - (y0 + y1) / 2) / fadeH);
-      for (int i = 0; i < 10; i++) { double e = (i + 1) / 10.0, a = 125 * k * fy * e * e; rect(x - w * (1 - i / 10.0), y0, x - w * (1 - e), y1, 46, 138, 176, a); rect(x + w * (1 - e), y0, x + w * (1 - i / 10.0), y1, 46, 138, 176, a); }
-      rect(x - w * 0.8, y0, x + w * 0.8, y1, 46, 138, 176, 125 * k * fy); }
-    rect(x - w * 0.95, top - 1.5, x + w * 0.95, top + 1.5, 245, 250, 252, 230 * k);                                           // the foam line where the water meets his legs
-    for (int r = 0; r < 3; r++) { double u = (t * (moving ? 1.6 : 0.5) + r / 3.0) % 1, rw = 16 + u * (moving ? 54 : 30); rect(x - rw, top + 2 + u * 3, x + rw, top + 3.4 + u * 3, 235, 245, 250, (moving ? 170 : 90) * (1 - u) * k); }
-    if (moving) for (int d = 0; d < 6; d++) { double u = (t * 2.2 + d * 0.37) % 1, dx = -fs * (8 + 34 * u) + (d % 3 - 1) * 9, dy = -(10 + 26 * Math.sin(u * Math.PI)) * (0.5 + 0.5 * ((d * 7) % 5) / 4.0); disc(x + dx, top + dy, 2.6 * (1 - u * 0.5), 240, 248, 252, 215 * (1 - u) * k); }
-    if (splashT > 0) { double u = 1 - splashT / 0.7; for (int d = 0; d < 14; d++) { double ang = -0.2 - Math.PI * (d + 0.5) / 14, sp = 40 + 38 * ((d * 5) % 7) / 6.0, px = x + Math.cos(ang) * sp * u, py = top + Math.sin(ang) * sp * u + 120 * u * u; disc(px, py, 3.2 * (1 - u * 0.6), 245, 250, 252, 235 * (1 - u)); } splashT -= Math.min(0.05, dtLast); }
+    if (capH > -1.5) return; double x = sx(capX), bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-capH - 1.5) / 8), cw = 5; int n = (int) (2 * w / cw);
+    for (int c = 0; c < n; c++) { double x0 = x - w + c * cw, x1 = x0 + cw, xm = (x0 + x1) / 2, e = 1 - Math.abs(xm - x) / w, side = Math.min(1, e * 3.2), top = surfAt(xm);
+      if (bot - top < 2) continue; double a = 125 * k * side, fy = Math.min(bot - top, 14);
+      rect(x0, top, x1, bot - fy, 46, 138, 176, a); for (int j = 0; j < 4; j++) rect(x0, bot - fy + fy * j / 4, x1, bot - fy + fy * (j + 1) / 4, 46, 138, 176, a * (1 - (j + 0.5) / 4));
+      double t0 = surfAt(x0), t1 = surfAt(x1); fill(new double[][] { { x0, t0 - 1.6 }, { x1, t1 - 1.6 }, { x1, t1 + 1.6 }, { x0, t0 + 1.6 } }, 245, 250, 252, 235 * k * side); }
+  }
+  /** the sea he stirs: every footfall, every lift of a leg and the shin ploughing through the swell goes into Splash.piece, the same physics as a cannonball or a man overboard: the water columns are kicked (so waves
+   *  really spread from him and rock the water he stands in), and the spray, crown, drops and foam lean the way he moves and grow with his speed. Running throws more, higher and farther than walking. */
+  void wadeFx(double dt) {
+    if (world == null || def == null) return; boolean wet = capH < -1.5; double fc = face >= 0 ? 1 : -1, sp = moving ? (run ? 330 : 190) * (1 - 0.42 * snowD()) / Z : 0, depth = Math.min(1, (-capH - 1.5) / 14), wx = capX / Z;
+    if (wet && !wasWet) { double ys = world.surfaceY(wx); Splash.piece(world, wx, ys, fc * Math.max(60, sp), 200 + 0.6 * sp, 11, 30, true); }
+    wasWet = wet; if (!wet) return;
+    if (moving) {
+      int si = (int) Math.floor(phase / Math.PI), li = (int) Math.floor((phase + Math.PI * 0.5) / Math.PI);
+      if (si != stepIdx) { stepIdx = si; double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
+      if (li != liftIdx) { liftIdx = li; double fx = wx - fc * ((li & 1) == 0 ? 6 : -2); Splash.piece(world, fx, world.surfaceY(fx), -fc * sp * 0.45, -(90 + 0.5 * sp), 7 + 4 * depth, 24, false); }   // the other leaves it, flinging water back
+      wakeT -= dt; if (wakeT <= 0) { wakeT = run ? 0.07 : 0.14; double fx = wx + fc * 9; Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 1.2, 40 + 12 * Math.sin(t * 9), 5 + 4 * depth, 30, true); }   // the shin ploughing forward: low, long spray
+    } else { stepIdx = liftIdx = -1; }
   }
   void captain0() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);

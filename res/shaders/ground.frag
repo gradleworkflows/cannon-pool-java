@@ -23,7 +23,7 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) { return 0.5 * vnoise(p) + 0.25 * vnoise(p * 2.03) + 0.125 * vnoise(p * 4.1) + 0.0625 * vnoise(p * 8.3); }
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 // a blend weight w (0..1) pushed by the picture's own brightness: the lighter stones of the next layer poke through first, like a real seam
-float edge(float w, vec3 over) { return smoothstep(0.35, 0.65, w + (lum(over) - 0.45) * 0.55 * sin(w * 3.14159)); }
+float edge(float w, vec3 over) { return smoothstep(0.08, 0.92, w + (lum(over) - 0.45) * 0.3 * sin(w * 3.14159)); }
 
 // The pictures are short strips, so a plain repeat shows rows. Instead two copies of the picture, each shifted by a random amount that changes smoothly
 // across the ground, are cross-faded where the noise says so: there is no grid and no period anywhere (the "no tiling" trick of iq's).
@@ -48,12 +48,13 @@ void main() {
   float nl = fbm(p * 0.011), nm = fbm(p * 0.031 + 7.0);
   vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
   float seaK = smoothstep(-2.0, -14.0, hm);                                                              // 1 on the sea bed
-  float d = dep * (1.0 - 0.75 * seaK) + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;                          // the bed under the water is sand a long way down, not bare rock
-  float wd = edge(smoothstep(2.0, 24.0, hm + (nm - 0.5) * 6.0), dirt);          // beach sand -> earth, as the land rises
-  wd = max(wd, smoothstep(10.0, 46.0, dep * (1.0 - 0.8 * seaK) + (nm - 0.5) * 14.0));                  // sand is a skin: below it the earth, so a steep bank has no hard sand/earth seam
+  float beachK = smoothstep(16.0, -34.0, hm);                                                             // sand thickens gradually from the dry beach down into the water: no seam at the tide line
+  float d = dep * (1.0 - 0.75 * beachK) + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;                          // the bed under the water is sand a long way down, not bare rock
+  float wd = edge(smoothstep(-8.0, 46.0, hm + (nm - 0.5) * 10.0), dirt);          // beach sand -> earth, as the land rises
+  wd = max(wd, smoothstep(6.0, 70.0, dep * (1.0 - 0.85 * beachK) + (nm - 0.5) * 20.0));                  // sand is a skin: below it the earth, so a steep bank has no hard sand/earth seam
   vec3 c = mix(sand, dirt, wd);
-  c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
-  c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));
+  c = mix(c, rock * 0.9, edge(smoothstep(70.0, 230.0, d), rock));
+  c = mix(c, stone * 0.78, edge(smoothstep(180.0, 380.0, d), stone));
   c = mix(c, vec3(0.29, 0.275, 0.26), smoothstep(340.0, 470.0, d));                                     // the deep rock
   float mac = fbm(p * 0.0042 + 31.0);                                                                    // macro shading: broad light and dark patches, a slight warm / cool drift
   c *= (0.8 + 0.4 * mac) * mix(vec3(1.04, 1.0, 0.94), vec3(0.95, 0.99, 1.04), fbm(p * 0.0029 + 5.0));

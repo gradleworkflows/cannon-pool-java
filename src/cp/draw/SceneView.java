@@ -71,8 +71,8 @@ public final class SceneView {
     for (double[] m : S.muzzles) Fx.spawn(m[0], m[1], m[2], Data.CANNONS[(int) m[3]], m[4], S.t);
     if (Lights.ON) { for (double[] m : S.muzzles) lights.add(m[0], m[1], 150, 0.9, 255, 190, 90, 0.16); for (double[] fl : S.flames) lights.add(fl[0], fl[1], 95 + 25 * Math.random(), 0.5, 255, 140, 50, 0.07);
       for (World.Fx f : S.fxList) if (f.life > 0 && f.t < 0.4) lights.add(f.x, f.y, 70 * Math.min(2.5, f.scale + 0.5), 0.6, 255, 170, 80, 0.1); }
-    S.muzzles.clear(); for (double[] sh : S.seaHits) Fx.splash(sh[0], sh[1], sh[2], sh[3], sh[4], (int) sh[5], sh[6]);
-    S.seaHits.clear(); for (double[] f : S.foams) Fx.foam(f[0], f[1], f[2], f[3]); S.foams.clear(); for (double[] sp : S.spouts) Fx.spout(sp[0], sp[1], sp[2]); S.spouts.clear(); for (double[] pf : S.puffs) Fx.puff(pf[0], pf[1], pf[2], "#8a1414"); S.puffs.clear();
+    S.muzzles.clear(); final double fxR = w / 2 + 700; for (double[] sh : S.seaHits) if (Math.abs(sh[0] - cx) < fxR) Fx.splash(sh[0], sh[1], sh[2], sh[3], sh[4], (int) sh[5], sh[6]);
+    S.seaHits.clear(); for (double[] f : S.foams) if (Math.abs(f[0] - cx) < fxR) Fx.foam(f[0], f[1], f[2], f[3]); S.foams.clear(); for (double[] sp : S.spouts) Fx.spout(sp[0], sp[1], sp[2]); S.spouts.clear(); for (double[] pf : S.puffs) Fx.puff(pf[0], pf[1], pf[2], "#8a1414"); S.puffs.clear();
     for (double[] fl : S.flames) Fx.burn(fl[0], fl[1], fl[2], fl[3]); S.flames.clear(); Fx.step(dt); Fx.draw(top, add); if (sky) lights.draw(add, dt, Lights.dark(hour));
     for (Combat.Ball ball : S.balls) {
       if (ball.rig != null) { if (ball.rig.drawer() == ball) drawLinked(ball.rig, shots); continue; }

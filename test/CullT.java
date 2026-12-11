@@ -1,0 +1,9 @@
+import cp.yard.*; import com.badlogic.gdx.Input; import com.badlogic.gdx.utils.*; import cp.*; import cp.app.*; import cp.draw.*; import cp.port.*; import java.nio.file.*; import java.util.*;
+/** CullT port [x z]: how much of the port's UI-pass geometry lies completely outside the screen (plus a margin) */
+public class CullT { public static void main(String[] a) throws Exception { Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen();
+  { JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
+  ps.open(a[0]); if (a.length > 2) { ps.capX = Double.parseDouble(a[1]); ps.capZ = Integer.parseInt(a[2]); ps.capH = ps.isl.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; } ps.dtOverride = 1 / 60.0; Ui ui = new Ui();
+  for (int f = 0; f < 90; f++) { ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> false); }
+  for (double margin : new double[] { 0, 128, 256 }) { Batch2 b = ui.rects; int out = 0, tris = b.n / 3; for (int t = 0; t < tris; t++) { double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int k = 0; k < 3; k++) { double x = b.v[(t * 3 + k) * Batch2.STRIDE], y = b.v[(t * 3 + k) * Batch2.STRIDE + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < -margin || x0 > 1280 + margin || y1 < -margin || y0 > 720 + margin) out++; }
+    System.out.printf("%s ui.rects: %d triangles, %d (%.1f%%) wholly outside the screen + %.0f px%n", a[0], tris, out, 100.0 * out / Math.max(1, tris), margin); }
+  System.out.println("back verts " + ps.scene.back.n + " farTiles " + ps.scene.farTiles.size()); } }
