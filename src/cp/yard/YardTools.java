@@ -127,11 +127,17 @@ public abstract class YardTools extends YardBase {
   }
   /** taper at a given x: 0 = bow end .. 1 = stern end */
   double taperX(double x) { double[] bx = hullBox(); if (bx == null) return 1; double sb = (td.fwdSign() > 0 ? bx[1] - x : x - bx[0]) / (bx[1] - bx[0]); return taperAt(Math.max(0, Math.min(1, sb))); }
+  /** half the beam of the lofted hull at (x, y) as seen from one end: the real edge a rail on that deck stands on */
+  public double stationHalf(boolean st, double x, double y) {
+    double[][] stn = hullStations(); if (stn.length == 0) return 20; double[] s0 = stn[0]; for (double[] q : stn) if (Math.abs(q[0] - x) < Math.abs(s0[0] - x)) s0 = q;
+    List<Object> pr = endProfile(st, false, false); double py0 = Js.pt(pr.get(0))[1], pyN = Js.pt(pr.get(pr.size() - 1))[1]; double f = s0[2] > s0[1] ? Math.max(0, Math.min(1, (y - s0[1]) / (s0[2] - s0[1]))) : 0;
+    return endHalf(st, false, py0 + f * (pyN - py0)) * taperX(s0[0]);
+  }
   /** the width of what a rail on top of the deck at x stands on, from one end */
   double railZw(int i, boolean st) {
     Map<String, Object> r = item("rails", i); if (r != null && n(r, "zw", 0) > 0) return n(r, "zw", 0); double xm = (n(r, "x0") + n(r, "x1")) / 2; double[] t = topAt(xm); if (t == null) return 20;
     for (int b = 0; b < td.blocks.size(); b++) if (td.blocks.get(b).st && Geo.pointInPolyAny(td.blocks.get(b).pts, xm, t[0] + 2)) return blockZw(b, st);
-    return Math.max(8, endHalf(st, false, t[0]) * 0.92 * taperX(xm));
+    return Math.max(6, stationHalf(st, xm, t[0] + 1) - 3);
   }
   /** the drag handles of the end view: {kind (0 block, 1 rail), index, side (+1/-1), z, y} */
   public List<double[]> endHandles(boolean st) {
