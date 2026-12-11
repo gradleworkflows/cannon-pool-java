@@ -51,10 +51,10 @@ public final class PortScreen {
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
     double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * (1 - 0.42 * snowD()) * dt)), stepX = Math.abs(nx - capX);
-    if (def != null && stepX > 0 && (wall(nx, stepX) || capZ != isl.hz && isl.walk(nx, capZ) < 2)) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it, and the sea is not walked into
+    if (def != null && stepX > 0 && (wall(nx, stepX) || capZ != isl.hz && isl.walk(nx, capZ) < -cp.port.Island.KNEE)) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it, and the sea is not walked into
     capX = nx; zCool -= dt;
     boolean zi = held.test(Input.Keys.W) || held.test(Input.Keys.UP), zo = held.test(Input.Keys.S) || held.test(Input.Keys.DOWN);
-    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= 2 && Math.abs(tg - capH) <= STEP_Z) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into the sea
+    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= -cp.port.Island.KNEE && Math.abs(tg - capH) <= STEP_Z) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into deep water
     double g = isl.walk(capX, capZ);
     if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
     else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
@@ -736,7 +736,17 @@ public final class PortScreen {
     final double fx = capX, fy = capH, fc = face >= 0 ? 1 : -1;
     return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
   }
-  void captain() {
+  void captain() { captain0(); wadeWater(); }
+  /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (soft at both sides), a bright line at the surface, and a ripple ring that widens while he moves */
+  void wadeWater() {
+    if (capH > -1.5) return; double x = sx(capX), top = SEA - Math.max(0, wave(capX)), bot = sy(capH) + 26 * lane(capX) + 4, w = 46, k = Math.min(1, (-capH - 1.5) / 10);
+    for (int i = 0; i < 8; i++) { double e = (i + 1) / 8.0, a = 100 * k * e * e; rect(x - w * (1 - i / 8.0), top, x - w * (1 - e), bot, 28, 84, 112, a); rect(x + w * (1 - e), top, x + w * (1 - i / 8.0), bot, 28, 84, 112, a); }
+    rect(x - w * 0.88, top, x + w * 0.88, bot, 28, 84, 112, 100 * k);
+    rect(x - w * 0.9, top - 1, x + w * 0.9, top + 1, 235, 245, 250, 170 * k);
+    if (moving) for (int r = 0; r < 2; r++) { double u = (t * 1.4 + r * 0.5) % 1, rw = 14 + u * 26; rect(x - rw, top - 0.8, x + rw, top + 0.8, 235, 245, 250, 120 * (1 - u) * k); }
+  }
+  double wave(double wx) { return 0; }
+  void captain0() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
     if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;

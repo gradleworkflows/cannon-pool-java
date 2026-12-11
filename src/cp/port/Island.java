@@ -37,11 +37,14 @@ public final class Island {
       h += landW * 20 * noise2(seed, x, z) * Math.min(1, adz / 2);                                                   // the ground wanders from one footstep to the next
       if (dz > 0) h += landW * 0.9 * (g.d.hills + 30) * PortGen.ss(dz / (L * 0.45));                                  // inland the land climbs
       double sea = -(70 + 18 * PortGen.fbm(g.d.seed + 9, x * 0.004));
-      a[i] = h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW;
+      a[i] = shelf(h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW);
     }
     if (!Double.isNaN(fortX) && z >= fortZ - fortR && z <= fortZ + fortR) { double dzz = (z - fortZ) / (double) fortR; for (int i = 0; i < a.length; i++) { double dx = (i * PortGen.STEP - fortX) / 560, r2 = dx * dx + dzz * dzz; if (r2 < 1) a[i] = Math.max(a[i], -30 + 130 * (1 - r2)); } }   // the islet
     return cache[z] = a;
   }
+  /** the shore from the height map: below the waterline the ground eases down as a beach (only 62% of the fall over the first 45 px of sea), so a man can wade in to the knees before it drops away to deep water */
+  public static final double KNEE = 28;
+  static double shelf(double r) { return r >= 0 ? r : r > -45 ? 0.62 * r : -27.9 + (r + 45) * 2.5; }
   public double height(double x, int z) { double[] h = layer(z); double t = Math.max(0, Math.min(h.length - 1.001, x / PortGen.STEP)); int i = (int) t; double f = t - i; return h[i] * (1 - f) + h[i + 1] * f; }
   /** where feet can stand: the harbour layer has the pier boards, every other layer only the ground */
   public double walk(double x, int z) { return z == hz ? g.walk(x) : height(x, z); }
