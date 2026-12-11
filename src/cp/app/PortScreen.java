@@ -764,7 +764,7 @@ public final class PortScreen {
     } else { stepIdx = liftIdx = -1; }
   }
   void captain0() {
-    double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
+    double x = sx(capX), y = sy(capH) + 26 * lane(capX); if (capH > -1.5) ui.ellipseShadow(x, y + 2, 26);
     if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;
     if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;

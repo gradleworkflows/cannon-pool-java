@@ -199,7 +199,7 @@ public final class GdxRenderer {
   /** a run of ground columns: the ground shader blends the four ground pictures per pixel; without it (shader failed) they are drawn as plain dirt */
   void drawGround(Cached c, Batch2.Run r, double alpha) {
     if (gsh == null) { sh.bind(); texture("port:S_ground_dirt").bind(0); sh.setUniformi("u_tex", 0); c.mesh.render(sh, GL20.GL_TRIANGLES, r.first, r.count); return; }
-    gsh.bind(); gsh.setUniformMatrix("u_proj", comb); gsh.setUniformf("u_alpha", (float) alpha); gsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    gsh.bind(); gsh.setUniformMatrix("u_proj", comb); gsh.setUniformf("u_alpha", (float) alpha); gsh.setUniformf("u_time", (float) (iceT % 6000)); gsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
     float[] sz = new float[8]; for (int i = 0; i < 4; i++) { texture(GROUND[i]).bind(i); gsh.setUniformi(new String[] { "u_sand", "u_dirt", "u_rock", "u_stone" }[i], i); Art.Tex t = Art.tex(GROUND[i]); sz[i * 2] = t == null ? 256 : t.w; sz[i * 2 + 1] = t == null ? 256 : t.h; }
     gsh.setUniform2fv("u_sz", sz, 0, 8); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
     c.mesh.render(gsh, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++;

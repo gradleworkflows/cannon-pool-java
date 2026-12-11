@@ -13,6 +13,7 @@ uniform sampler2D u_stone;
 uniform vec2 u_sz[4];   // picture size in pixels of each texture
 uniform vec3 u_light;
 uniform float u_alpha;
+uniform float u_time;
 const float K = 1.15;   // texture scale
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -42,6 +43,12 @@ vec3 tex(sampler2D s, vec2 p, vec2 sz, float salt) {
   float m = smoothstep(0.3, 0.7, vnoise(p * 0.02 + salt * 5.0));
   return mix(big, mix(big, fine * 1.08, 0.7), m * 0.8 + 0.1);
 }
+// The light the surface ripples focus onto the bed: bright, slowly crawling threads (a tiling caustic, drifting and breathing with time).
+float caustic(vec2 uv, float t) {
+  vec2 p = mod(uv * 6.28318, 6.28318) - 250.0, i = p; float c = 1.0;
+  for (int n = 0; n < 4; n++) { float tt = t * (1.0 - 3.5 / float(n + 1)); i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x)); c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / 0.005), p.y / (cos(i.y + tt) / 0.005))); }
+  c /= 4.0; c = 1.17 - pow(c, 1.4); return pow(abs(c), 6.0);
+}
 void main() {
   float hm = v_col.r * 800.0 - 400.0, slope = v_col.g * 2.0, dep = v_mix;
   vec2 p = v_uv;
@@ -64,5 +71,8 @@ void main() {
   c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.05 + 0.3 * min(1.0, -hm / 120.0)));
   c *= 1.0 - 0.22 * smoothstep(-3.0, 3.0, hm) * (1.0 - smoothstep(3.0, 14.0, hm)) * (1.0 - smoothstep(0.0, 18.0, dep));  // wet sand above the tide line                       // sea bed seen through the water
   c *= exp(-max(0.0, -hm) * vec3(1.0 / 45.0, 1.0 / 95.0, 1.0 / 170.0));                                  // the water above eats the light: red first, then green, so the bed goes dark teal with depth
+  float shallow = (1.0 - smoothstep(0.0, 80.0, -hm)) * smoothstep(6.0, -26.0, hm);                         // the threads of light are strongest in the shallows and fade out where the water is deep
+  float ca = caustic(p / 190.0 + vec2(u_time * 0.012, 0.0), u_time * 0.55) * 0.7 + caustic(p / 120.0 + 0.37, u_time * 0.4 + 9.0) * 0.4;
+  c += vec3(0.95, 1.0, 0.85) * ca * shallow * 0.75 * exp(-max(0.0, -hm) / 150.0);
   gl_FragColor = vec4(c * u_light, u_alpha);
 }
