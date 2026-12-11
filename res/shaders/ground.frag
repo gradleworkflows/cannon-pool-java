@@ -47,9 +47,10 @@ void main() {
   vec2 p = v_uv;
   float nl = fbm(p * 0.011), nm = fbm(p * 0.031 + 7.0);
   vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
-  float d = dep + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;
+  float seaK = smoothstep(-2.0, -14.0, hm);                                                              // 1 on the sea bed
+  float d = dep * (1.0 - 0.75 * seaK) + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;                          // the bed under the water is sand a long way down, not bare rock
   float wd = edge(smoothstep(2.0, 24.0, hm + (nm - 0.5) * 6.0), dirt);          // beach sand -> earth, as the land rises
-  wd = max(wd, smoothstep(10.0, 46.0, dep + (nm - 0.5) * 14.0));                  // sand is a skin: below it the earth, so a steep bank has no hard sand/earth seam
+  wd = max(wd, smoothstep(10.0, 46.0, dep * (1.0 - 0.8 * seaK) + (nm - 0.5) * 14.0));                  // sand is a skin: below it the earth, so a steep bank has no hard sand/earth seam
   vec3 c = mix(sand, dirt, wd);
   c = mix(c, rock * 0.9, edge(smoothstep(96.0, 190.0, d), rock));
   c = mix(c, stone * 0.78, edge(smoothstep(215.0, 320.0, d), stone));
@@ -58,7 +59,8 @@ void main() {
   c *= (0.8 + 0.4 * mac) * mix(vec3(1.04, 1.0, 0.94), vec3(0.95, 0.99, 1.04), fbm(p * 0.0029 + 5.0));
   c *= 1.0 - 0.15 * (1.0 - smoothstep(0.0, 22.0, dep));                                                 // shade just under the surface
   c = mix(c, c + vec3(0.12, 0.1, 0.07), 1.0 - smoothstep(0.0, 3.0, dep));                               // lit lip
-  float sea = smoothstep(-2.0, -14.0, hm);
-  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.1 + 0.32 * min(1.0, -hm / 160.0)));                       // sea bed seen through the water
+  float sea = seaK;
+  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.12 + 0.45 * min(1.0, -hm / 120.0)));
+  c *= 1.0 - 0.22 * smoothstep(-3.0, 3.0, hm) * (1.0 - smoothstep(3.0, 14.0, hm)) * (1.0 - smoothstep(0.0, 18.0, dep));  // wet sand above the tide line                       // sea bed seen through the water
   gl_FragColor = vec4(c * u_light, u_alpha);
 }

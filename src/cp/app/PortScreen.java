@@ -32,7 +32,7 @@ public final class PortScreen {
   double camMax = 1e18;
   double clampCam(double c) { return Math.max(camMin, Math.min(Math.min(camMax, def.width - W), c)); }
   /** the walking limits: the pier end on the sea side, the shore (or the cliff edge) on the other */
-  public double minX() { return def.seaRight ? gen.leftShore + 140 : def.dockX + 24; }
+  public double minX() { return def.seaRight ? Math.max(60, gen.leftShore - 120) : def.dockX + 24; }
   public double maxX() { return def.seaRight ? def.dockX + def.dockLen - 24 : gen.rightShore - 150; }
   double sailX() { return def.seaRight ? def.dockX + def.dockLen - 40 : def.dockX + 40; }
   public double sx(double wx) { return wx - camX; }
@@ -613,7 +613,7 @@ public final class PortScreen {
         if (Art.tex(gk) != null) { ui.rects.tex(G, gk, 205, 255, 185, 255, new double[] { 0.55, 0, 0, 0.55, -camX, ya }); fill(new double[][] { { xa, ya + gth - 8 }, { xb, yb + gth - 8 }, { xb, yb + gth }, { xa, ya + gth } }, 20, 40, 10, 70); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 255, 255, 200, 40); }
         else { double[] gc = hm < 30 ? new double[] { 140, 160, 70 } : new double[] { 98, 142, 56 }; fill(G, gc[0], gc[1], gc[2], 255); } }
       { double sd = snowD(); if (sd > 0.03 && hm >= 4) { double fl = Math.max(0, 1 - slope * 0.6), T = (3 + 17 * sd) * fl; if (T > 1) { double[][] P = { { xa, ya - T * (0.5 + 0.8 * sn(i * S, 1)) }, { xb, yb - T * (0.5 + 0.8 * sn((i + 1) * S, 1)) }, { xb, yb + 3 }, { xa, ya + 3 } }; if (!snowShade(P, new double[] { 1, 1, 0, 0 }, 0)) { fill(P, 244, 248, 253, 255); fill(new double[][] { { xa, ya }, { xb, yb }, { xb, yb + 3 }, { xa, ya + 3 } }, 196, 212, 232, 255); } } } }
-      if (hm < -4) { double dd = Math.min(1, -hm / 160); fill(new double[][] { { xa, Math.max(SEA, ya) }, { xb, Math.max(SEA, yb) }, { xb, 722 }, { xa, 722 } }, 18, 78, 112, 120 + 100 * dd); }
+      // the sea bed is tinted by the ground shader itself (sea mix by height): a flat overlay here hid the sand under a grey slab
     }
   }
   void solidBand(String key, double xa, double xb, double ya, double yb, double d0, double d1, double unused, double a, double[] m) { ui.rects.tex(new double[][] { { xa, ya + d0 }, { xb, yb + d0 }, { xb, yb + d1 }, { xa, ya + d1 } }, key, a < 255 ? 255 : a, a < 255 ? 255 : a, a < 255 ? 255 : a, Math.min(255, a), m); }
@@ -737,15 +737,20 @@ public final class PortScreen {
     return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
   }
   void captain() { captain0(); wadeWater(); }
-  /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (soft at both sides), a bright line at the surface, and a ripple ring that widens while he moves */
+  /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (soft at both sides), a bright foam line at the surface, a ripple ring that widens while he moves, a splash when he steps in, and drops that fly up with each stride */
+  double splashT = 0; boolean wasWet;
   void wadeWater() {
-    if (capH > -1.5) return; double x = sx(capX), top = SEA - Math.max(0, wave(capX)), bot = sy(capH) + 26 * lane(capX) + 4, w = 46, k = Math.min(1, (-capH - 1.5) / 10);
-    for (int i = 0; i < 8; i++) { double e = (i + 1) / 8.0, a = 100 * k * e * e; rect(x - w * (1 - i / 8.0), top, x - w * (1 - e), bot, 28, 84, 112, a); rect(x + w * (1 - e), top, x + w * (1 - i / 8.0), bot, 28, 84, 112, a); }
-    rect(x - w * 0.88, top, x + w * 0.88, bot, 28, 84, 112, 100 * k);
-    rect(x - w * 0.9, top - 1, x + w * 0.9, top + 1, 235, 245, 250, 170 * k);
-    if (moving) for (int r = 0; r < 2; r++) { double u = (t * 1.4 + r * 0.5) % 1, rw = 14 + u * 26; rect(x - rw, top - 0.8, x + rw, top + 0.8, 235, 245, 250, 120 * (1 - u) * k); }
+    boolean wet = capH < -1.5; if (wet && !wasWet) splashT = 0.7; wasWet = wet; if (!wet) { return; }
+    double x = sx(capX), top = SEA, bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-capH - 1.5) / 8), fs = face >= 0 ? 1 : -1;
+    double fadeH = Math.min(14, bot - top); int ns = 7;                                                                          // the veil melts away at the soles, so there is no box under his feet
+    for (int j = 0; j < ns; j++) { double y0 = top + (bot - top) * j / ns, y1 = top + (bot - top) * (j + 1) / ns, fy = Math.min(1, (bot - (y0 + y1) / 2) / fadeH);
+      for (int i = 0; i < 10; i++) { double e = (i + 1) / 10.0, a = 125 * k * fy * e * e; rect(x - w * (1 - i / 10.0), y0, x - w * (1 - e), y1, 46, 138, 176, a); rect(x + w * (1 - e), y0, x + w * (1 - i / 10.0), y1, 46, 138, 176, a); }
+      rect(x - w * 0.8, y0, x + w * 0.8, y1, 46, 138, 176, 125 * k * fy); }
+    rect(x - w * 0.95, top - 1.5, x + w * 0.95, top + 1.5, 245, 250, 252, 230 * k);                                           // the foam line where the water meets his legs
+    for (int r = 0; r < 3; r++) { double u = (t * (moving ? 1.6 : 0.5) + r / 3.0) % 1, rw = 16 + u * (moving ? 54 : 30); rect(x - rw, top + 2 + u * 3, x + rw, top + 3.4 + u * 3, 235, 245, 250, (moving ? 170 : 90) * (1 - u) * k); }
+    if (moving) for (int d = 0; d < 6; d++) { double u = (t * 2.2 + d * 0.37) % 1, dx = -fs * (8 + 34 * u) + (d % 3 - 1) * 9, dy = -(10 + 26 * Math.sin(u * Math.PI)) * (0.5 + 0.5 * ((d * 7) % 5) / 4.0); disc(x + dx, top + dy, 2.6 * (1 - u * 0.5), 240, 248, 252, 215 * (1 - u) * k); }
+    if (splashT > 0) { double u = 1 - splashT / 0.7; for (int d = 0; d < 14; d++) { double ang = -0.2 - Math.PI * (d + 0.5) / 14, sp = 40 + 38 * ((d * 5) % 7) / 6.0, px = x + Math.cos(ang) * sp * u, py = top + Math.sin(ang) * sp * u + 120 * u * u; disc(px, py, 3.2 * (1 - u * 0.6), 245, 250, 252, 235 * (1 - u)); } splashT -= Math.min(0.05, dtLast); }
   }
-  double wave(double wx) { return 0; }
   void captain0() {
     double x = sx(capX), y = sy(capH) + 26 * lane(capX); ui.ellipseShadow(x, y + 2, 26);
     if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);

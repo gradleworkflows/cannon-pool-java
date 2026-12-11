@@ -37,10 +37,25 @@ public final class Island {
       h += landW * 20 * noise2(seed, x, z) * Math.min(1, adz / 2);                                                   // the ground wanders from one footstep to the next
       if (dz > 0) h += landW * 0.9 * (g.d.hills + 30) * PortGen.ss(dz / (L * 0.45));                                  // inland the land climbs
       double sea = -(70 + 18 * PortGen.fbm(g.d.seed + 9, x * 0.004));
-      a[i] = shelf(h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW);
+      double r = h * (edge + (1 - edge) * (1 - landW)) + sea * (1 - edge) * landW;
+      if (z != hz) r = coast(r, x, z, adz, sea);
+      a[i] = shelf(r);
     }
     if (!Double.isNaN(fortX) && z >= fortZ - fortR && z <= fortZ + fortR) { double dzz = (z - fortZ) / (double) fortR; for (int i = 0; i < a.length; i++) { double dx = (i * PortGen.STEP - fortX) / 560, r2 = dx * dx + dzz * dzz; if (r2 < 1) a[i] = Math.max(a[i], -30 + 130 * (1 - r2)); } }   // the islet
     return cache[z] = a;
+  }
+  /** The coast, from the depth of the layer: on every layer but the harbour the land does not end at the quay's sheer face but runs down a long beach into the sea, and where the waterline sits changes with z, so
+   *  seen from above the shore is a cove: close to the quay beside the harbour, falling back inland on the layers further away (smoothly, so neighbouring footsteps never differ much). The sea floor then eases
+   *  out as a shallow shelf (see shelf()). The west end of the island gets the same. */
+  double coast(double r, double x, int z, double adz, double sea) {
+    double bay = PortGen.ss(adz / 14), n1 = 0.5 + 0.5 * lat(seed, 3, z / 2), n2 = 0.5 + 0.5 * lat(seed, 5, z / 2);
+    if (g.d.seaRight) {
+      double xe = g.d.dockX + g.d.quay, xs = xe - (40 + 480 * bay * (0.55 + 0.45 * n1)), len = 380 + 160 * n2;
+      if (x > xs - len) { if (x <= xs) { double t = (x - (xs - len)) / len; return r > 0 ? r * (1 - PortGen.ss(t)) : r; } return Math.max(-0.3 * (x - xs), sea); }
+      double xw = g.leftShore, ws = xw + 60 + 300 * bay * (0.55 + 0.45 * n2), wl = 300 + 140 * n1;
+      if (x < ws + wl) { if (x >= ws) { double t = (ws + wl - x) / wl; return r > 0 ? r * (1 - PortGen.ss(t)) : r; } return Math.max(-0.3 * (ws - x), sea); }
+    }
+    return r;
   }
   /** the shore from the height map: below the waterline the ground eases down as a beach (only 62% of the fall over the first 45 px of sea), so a man can wade in to the knees before it drops away to deep water */
   public static final double KNEE = 28;
