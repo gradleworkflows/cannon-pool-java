@@ -24,7 +24,10 @@ public final class Plans {
     double beam = 0; for (int e = 0; e < 2; e++) for (Object o : y.endProfile(e == 1, false, false)) beam = Math.max(beam, 2 * Js.pt(o)[0]);
     double hold = Math.max(3.0, Math.min(7.0, 0.5 * beam / pm)) * pm;                        // the depth of the hold is about 0.4 to 0.5 of the beam, the upper figure is allowed in real ships
     if (ds.isEmpty()) { r.add(new double[] { lo, hi, hold, 0 }); return r; }
-    r.add(new double[] { lo, ds.get(0), 3.0 * pm, 2 }); for (int i = 0; i + 1 < ds.size(); i++) r.add(new double[] { ds.get(i), ds.get(i + 1), 2.6 * pm, 1 }); r.add(new double[] { ds.get(ds.size() - 1), hi, hold, 0 }); return r;
+    double[] bb = y.hullBox(); double wy = 1e18; for (Design.Deck k : y.td.decks) if (k.full || (k.x1 - k.x0) >= 0.55 * (bb[1] - bb[0])) wy = Math.min(wy, k.y);       // the weather deck: the highest deck that runs the length of the hull (the top of the hull body); decks above it belong to the castles
+    boolean hasW = wy < 1e17; r.add(new double[] { lo, ds.get(0), 3.0 * pm, hasW && ds.get(0) < wy - 1 ? 4 : 2 });
+    for (int i = 0; i + 1 < ds.size(); i++) r.add(new double[] { ds.get(i), ds.get(i + 1), 2.6 * pm, hasW && ds.get(i + 1) <= wy + 1 && ds.get(i) < wy - 1 ? 3 : 1 });
+    r.add(new double[] { ds.get(ds.size() - 1), hi, hold, 0 }); return r;
   }
   /** slices a zone needs: none if it is no taller than a real ship allows there, else at least 2 (the cutouts at its two ends of void), more the taller it is */
   public static int need(double[] rg) { double h = rg[1] - rg[0]; return h <= rg[2] ? 0 : (int) Math.max(2, Math.ceil(h / (DECK_M * Data.PX_PER_M)) - 1); }
