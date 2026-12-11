@@ -245,6 +245,7 @@ public class Yard extends YardMulti {
     else if (count("windows") > 0) sb.append("Windows ").append(count("windows")).append("/").append(MAX_WINDOWS).append('\n');
     int hang = icHang, nb = icNb;
     if (hang > 0) sb.append("WARNING: ").append(hang).append(" part(s) hang in the air (red) and fall off at sea.\n");
+    { int po = paintOut().size(); if (po > 0) sb.append("WARNING: ").append(po).append(" paint block(s) stick out of the hull (red outline): the overhang is cut off. You can keep going.\n"); }
     if (nb > 0) sb.append("WARNING: ").append(nb).append(" battery(ies) stick out of the hull (red): they hold nothing.\n");
     sb.append("Ammo space ").append(ac[3]).append("  (batteries ").append(ac[0]).append(", structures ").append(ac[1]).append(", base ").append(ac[2]).append(")\n\n");
     Analysis.Result an = analysis(); boolean fresh = anKey != null && anKey.equals(anNow); String al = anLine(); if (!al.isEmpty()) sb.append(al).append('\n');
