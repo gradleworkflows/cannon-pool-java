@@ -27,11 +27,14 @@ public final class WaterGfx {
     b.strip(xs, up, dn, r, g, bl, a);
   }
   /** camX = view centre, viewW = view width in world px, zoom = screen px per world px */
+  /** the surface of the last frame drawn: x and y per column (world units), for things that must follow the waterline */
+  public static double[] SX, SY;
   public static void draw(Batch2 B, Batch2 F, Water W, double camX, double viewW, double zoom, double t) {
     B.clear(); F.clear();
     double halfW = viewW / 2 + 60, st = COL_W * Math.max(1, Math.round(0.5 / zoom)), x0 = Math.floor((camX - halfW) / st) * st; int n = (int) Math.ceil((2 * halfW) / st) + 2;
     double[] xs = new double[n], ys = new double[n], yb = new double[n], ym = new double[n];
     for (int i = 0; i < n; i++) { double x = x0 + i * st; xs[i] = x; ys[i] = W.surfaceY(x); yb[i] = W.baseWave(x * 0.7 + 400) - 16 + 4 * Math.sin(x * 0.017 + t * 0.9); ym[i] = W.baseWave(x * 0.85 + 180) - 8 + 3 * Math.sin(x * 0.023 - t * 0.7 + 1.3); }
+    SX = xs; SY = ys;
     double wpp = 1.5 / Math.max(0.05, zoom), bot = WATER_BOTTOM;
     B.below(xs, yb, 0, bot, 128, 196, 238, 130); border(B, xs, yb, wpp, 255, 255, 255, 150);
     B.below(xs, ym, 0, bot, 70, 150, 222, 110); border(B, xs, ym, wpp, 255, 255, 255, 190);

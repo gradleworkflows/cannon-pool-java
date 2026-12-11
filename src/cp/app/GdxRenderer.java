@@ -157,17 +157,20 @@ public final class GdxRenderer {
     }
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
   }
-  /** the far layers do not stop at the waterline: the part of each tile below the sea line is laid over the water again, dim and teal, so the land behind runs on down under the water to the floor in front of it (the front water alone is too opaque to show it) */
+  /** the far layers do not stop at the waterline: the part of each tile below the moving surface is laid over the water again, dim and teal, so the land behind runs on down under the water to the floor in front of it (the front water alone is too opaque to show it) */
+  Mesh underMesh; float[] underV = new float[6 * Batch2.STRIDE * 160];
   void drawFarUnder(SceneView sv, int vx, int vy, int vw, int vh) {
-    if (sv.farTiles.isEmpty() || farMesh == null) return; double ppw = vw / sv.viewW, sea = cp.Data.SEA;
+    double[] XS = cp.draw.WaterGfx.SX, YS = cp.draw.WaterGfx.SY; if (sv.farTiles.isEmpty() || farMesh == null || XS == null || XS.length < 2) return;
+    if (underMesh == null) underMesh = new Mesh(false, 6 * 160, 0, attrs);
     sh.bind(); Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.setUniformMatrix("u_proj", proj); sh.setUniformf("u_alpha", 1f); sh.setUniformf("u_light", 1f, 1f, 1f);
     float a = 0.62f, cf = Color.toFloatBits(0.46f * a, 0.66f * a, 0.72f * a, a); int S = Batch2.STRIDE;
-    for (SceneView.FarTile ft : sv.farTiles) { if (ft.ahead || sea <= ft.y0 || sea >= ft.y1) continue; FarT e = far.get(ft.id); if (e == null || e.fb == null) continue;
-      double u0 = (ft.qx0 - ft.x0) / (ft.x1 - ft.x0), u1 = (ft.qx1 - ft.x0) / (ft.x1 - ft.x0), f = (sea - ft.y0) / (ft.y1 - ft.y0), left = sv.camX - sv.viewW / 2, top = sv.camY - sv.viewH / 2;
-      double ax = left + Math.round((ft.qx0 - left) * ppw) / ppw, bx = left + Math.round((ft.qx1 - left) * ppw) / ppw, ay = top + Math.round((sea - top) * ppw) / ppw, by = top + Math.round((ft.y1 - top) * ppw) / ppw;
-      double[][] q = { { ax, ay, u0, 1 - f }, { bx, ay, u1, 1 - f }, { bx, by, u1, 0 }, { ax, by, u0, 0 } }; int[] ix = { 0, 1, 2, 0, 2, 3 };
-      for (int k = 0; k < 6; k++) { double[] c = q[ix[k]]; farV[k * S] = (float) c[0]; farV[k * S + 1] = (float) c[1]; farV[k * S + 2] = (float) c[2]; farV[k * S + 3] = (float) c[3]; farV[k * S + 4] = cf; farV[k * S + 5] = 1f; }
-      farMesh.setVertices(farV, 0, 6 * S); e.fb.getColorBufferTexture().bind(0); sh.setUniformi("u_tex", 0); farMesh.render(sh, GL20.GL_TRIANGLES, 0, 6); drawCalls++; vertsDrawn += 6;
+    for (SceneView.FarTile ft : sv.farTiles) { if (ft.ahead) continue; FarT e = far.get(ft.id); if (e == null || e.fb == null) continue;
+      double h = ft.y1 - ft.y0, w = ft.x1 - ft.x0; int n = 0;
+      for (int i = 0; i + 1 < XS.length && n < 160; i++) { double xa = XS[i], xb = XS[i + 1]; if (xb < ft.qx0 || xa > ft.qx1) continue; xa = Math.max(xa, ft.qx0); xb = Math.min(xb, ft.qx1); if (xb <= xa) continue;
+        double ya = Math.max(ft.y0, Math.min(ft.y1, YS[i])), yb = Math.max(ft.y0, Math.min(ft.y1, YS[i + 1]));      // the surface is the top edge: the land is drawn only under the moving waterline
+        double[][] q = { { xa, ya, (xa - ft.x0) / w, 1 - (ya - ft.y0) / h }, { xb, yb, (xb - ft.x0) / w, 1 - (yb - ft.y0) / h }, { xb, ft.y1, (xb - ft.x0) / w, 0 }, { xa, ft.y1, (xa - ft.x0) / w, 0 } }; int[] ix = { 0, 1, 2, 0, 2, 3 };
+        for (int k = 0; k < 6; k++) { double[] c = q[ix[k]]; int o = (n * 6 + k) * S; underV[o] = (float) c[0]; underV[o + 1] = (float) c[1]; underV[o + 2] = (float) c[2]; underV[o + 3] = (float) c[3]; underV[o + 4] = cf; underV[o + 5] = 1f; } n++; }
+      if (n == 0) continue; underMesh.setVertices(underV, 0, n * 6 * S); e.fb.getColorBufferTexture().bind(0); sh.setUniformi("u_tex", 0); underMesh.render(sh, GL20.GL_TRIANGLES, 0, n * 6); drawCalls++; vertsDrawn += n * 6;
     }
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
   }
