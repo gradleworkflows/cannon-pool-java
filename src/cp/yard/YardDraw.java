@@ -188,7 +188,8 @@ public abstract class YardDraw extends YardTools {
     for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); final double xa = n(r, "x0"), xb = n(r, "x1"); double[] t = topAt((xa + xb) / 2); if (t == null) continue;
       final double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; final double[] rgb = td.rails.get(i).rgb; final double lenH = bx[1] - bx[0];
       double nearX = (fwd > 0) != st ? Math.max(xa, xb) : Math.min(xa, xb), farX = (fwd > 0) != st ? Math.min(xa, xb) : Math.max(xa, xb), endX0 = (fwd > 0) != st ? bx[1] : bx[0];
-      final double hh = n(r, "h"), gap = 14; final double yd = t[0] + OFF_Y;
+      double ft = t[0]; { double[][] sn = hullStations(); double[] s0 = null; for (double[] q : sn) if (s0 == null || Math.abs(q[0] - (xa + xb) / 2) < Math.abs(s0[0] - (xa + xb) / 2)) s0 = q; if (s0 != null && Math.abs(s0[1] - ft) < 14) ft = s0[1]; }   // the foot rests on the hull's top edge there
+      final double hh = n(r, "h") + 4, gap = 14; final double yd = ft + 4 + OFF_Y;                                         // and sinks 4 px into it so it never hangs in the air
       items.add(new Object[] { Double.valueOf(fwd * ((xa + xb) / 2) * (st ? -1 : 1) + 0.5), (Runnable) () -> { for (int sd = -1; sd <= 1; sd += 2) GfxShip.railPostEnd(dr, tf, cx + sd * w, yd, hh, rgb, zoom, 255); } });     // along the sides: the end post, the rail runs away from you
       if (Math.abs(nearX - endX0) < lenH * 0.08)                                                                                                                                                     // across the end only when the rail reaches the end of the ship
         items.add(new Object[] { Double.valueOf(fwd * nearX * (st ? -1 : 1) + 0.6), (Runnable) () -> GfxShip.railFront(dr, tf, cx - w, cx + w, yd, hh, gap, rgb, zoom, 255) });

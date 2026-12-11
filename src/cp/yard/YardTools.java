@@ -134,6 +134,7 @@ public abstract class YardTools extends YardBase {
     return endHalf(st, false, py0 + f * (pyN - py0)) * taperX(s0[0]);
   }
   /** the width of what a rail on top of the deck at x stands on, from one end */
+  public double railZwPub(int i, boolean st) { return railZw(i, st); }
   double railZw(int i, boolean st) {
     Map<String, Object> r = item("rails", i); if (r != null && n(r, "zw", 0) > 0) return n(r, "zw", 0); double xm = (n(r, "x0") + n(r, "x1")) / 2; double[] t = topAt(xm); if (t == null) return 20;
     for (int b = 0; b < td.blocks.size(); b++) if (td.blocks.get(b).st && Geo.pointInPolyAny(td.blocks.get(b).pts, xm, t[0] + 2)) return blockZw(b, st);

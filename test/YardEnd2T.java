@@ -14,11 +14,14 @@ public class YardEnd2T {
     ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
   static int n(String k) { return y.count(k); }
-  static Map<String, Object> galleon() throws Exception { com.badlogic.gdx.utils.JsonValue sa = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")), "UTF-8")).get("ships"); return Js.O(Js.parse(sa.get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); }
+  public static Map<String, Object> galleon() throws Exception { com.badlogic.gdx.utils.JsonValue sa = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")), "UTF-8")).get("ships"); return Js.O(Js.parse(sa.get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); }
   public static void main(String[] a) throws Exception {
     pre = a[0]; Art.load("res/art"); Rng.seedM32(5); Yard.SYNC_ANALYSIS = true; final Map<String, Object> g0 = galleon();
     Yard.Host h = new Yard.Host() { public void saveGallery(String j) {} public void saveCurrent(String j) { saved = j; } public void sail(Map<String, Object> d) {} public void exit() {} public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return g0; } };
     in = new YIn(); y = new Yard(h); frame(); frame(); y.sync(); y.setTool("ends"); frame();
+    for (int i = 0; i < y.count("rails"); i++) { Map<String, Object> r = y.item("rails", i); double xm = (Js.n(r, "x0", 0) + Js.n(r, "x1", 0)) / 2; double[] t = y.topAt(xm); System.out.println("RAIL " + i + " x " + Js.n(r, "x0", 0) + ".." + Js.n(r, "x1", 0) + " h " + Js.n(r, "h", 0) + " top " + (t == null ? null : t[0]) + " zwB " + y.railZwPub(i, false)); }
+    for (double[] s0 : y.hullStations()) System.out.println("ST x " + Math.round(s0[0]) + " y " + Math.round(s0[1]) + ".." + Math.round(s0[2]));
+
     for (int e = 0; e < 2; e++) { double cx = YardDraw.endCx(e == 1); y.zoom = 0.8; y.ox = 640 - cx * y.zoom; y.oy = 330 - YardDraw.OFF_Y * y.zoom; frame(); shot("e" + e); }
     int sti = -1; for (int i = 0; i < y.td.blocks.size(); i++) if (y.td.blocks.get(i).st) sti = i; check("ship has a castle block", sti >= 0);
     double w0 = y.blockZw(sti, true); System.out.println("   castle default half-width " + w0 + ", handles " + y.endHandles(true).size());
