@@ -188,9 +188,10 @@ public abstract class YardDraw extends YardTools {
     for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); final double xa = n(r, "x0"), xb = n(r, "x1"); double[] t = topAt((xa + xb) / 2); if (t == null) continue;
       final double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; final double[] rgb = td.rails.get(i).rgb; final double lenH = bx[1] - bx[0];
       double nearX = (fwd > 0) != st ? Math.max(xa, xb) : Math.min(xa, xb), farX = (fwd > 0) != st ? Math.min(xa, xb) : Math.max(xa, xb), endX0 = (fwd > 0) != st ? bx[1] : bx[0];
-      items.add(new Object[] { Double.valueOf(fwd * ((xa + xb) / 2) * (st ? -1 : 1) + 0.5), (Runnable) () -> { for (int sd = -1; sd <= 1; sd += 2) { ln(cx + sd * w, yt, cx + sd * w, yb, 3, rgb, 255, tf); Gfx.circle(dr, cx + sd * w, yt, 3.2, rgb, 255, tf, 8); } } });     // along the sides: one post each side
+      final double hh = n(r, "h"), gap = 14; final double yd = t[0] + OFF_Y;
+      items.add(new Object[] { Double.valueOf(fwd * ((xa + xb) / 2) * (st ? -1 : 1) + 0.5), (Runnable) () -> { for (int sd = -1; sd <= 1; sd += 2) GfxShip.railPostEnd(dr, tf, cx + sd * w, yd, hh, rgb, zoom, 255); } });     // along the sides: the end post, the rail runs away from you
       if (Math.abs(nearX - endX0) < lenH * 0.08)                                                                                                                                                     // across the end only when the rail reaches the end of the ship
-        items.add(new Object[] { Double.valueOf(fwd * nearX * (st ? -1 : 1) + 0.6), (Runnable) () -> { for (double z = -w; z <= w + 0.1; z += Math.max(8, w / Math.max(1, Math.round(w / 10)))) ln(cx + z, yt, cx + z, yb, 2.5, rgb, 255, tf); ln(cx - w, yt, cx + w, yt, 4, rgb, 255, tf); ln(cx - w, (yt + yb) / 2, cx + w, (yt + yb) / 2, 2, rgb, 230, tf); } });
+        items.add(new Object[] { Double.valueOf(fwd * nearX * (st ? -1 : 1) + 0.6), (Runnable) () -> GfxShip.railFront(dr, tf, cx - w, cx + w, yd, hh, gap, rgb, zoom, 255) });
     }
     items.sort((p1, p2) -> Double.compare((Double) p1[0], (Double) p2[0])); for (Object[] it : items) ((Runnable) it[1]).run();
     for (int bi = 0; bi < td.bands.size(); bi++) { Band bd = td.bands.get(bi); if (bd.gs || (bd.wrap & bit) == 0) continue; double xe = endX(st, bd.y); if (Double.isNaN(xe)) xe = (td.fwdSign() > 0) != st ? bx[1] : bx[0];

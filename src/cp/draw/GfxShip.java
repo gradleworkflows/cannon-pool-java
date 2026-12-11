@@ -386,4 +386,20 @@ public final class GfxShip {
       }
     }
   }
+
+  /** a balustrade end post seen end-on (the rail runs away from the viewer): base, post, finial. (x, y) = its foot */
+  public static void railPostEnd(Painter dr, Tf tf, double x, double y, double h, double[] base, double z, double a) {
+    double[] dk = rgb(base, 0.5), lt = rgb(base, 1.2); double top = y - h + 6.2;
+    poly(dr, new double[][] { { x - 3.9, y }, { x - 3.9, top }, { x + 3.9, top }, { x + 3.9, y } }, dk, a, tf);
+    poly(dr, new double[][] { { x - 3, y - 0.8 }, { x - 3, top }, { x + 3, top }, { x + 3, y - 0.8 } }, base, a, tf);
+    poly(dr, new double[][] { { x - 3.4, y }, { x - 3.4, y - 3.2 }, { x + 3.4, y - 3.2 }, { x + 3.4, y } }, lt, a, tf);
+    poly(dr, scaleAt(FINIAL, x, top, 1.2, 1.2), dk, a, tf); poly(dr, scaleAt(FINIAL, x, top, 1, 1), lt, a, tf);
+  }
+  /** a whole balustrade seen face-on from x0 to x1 (end posts with finials, top and bottom rail, turned balusters about every gap px) */
+  public static void railFront(Painter dr, Tf tf, double x0, double x1, double y, double h, double gap, double[] base, double z, double a) {
+    double[] dk = rgb(base, 0.5);
+    for (double[] ot : new double[][] { { h - 1.2, 2.4 }, { 3.5, 1.8 } }) { double[] u = pt(tf, x0, y - ot[0]), v = pt(tf, x1, y - ot[0]); line(dr, u[0], u[1], v[0], v[1], (ot[1] + 1.2) * z, dk, a, null); line(dr, u[0], u[1], v[0], v[1], ot[1] * z, base, a, null); }
+    int n = Math.max(1, (int) Math.round((x1 - x0) / Math.max(6, gap))); for (int i = 1; i < n; i++) { double x = x0 + (x1 - x0) * i / n; poly(dr, scaleAt(BALUSTER, x, y, 5.6, h + 1.2), dk, a, tf); poly(dr, scaleAt(BALUSTER, x, y, 4.4, h), base, a, tf); }
+    railPostEnd(dr, tf, x0, y, h, base, z, a); railPostEnd(dr, tf, x1, y, h, base, z, a);
+  }
 }
