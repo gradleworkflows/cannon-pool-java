@@ -251,7 +251,8 @@ public abstract class YardPanel extends YardDraw {
       case "mount": gunPanel(y); break;
       case "fort": fortHook(y, 0); break;
       case "part": fortHook(y, 1); break;
-      case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); } break;
+      case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); }
+        y.sep(); endPanel(y); break;
       case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
       case "win": winPanel(y); break;
       case "anchor": anchorPanel(y); break;
@@ -307,6 +308,20 @@ public abstract class YardPanel extends YardDraw {
     if (g == 2) withBatt(r -> { r.put("y0", n(r, "y0") - 10); if (n(r, "y1") - n(r, "y0") > BATT_MAXSZ) r.put("y0", n(r, "y1") - BATT_MAXSZ); });
     if (g == 3) withBatt(r -> r.put("y0", Math.min(n(r, "y1") - BATT_MINSZ, n(r, "y0") + 10)));
     if (y.btn("Remove battery", Yui.RED, false)) { if (bsel < 0 || item("batts", bsel) == null) flash("Select a battery first (click it)"); else { pushUndo(snap()); list("batts").remove(bsel); bsel = -1; refresh(true); } }
+  }
+  public int endSel;           // 0 bow, 1 stern
+  /** the bow / stern views: cross-section controls */
+  void endPanel(Yui y) {
+    y.head("END VIEWS (cross-section)"); y.hint("Open the BOW or STERN view (buttons below the zoom row). Drag the white hull points to shape the cross-section, click the outline to add a point, Ctrl+click a point to remove it. Drag a mast or a deck cannon sideways to set its depth (z). Shift = free (no grid snap).");
+    int sg = y.grid(new String[] { "Edit BOW", "Edit STERN" }, 2, endSel); if (sg >= 0) endSel = sg; boolean st = endSel == 1; boolean has = hullBox() != null;
+    if (!has) { y.label("Draw a hull in the side view first.", Yui.WHITE); return; }
+    boolean asym = endAsym(st);
+    if (y.btn(asym ? "Two sides: LOPSIDED (click for mirrored)" : "Two sides: MIRRORED (click to split)", asym ? Yui.BLUE2 : Yui.GREEN, false)) { pushUndo(snap()); setEndSym(st, asym); refresh(true); }
+    int g = y.grid(new String[] { "Wider +10%", "Narrower -10%", "Reset this end", "Copy to other end" }, 2, -1);
+    if (g == 0) { pushUndo(snap()); scaleEnd(st, 1.1); refresh(true); } if (g == 1) { pushUndo(snap()); scaleEnd(st, 0.9); refresh(true); }
+    if (g == 2) { pushUndo(snap()); resetEnd(st); refresh(true); } if (g == 3) { pushUndo(snap()); copyEnd(st); refresh(true); }
+    List<Object> r = endProfile(st, false, false); double[] bx = hullBox(); double top = r.isEmpty() ? 0 : Js.pt(r.get(0))[1]; double wmax = 0; for (Object o : r) wmax = Math.max(wmax, Js.pt(o)[0]);
+    y.label((st ? "Stern" : "Bow") + ": beam " + Math.round(wmax * 2) + ", " + r.size() + " points" + (bx != null ? ", hull height " + Math.round(bx[3] - bx[2]) : ""), Yui.WHITE);
   }
   void railPanel(Yui y) {
     y.title("Balustrades");

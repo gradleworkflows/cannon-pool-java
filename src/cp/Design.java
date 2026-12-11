@@ -108,10 +108,13 @@ public final class Design {
 
   /** the two purple markers of the shipyard: where the bow and the stern are (null = not set: the bow is to the right) */
   public double[] bow, stern;
+  /** hull cross-sections seen end-on (bow / stern views): {hb, y} points top to bottom, hb = half-beam; [bow,stern][right,left]; null = the default shape */
+  public double[][][][] sect = new double[2][2][][];
   /** +1 if the bow lies to the right of the stern in the design, -1 if to the left */
   public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
   public static Design from(JsonValue j) {
     Design d = new Design(); d.raw = j; double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
+    { JsonValue sc = j.get("sect"); if (sc != null) { String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
     for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
     for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));
     for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.dir = num(c, "dir", 1) < 0 ? -1 : 1; m.z = num(c, "z", 0); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type == Data.OLD_BASILISK) m.type = Data.POCKET_PISTOL; if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); if (c.has("rope")) m.rope = c.getDouble("rope"); if (c.has("ties")) m.ties = c.getInt("ties"); if (c.has("free")) m.free = c.getBoolean("free"); d.mounts.add(m); }

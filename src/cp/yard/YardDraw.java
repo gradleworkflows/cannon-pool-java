@@ -122,7 +122,7 @@ public abstract class YardDraw extends YardTools {
   }
 
   /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */
-  /** the bow / stern views are hidden until they can be edited */
+  /** the bow / stern views (editable: hull cross-section points, mast and gun depth) */
   public static boolean SHOW_END_VIEWS = true;
   public static final double END_GAP = 60, OFF_Y = 2 * limY + END_GAP;
   public static double endCx(boolean stern) { return stern ? limX / 2 : -limX / 2; }
@@ -147,11 +147,13 @@ public abstract class YardDraw extends YardTools {
       for (double y = T; y < B; y += 24) ln(cx, y, cx, Math.min(B, y + 12), 1, C_CYAN, 70, tf);        // the symmetry line
       ln(L, OFF_Y, R, OFF_Y, 1, new double[] { 90, 170, 255 }, 120, tf);                               // the waterline, shared with the side view
       double[] lab = dtf(L + 14, T + 20); ui.text(lab[0], lab[1], 14, st ? "STERN VIEW (from behind)" : "BOW VIEW (from the front)", new double[] { 255, 200, 170 }, false);
-      if (len > 0) {                                                                                   // the hull, end-on
-        double[][] hp = new double[9][]; int k = 0; for (int i = 0; i <= 4; i++) { double y = top + (bot - top) * i / 4; hp[k++] = new double[] { cx - halfBeam(y, top, bot, len), y + OFF_Y }; }
-        for (int i = 3; i >= 0; i--) { double y = top + (bot - top) * i / 4; hp[k++] = new double[] { cx + halfBeam(y, top, bot, len), y + OFF_Y }; }
+      if (len > 0) {                                                                                   // the hull cross-section, end-on (editable: drag its points)
+        List<Object> pr = endProfile(st, false, false), pl = endProfile(st, true, false); int nr = pr.size(), nl = pl.size(); double[][] hp = new double[nr + nl][]; int k = 0;
+        for (int i = 0; i < nr; i++) { double[] q = Js.pt(pr.get(i)); hp[k++] = new double[] { cx + q[0], q[1] + OFF_Y }; }
+        for (int i = nl - 1; i >= 0; i--) { double[] q = Js.pt(pl.get(i)); hp[k++] = new double[] { cx - q[0], q[1] + OFF_Y }; }
         Gfx.poly(ui.rects, hp, new double[] { 120, 85, 55 }, 150, tf); outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
-        for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = halfBeam(m.y, top, bot, len); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
+        for (int sd = 0; sd < 2; sd++) { List<Object> l = sd == 0 ? pr : pl; for (int i = 0; i < l.size(); i++) { double[] q = Js.pt(l.get(i)); double[] c = dtf(cx + (sd == 0 ? q[0] : -q[0]), q[1] + OFF_Y); boolean ends = i == 0 || i == l.size() - 1; ring(c[0], c[1], ends ? 6 : 5, ends ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
+        for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = endHalf(st, sd < 0, m.y); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
       }
       for (Design.Mount m : td.mounts) if (m.band == Design.NOBAND || m.band < 0) { double[] q = dtf(cx + m.z, m.y + OFF_Y); Gfx.circle(ui.rects, cx + m.z, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); ring(q[0], q[1], 8, new double[] { 255, 200, 120 }, 255); }   // deck guns: drag across the beam
       for (Mast m : td.masts) {

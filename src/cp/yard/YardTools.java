@@ -50,25 +50,84 @@ public abstract class YardTools extends YardBase {
   // ---- press
   /** half the beam at height y (a default shape from the side hull: the deck line is widest, the keel narrow) */
   double halfBeam(double y, double top, double bot, double len) { double u = bot > top ? Math.max(0, Math.min(1, (y - top) / (bot - top))) : 0; return len * 0.09 * (1 - 0.65 * u * u); }
-  /** half the beam at height y, from the side hull (the limit for something stood across the beam in the end views) */
-  double beamHalf(double y) {
+  /** {x0, x1, top, bot} of the side hull, or null */
+  public double[] hullBox() {
     double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18; for (int i = 0; i < count("blocks"); i++) for (double[] p : pts(i)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
-    return x1 > x0 ? Math.max(8, halfBeam(Math.max(top, Math.min(bot, y)), top, bot, x1 - x0)) : limX / 4;
+    return x1 > x0 ? new double[] { x0, x1, top, bot } : null;
+  }
+  public static final String[] END_KEYS = { "bow", "stern" };
+  Map<String, Object> sectMap(boolean make) { Map<String, Object> m = O(d.get("sect")); if (m == null && make) { m = new LinkedHashMap<>(); d.put("sect", m); } return m; }
+  /** does this end keep its two sides apart (a ship lopsided on purpose)? */
+  public boolean endAsym(boolean st) { Map<String, Object> m = sectMap(false); return m != null && m.get(END_KEYS[st ? 1 : 0] + "L") instanceof List; }
+  /** the stored cross-section of one end, one side: list of {hb, y} top to bottom; the default (five points from the side hull) when none is stored */
+  public List<Object> endProfile(boolean st, boolean left, boolean make) {
+    Map<String, Object> m = sectMap(false); String k = END_KEYS[st ? 1 : 0] + (left && endAsym(st) ? "L" : "");
+    List<Object> l = m == null ? null : L(m.get(k)); if (l != null && l.size() >= 2) return l;
+    double[] bx = hullBox(); l = new ArrayList<>(); if (bx != null) for (int i = 0; i <= 4; i++) { double y = bx[2] + (bx[3] - bx[2]) * i / 4; l.add(Js.pt(Math.round(halfBeam(y, bx[2], bx[3], bx[1] - bx[0]) * (st ? 0.9 : 1)), Math.round(y))); }
+    if (make && bx != null) sectMap(true).put(k, l); return l;
+  }
+  /** half the beam of one end at height y (interpolated along the profile) */
+  public double endHalf(boolean st, boolean left, double y) {
+    List<Object> l = endProfile(st, left, false); if (l == null || l.isEmpty()) return limX / 4; double[] a = Js.pt(l.get(0));
+    if (y <= a[1]) return a[0]; for (int i = 1; i < l.size(); i++) { double[] b = Js.pt(l.get(i)); if (y <= b[1]) return b[1] > a[1] ? a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) : b[0]; a = b; } return a[0];
+  }
+  /** half the beam at height y, for something stood across the beam in an end view */
+  double beamHalf(double y, boolean st) { return hullBox() == null ? limX / 4 : Math.max(8, Math.min(endHalf(st, false, y), endHalf(st, true, y))); }
+  double beamHalf(double y) { return Math.max(beamHalf(y, false), beamHalf(y, true)); }
+  /** make the left side its own list (asymmetric) or fold it back onto the right */
+  public void setEndSym(boolean st, boolean sym) {
+    Map<String, Object> m = sectMap(true); String k = END_KEYS[st ? 1 : 0]; List<Object> r = endProfile(st, false, true);
+    if (sym) m.remove(k + "L"); else { ArrayList<Object> c = new ArrayList<>(); for (Object o : r) c.add(Js.pt(Js.pt(o)[0], Js.pt(o)[1])); m.put(k + "L", c); }
+  }
+  public void scaleEnd(boolean st, double f) { for (boolean lf : new boolean[] { false, true }) { List<Object> l = endProfile(st, lf, true); for (Object o : l) { List<Object> q = L(o); q.set(0, (Object) Double.valueOf(Math.round(Js.n(q.get(0), 0) * f))); } } }
+  public void resetEnd(boolean st) { Map<String, Object> m = sectMap(false); if (m == null) return; m.remove(END_KEYS[st ? 1 : 0]); m.remove(END_KEYS[st ? 1 : 0] + "L"); if (m.isEmpty()) d.remove("sect"); }
+  public void copyEnd(boolean fromStern) {
+    Map<String, Object> m = sectMap(true); String f = END_KEYS[fromStern ? 1 : 0], t = END_KEYS[fromStern ? 0 : 1]; endProfile(fromStern, false, true); if (endAsym(fromStern)) endProfile(fromStern, true, true);
+    for (String sfx : new String[] { "", "L" }) { Object o = m.get(f + sfx); if (o == null) m.remove(t + sfx); else m.put(t + sfx, L(Js.parse(Js.str(o)))); }
+  }
+  /** the hit point on an end's outline: {side(0 right, 1 left), index} within tol of the press, or null */
+  int[] endPointAt(double[] lp, boolean st, double tol) {
+    double cx = YardDraw.endCx(st), best = tol; int[] r = null;
+    for (int sd = 0; sd < 2; sd++) { List<Object> l = endProfile(st, sd == 1, false); if (l == null) continue; for (int i = 0; i < l.size(); i++) { double[] q = Js.pt(l.get(i)); double dd = Math.hypot(lp[0] - (cx + (sd == 0 ? q[0] : -q[0])), lp[1] - q[1] - YardDraw.OFF_Y); if (dd < best) { best = dd; r = new int[] { sd, i }; } } }
+    return r;
+  }
+  /** a press on the outline between two points (not on a point): insert a new one there; returns {side, index} */
+  int[] endInsertAt(double[] lp, boolean st, double tol) {
+    double cx = YardDraw.endCx(st), best = tol; int[] r = null; double nx = 0, ny = 0;
+    for (int sd = 0; sd < 2; sd++) { List<Object> l = endProfile(st, sd == 1, false); if (l == null) continue;
+      for (int i = 0; i + 1 < l.size(); i++) { double[] a = Js.pt(l.get(i)), b = Js.pt(l.get(i + 1)); double sg = sd == 0 ? 1 : -1, ax = cx + sg * a[0], ay = a[1] + YardDraw.OFF_Y, bx = cx + sg * b[0], by = b[1] + YardDraw.OFF_Y, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; if (L2 < 1) continue;
+        double u = Math.max(0, Math.min(1, ((lp[0] - ax) * vx + (lp[1] - ay) * vy) / L2)), px = ax + vx * u, py = ay + vy * u, dd = Math.hypot(lp[0] - px, lp[1] - py); if (dd < best && u > 0.08 && u < 0.92) { best = dd; r = new int[] { sd, i + 1 }; nx = Math.abs(px - cx); ny = py - YardDraw.OFF_Y; } } }
+    if (r == null) return null; List<Object> l = endProfile(st, r[0] == 1, true); l.add(r[1], Js.pt(Math.round(nx), Math.round(ny))); return r;
   }
   /** BOW / STERN views: drag a mast or a deck gun sideways across the beam (its z). Returns true when the press was taken. */
   boolean endPress(double[] lp) {
     if (lp[1] < YardDraw.OFF_Y - limY - 4) return false;
-    double cx = YardDraw.endCx(lp[0] > 0), tol = 12 / zoom; int hk = -1, hi = -1; double bd = 1e18;
+    boolean est = lp[0] > 0; double cx = YardDraw.endCx(est), tol = 12 / zoom; int hk = -1, hi = -1; double bd = 1e18;
+    if (hullBox() != null) {                                                       // the hull outline: drag a point, click the outline to add one, Ctrl+click a point to remove it
+      int[] hp = endPointAt(lp, est, tol * 0.9);
+      if (hp != null && in.ctrl) { List<Object> l = endProfile(est, hp[0] == 1, true); if (l.size() > 3 && hp[1] > 0 && hp[1] < l.size() - 1) { pushUndo(snap()); l.remove(hp[1]); refresh(true); } else flash("The deck line and the keel stay, and at least three points remain"); return true; }
+      if (hp == null && !in.ctrl) { boolean onObj = false; for (int i = 0; i < count("masts") && !onObj; i++) { Map<String, Object> k = item("masts", i); if (k != null && Math.abs(lp[0] - cx - n(k, "z", 0)) < Math.max(tol, n(k, "pw", 6)) && lp[1] > n(k, "y", 0) + YardDraw.OFF_Y - n(k, "h", 0) - tol && lp[1] < n(k, "y", 0) + YardDraw.OFF_Y + tol) onObj = true; }
+        for (int i = 0; i < count("mounts") && !onObj; i++) { Map<String, Object> k = item("mounts", i); if (k != null && !(k.get("band") != null && n(k, "band", -1) >= 0) && Math.hypot(lp[0] - cx - n(k, "z", 0), lp[1] - n(k, "y", 0) - YardDraw.OFF_Y) < tol * 1.2) onObj = true; }
+        if (!onObj) { String sn = snap(); hp = endInsertAt(lp, est, tol * 0.8); if (hp != null) { Drag dr = new Drag(); dr.type = "endh"; dr.idx = hp[1]; dr.e = hp[0]; dr.k = est ? 1 : 0; dr.snap = sn; dr.orig = sn; dr.gx = cx; drag = dr; endDrag(dr, lp); return true; } } }
+      if (hp != null) { Drag dr = new Drag(); dr.type = "endh"; dr.idx = hp[1]; dr.e = hp[0]; dr.k = est ? 1 : 0; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; drag = dr; return true; }
+    }
     for (int i = 0; i < count("masts"); i++) { Map<String, Object> k = item("masts", i); if (k == null) continue; double mx = cx + n(k, "z", 0), y0 = n(k, "y", 0) + YardDraw.OFF_Y, y1 = y0 - n(k, "h", 0), dx = Math.abs(lp[0] - mx);
       if (dx < Math.max(tol, n(k, "pw", 6)) && lp[1] > y1 - tol && lp[1] < y0 + tol && dx < bd) { bd = dx; hk = 0; hi = i; } }
     for (int i = 0; i < count("mounts"); i++) { Map<String, Object> k = item("mounts", i); if (k == null || k.get("band") != null && n(k, "band", -1) >= 0) continue; double dd = Math.hypot(lp[0] - cx - n(k, "z", 0), lp[1] - n(k, "y", 0) - YardDraw.OFF_Y);
       if (dd < tol * 1.2 && dd < bd) { bd = dd; hk = 1; hi = i; } }
-    if (hk < 0) { flash("BOW / STERN view: drag a mast or a deck cannon sideways to place it across the beam"); return true; }
+    if (hk < 0) { flash("BOW / STERN view: drag a hull point to shape the cross-section, click the outline to add a point (Ctrl+click removes one), drag a mast or a deck cannon across the beam"); return true; }
     Drag dr = new Drag(); dr.type = "endz"; dr.idx = hi; dr.k = hk; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; drag = dr; return true;
   }
   void endDrag(Drag dr, double[] lp) {
+    if (dr.type.equals("endh")) {
+      boolean st = dr.k == 1, lf = dr.e == 1; List<Object> l = endProfile(st, lf, true); if (l == null || dr.idx >= l.size()) { drag = null; return; } double[] bx = hullBox(); if (bx == null) return;
+      double hb = Math.max(0, Math.min(limX / 2, Math.abs(in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)))), y = lp[1] - YardDraw.OFF_Y; y = in.shift ? y : snap5(y);
+      boolean ends = dr.idx == 0 || dr.idx == l.size() - 1; List<Object> q = L(l.get(dr.idx));
+      if (ends) y = Js.pt(q)[1]; else { double lo = Js.pt(l.get(dr.idx - 1))[1] + 2, hi2 = Js.pt(l.get(dr.idx + 1))[1] - 2; y = Math.max(lo, Math.min(hi2, y)); }
+      q.set(0, (Object) Double.valueOf(hb)); q.set(1, (Object) Double.valueOf(y)); infoKey = ""; return;
+    }
     Map<String, Object> k = item(dr.k == 0 ? "masts" : "mounts", dr.idx); if (k == null) { drag = null; return; }
-    double lim = Math.min(limX / 2, beamHalf(n(k, "y", 0))); double z = Math.max(-lim, Math.min(lim, in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)));
+    double lim = Math.min(limX / 2, beamHalf(n(k, "y", 0), dr.gx > 0)); double z = Math.max(-lim, Math.min(lim, in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)));
     if (Math.abs(z) < 4) z = 0; k.put("z", Double.valueOf(z)); infoKey = "";
   }
   public void onPress(double mx, double my) {
@@ -422,7 +481,7 @@ public abstract class YardTools extends YardBase {
   // ---- dragging
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
-    if (dr.type.equals("endz")) { endDrag(dr, lp); return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh")) { endDrag(dr, lp); return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
     if (rigDrag(dr, lp, mx)) return;
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battDrag(dr, lp); return; }
@@ -520,7 +579,7 @@ public abstract class YardTools extends YardBase {
 
   @Override public void onRelease() {
     Drag dr = drag; if (dr == null) return; drag = null; sync();
-    if (dr.type.equals("endz")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);
