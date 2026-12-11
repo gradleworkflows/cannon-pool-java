@@ -320,6 +320,10 @@ public abstract class YardPanel extends YardDraw {
     int g = y.grid(new String[] { "Wider +10%", "Narrower -10%", "Reset this end", "Copy to other end" }, 2, -1);
     if (g == 0) { pushUndo(snap()); scaleEnd(st, 1.1); refresh(true); } if (g == 1) { pushUndo(snap()); scaleEnd(st, 0.9); refresh(true); }
     if (g == 2) { pushUndo(snap()); resetEnd(st); refresh(true); } if (g == 3) { pushUndo(snap()); copyEnd(st); refresh(true); }
+    y.head("FACE");
+    y.hint("Castles (cyan dots) and balustrades (green dots) show end-on: drag a dot to set their width across the beam, Ctrl+click it to go back to automatic. With the Cannons tool selected, click the end face to place a bow / stern chaser. Pink rectangles are paint on the face (drag, drag a corner, Ctrl+click removes).");
+    if (y.btn("Add face paint (" + mat + ")", Yui.BLUE2, false)) { double[] bb = hullBox(); double hh = endHalf(st, false, bb[2] + (bb[3] - bb[2]) * 0.4) * 0.6, yc = bb[2] + (bb[3] - bb[2]) * 0.4; pushUndo(snap()); LinkedHashMap<String, Object> q = new LinkedHashMap<>(); q.put("e", st ? 1.0 : 0.0); q.put("x0", Math.round(-hh)); q.put("x1", Math.round(hh)); q.put("y0", Math.round(yc - 12)); q.put("y1", Math.round(yc + 12)); q.put("mat", mat); list("endPaint").add(q); refresh(true); }
+    if (y.btn("Widths back to automatic", Yui.BLUE2, false)) { pushUndo(snap()); for (String k : new String[] { "blocks", "rails" }) for (int i = 0; i < count(k); i++) { Map<String, Object> m = item(k, i); if (m != null) m.remove("zw"); } refresh(true); }
     List<Object> r = endProfile(st, false, false); double[] bx = hullBox(); double top = r.isEmpty() ? 0 : Js.pt(r.get(0))[1]; double wmax = 0; for (Object o : r) wmax = Math.max(wmax, Js.pt(o)[0]);
     y.label((st ? "Stern" : "Bow") + ": beam " + Math.round(wmax * 2) + ", " + r.size() + " points" + (bx != null ? ", hull height " + Math.round(bx[3] - bx[2]) : ""), Yui.WHITE);
   }
@@ -483,6 +487,7 @@ public abstract class YardPanel extends YardDraw {
     y.title("Side + decoration bands");
     y.hint("GUN SEGMENT = a short invisible band for special guns (e.g. near the sterncastle): red outline in the shipyard only; guns on it are always visible. Bend / taper it like any band.\nClick the hull to add a coloured strip. Side bands have gun ports; decoration bands (up to " + MAX_DECO + ") are thinner and hold no guns. Click a band to select / drag it.");
     Map<String, Object> bd = item("bands", band);
+    if (bd != null) { int wr = (int) n(bd, "wrap", 3); String[] wn = { "wraps round: neither end", "wraps round: BOW view only", "wraps round: STERN view only", "wraps round: BOW and STERN views" }; if (y.btn("This band " + wn[wr & 3])) { pushUndo(snap()); bd.put("wrap", Double.valueOf((wr + 1) & 3)); refresh(true); } }
     y.head("KIND");
     if (y.btn("New bands: " + KIND_NAMES[bkind])) bkind = (bkind + 1) % 5;
     if (y.btn("This band: " + (bd != null ? KIND_NAMES[bandKind(bd)] : "..."))) {

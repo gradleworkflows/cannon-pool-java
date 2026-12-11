@@ -99,6 +99,53 @@ public abstract class YardTools extends YardBase {
         double u = Math.max(0, Math.min(1, ((lp[0] - ax) * vx + (lp[1] - ay) * vy) / L2)), px = ax + vx * u, py = ay + vy * u, dd = Math.hypot(lp[0] - px, lp[1] - py); if (dd < best && u > 0.08 && u < 0.92) { best = dd; r = new int[] { sd, i + 1 }; nx = Math.abs(px - cx); ny = py - YardDraw.OFF_Y; } } }
     if (r == null) return null; List<Object> l = endProfile(st, r[0] == 1, true); l.add(r[1], Js.pt(Math.round(nx), Math.round(ny))); return r;
   }
+  // ---- the end views: structures, rails, face paint, chasers
+  /** top y of the main hull (the non-structure blocks) */
+  double hullTopY() { double t = 1e18; for (Block b : td.blocks) if (!b.st) for (double[] p : b.pts) t = Math.min(t, p[1]); return t > 1e17 ? hullBox() == null ? 0 : hullBox()[2] : t; }
+  /** half-width across the beam of structure block i as seen from one end: its own "zw", else 92% of the hull section where it sits */
+  public double blockZw(int i, boolean st) {
+    Map<String, Object> b = item("blocks", i); if (b != null && n(b, "zw", 0) > 0) return n(b, "zw", 0); if (i >= td.blocks.size()) return 20;
+    double yb = -1e18; for (double[] p : td.blocks.get(i).pts) yb = Math.max(yb, p[1]); double[] bx = hullBox(); double y = bx == null ? yb : Math.max(bx[2], Math.min(bx[3], yb)); return Math.max(10, Math.round(endHalf(st, false, y) * 0.92));
+  }
+  /** the width of what a rail on top of the deck at x stands on, from one end */
+  double railZw(int i, boolean st) {
+    Map<String, Object> r = item("rails", i); if (r != null && n(r, "zw", 0) > 0) return n(r, "zw", 0); double xm = (n(r, "x0") + n(r, "x1")) / 2; double[] t = topAt(xm); if (t == null) return 20;
+    for (int b = 0; b < td.blocks.size(); b++) if (td.blocks.get(b).st && Geo.pointInPolyAny(td.blocks.get(b).pts, xm, t[0] + 2)) return blockZw(b, st);
+    return Math.max(10, endHalf(st, false, t[0]) * 0.92);
+  }
+  /** the drag handles of the end view: {kind (0 block, 1 rail), index, side (+1/-1), z, y} */
+  public List<double[]> endHandles(boolean st) {
+    List<double[]> r = new ArrayList<>();
+    for (int i = 0; i < td.blocks.size(); i++) if (td.blocks.get(i).st) { double lo = 1e18, hi = -1e18; for (double[] p : td.blocks.get(i).pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } double w = blockZw(i, st); for (int sd = -1; sd <= 1; sd += 2) r.add(new double[] { 0, i, sd, sd * w, (lo + hi) / 2 }); }
+    for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> rl = item("rails", i); double[] t = topAt((n(rl, "x0") + n(rl, "x1")) / 2); if (t == null) continue; double w = railZw(i, st); for (int sd = -1; sd <= 1; sd += 2) r.add(new double[] { 1, i, sd, sd * w, t[0] - n(rl, "h") }); }
+    return r;
+  }
+  /** the end-most x of the hull at height y (toward the bow for st false), or NaN */
+  double endX(boolean st, double y) {
+    double[] bx = hullBox(); if (bx == null) return Double.NaN; boolean right = (td.fwdSign() > 0) != st; for (double x = right ? bx[1] : bx[0]; right ? x >= bx[0] : x <= bx[1]; x += right ? -2 : 2) if (inHull(x, y)) return x; return Double.NaN;
+  }
+  /** press on an end-view handle, an end-paint rectangle or (mount tool) free space inside the section: returns true when taken */
+  boolean endExtras(double[] lp, boolean est, double tol) {
+    double cx = YardDraw.endCx(est);
+    for (double[] h : endHandles(est)) if (Math.hypot(lp[0] - cx - h[3], lp[1] - h[4] - YardDraw.OFF_Y) < tol) {
+      if (in.ctrl) { Map<String, Object> m = item(h[0] == 0 ? "blocks" : "rails", (int) h[1]); if (m != null) { pushUndo(snap()); m.remove("zw"); refresh(true); } return true; }
+      Drag dr = new Drag(); dr.type = "endw"; dr.k = (int) h[0]; dr.idx = (int) h[1]; dr.e = est ? 1 : 0; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; drag = dr; return true; }
+    List<Object> P = list("endPaint");
+    for (int i = P.size() - 1; i >= 0; i--) { Map<String, Object> q = O(P.get(i)); if ((int) n(q, "e", 0) != (est ? 1 : 0)) continue; double x0 = cx + n(q, "x0"), x1 = cx + n(q, "x1"), y0 = n(q, "y0") + YardDraw.OFF_Y, y1 = n(q, "y1") + YardDraw.OFF_Y; int corner = -1;
+      double[][] cs = { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }; for (int c = 0; c < 4; c++) if (Math.hypot(lp[0] - cs[c][0], lp[1] - cs[c][1]) < tol) corner = c;
+      if (corner < 0 && !(lp[0] >= x0 && lp[0] <= x1 && lp[1] >= y0 && lp[1] <= y1)) continue;
+      if (in.ctrl) { pushUndo(snap()); P.remove(i); refresh(true); return true; }
+      Drag dr = new Drag(); dr.type = "endp"; dr.idx = i; dr.k = corner + 1; dr.e = est ? 1 : 0; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; dr.g = new double[] { lp[0], lp[1] }; dr.extra = Js.clone(q); drag = dr; return true; }
+    if (tool.equals("mount") && hullBox() != null) {
+      double y = snap5(lp[1] - YardDraw.OFF_Y), z = snap5(lp[0] - cx); double hb = beamHalf(y, est); double[] bx = hullBox();
+      if (y >= bx[2] - 400 && y <= bx[3] && Math.abs(z) <= Math.max(hb, 30)) {
+        double ex = endX(est, y); if (Double.isNaN(ex)) { double[] tp = topAt(td.fwdSign() > 0 != est ? bx[1] - 4 : bx[0] + 4); if (tp == null) { flash("Click on the ship's end face to place a chaser"); return true; } ex = td.fwdSign() > 0 != est ? bx[1] : bx[0]; y = tp[0]; }
+        List<Object> M = list("mounts"); if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return true; }
+        LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", Double.valueOf(ex)); nm.put("y", Double.valueOf(y)); nm.put("z", Double.valueOf(Math.abs(z) < 4 ? 0 : z)); nm.put("type", (double) gun); nm.put("ch", est ? 2.0 : 1.0); nm.put("dir", (td.fwdSign() > 0 != est) ? 1.0 : -1.0);
+        pushUndo(snap()); M.add(nm); selMount = M.size() - 1; refresh(true); flash((est ? "Stern" : "Bow") + " chaser placed: drag it across the face to set its depth"); return true; }
+    }
+    return false;
+  }
   /** BOW / STERN views: drag a mast or a deck gun sideways across the beam (its z). Returns true when the press was taken. */
   boolean endPress(double[] lp) {
     if (lp[1] < YardDraw.OFF_Y - limY - 4) return false;
@@ -106,6 +153,7 @@ public abstract class YardTools extends YardBase {
     if (hullBox() != null) {                                                       // the hull outline: drag a point, click the outline to add one, Ctrl+click a point to remove it
       int[] hp = endPointAt(lp, est, tol * 0.9);
       if (hp != null && in.ctrl) { List<Object> l = endProfile(est, hp[0] == 1, true); if (l.size() > 3 && hp[1] > 0 && hp[1] < l.size() - 1) { pushUndo(snap()); l.remove(hp[1]); refresh(true); } else flash("The deck line and the keel stay, and at least three points remain"); return true; }
+      if (hp == null && endExtras(lp, est, tol)) return true;
       if (hp == null && !in.ctrl) { boolean onObj = false; for (int i = 0; i < count("masts") && !onObj; i++) { Map<String, Object> k = item("masts", i); if (k != null && Math.abs(lp[0] - cx - n(k, "z", 0)) < Math.max(tol, n(k, "pw", 6)) && lp[1] > n(k, "y", 0) + YardDraw.OFF_Y - n(k, "h", 0) - tol && lp[1] < n(k, "y", 0) + YardDraw.OFF_Y + tol) onObj = true; }
         for (int i = 0; i < count("mounts") && !onObj; i++) { Map<String, Object> k = item("mounts", i); if (k != null && !(k.get("band") != null && n(k, "band", -1) >= 0) && Math.hypot(lp[0] - cx - n(k, "z", 0), lp[1] - n(k, "y", 0) - YardDraw.OFF_Y) < tol * 1.2) onObj = true; }
         if (!onObj) { String sn = snap(); hp = endInsertAt(lp, est, tol * 0.8); if (hp != null) { Drag dr = new Drag(); dr.type = "endh"; dr.idx = hp[1]; dr.e = hp[0]; dr.k = est ? 1 : 0; dr.snap = sn; dr.orig = sn; dr.gx = cx; drag = dr; endDrag(dr, lp); return true; } } }
@@ -119,6 +167,11 @@ public abstract class YardTools extends YardBase {
     Drag dr = new Drag(); dr.type = "endz"; dr.idx = hi; dr.k = hk; dr.snap = snap(); dr.orig = dr.snap; dr.gx = cx; drag = dr; return true;
   }
   void endDrag(Drag dr, double[] lp) {
+    if (dr.type.equals("endw")) {  Map<String, Object> m = item(dr.k == 0 ? "blocks" : "rails", dr.idx); if (m == null) { drag = null; return; } m.put("zw", Double.valueOf(Math.max(6, Math.min(limX / 2, in.shift ? Math.abs(lp[0] - dr.gx) : snap5(Math.abs(lp[0] - dr.gx)))))); infoKey = ""; return; }
+    if (dr.type.equals("endp")) { Map<String, Object> q = item("endPaint", dr.idx), o = O(dr.extra); if (q == null || o == null) { drag = null; return; } double dx = lp[0] - dr.g[0], dy = lp[1] - dr.g[1]; if (!in.shift) { dx = snap5(dx); dy = snap5(dy); }
+      double x0 = n(o, "x0"), x1 = n(o, "x1"), y0 = n(o, "y0"), y1 = n(o, "y1");
+      switch (dr.k) { case 0: x0 += dx; x1 += dx; y0 += dy; y1 += dy; break; case 1: x0 += dx; y0 += dy; break; case 2: x1 += dx; y0 += dy; break; case 3: x1 += dx; y1 += dy; break; default: x0 += dx; y1 += dy; }
+      q.put("x0", Math.min(x0, x1 - 4)); q.put("x1", Math.max(x1, x0 + 4)); q.put("y0", Math.min(y0, y1 - 4)); q.put("y1", Math.max(y1, y0 + 4)); infoKey = ""; return; }
     if (dr.type.equals("endh")) {
       boolean st = dr.k == 1, lf = dr.e == 1; List<Object> l = endProfile(st, lf, true); if (l == null || dr.idx >= l.size()) { drag = null; return; } double[] bx = hullBox(); if (bx == null) return;
       double hb = Math.max(0, Math.min(limX / 2, Math.abs(in.shift ? lp[0] - dr.gx : snap5(lp[0] - dr.gx)))), y = lp[1] - YardDraw.OFF_Y; y = in.shift ? y : snap5(y);
@@ -481,7 +534,7 @@ public abstract class YardTools extends YardBase {
   // ---- dragging
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
-    if (dr.type.equals("endz") || dr.type.equals("endh")) { endDrag(dr, lp); return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { endDrag(dr, lp); return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
     if (rigDrag(dr, lp, mx)) return;
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battDrag(dr, lp); return; }
@@ -579,7 +632,7 @@ public abstract class YardTools extends YardBase {
 
   @Override public void onRelease() {
     Drag dr = drag; if (dr == null) return; drag = null; sync();
-    if (dr.type.equals("endz") || dr.type.equals("endh")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);

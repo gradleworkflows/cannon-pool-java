@@ -151,17 +151,43 @@ public abstract class YardDraw extends YardTools {
         List<Object> pr = endProfile(st, false, false), pl = endProfile(st, true, false); int nr = pr.size(), nl = pl.size(); double[][] hp = new double[nr + nl][]; int k = 0;
         for (int i = 0; i < nr; i++) { double[] q = Js.pt(pr.get(i)); hp[k++] = new double[] { cx + q[0], q[1] + OFF_Y }; }
         for (int i = nl - 1; i >= 0; i--) { double[] q = Js.pt(pl.get(i)); hp[k++] = new double[] { cx - q[0], q[1] + OFF_Y }; }
-        Gfx.poly(ui.rects, hp, new double[] { 120, 85, 55 }, 150, tf); outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
+        Block hb0 = null; for (Block bl : td.blocks) if (!bl.st) { hb0 = bl; break; } if (hb0 == null) hb0 = td.blocks.get(0);
+        double[] tmE = Gfx.texMatrix(tf); { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tmE; Gfx.block(ui.rects, hp, hb0.mat, 1, tf, 255, lk); } outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
+        drawEndFace(tf, st, cx, tmE);
         for (int sd = 0; sd < 2; sd++) { List<Object> l = sd == 0 ? pr : pl; for (int i = 0; i < l.size(); i++) { double[] q = Js.pt(l.get(i)); double[] c = dtf(cx + (sd == 0 ? q[0] : -q[0]), q[1] + OFF_Y); boolean ends = i == 0 || i == l.size() - 1; ring(c[0], c[1], ends ? 6 : 5, ends ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
         for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = endHalf(st, sd < 0, m.y); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
       }
-      for (Design.Mount m : td.mounts) if (m.band == Design.NOBAND || m.band < 0) { double[] q = dtf(cx + m.z, m.y + OFF_Y); Gfx.circle(ui.rects, cx + m.z, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); ring(q[0], q[1], 8, new double[] { 255, 200, 120 }, 255); }   // deck guns: drag across the beam
+      for (Design.Mount m : td.mounts) if ((m.band == Design.NOBAND || m.band < 0) && m.ch == 0) { double[] q = dtf(cx + m.z, m.y + OFF_Y); Gfx.circle(ui.rects, cx + m.z, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); ring(q[0], q[1], 8, new double[] { 255, 200, 120 }, 255); }   // deck guns: drag across the beam
       for (Mast m : td.masts) {
         double mx = cx + m.z, w = Math.max(3, m.pw); Gfx.poly(ui.rects, new double[][] { { mx - w / 2, m.y + OFF_Y }, { mx + w / 2, m.y + OFF_Y }, { mx + w / 2, m.y - m.h + OFF_Y }, { mx - w / 2, m.y - m.h + OFF_Y } }, new double[] { 150, 110, 70 }, 255, tf);
         int nt = Math.max(1, m.tiers); for (int i = 0; i < nt; i++) { double yy = m.y - m.h * (0.9 - 0.7 * i / nt) + OFF_Y; ln(mx - m.h * 0.18, yy, mx + m.h * 0.18, yy, 3, new double[] { 235, 230, 210 }, 255, tf); }   // yards, sails edge-on
       }
       double[] tp = topPoint(st); if (tp != null) { double[] q = dtf(cx + tp[0], tp[1] + OFF_Y); ln(L, tp[1] + OFF_Y, R, tp[1] + OFF_Y, 1, red, 70, tf); ring(q[0], q[1], 6, new double[] { 255, 40, 40 }, 255); }
     }
+  }
+
+  /** what the ship's end shows besides its hull section: bands wrapped round, structures (castles), balustrades, face paint and chasers */
+  void drawEndFace(Gfx.Tf tf, boolean st, double cx, double[] tm) {
+    double[] bx = hullBox(); if (bx == null) return; Batch2 dr = ui.rects; int bit = st ? 2 : 1;
+    for (int bi = 0; bi < td.bands.size(); bi++) { Band bd = td.bands.get(bi); if (bd.gs || (bd.wrap & bit) == 0) continue; double xe = endX(st, bd.y); if (Double.isNaN(xe)) xe = (td.fwdSign() > 0) != st ? bx[1] : bx[0];
+      double yc = Bands.yAt(bd, xe), th = Math.max(3, Bands.tAt(bd, xe)), y0 = yc - th / 2, y1 = yc + th / 2; if (y1 < bx[2] || y0 > bx[3]) continue; y0 = Math.max(y0, bx[2]); y1 = Math.min(y1, bx[3]);
+      double w0 = endHalf(st, false, y0), w1 = endHalf(st, false, y1), l0 = endHalf(st, true, y0), l1 = endHalf(st, true, y1); double[] col = Gfx.BAND_COLS[Math.max(0, Math.min(Gfx.BAND_COLS.length - 1, bd.c))];
+      Gfx.poly(dr, new double[][] { { cx - l0, y0 + OFF_Y }, { cx + w0, y0 + OFF_Y }, { cx + w1, y1 + OFF_Y }, { cx - l1, y1 + OFF_Y } }, col, 235, tf); }
+    List<Integer> sts = new ArrayList<>(); for (int i = 0; i < td.blocks.size(); i++) if (td.blocks.get(i).st) sts.add(i);
+    final int fwd = td.fwdSign(); final boolean fs = st; sts.sort((a, b) -> { double ka = 0, kb = 0; for (double[] p : td.blocks.get(a).pts) ka += p[0]; for (double[] p : td.blocks.get(b).pts) kb += p[0]; ka /= td.blocks.get(a).pts.length; kb /= td.blocks.get(b).pts.length; return fs ? Double.compare(kb * fwd, ka * fwd) : Double.compare(ka * fwd, kb * fwd); });
+    for (int i : sts) { Block bl = td.blocks.get(i); double lo = 1e18, hi = -1e18; for (double[] p : bl.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } double w = blockZw(i, st);
+      double[][] rc = { { cx - w, lo + OFF_Y }, { cx + w, lo + OFF_Y }, { cx + w, hi + OFF_Y }, { cx - w, hi + OFF_Y } };
+      Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, rc, bl.mat, 1, tf, 255, lk); outline(rc, 1.5, new double[] { 235, 200, 140 }, 220, tf); }
+    for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); double[] t = topAt((n(r, "x0") + n(r, "x1")) / 2); if (t == null) continue; double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; double[] rgb = td.rails.get(i).rgb;
+      for (double z = -w; z <= w + 0.1; z += Math.max(10, w / Math.max(1, Math.round(w / 12)))) ln(cx + z, yt, cx + z, yb, 2.5, rgb, 255, tf);
+      ln(cx - w, yt, cx + w, yt, 4, rgb, 255, tf); ln(cx - w, (yt + yb) / 2, cx + w, (yt + yb) / 2, 2, rgb, 230, tf); }
+    for (Design.EPaint e : td.endPaint) if (e.e == (st ? 1 : 0)) { double[][] rc = { { cx + e.x0, e.y0 + OFF_Y }, { cx + e.x1, e.y0 + OFF_Y }, { cx + e.x1, e.y1 + OFF_Y }, { cx + e.x0, e.y1 + OFF_Y } };
+      Gfx.Look lk = new Gfx.Look(); lk.tex = -1; lk.tint = e.tint; lk.m = tm; Gfx.block(dr, rc, e.mat, 1, tf, 255, lk); }
+    for (Design.Mount m : td.mounts) if (m.ch == (st ? 2 : 1)) { Cannon cn = CANNONS[m.type]; double rad = cn == null ? 8 : Math.max(5, Math.min(22, cn.wid * 0.45)); double zc = cx + m.z, yy = m.y + OFF_Y - rad;
+      Gfx.circle(dr, zc, yy, rad + 3, new double[] { 70, 55, 40 }, 255, tf, 18); Gfx.circle(dr, zc, yy, rad, new double[] { 62, 64, 70 }, 255, tf, 18); Gfx.circle(dr, zc, yy, rad * 0.55, new double[] { 14, 14, 16 }, 255, tf, 14);
+      double[] q = dtf(zc, yy); ring(q[0], q[1], Math.max(8, rad * zoom + 4), new double[] { 255, 200, 120 }, 255); }
+    for (double[] h : endHandles(st)) { double[] q = dtf(cx + h[3], h[4] + OFF_Y); ring(q[0], q[1], 5, h[0] == 0 ? new double[] { 120, 220, 255 } : new double[] { 190, 255, 150 }, 255); }
+    for (Design.EPaint e : td.endPaint) if (e.e == (st ? 1 : 0)) for (double[] c : new double[][] { { e.x0, e.y0 }, { e.x1, e.y0 }, { e.x1, e.y1 }, { e.x0, e.y1 } }) { double[] q = dtf(cx + c[0], c[1] + OFF_Y); ring(q[0], q[1], 4, new double[] { 255, 150, 220 }, 255); }
   }
   public void drawWaterPlane(Gfx.Tf tf) {}
   public void fortInterior(Gfx.Tf tf) {}

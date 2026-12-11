@@ -1,0 +1,36 @@
+import cp.*; import cp.draw.*; import cp.app.Ui; import cp.yard.*; import java.util.*;
+
+/** drives the fort yard headless:  YardEnd2T out_prefix */
+public class YardEnd2T {
+  static Yard y; static YIn in; static Ui ui = new Ui(); static int fails = 0; static String pre; static String saved;
+  static void frame() { y.in = in; y.update(0.016); ui.clear(); y.draw(ui); in.endFrame(); }
+  static void mouse(double x, double yy, boolean down) { boolean was = in.down; in.mx = x; in.my = yy; in.pressed = down && !was; in.released = !down && was; in.down = down; frame(); }
+  static void click(double x, double yy) { mouse(x, yy, false); mouse(x, yy, true); mouse(x, yy, false); }
+  static void drag(double x0, double y0, double x1, double y1) { mouse(x0, y0, false); mouse(x0, y0, true); for (int i = 1; i <= 8; i++) mouse(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, true); mouse(x1, y1, false); }
+  static void check(String what, boolean ok) { System.out.println((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; }
+  static void shot(String name) {
+    SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null);
+    java.awt.image.BufferedImage im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
+    try { javax.imageio.ImageIO.write(im, "png", new java.io.File(pre + "_" + name + ".png")); } catch (java.io.IOException e) { throw new RuntimeException(e); } }
+  static int n(String k) { return y.count(k); }
+  static Map<String, Object> galleon() throws Exception { com.badlogic.gdx.utils.JsonValue sa = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")), "UTF-8")).get("ships"); return Js.O(Js.parse(sa.get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); }
+  public static void main(String[] a) throws Exception {
+    pre = a[0]; Art.load("res/art"); Rng.seedM32(5); Yard.SYNC_ANALYSIS = true; final Map<String, Object> g0 = galleon();
+    Yard.Host h = new Yard.Host() { public void saveGallery(String j) {} public void saveCurrent(String j) { saved = j; } public void sail(Map<String, Object> d) {} public void exit() {} public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return g0; } };
+    in = new YIn(); y = new Yard(h); frame(); frame(); y.sync(); y.setTool("ends"); frame();
+    for (int e = 0; e < 2; e++) { double cx = YardDraw.endCx(e == 1); y.zoom = 0.8; y.ox = 640 - cx * y.zoom; y.oy = 330 - YardDraw.OFF_Y * y.zoom; frame(); shot("e" + e); }
+    int sti = -1; for (int i = 0; i < y.td.blocks.size(); i++) if (y.td.blocks.get(i).st) sti = i; check("ship has a castle block", sti >= 0);
+    double w0 = y.blockZw(sti, true); System.out.println("   castle default half-width " + w0 + ", handles " + y.endHandles(true).size());
+    // drag the castle's right handle (stern view) wider
+    double cx = YardDraw.endCx(true); double[] hd = null; for (double[] hh : y.endHandles(true)) if (hh[0] == 0 && hh[1] == sti && hh[2] > 0) hd = hh; double[] sc = y.dtf(cx + hd[3], hd[4] + YardDraw.OFF_Y);
+    mouse(sc[0], sc[1], false); mouse(sc[0], sc[1], true); System.out.println("   drag type " + (y.drag == null ? null : y.drag.type) + " at " + sc[0] + "," + sc[1] + " flash " + y.flashMsg); mouse(sc[0] + 30 * y.zoom, sc[1], true); System.out.println("   mid zw " + y.item("blocks", sti).get("zw") + " drag " + (y.drag == null ? null : y.drag.type) + " mx " + in.mx + " down " + in.down); mouse(sc[0] + 30 * y.zoom, sc[1], false); double w1 = 0; int wi = -1; for (int i = 0; i < y.td.blocks.size(); i++) if (y.td.blocks.get(i).st && y.td.blocks.get(i).zw > 0) { wi = i; w1 = y.td.blocks.get(i).zw; } check("a castle width was dragged: block " + wi + " zw " + w1, wi >= 0 && w1 > 0);
+    // chaser at the stern
+    y.setTool("mount"); frame(); int m0 = y.count("mounts"); double[] cp = y.dtf(cx, hd[4] + YardDraw.OFF_Y); click(cp[0], cp[1]); check("stern chaser placed: mounts " + m0 + " -> " + y.count("mounts"), y.count("mounts") == m0 + 1);
+    Map<String, Object> mm = y.item("mounts", y.count("mounts") - 1); check("flagged as a stern chaser", Js.n(mm, "ch", 0) == 2); check("Design parses ch", y.td.mounts.get(y.td.mounts.size() - 1).ch == 2);
+    // face paint
+    y.setTool("ends"); int p0 = y.count("endPaint"); LinkedHashMap<String, Object> q = new LinkedHashMap<>(); q.put("e", 1.0); q.put("x0", -30.0); q.put("x1", 30.0); q.put("y0", hd[4] - 10); q.put("y1", hd[4] + 10); q.put("mat", "oak"); y.list("endPaint").add(q); y.refresh(true); check("face paint parsed", y.td.endPaint.size() == p0 + 1);
+    frame(); shot("e1b"); y.zoom = 0.8; y.ox = 640 - YardDraw.endCx(false) * y.zoom; frame(); shot("e0b");
+    y.undo(); y.undo(); System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
+  }
+}
