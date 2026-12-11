@@ -49,6 +49,8 @@ public final class Shadows {
     for (int i = 0; i < c.length; i++) { double d = Math.max(0, c[i][1] - seaY); boolean top = d < 5; av[i] = alpha * Math.max(0.02, 1 - d / fade) * (top ? 0.9 : 0.12); cy += c[i][1]; }
     cy = Math.max(0, cy / c.length - seaY); out.fanSoft(c, 2, 8, 20, alpha * Math.max(0.1, 1 - cy / fade), av);
   }
+  /** shade on a hull: full strength at the middle, fading toward the edges, so no hard straight line cuts across the planking */
+  static void softFill(Batch2 out, double[][] c, double alpha) { double[] av = new double[c.length]; Arrays.fill(av, alpha * 0.25); out.fanSoft(c, 2, 8, 20, alpha, av); }
   /** adds the shadows of the ships to out (world coordinates); hour = the time of day */
   public static void ships(Batch2 out, List<Body> bodies, double hour, double seaY, double camX, double viewW) {
     if (!ON) return; if (Math.abs(hour - cachedHour) > 0.02 || cached == null) { cached = SkyState.at(hour); cachedHour = hour; } SkyState s = cached;
@@ -85,7 +87,7 @@ public final class Shadows {
       if (v != null) for (double[][] sl : v.sails) for (double[] p : sl) pts.add(b.worldOf(p[0], p[1]));
       int n0 = pts.size(); for (int k = 0; k < n0; k++) pts.add(new double[] { pts.get(k)[0] + L[0] * 1.6, pts.get(k)[1] + L[1] * 1.6 });
       double[][] cv = convex(pts); if (cv.length < 3) continue;
-      for (int r = 0; r < rc.size(); r++) { if (r == i) continue; double[][] c = Bands.clipConvex(cv, rh.get(r)); if (c.length >= 3) out.fill(c, 2, 8, 20, alpha * 0.9); } }
+      for (int r = 0; r < rc.size(); r++) { if (r == i) continue; double[][] c = Bands.clipConvex(cv, rh.get(r)); if (c.length >= 3) softFill(out, c, alpha * 0.9); } }
     for (Body b : rc) { ShipView v = views.get(b); if (v == null) continue;
       for (double[][] sl : v.sails) {
         double[][] w = new double[sl.length * 2][]; double minX = 1e18, maxX = -1e18; int m = 0;
@@ -94,7 +96,7 @@ public final class Shadows {
         minX = Math.min(minX, minX + L[0]); maxX = Math.max(maxX, maxX + L[0]);
         double[][] cv = convex(Arrays.asList(w)); if (cv.length < 3) continue;
         for (int r = 0; r < rc.size(); r++) { Body o = rc.get(r); if (Math.abs(o.x - (minX + maxX) / 2) > o.rad + (maxX - minX) / 2 + 40) continue;
-          double[][] c = Bands.clipConvex(cv, rh.get(r)); if (c.length >= 3) out.fill(c, 2, 8, 20, alpha); }
+          double[][] c = Bands.clipConvex(cv, rh.get(r)); if (c.length >= 3) softFill(out, c, alpha); }
       }
     }
   }
