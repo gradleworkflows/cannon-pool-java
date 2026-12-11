@@ -159,6 +159,21 @@ public final class GdxRenderer {
   }
   /** the far layers do not stop at the waterline: the part of each tile below the moving surface is laid over the water again, dim and teal, so the land behind runs on down under the water to the floor in front of it (the front water alone is too opaque to show it) */
   Mesh underMesh; float[] underV = new float[6 * Batch2.STRIDE * 160];
+  Mesh fogMesh; float[] fogV;
+  /** water fog: the sea is a volume, not a sheet. Below the moving surface everything (the sunken far layers, the sea bed, hulls, the wading captain's legs) fades into deep water colour with depth:
+   *  clear at the top, a third gone after ~60 world units, most of it by ~300. Lit by the same light as the sea, so it does not glow at night. */
+  void waterFog() {
+    double[] XS = cp.draw.WaterGfx.SX, YS = cp.draw.WaterGfx.SY; if (XS == null || XS.length < 2) return; int S = Batch2.STRIDE, cols = XS.length - 1;
+    if (fogV == null || fogV.length < cols * 12 * S) { fogV = new float[cols * 12 * S]; if (fogMesh != null) fogMesh.dispose(); fogMesh = new Mesh(false, cols * 12, 0, attrs); }
+    double[] dz = { 0, 70, 320 }, al = { 0, 0.20, 0.50 }; float lr = Math.min(1f, curLight[0]), lg = Math.min(1f, curLight[1]), lb = Math.min(1f, curLight[2]); int n = 0;
+    for (int i = 0; i < cols; i++) for (int b = 0; b < 2; b++) { double xa = XS[i], xb = XS[i + 1], ya = YS[i] + dz[b], yb = YS[i + 1] + dz[b], yc = YS[i + 1] + dz[b + 1] + (b == 1 ? 900 : 0), yd = YS[i] + dz[b + 1] + (b == 1 ? 900 : 0);
+      float c0 = fogCol(al[b], lr, lg, lb), c1 = fogCol(al[b + 1], lr, lg, lb); double[][] q = { { xa, ya, c0 }, { xb, yb, c0 }, { xb, yc, c1 }, { xa, yd, c1 } }; int[] ix = { 0, 1, 2, 0, 2, 3 };
+      for (int k = 0; k < 6; k++) { double[] c = q[ix[k]]; int o = n * S; fogV[o] = (float) c[0]; fogV[o + 1] = (float) c[1]; fogV[o + 2] = 0; fogV[o + 3] = 0; fogV[o + 4] = (float) c[2]; fogV[o + 5] = 0f; n++; } }
+    sh.bind(); Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.setUniformMatrix("u_proj", proj); sh.setUniformf("u_alpha", 1f); sh.setUniformf("u_light", 1f, 1f, 1f);
+    texture("white").bind(0); sh.setUniformi("u_tex", 0); fogMesh.setVertices(fogV, 0, n * S); fogMesh.render(sh, GL20.GL_TRIANGLES, 0, n); drawCalls++; vertsDrawn += n;
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+  }
+  static float fogCol(double a, float lr, float lg, float lb) { return Color.toFloatBits((float) (0.03 * lr * a), (float) (0.16 * lg * a), (float) (0.23 * lb * a), (float) a); }
   void drawFarUnder(SceneView sv, int vx, int vy, int vw, int vh) {
     double[] XS = cp.draw.WaterGfx.SX, YS = cp.draw.WaterGfx.SY; if (sv.farTiles.isEmpty() || farMesh == null || XS == null || XS.length < 2) return;
     if (underMesh == null) underMesh = new Mesh(false, 6 * 160, 0, attrs);
@@ -291,7 +306,7 @@ public final class GdxRenderer {
     curLight = new float[] { 1f, 1f, 1f }; Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE); draw(sv.add, sh, null, 1);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     draw(sv.shots, sh, null, 1); curLight = sv.sky ? sky.light : curLight; draw(sv.puffs, sh, null, 1);
-    mark(2); waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh); drawFarUnder(sv, vx, vy, vw, vh); mark(3);
+    mark(2); waterPass(sv.waterFront, sv, t, false, vx, vy, vw, vh); drawFarUnder(sv, vx, vy, vw, vh); waterFog(); mark(3);
     curLight = new float[] { 1f, 1f, 1f };
     if (sv.sky && rsh != null && wx != null && wx.rain() > 0.02) {                // the rain, over the sea and the ships, under the interface
       Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA); rsh.bind(); float k = 0.55f + 0.45f * (float) (1 - wx.darkness());
