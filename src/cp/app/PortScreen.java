@@ -12,7 +12,7 @@ import java.util.function.IntPredicate;
 public final class PortScreen {
   static final double SEA = 590, W = 1280, CREAM_A = 255;
   static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
-  public PortDef def; public PortGen gen; public cp.port.Island isl; public int capZ; double zCool; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
+  public PortDef def; public PortGen gen; public cp.port.Island isl; public int capZ; public double zCool; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
   /** the harbour's own sea: your ship (the shipyard's current design) floats in the real battle world and is drawn by the battle's renderer; the captain is drawn here with the same figure and animation as aboard */
   public Design ship; public final SceneView scene = new SceneView(); public World world; Design built; public double Z = 2.1, hour = 14, shipHalf, shipDraft, shipUp, moorX, camMin;
   final CrewAnim.State rig = new CrewAnim.State(); final double[] J = new double[CrewAnim.N]; CrewAnim.Style style; boolean run;
@@ -32,22 +32,29 @@ public final class PortScreen {
   double camMax = 1e18;
   double clampCam(double c) { return Math.max(camMin, Math.min(Math.min(camMax, def.width - W), c)); }
   /** the walking limits: the pier end on the sea side, the shore (or the cliff edge) on the other */
-  double minX() { return def.seaRight ? gen.leftShore + 140 : def.dockX + 24; }
-  double maxX() { return def.seaRight ? def.dockX + def.dockLen - 24 : gen.rightShore - 150; }
+  public double minX() { return def.seaRight ? gen.leftShore + 140 : def.dockX + 24; }
+  public double maxX() { return def.seaRight ? def.dockX + def.dockLen - 24 : gen.rightShore - 150; }
   double sailX() { return def.seaRight ? def.dockX + def.dockLen - 40 : def.dockX + 40; }
   public double sx(double wx) { return wx - camX; }
   static double sy(double h) { return SEA - h; }
 
   // ---- logic: walking, the camera, what is in reach
+  /** the steepest slope he climbs, and the tallest single step up or across to the next layer. The test looks a fixed distance ahead, so it does not depend on the frame rate (it used to allow a fixed rise per frame, which made slopes into walls on a slow machine and anything climbable on a fast one) */
+  public static final double WALK_SLOPE = 2.6, WALK_STEP = 12, STEP_Z = 40;
+  public boolean wall(double nx, double stepX) {
+    double dir = Math.signum(nx - capX), look = Math.max(6, stepX); if (dir == 0) return false;
+    if (isl.walk(nx, capZ) - capH > Math.max(WALK_STEP, WALK_SLOPE * stepX)) return true;                      // a sheer rise right in front of his feet
+    return isl.walk(Math.max(minX(), Math.min(maxX(), capX + dir * look)), capZ) - capH > WALK_SLOPE * look;     // a slope steeper than he can climb, seen a little ahead
+  }
   public void step(double dt, IntPredicate held) {
     if (def == null) return; dt = Math.min(dt, 0.05); t += dt;
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
     double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * (1 - 0.42 * snowD()) * dt)), stepX = Math.abs(nx - capX);
-    if (def != null && (isl.walk(nx, capZ) - capH > Nav.MAX_SLOPE * stepX + 4 || capZ != isl.hz && isl.walk(nx, capZ) < 2) && stepX > 0) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it
+    if (def != null && stepX > 0 && (wall(nx, stepX) || capZ != isl.hz && isl.walk(nx, capZ) < 2)) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it, and the sea is not walked into
     capX = nx; zCool -= dt;
     boolean zi = held.test(Input.Keys.W) || held.test(Input.Keys.UP), zo = held.test(Input.Keys.S) || held.test(Input.Keys.DOWN);
-    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= 2 && tg - capH <= 40) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into the sea
+    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= 2 && Math.abs(tg - capH) <= STEP_Z) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into the sea
     double g = isl.walk(capX, capZ);
     if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
     else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
