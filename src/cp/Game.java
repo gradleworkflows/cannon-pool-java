@@ -279,7 +279,7 @@ public final class Game {
       if (!b.debris && !b.sunk && !b.rigDirty) for (Mast k : new ArrayList<>(b.masts)) {
         if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }
       }
-      if (!b.fixed) b.stepBodySub(dt, S::surfaceY, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
+      if (!b.fixed) b.stepBodySub(dt, S::surfaceYFast, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
       if (b == p) AnchorPlay.step(S, p, dt);
       if (b.debris) { b.life -= dt; if (b.life <= 0) b.dead = true; }
       else if (b.fixed) { b.under = 0; }
