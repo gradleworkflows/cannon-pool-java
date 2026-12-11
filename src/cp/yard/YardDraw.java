@@ -42,7 +42,7 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-limX, -limY, limX, -limY, 2, lim, 90, tf); ln(-limX, limY, limX, limY, 2, lim, 90, tf); ln(-limX, -limY, -limX, limY, 2, lim, 90, tf); ln(limX, -limY, limX, limY, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V && fort == null) { if (SHOW_END_VIEWS) drawEndVolumes(tf); drawEndMarkers(); }
+    if (!V && fort == null) { if (SHOW_END_VIEWS) { drawEndVolumes(tf); Plans.draw(this, tf); } drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });

@@ -34,6 +34,10 @@ public class YardEnd2T {
     // face paint
     y.setTool("ends"); int p0 = y.count("endPaint"); LinkedHashMap<String, Object> q = new LinkedHashMap<>(); q.put("e", 1.0); q.put("x0", -30.0); q.put("x1", 30.0); q.put("y0", hd[4] - 10); q.put("y1", hd[4] + 10); q.put("mat", "oak"); y.list("endPaint").add(q); y.refresh(true); check("face paint parsed", y.td.endPaint.size() == p0 + 1);
     frame(); shot("e1b"); y.zoom = 0.8; y.ox = 640 - YardDraw.endCx(false) * y.zoom; frame(); shot("e0b");
+    { y.zoom = 0.11; y.ox = 640; y.oy = 300 - Plans.boxCy(0) * y.zoom - 0; frame(); System.out.println("PLAN slices " + Plans.slices(y).size() + " needed " + Plans.needed(y) + " extra " + Plans.extraCount(y)); shot("plans"); }
+    { java.util.List<Plans.Sl> sl = Plans.slices(y); Plans.Sl dk = null; for (Plans.Sl s0 : sl) if (s0.deck && s0.name.equals("DECK 3")) dk = s0; double cy = Plans.boxCy(dk.box); java.util.List<Object> pl = Plans.plan(y, dk); double[] p3 = Js.pt(pl.get(4)); double[] sc2 = y.dtf(p3[0], cy - p3[1]);
+      drag(sc2[0], sc2[1], sc2[0], sc2[1] - 40 * y.zoom); java.util.List<Object> pl2 = Plans.plan(y, Plans.slices(y).get(dk.box)); double[] p3b = Js.pt(pl2.get(4)); check("deck plan point dragged: hb " + p3[1] + " -> " + p3b[1], p3b[1] > p3[1] + 20);
+      check("stored in the deck and parsed", y.td.decks.size() > 0 && java.util.Arrays.stream(y.td.decks.toArray(new Design.Deck[0])).anyMatch(k -> k.plan != null)); }
     y.undo(); y.undo(); System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
   }
 }

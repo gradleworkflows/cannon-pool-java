@@ -175,6 +175,7 @@ public abstract class YardTools extends YardBase {
   }
   /** BOW / STERN views: drag a mast or a deck gun sideways across the beam (its z). Returns true when the press was taken. */
   boolean endPress(double[] lp) {
+    if (lp[1] > YardDraw.OFF_Y + YardBase.LIM_Y + 20) return Plans.press(this, lp);
     if (lp[1] < YardDraw.OFF_Y - limY - 4) return false;
     boolean est = lp[0] > 0; double cx = YardDraw.endCx(est), tol = 12 / zoom; int hk = -1, hi = -1; double bd = 1e18;
     if (hullBox() != null) {                                                       // the hull outline: drag a point, click the outline to add one, Ctrl+click a point to remove it
@@ -561,6 +562,7 @@ public abstract class YardTools extends YardBase {
   // ---- dragging
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
+    if (dr.type.equals("plan")) { Plans.drag(this, dr, lp); return; }
     if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { endDrag(dr, lp); return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiDrag(dr, lp); return; }
     if (rigDrag(dr, lp, mx)) return;
@@ -659,7 +661,7 @@ public abstract class YardTools extends YardBase {
 
   @Override public void onRelease() {
     Drag dr = drag; if (dr == null) return; drag = null; sync();
-    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
+    if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp") || dr.type.equals("plan")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);

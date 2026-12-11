@@ -214,8 +214,8 @@ public class Yard extends YardMulti {
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
     int g = y.grid(new String[] { "Undo (Ctrl+Z / " + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
     if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, areaCx(), 380); if (g == 3) zoomAt(1 / 1.3, areaCx(), 380);
-    int vg = y.grid(new String[] { "SIDE view", "BOW view", "STERN view" }, 3, -1);
-    if (vg >= 0) { double cxw = vg == 0 ? 0 : endCx(vg == 2), cyw = vg == 0 ? 0 : OFF_Y; zoom = vg == 0 ? 0.12 : 0.22; ox = areaCx() - cxw * zoom; oy = 380 - cyw * zoom; }
+    int vg = y.grid(new String[] { "SIDE view", "BOW view", "STERN view", "PLANS" }, 4, -1);
+    if (vg >= 0) { double cxw = vg == 0 ? 0 : vg == 3 ? 0 : endCx(vg == 2), cyw = vg == 0 ? 0 : vg == 3 ? Plans.boxCy(0) + Plans.ph() : OFF_Y; zoom = vg == 0 ? 0.12 : vg == 3 ? 0.11 : 0.22; ox = areaCx() - cxw * zoom; oy = 380 - cyw * zoom; }
     if (y.btn("DUPLICATE selected (D)", Yui.GREEN, false)) duplicateSelected();
     if (y.btn("SHIP GALLERY (save / load)", Yui.GREEN, false)) { settleDrag(); galOpen = true; galMsg = ""; sure.clear(); }
     if (y.btn(newSure ? "Not in gallery! Click again" : "NEW SHIP (clean hull)", new double[] { 122, 90, 47 }, false)) {

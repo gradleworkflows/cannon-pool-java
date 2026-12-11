@@ -1,0 +1,95 @@
+package cp.yard;
+
+import static cp.yard.Js.*;
+import cp.*;
+import cp.draw.*;
+import java.util.*;
+
+/** The plan views (the half-breadth plan of a lines drawing): one top-down outline for every deck, and, when the hull is too tall for its decks, extra "empty hull" slices that shape the hull between them. Drawn under the bow and stern views, in line with the side view (same x). */
+public final class Plans {
+  private Plans() {}
+  public static final double DECK_M = 2.3, HOLD_M = 3.0, MAX_EXTRA = 12;
+  /** one plan slice: a deck (its outline lives in the deck) or an extra hull slice */
+  public static final class Sl { public String name; public double y, x0, x1; public Map<String, Object> holder; public boolean deck; public int idx; public int box; }
+
+  /** half the height of a plan box (the z extent either side of the centreline) and the drawn gap */
+  public static double ph() { return YardBase.limY / 3; }
+  public static double top() { return YardDraw.OFF_Y + YardBase.LIM_Y + YardDraw.END_GAP + 140; }
+  public static double boxCy(int i) { return top() + ph() + i * (2 * ph() + 90); }
+
+  /** how many extra slices this hull needs: its height (hull and structures together) against what its decks account for (about 2.3 m a deck plus 3 m of hold) */
+  public static int needed(YardTools y) {
+    double[] bx = y.hullBox(); if (bx == null) return 0; double lo = bx[2], hi = bx[3];
+    for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+    double allowed = (y.td.decks.size() * DECK_M + HOLD_M) * Data.PX_PER_M, excess = (hi - lo) - allowed; return excess > 0 ? (int) Math.min(MAX_EXTRA, Math.ceil(excess / (DECK_M * Data.PX_PER_M))) : 0;
+  }
+  public static double heightPx(YardTools y) { double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } return hi > lo ? hi - lo : 0; }
+  /** the extra slices the player wants: never fewer than needed */
+  public static int extraCount(YardTools y) { int need = needed(y); if (need == 0) return 0; Object o = y.d.get("planExtra"); int c = o instanceof Number ? ((Number) o).intValue() : need; return (int) Math.max(need, Math.min(MAX_EXTRA, c)); }
+
+  public static List<Sl> slices(YardTools y) {
+    List<Sl> r = new ArrayList<>(); List<Object> D = y.list("decks"); List<double[]> ds = new ArrayList<>();
+    for (int i = 0; i < D.size(); i++) { Map<String, Object> m = O(D.get(i)); ds.add(new double[] { n(m, "y", 0), i }); }
+    ds.sort((a, b) -> Double.compare(a[0], b[0]));                                     // the highest deck first, like the drawings
+    double[] bx = y.hullBox(); if (bx == null) return r;
+    for (double[] e : ds) { Map<String, Object> m = O(D.get((int) e[1])); Sl s = new Sl(); s.deck = true; s.idx = (int) e[1]; s.y = e[0]; s.holder = m; s.x0 = n(m, "x0", bx[0]); s.x1 = n(m, "x1", bx[1]); s.name = "DECK " + (ds.size() - r.size()); r.add(s); }
+    int ex = extraCount(y); List<Double> lv = new ArrayList<>(); lv.add(bx[2]); lv.add(bx[3]); for (double[] e : ds) lv.add(e[0]); Collections.sort(lv); List<Double> ys = new ArrayList<>();
+    for (int k = 0; k < ex; k++) { int bi = 0; double bg = -1; for (int i = 0; i + 1 < lv.size(); i++) if (lv.get(i + 1) - lv.get(i) > bg) { bg = lv.get(i + 1) - lv.get(i); bi = i; } double my = (lv.get(bi) + lv.get(bi + 1)) / 2; lv.add(bi + 1, my); ys.add(Math.round(my) * 1.0); }
+    Collections.sort(ys); List<Object> H = y.d.get("hullSlices") instanceof List ? y.list("hullSlices") : new ArrayList<>();
+    for (int k = 0; k < ys.size(); k++) { Sl s = new Sl(); s.deck = false; s.idx = k; s.y = ys.get(k); s.name = "HULL SLICE " + (k + 1); double[] xr = hullSpan(y, s.y); s.x0 = xr[0]; s.x1 = xr[1];
+      for (Object o : H) { Map<String, Object> m = O(o); if (Math.abs(n(m, "y", 1e9) - s.y) < 9) s.holder = m; } r.add(s); }
+    r.sort((a, b) -> Double.compare(a.y, b.y)); for (int i = 0; i < r.size(); i++) r.get(i).box = i; return r;
+  }
+  /** the x extent of the hull (structures left out) at height y */
+  static double[] hullSpan(YardTools y, double yy) { double[] bx = y.hullBox(); double lo = 1e18, hi = -1e18; for (double x = bx[0]; x <= bx[1]; x += 4) { boolean in = false; for (cp.Block b : y.td.blocks) if (!b.st && Geo.pointInPolyAny(b.pts, x, yy)) { in = true; break; } if (in) { lo = Math.min(lo, x); hi = Math.max(hi, x); } } return hi > lo ? new double[] { lo, hi } : new double[] { bx[0], bx[1] }; }
+
+  /** the stored outline {x, half-breadth} stern to bow, or the default worked out from the side hull and the end sections */
+  public static List<Object> plan(YardTools y, Sl s) {
+    Object o = s.holder == null ? null : s.holder.get("plan"); if (o instanceof List && ((List<?>) o).size() >= 3) return Js.L(o);
+    List<Object> l = new ArrayList<>(); double[] bx = y.hullBox(); double len = bx[1] - bx[0], hbMid = Math.max(6, y.beamHalf(s.y, false)); int N = 9;
+    for (int i = 0; i < N; i++) { double x = s.x0 + (s.x1 - s.x0) * i / (N - 1), sb = y.td.fwdSign() > 0 ? (bx[1] - x) / len : (x - bx[0]) / len; l.add(Js.pt(Math.round(x), Math.round(Math.max(3, hbMid * y.taperAt(Math.max(0, Math.min(1, sb))))))); }
+    return l;
+  }
+  /** make the outline of a slice stored (so it can be edited) and return it */
+  public static List<Object> ensure(YardTools y, Sl s) {
+    Object o = s.holder == null ? null : s.holder.get("plan"); if (o instanceof List && ((List<?>) o).size() >= 3) return Js.L(o);
+    List<Object> l = plan(y, s); if (s.holder == null) { Map<String, Object> m = new LinkedHashMap<>(); m.put("y", Double.valueOf(s.y)); y.list("hullSlices").add(m); s.holder = m; } s.holder.put("plan", l); return l;
+  }
+
+  // ---- drawing
+  public static void draw(YardDraw y, Gfx.Tf tf) {
+    List<Sl> sls = slices(y); double[] bx = y.hullBox(); if (bx == null) return; double[] red = { 255, 120, 90 }; cp.Block hb0 = null; for (cp.Block b : y.td.blocks) if (!b.st) { hb0 = b; break; } if (hb0 == null) return;
+    double[] tm = Gfx.texMatrix(tf);
+    for (Sl s : sls) { double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph();
+      y.ln(L, T, R, T, 4, red, 220, tf); y.ln(L, B, R, B, 4, red, 220, tf); y.ln(L, T, L, B, 4, red, 220, tf); y.ln(R, T, R, B, 4, red, 220, tf);
+      for (double x = L; x < R; x += 40) y.ln(x, cy, Math.min(R, x + 20), cy, 1, Yui_CYAN, 70, tf);                       // the centreline
+      double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : "  (empty hull at " + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255, 200, 170 }, false);
+      List<Object> p = plan(y, s); int N = p.size(); double[][] poly = new double[2 * N][]; for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); poly[i] = new double[] { q[0], cy - q[1] }; poly[2 * N - 1 - i] = new double[] { q[0], cy + q[1] }; }
+      Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tm; Gfx.block(y.ui.rects, poly, hb0.mat, 1, tf, 255, lk); y.outline(poly, 2, new double[] { 245, 215, 150 }, 240, tf);
+      for (Design.Mount m : y.td.mounts) if (m.band == Design.NOBAND && m.ch == 0 && m.y <= s.y + 4 && m.y > s.y - 80) { double[] q = y.dtf(m.x, cy + m.z); y.ring(q[0], q[1], 5, new double[] { 255, 200, 120 }, 255); }     // the guns of this deck
+      for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double[] c = y.dtf(q[0], cy + sd * q[1]); y.ring(c[0], c[1], 5, i == 0 || i == N - 1 ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
+    }
+  }
+  static final double[] Yui_CYAN = { 120, 220, 255 };
+
+  // ---- editing
+  /** press anywhere in the plan area: drag a point, click the outline to add one, Ctrl+click a point to remove it */
+  public static boolean press(YardTools y, double[] lp) {
+    List<Sl> sls = slices(y); double tol = 12 / y.zoom;
+    for (Sl s : sls) { double cy = boxCy(s.box); if (Math.abs(lp[1] - cy) > ph() + 40) continue; List<Object> p = plan(y, s); int bi = -1; double bd = tol;
+      for (int i = 0; i < p.size(); i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double d = Math.hypot(lp[0] - q[0], lp[1] - (cy + sd * q[1])); if (d < bd) { bd = d; bi = i; } } }
+      if (bi >= 0) { if (y.in.ctrl) { if (p.size() > 4 && bi > 0 && bi < p.size() - 1) { y.pushUndo(y.snap()); ensure(y, s).remove(bi); y.refresh(true); } else y.flash("The two ends stay, and at least four points remain"); return true; }
+        YardBase.Drag dr = new YardBase.Drag(); dr.type = "plan"; dr.k = s.box; dr.idx = bi; dr.snap = y.snap(); dr.orig = dr.snap; dr.gx = s.y; y.drag = dr; return true; }
+      if (!y.in.ctrl) for (int i = 0; i + 1 < p.size(); i++) { double[] a = Js.pt(p.get(i)), b = Js.pt(p.get(i + 1)); if (lp[0] <= a[0] + 6 || lp[0] >= b[0] - 6) continue; double u = (lp[0] - a[0]) / Math.max(1, b[0] - a[0]), hh = a[1] + (b[1] - a[1]) * u;
+        if (Math.abs(Math.abs(lp[1] - cy) - hh) < tol) { String sn = y.snap(); List<Object> st = ensure(y, s); st.add(i + 1, Js.pt(Math.round(lp[0]), Math.round(hh))); YardBase.Drag dr = new YardBase.Drag(); dr.type = "plan"; dr.k = s.box; dr.idx = i + 1; dr.snap = sn; dr.orig = sn; dr.gx = s.y; y.drag = dr; return true; } }
+    }
+    if (lp[1] > top() - 60) { y.flash("PLAN views: drag an outline point to shape the deck; click the outline to add a point (Ctrl+click removes)"); return true; }
+    return false;
+  }
+  public static void drag(YardTools y, YardBase.Drag dr, double[] lp) {
+    List<Sl> sls = slices(y); if (dr.k < 0 || dr.k >= sls.size()) { y.drag = null; return; } Sl s = sls.get(dr.k); List<Object> p = ensure(y, s); if (dr.idx >= p.size()) return; double cy = boxCy(s.box);
+    List<Object> q = Js.L(p.get(dr.idx)); double x = y.in.shift ? lp[0] : y.snap5(lp[0]), hb = Math.abs(y.in.shift ? lp[1] - cy : y.snap5(lp[1] - cy));
+    double lo = dr.idx > 0 ? Js.pt(p.get(dr.idx - 1))[0] + 2 : -YardBase.limX, hi = dr.idx + 1 < p.size() ? Js.pt(p.get(dr.idx + 1))[0] - 2 : YardBase.limX; x = Math.max(lo, Math.min(hi, x)); hb = Math.max(2, Math.min(ph() - 4, hb));
+    q.set(0, (Object) Double.valueOf(x)); q.set(1, (Object) Double.valueOf(hb)); y.infoKey = "";
+  }
+}
