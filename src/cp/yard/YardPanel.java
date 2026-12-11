@@ -320,6 +320,11 @@ public abstract class YardPanel extends YardDraw {
     int g = y.grid(new String[] { "Wider +10%", "Narrower -10%", "Reset this end", "Copy to other end" }, 2, -1);
     if (g == 0) { pushUndo(snap()); scaleEnd(st, 1.1); refresh(true); } if (g == 1) { pushUndo(snap()); scaleEnd(st, 0.9); refresh(true); }
     if (g == 2) { pushUndo(snap()); resetEnd(st); refresh(true); } if (g == 3) { pushUndo(snap()); copyEnd(st); refresh(true); }
+    y.head("SHAPE ALONG THE SHIP");
+    y.hint("The end view is lofted from your side hull: the white points set the widest section, these set how it narrows toward the ends.");
+    double bt = sectNum("bowTip", 0.12), stp = sectNum("sternTip", 0.5), fn = sectNum("fine", 0.32);
+    double nb = y.slider("etb", "Bow tip width", bt, 0.02, 1, 0.01, "%.2f"), ns = y.slider("ets", "Stern tip width", stp, 0.02, 1, 0.01, "%.2f"), nf = y.slider("etf", "Taper length", fn, 0.1, 0.8, 0.01, "%.2f");
+    if (nb != bt || ns != stp || nf != fn) { if (y.sliderStarted) pushUndo(snap()); setSectNum("bowTip", nb); setSectNum("sternTip", ns); setSectNum("fine", nf); } if (y.sliderEnded) refresh(true);
     y.head("FACE");
     y.hint("Castles (cyan dots) and balustrades (green dots) show end-on: drag a dot to set their width across the beam, Ctrl+click it to go back to automatic. With the Cannons tool selected, click the end face to place a bow / stern chaser. Pink rectangles are paint on the face (drag, drag a corner, Ctrl+click removes).");
     if (y.btn("Add face paint (" + mat + ")", Yui.BLUE2, false)) { double[] bb = hullBox(); double hh = endHalf(st, false, bb[2] + (bb[3] - bb[2]) * 0.4) * 0.6, yc = bb[2] + (bb[3] - bb[2]) * 0.4; pushUndo(snap()); LinkedHashMap<String, Object> q = new LinkedHashMap<>(); q.put("e", st ? 1.0 : 0.0); q.put("x0", Math.round(-hh)); q.put("x1", Math.round(hh)); q.put("y0", Math.round(yc - 12)); q.put("y1", Math.round(yc + 12)); q.put("mat", mat); list("endPaint").add(q); refresh(true); }

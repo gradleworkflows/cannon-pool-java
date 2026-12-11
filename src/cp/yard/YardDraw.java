@@ -151,8 +151,7 @@ public abstract class YardDraw extends YardTools {
         List<Object> pr = endProfile(st, false, false), pl = endProfile(st, true, false); int nr = pr.size(), nl = pl.size(); double[][] hp = new double[nr + nl][]; int k = 0;
         for (int i = 0; i < nr; i++) { double[] q = Js.pt(pr.get(i)); hp[k++] = new double[] { cx + q[0], q[1] + OFF_Y }; }
         for (int i = nl - 1; i >= 0; i--) { double[] q = Js.pt(pl.get(i)); hp[k++] = new double[] { cx - q[0], q[1] + OFF_Y }; }
-        Block hb0 = null; for (Block bl : td.blocks) if (!bl.st) { hb0 = bl; break; } if (hb0 == null) hb0 = td.blocks.get(0);
-        double[] tmE = Gfx.texMatrix(tf); { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tmE; Gfx.block(ui.rects, hp, hb0.mat, 1, tf, 255, lk); } outline(hp, 1.5, new double[] { 220, 180, 130 }, 200, tf);
+        double[] tmE = Gfx.texMatrix(tf); outline(hp, 1.2, new double[] { 255, 235, 170 }, 150, tf);   // the widest (midship) section: what the white points edit
         drawEndFace(tf, st, cx, tmE);
         for (int sd = 0; sd < 2; sd++) { List<Object> l = sd == 0 ? pr : pl; for (int i = 0; i < l.size(); i++) { double[] q = Js.pt(l.get(i)); double[] c = dtf(cx + (sd == 0 ? q[0] : -q[0]), q[1] + OFF_Y); boolean ends = i == 0 || i == l.size() - 1; ring(c[0], c[1], ends ? 6 : 5, ends ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
         for (Design.Mount m : td.mounts) if (m.band != Design.NOBAND) for (int sd = -1; sd <= 1; sd += 2) { double hb = endHalf(st, sd < 0, m.y); Gfx.circle(ui.rects, cx + sd * hb, m.y + OFF_Y, 7, new double[] { 40, 40, 40 }, 255, tf, 10); }
@@ -169,15 +168,28 @@ public abstract class YardDraw extends YardTools {
   /** what the ship's end shows besides its hull section: bands wrapped round, structures (castles), balustrades, face paint and chasers */
   void drawEndFace(Gfx.Tf tf, boolean st, double cx, double[] tm) {
     double[] bx = hullBox(); if (bx == null) return; Batch2 dr = ui.rects; int bit = st ? 2 : 1;
+    final double fwd = td.fwdSign(), sg = st ? -1 : 1;                  // the viewer's end is nearest: draw the far things first
+    List<Object[]> items = new ArrayList<>();                                   // {depth key (small = far), Runnable}
+    Block hb0 = null; for (Block bl : td.blocks) if (!bl.st) { hb0 = bl; break; } if (hb0 == null) hb0 = td.blocks.get(0); final Block hbl = hb0;
+    double[][] stn = hullStations(); List<Object> pr = endProfile(st, false, false), pl = endProfile(st, true, false); double py0 = Js.pt(pr.get(0))[1], pyN = Js.pt(pr.get(pr.size() - 1))[1];
+    for (int si = 0; si < stn.length; si++) { final double[] s0 = stn[si]; double sb = bx[1] > bx[0] ? (fwd > 0 ? (bx[1] - s0[0]) : (s0[0] - bx[0])) / (bx[1] - bx[0]) : 0; final double tp = taperAt(sb);
+      final double near = Math.max(0, Math.min(1, (st ? 1 - sb : sb)));                  // 0 at the viewer's end, 1 at the far end
+      final double[][] poly = new double[pr.size() + pl.size()][]; int k = 0;
+      for (int i = 0; i < pr.size(); i++) { double[] q = Js.pt(pr.get(i)); double yy = pyN > py0 ? s0[1] + (q[1] - py0) / (pyN - py0) * (s0[2] - s0[1]) : s0[1]; poly[k++] = new double[] { cx + q[0] * tp, yy + OFF_Y }; }
+      for (int i = pl.size() - 1; i >= 0; i--) { double[] q = Js.pt(pl.get(i)); double yy = pyN > py0 ? s0[1] + (q[1] - py0) / (pyN - py0) * (s0[2] - s0[1]) : s0[1]; poly[k++] = new double[] { cx - q[0] * tp, yy + OFF_Y }; }
+      final boolean nearest = (st ? si == (fwd > 0 ? 0 : stn.length - 1) : si == (fwd > 0 ? stn.length - 1 : 0));
+      items.add(new Object[] { Double.valueOf(fwd * s0[0] * (st ? -1 : 1)), (Runnable) () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(hbl); lk.tint = hbl.tint; lk.m = tm; Gfx.block(dr, poly, hbl.mat, 1, tf, 255, lk);
+        Gfx.poly(dr, poly, new double[] { 8, 12, 22 }, (int) (110 * Math.min(1, near * 1.2)), tf); outline(poly, nearest ? 2 : 1, nearest ? new double[] { 245, 215, 150 } : new double[] { 20, 14, 8 }, nearest ? 230 : 90, tf); } });
+    }
+    for (int i = 0; i < td.blocks.size(); i++) if (td.blocks.get(i).st) { final int bi = i; final Block bl = td.blocks.get(i); double lo = 1e18, hi = -1e18, mx = 0; for (double[] p : bl.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); mx += p[0]; } mx /= bl.pts.length; final double lo2 = lo, hi2 = hi; final double w = blockZw(i, st);
+      items.add(new Object[] { Double.valueOf(fwd * mx * (st ? -1 : 1)), (Runnable) () -> { double[][] rc = { { cx - w, lo2 + OFF_Y }, { cx + w, lo2 + OFF_Y }, { cx + w, hi2 + OFF_Y }, { cx - w, hi2 + OFF_Y } };
+        Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, rc, bl.mat, 1, tf, 255, lk); outline(rc, 1.5, new double[] { 235, 200, 140 }, 220, tf); } });
+    }
+    items.sort((p1, p2) -> Double.compare((Double) p1[0], (Double) p2[0])); for (Object[] it : items) ((Runnable) it[1]).run();
     for (int bi = 0; bi < td.bands.size(); bi++) { Band bd = td.bands.get(bi); if (bd.gs || (bd.wrap & bit) == 0) continue; double xe = endX(st, bd.y); if (Double.isNaN(xe)) xe = (td.fwdSign() > 0) != st ? bx[1] : bx[0];
       double yc = Bands.yAt(bd, xe), th = Math.max(3, Bands.tAt(bd, xe)), y0 = yc - th / 2, y1 = yc + th / 2; if (y1 < bx[2] || y0 > bx[3]) continue; y0 = Math.max(y0, bx[2]); y1 = Math.min(y1, bx[3]);
-      double w0 = endHalf(st, false, y0), w1 = endHalf(st, false, y1), l0 = endHalf(st, true, y0), l1 = endHalf(st, true, y1); double[] col = Gfx.BAND_COLS[Math.max(0, Math.min(Gfx.BAND_COLS.length - 1, bd.c))];
+      double tpe = taperAt(st ? 1 : 0), w0 = endHalf(st, false, y0) * tpe, w1 = endHalf(st, false, y1) * tpe, l0 = endHalf(st, true, y0) * tpe, l1 = endHalf(st, true, y1) * tpe; double[] col = Gfx.BAND_COLS[Math.max(0, Math.min(Gfx.BAND_COLS.length - 1, bd.c))];
       Gfx.poly(dr, new double[][] { { cx - l0, y0 + OFF_Y }, { cx + w0, y0 + OFF_Y }, { cx + w1, y1 + OFF_Y }, { cx - l1, y1 + OFF_Y } }, col, 235, tf); }
-    List<Integer> sts = new ArrayList<>(); for (int i = 0; i < td.blocks.size(); i++) if (td.blocks.get(i).st) sts.add(i);
-    final int fwd = td.fwdSign(); final boolean fs = st; sts.sort((a, b) -> { double ka = 0, kb = 0; for (double[] p : td.blocks.get(a).pts) ka += p[0]; for (double[] p : td.blocks.get(b).pts) kb += p[0]; ka /= td.blocks.get(a).pts.length; kb /= td.blocks.get(b).pts.length; return fs ? Double.compare(kb * fwd, ka * fwd) : Double.compare(ka * fwd, kb * fwd); });
-    for (int i : sts) { Block bl = td.blocks.get(i); double lo = 1e18, hi = -1e18; for (double[] p : bl.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } double w = blockZw(i, st);
-      double[][] rc = { { cx - w, lo + OFF_Y }, { cx + w, lo + OFF_Y }, { cx + w, hi + OFF_Y }, { cx - w, hi + OFF_Y } };
-      Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, rc, bl.mat, 1, tf, 255, lk); outline(rc, 1.5, new double[] { 235, 200, 140 }, 220, tf); }
     for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); double[] t = topAt((n(r, "x0") + n(r, "x1")) / 2); if (t == null) continue; double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; double[] rgb = td.rails.get(i).rgb;
       for (double z = -w; z <= w + 0.1; z += Math.max(10, w / Math.max(1, Math.round(w / 12)))) ln(cx + z, yt, cx + z, yb, 2.5, rgb, 255, tf);
       ln(cx - w, yt, cx + w, yt, 4, rgb, 255, tf); ln(cx - w, (yt + yb) / 2, cx + w, (yt + yb) / 2, 2, rgb, 230, tf); }

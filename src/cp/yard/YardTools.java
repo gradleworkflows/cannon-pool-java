@@ -99,6 +99,24 @@ public abstract class YardTools extends YardBase {
         double u = Math.max(0, Math.min(1, ((lp[0] - ax) * vx + (lp[1] - ay) * vy) / L2)), px = ax + vx * u, py = ay + vy * u, dd = Math.hypot(lp[0] - px, lp[1] - py); if (dd < best && u > 0.08 && u < 0.92) { best = dd; r = new int[] { sd, i + 1 }; nx = Math.abs(px - cx); ny = py - YardDraw.OFF_Y; } } }
     if (r == null) return null; List<Object> l = endProfile(st, r[0] == 1, true); l.add(r[1], Js.pt(Math.round(nx), Math.round(ny))); return r;
   }
+  // ---- the lofted hull: the end view is built from stations along the side hull, narrowing toward the ends
+  public double sectNum(String k, double def) { Map<String, Object> m = sectMap(false); return m != null && m.get(k) instanceof Number ? ((Number) m.get(k)).doubleValue() : def; }
+  public void setSectNum(String k, double v) { sectMap(true).put(k, Double.valueOf(v)); }
+  /** the beam at a station as a fraction of the widest section: sb = distance from the bow end, 0..1 of the length */
+  public double taperAt(double sb) {
+    double tb = sectNum("bowTip", 0.12), ts = sectNum("sternTip", 0.5), fine = Math.max(0.05, sectNum("fine", 0.32)); double a = Math.max(0, Math.min(1, sb / fine)), b = Math.max(0, Math.min(1, (1 - sb) / (fine * 0.8)));
+    return (tb + (1 - tb) * a * a * (3 - 2 * a)) * (ts + (1 - ts) * b * b * (3 - 2 * b));
+  }
+  protected double[][] stCache; protected String stKey;
+  /** {x, top y, bottom y} of the hull (structures left out) at evenly spaced stations, from the stern-most to the bow-most in x order */
+  public double[][] hullStations() {
+    String k = cKey == null ? "" : cKey; if (stCache != null && k.equals(stKey)) return stCache; double[] bx = hullBox(); if (bx == null) return new double[0][];
+    int N = 28; List<double[]> r = new ArrayList<>(); List<Block> hb = new ArrayList<>(); for (Block b : td.blocks) if (!b.st) hb.add(b);
+    for (int i = 0; i <= N; i++) { double x = bx[0] + (bx[1] - bx[0]) * i / N, xx = i == 0 ? x + 1 : i == N ? x - 1 : x, lo = 1e18, hi = -1e18;
+      for (double y = bx[2]; y <= bx[3]; y += 3) { boolean in2 = false; for (Block b : hb) if (Geo.pointInPolyAny(b.pts, xx, y)) { in2 = true; break; } if (in2) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }
+      if (hi > lo) r.add(new double[] { x, lo, hi }); }
+    stCache = r.toArray(new double[0][]); stKey = k; return stCache;
+  }
   // ---- the end views: structures, rails, face paint, chasers
   /** top y of the main hull (the non-structure blocks) */
   double hullTopY() { double t = 1e18; for (Block b : td.blocks) if (!b.st) for (double[] p : b.pts) t = Math.min(t, p[1]); return t > 1e17 ? hullBox() == null ? 0 : hullBox()[2] : t; }
