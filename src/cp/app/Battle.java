@@ -519,12 +519,20 @@ public final class Battle {
   }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
   static final double AIM_WMIN = 1.5, AIM_WMAX = 3.6; static final double[] AIM_GOLD = { 255, 210, 122 }, AIM_HIT = { 255, 140, 100 }, AIM_EDGE = { 150, 96, 30 }, AIM_CORE = { 255, 246, 214 }, AIM_OUT = { 150, 150, 165 };
+  public final java.util.IdentityHashMap<Body.Gun, Double> aimA = new java.util.IdentityHashMap<>(); double aimT;
   void drawAim(World S) {
     if (S.player == null || S.over) return;
     boolean crewed = S.player.squad != null;      // the crews fire at will at full power: every armed gun shows where its crew is laying it (dim while it loads or cools)
-    boolean anyReload = false; if (!S.charging && !crewed) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
+    double dt = clamp(S.t - aimT, 0, 0.1); aimT = S.t;
+    boolean anyReload = false; if (!S.charging && !crewed && aimA.isEmpty()) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
     double power = S.charging ? Math.max(FIRE_MIN, S.charge) : 1; List<Aim.Path> L = aim.update(S, power);
-    if (!S.charging && !crewed) L.removeIf(q -> q.ready);      // not charging: only the guns that are still reloading show their line
+    // each gun's line fades in quickly (not instantly) while the gun is doing something and out again when it stops. A crewed ship's gun shows its line while it loads, cools or is ready (the same states as its bar), not while it waits for hands or a shot; a hand-fired one while the power bar charges or it reloads
+    java.util.IdentityHashMap<Body.Gun, Boolean> seen = new java.util.IdentityHashMap<>();
+    for (Aim.Path q : L) { Body.Gun c = q.gun; if (c == null) continue; seen.put(c, Boolean.TRUE);
+      boolean want; if (crewed) { want = true; if (c.svc && !c.loaded) { boolean job = false; for (GunService.Job j : S.player.squad.guns.jobs) if (j.gun == c && !j.aim) job = true; want = job; } } else want = S.charging || c.cd > 0;
+      double a = aimA.getOrDefault(c, 0.0); a = want ? Math.min(1, a + dt / 0.28) : Math.max(0, a - dt / 0.18); if (a > 0) aimA.put(c, a); else aimA.remove(c); }
+    aimA.keySet().removeIf(c -> !seen.containsKey(c));
+    L.removeIf(q -> q.gun == null || !aimA.containsKey(q.gun));
     if (L.isEmpty()) return;
     int stride = Math.max(1, (int) Math.ceil(L.size() / 40.0));       // a ship with hundreds of guns: fewer points per line so the drawing stays light
     // gilt-trim look: a warm gold stroke with a pale highlight core. Width follows the zoom, clamped so it is not bloated up close nor a web of ropes from afar
@@ -534,7 +542,8 @@ public final class Battle {
     boolean light = L.size() > 60;                                          // many guns: a single stroke per dash
     double[] sxs = new double[256], sys = new double[256];
     for (Aim.Path q : L) {
-      double base = (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col0 = q.hitShip ? AIM_HIT : AIM_GOLD, col = col0;
+      double env = aimA.get(q.gun); env = env * env * (3 - 2 * env);
+      double base = env * (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col0 = q.hitShip ? AIM_HIT : AIM_GOLD, col = col0;
       int m = 0; for (int i = 0; i < q.n; i += stride) { if (i + stride >= q.n) i = q.n - 1; if (m == sxs.length) { sxs = java.util.Arrays.copyOf(sxs, m * 2); sys = java.util.Arrays.copyOf(sys, m * 2); } sxs[m] = 640 + (q.pts[2 * i] - cam.cx) * z; sys[m] = 360 + (q.pts[2 * i + 1] - cam.cy) * z; m++; }
       double tot = 0; for (int i = 1; i < m; i++) tot += Math.hypot(sxs[i] - sxs[i - 1], sys[i] - sys[i - 1]);
       double run = 0, period = dash + gap, nearLen = clamp(0.3 * S.player.rad * z, 110, 320);       // the lines fade out over the first stretch from the gun so the ship stays visible
@@ -549,7 +558,7 @@ public final class Battle {
             double mxw = (x0 + (x1 - x0) * (a0 + a1) * 0.5 - 640) / z + cam.cx, dd = Math.abs(mxw - q.gx); boolean outW = dd < q.wmin || dd > q.wmax;       // outside the gun's effective window the line is grey and faint
             if (outW) fade *= 0.4; double dpx = run + (d + e) * 0.5, g0 = clamp((dpx - 24) / nearLen, 0, 1); g0 = g0 * g0 * (3 - 2 * g0); fade *= g0;
             double[] dcol = outW ? AIM_OUT : col0;
-            double al = Math.max(26 * g0, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
+            double al = Math.max(26 * g0 * env, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
             if (!light) ui.line(ax, ay, bx, by, w * 1.7, AIM_EDGE, al * 0.45);
             ui.line(ax, ay, bx, by, w, dcol, al);
             if (!light) ui.line(ax, ay, bx, by, w * 0.35, AIM_CORE, al * 0.9); }
@@ -557,7 +566,7 @@ public final class Battle {
         }
         run += l;
       }
-      double ex = 640 + (q.ex - cam.cx) * z, ey = 360 + (q.ey - cam.cy) * z, ra = Math.max(40, base * 0.55);
+      double ex = 640 + (q.ex - cam.cx) * z, ey = 360 + (q.ey - cam.cy) * z, ra = Math.max(40 * env, base * 0.55);
       if (Math.abs(ex) < 3000 && Math.abs(ey) < 3000) { double rr = 1.5 * w + 2;        // the splash ring is proportional to the line's width
         if (light) ui.circle(ex, ey, rr * 0.55, col, ra); else { ui.ring(ex, ey, rr, w * 0.8, col, ra); ui.circle(ex, ey, w * 0.5 + 0.6, AIM_CORE, ra); } }
     }

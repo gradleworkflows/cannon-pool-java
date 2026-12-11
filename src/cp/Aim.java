@@ -7,7 +7,7 @@ import static cp.Geo.*;
 /** The aim lines: where each of the player's guns would send a ball with the aim and power it has right now (the same flight as the real shot: gravity, air drag, the sea; the enemy ship counts as standing still). Nothing here changes the game. */
 public final class Aim {
   /** one gun's flight: points {x, y, x, y ...} and where it ends */
-  public static final class Path { public double[] pts = new double[0]; public int n; public double ex, ey; public boolean hitShip, ready; public int type; public double gx, wmin, wmax = 1e9; }
+  public static final class Path { public double[] pts = new double[0]; public int n; public double ex, ey; public boolean hitShip, ready; public int type; public Body.Gun gun; public double gx, wmin, wmax = 1e9; }
   /** the length of a game step the flight is traced with: the real balls move once per frame, and a slow frame makes them drop more, so the lines follow the frame time the game is really running at */
   public static double step = 1.0 / 60;
 
@@ -85,7 +85,7 @@ public final class Aim {
     for (int i = 0; i < gs.size(); i++) {
       Body.Gun c = gs.get(i); Path old = cache.get(c);
       if (old == null || (i + frame) % every == 0) { if (foes == null) { foes = new ArrayList<>(); for (Body b : S.bodies) if (b.team != p.team && !b.debris && !b.sunk && !b.dead) foes.add(foeOf(b)); } Path t = trace(S, p, c, power, step, foes); if (t == null) { cache.remove(c); continue; } cache.put(c, t); old = t; }
-      old.ready = c.cd <= 0 && (!c.svc || c.loaded); out.add(old);
+      old.ready = c.cd <= 0 && (!c.svc || c.loaded); old.gun = c; out.add(old);
     }
     return out;
   }
