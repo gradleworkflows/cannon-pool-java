@@ -118,7 +118,8 @@ public final class PortScreen {
     f.x0 = (id * FTILE - TPAD) / Z; f.x1 = ((id + 1) * FTILE + TPAD) / Z; f.qx0 = id * FTILE / Z; f.qx1 = (id + 1) * FTILE / Z; f.y0 = yc - 360 / Z; f.y1 = yc + 360 / Z; f.geo = () -> farGeo(id); return f;
   }
   public static int FAR_BUILDS;
-  Batch2 farGeo(int id) {
+  public int farTileWidth() { return (int) FTILE; }
+  public Batch2 farGeo(int id) {
     FAR_BUILDS++; Batch2 g = new Batch2(); double sCam = camX, sVw = vw; boolean sBk = bk; Batch2 sOut = farOut;
     camX = id * FTILE - TPAD; vw = FTILE + 2 * TPAD; farOut = g; bk = true;
     try { for (int d = farDepth(); d >= 1; d--) ghost(capZ + d, d, true); } finally { camX = sCam; vw = sVw; farOut = sOut; bk = sBk; }
@@ -182,7 +183,8 @@ public final class PortScreen {
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + vw + 16) / S));
     for (int i = i0; i <= i1; i++) {
       if (far && (h[i] >= 0) != (h[i + 1] >= 0)) { double xe = (i * S - camX) + S * h[i] / (h[i] - h[i + 1]), wd = (740 - SEA) * 2.2, dir = h[i] >= 0 ? 1 : -1;   // the shore: the land goes on under the water as a slope, not a wall
-        double[][] Wd = { { xe, SEA }, { xe + dir * wd, 740 }, { xe, 740 } }; if (Art.tex("port:S_ground_dirt") != null) { texp(Wd, "port:S_ground_dirt", 235, 228, 222, 255, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(Wd, hzc[0], hzc[1], hzc[2], 255 * haze); } else fill(Wd, earth[0], earth[1], earth[2], 255); }
+        for (int w = 0; w < 5; w++) { double ww = wd * (0.72 + 0.14 * w); double[][] Wd = { { xe, SEA }, { xe + dir * ww, 740 }, { xe, 740 } }; double aw = w == 0 ? 120 : 34;      // five slopes laid over each other: the underwater edge of the shelf is soft, not a ruled line
+          if (Art.tex("port:S_ground_dirt") != null) { texp(Wd, "port:S_ground_dirt", 235, 228, 222, aw, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(Wd, hzc[0], hzc[1], hzc[2], aw * haze); } else fill(Wd, earth[0], earth[1], earth[2], aw); } }
       if (h[i] < 0 && h[i + 1] < 0) continue; double fv = far ? 1 : PortGen.ss((Math.max(h[i], h[i + 1]) - 6) / 36) * PortGen.ss((Math.max(h[i], h[i + 1]) - d * 12 - Math.max(hc[i], hc[i + 1]) + 4) / 30) * (far ? 1 : PortGen.ss((Math.min(hc[i], hc[i + 1]) + 4) / 22)); if (fv < 0.02) continue; double ai = a * fv; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - (far ? lift * coastK(h, i) : lift), yb = SEA - Math.max(0, h[i + 1]) * sc - (far ? lift * coastK(h, i + 1) : lift), bot = far ? 740 : Math.max(ya, yb) + 34;
       double[][] E = { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, G = { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } };
       if (Art.tex("port:S_ground_dirt") != null) { texp(E, "port:S_ground_dirt", 235, 228, 222, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(E, hzc[0], hzc[1], hzc[2], ai * haze); texp(G, "port:S_ground_dirt", 120, 190, 80, ai, new double[] { 0.7, 0, 0, 0.7, 0, 0 }); if (haze > 0.01) fill(G, hzc[0], hzc[1], hzc[2], ai * haze); }
