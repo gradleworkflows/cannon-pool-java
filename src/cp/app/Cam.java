@@ -14,6 +14,11 @@ public final class Cam {
 
   public Cam(double z) { this.z = z; }
 
+  /** the opening view of a fight: zoomed so every ship fits, centred on all of them, a little left of the middle so the right-hand panels do not cover the enemy */
+  public void frame(World S, Body p) {
+    double lo = 1e18, hi = -1e18; for (Body b : S.bodies) { if (b.debris || b.sunk) continue; double r = Math.max(b.rad, 300); lo = Math.min(lo, b.x - r); hi = Math.max(hi, b.x + r); }
+    if (hi <= lo) return; z = clamp(760 / (hi - lo), ZMIN, 1); ox = (lo + hi) / 2 - p.x - 120 + 100 / z; oy = 0;
+  }
   void zoomAt(double f, double sx, double sy, Body p) {
     double z0 = z, z1 = clamp(z0 * f, ZMIN, ZMAX); if (z1 == z0) return;
     double wx = p.x + 120 + ox + (sx - 640) / z0, wy = baseY(z0) + oy + (sy - 360) / z0;

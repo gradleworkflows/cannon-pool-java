@@ -24,19 +24,19 @@ public final class Battle {
   /** a duel against one mirrored enemy ship */
   public Battle(Design mine, int[] inv, int invCap, Design enemyMirrored, double dist, String mineName, String enemyName) {
     Game.initDuel(mine, inv, invCap, enemyMirrored, dist); vs = true; this.mineName = mineName; this.enemyName = enemyName; start();
-    cam = new Cam(clamp(1000 / (dist + 500), Cam.ZMIN, 1));
+    cam = new Cam(clamp(1000 / (dist + 500), Cam.ZMIN, 1)); cam.frame(World.S, World.S.player);
   }
   /** a fleet battle: two lines of ships */
   public Battle(List<Game.Slot> mine, List<Game.Slot> foes, double mid, double gap, int[] inv, int invCap) {
     Game.initFleet(mine, foes, mid, gap, inv, invCap); vs = true; fleet = true; start();
     for (Game.Slot e : mine) if (e.you) mineName = e.name; if (mineName.isEmpty()) mineName = mine.get(0).name;
     enemyName = foes.size() == 1 ? foes.get(0).name : "the enemy fleet"; World.S.msg = "FLEET BATTLE:  " + mine.size() + " against " + foes.size(); World.S.msgT = 4;
-    cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1));
+    cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1)); cam.frame(World.S, World.S.player);
   }
   /** a fort battle: your fort on its island against enemy ships at the given distances */
   public Battle(cp.Fort fort, List<Game.Slot> foes, double[] dist, int[] inv, int invCap) {
     Game.initFort(fort.toDesign(), foes, dist, inv, invCap); vs = true; fleet = true; start(); mineName = "the fort"; enemyName = foes.size() == 1 ? foes.get(0).name : "the enemy ships";
-    World.S.msg = "FORT BATTLE:  " + foes.size() + (foes.size() == 1 ? " ship attacks" : " ships attack"); World.S.msgT = 4; cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1));
+    World.S.msg = "FORT BATTLE:  " + foes.size() + (foes.size() == 1 ? " ship attacks" : " ships attack"); World.S.msgT = 4; cam = new Cam(clamp(1000 / (World.S.vsSpan + 500), Cam.ZMIN, 1)); cam.frame(World.S, World.S.player);
   }
   public boolean fleet;
   /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
@@ -500,6 +500,7 @@ public final class Battle {
     drawOverlay(S);
   }
   /** a small bar over every gun of a crewed ship: what its crew is doing: blue = loading (fills as the shot is fetched, carried and rammed), amber = cooling after a shot, green = loaded and ready to fire, red = waiting for hands / a shot */
+  final java.util.IdentityHashMap<Body.Gun, Double> readyAt = new java.util.IdentityHashMap<>();
   void drawGunBars(World S) {
     Body p = S.player; if (p == null || S.over || p.squad == null || cam.z < 0.22) return; GunService gs = p.squad.guns; double z = cam.z;
     for (Body.Gun c : p.cannons) {
@@ -509,8 +510,11 @@ public final class Battle {
       if (c.svc && !c.loaded) { GunService.Job j = null; for (GunService.Job q : gs.jobs) if (q.gun == c && !q.aim) j = q; if (j == null) { f = 0; col = new double[] { 214, 70, 60 }; } else { f = Math.min(1, (j.step + (j.step == 3 ? Math.min(1, j.t / Math.max(0.1, j.actT())) : 0)) / 4.0); col = new double[] { 90, 160, 235 }; } }
       else if (c.cd > 0) { f = c.cdMax > 0 ? 1 - Math.min(1, c.cd / c.cdMax) : 0; col = new double[] { 240, 170, 60 }; }
       else { f = 1; col = new double[] { 90, 205, 110 }; }
-      double w = clamp(34 * Math.sqrt(z), 16, 40);
-      ui.gauge(sx - w / 2, sy, w, 5, f, col, new double[] { 20, 26, 34 }, new double[] { 10, 12, 16 }, 1);
+      double w = clamp(30 * Math.sqrt(z), 14, 34), a;
+      boolean ready = f >= 1 && col[1] > 200;
+      if (ready) { Double t0 = readyAt.get(c); if (t0 == null) { t0 = S.t; readyAt.put(c, t0); } double age = S.t - t0; a = age < 0.6 ? 255 : Math.max(85, 255 - (age - 0.6) * 300); }
+      else { readyAt.remove(c); a = col[0] > 200 && col[1] < 100 ? 150 : 235; }       // loading or cooling: a slim bar; just-ready: it glows green for a moment then settles to a faint ready line; waiting for hands: a dim red one
+      ui.rect(sx - w / 2, sy, w, 3, new double[] { 12, 14, 18 }, a * 0.55); ui.rect(sx - w / 2, sy, w * f, 3, col, a); ui.rect(sx - w / 2, sy, w * f, 1, new double[] { 255, 255, 255 }, a * 0.22);
     }
   }
   /** the aim lines: a dashed line from every armed gun to the circle where its ball would land while the power bar is charging (all armed guns, at the power on the bar) or while a gun is reloading (that gun, at full power); a gun still reloading is fainter */
@@ -533,7 +537,7 @@ public final class Battle {
       double base = (crewed ? (q.ready ? 235 : 110) : (q.ready || !S.charging ? 235 : 100)) * zoomA; double[] col0 = q.hitShip ? AIM_HIT : AIM_GOLD, col = col0;
       int m = 0; for (int i = 0; i < q.n; i += stride) { if (i + stride >= q.n) i = q.n - 1; if (m == sxs.length) { sxs = java.util.Arrays.copyOf(sxs, m * 2); sys = java.util.Arrays.copyOf(sys, m * 2); } sxs[m] = 640 + (q.pts[2 * i] - cam.cx) * z; sys[m] = 360 + (q.pts[2 * i + 1] - cam.cy) * z; m++; }
       double tot = 0; for (int i = 1; i < m; i++) tot += Math.hypot(sxs[i] - sxs[i - 1], sys[i] - sys[i - 1]);
-      double run = 0, period = dash + gap;
+      double run = 0, period = dash + gap, nearLen = clamp(0.3 * S.player.rad * z, 110, 320);       // the lines fade out over the first stretch from the gun so the ship stays visible
       for (int i = 1; i < m; i++) {
         double x0 = sxs[i - 1], y0 = sys[i - 1], x1 = sxs[i], y1 = sys[i], l = Math.hypot(x1 - x0, y1 - y0);
         if (l < 1e-6 || Math.abs(x1) > 3000 || Math.abs(y1) > 3000) { run += l; continue; }
@@ -543,9 +547,9 @@ public final class Battle {
           if (ph < dash) { double a0 = d / l, a1 = e / l, u = tot > 0 ? (run + (d + e) * 0.5) / tot : 0;
             double fade = Math.min(0.55 + 0.45 * Math.min(1, u / 0.08), 1 - 0.82 * Math.pow(Math.min(1, u), 1.4));      // faint at the gun, full along the flight, almost (not quite) gone at the landing
             double mxw = (x0 + (x1 - x0) * (a0 + a1) * 0.5 - 640) / z + cam.cx, dd = Math.abs(mxw - q.gx); boolean outW = dd < q.wmin || dd > q.wmax;       // outside the gun's effective window the line is grey and faint
-            if (outW) fade *= 0.4;
+            if (outW) fade *= 0.4; double dpx = run + (d + e) * 0.5, g0 = clamp((dpx - 24) / nearLen, 0, 1); g0 = g0 * g0 * (3 - 2 * g0); fade *= g0;
             double[] dcol = outW ? AIM_OUT : col0;
-            double al = Math.max(26, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
+            double al = Math.max(26 * g0, base * fade), ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1;
             if (!light) ui.line(ax, ay, bx, by, w * 1.7, AIM_EDGE, al * 0.45);
             ui.line(ax, ay, bx, by, w, dcol, al);
             if (!light) ui.line(ax, ay, bx, by, w * 0.35, AIM_CORE, al * 0.9); }
