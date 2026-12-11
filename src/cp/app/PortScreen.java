@@ -194,7 +194,10 @@ public final class PortScreen {
     if (!far) return;                                                                                       // the faded near layers: only the ground strip, never trees showing through things
     if (haze > 0.4) return;                                                                                  // plants cannot melt into the haze (a picture can only be darkened): the far ones are left out, the houses and the ground carry the distance
     for (PortGen.Prop p : isl.props(z)) { if (!vis(p.x)) continue; Art.Tex T = Art.tex("port:" + p.key); if (T == null) continue; double k = p.key.contains("tree") ? 0.58 : p.key.contains("rock") ? 0.85 : 0.7;
-      pic(p.key, sx(p.x), SEA - p.h * sc - lift + 3, T.h * k * sc, p.flip, p.tint * (1 - 0.3 * haze), far ? 255 : a); }
+      double py = SEA - p.h * sc - lift + 3;
+      if (far && h != null) { double fi = Math.max(0, Math.min(h.length - 2, p.x / PortGen.STEP)); int ii = (int) fi; double gh = h[ii] + (h[ii + 1] - h[ii]) * (fi - ii); if (gh < 3) continue;      // a far layer's props stand on the ground that is actually drawn: none over water, and they follow the shore taper with it
+        py = SEA - gh * sc - lift * coastK(h, (int) Math.round(fi)) + 3; }
+      pic(p.key, sx(p.x), py, T.h * k * sc, p.flip, p.tint * (1 - 0.3 * haze), far ? 255 : a); }
   }
   /** one building of the city on a faded layer: plain shapes, tinted toward the haze the farther the layer is */
   void realBldg(cp.port.Island.B b, int z) {
