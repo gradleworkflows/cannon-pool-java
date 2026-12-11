@@ -751,13 +751,37 @@ public final class PortScreen {
   /** the captain: the very figure and animation he has aboard (CrewRig + CrewAnim), scaled with the harbour (Z) so he and the ship are in proportion */
   final Object[] blend = new Object[1];
   /** the ground under his feet as the figure sees it (figure units, forward = the way he faces): each foot stands on the terrain under it; a drop of more than 40 px is an edge, not ground */
+  static final double FOOT_REACH = 14;      // screen px a foot may stretch to meet the ground (before: 42)
   CaptainSprite.Ground footGround(double y0) {
     final double fx = capX, fy = capH, fc = face >= 0 ? 1 : -1;
-    return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > 40 / Z) return 0; return Math.max(-20, Math.min(20, dy)); };
+    return xf -> { double h = isl.walk(fx + fc * xf * Z, capZ), dy = (sy(h) - sy(fy)) / Z; if (dy > FOOT_REACH * 2 / Z) return 0; return Math.max(-FOOT_REACH / Z, Math.min(FOOT_REACH / Z, dy)); };      // a foot reaches only so far: beyond FOOT_REACH px up or down the leg stops stretching (a drop of twice that is an edge, not ground)
   }
-  void captain() { captain0(); wadeWater(); }
+  void captain() { captain0(); silt(); wadeWater(); }      // silt after the figure: a fill drawn straight after the ground would be taken for ground by the batch
   /** the surface of the sea on this screen at screen x (the harbour world's own waves, so the waterline on his legs rides the swell and every splash he makes) */
   double surfAt(double sxp) { return world == null ? SEA : SEA + (world.surfaceY((sxp + camX) / Z) - Data.SEA) * Z; }
+  /** the sea bed he stirs: sand kicked up by every foot that plants or leaves it. A puff rises slowly, drifts, spreads and fades over seconds, so a long wade leaves a cloud of murky water behind him
+   *  (render-only: no effect on the simulation). Drawn as soft blobs of silt, only under the moving surface. */
+  public static final class Silt { double x, h, vx, vy, r, age, life, a; boolean grain; }
+  public final java.util.ArrayList<Silt> silts = new java.util.ArrayList<>(); final java.util.Random siltRnd = new java.util.Random(7);
+  /** a foot hits or leaves the sand: grains are thrown up (more, higher and farther the faster he goes), hang, then sink back; a soft sandy cloud hangs where they were lifted */
+  void kick(double gx, double n, double power) {
+    double k = Math.min(2.2, power / 90);
+    for (int i = 0; i < n * 7 && silts.size() < 520; i++) { Silt q = new Silt(); q.grain = true; q.x = gx + (siltRnd.nextDouble() - 0.5) * 14; q.h = 0.5 + siltRnd.nextDouble() * 2; q.vx = (siltRnd.nextDouble() - 0.5) * (26 + 22 * k) + (moving ? (face >= 0 ? 1 : -1) * power * 0.22 : 0); q.vy = 18 + siltRnd.nextDouble() * (34 + 26 * k); q.r = 1.2 + siltRnd.nextDouble() * 1.8; q.life = 2.5 + siltRnd.nextDouble() * 3.5; q.a = 0.55 + siltRnd.nextDouble() * 0.45; silts.add(q); }
+    for (int i = 0; i < n && silts.size() < 520; i++) { Silt q = new Silt(); q.x = gx + (siltRnd.nextDouble() - 0.5) * 16; q.h = 1 + siltRnd.nextDouble() * 3; q.vx = (siltRnd.nextDouble() - 0.5) * 14 + (moving ? (face >= 0 ? 1 : -1) * power * 0.12 : 0); q.vy = 5 + siltRnd.nextDouble() * 9 + power * 0.03; q.r = 10 + siltRnd.nextDouble() * 8; q.life = 6 + siltRnd.nextDouble() * 6; q.a = 0.6 + siltRnd.nextDouble() * 0.4; silts.add(q); }
+  }
+  void siltStep(double dt) {
+    for (int i = silts.size() - 1; i >= 0; i--) { Silt q = silts.get(i); q.age += dt; if (q.age > q.life) { silts.remove(i); continue; }
+      if (q.grain) { q.vy -= 55 * dt; q.vy *= Math.exp(-1.1 * dt); q.vx *= Math.exp(-1.4 * dt); q.h += q.vy * dt; q.x += q.vx * dt; if (q.h < 0) silts.remove(i); }       // it is flung up, slowed by the water, then sinks back to the bed
+      else { q.x += q.vx * dt; q.h += q.vy * dt; q.vx *= Math.exp(-0.9 * dt); q.vy *= Math.exp(-0.55 * dt); q.r += (46 - q.r) * 0.3 * dt; } }
+  }
+  void silt() {
+    for (Silt q : silts) { double x = sx(q.x), bedY = sy(isl.walk(q.x, capZ)) + 26 * lane(q.x), top = surfAt(x), D = bedY - top; if (D < 3) continue;     // the water over the bed at that spot
+      double u = q.age / q.life, dk = 1 - 0.5 * dark();
+      if (q.grain) { double y = bedY - Math.min(q.h, D - 1), fade = Math.min(1, q.age / 0.1) * Math.min(1, (q.life - q.age) / 0.8); rect(x - q.r, y - q.r, x + q.r, y + q.r, 222 * dk, 200 * dk, 142 * dk, 215 * q.a * fade); continue; }
+      double fade = Math.min(1, q.age / 0.3) * (1 - u) * (1 - u), y = bedY - Math.min(q.h, D * 0.85), ry = Math.max(2, Math.min(q.r * 0.8, y - top)), rx = q.r * 1.8, cy = y - ry * 0.7, al = 34 * q.a * fade; int n = 14; double[][] P = new double[n][];
+      for (int i = 0; i < n; i++) { double an = i * 2 * Math.PI / n; P[i] = new double[] { x + Math.cos(an) * rx, Math.max(top + 1, cy + Math.sin(an) * ry) }; }
+      fill(P, 196 * dk, 174 * dk, 124 * dk, al); }
+  }
   boolean wasWet; double wakeT, plantT; int stepIdx = -1, liftIdx = -1;
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
    *  The splashes are not drawn here: wadeFx feeds them into the battle's own water (Splash.piece), which raises real waves, spray, crowns and foam sized and aimed by his speed */
@@ -773,11 +797,12 @@ public final class PortScreen {
   void wadeFx(double dt) {
     if (world == null || def == null) return; boolean wet = capH < -1.5; double fc = face >= 0 ? 1 : -1, sp = moving ? (run ? 330 : 190) * (1 - 0.42 * snowD()) / Z : 0, depth = Math.min(1, (-capH - 1.5) / 14), wx = capX / Z;
     if (wet && !wasWet) { double ys = world.surfaceY(wx); Splash.piece(world, wx, ys, fc * Math.max(60, sp), 200 + 0.6 * sp, 11, 30, true); }
-    wasWet = wet; if (!wet) return;
+    siltStep(dt); wasWet = wet; if (!wet) return;
+    boolean bed = capH < -3; double pw = moving ? sp : 0;
     if (moving) {
       int si = (int) Math.floor(phase / Math.PI), li = (int) Math.floor((phase + Math.PI * 0.5) / Math.PI);
-      if (si != stepIdx) { stepIdx = si; double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
-      if (li != liftIdx) { liftIdx = li; double fx = wx - fc * ((li & 1) == 0 ? 6 : -2); Splash.piece(world, fx, world.surfaceY(fx), -fc * sp * 0.45, -(90 + 0.5 * sp), 7 + 4 * depth, 24, false); }   // the other leaves it, flinging water back
+      if (si != stepIdx) { stepIdx = si; if (bed) kick(capX + fc * ((si & 1) == 0 ? 7 : -3) * Z, run ? 7 : 3, pw); double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
+      if (li != liftIdx) { liftIdx = li; if (bed) kick(capX - fc * ((li & 1) == 0 ? 6 : -2) * Z, run ? 5 : 2, pw); double fx = wx - fc * ((li & 1) == 0 ? 6 : -2); Splash.piece(world, fx, world.surfaceY(fx), -fc * sp * 0.45, -(90 + 0.5 * sp), 7 + 4 * depth, 24, false); }   // the other leaves it, flinging water back
       wakeT -= dt; if (wakeT <= 0) { wakeT = run ? 0.07 : 0.14; double fx = wx + fc * 9; Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 1.2, 40 + 12 * Math.sin(t * 9), 5 + 4 * depth, 30, true); }   // the shin ploughing forward: low, long spray
     } else { stepIdx = liftIdx = -1; }
   }

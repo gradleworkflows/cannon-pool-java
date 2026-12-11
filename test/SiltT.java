@@ -1,0 +1,7 @@
+import com.badlogic.gdx.utils.*; import java.nio.file.*; import cp.*; import cp.app.*; import cp.draw.*; import cp.port.*; import cp.yard.*; import com.badlogic.gdx.Input; import java.util.*;
+/** SiltT [port]: wade into the sea; the sea bed must be kicked up (silt puffs appear) while he moves in water deeper than 3 px, and settle again after he stops */
+public class SiltT { public static void main(String[] a) throws Exception { PortScreen.FAR_CACHE = false; Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); { JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); } ps.open(a.length > 0 ? a[0] : "aurelia");
+  ps.capZ = 4; ps.capX = 165000; ps.capH = ps.isl.walk(ps.capX, 4); ps.zCool = 9; ps.dtOverride = 1 / 60.0; Ui ui = new Ui(); int peak = 0; double minH = 0;
+  for (int i = 0; i < 400; i++) { { ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> k == Input.Keys.D); } peak = Math.max(peak, ps.silts.size()); minH = Math.min(minH, ps.capH); }
+  System.out.println("capH " + ps.capH + " minH " + minH + " peak puffs " + peak); for (int i = 0; i < 900; i++) { ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> false); }
+  System.out.println("after standing 15 s: " + ps.silts.size() + " puffs"); if (peak == 0 || ps.silts.size() > 0) System.exit(1); } }
