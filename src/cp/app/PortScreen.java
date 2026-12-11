@@ -165,8 +165,15 @@ public final class PortScreen {
   double[] hzCol = { 150, 176, 206 };
   double[] skyHaze() { cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash); double nt = 1 - 0.6 * dark(); return new double[] { k.hor[0] * 255 * nt, k.hor[1] * 255 * nt, k.hor[2] * 255 * nt }; }   // at night the distance fades into the dark, not into a milky glow
   static double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
+  double[] hzSoft, hzSrc;
+  /** seen from another footstep the harbour strip is a hazy hill: its quay face (a sheer drop of 85 px in 40) would show as a cliff of dirt standing in the sea, so the picture of it uses the heights smoothed over about 240 px */
+  double[] softHarbour(double[] h) {
+    if (hzSoft != null && hzSrc == h && hzSoft.length == h.length) return hzSoft; double[] o = new double[h.length]; int R = 6;
+    for (int i = 0; i < h.length; i++) { double sum = 0; int n = 0; for (int k = -R; k <= R; k++) { int j = Math.max(0, Math.min(h.length - 1, i + k)); sum += h[j]; n++; } o[i] = sum / n; }
+    hzSrc = h; return hzSoft = o;
+  }
   void ghost(int z, int d, boolean far) {
-    double[] h = isl.layer(z), hc = isl.layer(capZ), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.42, d * 0.035) : 0, a = far ? 255 : 100.0 / d, dk = dark();
+    double[] h = z == isl.hz ? softHarbour(isl.layer(z)) : isl.layer(z), hc = isl.layer(capZ), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.42, d * 0.035) : 0, a = far ? 255 : 100.0 / d, dk = dark();
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
     int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + vw + 16) / S));
     for (int i = i0; i <= i1; i++) {
