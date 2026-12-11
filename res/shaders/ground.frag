@@ -61,7 +61,8 @@ void main() {
   c *= 1.0 - 0.15 * (1.0 - smoothstep(0.0, 22.0, dep));                                                 // shade just under the surface
   c = mix(c, c + vec3(0.12, 0.1, 0.07), 1.0 - smoothstep(0.0, 3.0, dep));                               // lit lip
   float sea = seaK;
-  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.12 + 0.45 * min(1.0, -hm / 120.0)));
+  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.05 + 0.3 * min(1.0, -hm / 120.0)));
   c *= 1.0 - 0.22 * smoothstep(-3.0, 3.0, hm) * (1.0 - smoothstep(3.0, 14.0, hm)) * (1.0 - smoothstep(0.0, 18.0, dep));  // wet sand above the tide line                       // sea bed seen through the water
+  c *= exp(-max(0.0, -hm) * vec3(1.0 / 45.0, 1.0 / 95.0, 1.0 / 170.0));                                  // the water above eats the light: red first, then green, so the bed goes dark teal with depth
   gl_FragColor = vec4(c * u_light, u_alpha);
 }
