@@ -125,11 +125,13 @@ public abstract class YardTools extends YardBase {
     Map<String, Object> b = item("blocks", i); if (b != null && n(b, "zw", 0) > 0) return n(b, "zw", 0); if (i >= td.blocks.size()) return 20;
     double yb = -1e18; for (double[] p : td.blocks.get(i).pts) yb = Math.max(yb, p[1]); double[] bx = hullBox(); double y = bx == null ? yb : Math.max(bx[2], Math.min(bx[3], yb)); return Math.max(10, Math.round(endHalf(st, false, y) * 0.92));
   }
+  /** taper at a given x: 0 = bow end .. 1 = stern end */
+  double taperX(double x) { double[] bx = hullBox(); if (bx == null) return 1; double sb = (td.fwdSign() > 0 ? bx[1] - x : x - bx[0]) / (bx[1] - bx[0]); return taperAt(Math.max(0, Math.min(1, sb))); }
   /** the width of what a rail on top of the deck at x stands on, from one end */
   double railZw(int i, boolean st) {
     Map<String, Object> r = item("rails", i); if (r != null && n(r, "zw", 0) > 0) return n(r, "zw", 0); double xm = (n(r, "x0") + n(r, "x1")) / 2; double[] t = topAt(xm); if (t == null) return 20;
     for (int b = 0; b < td.blocks.size(); b++) if (td.blocks.get(b).st && Geo.pointInPolyAny(td.blocks.get(b).pts, xm, t[0] + 2)) return blockZw(b, st);
-    return Math.max(10, endHalf(st, false, t[0]) * 0.92);
+    return Math.max(8, endHalf(st, false, t[0]) * 0.92 * taperX(xm));
   }
   /** the drag handles of the end view: {kind (0 block, 1 rail), index, side (+1/-1), z, y} */
   public List<double[]> endHandles(boolean st) {

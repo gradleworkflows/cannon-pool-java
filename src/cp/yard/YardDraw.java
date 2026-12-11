@@ -185,14 +185,18 @@ public abstract class YardDraw extends YardTools {
       items.add(new Object[] { Double.valueOf(fwd * mx * (st ? -1 : 1)), (Runnable) () -> { double[][] rc = { { cx - w, lo2 + OFF_Y }, { cx + w, lo2 + OFF_Y }, { cx + w, hi2 + OFF_Y }, { cx - w, hi2 + OFF_Y } };
         Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, rc, bl.mat, 1, tf, 255, lk); outline(rc, 1.5, new double[] { 235, 200, 140 }, 220, tf); } });
     }
+    for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); final double xa = n(r, "x0"), xb = n(r, "x1"); double[] t = topAt((xa + xb) / 2); if (t == null) continue;
+      final double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; final double[] rgb = td.rails.get(i).rgb; final double lenH = bx[1] - bx[0];
+      double nearX = (fwd > 0) != st ? Math.max(xa, xb) : Math.min(xa, xb), farX = (fwd > 0) != st ? Math.min(xa, xb) : Math.max(xa, xb), endX0 = (fwd > 0) != st ? bx[1] : bx[0];
+      items.add(new Object[] { Double.valueOf(fwd * ((xa + xb) / 2) * (st ? -1 : 1) + 0.5), (Runnable) () -> { for (int sd = -1; sd <= 1; sd += 2) { ln(cx + sd * w, yt, cx + sd * w, yb, 3, rgb, 255, tf); Gfx.circle(dr, cx + sd * w, yt, 3.2, rgb, 255, tf, 8); } } });     // along the sides: one post each side
+      if (Math.abs(nearX - endX0) < lenH * 0.08)                                                                                                                                                     // across the end only when the rail reaches the end of the ship
+        items.add(new Object[] { Double.valueOf(fwd * nearX * (st ? -1 : 1) + 0.6), (Runnable) () -> { for (double z = -w; z <= w + 0.1; z += Math.max(8, w / Math.max(1, Math.round(w / 10)))) ln(cx + z, yt, cx + z, yb, 2.5, rgb, 255, tf); ln(cx - w, yt, cx + w, yt, 4, rgb, 255, tf); ln(cx - w, (yt + yb) / 2, cx + w, (yt + yb) / 2, 2, rgb, 230, tf); } });
+    }
     items.sort((p1, p2) -> Double.compare((Double) p1[0], (Double) p2[0])); for (Object[] it : items) ((Runnable) it[1]).run();
     for (int bi = 0; bi < td.bands.size(); bi++) { Band bd = td.bands.get(bi); if (bd.gs || (bd.wrap & bit) == 0) continue; double xe = endX(st, bd.y); if (Double.isNaN(xe)) xe = (td.fwdSign() > 0) != st ? bx[1] : bx[0];
       double yc = Bands.yAt(bd, xe), th = Math.max(3, Bands.tAt(bd, xe)), y0 = yc - th / 2, y1 = yc + th / 2; if (y1 < bx[2] || y0 > bx[3]) continue; y0 = Math.max(y0, bx[2]); y1 = Math.min(y1, bx[3]);
       double tpe = taperAt(st ? 1 : 0), w0 = endHalf(st, false, y0) * tpe, w1 = endHalf(st, false, y1) * tpe, l0 = endHalf(st, true, y0) * tpe, l1 = endHalf(st, true, y1) * tpe; double[] col = Gfx.BAND_COLS[Math.max(0, Math.min(Gfx.BAND_COLS.length - 1, bd.c))];
       Gfx.poly(dr, new double[][] { { cx - l0, y0 + OFF_Y }, { cx + w0, y0 + OFF_Y }, { cx + w1, y1 + OFF_Y }, { cx - l1, y1 + OFF_Y } }, col, 235, tf); }
-    for (int i = 0; i < td.rails.size(); i++) { Map<String, Object> r = item("rails", i); double[] t = topAt((n(r, "x0") + n(r, "x1")) / 2); if (t == null) continue; double w = railZw(i, st), yt = t[0] - n(r, "h") + OFF_Y, yb = t[0] + OFF_Y; double[] rgb = td.rails.get(i).rgb;
-      for (double z = -w; z <= w + 0.1; z += Math.max(10, w / Math.max(1, Math.round(w / 12)))) ln(cx + z, yt, cx + z, yb, 2.5, rgb, 255, tf);
-      ln(cx - w, yt, cx + w, yt, 4, rgb, 255, tf); ln(cx - w, (yt + yb) / 2, cx + w, (yt + yb) / 2, 2, rgb, 230, tf); }
     for (Design.EPaint e : td.endPaint) if (e.e == (st ? 1 : 0)) { double[][] rc = { { cx + e.x0, e.y0 + OFF_Y }, { cx + e.x1, e.y0 + OFF_Y }, { cx + e.x1, e.y1 + OFF_Y }, { cx + e.x0, e.y1 + OFF_Y } };
       Gfx.Look lk = new Gfx.Look(); lk.tex = -1; lk.tint = e.tint; lk.m = tm; Gfx.block(dr, rc, e.mat, 1, tf, 255, lk); }
     for (Design.Mount m : td.mounts) if (m.ch == (st ? 2 : 1)) { Cannon cn = CANNONS[m.type]; double rad = cn == null ? 8 : Math.max(5, Math.min(22, cn.wid * 0.45)); double zc = cx + m.z, yy = m.y + OFF_Y - rad;
