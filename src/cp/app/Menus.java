@@ -23,7 +23,7 @@ public final class Menus {
     int crewCap();                            // the bunks of the ship you sail (how many sailors can go aboard)
   }
   public enum Screen { MAIN, MODE, SBMODE, FORT, FORTFOES, PLAY, CONTROLS, SETTINGS, HOLD, CREW, SHOP, SMITH, PORT }
-  public Screen screen = Screen.MAIN; public final ArrayList<Integer> teamA = new ArrayList<>(), teamB = new ArrayList<>(); public int you; public double mid = 1200, gap = 150; public final Settings st; final Host host;
+  public Screen screen = Screen.MAIN; public final ArrayList<Integer> teamA = new ArrayList<>(), teamB = new ArrayList<>(); public int you; public double mid = 3000, gap = 150; public final Settings st; final Host host;
   int ctlTab; double scroll; public double listOff; String waiting, activeSlider; public String banner = "";
   static final double[] OAK = { 43, 95, 143 }, GREEN = { 47, 122, 76 }, RED = { 138, 58, 47 }, GOLD = { 255, 232, 156 }, SUB = { 236, 226, 186 }, DIM = { 190, 176, 140 };
 
