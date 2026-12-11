@@ -12,7 +12,7 @@ public class IslandT {
     javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   static void press(PortScreen ps, int key) { for (int i = 0; i < 20; i++) ps.step(1 / 60.0, k -> k == key); ps.step(0.3, k -> false); }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); { com.badlogic.gdx.utils.JsonValue r = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
     for (String id : PortDef.list()) {
       ps.open(id); Island I = ps.isl; must(I.L >= 20 && I.L <= 40, id + " has " + I.L + " layers"); must(I.layer(I.hz) == ps.gen.h, id + " harbour layer is the strip");

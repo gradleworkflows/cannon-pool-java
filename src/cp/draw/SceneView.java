@@ -11,6 +11,9 @@ public final class SceneView {
   public static final class ShipDraw { public ShipView v; public double alpha; }
   /** things behind the sea and the ships, in front of the sky (the harbour's far hills) */
   public final Batch2 back = new Batch2();
+  /** a slice of the far layers of a port island that never changes while the light stays the same: the renderer draws it into a texture once and then only blits it. x0..x1, y0..y1 = the world area it is drawn for (with a margin), qx0..qx1 = the part that is shown; geo makes the geometry, and is only called when the picture of this tile is missing or stale */
+  public static final class FarTile { public int id; public long ver; public boolean ahead; public double x0, x1, y0, y1, qx0, qx1; public java.util.function.Supplier<Batch2> geo; }
+  public final java.util.ArrayList<FarTile> farTiles = new java.util.ArrayList<>();
   public final Lights lights = new Lights();
   public final Batch2 shade = new Batch2(), shadow = new Batch2(), waterBack = new Batch2(), waterFront = new Batch2(), top = new Batch2(), critters = new Batch2(), add = new Batch2(), shots = new Batch2(), puffs = new Batch2();
   public double waterMul = 1;                  // how much of the front water shows over the ships (less while the captain is below: the hull under the sea stays readable)

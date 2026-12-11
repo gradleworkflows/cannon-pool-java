@@ -86,16 +86,40 @@ public final class PortScreen {
   void texp(double[][] P, String key, double r, double g, double b, double a, double[] m) {
     if (!bk) { ui.rects.tex(P, key, r, g, b, a, m); return; }
     double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = sc(P[i][0], P[i][1]);
-    scene.back.tex(Q, key, r, g, b, a, new double[] { m[0] / Z, m[1] / Z, m[2] / Z, m[3] / Z, (m[4] + camX) / Z, Data.SEA + (m[5] - SEA) / Z });
+    bkb().tex(Q, key, r, g, b, a, new double[] { m[0] / Z, m[1] / Z, m[2] / Z, m[3] / Z, (m[4] + camX) / Z, Data.SEA + (m[5] - SEA) / Z });
   }
   void quadTex(String key, double x0, double y0, double x1, double y1, double k, double ax, double ay, double r, double g, double b, double a) {
     if (Art.tex(key) == null) { fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r * 0.6, g * 0.6, b * 0.6, a); return; }
     texp(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, r, g, b, a, new double[] { k, 0, 0, k, ax, ay });
   }
+  /** the far layers are drawn into tiles the renderer keeps as pictures (they do not move, only the light and haze change them): FAR_CACHE off draws them live every frame, as before */
+  public static boolean FAR_CACHE = !"false".equals(System.getProperty("cp.farcache"));
+  static final double FTILE = W, TPAD = 24; Batch2 farOut; double vw = W;
+  Batch2 bkb() { return farOut != null ? farOut : scene.back; }
+  int farDepth() { return Math.min(isl.L - 1 - capZ, Math.max(16, isl.castleZ - capZ)); }
+  void farGhosts() {
+    if (!FAR_CACHE) { ghosts(true); return; }
+    hzCol = skyHaze(); isl.city(capZ); scene.farTiles.clear();
+    long ver = java.util.Objects.hash(def.id, capZ, Z, (int) (hzCol[0] / 4), (int) (hzCol[1] / 4), (int) (hzCol[2] / 4), (int) (dark() * 40));
+    int t0 = (int) Math.floor(camX / FTILE), t1 = (int) Math.floor((camX + W) / FTILE);
+    for (int id = t0; id <= t1; id++) scene.farTiles.add(farTile(id, ver, false));
+    if (moving) scene.farTiles.add(farTile(face >= 0 ? t1 + 1 : t0 - 1, ver, true));      // the next one is made early, so nothing pops in when he gets there
+  }
+  SceneView.FarTile farTile(int id, long ver, boolean ahead) {
+    SceneView.FarTile f = new SceneView.FarTile(); f.id = id; f.ver = ver; f.ahead = ahead; double yc = Data.SEA - (SEA - 360) / Z;
+    f.x0 = (id * FTILE - TPAD) / Z; f.x1 = ((id + 1) * FTILE + TPAD) / Z; f.qx0 = id * FTILE / Z; f.qx1 = (id + 1) * FTILE / Z; f.y0 = yc - 360 / Z; f.y1 = yc + 360 / Z; f.geo = () -> farGeo(id); return f;
+  }
+  public static int FAR_BUILDS;
+  Batch2 farGeo(int id) {
+    FAR_BUILDS++; Batch2 g = new Batch2(); double sCam = camX, sVw = vw; boolean sBk = bk; Batch2 sOut = farOut;
+    camX = id * FTILE - TPAD; vw = FTILE + 2 * TPAD; farOut = g; bk = true;
+    try { for (int d = farDepth(); d >= 1; d--) ghost(capZ + d, d, true); } finally { camX = sCam; vw = sVw; farOut = sOut; bk = sBk; }
+    return g;
+  }
   boolean bk;      // true while the far layers are drawn: into the scene's back layer (behind the sea and the ship) instead of over everything
   void fill(double[][] P, double r, double g, double b, double a) {
     if (!bk) { ui.rects.fill(P, r, g, b, a); return; }
-    double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = sc(P[i][0], P[i][1]); scene.back.fill(Q, r, g, b, a);
+    double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = sc(P[i][0], P[i][1]); bkb().fill(Q, r, g, b, a);
   }
   void rect(double x0, double y0, double x1, double y1, double r, double g, double b, double a) { fill(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, r, g, b, a); }
   /** a picture standing on a point: bottom centre at (x, y), `h` tall, tinted */
@@ -103,19 +127,19 @@ public final class PortScreen {
     String key = "port:" + id; Art.Tex T = Art.tex(key); if (T == null) return; double w = h * T.w / T.h, x0 = x - w / 2, y0 = y - h, kx = w / T.w, ky = h / T.h;
     double[] m = flip ? new double[] { -kx, 0, 0, ky, x0 + w, y0 } : new double[] { kx, 0, 0, ky, x0, y0 };
     double[][] Pq = { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } };
-    if (bk) { for (int i = 0; i < 4; i++) Pq[i] = sc(Pq[i][0], Pq[i][1]); m = new double[] { m[0] / Z, m[1] / Z, m[2] / Z, m[3] / Z, (m[4] + camX) / Z, Data.SEA + (m[5] - SEA) / Z }; scene.back.tex(Pq, key, 255 * tint, 255 * tint, 255 * tint, a, m); return; }
+    if (bk) { for (int i = 0; i < 4; i++) Pq[i] = sc(Pq[i][0], Pq[i][1]); m = new double[] { m[0] / Z, m[1] / Z, m[2] / Z, m[3] / Z, (m[4] + camX) / Z, Data.SEA + (m[5] - SEA) / Z }; bkb().tex(Pq, key, 255 * tint, 255 * tint, 255 * tint, a, m); return; }
     ui.rects.tex(Pq, key, 255 * tint, 255 * tint, 255 * tint, a, m);
   }
   void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
 
   void draw() {
-    scene.back.clear(); hzCol = skyHaze(); double mn = 1 - 0.6 * dark(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128 * mn, hzCol[0], 0.55), mix(150 * mn, hzCol[1], 0.55), mix(176 * mn, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96 * mn, hzCol[0], 0.35), mix(128 * mn, hzCol[1], 0.35), mix(128 * mn, hzCol[2], 0.35) });
+    scene.back.clear(); scene.farTiles.clear(); hzCol = skyHaze(); double mn = 1 - 0.6 * dark(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128 * mn, hzCol[0], 0.55), mix(150 * mn, hzCol[1], 0.55), mix(176 * mn, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96 * mn, hzCol[0], 0.35), mix(128 * mn, hzCol[1], 0.35), mix(128 * mn, hzCol[2], 0.35) });
     // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    if (capZ != isl.hz) { ghosts(true); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind == 3 || b.kind == 4) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind != 3 && b.kind != 4) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
+    if (capZ != isl.hz) { farGhosts(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind == 3 || b.kind == 4) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind != 3 && b.kind != 4) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
        for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); thugs(); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
-    ghosts(true); terrain(); pier();
+    farGhosts(); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
@@ -136,7 +160,7 @@ public final class PortScreen {
   void ghost(int z, int d, boolean far) {
     double[] h = isl.layer(z), hc = isl.layer(capZ), hzc = hzCol; double S = PortGen.STEP, sc = far ? 1 / (1 + d * 0.05) : 1, lift = far ? d * 6 : -d * 12, haze = far ? Math.min(0.42, d * 0.035) : 0, a = far ? 255 : 100.0 / d, dk = dark();
     double[] grass = { mix(98, hzc[0], haze), mix(142, hzc[1], haze), mix(56, hzc[2], haze) }, earth = { mix(100, hzc[0], haze), mix(74, hzc[1], haze), mix(50, hzc[2], haze) };
-    int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + W + 16) / S));
+    int i0 = Math.max(0, (int) ((camX - 16) / S)), i1 = Math.min(h.length - 2, (int) ((camX + vw + 16) / S));
     for (int i = i0; i <= i1; i++) {
       if (h[i] < 0 && h[i + 1] < 0) continue; if (!far && (h[i] < 14 && h[i + 1] < 14 || Math.max(h[i], h[i + 1]) - d * 12 <= Math.max(hc[i], hc[i + 1]))) continue; double xa = i * S - camX, xb = xa + S, ya = SEA - Math.max(0, h[i]) * sc - lift, yb = SEA - Math.max(0, h[i + 1]) * sc - lift, bot = far ? SEA + 4 : Math.max(ya, yb) + 34;
       double[][] E = { { xa, ya }, { xb, yb }, { xb, bot }, { xa, bot } }, G = { { xa, ya }, { xb, yb }, { xb, yb + 14 }, { xa, ya + 14 } };
@@ -192,7 +216,7 @@ public final class PortScreen {
     if (!Batch2.SNOW_SHADER) return false; int n = P.length; double[][] uv = new double[n][], Q = P; double[] tc = cl(255, 255, 255, haze);
     for (int i = 0; i < n; i++) uv[i] = new double[] { P[i][0] + camX, P[i][1] };
     if (bk) { Q = new double[n][]; for (int i = 0; i < n; i++) Q[i] = sc(P[i][0], P[i][1]); }
-    (bk ? scene.back : ui.rects).snow(Q, uv, mix, tc[0], tc[1], tc[2], 255); return true;
+    (bk ? bkb() : ui.rects).snow(Q, uv, mix, tc[0], tc[1], tc[2], 255); return true;
   }
   /** a drift lying along the line a -> b (a roof slope), lumpy, thinner at the ends, shaded blue underneath */
   void snowSlope(double xa, double ya, double xb, double yb, double T, double seed, double haze) {
@@ -226,7 +250,7 @@ public final class PortScreen {
   static final double[] STONE = { 168, 160, 150 }, TILE = { 176, 84, 54 };
   /** one building of the city, from the real textures; the farther the layer, the more of the sky's colour lies over it (haze = 0 on the captain's own layer) */
   void bldg(cp.port.Island.B b, int z, double sc, double lift, double haze, double a) {
-    double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > W + 40) return;
+    double xa = sx(b.x), xb = xa + b.w; if (xb < -40 || xa > vw + 40) return;
     double g0 = isl.height(b.x, z), g1 = isl.height(b.x + b.w, z), gb = b.kind == 3 || b.kind == 4 ? maxGround(b, z) : Math.max(g0, g1) - (sc < 1 ? 5 : 1), yb = SEA - gb * sc - lift, hh = b.h * sc, yt = yb - hh, xm = (xa + xb) / 2, w = b.w;
     String wk = b.kind == 3 ? "port:N_ashlar_grey" : b.kind == 4 ? "port:N_rubble_wall" : b.kind == 2 ? "port:N_stone_rough_grey" : "port:" + WALLK[b.wall % WALLK.length], rk = b.kind >= 3 ? "port:N_slate_panel" : "port:" + ROOFK[b.roof % ROOFK.length];
     double ks = 0.42 * sc, kr = 0.5 * sc; double[] dk = { mix(52, hzCol[0], haze), mix(58, hzCol[1], haze), mix(76, hzCol[2], haze) }, fl = { mix(190, hzCol[0], haze), mix(50, hzCol[1], haze), mix(44, hzCol[2], haze) };
@@ -509,7 +533,7 @@ public final class PortScreen {
       double[] m = p.flip ? new double[] { -kx, 0, 0, ky, x1 + u0 * kx, y0 - v0 * ky } : new double[] { kx, 0, 0, ky, x0 - u0 * kx, y0 - v0 * ky };
       ui.rects.tex(new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }, key, c[0], c[1], c[2], p.a, m); }
   }
-  boolean vis(double wx) { return wx > camX - 260 && wx < camX + W + 260; }
+  boolean vis(double wx) { return wx > camX - 260 && wx < camX + vw + 260; }
 
   /** the far hills go into the scene (behind the sea and the ship's masts), in the scene's own coordinates */
   void mountains(double par, double top, double amp, int sd, double[] c) {

@@ -9,7 +9,7 @@ public class PortLook2 {
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); { com.badlogic.gdx.utils.JsonValue r = new com.badlogic.gdx.utils.JsonReader().parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
     ps.open(a[1]); if (System.getenv("SNOW") != null) { ps.snowStart = Double.parseDouble(System.getenv("SNOW")); Roster.R.lat = 0.08; } Island I = ps.isl; System.out.println("L " + I.L + " hz " + I.hz + " townL " + ps.def.townL + " townR " + ps.def.townR + " width " + ps.def.width);
     String p = a[0]; double[] xs = new double[a.length - 2]; for (int q = 2; q < a.length; q++) xs[q - 2] = Double.parseDouble(a[q]);

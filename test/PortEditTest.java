@@ -14,7 +14,7 @@ public class PortEditTest {
 
   static void fr(PortScreen ps, double mx, double my, boolean down, boolean pressed, int key) { MX = mx; MY = my; MD = down; MP = pressed; KEY = key; Ui ui = new Ui(); ps.dtOverride = 0.016; ps.frame(ui, MX, MY, MD, MP, KEY, k -> false); MP = false; KEY = -1; }
   static byte[] SHIPPED;
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     java.io.File sf = new java.io.File("res/art/ports/layout_aurelia.json"); SHIPPED = sf.exists() ? java.nio.file.Files.readAllBytes(sf.toPath()) : null;   // the shipped layout: the test needs the procedural town, so set it aside and always put it back
     if (SHIPPED != null) { sf.delete(); Runtime.getRuntime().addShutdownHook(new Thread(() -> { try { java.nio.file.Files.write(sf.toPath(), SHIPPED); } catch (Exception e) {} })); }
     System.setProperty("user.home", new java.io.File(a[0]).getParent()); Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); ps.open("aurelia");

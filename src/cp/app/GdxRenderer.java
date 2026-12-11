@@ -46,7 +46,7 @@ public final class GdxRenderer {
     + "  c.rgb += add * c.a * (1.0 - 0.35 * uBack);\n  c.rgb *= vec3(uLight.r, uLight.g, uLight.b + max(0.0, uLight.r - uLight.b) * 0.5);   // warm light must not turn the sea olive\n  // the sea mirrors the sky: horizon haze, a softer reflection of the sky colour, and the sun / moon glitter path\n  float hzv = (uSea - uArea.y) / uArea.w, dv = max(vTextureCoord.y - hzv, 0.0), asp = uArea.z / uArea.w;\n  vec3 refl = mix(uHor, uMid, smoothstep(0.0, 700.0, depth));\n  float kr = (0.05 + 0.45 * exp(-depth / 170.0)) * (1.0 - 0.25 * uBack);\n  c.rgb = mix(c.rgb, refl * c.a, kr);\n  if (uQ > 0.5) {\n    float g1 = vn(w * vec2(0.06, 0.55) + vec2(t * 0.55, t * 0.2)) * vn(w * vec2(0.17, 1.3) - vec2(t * 0.7, 0.0));\n    float glint = smoothstep(0.16, 0.42, g1);\n    float dxs = (vTextureCoord.x - uSun.x) * asp, dxm = (vTextureCoord.x - uMoon.x) * asp;\n    float ws = 0.014 + dv * 0.60, wm = 0.010 + dv * 0.45;\n    float ps = exp(-dxs * dxs / (ws * ws)) * uSun.z * exp(-dv * 1.6) * (1.2 - clamp(uSun.y / 0.5, 0.0, 1.0) * 0.7);\n    float pm = exp(-dxm * dxm / (wm * wm)) * uMoon.z * exp(-dv * 1.8) * 0.55;\n    c.rgb += (uSunC * ps * 1.1 + uMoonC * pm) * (0.25 + 0.95 * glint) * c.a * step(0.0005, dv);\n  }\n  gl_FragColor = c * uMul;\n}\n";
 
   /** F10: the frame time split into the passes (the GPU is waited for after each one, so the numbers are what each pass really costs; the game runs slower while it is on) */
-  public boolean perf; final double[] pass = new double[6]; double passT, passN; long tp; String perfTxt = ""; double perfLog; static final String[] PASS = { "sky", "back+sea", "ships+fx", "front sea", "rain+gui", "text" };
+  public boolean perf; final double[] pass = new double[6]; double passT, passN; long tp; public String perfTxt = ""; double perfLog; static final String[] PASS = { "sky", "back+sea", "ships+fx", "front sea", "rain+gui", "text" };
   void mark(int i) { if (!perf) return; Gdx.gl.glFinish(); long n = System.nanoTime(); pass[i] += (n - tp) / 1e6; tp = n; }
   void perfFrame(SceneView sv) {
     passN++; passT += Gdx.graphics.getDeltaTime() * 1000; if (passN < 30) return;
@@ -55,7 +55,7 @@ public final class GdxRenderer {
     perfTxt = b.toString(); perfLog += passT / 1000; passT = 0; passN = 0;
     if (perfLog > 5) { perfLog = 0; try { java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), (java.time.LocalTime.now().withNano(0) + "  " + perfTxt.replace("\n", " | ") + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception e) { } }
   }
-  int vertsDrawn;
+  public int vertsDrawn;
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; cp.draw.Atlas.Packed pk; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
@@ -129,6 +129,42 @@ public final class GdxRenderer {
     t.setFilter(mip ? Texture.TextureFilter.MipMapLinearLinear : Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
     Texture.TextureWrap w = info.wrap == Art.REPEAT ? Texture.TextureWrap.Repeat : info.wrap == Art.MIRROR ? Texture.TextureWrap.MirroredRepeat : Texture.TextureWrap.ClampToEdge;
     t.setWrap(w, w); tex.put(key, t); return t;
+  }
+
+  // ---- far layers of a port island, kept as pictures ----
+  static final class FarT { com.badlogic.gdx.graphics.glutils.FrameBuffer fb; long ver = Long.MIN_VALUE; int last; }
+  final HashMap<Integer, FarT> far = new HashMap<>(); Mesh farMesh; final float[] farV = new float[6 * Batch2.STRIDE];
+  /** the tiles of the far layers: each is drawn into its own texture once (again only when the light, the haze or the zoom changes) and then blitted as one quad instead of hundreds of draw calls and a score of screens of overdraw */
+  void drawFar(SceneView sv, int vx, int vy, int vw, int vh) {
+    if (sv.farTiles.isEmpty()) return;
+    float[] cl = curLight; long lq = (((long) (cl[0] * 64) * 131 + (long) (cl[1] * 64)) * 131 + (long) (cl[2] * 64)); double ppw = vw / sv.viewW; int built = 0, staleBuilt = 0;
+    for (int pass = 0; pass < 2; pass++) for (SceneView.FarTile ft : sv.farTiles) {
+      if ((pass == 1) != ft.ahead) continue; FarT e = far.get(ft.id); long ver = ft.ver * 1000003L + lq * 31 + Math.round(ppw * 100);
+      if (e == null || e.ver != ver) { if (ft.ahead && built > 0) continue; if (e != null && e.fb != null && staleBuilt >= 1) { e.last = frameNo; continue; }      // the light changed: the old picture stays up while the tiles are redone one per frame
+        if (e == null) { e = new FarT(); far.put(ft.id, e); } else if (e.fb != null) staleBuilt++; buildFar(e, ft, ppw, vx, vy, vw, vh); e.ver = ver; built++; }
+      e.last = frameNo;
+    }
+    if (far.size() > 8) { Integer old = null; int oldest = Integer.MAX_VALUE; for (Map.Entry<Integer, FarT> en : far.entrySet()) if (en.getValue().last < oldest) { oldest = en.getValue().last; old = en.getKey(); } if (old != null && oldest < frameNo) { FarT d = far.remove(old); if (d.fb != null) d.fb.dispose(); } }
+    if (farMesh == null) farMesh = new Mesh(false, 6, 0, attrs);
+    sh.bind(); Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); sh.setUniformMatrix("u_proj", proj); sh.setUniformf("u_alpha", 1f); sh.setUniformf("u_light", 1f, 1f, 1f);
+    for (SceneView.FarTile ft : sv.farTiles) { if (ft.ahead) continue; FarT e = far.get(ft.id); if (e == null || e.fb == null) continue;
+      double u0 = (ft.qx0 - ft.x0) / (ft.x1 - ft.x0), u1 = (ft.qx1 - ft.x0) / (ft.x1 - ft.x0); float cf = Color.toFloatBits(1f, 1f, 1f, 1f); int S = Batch2.STRIDE;
+      double left = sv.camX - sv.viewW / 2, top = sv.camY - sv.viewH / 2;       // the quad sits on whole screen pixels, so each saved texel lands on one pixel and nothing is blurred by filtering
+      double ax = left + Math.round((ft.qx0 - left) * ppw) / ppw, bx = left + Math.round((ft.qx1 - left) * ppw) / ppw, ay = top + Math.round((ft.y0 - top) * ppw) / ppw, by = top + Math.round((ft.y1 - top) * ppw) / ppw;
+      double[][] q = { { ax, ay, u0, 1 }, { bx, ay, u1, 1 }, { bx, by, u1, 0 }, { ax, by, u0, 0 } }; int[] ix = { 0, 1, 2, 0, 2, 3 };
+      for (int k = 0; k < 6; k++) { double[] c = q[ix[k]]; farV[k * S] = (float) c[0]; farV[k * S + 1] = (float) c[1]; farV[k * S + 2] = (float) c[2]; farV[k * S + 3] = (float) c[3]; farV[k * S + 4] = cf; farV[k * S + 5] = 1f; }
+      farMesh.setVertices(farV, 0, 6 * S); e.fb.getColorBufferTexture().bind(0); sh.setUniformi("u_tex", 0); farMesh.render(sh, GL20.GL_TRIANGLES, 0, 6); drawCalls++; vertsDrawn += 6;
+    }
+    Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+  }
+  void buildFar(FarT e, SceneView.FarTile ft, double ppw, int vx, int vy, int vw, int vh) {
+    int w = Math.min(8192, (int) Math.round((ft.x1 - ft.x0) * ppw)), h = Math.min(4096, (int) Math.round((ft.y1 - ft.y0) * ppw));
+    if (e.fb == null || e.fb.getWidth() != w || e.fb.getHeight() != h) { if (e.fb != null) e.fb.dispose(); e.fb = new com.badlogic.gdx.graphics.glutils.FrameBuffer(Pixmap.Format.RGBA8888, w, h, false); e.fb.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); e.fb.getColorBufferTexture().setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge); }
+    Batch2 g = ft.geo.get(); com.badlogic.gdx.math.Matrix4 keep = new com.badlogic.gdx.math.Matrix4(proj);
+    e.fb.begin(); Gdx.gl.glClearColor(0, 0, 0, 0); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT); Gdx.gl.glEnable(GL20.GL_BLEND); Gdx.gl.glBlendFuncSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    proj.setToOrtho((float) ft.x0, (float) ft.x1, (float) ft.y1, (float) ft.y0, -1, 1); sh.bind(); draw(g, sh, null, 1);
+    e.fb.end(vx, vy, vw, vh); proj.set(keep); Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    Cached c = meshes.remove(g); if (c != null && c.mesh != null) c.mesh.dispose();
   }
 
   // ---- meshes ----
@@ -228,6 +264,7 @@ public final class GdxRenderer {
     }
     mark(0);
     if (sv.back.n > 0) { sh.bind(); draw(sv.back, sh, null, 1); }
+    drawFar(sv, vx, vy, vw, vh);
     waterPass(sv.waterBack, sv, t, true, vx, vy, vw, vh);
     mark(1); sh.bind(); draw(sv.shadow, sh, null, 1);
     draw(sv.critters, sh, null, 1);
@@ -265,6 +302,7 @@ public final class GdxRenderer {
 
   public void dispose() {
     for (Texture t : tex.values()) t.dispose(); for (Cached c : meshes.values()) if (c.mesh != null) c.mesh.dispose();
+    for (FarT f : far.values()) if (f.fb != null) f.fb.dispose(); if (farMesh != null) farMesh.dispose();
     if (fbo != null) fbo.dispose(); sh.dispose(); wsh.dispose(); sb.dispose(); font.dispose(); if (titleFont != font) titleFont.dispose(); quad.dispose();
   }
 }

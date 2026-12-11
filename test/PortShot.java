@@ -11,7 +11,7 @@ public class PortShot {
     if (out != null) javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   static void walk(PortScreen ps, double sec, int keyCode) { for (int i = 0; i < (int) (sec * 60); i++) ps.step(1 / 60.0, k -> k == keyCode); }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); String p = a[0]; PortScreen ps = new PortScreen(); List<String> ids = PortDef.list(); must(ids.contains("aurelia"), "port list"); ps.open("aurelia"); { JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m)); }
     must(Art.tex("port:P_tree_palm") != null && Art.tex("port:S_planks_a") != null, "port art registered");
     PortGen g = ps.gen; must(g.leftShore > 700 && g.leftShore < 1000, "left shore " + g.leftShore); must(g.rightShore > 3300 && g.rightShore < 400000, "right shore " + g.rightShore);

@@ -12,7 +12,7 @@ public class FootTest {
     if (out != null) javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
   static void walk(PortScreen ps, double sec, int keyCode) { for (int i = 0; i < (int) (sec * 60); i++) ps.step(1 / 60.0, k -> k == keyCode); }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); String p = a[0]; PortScreen ps = new PortScreen(); ps.open(PortDef.load("aurelia")); ps.hour = 14; PortGen g = ps.gen; double O = ps.def.origin;
     // 1. the walk from the town to the pier end never gets stuck on a slope and the feet are on the ground every frame
     ps.capX = O + 11000; ps.capH = g.walk(ps.capX); double worst = 0; int frames = 0;

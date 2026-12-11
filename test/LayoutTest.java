@@ -11,7 +11,7 @@ public class LayoutTest {
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t);
     if (out != null) javax.imageio.ImageIO.write(im, "png", new java.io.File(out));
   }
-  public static void main(String[] a) throws Exception {
+  public static void main(String[] a) throws Exception { cp.app.PortScreen.FAR_CACHE = false;
     Art.load("res/art"); Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); PortScreen ps = new PortScreen(); ps.open("aurelia"); ps.layout = null;
     PortLayout LL = null; double[] xs = { 1500, 2900, 4300, 5700 }; for (int q = 0; q < xs.length; q++) xs[q] += ps.def.origin; double worst = 0;
     for (int k = 0; k < xs.length; k++) {
