@@ -16,7 +16,7 @@ public final class CaptainSprite {
   /** the frames of one character */
   static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); Map<String, double[]> tm = new HashMap<>(); double rigHeight = 338; }
   static Set cap = new Set(); static Map<String, Set> chars = new LinkedHashMap<>(); static List<String> charIds = new ArrayList<>();
-  static double height = 174; static boolean tried;
+  static double height = 174; static boolean tried; static Map<String, double[]> heads = new HashMap<>();
   static synchronized boolean ready() {
     if (!tried) { tried = true;
       try { com.badlogic.gdx.utils.JsonValue j = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("captain/captain.json")); height = j.getDouble("height", 174);
@@ -27,7 +27,8 @@ public final class CaptainSprite {
         for (com.badlogic.gdx.utils.JsonValue it = j.get("counts").child; it != null; it = it.next) cn.put(it.name, it.asInt());
         for (com.badlogic.gdx.utils.JsonValue ch = j.get("chars").child; ch != null; ch = ch.next) { Set s = new Set(); s.rigHeight = ch.getDouble("height", 169); s.counts = cn;
           for (com.badlogic.gdx.utils.JsonValue it = ch.get("frames").child; it != null; it = it.next) s.frames.put(it.name, frame("chr:" + ch.name + "/" + it.name, it)); chars.put(ch.name, s); charIds.add(ch.name); }
-      } catch (RuntimeException e) { chars.clear(); charIds.clear(); } }
+      } catch (RuntimeException e) { chars.clear(); charIds.clear(); }
+      try { for (com.badlogic.gdx.utils.JsonValue ch = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("chars/heads.json")).child; ch != null; ch = ch.next) for (com.badlogic.gdx.utils.JsonValue it = ch.child; it != null; it = it.next) heads.put("chr:" + ch.name + "/" + it.name, it.asDoubleArray()); } catch (RuntimeException e) { heads.clear(); } }
     return cap.frames.containsKey("walk0") || cap.frames.containsKey("walk_00");
   }
   static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; f.t = it.getDouble("t", -1); return f; }
@@ -148,8 +149,9 @@ public final class CaptainSprite {
   public static boolean walker(Painter dr, double x, double y, double scale, boolean left, boolean moving, boolean run, double phase, double clock, Object[] blend, double dt, CrewRig.Look lk, Ground g) {
     if (!ready()) return false; String fam = moving ? (run && has(cap, "run") ? "run" : "walk") : "idle"; if (!has(cap, fam)) fam = has(cap, "idle") ? "idle" : "walk"; if (!has(cap, fam)) return false;
     double q = moving ? phase / (2 * Math.PI) * (fam.equals("run") ? 0.70 : 1) : clock / 2.99; String n = cyc(cap, fam, q);
-    Set s = cap; F f = s.frames.get(n); if (f == null) return false; if (blend[0] == null) blend[0] = new Blend();
-    return putB(dr, new double[] { left ? -scale : scale, 0, 0, scale, x, y }, (Blend) blend[0], dt, lk, f, s.rigHeight, 1.12, g);
+    Set s = cap; double big = 1.12; if (lk.charId >= 0 && !charIds.isEmpty()) { s = chars.get(charIds.get(lk.charId % charIds.size())); big = 1.0; fam = moving ? (run && has(s, "run") ? "run" : "walk") : "idle"; if (!has(s, fam)) return false; q = moving ? phase / (2 * Math.PI) * (fam.equals("run") ? 0.70 : 1) : clock / 2.99; n = cyc(s, fam, q); }
+    F f = s.frames.get(n); if (f == null) return false; if (blend[0] == null) blend[0] = new Blend();
+    return putB(dr, new double[] { left ? -scale : scale, 0, 0, scale, x, y }, (Blend) blend[0], dt, lk, f, s.rigHeight, big, g);
   }
   public static List<String> charIds() { ready(); return charIds; }
   /** Changing from one clip to another (walk to attack, attack to idle) would jump between two unrelated poses. The old picture stays and the new one fades in over it (and the sword slides from the old grip to the new), so a change takes about a tenth of a second instead of one frame. One Blend per figure. */
@@ -198,6 +200,7 @@ public final class CaptainSprite {
     }
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
     picture(dr, W, f, fax, fay, sc, big, lk, lk.alpha * u, g, M);
+    if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0) { double[] hd = heads.get(f.key); if (hd != null) Gear.draw(dr, M, hd, lk, lk.alpha * u); }
     if (lk.prop != null && Carriage.has(lk.prop)) CrewRig.prop(dr, W, hand, Math.toRadians(wang), lk);
     else if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;

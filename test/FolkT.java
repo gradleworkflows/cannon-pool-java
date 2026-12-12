@@ -7,6 +7,7 @@ public class FolkT { public static void main(String[] a) throws Exception { Port
     int n = ps.folk.size(); double minx = 1e9, maxx = -1e9; for (PortScreen.Folk f : ps.folk) { minx = Math.min(minx, f.x); maxx = Math.max(maxx, f.x); }
     for (int i = 0; i < 1800; i++) { ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> false); for (PortScreen.Folk f : ps.folk) if (ps.isl.walk(f.x, z) <= ps.lvl() + 2) { bad++; } }
     System.out.println("z" + z + " folk " + n + " x " + (long) minx + ".." + (long) maxx + " fig/hat/beard of first: " + (n > 0 ? ps.folk.get(0).fig + "/" + ps.folk.get(0).look.hat + "/" + ps.folk.get(0).look.beard : "-")); }
+  { int[] cnt = new int[7], hats = new int[6], bd = new int[5]; for (PortScreen.Folk f : ps.folk) { cnt[f.fig]++; hats[f.look.hat]++; bd[f.look.beard]++; } System.out.println("bodies " + Arrays.toString(cnt) + " hats " + Arrays.toString(hats) + " beards " + Arrays.toString(bd)); }
   System.out.println("steps into water: " + bad);
   // night: they go indoors
   ps.capZ = 10; ps.hour = 22; double dmax = 0; for (int i = 0; i < 60 * 40; i++) { ui.clear(); ps.frame(ui, 0, 0, false, false, -1, k -> false); for (PortScreen.Folk f : ps.folk) dmax = Math.max(dmax, f.doorA); } System.out.println("max door open " + dmax); if (dmax < 0.9) System.exit(1); double vis = 0; for (PortScreen.Folk f : ps.folk) vis += f.presence; System.out.println("night presence sum " + vis + " of " + ps.folk.size());
