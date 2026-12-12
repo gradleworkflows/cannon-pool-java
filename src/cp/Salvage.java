@@ -18,7 +18,7 @@ public final class Salvage {
   public static Op opOfBoat(World S, int bi) { for (Op o : S.salv) if (o.bi == bi && o.state != DONE) return o; return null; }
   /** how far the crane's boom is swung out (0 folded .. 1 out): the crane unfolds for the operation and folds again */
   public static double unfold(World S, int ci) { double u = 0; for (Op o : S.salv) if (o.ci == ci && o.state != DONE) u = Math.max(u, o.u); return u; }
-  public static boolean boatOut(World S, int bi) { Op o = opOfBoat(S, bi); return o != null && o.state >= LOWER && o.state < FOLD; }
+  public static boolean boatOut(World S, int bi) { Op o = opOfBoat(S, bi); return o != null && o.state >= UNFOLD && o.state < DONE; }
   /** the boat's seats */
   static int seats(Design.Gear b) { return (int) (double) (Double) Smiths.SEA[b.type][6]; }
   static double load(Design.Gear b) { return (Double) Smiths.SEA[b.type][5]; }
@@ -82,7 +82,7 @@ public final class Salvage {
     for (Iterator<Crew> it = o.crew.iterator(); it.hasNext(); ) { Crew c = it.next(); if (c.dead()) { it.remove(); } }
     if (o.crew.isEmpty() && o.state != FOLD) { cancel(S, p, o); return; }
     switch (o.state) {
-      case UNFOLD: o.u = Math.min(1, o.u + dt / 2.2); o.x = tipWorld(p, o)[0]; o.y = tipWorld(p, o)[1] + 6; o.ang = p.ang * 0.3; if (o.u >= 1) { o.state = LOWER; o.t = 0; o.drop = 0; } break;
+      case UNFOLD: o.u = Math.min(1, o.u + dt / 2.2); swing(p, o); if (o.u >= 1) { o.state = LOWER; o.t = 0; o.drop = 0; } break;
       case LOWER: o.drop = Math.min(1, o.drop + dt / 3.0); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } o.ang *= 0.9; if (o.drop >= 1) { o.state = OUT; o.t = 0; o.speed = rowSpeed(S, o); S.splash(o.x, 3, 2); S.say("Boat in the water: rowing out."); } break;
       case OUT: case BACK: {
         boolean back = o.state == BACK; double gx = back ? tw[0] : o.target.x; if (!back && (o.target == null || !S.flotsam.contains(o.target))) { o.state = BACK; break; }
@@ -90,10 +90,17 @@ public final class Salvage {
         if (Math.abs(dx) < (back ? 3 : 9)) { if (back) { o.state = HOIST; o.t = 0; o.drop = 1; S.say("At the ship's side: the crane takes the strain."); } else { o.state = LOAD; o.t = 0; } } break; }
       case LOAD: { Flotsam f = o.target; if (f == null || !S.flotsam.contains(f)) { o.state = BACK; break; } o.y = S.surfaceY(o.x) - 1 + 1.4 * Math.sin(o.bob * 1.9); f.x += (o.x - f.x) * Math.min(1, 3 * dt); if (o.t > 3.2) { S.flotsam.remove(f); o.cargo = true; o.state = BACK; S.say("Hauled in: rowing back."); } break; }
       case HOIST: o.drop = Math.max(0, o.drop - dt / 3.4); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } if (o.drop <= 0) { land(S, p, o); o.state = FOLD; o.t = 0; } break;
-      case FOLD: o.u = Math.max(0, o.u - dt / 2.2); if (o.u <= 0) o.state = DONE; break;
+      case FOLD: o.u = Math.max(0, o.u - dt / 2.2); swing(p, o); if (o.u <= 0) o.state = DONE; break;
       default: }
     for (Crew c : o.crew) seat(S, o, c);
   }
+  /** the boat rides from its chocks on the deck to the boom's head (and back): it lifts, and swings out across the ship's side (towards the viewer), by the boom's own unfolding */
+  static double swing(Body p, Op o) {
+    double L = (Double) Smiths.SEA[o.boat.type][4], k = o.u * o.u * (3 - 2 * o.u); double[] a = p.worldOf(o.boat.x, o.boat.y - L * 0.11), t = tipWorld(p, o);
+    o.x = a[0] + (t[0] - a[0]) * k; o.y = a[1] + (t[1] + 6 - a[1]) * k - 5 * Math.sin(Math.PI * k) * 0; o.ang = p.ang * (1 - 0.7 * k); return k;
+  }
+  /** how far the boat is swung out across the ship's side, 0 on its chocks .. 1 hanging outboard */
+  static double out(Op o) { return o.state == UNFOLD || o.state == FOLD ? o.u * o.u * (3 - 2 * o.u) : 1; }
   static double rowSpeed(World S, Op o) { double sev = S.weather != null ? S.weather.sev : 0; double f = Math.pow(o.crew.size() / (double) Math.max(1, seats(o.boat)), 0.7), cargo = o.cargo && o.target != null ? 1 - 0.3 * Math.min(1, o.target.weight() / load(o.boat)) : 1; return 26 * f * cargo / (1 + 0.08 * sev); }
   /** put a rower in his seat on the boat (world position, face along the way) */
   static void seat(World S, Op o, Crew c) {
@@ -120,10 +127,10 @@ public final class Salvage {
   /** the boats on the water with their crews and cargo, and the ropes from the crane */
   public static void draw(cp.draw.Painter dr, World S) {
     Body p = S.player; if (p == null) return; List<Crew> rowers = new ArrayList<>();
-    for (Op o : S.salv) { if (o.state < LOWER || o.state >= FOLD && o.state != FOLD) continue; if (o.state == FOLD) continue;
+    for (Op o : S.salv) { if (o.state < UNFOLD || o.state >= DONE) continue; double zs = 1 + 0.12 * out(o);
       double c = Math.cos(o.ang), s = Math.sin(o.ang); double L = (Double) Smiths.SEA[o.boat.type][4];
-      cp.draw.Gfx.Tf tf = (x, y) -> new double[] { o.x + x * c - y * s, o.y + x * s + y * c };
-      if (o.state == LOWER || o.state == HOIST) { double[] tw = tipWorld(p, o); double[] a = { -L * 0.32, -L * 0.18 }, b = { L * 0.32, -L * 0.18 }; for (double[] e : new double[][] { a, b }) { double[] q = tf.at(e[0], e[1]); cp.draw.SeaGearDraw.line(dr, (x, y) -> new double[] { x, y }, tw[0], tw[1], q[0], q[1], 0.7, 230); } }
+      cp.draw.Gfx.Tf tf = (x, y) -> new double[] { o.x + zs * (x * c - y * s), o.y + zs * (x * s + y * c) };
+      if (o.state >= UNFOLD && o.state != OUT && o.state != LOAD && o.state != BACK) { double[] tw = tipWorld(p, o); double[] a = { -L * 0.32, -L * 0.18 }, b = { L * 0.32, -L * 0.18 }; for (double[] e : new double[][] { a, b }) { double[] q = tf.at(e[0], e[1]); cp.draw.SeaGearDraw.line(dr, (x, y) -> new double[] { x, y }, tw[0], tw[1], q[0], q[1], 0.7, 230); } }
       cp.draw.SeaGearDraw.boat(dr, tf, L, 255, 1, (o.state == OUT || o.state == BACK) ? o.rowPh : -1, o.crew.size());
       if (o.cargo && o.target != null) { Flotsam f = o.target; double sx = f.x, sy = f.y, sa = f.ang; f.x = o.x + 0 * c; f.y = o.y - L * 0.18; f.ang = o.ang; cp.draw.FlotsamDraw.draw(dr, java.util.Collections.singletonList(f)); f.x = sx; f.y = sy; f.ang = sa; }
       rowers.addAll(o.crew); }
