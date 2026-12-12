@@ -9,11 +9,25 @@ public final class BellDraw {
   private BellDraw() {}
   static final double[][] METAL = { { 214, 170, 72 }, { 206, 160, 66 }, { 168, 116, 56 }, { 134, 104, 62 } };
   static double[] rot(Gfx.Tf tf, double hx, double hy, double sw, double px, double py) { double c = Math.cos(sw), s = Math.sin(sw), dx = px - hx, dy = py - hy; return tf.at(hx + dx * c - dy * s, hy + dx * s + dy * c); }
+  /** pixels per world unit of the painted sprites (tools/mkbell.py makes them: the same sizes) */
+  static final int PS = 3;
+  public static int[] size(int ty) { double h = (Double) Smiths.BELLS[ty][3], lipW = h * 0.49; return new int[] { (int) Math.ceil((2 * lipW + 2) * PS), (int) Math.ceil((h + 11) * PS) }; }
   public static void draw(Painter dr, Gfx.Tf tf, Design.Bell b, double alpha, double swing, double shade) {
     int ty = Math.max(0, Math.min(Smiths.BELLS.length - 1, b.type)); double h = (Double) Smiths.BELLS[ty][3], x = b.x, y = b.y, hx = x, hy = y - h / 2 - 5; double[] m = METAL[ty];
     // the hanger: a bracket from the top of the bell up to where it is fixed
     poly(dr, tf, hx, hy, swing, new double[][] { { x - 1.3, y - h / 2 + 1 }, { x + 1.3, y - h / 2 + 1 }, { x + 1.3, hy }, { x - 1.3, hy } }, 70 * shade, 56 * shade, 40 * shade, alpha);
     metal(dr, tf, hx, hy, swing, new double[][] { { x - 1.3, y - h / 2 + 1 }, { x + 1.3, y - h / 2 + 1 }, { x + 1.3, hy }, { x - 1.3, hy } }, "metal:wrought", 255, 0.9);
+    if (Art.has("bell:" + ty)) {                                                                                             // the painted bell: crown, body, lip and clapper in one picture
+      int[] sz = size(ty); double x0 = x - sz[0] / (2.0 * PS), y0 = y - h / 2 - 6, k = 1.0 / PS;
+      double[] p0 = rot(tf, hx, hy, swing, x0, y0), p1 = rot(tf, hx, hy, swing, x0 + 1, y0), p2 = rot(tf, hx, hy, swing, x0, y0 + 1);
+      double[] mm = { (p1[0] - p0[0]) * k, (p1[1] - p0[1]) * k, (p2[0] - p0[0]) * k, (p2[1] - p0[1]) * k, p0[0], p0[1] };
+      double w = sz[0] * k, hh = sz[1] * k;
+      dr.tex(new double[][] { rot(tf, hx, hy, swing, x0, y0), rot(tf, hx, hy, swing, x0, y0 + hh), rot(tf, hx, hy, swing, x0 + w, y0 + hh), rot(tf, hx, hy, swing, x0 + w, y0) }, "bell:" + ty, 255 * shade, 255 * shade, 255 * shade, alpha, mm);
+      double cy2 = y + h / 2 + 1.5, rl = 16;                                                                               // the rope: twisted strands
+      for (int i = 0; i < 8; i++) { double a0 = cy2 + i * rl / 8, a1 = a0 + rl / 8, o = (i % 2 == 0 ? -0.12 : 0.12); poly(dr, tf, hx, hy, swing * 0.5, new double[][] { { x - 0.7 + o, a0 }, { x + 0.7 + o, a0 }, { x + 0.7 - o, a1 }, { x - 0.7 - o, a1 } }, (i % 2 == 0 ? 190 : 150) * shade, (i % 2 == 0 ? 160 : 124) * shade, (i % 2 == 0 ? 108 : 80) * shade, alpha); }
+      poly(dr, tf, hx, hy, swing * 0.5, circle(x, cy2 + rl, 1.7), 150 * shade, 120 * shade, 80 * shade, alpha);
+      return;
+    }
     int n = 14; double[][] L = new double[n + 1][], R = new double[n + 1][];
     for (int i = 0; i <= n; i++) { double t = i / (double) n, hw = h * (0.09 + 0.40 * Math.pow(t, 2.3)) + (t < 0.15 ? 0 : 0); double yy = y - h / 2 + t * h; L[i] = new double[] { x - hw, yy }; R[i] = new double[] { x + hw, yy }; }
     double[][] body = new double[2 * (n + 1)][]; for (int i = 0; i <= n; i++) { body[i] = L[i]; body[n + 1 + i] = R[n - i]; }
