@@ -105,6 +105,19 @@ final class SynthShip {
     }
   }
 
+  /** a real recording shipped in res/audio (8-bit mu-law WAV, any rate), decoded and resampled to 44.1 kHz; null if it is not there */
+  static float[] recording(String name, double peak) {
+    try (java.io.InputStream in = SynthShip.class.getResourceAsStream("/audio/" + name)) {
+      if (in == null) return null; byte[] d = in.readAllBytes(); java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(d).order(java.nio.ByteOrder.LITTLE_ENDIAN); int p = 12, rate = 16000, tag = 7; float[] x = null;
+      while (p + 8 <= d.length) { String id = new String(d, p, 4); int sz = bb.getInt(p + 4);
+        if (id.equals("fmt ")) { tag = bb.getShort(p + 8); rate = bb.getInt(p + 12); }
+        else if (id.equals("data")) { sz = Math.min(sz, d.length - p - 8); x = new float[sz]; for (int i = 0; i < sz; i++) { int u8 = ~d[p + 8 + i] & 0xFF, sg = u8 & 0x80, ex = (u8 >> 4) & 7, mt = u8 & 15; int v = ((mt << 3) + 0x84 << ex) - 0x84; x[i] = (sg != 0 ? -v : v) / 32768f; } if (tag == 1) { x = new float[sz / 2]; for (int i = 0; i < x.length; i++) x[i] = bb.getShort(p + 8 + 2 * i) / 32768f; } break; }
+        p += 8 + sz + (sz & 1); }
+      if (x == null) return null; int m = (int) (x.length * (double) SR / rate); float[] o = new float[m]; for (int i = 0; i < m; i++) { double q = i * (double) rate / SR; int k = (int) q; double f = q - k; float a = x[Math.min(k, x.length - 1)], c = x[Math.min(k + 1, x.length - 1)]; o[i] = (float) (a + (c - a) * f); }
+      return norm(o, peak);
+    } catch (Exception e) { return null; }
+  }
+
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
     b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
@@ -147,5 +160,7 @@ final class SynthShip {
     // ---- gulls: a "kee-yow, kee-yow" and a laughing "ha-ha-ha-ha"
     { int n = N(1.6); float[] o = new float[n]; Nz z = new Nz(800); double[] bs = { 720, 680, 620 }; for (int k = 0; k < 3; k++) gullCall(o, 0.02 + 0.55 * k, 0.45 - 0.03 * k, bs[k], 0.45, 1 - 0.18 * k, z); b.put("gull0", norm(lp(o, 5500), 0.5)); }
     { int n = N(1.5); float[] o = new float[n]; Nz z = new Nz(801); for (int k = 0; k < 6; k++) gullCall(o, 0.02 + 0.19 * k, 0.16, 640 - 25 * k, 0.35, 1 - 0.1 * k, z); gullCall(o, 1.2, 0.4, 560, 0.45, 0.6, z); b.put("gull1", norm(lp(o, 5500), 0.5)); }
+    // real gull recordings, when shipped, replace the synthesised ones
+    for (int k = 0; k < 4; k++) { float[] g = recording("gull" + k + ".wav", 0.5); if (g != null) b.put("gull" + k, g); }
   }
 }
