@@ -149,13 +149,13 @@ public final class PortScreen {
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
     if (capZ != isl.hz) { } else if (layout != null) { for (PortLayout.Piece p : layout.pieces) if (p.type.equals("lighthouse")) piece(p); } else for (PortDef.Bld b : def.buildings) if (b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
     if (capZ != isl.hz) { farGhosts(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind == 3 || b.kind == 4) realBldg(b, capZ); terrain(); for (cp.port.Island.B b : isl.city(capZ)) if (b.kind != 3 && b.kind != 4) realBldg(b, capZ);   // the castle and the fort stand in the ground: drawn before it
-       for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); thugs(); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
+       for (PortGen.Prop p : isl.props(capZ)) if (vis(p.x)) prop(p); thugs(); folk(); captain(); ghosts(false); night(); if (editor == null || !editor.active) hud(); return; }
     farGhosts(); terrain(); pier();
     if (layout != null) { for (PortGen.Prop p : gen.props) if (!p.front && p.x < def.wildR && vis(p.x)) prop(p); for (int ly = 1; ly <= 2; ly++) for (PortLayout.Piece p : layout.pieces) if (p.layer == ly && !p.type.equals("lighthouse")) piece(p); captain(); for (PortGen.Prop p : gen.props) if (p.front && p.x < def.wildR && vis(p.x)) prop(p); for (PortLayout.Piece p : layout.pieces) if (p.layer >= 3 && !p.type.equals("lighthouse")) piece(p); }
     else {
     for (PortGen.Prop p : gen.props) if (!p.front && vis(p.x)) prop(p);
     for (PortDef.Bld b : def.buildings) if (!b.type.equals("lighthouse") && (vis(b.x - 400) || vis(b.x + 400))) building(b);
-    thugs(); captain();
+    thugs(); folk(); captain();
     for (PortGen.Prop p : gen.props) if (p.front && vis(p.x)) prop(p);
     }
     ghosts(false); night(); if (editor == null || !editor.active) hud();
@@ -206,7 +206,7 @@ public final class PortScreen {
     double xa = sx(b.x); if (xa + b.w < -60 || xa > W + 60) return;
     if (b.kind <= 1) {
       PortDef.Bld n = new PortDef.Bld(); n.type = b.ind ? "workshop" : "house"; n.floors = b.floors; n.wall = WALLK[b.wall % WALLK.length]; n.roof = ROOFK[b.roof % ROOFK.length]; n.x = b.x + b.w / 2; n.w = b.w; n.h = b.h; n.chimney = b.wall % 2 == 0; n.worn = b.gray; n.door = 0.3 + 0.4 * ((b.x * 0.013) % 1);
-      double g = Math.max(isl.height(b.x, z), isl.height(b.x + b.w, z)) - 1; bBase = g; foundation(sx(b.x) - 4, sx(b.x + b.w) + 4, sy(g), z, 1, 0, 0); building(n); bBase = Double.NaN;
+      double g = Math.max(isl.height(b.x, z), isl.height(b.x + b.w, z)) - 1; bBase = g; foundation(sx(b.x) - 4, sx(b.x + b.w) + 4, sy(g), z, 1, 0, 0); building(n); doorOverlay(b, g); bBase = Double.NaN;
       if (b.kind == 0 && !b.gray && (b.wall + b.roof) % 3 != 0) fence(b.x - 6, b.x + b.w + 6, g, (b.wall + b.roof) % 3 == 1 ? "N_iron_fence" : "N_fence_picket");     // a garden fence along the front
       return;
     }
@@ -754,7 +754,7 @@ public final class PortScreen {
   final Object[] blend = new Object[1];
   /** the ground under his feet as the figure sees it (figure units, forward = the way he faces): each foot stands on the terrain under it; a drop of more than 40 px is an edge, not ground */
   /** the water level above (+) or below (-) the nominal sea line, world units: the moon's tide (and any surge), smoothed */
-  double lvl() { return world != null ? world.water.level : 0; }
+  public double lvl() { return world != null ? world.water.level : 0; }
   /** the captain's height above the real water surface (negative: his feet are under it) */
   double dpt() { return capH - lvl(); }
   static final double FOOT_REACH = 14;      // screen px a foot may stretch to meet the ground (before: 42)
@@ -893,7 +893,7 @@ public final class PortScreen {
   }
 
   // ------------------------------------------------------------------ the gray village's men
-  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase, wind, blockT, hold, bold = 1, guardCd; public int fig, wpn; boolean left, flee, swung; final Object[] blend = new Object[1]; }
+  public static final class Thug { public double x, hp = 34, cd = 0.7, dead, hitT, phase, wind, blockT, hold, bold = 1, guardCd; public int fig, wpn; public CrewRig.Look dress; boolean left, flee, swung; final Object[] blend = new Object[1]; final CrewAnim.State rig = new CrewAnim.State(); }
   final java.util.Random rnd = new java.util.Random(); public final java.util.ArrayList<Thug> thugs = new java.util.ArrayList<>(); public double capHp = 100, atkT, hurtT, msgT; public String msg = ""; public boolean ambushDone, spawned;
   boolean inGray(double x) { return !Double.isNaN(isl.grayX0) && x >= isl.grayX0 && x <= isl.grayX1; }
   /** the carried pieces tempt the men of the gray village: they come at you; F strikes (the arming sword); beat them off and keep the pieces, lose and they take them */
@@ -940,8 +940,9 @@ public final class PortScreen {
         else { best.hitT = 0.25; best.wind = 0; best.swung = false; best.x += (face >= 0 ? 1 : -1) * 28; best.cd = Math.max(best.cd, 0.45); }          // a clean hit breaks his swing
         best.hp -= dmg; if (best.hp <= 0) best.dead = 0.001;
         else if (best.hp < 12 && Math.random() < 0.6 * best.bold) best.flee = true;                                                                    // hurt badly: he loses his nerve
-      }
+      } else folkStrike(dmgBase, reachC, thrust);
     }
+    folkStep(dt);
     for (int i = thugs.size() - 1; i >= 0; i--) {
       Thug th = thugs.get(i); th.hitT = Math.max(0, th.hitT - dt); th.cd -= dt;
       if (th.dead > 0) { th.dead += dt; if (th.dead > 0.9) thugs.remove(i); continue; }
@@ -974,18 +975,142 @@ public final class PortScreen {
     }
     if (spawned && capHp <= 0 && cp.Carry.count() > 0) {
       msg = "They beat you down and took everything you carried."; msgT = 7; cp.Carry.clear(); capHp = 35; ambushDone = true; for (Thug th : thugs) if (th.dead <= 0) th.flee = true;
+    } else if (capHp <= 0) {
+      msg = "You are beaten senseless. They let you stagger away."; msgT = 6; capHp = 35; for (Thug th : thugs) if (th.dead <= 0) th.flee = true;
     } else if (spawned && !ambushDone) {
       boolean any = false; for (Thug th : thugs) if (th.dead <= 0) any = true;
       if (!any) { ambushDone = true; msg = "You beat them off. Get the pieces to your ship."; msgT = 6; }
     }
   }
+  /** a townsman who drew a blade: the same live rig as the townsfolk, with his weapon and the attack pose of its style */
+  void thugRig(Thug th, double x, double y, double a) {
+    CrewRig.Look lk = new CrewRig.Look(); dressOn(lk, th.dress); lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.wpn]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.hitT > 0) lk.flash = 1;
+    CrewAnim.Style st = CrewAnim.style(lk.main, null); boolean mv = th.flee || th.dead <= 0 && th.cd < 0.5 && Math.abs(capX - th.x) > 52; double w = TW[th.wpn][1];
+    int act = th.dead > 0 || th.hitT > 0 ? CrewAnim.A_HIT : th.wind > 0 && st.atk != null && st.atk.length > 0 ? CrewAnim.A_ATTACK : th.flee ? CrewAnim.A_RUN : mv ? CrewAnim.A_WALK : CrewAnim.A_GUARD;
+    rigFigure(th.rig, x, y, th.x, isl.walk(th.x, capZ), th.left, act, st, act == CrewAnim.A_ATTACK ? st.atk[0] : null, act == CrewAnim.A_ATTACK ? 1 - th.wind / w : 0, th.phase, a, lk, th.dead < 0.6);
+  }
   void thugs() {
     CrewRig.load(); for (Thug th : thugs) {
       double x = sx(th.x), y = sy(isl.walk(th.x, capZ)) + 26 * lane(th.x), a = th.dead > 0 ? 255 * Math.max(0, 1 - th.dead / 0.9) : 255;
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.wpn]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.wpn == 2) lk.off = Weapon.get("dirk"); lk.tr = 150; lk.tg = 135; lk.tb = 130; lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
+      if (th.dress != null) { thugRig(th, x, y, a); continue; }
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.wpn]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.wpn == 2) lk.off = Weapon.get("dirk"); lk.tr = 150; lk.tg = 135; lk.tb = 130; if (th.dress != null) { lk.tr = lk.tg = lk.tb = 255; dressOn(lk, th.dress); } lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
       final boolean mv = !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee; final double sxx = x, syy = y; final CrewRig.Look lk2 = lk;
       if (th.dead < 0.6) castShadow(th.x, isl.walk(th.x, capZ), 66, 48, p -> CaptainSprite.walker(p, sxx, syy, Z, th.left, mv, th.flee, th.phase, t, th.blend, 0, lk2, null));
       CaptainSprite.walker(ui.rects, x, y, Z, th.left, !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee, th.flee, th.phase, t, th.blend, Math.min(0.05, dtLast), lk, xf -> 0);
+    }
+  }
+  // ------------------------------------------------------------------ townsfolk and villagers
+  /** a person of the town: lives at a door, potters about near it by day, goes indoors at night. Strike one and he may run, or pull a knife (luck, and his nerve). */
+  public static final class Folk { public double x, home, tx, wait, phase, hp = 40, hitT, dead, fleeT, presence = 1, bold; public int fig; public boolean left, gone; public long id, key; public double doorA, hold, wake = -1, doorH = 120, doorBase; public cp.port.Island.B bld; public CrewRig.Look look = new CrewRig.Look(); final Object[] blend = new Object[1]; final CrewAnim.State rig = new CrewAnim.State(); }
+  public final java.util.ArrayList<Folk> folk = new java.util.ArrayList<>(); public final java.util.HashSet<Long> folkGone = new java.util.HashSet<>(); cp.port.Island folkIsl; public int folkZ = -9;
+  static final int[] FOLK_BODIES = { 3, 7, 11, 15, 19, 23, 27, 31, 35, 39 }, FOLK_HEADS = { 11, 15, 30, 9, 13, 12, 7, 20, 8, 14, 10 };
+  static final double[][] CLOTH = { { 205, 190, 165 }, { 160, 130, 95 }, { 120, 140, 110 }, { 150, 80, 70 }, { 90, 110, 150 }, { 190, 165, 90 }, { 215, 210, 200 }, { 110, 90, 80 } };
+  static final double[][] TROU = { { 120, 100, 80 }, { 90, 85, 80 }, { 140, 125, 100 }, { 70, 75, 95 }, { 110, 95, 70 } };
+  static final double[][] HAIRC = { { 60, 42, 28 }, { 36, 28, 22 }, { 110, 80, 44 }, { 150, 150, 148 }, { 190, 190, 188 }, { 128, 62, 34 } };
+  /** a villager's dress, from a hash: the gray village wears straw and rags, the town caps, felt and cleaner cloth */
+  void dressUp(Folk f, boolean village) {
+    long h = f.id; CrewRig.Look lk = f.look; lk.fig = f.fig; double r;
+    r = PortGen.hash(h, 11); lk.shirt = CLOTH[(int) (r * CLOTH.length)].clone(); if (village) for (int i = 0; i < 3; i++) lk.shirt[i] *= 0.8;
+    r = PortGen.hash(h, 12); lk.pants = TROU[(int) (r * TROU.length)].clone();
+    r = PortGen.hash(h, 13); lk.hat = village ? (r < 0.62 ? 1 : r < 0.78 ? 3 : r < 0.9 ? 2 : 0) : (r < 0.3 ? 2 : r < 0.5 ? 4 : r < 0.62 ? 1 : r < 0.72 ? 3 : 0);
+    r = PortGen.hash(h, 14); lk.hatC = lk.hat == 1 ? new double[] { 205 - 25 * r, 172 - 20 * r, 92 } : CLOTH[(int) (PortGen.hash(h, 15) * CLOTH.length)].clone();
+    r = PortGen.hash(h, 16); lk.beard = f.fig == 14 ? 3 : r < 0.38 ? 0 : r < 0.58 ? 1 : r < 0.86 ? 2 : 3; lk.beardC = HAIRC[(int) (PortGen.hash(h, 17) * HAIRC.length)].clone();
+    lk.headFig = FOLK_HEADS[(int) (PortGen.hash(h, 20) * FOLK_HEADS.length)]; double sk = 0.8 + 0.27 * PortGen.hash(h, 23); lk.skinT = new double[] { 255 * Math.min(1, sk + 0.05), 255 * sk, 255 * sk * 0.97 };
+    if (lk.headFig == 14 || lk.headFig == 2) lk.beard = 0;                                                                  // those already wear a beard
+    f.bold = 0.08 + 0.5 * PortGen.hash(h, 18);
+  }
+  /** copies the dress onto a figure's look */
+  static void dressOn(CrewRig.Look to, CrewRig.Look d) { to.headFig = d.headFig; to.skinT = d.skinT; to.fig = d.fig; to.hat = d.hat; to.beard = d.beard; to.hatC = d.hatC; to.beardC = d.beardC; to.shirt = d.shirt; to.pants = d.pants; }
+  final java.util.HashSet<Long> folkSeen = new java.util.HashSet<>(); double folkTop;
+  /** people live at the doors near the captain only (a layer has hundreds of houses): they appear as he comes within range and are dropped when he is far away */
+  void folkSpawn() {
+    folkIsl = isl; folkZ = capZ; folk.clear(); folkSeen.clear(); folkTop = 0;
+  }
+  void folkTopUp() {
+    if (isl == null || capZ == isl.hz) return; java.util.List<cp.port.Island.B> bs = isl.city(capZ); long seed = def.id.hashCode() * 31L + capZ;
+    for (int i = 0; i < bs.size(); i++) { cp.port.Island.B b = bs.get(i); if (b.kind > 2 || Math.abs(b.x - capX) > 1800) continue; long key = seed * 1000 + i; if (!folkSeen.add(key)) continue;
+      double r = PortGen.hash(seed, i * 7 + 1); int n = r < 0.3 ? 0 : r < 0.8 ? 1 : 2; if (b.kind == 2) n = Math.min(n, 1);
+      for (int k = 0; k < n; k++) { long id = key * 4 + k; if (folkGone.contains(id)) continue;
+        Folk f = new Folk(); f.id = id; f.home = b.x + b.w * (0.3 + 0.4 * ((b.x * 0.013) % 1)); f.bld = b; f.doorBase = Math.max(isl.height(b.x, capZ), isl.height(b.x + b.w, capZ)) - 1; { int fl = b.floors > 0 ? b.floors : Math.max(1, (int) Math.round((b.h - 30) / 125.0)); f.doorH = Math.min(125, (b.h - 30) / fl * 1.05); } f.wake = PortGen.hash(id, 9) * 45; f.x = f.home + (PortGen.hash(id, 4) - 0.5) * 240; f.tx = f.x; f.wait = PortGen.hash(id, 5) * 4;
+        f.fig = FOLK_BODIES[(int) (PortGen.hash(id, 6) * FOLK_BODIES.length)]; f.left = PortGen.hash(id, 7) < 0.5; dressUp(f, b.gray); f.key = key; f.presence = folkNight() ? 0 : 1; if (!folkDry(f.x, isl.walk(f.home, capZ))) f.x = f.tx = f.home; folk.add(f); } }
+    for (int i = folk.size() - 1; i >= 0; i--) { Folk f = folk.get(i); if (Math.abs(f.x - capX) > 3200) { folkSeen.remove(f.key); folk.remove(i); } }
+  }
+  final java.util.IdentityHashMap<cp.port.Island.B, double[]> doorOpen = new java.util.IdentityHashMap<>();
+  /** an opened door over the closed one: a dark doorway (warm if lit inside at night) and the leaf swung back on its left hinge */
+  void doorOverlay(cp.port.Island.B b, double g) {
+    double[] d = doorOpen.get(b); if (d == null || d[0] < 0.02) return; double a = d[0], dx = sx(d[1]), base = sy(g) + 1, h = d[2], w = h * 0.5, dk = dark(), c = 0.5 * w;
+    double[][] ap = { { dx - c, base }, { dx - c, base - h * 0.78 }, { dx - w * 0.35, base - h * 0.94 }, { dx, base - h }, { dx + w * 0.35, base - h * 0.94 }, { dx + c, base - h * 0.78 }, { dx + c, base } };
+    ui.rects.fill(ap, 22, 15, 11, 250 * Math.min(1, a * 1.5)); double[][] lit = new double[ap.length][]; for (int i = 0; i < ap.length; i++) lit[i] = new double[] { dx + (ap[i][0] - dx) * 0.8, base + (ap[i][1] - base) * 0.9 }; ui.rects.fill(lit, 255, 178, 96, (50 + 120 * dk) * a);
+    double lw = w * 0.38 * a; ui.rects.fill(new double[][] { { dx - c, base }, { dx - c + lw, base - 3 * a }, { dx - c + lw, base - h * 0.8 - 4 * a }, { dx - c, base - h * 0.78 } }, 96, 64, 40, 255 * Math.min(1, a * 1.5));
+  }
+  boolean folkNight() { return hour >= 20.5 || hour < 5.5; }
+  boolean folkDry(double x, double fromH) { double h = isl.walk(x, capZ); return h > lvl() + 3 && Math.abs(h - fromH) < 14; }
+  void folkStep(double dt) {
+    if (isl == null || def == null) return; if (folkIsl != isl || folkZ != capZ) { if (folkIsl != isl) folkGone.clear(); folkSpawn(); }
+    if ((folkTop -= dt) <= 0) { folkTop = 1; folkTopUp(); }
+    boolean nt = folkNight(); if (nt) for (Folk q : folk) if (q.wake < 0) q.wake = 5 + 40 * Math.random();
+    doorOpen.clear(); for (Folk q : folk) if (q.doorA > 0.02 && q.bld != null) { double[] cur = doorOpen.get(q.bld); if (cur == null || cur[0] < q.doorA) doorOpen.put(q.bld, new double[] { q.doorA, q.home, q.doorH }); }
+    for (int i = folk.size() - 1; i >= 0; i--) {
+      Folk f = folk.get(i); f.hitT = Math.max(0, f.hitT - dt);
+      if (f.dead > 0) { f.dead += dt; if (f.dead > 0.9) folk.remove(i); continue; }
+      if (f.hitT > 0) continue;
+      double sp = 0, dir = 0; boolean home = Math.abs(f.x - f.home) <= 6;
+      if (f.fleeT > 0) { f.fleeT -= dt; dir = Math.signum(f.x - capX); if (dir == 0) dir = 1; sp = 130; f.presence = Math.min(1, f.presence + dt); f.hold = 0; }
+      else if (nt) {
+        if (!home) { dir = Math.signum(f.home - f.x); sp = 55; f.presence = Math.min(1, f.presence + dt); f.hold = 0; }
+        else if (f.presence > 0) { f.hold += dt; if (f.hold > 0.55) f.presence = Math.max(0, f.presence - dt * 1.1); }      // at his door: it swings open, he steps in, it closes
+      } else {
+        if (f.presence <= 0 && f.wake >= 0) { f.wake -= dt; if (f.wake < 0) f.hold = 0.01; }                                  // in the morning they come out one by one
+        if (f.hold > 0 || f.presence > 0) { f.hold += dt; if (f.doorA > 0.8 || f.presence > 0) f.presence = Math.min(1, f.presence + dt * 1.1); if (f.presence >= 1) f.hold = 0; }
+        if (f.presence >= 1) {
+          if (f.wait > 0) f.wait -= dt;
+          else if (Math.abs(f.tx - f.x) < 4) { f.wait = 2 + 6 * Math.random(); f.tx = f.home + (Math.random() - 0.5) * 520; }
+          else { dir = Math.signum(f.tx - f.x); sp = 45; }
+        }
+      }
+      f.doorA += ((f.presence > 0.02 && f.presence < 0.98 || f.hold > 0 && f.hold < 3 && home ? 1 : 0) - f.doorA) * Math.min(1, dt * 7);
+      if (f.presence < 0.05) continue;
+      if (dir != 0) {
+        double nx = f.x + dir * sp * dt, h0 = isl.walk(f.x, capZ);
+        if (folkDry(nx, h0)) { f.x = nx; f.left = dir < 0; f.phase += dt * sp / 190 * 9; } else { f.tx = f.x; f.wait = 1; if (f.fleeT > 0) f.fleeT = Math.min(f.fleeT, 0.3); }
+      }
+    }
+  }
+  /** the captain's blow lands on a townsman in reach (nearest, in front) */
+  void folkStrike(double dmgBase, double reach, boolean thrust) {
+    double fc = face >= 0 ? 1 : -1; Folk best = null, bd = null; double bdd = 1e9;
+    for (Folk f : folk) if (f.dead <= 0 && f.presence > 0.3) { double d = (f.x - capX) * fc; if (d > (thrust ? 0 : -20) && d < reach && d < bdd) { bdd = d; best = f; } }
+    if (best == null) return; Folk f = best; double dmg = dmgBase + (thrust ? 5 : 8) * Math.random();
+    f.hp -= dmg; f.hitT = 0.3; f.x += fc * 24; f.blend[0] = null;
+    if (f.hp <= 0) { f.dead = 0.001; folkGone.add(f.id); msg = "You cut down a townsman. The street will remember."; msgT = 4; scare(f, true); return; }
+    if (Math.random() < f.bold) { turnHostile(f); msg = "He snatches up a knife!"; msgT = 3; }
+    else { f.fleeT = 8 + 6 * Math.random(); msg = "He runs for his life."; msgT = 2.5; }
+    scare(f, false);
+  }
+  /** the people nearby saw it: most run; a bold one may come for you */
+  void scare(Folk victim, boolean killed) {
+    for (Folk o : folk) if (o != victim && o.dead <= 0 && o.presence > 0.3 && Math.abs(o.x - victim.x) < 520) {
+      double r = Math.random(); if (killed && r < 0.3 * o.bold / 0.3 * 0.5) { turnHostile(o); msg = "Someone shouts and grabs a blade!"; msgT = 3; } else if (r < 0.85) o.fleeT = Math.max(o.fleeT, 6 + 4 * Math.random());
+    }
+    folk.removeIf(o -> o.gone);
+  }
+  void turnHostile(Folk f) {
+    Thug th = new Thug(); th.x = f.x; th.hp = Math.max(10, f.hp); th.fig = f.fig; th.wpn = Math.random() < 0.7 ? 2 : 1; th.bold = 0.6; th.left = f.left; th.dress = f.look; thugs.add(th); f.gone = true; folkGone.add(f.id);
+  }
+  /** a rig figure (the live puppet, not the baked frames): the pose for the action eased into the figure's own state, drawn with its shadow; act = a CrewAnim action */
+  void rigFigure(CrewAnim.State rg, double x, double y, double wx, double feetH, boolean left, int act, CrewAnim.Style st, CrewAnim.Atk atk, double u, double ph, double alpha, CrewRig.Look lk, boolean shadow) {
+    double[] o = new double[CrewAnim.N]; CrewAnim.target(act, st, atk, u, ph, 0, t, o); CrewAnim.step(rg, o, Math.min(0.05, dtLast), act == CrewAnim.A_ATTACK ? 30 : 14);
+    double[] W = CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S((left ? -1 : 1) * Z, Z)); lk.alpha = alpha;
+    if (shadow) castShadow(wx, feetH, 66, 48, p -> CrewRig.draw(p, W, rg.cur, lk));
+    CrewRig.draw(ui.rects, W, rg.cur, lk);
+  }
+  void folk() {
+    CrewRig.load(); CrewAnim.Style st = CrewAnim.style(null, null); for (Folk f : folk) {
+      if (f.presence < 0.05 || !vis(f.x)) continue; double h = isl.walk(f.x, capZ), x = sx(f.x), y = sy(h) + 26 * lane(f.x), a = 255 * f.presence * (f.dead > 0 ? Math.max(0, 1 - f.dead / 0.9) : 1);
+      boolean mv = f.dead <= 0 && f.hitT <= 0 && (f.fleeT > 0 || f.presence >= 1 && !folkNight() && Math.abs(f.tx - f.x) > 4 && f.wait <= 0 || folkNight() && Math.abs(f.x - f.home) > 6);
+      CrewRig.Look lk = new CrewRig.Look(); dressOn(lk, f.look); if (f.hitT > 0) lk.flash = 1;
+      int act = f.dead > 0 ? CrewAnim.A_HIT : f.hitT > 0 ? CrewAnim.A_HIT : f.fleeT > 0 ? CrewAnim.A_RUN : mv ? CrewAnim.A_WALK : CrewAnim.A_IDLE;
+      rigFigure(f.rig, x, y, f.x, h, f.left, act, st, null, 0, f.phase, a, lk, f.dead < 0.6 && f.presence > 0.9);
     }
   }
   void ambushHud() {
