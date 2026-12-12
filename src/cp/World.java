@@ -42,7 +42,7 @@ public final class World {
   public int[] inv = new int[Data.AMMO_ITEMS.length]; public int ammo; public boolean[] gunOff = new boolean[Data.CANNONS.length]; public int[] gunAmmo = newGunAmmo(); public double noAmmoT, aiBudget; public boolean hbDirty;
   /** boarding hooks: the two ships being hauled together, and for how long they hold */
   public Body grapA, grapB; public double grapT, grapCut, grapFade; public double[] grapEnds;   // grapCut: seconds until the enemy hands cut the hooks; grapFade: the cut ropes sink for this long; grapEnds: {ax, ay, bx, by} of the last frame
-  public ArrayList<Flotsam> flotsam = new ArrayList<>(); public ArrayList<Loot.Drop> lootGot = new ArrayList<>();      // barrels and crates afloat; what the ship has hauled aboard, waiting for the stores
+  public ArrayList<Flotsam> flotsam = new ArrayList<>(); public ArrayList<Salvage.Op> salv = new ArrayList<>(); public Flotsam salvSel; public ArrayList<Loot.Drop> lootGot = new ArrayList<>();      // barrels and crates afloat; what the ship has hauled aboard, waiting for the stores
   public ArrayList<Crew> swimmers = new ArrayList<>(), flyers = new ArrayList<>(); public boolean saved, crewDone;      // sailors in the water; saved = the battle ended before the doomed ones went under
   public ArrayList<Combat.Ball> balls = new ArrayList<>(); public ArrayList<double[]> muzzles = new ArrayList<>(), seaHits = new ArrayList<>();        public ArrayList<double[]> flames = new ArrayList<>();        // burning places to show this frame: {x, y, size, dt}        // muzzle blasts to show: {x, y, aimRad, cannonType, length}
   public ArrayList<Combat.Lost> lost = new ArrayList<>();

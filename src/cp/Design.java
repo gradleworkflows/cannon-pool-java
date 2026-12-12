@@ -31,6 +31,8 @@ public final class Design {
   public static final class Rope { public double[] a, b; public String t; public double w = Double.NaN, tn; }
   /** an anchor hung at the hawse: where it stows on the hull (x, y) and which pattern (Anchors.ALL) */
   public static final class Anch { public double x, y, size = 1; public int type; }
+  /** a boom or a boat of the ship's sea gear: (x, y) is where its foot stands (the deck top), type = a row of Smiths.SEA. A crane swings a boat out over the side and hoists loads; a boat is stowed on deck by the crane (see Salvage) */
+  public static final class Gear { public double x, y; public int type; }
   /** a ship's bell: (x, y) is the middle of the bell's body, type = a piece of Smiths.BELLS. Where it may hang: Interior.bellWhy */
   public static final class Bell { public double x, y; public int type; }
   public static final class Win { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; }
@@ -94,7 +96,7 @@ public final class Design {
   public final ArrayList<Anch> anchors = new ArrayList<>();
   public final ArrayList<Bell> bells = new ArrayList<>();
   /** a fort on an island: the body does not float or move, and its garrison (crew) is not a ship's crew */
-  public boolean fort, voodoo; public int garrison; /** a fort's smoothed ground height above the sea at x (the ground shader mixes its layers by it) */ public java.util.function.DoubleUnaryOperator groundShade;
+  public boolean fort, voodoo; public ArrayList<Gear> cranes = new ArrayList<>(), boats = new ArrayList<>(); public int garrison; /** a fort's smoothed ground height above the sea at x (the ground shader mixes its layers by it) */ public java.util.function.DoubleUnaryOperator groundShade;
   public final ArrayList<Paint> paint = new ArrayList<>();
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
@@ -141,6 +143,8 @@ public final class Design {
     for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));
     for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.tn = num(c, "tn", 0); d.ropes.add(r); }
     for (JsonValue c : list(j, "anchors")) { Anch a = new Anch(); a.x = num(c, "x"); a.y = num(c, "y"); a.type = Math.max(0, Math.min(Anchors.ALL.length - 1, (int) num(c, "type", 1))); a.size = Anchors.clampSize(num(c, "size", 1)); d.anchors.add(a); }
+    for (JsonValue c : list(j, "cranes")) { Gear g = new Gear(); g.x = num(c, "x"); g.y = num(c, "y"); g.type = Math.max(0, Math.min(2, (int) num(c, "type", 0))); d.cranes.add(g); }
+    for (JsonValue c : list(j, "boats")) { Gear g = new Gear(); g.x = num(c, "x"); g.y = num(c, "y"); g.type = Math.max(3, Math.min(Smiths.SEA.length - 1, (int) num(c, "type", 3))); d.boats.add(g); }
     for (JsonValue c : list(j, "bells")) { Bell b = new Bell(); b.x = num(c, "x"); b.y = num(c, "y"); b.type = Math.max(0, Math.min(Smiths.BELLS.length - 1, (int) num(c, "type", 1))); d.bells.add(b); }
     for (JsonValue c : list(j, "windows")) { Win w = new Win(); w.x = num(c, "x"); w.y = num(c, "y"); w.w = num(c, "w"); w.h = num(c, "h"); w.s = num(c, "s", 0); w.fl = bool(c, "fl"); if (has(c, "d")) w.d = (int) num(c, "d"); w.a = num(c, "a", 0); d.windows.add(w); }
     stripWindows(d, j);

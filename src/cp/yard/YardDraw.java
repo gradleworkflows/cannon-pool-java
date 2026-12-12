@@ -92,6 +92,10 @@ public abstract class YardDraw extends YardTools {
       if (sl) { String why = td == null ? null : Interior.bellWhy(td, bl.x, bl.y, bl.type); double[] c = dtf(bl.x, bl.y); double[] c1 = dtf(bl.x + 1, bl.y); double sc = Math.hypot(c1[0] - c[0], c1[1] - c[1]), h = (Double) Smiths.BELLS[bl.type][3]; ring(c[0], c[1], (h * 0.75 + 4) * sc, why == null ? new double[] { 120, 230, 140 } : new double[] { 240, 90, 70 }, 90); }
       cp.draw.BellDraw.draw(ui.rects, (px, py) -> dtf(px, py), bl, 255, 0, 1);
     }
+    for (int k = 0; k < 2; k++) { String ln = k == 0 ? "cranes" : "boats"; for (int i = 0; i < count(ln); i++) {   // the sea gear stands where it was placed (the crane shown unfolded so it can be seen)
+      Map<String, Object> gm = item(ln, i); Design.Gear g = new Design.Gear(); g.x = n(gm, "x"); g.y = n(gm, "y"); g.type = (int) n(gm, "type"); boolean sl = tool.equals("sea") && seaSel == k * 100 + i;
+      if (sl) { String why = td == null ? null : Interior.seaWhy(td, g.x, g.type, seaSel); double[] c = dtf(g.x, g.y - 8), c1 = dtf(g.x + 1, g.y - 8); double sc = Math.hypot(c1[0] - c[0], c1[1] - c[1]); ring(c[0], c[1], 22 * sc, why == null ? new double[] { 120, 230, 140 } : new double[] { 240, 90, 70 }, 90); }
+      cp.draw.SeaGearDraw.draw(ui.rects, (px, py) -> dtf(px, py), g, 255, k == 0 ? (tool.equals("sea") ? 1 : 0) : 0, 1); } }
     if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
       double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };
       for (int k = 0; k + 1 < P.length; k++) ln(P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], sl ? 2.2 : 1.4, col, sl ? 255 : 170, tf);

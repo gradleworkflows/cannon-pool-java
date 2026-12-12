@@ -28,14 +28,14 @@ public final class Smiths {
   public static String ammoKey(int i) { return "a:" + i; }
   /** 0 common, 1 uncommon (any good smith, for a regular), 2 rare (a specialist only) */
   public static int rarity(String key) {
-    if (key.charAt(0) == 'w' || key.charAt(0) == 'f' || key.charAt(0) == 'b') return 0; int i = Integer.parseInt(key.substring(2)); if (key.charAt(0) == 'g') return LEGEND_GUNS.contains(i) ? 2 : 0;
+    if (key.charAt(0) == 'w' || key.charAt(0) == 'f' || key.charAt(0) == 'b' || key.charAt(0) == 'x') return 0; int i = Integer.parseInt(key.substring(2)); if (key.charAt(0) == 'g') return LEGEND_GUNS.contains(i) ? 2 : 0;
     return COMMON_AMMO.contains(i) ? 0 : LEGEND_AMMO.contains(i) || difficulty(key) >= 0.45 ? 2 : 1;
   }
   public static boolean niche(String key) { return rarity(key) == 2; }
   public static List<String> nicheKeys() { ArrayList<String> l = new ArrayList<>(); for (int i = 0; i < Data.CANNONS.length; i++) if (Data.CANNONS[i] != null && LEGEND_GUNS.contains(i)) l.add(gunKey(i)); for (int i = 0; i < Data.AMMO_ITEMS.length; i++) if (niche(ammoKey(i))) l.add(ammoKey(i)); return l; }
   public static String nameOf(String key) {
     char k = key.charAt(0); if (k == 'w') { Shop.Item w = weapon(key); return w == null ? key : w.name; } int i = Integer.parseInt(key.substring(2));
-    return k == 'g' ? Data.CANNONS[i].name : k == 'f' ? FENCES[i][0].toString() : k == 'b' ? BELLS[i][0].toString() : Data.AMMO_ITEMS[i].name;
+    return k == 'g' ? Data.CANNONS[i].name : k == 'f' ? FENCES[i][0].toString() : k == 'b' ? BELLS[i][0].toString() : k == 'x' ? SEA[i][0].toString() : Data.AMMO_ITEMS[i].name;
   }
   /** iron railings (metal balustrades) for the ship's rails: name, base price, difficulty */
   public static final Object[][] FENCES = { { "Plain iron rail", 30.0, 0.10 }, { "Wrought-iron balustrade", 80.0, 0.30 }, { "Ornate bronze balustrade", 170.0, 0.55 }, { "Gilt filigree balustrade", 420.0, 0.80 } };
@@ -43,6 +43,13 @@ public final class Smiths {
   /** the ship's bells: name, base price, difficulty, how high the bell body is (px of the ship's drawing), the weight in kg. A bell hangs where a hand can reach its rope (see Interior.BELL_REACH) */
   public static final Object[][] BELLS = { { "Hand bell", 25.0, 0.10, 14.0, 4.0 }, { "Small brass ship's bell", 70.0, 0.25, 20.0, 12.0 }, { "Bronze ship's bell", 170.0, 0.45, 26.0, 30.0 }, { "Great bronze bell", 420.0, 0.70, 36.0, 90.0 }, { "Charred voodoo bell", 140.0, 0.35, 22.0, 14.0 }, { "Blackened voodoo bell", 260.0, 0.55, 28.0, 34.0 } };
   public static String bellKey(int i) { return "b:" + i; }
+  /** the ship's sea gear, made by a smith like a bell: name, base price, difficulty, kind, then for a crane: reach (px the boom carries a load out), the most it lifts (kg), its own weight (kg);
+   *  for a boat: length (px), the load it carries (kg), seats. A crane hoists the boat and what it brings (see Salvage); the boat goes where the sea is. */
+  public static final Object[][] SEA = {
+    { "Light davit", 80.0, 0.25, "crane", 30.0, 120.0, 60.0 }, { "Ship's crane", 210.0, 0.45, "crane", 44.0, 380.0, 190.0 }, { "Heavy derrick", 520.0, 0.70, "crane", 60.0, 1000.0, 520.0 },
+    { "Jolly boat", 60.0, 0.20, "boat", 26.0, 140.0, 2.0 }, { "Cutter", 150.0, 0.35, "boat", 34.0, 320.0, 3.0 }, { "Longboat", 330.0, 0.55, "boat", 44.0, 700.0, 4.0 } };
+  public static String seaKey(int i) { return "x:" + i; }
+  public static boolean isCrane(int i) { return "crane".equals(SEA[i][3]); }
   public static String weaponKey(String id) { return "w:" + id; }
   /** every handheld weapon the game has, as a smith's piece */
   public static List<String> weaponKeys() { ArrayList<String> l = new ArrayList<>(); for (Shop.Item it : Shop.items(Shop.ARMS)) l.add(weaponKey(it.id)); return l; }
@@ -64,21 +71,21 @@ public final class Smiths {
   public static boolean trusted(Smith s, String key) { return s.gray ||  trustOf(s) >= tier(s, key); }
   /** a vague word about a piece, for the pieces you are not yet trusted with: enough to make you want to know */
   public static String hint(String key) {
-    if (key.charAt(0) == 'w') return "\"a blade of a better kind...\""; if (key.charAt(0) == 'f') return "\"ironwork fit for a captain's rail...\""; if (key.charAt(0) == 'b') return "\"a bell with a voice that carries across the water...\""; int i = Integer.parseInt(key.substring(2));
+    if (key.charAt(0) == 'w') return "\"a blade of a better kind...\""; if (key.charAt(0) == 'f') return "\"ironwork fit for a captain's rail...\""; if (key.charAt(0) == 'b') return "\"a bell with a voice that carries across the water...\""; if (key.charAt(0) == 'x') return "\"tackle for lifting and lowering at sea...\""; int i = Integer.parseInt(key.substring(2));
     if (key.charAt(0) == 'g') { Data.Cannon c = Data.CANNONS[i]; return c.len > 250 || c.cost > 3000 ? "\"a gun bigger than any you have seen...\"" : c.cost > 800 ? "\"a heavy gun the old gunners swear by...\"" : "\"a gun of a better make than these...\""; }
     Data.Ammo a = Data.AMMO_ITEMS[i]; if (a.blast != null) return "\"a shot that bursts...\""; if (a.fire != null) return "\"a shot that burns what it touches...\""; if (a.pellets > 0) return "\"a shot that sows the air...\""; return difficulty(key) > 0.6 ? "\"a shot for a gun you have not met...\"" : "\"a kind of shot few sailors know...\"";
   }
   /** how hard a piece is to make, 0..1 (the legendary ones are beyond any general smith) */
   public static double difficulty(String key) {
     char k = key.charAt(0); if (k == 'w') { Shop.Item w = weapon(key); return w == null ? 0.5 : Math.max(0.05, Math.min(0.9, (Math.log(Math.max(8, w.base)) - 2.0) / 3.2)); }
-    int i = Integer.parseInt(key.substring(2)); if (k == 'f') return (Double) FENCES[i][2]; if (k == 'b') return (Double) BELLS[i][2];
+    int i = Integer.parseInt(key.substring(2)); if (k == 'f') return (Double) FENCES[i][2]; if (k == 'b') return (Double) BELLS[i][2]; if (k == 'x') return (Double) SEA[i][2];
     if (k == 'a') return Math.max(0.05, Math.min(0.9, 0.05 + 0.07 * (i == 0 ? 0 : Data.AMMO_META[i][1])));
     return Math.max(0.08, Math.min(0.95, (Math.log(Math.max(60, Data.CANNONS[i].cost)) - 3.5) / 6));
   }
   /** what the piece itself costs in metal and labour, before the smith's name */
   public static double base(String key) {
     char k = key.charAt(0); if (k == 'w') { Shop.Item w = weapon(key); return w == null ? 20 : w.base; } int i = Integer.parseInt(key.substring(2));
-    return k == 'a' ? Math.round(2 + Data.AMMO_META[i][1] * 2.5) : k == 'f' ? (Double) FENCES[i][1] : k == 'b' ? (Double) BELLS[i][1] : Math.max(10, Data.CANNONS[i].cost);
+    return k == 'a' ? Math.round(2 + Data.AMMO_META[i][1] * 2.5) : k == 'f' ? (Double) FENCES[i][1] : k == 'b' ? (Double) BELLS[i][1] : k == 'x' ? (Double) SEA[i][1] : Math.max(10, Data.CANNONS[i].cost);
   }
   static final java.util.Map<String, String> KIND = new HashMap<>(); static { KIND.put("ammo", "a"); KIND.put("gun", "g"); KIND.put("arms", "w"); KIND.put("fence", "f"); }
   /** the traditional, trustworthy blades the gray forge makes */
@@ -91,7 +98,7 @@ public final class Smiths {
     if (s.gray) return key.startsWith("w:") && TRADITIONAL.contains(key.substring(2));
     if (s.dealer()) return true;                                                                              // the agent of the main port sells anything, at a price
     if (niche(key)) return key.equals(s.trade); String k = key.substring(0, 1); double d = difficulty(key);
-    if (!s.cat.isEmpty()) return (k.equals(KIND.get(s.cat)) || s.cat.equals("fence") && k.equals("b")) && d <= Math.min(0.9, s.skill + 0.12);           // a trade smith is better at his own kind of work and makes nothing else
+    if (!s.cat.isEmpty()) return (k.equals(KIND.get(s.cat)) || s.cat.equals("fence") && (k.equals("b") || k.equals("x"))) && d <= Math.min(0.9, s.skill + 0.12);           // a trade smith is better at his own kind of work and makes nothing else
     if (s.special()) return key.equals(s.trade) || (k.equals("a") || k.equals("g")) && d <= s.skill;
     return (k.equals("a") || k.equals("g") || s.skill >= 0.85) && d <= s.skill;                              // a general smith does shot and guns; only a master turns his hand to arms and railings
   }
@@ -164,6 +171,7 @@ public final class Smiths {
     if (k == 'a') { int i = Integer.parseInt(key.substring(2)); inv.warehouse[i] += n; Known.seeAmmo(i); }
     else if (k == 'g') { int i = Integer.parseInt(key.substring(2)); R.ready.merge(i, n, Integer::sum); Known.seeGun(i); R.dirty = true; }
     else if (k == 'w') { if (s.gray && n < Carry.BIG_ORDER) Carry.add(key.substring(2), n); else { R.stock.merge(key.substring(2), n, Integer::sum); R.dirty = true; } }
+    else if (k == 'x') { R.stock.merge("gear:" + key.substring(2), n, Integer::sum); R.dirty = true; }
     else if (k == 'b') { R.stock.merge("bell:" + key.substring(2), n, Integer::sum); R.dirty = true; }
     else { R.stock.merge("fence:" + key.substring(2), n, Integer::sum); R.dirty = true; }
     return "";

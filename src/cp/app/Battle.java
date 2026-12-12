@@ -41,7 +41,7 @@ public final class Battle {
   public boolean fleet;
   /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
   public static double FIRE_MIN = 0.10;
-  public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
+  boolean prevSalv; public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
   public boolean avail(int slot) { int t = invt.slots[slot]; return t >= 0 && t != Data.KEG && World.S.inv[t] > 0; }
   /** the endless mode: waves of enemies (Game.enemyByWave must be filled) */
   public Battle(Design mine, int[] inv, int invCap) { Game.initEndless(mine, inv, invCap); vs = false; start(); cam = new Cam(1); }
@@ -214,11 +214,11 @@ public final class Battle {
     else if (rpress && hover) popOpen(in.cx, in.cy);
     if (press && hover) tap(in.cx, in.cy);
     if (exitArmed && S.t - exitT > 2.5) exitArmed = false;
-    boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl; boolean anchorEdge = in.anchor && !prevAnchor; prevAnchor = in.anchor;
-    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
+    boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl; boolean anchorEdge = in.anchor && !prevAnchor; prevAnchor = in.anchor; boolean salvEdge = in.salvage && !prevSalv; prevSalv = in.salvage;
+    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.salvageEdge = salvEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
-    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; gi.salvageEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
     if (campaign && camp != null && map != null && !paused && !S.over && S.player != null) {       // sailing by hand: the ship's run along the screen is a run along the compass heading on the chart
       if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
       { double vs = Math.abs(S.player.vx); if (vs > 20) camp.cruise = vs > camp.cruise ? vs : camp.cruise + (vs - camp.cruise) * Math.min(1, dt / 60); }       // what this ship really does under way (load, damage, wind in the sails)

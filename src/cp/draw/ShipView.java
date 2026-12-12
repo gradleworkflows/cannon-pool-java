@@ -114,7 +114,7 @@ public final class ShipView {
       poly(dyn, pt.pts, c((int) Math.min(255, base[0] * 0.62 + 70), (int) Math.min(255, base[1] * 0.62 + 62), (int) Math.min(255, base[2] * 0.62 + 52)), 255, tf);
     }
     Design d = b.idz; GfxInside.papers(dyn, d.rooms, tf, 255); { java.util.ArrayList<double[]> cp0 = new java.util.ArrayList<>(); for (cp.Crew cw : b.squad.crew) cp0.add(new double[] { cw.x, cw.y }); GfxInside.crewPts = cp0; } GfxInside.interior(dyn, d.decks, d.beams, d.walls, tf, 255, parts, null); GfxInside.crewPts = null; GfxInside.furniture(dyn, d.furn, tf, 255, b.squad.loose); GfxInside.lighting(dyn, d, tf, cp.Squad.DARK, b.squad.loose);
-    GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.bells(dyn, d.bells, tf, 255, cp.ShipBell.swing(b)); GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk); GfxInside.gunRopes(dyn, b, tf, b.squad.loose);
+    GfxInside.beds(dyn, d.beds, tf, 255, b.squad.nav.bedOk, d, b.squad.loose); GfxInside.bells(dyn, d.bells, tf, 255, cp.ShipBell.swing(b)); { cp.World SW = cp.World.S; for (int ci = 0; ci < d.cranes.size(); ci++) SeaGearDraw.crane(dyn, tf, d.cranes.get(ci), SeaGearDraw.dir(d, d.cranes.get(ci)), b == SW.player ? cp.Salvage.unfold(SW, ci) : 0, 255, 1); for (int bi = 0; bi < d.boats.size(); bi++) if (b != SW.player || !cp.Salvage.boatOut(SW, bi)) SeaGearDraw.draw(dyn, tf, d.boats.get(bi), 255, 0, 1); } GfxInside.stairs(dyn, d.stairs, tf, 255, b.squad.nav.stairOk); GfxInside.gunRopes(dyn, b, tf, b.squad.loose);
     carriages(b, tf);
   }
   /** a gun that is being turned round shows its barrel foreshortened: the barrel's real direction is (cos phi * cos e, up sin e) seen from the side. Returns the angle to draw it at and leaves the length share in GfxShip.LEN */

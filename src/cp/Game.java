@@ -10,7 +10,7 @@ public final class Game {
   private Game() {}
   static World W() { return World.S; }
   /** what the player does this frame */
-  public static final class Input { public double dirIn; public boolean furlEdge, anchorEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; public boolean noAim; /* the cursor has not been used yet: the guns keep their own direction */ }
+  public static final class Input { public double dirIn; public boolean salvageEdge; public boolean furlEdge, anchorEdge, mouseDown, uiHover; public int ammoKey = -1; public double aimX, aimY, fireMin; public boolean noAim; /* the cursor has not been used yet: the guns keep their own direction */ }
   public static ArrayList<Design> enemyByWave = new ArrayList<>();       // index = wave (1..9), already mirrored and sea-ready
   public static Design enemyForWave(int wave) { int w = wave <= 8 ? wave : (wave % 2 == 1 ? 9 : 8); return enemyByWave.get(Math.max(1, w) - 1); }
 
@@ -179,6 +179,7 @@ public final class Game {
     if (!S.over) {
       dirIn = in.dirIn; thr = OARS_THRUST * dirIn;
       if (in.anchorEdge) AnchorPlay.press(S, p);
+      Salvage.input(S, p, in.mouseDown, in.aimX, in.aimY, in.salvageEdge);
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       boolean atWill = p.squad != null, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
@@ -287,7 +288,7 @@ public final class Game {
       else if (!Combat.fullyUnder(b)) b.under = 0;
       if (b.sunk) { b.sinkT += dt; if (b.sinkT > 6 && b != p) b.dead = true; }
     }
-    Flotsam.step(S, dt);
+    Flotsam.step(S, dt); Salvage.step(S, dt);
     if (p != null && p.fixed && !S.over && !p.dead) { double st = fortStrength(p); boolean guns = false; for (Body.Gun c : p.cannons) if (c.alive) guns = true; if (st < 0.12 || (!guns && S.t > 5)) Combat.endRun("fort"); }
     for (Body b : S.bodies) crewTick(b, dt);
     swimTick(dt);

@@ -428,6 +428,7 @@ public final class Crew {
   void endCook() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
   void cookWork(double dt) {
     if ("bell".equals(cookAt)) { bellWork(dt); return; }
+    if ("boat".equals(cookAt)) { boatWork(dt); return; }
     if (sq.alarm || sq.foe != null || !foes().isEmpty()) { endCook(); return; }
     if (moving()) { follow(dt, false); return; }
     cookT -= dt; act = "table".equals(cookAt) ? CrewAnim.A_CHOP : CrewAnim.A_COOK; face = sq.cookFace(this); stam = Math.max(0, stam - 0.001 * dt);
@@ -436,6 +437,22 @@ public final class Crew {
   // ------------------------------------------------------------------ the ship's bell (see ShipBell)
   public int bellIdx, bellI; public double bellT; public ShipBell.Pat bellPat;
   public boolean canRing(boolean urgent) { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH || urgent && mode == M_MUSTER) && sq == home && (urgent || !sq.alarm && sq.foe == null && foes().isEmpty()); }
+  // ---- the salvage boat (see Salvage): walk to the crane, get into the boat (the crew leaves the ship's list and the boat carries them), later climb out again
+  public boolean boarded; Salvage.Op boatOp;
+  /** idle hands who can be sent to a boat */
+  boolean canRow() { return !dead() && !inWater && !boarded && (mode == M_STAND || mode == M_WATCH) && hp > 0.5 * maxHp && (cookAt == null || cookAt.isEmpty()); }
+  void startBoat(int node, Salvage.Op op) { mode = M_COOK; atk = null; cookAt = "boat"; cookNode = node; boatOp = op; boarded = false; goTo(node); runs = false; }
+  void endBoat() { boatOp = null; boarded = false; mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookAt = ""; idle(); atk = null; }
+  void boatWork(double dt) {
+    if (boatOp == null || sq.alarm || sq.foe != null) { endBoat(); return; }
+    if (moving()) { follow(dt, false); return; }
+    if (!boarded) { boarded = true; sq.out(this); }
+  }
+  /** climb out of the boat on to the deck at `node` and go back to work */
+  public void rejoin(int node) {
+    sq.out.remove(this); sq.pendingOut.remove(this); if (!sq.crew.contains(this)) sq.crew.add(this); double[] pt = node >= 0 && node < sq.nav.nodes.size() ? sq.nav.nodes.get(node) : null; if (pt != null) { x = pt[0]; y = pt[1]; }
+    boarded = false; inWater = false; boatOp = null; path = new int[0]; endBoat(); cookCool = Math.max(cookCool, 8);
+  }
   void startBell(int node, int bell, ShipBell.Pat p) { mode = M_COOK; atk = null; cookAt = "bell"; cookNode = node; bellIdx = bell; bellPat = p; bellI = 0; bellT = 0; goTo(node); runs = p.urgent; }
   void endBell() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = Math.max(cookCool, 6); cookAt = ""; bellPat = null; idle(); atk = null; }
   void bellWork(double dt) {

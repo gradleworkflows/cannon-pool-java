@@ -10,7 +10,7 @@ import java.util.*;
 
 /** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
 public abstract class YardTools extends YardBase {
-  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "anchor", "bell", "mast", "sprit", "air", "rope", "ends" };
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "anchor", "bell", "sea", "mast", "sprit", "air", "rope", "ends" };
   public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
   { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
   public String infoKey = "";
@@ -225,6 +225,7 @@ public abstract class YardTools extends YardBase {
     if (tool.equals("win")) { windowPress(lp, mx); return; }
     if (tool.equals("anchor")) { anchorPress(lp); return; }
     if (tool.equals("bell")) { bellPress(lp); return; }
+    if (tool.equals("sea")) { seaPress(lp); return; }
     if (tool.equals("bands")) { bandPress(lp); return; }
     if (tool.equals("mount")) { mountPress(lp, mx); return; }
     if (tool.equals("paint")) { paintPress(lp); return; }
@@ -435,6 +436,20 @@ public abstract class YardTools extends YardBase {
     LinkedHashMap<String, Object> nw = new LinkedHashMap<>(); nw.put("x", (double) Math.round(lp[0])); nw.put("y", (double) Math.round(lp[1])); nw.put("w", lw); nw.put("h", lh); nw.put("s", ls); nw.put("fl", lf); W.add(nw); win = W.size() - 1; refresh(true);
   }
 
+  // ---- sea gear: cranes and boats
+  public static int seaInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE ? 99 : cp.Roster.R.stock("gear:" + type); }
+  int seaPlaced(int type, int except) { int n = 0; for (int k = 0; k < 2; k++) { String ln = k == 0 ? "cranes" : "boats"; for (int i = 0; i < count(ln); i++) if (k * 100 + i != except && (int) n(item(ln, i), "type") == type) n++; } return n; }
+  /** click a crane or a boat to pick it; click over a deck to stand the chosen piece on the highest deck there (Interior.seaWhy) */
+  public void seaPress(double[] lp) {
+    int hit = -1; double bd = 1e9;
+    for (int k = 0; k < 2; k++) { String ln = k == 0 ? "cranes" : "boats"; for (int i = 0; i < count(ln); i++) { Map<String, Object> g = item(ln, i); double d = Math.hypot(n(g, "x") - lp[0], n(g, "y") - 8 - lp[1]); if (d < 10 && d < bd) { bd = d; hit = k * 100 + i; } } }
+    if (hit >= 0) { seaSel = hit; seaType = (int) n(seaItem(hit), "type"); infoKey = ""; return; }
+    boolean crane = Smiths.isCrane(seaType); String ln = crane ? "cranes" : "boats";
+    if (count(ln) >= (crane ? Interior.MAX_CRANES : Interior.MAX_BOATS)) { flash((crane ? "Crane" : "Boat") + " limit reached (" + (crane ? Interior.MAX_CRANES : Interior.MAX_BOATS) + ")"); return; }
+    if (seaPlaced(seaType, -1) >= seaInStore(seaType)) { flash("There is no " + Smiths.SEA[seaType][0] + " in the ship's stores: have a smith make one (SMITH, tab SEA GEAR)."); return; }
+    sync(); String why = Interior.seaWhy(td, lp[0], seaType, -1); if (why != null) { flash(why); return; }
+    double f = Interior.seaFloor(td, lp[0]); pushUndo(snap()); LinkedHashMap<String, Object> ng = new LinkedHashMap<>(); ng.put("x", (double) Math.round(lp[0])); ng.put("y", (double) Math.round(f)); ng.put("type", (double) seaType); list(ln).add(ng); seaSel = (crane ? 0 : 100) + list(ln).size() - 1; refresh(true);
+  }
   // ---- bells
   /** how many bells of a kind the stores hold (made by a smith): a yard with no game behind it holds as many as you like */
   public static int bellsInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE && type < Smiths.VOODOO_FROM ? 99 : cp.Roster.R.stock("bell:" + type); }

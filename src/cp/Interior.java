@@ -90,6 +90,16 @@ public final class Interior {
     if (ceil > -1e8 && floor - ceil < Nav.CREW_H) return "There is no room for a sailor to stand under it (the deck above is too low).";
     return null;
   }
+  /** the top of the highest deck at x (open to the sky: nothing above it), NaN if there is no deck there */
+  public static double seaFloor(Design d, double x) { double best = Double.NaN; for (Deck D : d.decks) { if (!deckAt(D, x)) continue; double t = dkTop(D, x); if (Double.isNaN(best) || t < best) best = t; } return best; }
+  public static final int MAX_CRANES = 2, MAX_BOATS = 2;
+  /** why a crane or boat cannot stand here, or null: it stands on the highest deck; a boat is stowed within a crane's reach on that deck */
+  public static String seaWhy(Design d, double x, int type, int exceptBoat) {
+    double f = seaFloor(d, x); if (Double.isNaN(f)) return "Stand it on a deck: there is none under this point.";
+    if (Smiths.isCrane(type)) return null;
+    double reach = (Double) Smiths.SEA[type][4] * 1.0; for (Gear c : d.cranes) if (Math.abs(c.x - x) <= (Double) Smiths.SEA[c.type][4] && Math.abs(c.y - f) < 6) return null;
+    return "A boat is stowed within reach of a crane (on the same deck): place a crane first and stow the boat beside it.";
+  }
   public static boolean deckAt(Deck D, double x) { return x >= D.x0 - 2 && x <= D.x1 + 2; }
   public static double dkC(Deck D, double x) { return D.y + D.t / 2 + (D.pts != null && D.pts.length > 0 ? Bands.splineAt(D.pts, x) : 0); }
   public static double dkT(Deck D, double x) { return Math.max(2, D.t + (D.tp != null && D.tp.length > 0 ? Bands.splineAt(D.tp, x) : 0)); }

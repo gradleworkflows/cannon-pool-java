@@ -154,7 +154,7 @@ public abstract class YardPanel extends YardDraw {
       { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures (click near hull)", "batt", "Batteries (ammo stores)" },
       { "SELECTION", "multi", "Select multiple (drag a box)" },
       { "DECORATION", "paint", "Paint blocks (no weight)", "rail", "Balustrade (drag on a deck)" },
-      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)", "anchor", "Anchors (click hull)", "bell", "Bells (click above a deck)", "ends", "Bow / stern markers (2 purple dots)" },
+      { "FITTINGS", "mount", "Cannons (deck or band)", "bands", "Side bands (click hull)", "win", "Windows (click hull)", "anchor", "Anchors (click hull)", "bell", "Bells (click above a deck)", "sea", "Boats & cranes (click a deck)", "ends", "Bow / stern markers (2 purple dots)" },
       { "RIGGING", "mast", "Masts (click deck)", "sprit", "Bowsprit rigs (click deck / bowsprit)", "air", "Independent sails (click anywhere)", "rope", "Ropes (click, click)" } };
     for (String[] g : groups) {
       boolean any = false; for (int i = 1; i < g.length; i += 2) if (toolAvailable(g[i])) any = true; if (!any) continue;
@@ -257,6 +257,7 @@ public abstract class YardPanel extends YardDraw {
       case "win": winPanel(y); break;
       case "anchor": anchorPanel(y); break;
       case "bell": bellPanel(y); break;
+      case "sea": seaPanel(y); break;
       case "multi": y.title("Select multiple"); y.hint("Drag a box on empty water/air to select everything whose anchor is inside it (blocks, cannons, windows, balustrades, paint, masts, ropes).\nShift+click / Shift+box adds. Drag any selected item to move the whole group, spacing kept. D duplicates the group, Del removes it.\nA move stops where it would overlap or leave something floating."); multiButtons(y); break;
       default: rigPanel(y);
     }
@@ -466,6 +467,13 @@ public abstract class YardPanel extends YardDraw {
   }
   interface StripOp { void run(Map<String, Object> q); }
   void withStrip(StripOp fn) { Map<String, Object> t = item("wstrips", wstrip); if (t == null) { flash("Select a strip first"); return; } pushUndo(snap()); fn.run(t); refresh(true); }
+  void seaPanel(Yui y) {
+    y.title("Boats & cranes"); y.hint("Click a deck to stand the chosen piece on the highest deck there (up to " + Interior.MAX_CRANES + " cranes and " + Interior.MAX_BOATS + " boats). A crane swings a boat out over the side and hoists what it brings; a boat is stowed beside a crane, within its reach. In battle the captain sends a boat for a floating barrel or crate: the crane must lift its weight and the boat must carry it. Made by a smith, kept in the stores. Del removes the picked piece.");
+    String[] l = new String[Smiths.SEA.length]; for (int i = 0; i < l.length; i++) { Object[] r = Smiths.SEA[i]; l[i] = (Smiths.isCrane(i) ? "Crane: " : "Boat: ") + r[0] + "  " + (Smiths.isCrane(i) ? "lifts " + (int) (double) (Double) r[5] + " kg, reach " + (int) (double) (Double) r[4] : "carries " + (int) (double) (Double) r[5] + " kg, " + (int) (double) (Double) r[6] + " rowers") + "   (stores: " + (seaInStore(i) >= 99 ? "any" : String.valueOf(seaInStore(i))) + ")"; }
+    int g = y.grid(l, 1, seaType); if (g >= 0) { seaType = g; Map<String, Object> b = seaItem(seaSel); if (b != null && (seaSel < 100) == Smiths.isCrane(g) && seaPlaced(g, seaSel) < seaInStore(g)) { pushUndo(snap()); b.put("type", (double) g); refresh(true); } }
+    Map<String, Object> sb = seaItem(seaSel); if (sb != null) { sync(); String why = Interior.seaWhy(td, n(sb, "x"), (int) n(sb, "type"), seaSel); y.hint(why == null ? "This piece stands where it can work." : "This piece cannot work here: " + why); }
+    y.hint("Cranes: " + count("cranes") + " of " + Interior.MAX_CRANES + "   Boats: " + count("boats") + " of " + Interior.MAX_BOATS);
+  }
   void bellPanel(Yui y) {
     y.title("Bells"); y.hint("Click in the air above a deck to hang the chosen bell there (up to " + MAX_BELLS + "), click a bell to pick it, Del removes it. A bell is made by a smith and kept in the stores. Its rope is pulled by a sailor standing on the deck beneath: the bell's lower rim must hang no more than " + (int) Interior.BELL_REACH + " above that deck (a sailor reaches that high), and there must be room to stand. The quartermaster rings it each half hour of the watch, and at the alarm.");
     String[] l = new String[Smiths.BELLS.length]; for (int i = 0; i < l.length; i++) l[i] = Smiths.BELLS[i][0] + "   (stores: " + (bellsInStore(i) >= 99 ? "any" : String.valueOf(bellsInStore(i))) + ")"; int g = y.grid(l, 1, belType); if (g >= 0) { belType = g; Map<String, Object> b = item("bells", belSel); if (b != null && bellsPlaced(g, belSel) < bellsInStore(g)) { pushUndo(snap()); b.put("type", (double) g); refresh(true); } }
