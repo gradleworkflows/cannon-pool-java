@@ -18,6 +18,8 @@ uniform vec4 uBolt;            // x across the screen, seed, brightness now, len
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+// one crater on the moon, lit from the side of the sun: the rim on the lit side is bright, the far wall in shadow, the floor a little darker
+float crater(vec2 p, vec2 c, float r, vec2 L) { vec2 v = (p - c) / r; float d = length(v); float rim = smoothstep(0.70, 1.0, d) * (1.0 - smoothstep(1.0, 1.35, d)); return rim * dot(normalize(v + 0.0001), L) * 0.16 - (1.0 - smoothstep(0.0, 1.0, d)) * 0.06; }
 float fbm(vec2 p, float oct) {
   float a = 0.5, s = 0.0;
   for (int i = 0; i < 5; i++) { if (float(i) >= oct) break; s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
@@ -208,14 +210,28 @@ void main() {
   if (uQ > 1.5) { float hg = exp(-abs(up) * 7.0) * exp(-abs(pp.x - sp0.x) * 0.9) * glowK * 0.35 * uSun.z; col += sunC * hg * above; }   // light on the horizon haze
   float sdisc = smoothstep(sr, sr * 0.88, sd) * above * uSun.z * (1.0 - 0.9 * uWy.y);
   col = mix(col, sunC * 1.5, sdisc);
-  vec3 moonCol = uMoonC;
-  if (uQ > 0.5) { float cr = vn((pp - mp0) * 90.0 + 3.0) * 0.55 + vn((pp - mp0) * 38.0) * 0.45; moonCol = uMoonC * (0.78 + 0.28 * cr); }
-  {   // the phase: the sun lights the half of the moon that faces it; a new moon leaves only a faint earthshine
+  vec3 moonCol = uMoonC; float mdisc;
+  {   // the moon as a lit ball: maria, craters with ray systems, limb darkening, a soft terminator, and earthshine on the night side
     vec2 spU = vec2(uSun.x * asp, hzr - uSun.y), dsm = spU - mp0; vec2 ax = length(dsm) > 0.001 ? normalize(dsm) : vec2(1.0, 0.0);
-    vec2 pm = (pp - mp0) / mr; float zz = sqrt(max(0.0, 1.0 - dot(pm, pm))), ph = 6.28318 * uMoon.w;
-    vec3 Ls = vec3(abs(sin(ph)) * ax, -cos(ph)); float lit = smoothstep(-0.06, 0.06, dot(vec3(pm, zz), Ls));
-    float ill = (1.0 - cos(ph)) * 0.5; moonCol *= 0.07 + 0.93 * lit; }
-  float mdisc = smoothstep(mr, mr * 0.88, md) * above * uMoon.z * (1.0 - 0.9 * uWy.y);
+    float mR = mr * 1.18; vec2 pm = (pp - mp0) / mR; float r2 = dot(pm, pm), zz = sqrt(max(0.0, 1.0 - r2)), ph = 6.28318 * uMoon.w;
+    vec3 Ls = vec3(abs(sin(ph)) * ax, -cos(ph)), nrm = vec3(pm, zz);
+    float albedo = 0.9;
+    if (uQ > 0.5) {
+      float m1 = vn(pm * 1.9 + vec2(1.3, 6.1)) * 0.55 + vn(pm * 3.6 + vec2(2.7, 9.2)) * 0.30 + vn(pm * 7.0 + 1.9) * 0.15;
+      float maria = smoothstep(0.47, 0.55, m1) * smoothstep(1.0, 0.82, sqrt(r2));
+      albedo = mix(0.93, 0.50, maria) * (0.94 + 0.12 * vn(pm * 11.0 + 5.0));
+      // craters: a bright rim and a darker floor each, plus the great ray crater in the south
+      vec2 L2 = ax;
+      albedo += crater(pm, vec2(-0.35, 0.30), 0.11, L2) + crater(pm, vec2(0.28, -0.40), 0.08, L2) + crater(pm, vec2(-0.05, -0.15), 0.06, L2) + crater(pm, vec2(0.45, 0.25), 0.09, L2) + crater(pm, vec2(-0.55, -0.20), 0.07, L2) + crater(pm, vec2(0.10, 0.55), 0.05, L2) + crater(pm, vec2(-0.20, 0.60), 0.06, L2) + crater(pm, vec2(0.62, -0.05), 0.045, L2) + crater(pm, vec2(-0.42, 0.05), 0.04, L2) + crater(pm, vec2(0.05, 0.12), 0.05, L2) + crater(pm, vec2(0.33, 0.62), 0.04, L2) + crater(pm, vec2(-0.12, -0.55), 0.045, L2);
+      albedo += (vn(pm * 26.0 + 2.0) - 0.5) * 0.10 + (vn(pm * 52.0 + 9.0) - 0.5) * 0.05;
+      vec2 ty = pm - vec2(0.12, 0.62); float tr = length(ty), ang = atan(ty.y, ty.x); float rays = pow(abs(sin(ang * 9.0 + 1.3)), 8.0) * exp(-tr * 3.6) * 0.16 + exp(-tr * tr / 0.0016) * 0.22; albedo += rays;
+    }
+    float lam = clamp(dot(nrm, Ls) * 1.15 + 0.08, 0.0, 1.0); lam = smoothstep(0.0, 1.0, lam);       // soft terminator
+    float lightK = (0.05 + 0.95 * lam);
+    float limb = 0.78 + 0.22 * pow(zz, 0.35);
+    moonCol = mix(uMoonC, vec3(0.97, 0.94, 0.86), 0.45) * albedo * limb * lightK * 1.45 + vec3(0.10, 0.13, 0.22) * 0.20 * (1.0 - lam) * (0.4 + 0.6 * zz);
+    mdisc = smoothstep(mR, mR - 0.0012, md) * above * uMoon.z * (1.0 - 0.9 * uWy.y);
+  }
   col = mix(col, moonCol, mdisc);
   float disc = max(sdisc, mdisc);
   float wS = uSun.z / (uSun.z + uMoon.z + 0.0001);   // the body that lights the clouds: blended by how visible each is, so the light does not jump from the sun to the moon
