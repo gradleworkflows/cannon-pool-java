@@ -3,45 +3,74 @@ package cp.audio;
 import java.util.*;
 import static cp.audio.Synth.*;
 
-/** The sounds of a ship being broken: wood cracking, tearing and groaning, masts coming down, timbers and hulls meeting, cloth ripping, rope snapping, things hitting the water.
- *  Wood is modelled as what it is: a strike excites a handful of damped resonances (the plank's bending modes), and a break is hundreds of fibres letting go one after another,
- *  each a tiny crack at a random time and pitch, with a creaking groan of stick-slip friction underneath. */
+/** The sounds of a ship being broken. Wood is not a bell: it has no clean pitch. A break is noise, not tones: sharp clicks of fibres letting go, dull knocks of the body, in clusters,
+ *  with a creak made of stick-slip pulses through a few sharp resonances. Nothing here uses a fixed harmonic series, which is what made the first version sound like a xylophone. */
 final class SynthShip {
   private SynthShip() {}
-  /** one wooden crack added into o at sample `at`: a click, then four damped modes of a plank (fs scales the pitch: small splinter high, beam low) */
-  static void crack(float[] o, int at, double amp, double fs, Nz z) {
-    if (at < 0 || at >= o.length) return; int cl = N(0.0016); for (int i = 0; i < cl && at + i < o.length; i++) o[at + i] += (float) (z.next() * amp * (1 - i / (double) cl));
-    double[] f = { 190, 430, 880, 1560 }, g = { 1, 0.8, 0.55, 0.35 }, d = { 0.06, 0.04, 0.025, 0.014 };
-    for (int k = 0; k < 4; k++) { double fk = f[k] * fs * (0.9 + 0.2 * (z.next() * 0.5 + 0.5)), dk = d[k] * (0.7 + 0.6 * (z.next() * 0.5 + 0.5)), ph = z.next() * 3; int n = Math.min(o.length - at, N(dk * 6)); for (int i = 0; i < n; i++) { double t = i / (double) SR; o[at + i] += (float) (amp * g[k] * 0.6 * Math.sin(2 * Math.PI * fk * t + ph) * Math.exp(-t / dk)); } }
+  static double u(Nz z) { return z.next() * 0.5 + 0.5; }
+  /** one grain: a burst of noise, low-passed at cut Hz, decaying with time constant tau seconds */
+  static void grain(float[] o, int at, double amp, double cut, double tau, Nz z) {
+    if (at < 0 || at >= o.length) return; int n = Math.min(o.length - at, N(tau * 5 + 0.001)); double a = 1 - Math.exp(-2 * Math.PI * cut / SR), y = 0, y2 = 0;
+    for (int i = 0; i < n; i++) { double t = i / (double) SR; y += a * (z.next() - y); y2 += a * (y - y2); double e = Math.min(1, i / 12.0) * Math.exp(-t / tau); o[at + i] += (float) ((y * 0.6 + y2 * 0.4 * 2) * amp * e * 2.2); }
   }
-  /** stick-slip friction: a pulse train whose rate wanders around f Hz, each pulse a short burst, run through two body resonances: the creak of straining timber */
-  static float[] groan(int n, double f0, double f1, double wob, long seed) {
-    Nz z = new Nz(seed); float[] o = new float[n]; double ph = 0; float[] raw = new float[n]; double amp = 0;
-    for (int i = 0; i < n; i++) { double t = i / (double) n, f = (f0 + (f1 - f0) * t) * (1 + wob * Math.sin(t * 23 + seed) + 0.5 * wob * Math.sin(t * 61)); double prev = ph; ph += f / SR; if (Math.floor(ph) != Math.floor(prev)) amp = 0.6 + 0.4 * (z.next() * 0.5 + 0.5); raw[i] = (float) (amp * (z.next() * 0.35 + 1)); amp *= 0.985; }
-    float[] a = band(raw, 220, 700), b = band(raw, 700, 1700); for (int i = 0; i < n; i++) o[i] = a[i] + 0.55f * b[i]; return o;
+  /** a single break of size s (0 splinter .. 1 beam): a bright click, a dull knock of the body, and fibre pops trailing after */
+  static void snap(float[] o, int at, double amp, double s, Nz z) {
+    grain(o, at, amp, 5200 - 3200 * s, 0.0012 + 0.001 * s, z);
+    grain(o, at + 4, amp * 0.9, 1500 - 1000 * s, 0.006 + 0.03 * s, z);
+    grain(o, at + 6, amp * 0.8 * s, 260 - 80 * s, 0.03 + 0.08 * s, z);
+    int pops = 2 + (int) (6 * s); for (int k = 0; k < pops; k++) { double t = 0.004 + 0.05 * Math.pow(u(z), 1.5) * (1 + 2 * s); grain(o, at + N(t), amp * (0.15 + 0.4 * u(z)) * (1 - t * 3), 1800 + 3000 * u(z) - 1500 * s, 0.001 + 0.003 * u(z), z); }
   }
-  /** an irregular burst of cracks between t0 and t1 seconds: many small, a few large; density falls off like fibres running out */
-  static void rip(float[] o, double t0, double t1, int count, double amp, double fs, long seed) {
-    Nz z = new Nz(seed); for (int k = 0; k < count; k++) { double u = Math.pow(z.next() * 0.5 + 0.5, 1.6), t = t0 + (t1 - t0) * u, big = Math.pow(z.next() * 0.5 + 0.5, 3); crack(o, N(t), amp * (0.12 + 0.88 * big), fs * (1.6 - 0.9 * big) * (0.8 + 0.4 * (z.next() * 0.5 + 0.5)), z); }
+  /** wood being torn: grains in clusters (a fibre bundle going is several clicks together), density following the shape p (<1 front-loaded, >1 building) */
+  static void crunch(float[] o, double t0, double t1, int clusters, double amp, double dark, double p, long seed) {
+    Nz z = new Nz(seed); for (int k = 0; k < clusters; k++) {
+      double t = t0 + (t1 - t0) * Math.pow(u(z), p), big = Math.pow(u(z), 2.5), a = amp * (0.1 + 0.9 * big); int m = 2 + (int) (u(z) * 5);
+      for (int j = 0; j < m; j++) { double tt = t + j * 0.0015 * (0.5 + u(z)); grain(o, N(tt), a * (1 - j / (double) (m + 1)), (1200 + 3800 * u(z)) * dark, 0.0008 + 0.004 * u(z) + 0.012 * big, z); }
+      if (big > 0.55) grain(o, N(t) + 8, a * 0.7, 380 * dark, 0.015 + 0.03 * big, z);
+    }
+  }
+  /** second-order band-pass: a sharp resonance */
+  static float[] reso(float[] x, double f, double q) {
+    double w = 2 * Math.PI * f / SR, al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0, b0 = al / a0; float[] o = new float[x.length]; double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (int i = 0; i < x.length; i++) { double xi = x[i], y = b0 * (xi - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = xi; y2 = y1; y1 = y; o[i] = (float) y; } return o;
+  }
+  /** the creak of straining timber: stick-slip pulses (rate f0->f1 Hz, jittering) rung through sharp resonances, with the grip letting go and catching again */
+  static float[] creak(int n, double f0, double f1, double fr, long seed) {
+    Nz z = new Nz(seed); float[] raw = new float[n]; double ph = 0, jit = 0, gate = 1, gt = 0; int hold = 0;
+    for (int i = 0; i < n; i++) {
+      double t = i / (double) n; jit += (z.next() * 0.0008 - jit * 0.0004); if (hold-- <= 0) { gt = u(z) < 0.2 ? 0.05 : 0.6 + 0.4 * u(z); hold = N(0.03 + 0.18 * u(z)); } gate += (gt - gate) * 0.002;
+      double f = (f0 + (f1 - f0) * t) * (1 + jit * 30); ph += f / SR; if (ph >= 1) { ph -= 1; raw[i] = (float) (gate * (0.5 + 0.5 * u(z))); }
+    }
+    float[] a = reso(raw, fr, 16), b = reso(raw, fr * 1.7, 13), c = reso(raw, fr * 2.9, 11), o = new float[n]; float[] h = hp(noise(n, seed + 99), 1500);
+    for (int i = 0; i < n; i++) o[i] = a[i] + 0.7f * b[i] + 0.4f * c[i] + 0.002f * h[i] * (float) gate;
+    return o;
+  }
+  /** a heavy dull impact with no pitch: a low-passed noise body that dies fast, a click on top, and loose bits rattling afterwards */
+  static float[] knock(double sec, double cut, double tau, double rattle, long seed) {
+    int n = N(sec); float[] o = new float[n]; Nz z = new Nz(seed); grain(o, 0, 1.0, cut, tau, z); grain(o, 0, 0.7, cut * 3, tau * 0.25, z); grain(o, 0, 0.5, cut * 8, 0.0015, z);
+    int r = (int) (rattle * 14); for (int k = 0; k < r; k++) { double t = 0.03 + (sec * 0.7) * Math.pow(u(z), 1.4); grain(o, N(t), 0.25 * rattle * Math.exp(-t * 3) * (0.3 + u(z)), 500 + 1800 * u(z), 0.002 + 0.01 * u(z), z); }
+    return o;
   }
   static float[] env(float[] x, double[][] pts) { for (int i = 0; i < x.length; i++) { double t = i / (double) SR, g = 0; for (int k = 0; k + 1 < pts.length; k++) if (t >= pts[k][0] && t <= pts[k + 1][0]) g = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * (t - pts[k][0]) / Math.max(1e-9, pts[k + 1][0] - pts[k][0]); x[i] *= (float) g; } return x; }
 
   static void into(Map<String, float[]> b) {
-    // ---- single cracks of three sizes: a splinter, a plank, a beam
-    for (int v = 0; v < 3; v++) { float[] o = new float[N(0.5)]; Nz z = new Nz(300 + v); crack(o, 8, 1, 2.2, z); b.put("wood_snap_s" + v, norm(o, 0.8)); }
-    for (int v = 0; v < 3; v++) { float[] o = new float[N(0.8)]; Nz z = new Nz(310 + v); crack(o, 8, 1, 1.0, z); crack(o, N(0.011), 0.5, 0.8, z); b.put("wood_snap_m" + v, norm(o, 0.9)); }
-    for (int v = 0; v < 2; v++) { float[] o = new float[N(1.3)]; Nz z = new Nz(320 + v); crack(o, 8, 1, 0.45, z); crack(o, N(0.02), 0.6, 0.7, z); rip(o, 0.03, 0.22, 14, 0.35, 0.8, 330 + v); float[] low = sine(N(0.6), 62, 38, 0); mulEnv(low, 0.002, 0.12); for (int i = 0; i < low.length; i++) o[i] += low[i] * 0.5f; b.put("wood_snap_l" + v, norm(o, 0.95)); }
-    // ---- a timber ripping apart: cracks building, a groan under it, splinters falling away
-    for (int v = 0; v < 3; v++) { int n = N(1.5); float[] o = new float[n]; rip(o, 0.0, 0.9, 90 + 30 * v, 0.5, 1.0, 340 + v); float[] g = groan(n, 55 + 10 * v, 95, 0.25, 350 + v); env(g, new double[][] { { 0, 0 }, { 0.05, 0.8 }, { 0.5, 0.5 }, { 1.0, 0.15 }, { 1.5, 0 } }); float[] fz = band(noise(n, 360 + v), 900, 3200); env(fz, new double[][] { { 0, 0 }, { 0.03, 0.45 }, { 0.7, 0.18 }, { 1.2, 0 }, { 1.5, 0 } }); for (int i = 0; i < n; i++) o[i] += g[i] * 0.55f + fz[i] * 0.3f; b.put("wood_rip" + v, norm(o, 0.9)); }
-    for (int v = 0; v < 2; v++) { int n = N(2.4); float[] o = new float[n]; Nz z = new Nz(370 + v); crack(o, 20, 1, 0.5, z); rip(o, 0.02, 1.6, 220, 0.55, 0.8, 380 + v); float[] g = groan(n, 40, 120, 0.3, 390 + v); env(g, new double[][] { { 0, 0 }, { 0.04, 1 }, { 0.9, 0.6 }, { 1.8, 0.2 }, { 2.4, 0 } }); float[] low = lpSweep(noise(n, 400 + v), 600, 90); env(low, new double[][] { { 0, 0 }, { 0.02, 0.8 }, { 0.8, 0.35 }, { 2.0, 0 } }); for (int i = 0; i < n; i++) o[i] += g[i] * 0.7f + low[i] * 0.5f; b.put("wood_tear_big" + v, norm(o, 0.95)); }
-    // ---- a groan under load (a mast taking the wind, a hull working, a beam about to go)
-    for (int v = 0; v < 3; v++) { int n = N(2.0); float[] g = groan(n, 28 + 8 * v, 55 + 20 * v, 0.2, 410 + v); env(g, new double[][] { { 0, 0 }, { 0.4, 0.7 }, { 1.2, 1 }, { 2.0, 0 } }); b.put("wood_groan" + v, norm(g, 0.55)); }
-    // ---- big wooden impacts: a beam or a wreck landing, the hull taking a ram (a body thump plus the planks answering)
-    for (int v = 0; v < 3; v++) { double s = 1 + 0.35 * v; int n = N(1.0); float[] t = sine(n, 80 / s, 42 / s, 0); mulEnv(t, 0.002, 0.15); float[] m = band(noise(n, 420 + v), 120, 700); mulEnv(m, 0.001, 0.07); float[] o = new float[n]; Nz z = new Nz(430 + v); crack(o, 5, 0.5, 0.7 * s, z); crack(o, N(0.03), 0.3, 0.55 * s, z); for (int i = 0; i < n; i++) o[i] += t[i] * 0.9f + m[i] * 0.55f; b.put("wood_thud" + v, norm(o, 0.95)); }
-    for (int v = 0; v < 2; v++) { int n = N(1.8); float[] t = sine(n, 55, 30, 0); mulEnv(t, 0.003, 0.3); float[] m = lpSweep(noise(n, 440 + v), 900, 120); mulEnv(m, 0.002, 0.25); float[] o = new float[n]; Nz z = new Nz(450 + v); crack(o, 5, 0.6, 0.5, z); rip(o, 0.02, 0.5, 40, 0.35, 0.7, 460 + v); float[] g = groan(n, 50, 90, 0.25, 470 + v); env(g, new double[][] { { 0, 0 }, { 0.1, 0.8 }, { 1.0, 0.3 }, { 1.8, 0 } }); for (int i = 0; i < n; i++) o[i] += t[i] + m[i] * 0.6f + g[i] * 0.35f; b.put("hull_slam" + v, norm(o, 0.95)); }
-    // ---- a mast going: the crack, the long tearing of the heel, the groan as it leans over
-    { int n = N(3.2); float[] o = new float[n]; Nz z = new Nz(480); crack(o, 30, 1, 0.42, z); crack(o, N(0.03), 0.8, 0.6, z); rip(o, 0.02, 1.9, 260, 0.6, 0.75, 481); float[] g = groan(n, 38, 140, 0.28, 482); env(g, new double[][] { { 0, 0 }, { 0.05, 1 }, { 1.2, 0.8 }, { 2.4, 0.3 }, { 3.2, 0 } }); float[] low = lpSweep(noise(n, 483), 800, 80); env(low, new double[][] { { 0, 0 }, { 0.02, 0.9 }, { 1.0, 0.45 }, { 2.6, 0 } }); float[] hiss = band(noise(n, 484), 1200, 5000); env(hiss, new double[][] { { 0, 0 }, { 0.02, 0.4 }, { 0.6, 0.15 }, { 1.4, 0 } }); for (int i = 0; i < n; i++) o[i] += g[i] * 0.8f + low[i] * 0.6f + hiss[i] * 0.3f; b.put("mast_break", norm(o, 0.97)); }
-    // ---- cloth: a ball through a sail, a sail tearing along its length, a sail letting go (a flap and snap)
+    // ---- single breaks of three sizes: a splinter, a plank, a beam
+    for (int v = 0; v < 3; v++) { float[] o = new float[N(0.5)]; snap(o, 8, 1, 0.1 + 0.05 * v, new Nz(300 + v)); b.put("wood_snap_s" + v, norm(o, 0.8)); }
+    for (int v = 0; v < 3; v++) { float[] o = new float[N(0.8)]; Nz z = new Nz(310 + v); snap(o, 8, 1, 0.45 + 0.1 * v, z); snap(o, N(0.02 + 0.02 * v), 0.4, 0.25, z); b.put("wood_snap_m" + v, norm(o, 0.9)); }
+    for (int v = 0; v < 2; v++) { float[] o = new float[N(1.3)]; Nz z = new Nz(320 + v); snap(o, 8, 1, 0.95, z); snap(o, N(0.025), 0.5, 0.6, z); crunch(o, 0.03, 0.35, 16, 0.3, 0.8, 0.8, 330 + v); b.put("wood_snap_l" + v, norm(o, 0.95)); }
+    // ---- a timber ripping apart: clustered fibre cracks, building then thinning, no tone
+    for (int v = 0; v < 3; v++) { int n = N(1.5); float[] o = new float[n]; Nz z = new Nz(340 + v); snap(o, 10, 0.8, 0.6, z); crunch(o, 0.02, 1.0 + 0.1 * v, 55 + 15 * v, 0.55, 1.0 - 0.15 * v, 1.0, 345 + v); float[] c = creak(n, 90 + 15 * v, 140, 700 + 120 * v, 350 + v); env(c, new double[][] { { 0, 0 }, { 0.05, 0.25 }, { 0.6, 0.35 }, { 1.4, 0 } }); for (int i = 0; i < n; i++) o[i] += c[i] * 0.5f; b.put("wood_rip" + v, norm(o, 0.9)); }
+    for (int v = 0; v < 2; v++) { int n = N(2.4); float[] o = new float[n]; Nz z = new Nz(370 + v); snap(o, 20, 1, 1.0, z); crunch(o, 0.03, 1.5, 120, 0.6, 0.85, 1.3, 380 + v); crunch(o, 1.2, 2.2, 30, 0.25, 0.7, 0.7, 385 + v); float[] k = knock(0.6, 180, 0.1, 0, 386 + v); for (int i = 0; i < k.length; i++) o[i + 300] += k[i] * 0.5f; b.put("wood_tear_big" + v, norm(o, 0.95)); }
+    // ---- a creak under load (a mast taking the wind, a hull working)
+    for (int v = 0; v < 3; v++) { int n = N(2.0); float[] g = creak(n, 75 + 25 * v, v == 1 ? 170 : 105, 640 + 190 * v, 410 + v); env(g, new double[][] { { 0, 0 }, { 0.4, 0.7 }, { 1.2, 1 }, { 2.0, 0 } }); b.put("wood_groan" + v, norm(g, 0.6)); }
+    // ---- dull wooden impacts, no pitch sweep: a beam or a wreck landing, the hull taking a ram
+    for (int v = 0; v < 3; v++) { float[] o = knock(1.0, 240 + 90 * v, 0.045 + 0.02 * v, 0.7 + 0.2 * v, 440 + v); b.put("wood_thud" + v, norm(o, 0.9)); }
+    for (int v = 0; v < 2; v++) { float[] o = knock(1.8, 150 + 40 * v, 0.12 + 0.03 * v, 1.0, 450 + v); Nz z = new Nz(455 + v); crunch(o, 0.01, 0.5, 30, 0.3, 0.6, 0.6, 456 + v); b.put("hull_slam" + v, norm(o, 1.0)); }
+    // ---- a mast going: a loud crack, the heel tearing with growing fibre noise and a creak, then the timber coming down
+    { int n = N(3.2); float[] o = new float[n]; Nz z = new Nz(480); snap(o, 30, 1, 1.0, z); snap(o, N(0.04), 0.7, 0.8, z); crunch(o, 0.05, 1.7, 200, 0.55, 0.9, 0.75, 481);
+      float[] c = creak(n, 70, 150, 760, 482); env(c, new double[][] { { 0, 0 }, { 0.1, 0.5 }, { 1.2, 0.6 }, { 1.9, 0 } }); for (int i = 0; i < n; i++) o[i] += c[i] * 0.6f;
+      crunch(o, 1.7, 2.7, 70, 0.4, 0.75, 0.6, 483); float[] k = knock(1.2, 170, 0.14, 1.0, 484); for (int i = 0; i < k.length && i + N(1.85) < n; i++) o[i + N(1.85)] += k[i] * 1.1f;
+      b.put("mast_break", norm(o, 1.0)); }
+        // ---- cloth: a ball through a sail, a sail tearing along its length, a sail letting go (a flap and snap)
     for (int v = 0; v < 2; v++) { int n = N(0.9); Nz z = new Nz(490 + v); float[] r = hp(noise(n, 500 + v), 1800); float[] gate = new float[n]; double a = 0; int next = 0; for (int i = 0; i < n; i++) { if (i >= next) { a = 0.5 + 0.5 * (z.next() * 0.5 + 0.5); next = i + N(0.004 + 0.016 * (z.next() * 0.5 + 0.5)); } gate[i] = (float) a; } for (int i = 0; i < n; i++) r[i] *= gate[i]; env(r, new double[][] { { 0, 0 }, { 0.01, 0.8 }, { 0.15, 1 }, { 0.5, 0.5 }, { 0.9, 0 } }); float[] w = lp(noise(n, 510 + v), 260); mulEnv(w, 0.004, 0.09); for (int i = 0; i < n; i++) r[i] += w[i] * 0.9f; b.put("sail_rip" + v, norm(r, 0.8)); }
     { int n = N(1.8); Nz z = new Nz(520); float[] r = band(noise(n, 521), 1500, 7000); float[] gate = new float[n]; double a = 0; int next = 0; for (int i = 0; i < n; i++) { if (i >= next) { a = 0.3 + 0.7 * (z.next() * 0.5 + 0.5); next = i + N(0.003 + 0.02 * (z.next() * 0.5 + 0.5)); } gate[i] = (float) a; } for (int i = 0; i < n; i++) r[i] *= gate[i]; env(r, new double[][] { { 0, 0 }, { 0.02, 0.7 }, { 0.5, 1 }, { 1.2, 0.5 }, { 1.8, 0 } }); float[] fl = lp(noise(n, 522), 180); float[] flap = new float[n]; for (int i = 0; i < n; i++) { double t = i / (double) SR; flap[i] = (float) (fl[i] * Math.pow(Math.max(0, Math.sin(2 * Math.PI * 7 * t)), 2) * Math.exp(-t / 0.9)); } for (int i = 0; i < n; i++) r[i] += flap[i] * 2.2f; b.put("sail_tear", norm(r, 0.85)); }
     { int n = N(0.7); float[] s = lp(noise(n, 530), 420); mulEnv(s, 0.002, 0.07); float[] sn = hp(noise(N(0.04), 531), 1600); mulEnv(sn, 0.0004, 0.006); float[] o = new float[n]; for (int i = 0; i < n; i++) o[i] = s[i] * 1.4f + (i < sn.length ? sn[i] * 0.7f : 0); b.put("sail_snap", norm(o, 0.85)); }
