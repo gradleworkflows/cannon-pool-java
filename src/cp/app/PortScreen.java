@@ -810,11 +810,16 @@ public final class PortScreen {
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
    *  The splashes are not drawn here: wadeFx feeds them into the battle's own water (Splash.piece), which raises real waves, spray, crowns and foam sized and aimed by his speed */
   void wadeWater() {
-    if (dpt() > -1.5) return; double x = sx(capX), bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-dpt() - 1.5) / 8), cw = 5; int n = (int) (2 * w / cw);
-    for (int c = 0; c < n; c++) { double x0 = x - w + c * cw, x1 = x0 + cw, xm = (x0 + x1) / 2, e = 1 - Math.abs(xm - x) / w, side = Math.min(1, e * 3.2), top = surfAt(xm);
-      if (bot - top < 2) continue; double a = 125 * k * side, fy = Math.min(bot - top, 14);
-      rect(x0, top, x1, bot - fy, 46, 138, 176, a); for (int j = 0; j < 4; j++) rect(x0, bot - fy + fy * j / 4, x1, bot - fy + fy * (j + 1) / 4, 46, 138, 176, a * (1 - (j + 0.5) / 4));
-      double t0 = surfAt(x0), t1 = surfAt(x1); fill(new double[][] { { x0, t0 - 1.6 }, { x1, t1 - 1.6 }, { x1, t1 + 1.6 }, { x0, t0 + 1.6 } }, 245, 250, 252, 235 * k * side); }
+    if (dpt() > -1.5) return; double x = sx(capX), bot = sy(capH) + 26 * lane(capX) + 4, w = 36, k = Math.min(1, (-dpt() - 1.5) / 8), cw = 3; int n = (int) (2 * w / cw);
+    // the submerged part: a haze with soft sides (never a slab), thicker the deeper below the surface, and a bright line where the surface crosses him
+    for (int c = 0; c < n; c++) { double x0 = x - w + c * cw, x1 = x0 + cw, xm = (x0 + x1) / 2, e = 1 - Math.abs(xm - x) / w, side = e * e * (3 - 2 * e), top = surfAt(xm);
+      if (bot - top < 2) continue; double a = 96 * k * side, fy = Math.min(bot - top, 14);
+      for (int j = 0; j < 5; j++) { double y0 = top + (bot - top) * j / 5, y1 = top + (bot - top) * (j + 1) / 5; rect(x0, y0, x1, y1, 40 - 6 * j, 128 - 8 * j, 168 - 6 * j, a * (0.45 + 0.55 * (j + 0.5) / 5)); }
+      double t0 = surfAt(x0), t1 = surfAt(x1); fill(new double[][] { { x0, t0 - 1.2 }, { x1, t1 - 1.2 }, { x1, t1 + 1.2 }, { x0, t0 + 1.2 } }, 245, 250, 252, 200 * k * side); }
+    // rings spreading from where he stands (the front half only; the back half is hidden behind him), faster when he moves
+    double cy = surfAt(x) + 1.5, sp = moving ? (run ? 1.7 : 1.1) : 0.55;
+    for (int r = 0; r < 3; r++) { double u = (t * sp + r / 3.0) % 1, rx = 12 + 30 * u, ry = 1.6 + 3.4 * u, al = 170 * (1 - u) * (1 - u) * k, th = 0.9 + 0.8 * (1 - u);
+      for (int sgm = 0; sgm < 20; sgm++) { double a0 = Math.PI * sgm / 20, a1 = Math.PI * (sgm + 1) / 20; fill(new double[][] { { x + Math.cos(a0) * rx, cy + Math.sin(a0) * ry }, { x + Math.cos(a1) * rx, cy + Math.sin(a1) * ry }, { x + Math.cos(a1) * (rx + th), cy + Math.sin(a1) * (ry + th * 0.4) }, { x + Math.cos(a0) * (rx + th), cy + Math.sin(a0) * (ry + th * 0.4) } }, 236, 246, 250, al); } }
   }
   /** the sea he stirs: every footfall, every lift of a leg and the shin ploughing through the swell goes into Splash.piece, the same physics as a cannonball or a man overboard: the water columns are kicked (so waves
    *  really spread from him and rock the water he stands in), and the spray, crown, drops and foam lean the way he moves and grow with his speed. Running throws more, higher and farther than walking. */
