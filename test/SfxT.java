@@ -1,0 +1,13 @@
+import cp.audio.*; import java.io.*; import java.util.*;
+/** SfxT [out.wav]: every sound is finite, within -1..1, not silent, loops join without a click; mixes a demo and writes it as a WAV (and checks the mixer) */
+public class SfxT { public static void main(String[] a) throws Exception {
+  Map<String, float[]> b = Synth.bank(); boolean ok = true; long t0 = System.nanoTime();
+  for (Map.Entry<String, float[]> e : b.entrySet()) { float[] d = e.getValue(); double pk = 0, rms = 0; boolean bad = false; for (float v : d) { if (Float.isNaN(v) || Float.isInfinite(v)) bad = true; pk = Math.max(pk, Math.abs(v)); rms += v * v; } rms = Math.sqrt(rms / d.length);
+    boolean loop = e.getKey().equals("waves") || e.getKey().equals("wind") || e.getKey().equals("murmur"); double join = loop ? Math.abs(d[0] - d[d.length - 1]) : 0;
+    System.out.printf("%-14s %5.2fs peak %.2f rms %.3f%s%n", e.getKey(), d.length / 44100.0, pk, rms, loop ? String.format(" join %.3f", join) : ""); if (bad || pk > 1.001 || rms < 0.004 || (loop && join > 0.08)) { ok = false; System.out.println("  ** BAD"); } }
+  System.out.println("synthesis " + (System.nanoTime() - t0) / 1000000 + " ms");
+  Sfx.master = 0.8; final double[] at = { 0.5, 1.0, 1.4, 2.0, 2.6, 3.0, 3.6, 4.2, 5.0, 5.6, 6.2, 6.5 }; final String[] nm = { "step_cobble", "step_cobble", "swing", "clash", "hit", "door_open", "gull", "step_splash", "boom", "splash_big", "door_close", "crack" }; final int[] k = { 0 };
+  float[][] o = Sfx.offline(9, t -> { if (t < 0.05) { Sfx.ambient("waves", 0.6); Sfx.ambient("wind", 0.3); Sfx.ambient("murmur", 0.25); } while (k[0] < at.length && t >= at[k[0]]) { Sfx.play(nm[k[0]], 0.9, k[0] % 2 == 0 ? -0.5 : 0.5, 1); k[0]++; } });
+  double pk = 0; for (float[] ch : o) for (float v : ch) pk = Math.max(pk, Math.abs(v)); System.out.println("mix peak " + pk + " played " + Sfx.played); if (pk > 1.0 || pk < 0.2) ok = false;
+  if (a.length > 0) { try (DataOutputStream w = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(a[0])))) { int n = o[0].length, bytes = n * 4; w.writeBytes("RIFF"); w.writeInt(Integer.reverseBytes(36 + bytes)); w.writeBytes("WAVEfmt "); w.writeInt(Integer.reverseBytes(16)); w.writeShort(Short.reverseBytes((short) 1)); w.writeShort(Short.reverseBytes((short) 2)); w.writeInt(Integer.reverseBytes(44100)); w.writeInt(Integer.reverseBytes(44100 * 4)); w.writeShort(Short.reverseBytes((short) 4)); w.writeShort(Short.reverseBytes((short) 16)); w.writeBytes("data"); w.writeInt(Integer.reverseBytes(bytes)); for (int i = 0; i < n; i++) for (int c = 0; c < 2; c++) w.writeShort(Short.reverseBytes((short) (Math.max(-1, Math.min(1, o[c][i])) * 32767))); } }
+  System.out.println(ok ? "ALL OK" : "FAILED"); if (!ok) System.exit(1); } }

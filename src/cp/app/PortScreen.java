@@ -825,12 +825,12 @@ public final class PortScreen {
    *  really spread from him and rock the water he stands in), and the spray, crown, drops and foam lean the way he moves and grow with his speed. Running throws more, higher and farther than walking. */
   void wadeFx(double dt) {
     if (world == null || def == null) return; boolean wet = dpt() < -1.5; double fc = face >= 0 ? 1 : -1, sp = moving ? (run ? 330 : 190) * (1 - 0.42 * snowD()) / Z : 0, depth = Math.min(1, (-dpt() - 1.5) / 14), wx = capX / Z;
-    if (wet && !wasWet) { double ys = world.surfaceY(wx); Splash.piece(world, wx, ys, fc * Math.max(60, sp), 200 + 0.6 * sp, 11, 30, true); }
+    if (wet && !wasWet) { cp.audio.Sfx.play("splash_big", 0.55, 0, 1.1); double ys = world.surfaceY(wx); Splash.piece(world, wx, ys, fc * Math.max(60, sp), 200 + 0.6 * sp, 11, 30, true); }
     siltStep(dt); wasWet = wet; if (!wet) return;
     boolean bed = dpt() < -3; double pw = moving ? sp : 0;
     if (moving) {
       int si = (int) Math.floor(phase / Math.PI), li = (int) Math.floor((phase + Math.PI * 0.5) / Math.PI);
-      if (si != stepIdx) { stepIdx = si; if (bed) kick(capX + fc * ((si & 1) == 0 ? 7 : -3) * Z, run ? 7 : 3, pw); double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
+      if (si != stepIdx) { stepIdx = si; cp.audio.Sfx.play("step_splash", 0.3 + 0.3 * depth + (run ? 0.15 : 0), 0, run ? 1.1 : 1); if (bed) kick(capX + fc * ((si & 1) == 0 ? 7 : -3) * Z, run ? 7 : 3, pw); double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
       if (li != liftIdx) { liftIdx = li; if (bed) kick(capX - fc * ((li & 1) == 0 ? 6 : -2) * Z, run ? 5 : 2, pw); double fx = wx - fc * ((li & 1) == 0 ? 6 : -2); Splash.piece(world, fx, world.surfaceY(fx), -fc * sp * 0.45, -(90 + 0.5 * sp), 7 + 4 * depth, 24, false); }   // the other leaves it, flinging water back
       wakeT -= dt; if (wakeT <= 0) { wakeT = run ? 0.07 : 0.14; double fx = wx + fc * 9; Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 1.2, 40 + 12 * Math.sin(t * 9), 5 + 4 * depth, 30, true); }   // the shin ploughing forward: low, long spray
     } else { stepIdx = liftIdx = -1; }
@@ -933,7 +933,7 @@ public final class PortScreen {
       for (int k = 0; k < 3; k++) { Thug th = new Thug(); th.x = capX + (k % 2 == 0 ? 1 : -1) * (360 + k * 110); { int n = CrewRig.count(), f; do f = rnd.nextInt(n); while (n > 1 && f == Crew.CAPTAIN_FIG); th.fig = f; th.wpn = rnd.nextInt(3); } th.left = th.x > capX; thugs.add(th); }
       spawned = true; msg = "Men step out of the doorways. They saw what you carry.  F  strike   Q  guard (tap in time to parry)   G  thrust"; msgT = 6;
     }
-    if (strike && atkT <= 0 && capHp > 0) {
+    if (strike && atkT <= 0 && capHp > 0) { cp.audio.Sfx.play("swing", 0.5, 0, thrustKey ? 1.2 : 1);
       boolean thrust = thrustKey; atkT = thrust ? 0.55 : 0.45; double reachC = thrust ? 108 : 85, dmgBase = thrust ? 15 : 22; Thug best = null; for (Thug th : thugs) if (th.dead <= 0 && !th.flee) { double d = (th.x - capX) * (face >= 0 ? 1 : -1); if (d > (thrust ? 0 : -20) && d < reachC && (best == null || d < (best.x - capX) * (face >= 0 ? 1 : -1))) best = th; }
       if (best != null) {
         double dmg = dmgBase + (thrust ? 5 : 8) * Math.random(); String tag = null;
@@ -943,11 +943,11 @@ public final class PortScreen {
         if (tag != null) { msg = tag; msgT = 0.9; }
         if (tag == null && best.blockT <= 0 && best.guardCd <= 0 && Math.random() < 0.35) { best.blockT = 0.3; best.guardCd = 1.4; dmg *= 0.2; best.x += (face >= 0 ? 1 : -1) * 10; }   // he guards: little harm, no stagger
         else { best.hitT = 0.25; best.wind = 0; best.swung = false; best.x += (face >= 0 ? 1 : -1) * 28; best.cd = Math.max(best.cd, 0.45); }          // a clean hit breaks his swing
-        best.hp -= dmg; if (best.hp <= 0) best.dead = 0.001;
+        cp.audio.Sfx.play(tag != null || best.blockT > 0 ? "clash" : "hit", 0.65, 0, 1); best.hp -= dmg; if (best.hp <= 0) { best.dead = 0.001; cp.audio.Sfx.play("thud", 0.5, 0, 0.9); }
         else if (best.hp < 12 && Math.random() < 0.6 * best.bold) best.flee = true;                                                                    // hurt badly: he loses his nerve
       } else folkStrike(dmgBase, reachC, thrust);
     }
-    folkStep(dt);
+    folkStep(dt); portSound(dt);
     for (int i = thugs.size() - 1; i >= 0; i--) {
       Thug th = thugs.get(i); th.hitT = Math.max(0, th.hitT - dt); th.cd -= dt;
       if (th.dead > 0) { th.dead += dt; if (th.dead > 0.9) thugs.remove(i); continue; }
@@ -960,7 +960,7 @@ public final class PortScreen {
       if (th.wind > 0) {                                                                                    // the swing: a telegraphed windup, he cannot move
         th.wind -= dt;
         if (th.wind <= 0 && capHp > 0) { if (ad <= w[0] + 10) {
-          double dmg = w[3] + w[4] * Math.random(), dir = Math.signum(capX - th.x);
+          double dmg = w[3] + w[4] * Math.random(), dir = Math.signum(capX - th.x); cp.audio.Sfx.play(blocking ? "clash" : "hit", 0.6, Math.max(-1, Math.min(1, (th.x - capX) / 400)), 1);
           if (blocking && raiseUp > 0 && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                // a parry in time: no harm, his blade is beaten aside and he is open
             th.hitT = 0.75; th.cd = 1.0; th.x -= dir * 16; riposte = 0.9; guard = Math.min(1, guard + 0.1); msg = "Parried!  strike now"; msgT = 0.9;
           } else if (blocking && Math.signum(th.x - capX) == (face >= 0 ? 1 : -1)) {                              // met by the guard: little harm, he is shoved back, the guard wears down (heavy blades wear it more)
@@ -975,7 +975,7 @@ public final class PortScreen {
       if (th.hold > 0) { th.hold -= dt; if (ad < want + 30) { th.x -= Math.signum(d) * 90 * dt; th.phase += dt * 8; } continue; }   // hit and withdraw: he steps out of measure after his blow
       if (crowded) { if (ad < want + 40) th.x -= Math.signum(d) * 40 * dt; th.phase += dt * 5; continue; }
       if (ad > want) { double sp = ad > 250 ? 150 : w[5]; th.x += Math.signum(d) * sp * dt; th.phase += dt * 9; }
-      else if (th.cd <= 0 && capHp > 0) { th.wind = w[1]; th.swung = false; }
+      else if (th.cd <= 0 && capHp > 0) { th.wind = w[1]; th.swung = false; cp.audio.Sfx.play("swing", 0.4, Math.max(-1, Math.min(1, (th.x - capX) / 400)), 0.95); }
       else if (ad < want - 14) { th.x -= Math.signum(d) * 55 * dt; th.phase += dt * 6; }                   // too close for his weapon: back off a step
     }
     if (spawned && capHp <= 0 && cp.Carry.count() > 0) {
@@ -998,7 +998,7 @@ public final class PortScreen {
   }
   // ------------------------------------------------------------------ townsfolk and villagers
   /** a person of the town: lives at a door, potters about near it by day, goes indoors at night. Strike one and he may run, or pull a knife (luck, and his nerve). */
-  public static final class Folk { public double x, home, tx, wait, phase, hp = 40, hitT, dead, fleeT, presence = 1, bold; public int fig; public boolean left, gone; public long id, key; public double doorA, hold, wake = -1, doorH = 120, doorBase; public cp.port.Island.B bld; public CrewRig.Look look = new CrewRig.Look(); final Object[] blend = new Object[1]; }
+  public static final class Folk { public double x, home, tx, wait, phase, hp = 40, hitT, dead, fleeT, presence = 1, bold; public int fig; public boolean left, gone; public long id, key; public int sFoot = -9; public boolean doorOn, moving; public double doorA, hold, wake = -1, doorH = 120, doorBase; public cp.port.Island.B bld; public CrewRig.Look look = new CrewRig.Look(); final Object[] blend = new Object[1]; }
   public final java.util.ArrayList<Folk> folk = new java.util.ArrayList<>(); public final java.util.HashSet<Long> folkGone = new java.util.HashSet<>(); cp.port.Island folkIsl; public int folkZ = -9;
   static final double[][] TINTS = { { 255, 255, 255 }, { 255, 238, 215 }, { 222, 236, 255 }, { 232, 255, 226 }, { 214, 200, 186 }, { 255, 218, 214 }, { 246, 246, 232 }, { 196, 206, 214 } };
   static final double[][] CLOTH = { { 205, 190, 165 }, { 160, 130, 95 }, { 120, 140, 110 }, { 150, 80, 70 }, { 90, 110, 150 }, { 190, 165, 90 }, { 215, 210, 200 }, { 110, 90, 80 } };
@@ -1042,6 +1042,22 @@ public final class PortScreen {
   }
   boolean folkNight() { return hour >= 20.5 || hour < 5.5; }
   boolean folkDry(double x, double fromH) { double h = isl.walk(x, capZ); return h > lvl() + 3 && Math.abs(h - fromH) < 14; }
+  // ---- sound: the sea, wind, rain, the town murmur, gulls, footsteps, doors (all read from what the scene shows; nothing here touches the simulation)
+  double gullT = 5; int sFoot = -9;
+  void portSound(double dt) {
+    if (def == null || isl == null) return; cp.audio.Sfx.start();
+    double h = capH - lvl(), sea = Math.max(0, Math.min(1, 1 - h / 160)); int back = Math.max(0, capZ - isl.hz);
+    cp.audio.Sfx.ambient("waves", (0.10 + 0.55 * sea) * Math.max(0.35, 1 - 0.03 * back));
+    double storm = scene.weather != null ? scene.weather.darkness() : 0, rain = scene.weather != null ? scene.weather.rain() : 0;
+    cp.audio.Sfx.ambient("wind", 0.10 + 0.28 * storm + 0.12 * (1 - sea)); cp.audio.Sfx.ambient("rain", Math.min(1, rain * 1.3) * 0.7);
+    double crowd = 0; for (Folk f : folk) if (f.presence > 0.5) crowd += Math.max(0, 1 - Math.abs(f.x - capX) / 700);
+    cp.audio.Sfx.ambient("murmur", Math.min(0.5, 0.05 * crowd + (capZ == isl.hz ? 0.2 * lane(capX) : 0)) * (folkNight() ? 0.3 : 1));
+    if ((gullT -= dt * (folkNight() ? 0.25 : 1)) <= 0) { gullT = 8 + 14 * Math.random(); if (sea > 0.2) cp.audio.Sfx.play("gull", 0.12 + 0.2 * sea, Math.random() * 1.6 - 0.8, 0.9 + 0.3 * Math.random()); }
+    int fi = (int) Math.floor(phase / Math.PI); if (moving && fi != sFoot) { sFoot = fi; if (dpt() > -1.5 && Math.abs(capVy) < 1) cp.audio.Sfx.play(lane(capX) > 0.5 ? "step_cobble" : "step_dirt", run ? 0.5 : 0.32, 0, run ? 1.12 : 1); } if (!moving) sFoot = -9;
+    for (Folk f : folk) { double dx = f.x - capX, v = cp.audio.Sfx.near(dx, 600);
+      int k = (int) Math.floor(f.phase / Math.PI); if (f.moving && k != f.sFoot && v > 0.05 && f.presence > 0.5) { f.sFoot = k; cp.audio.Sfx.play(lane(f.x) > 0.5 ? "step_cobble" : "step_dirt", 0.2 * v, cp.audio.Sfx.pan(dx, 600), 1); } if (!f.moving) f.sFoot = -9;
+      if (f.doorA > 0.3 && !f.doorOn) { f.doorOn = true; double d2 = cp.audio.Sfx.near(dx, 900); if (d2 > 0.02) cp.audio.Sfx.play("door_open", 0.4 * d2, cp.audio.Sfx.pan(dx, 900), 1); } else if (f.doorA < 0.04 && f.doorOn) { f.doorOn = false; double d2 = cp.audio.Sfx.near(dx, 900); if (d2 > 0.02) cp.audio.Sfx.play("door_close", 0.4 * d2, cp.audio.Sfx.pan(dx, 900), 1); } }
+  }
   void folkStep(double dt) {
     if (isl == null || def == null) return; if (folkIsl != isl || folkZ != capZ) { if (folkIsl != isl) folkGone.clear(); folkSpawn(); }
     if ((folkTop -= dt) <= 0) { folkTop = 1; folkTopUp(); }
@@ -1051,7 +1067,7 @@ public final class PortScreen {
       Folk f = folk.get(i); f.hitT = Math.max(0, f.hitT - dt);
       if (f.dead > 0) { f.dead += dt; if (f.dead > 0.9) folk.remove(i); continue; }
       if (f.hitT > 0) continue;
-      double sp = 0, dir = 0; boolean home = Math.abs(f.x - f.home) <= 6;
+      double sp = 0, dir = 0; boolean home = Math.abs(f.x - f.home) <= 6; f.moving = false;
       if (f.fleeT > 0) { f.fleeT -= dt; dir = Math.signum(f.x - capX); if (dir == 0) dir = 1; sp = 130; f.presence = Math.min(1, f.presence + dt); f.hold = 0; }
       else if (nt) {
         if (!home) { dir = Math.signum(f.home - f.x); sp = 55; f.presence = Math.min(1, f.presence + dt); f.hold = 0; }
@@ -1069,7 +1085,7 @@ public final class PortScreen {
       if (f.presence < 0.05) continue;
       if (dir != 0) {
         double nx = f.x + dir * sp * dt, h0 = isl.walk(f.x, capZ);
-        if (folkDry(nx, h0)) { f.x = nx; f.left = dir < 0; f.phase += dt * sp / 190 * 9; } else { f.tx = f.x; f.wait = 1; if (f.fleeT > 0) f.fleeT = Math.min(f.fleeT, 0.3); }
+        if (folkDry(nx, h0)) { f.x = nx; f.left = dir < 0; f.phase += dt * sp / 190 * 9; f.moving = true; } else { f.tx = f.x; f.wait = 1; if (f.fleeT > 0) f.fleeT = Math.min(f.fleeT, 0.3); }
       }
     }
   }
@@ -1078,7 +1094,7 @@ public final class PortScreen {
     double fc = face >= 0 ? 1 : -1; Folk best = null, bd = null; double bdd = 1e9;
     for (Folk f : folk) if (f.dead <= 0 && f.presence > 0.3) { double d = (f.x - capX) * fc; if (d > (thrust ? 0 : -20) && d < reach && d < bdd) { bdd = d; best = f; } }
     if (best == null) return; Folk f = best; double dmg = dmgBase + (thrust ? 5 : 8) * Math.random();
-    f.hp -= dmg; f.hitT = 0.3; f.x += fc * 24; f.blend[0] = null;
+    cp.audio.Sfx.play("hit", 0.6, 0, 1); f.hp -= dmg; f.hitT = 0.3; f.x += fc * 24; f.blend[0] = null;
     if (f.hp <= 0) { f.dead = 0.001; folkGone.add(f.id); msg = "You cut down a townsman. The street will remember."; msgT = 4; scare(f, true); return; }
     if (Math.random() < f.bold) { turnHostile(f); msg = "He snatches up a knife!"; msgT = 3; }
     else { f.fleeT = 8 + 6 * Math.random(); msg = "He runs for his life."; msgT = 2.5; }

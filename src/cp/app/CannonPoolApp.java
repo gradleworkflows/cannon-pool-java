@@ -26,7 +26,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(INV_FILE); if (f.exists()) invt.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* starting stock */ }
     try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(CREW_FILE); if (f.exists()) Roster.R.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* the starting crew */ }
     try { com.badlogic.gdx.files.FileHandle f = Gdx.files.external(SET_FILE); if (f.exists()) st.fromJson(f.readString("UTF-8")); } catch (RuntimeException e) { /* defaults */ }
-    Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art");
+    Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art"); cp.audio.Sfx.start();
     JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); enemies = r.get("enemies");
     for (JsonValue c = r.get("ships").child; c != null; c = c.next) { Gallery.Entry e = new Gallery.Entry(); e.name = c.getString("name"); e.design = Design.from(c.get("design")); e.mirror = Design.from(c.get("mirror")); JsonValue iv = c.get("inv"); e.inv = new int[iv.size]; for (int i = 0; i < e.inv.length; i++) e.inv[i] = iv.get(i).asInt(); e.cap = c.getInt("invCap"); e.builtin = true; ships.add(e); }
     starterJson = r.get("ships").child.get("design").toJson(JsonWriter.OutputType.json);
