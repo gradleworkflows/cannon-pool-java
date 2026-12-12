@@ -126,6 +126,14 @@ final class SynthShip {
     grain(o, at, amp * 0.5, 4500, 0.004, z); grain(o, at, amp * 0.3, 1200, 0.015, z);
   }
 
+  /** a run of strikes: times in seconds, each with an amplitude, on a bell of fundamental f0 */
+  static float[] bellSeq(double f0, double[] times, double[] amps, double tail, long seed) {
+    double last = 0; for (double t : times) last = Math.max(last, t); float[] o = new float[N(last + tail)]; Nz z = new Nz(seed);
+    for (int i = 0; i < times.length; i++) bell(o, N(times[i]), f0 * (1 + 0.004 * z.next()), amps[i], z); return o;
+  }
+  static double[] seq(int n, double t0, double dt) { double[] a = new double[n]; for (int i = 0; i < n; i++) a[i] = t0 + dt * i; return a; }
+  static double[] flat(int n, double a) { double[] r = new double[n]; java.util.Arrays.fill(r, a); return r; }
+
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
     b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
@@ -173,5 +181,12 @@ final class SynthShip {
     // ---- bell: single strikes, and the boarding alarm (a rapid, uneven clanging)
     for (int v = 0; v < 2; v++) { float[] o = new float[N(3.5)]; bell(o, 10, 640 + 90 * v, 1, new Nz(900 + v)); b.put("bell_strike" + v, norm(o, 0.8)); }
     { float[] o = new float[N(4.2)]; Nz z = new Nz(910); double t = 0.02; for (int k = 0; k < 12; k++) { bell(o, N(t), 700, 0.7 + 0.3 * u(z), z); t += 0.2 + 0.03 * z.next(); } b.put("bell_boarding", norm(o, 0.85)); }
+    // ---- the ship's bell by use: watch strikes in pairs, fog, alarm + where, someone arriving, funeral, new year
+    for (int n = 1; n <= 8; n++) { double[] t = new double[n]; for (int k = 0; k < n; k++) t[k] = 0.02 + 1.35 * (k / 2) + 0.42 * (k % 2); b.put("bell_watch" + n, norm(bellSeq(660, t, flat(n, 0.9), 3.0, 920 + n), 0.8)); }
+    b.put("bell_fog", norm(bellSeq(520, seq(9, 0.02, 0.55), flat(9, 0.9), 3.0, 930), 0.85));
+    for (int w = 1; w <= 3; w++) { double[] t = new double[28 + w], a = new double[28 + w]; for (int k = 0; k < 28; k++) { t[k] = 0.02 + 0.115 * k; a[k] = 0.7 + 0.3 * (k % 2); } for (int k = 0; k < w; k++) { t[28 + k] = 3.9 + 0.9 * k; a[28 + k] = 1; } b.put("bell_alarm_" + (w == 1 ? "fore" : w == 2 ? "mid" : "aft"), norm(bellSeq(720, t, a, 3.0, 940 + w), 0.9)); }
+    b.put("bell_arrive", norm(bellSeq(700, seq(4, 0.02, 0.5), flat(4, 0.9), 2.5, 950), 0.8));
+    b.put("bell_funeral", norm(bellSeq(480, seq(8, 0.02, 1.7), flat(8, 0.8), 3.5, 951), 0.8));
+    b.put("bell_newyear", norm(bellSeq(680, seq(16, 0.02, 0.42), flat(16, 0.9), 3.0, 952), 0.85));
   }
 }
