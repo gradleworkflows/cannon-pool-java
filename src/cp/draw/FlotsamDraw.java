@@ -10,6 +10,13 @@ public final class FlotsamDraw {
   static double[][] q(Flotsam f, double s, double[]... p) { double[][] o = new double[p.length][]; for (int i = 0; i < p.length; i++) o[i] = r(f, s, p[i][0], p[i][1]); return o; }
   public static void draw(Painter dr, List<Flotsam> list) {
     for (Flotsam f : list) { double a = f.age > Flotsam.LIFE - 8 ? Math.max(0, (Flotsam.LIFE - f.age) / 8) * 255 : 255, s = 1.4;
+      String key = f.crate ? "flot:crate" : "flot:barrel";
+      if (Art.has(key)) {                                              // the game's own cask and sea chest pictures, sat low in the water
+        Art.Tex T = Art.tex(key); double w = f.crate ? 24 : 22, h = w * T.h / T.w, k = w / T.w, c = Math.cos(f.ang), n = Math.sin(f.ang), cy = f.y - h * 0.32;
+        double ox = f.x - (c * w / 2 - n * h / 2), oy = cy - (n * w / 2 + c * h / 2);
+        double[][] P = { { ox, oy }, { ox + c * w, oy + n * w }, { ox + c * w - n * h, oy + n * w + c * h }, { ox - n * h, oy + c * h } };
+        dr.tex(P, key, 255, 255, 255, a, new double[] { c * k, n * k, -n * k, c * k, ox, oy }); continue;
+      }
       if (!f.crate) {                                               // a barrel: bulged staves, two iron hoops
         dr.fill(q(f, s, new double[] { -4.6, -6 }, new double[] { 4.6, -6 }, new double[] { 5.6, -2 }, new double[] { 5.6, 2 }, new double[] { 4.6, 6 }, new double[] { -4.6, 6 }, new double[] { -5.6, 2 }, new double[] { -5.6, -2 }), 124, 80, 40, a);
         dr.fill(q(f, s, new double[] { -4.6, -6 }, new double[] { -1.2, -6 }, new double[] { -1.2, 6 }, new double[] { -4.6, 6 }, new double[] { -5.6, 2 }, new double[] { -5.6, -2 }), 164, 112, 58, a * 0.9);
