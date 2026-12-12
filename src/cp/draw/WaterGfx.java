@@ -29,6 +29,8 @@ public final class WaterGfx {
   /** camX = view centre, viewW = view width in world px, zoom = screen px per world px */
   /** the surface of the last frame drawn: x and y per column (world units), for things that must follow the waterline */
   public static double[] SX, SY;
+  /** the tide the ground shader draws the sea by (world units, + = high): set by the scene that draws land (the port) */
+  public static double LEVEL;
   public static void draw(Batch2 B, Batch2 F, Water W, double camX, double viewW, double zoom, double t) {
     B.clear(); F.clear();
     double halfW = viewW / 2 + 60, st = COL_W * Math.max(1, Math.round(0.5 / zoom)), x0 = Math.floor((camX - halfW) / st) * st; int n = (int) Math.ceil((2 * halfW) / st) + 2;

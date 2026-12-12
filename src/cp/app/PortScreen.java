@@ -51,10 +51,10 @@ public final class PortScreen {
     boolean l = held.test(Input.Keys.A) || held.test(Input.Keys.LEFT), r = held.test(Input.Keys.D) || held.test(Input.Keys.RIGHT), run = held.test(Input.Keys.SHIFT_LEFT) || held.test(Input.Keys.SHIFT_RIGHT);
     double v = (r ? 1 : 0) - (l ? 1 : 0); moving = v != 0; this.run = run; if (moving) { face = v; phase += dt * (run ? 13 : 9); }
     double nx = Math.max(minX(), Math.min(maxX(), capX + v * (run ? 330 : 190) * (1 - 0.42 * snowD()) * dt)), stepX = Math.abs(nx - capX);
-    if (def != null && stepX > 0 && (wall(nx, stepX) || capZ != isl.hz && isl.walk(nx, capZ) < -cp.port.Island.KNEE)) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it, and the sea is not walked into
+    if (def != null && stepX > 0 && (wall(nx, stepX) || capZ != isl.hz && isl.walk(nx, capZ) < lvl() - cp.port.Island.KNEE && isl.walk(nx, capZ) <= capH)) { nx = capX; stepX = 0; moving = false; }                    // a wall or a cliff face: he does not walk up it, and the sea is not walked into
     capX = nx; zCool -= dt;
     boolean zi = held.test(Input.Keys.W) || held.test(Input.Keys.UP), zo = held.test(Input.Keys.S) || held.test(Input.Keys.DOWN);
-    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= -cp.port.Island.KNEE && Math.abs(tg - capH) <= STEP_Z) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into deep water
+    if ((zi || zo) && zCool <= 0) { int nz = capZ + (zi ? 1 : -1); zCool = 0.22; if (nz >= 0 && nz < isl.L) { double tg = isl.walk(capX, nz); if (tg >= lvl() - cp.port.Island.KNEE && Math.abs(tg - capH) <= STEP_Z) capZ = nz; } }   // one footstep in or out: onto land, not up a wall, not into deep water
     double g = isl.walk(capX, capZ);
     if (g >= capH || capH - g <= Nav.MAX_SLOPE * stepX + 1.5) { capH = g; capVy = 0; }                                                          // up a slope or a step, or down along the ground: his feet stay on it
     else { capVy += 1900 * dt; capH -= capVy * dt; if (capH <= g) { capH = g; capVy = 0; } }                                                     // the ground fell away (the pier end, a ledge): he falls, he never floats
@@ -108,7 +108,7 @@ public final class PortScreen {
   void farGhosts() {
     if (!FAR_CACHE) { ghosts(true); return; }
     hzCol = skyHaze(); isl.city(capZ); scene.farTiles.clear();
-    long ver = java.util.Objects.hash(def.id, capZ, Z, (int) (hzCol[0] / 4), (int) (hzCol[1] / 4), (int) (hzCol[2] / 4), (int) (dark() * 40));
+    long ver = java.util.Objects.hash(def.id, capZ, Z, (int) (hzCol[0] / 4), (int) (hzCol[1] / 4), (int) (hzCol[2] / 4), (int) (dark() * 40), (int) Math.round(lvl() / 2));
     int t0 = (int) Math.floor(camX / FTILE), t1 = (int) Math.floor((camX + W) / FTILE);
     for (int id = t0; id <= t1; id++) scene.farTiles.add(farTile(id, ver, false));
     if (moving) scene.farTiles.add(farTile(face >= 0 ? t1 + 1 : t0 - 1, ver, true));      // the next one is made early, so nothing pops in when he gets there
@@ -142,6 +142,8 @@ public final class PortScreen {
   void disc(double x, double y, double r, double cr, double cg, double cb, double a) { ui.circle(x, y, r, new double[] { cr, cg, cb }, a); }
 
   void draw() {
+    if (world != null && System.getProperty("cp.level") != null) world.water.level = Double.parseDouble(System.getProperty("cp.level"));      // test hook: pin the tide
+    cp.draw.WaterGfx.LEVEL = lvl();
     scene.back.clear(); scene.farTiles.clear(); hzCol = skyHaze(); double mn = 1 - 0.6 * dark(); mountains(0.18, 150, 110, 0xA1, new double[] { mix(128 * mn, hzCol[0], 0.55), mix(150 * mn, hzCol[1], 0.55), mix(176 * mn, hzCol[2], 0.55) }); mountains(0.38, 90, 70, 0xB2, new double[] { mix(96 * mn, hzCol[0], 0.35), mix(128 * mn, hzCol[1], 0.35), mix(128 * mn, hzCol[2], 0.35) });
     // no painted town behind: what lies behind is the real island, the farther z-layers (ghosts)
     // the lighthouse stands IN the ground: drawn before it, so the earth and the grass cover its foot (which is sunk well below the surface)
@@ -751,6 +753,10 @@ public final class PortScreen {
   /** the captain: the very figure and animation he has aboard (CrewRig + CrewAnim), scaled with the harbour (Z) so he and the ship are in proportion */
   final Object[] blend = new Object[1];
   /** the ground under his feet as the figure sees it (figure units, forward = the way he faces): each foot stands on the terrain under it; a drop of more than 40 px is an edge, not ground */
+  /** the water level above (+) or below (-) the nominal sea line, world units: the moon's tide (and any surge), smoothed */
+  double lvl() { return world != null ? world.water.level : 0; }
+  /** the captain's height above the real water surface (negative: his feet are under it) */
+  double dpt() { return capH - lvl(); }
   static final double FOOT_REACH = 14;      // screen px a foot may stretch to meet the ground (before: 42)
   CaptainSprite.Ground footGround(double y0) {
     final double fx = capX, fy = capH, fc = face >= 0 ? 1 : -1;
@@ -787,7 +793,7 @@ public final class PortScreen {
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
    *  The splashes are not drawn here: wadeFx feeds them into the battle's own water (Splash.piece), which raises real waves, spray, crowns and foam sized and aimed by his speed */
   void wadeWater() {
-    if (capH > -1.5) return; double x = sx(capX), bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-capH - 1.5) / 8), cw = 5; int n = (int) (2 * w / cw);
+    if (dpt() > -1.5) return; double x = sx(capX), bot = sy(capH) + 26 * lane(capX) + 4, w = 50, k = Math.min(1, (-dpt() - 1.5) / 8), cw = 5; int n = (int) (2 * w / cw);
     for (int c = 0; c < n; c++) { double x0 = x - w + c * cw, x1 = x0 + cw, xm = (x0 + x1) / 2, e = 1 - Math.abs(xm - x) / w, side = Math.min(1, e * 3.2), top = surfAt(xm);
       if (bot - top < 2) continue; double a = 125 * k * side, fy = Math.min(bot - top, 14);
       rect(x0, top, x1, bot - fy, 46, 138, 176, a); for (int j = 0; j < 4; j++) rect(x0, bot - fy + fy * j / 4, x1, bot - fy + fy * (j + 1) / 4, 46, 138, 176, a * (1 - (j + 0.5) / 4));
@@ -796,10 +802,10 @@ public final class PortScreen {
   /** the sea he stirs: every footfall, every lift of a leg and the shin ploughing through the swell goes into Splash.piece, the same physics as a cannonball or a man overboard: the water columns are kicked (so waves
    *  really spread from him and rock the water he stands in), and the spray, crown, drops and foam lean the way he moves and grow with his speed. Running throws more, higher and farther than walking. */
   void wadeFx(double dt) {
-    if (world == null || def == null) return; boolean wet = capH < -1.5; double fc = face >= 0 ? 1 : -1, sp = moving ? (run ? 330 : 190) * (1 - 0.42 * snowD()) / Z : 0, depth = Math.min(1, (-capH - 1.5) / 14), wx = capX / Z;
+    if (world == null || def == null) return; boolean wet = dpt() < -1.5; double fc = face >= 0 ? 1 : -1, sp = moving ? (run ? 330 : 190) * (1 - 0.42 * snowD()) / Z : 0, depth = Math.min(1, (-dpt() - 1.5) / 14), wx = capX / Z;
     if (wet && !wasWet) { double ys = world.surfaceY(wx); Splash.piece(world, wx, ys, fc * Math.max(60, sp), 200 + 0.6 * sp, 11, 30, true); }
     siltStep(dt); wasWet = wet; if (!wet) return;
-    boolean bed = capH < -3; double pw = moving ? sp : 0;
+    boolean bed = dpt() < -3; double pw = moving ? sp : 0;
     if (moving) {
       int si = (int) Math.floor(phase / Math.PI), li = (int) Math.floor((phase + Math.PI * 0.5) / Math.PI);
       if (si != stepIdx) { stepIdx = si; if (bed) kick(capX + fc * ((si & 1) == 0 ? 7 : -3) * Z, run ? 7 : 3, pw); double fx = wx + fc * ((si & 1) == 0 ? 7 : -3); Splash.piece(world, fx, world.surfaceY(fx), fc * sp * 0.9, 110 + 0.7 * sp, 8 + 5 * depth, 24, true); }       // the foot comes down
@@ -808,7 +814,7 @@ public final class PortScreen {
     } else { stepIdx = liftIdx = -1; }
   }
   void captain0() {
-    double x = sx(capX), y = sy(capH) + 26 * lane(capX); if (capH > -1.5) ui.ellipseShadow(x, y + 2, 26);
+    double x = sx(capX), y = sy(capH) + 26 * lane(capX); if (dpt() > -1.5) ui.ellipseShadow(x, y + 2, 26);
     if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;
     if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;

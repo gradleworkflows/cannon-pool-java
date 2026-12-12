@@ -12,8 +12,12 @@ public final class Waves {
   static double sisT = 200, volT = 0, wakeT, eruptAt = -1; static int lastPhase = -1, lastKind = -1;
   static final IdentityHashMap<Body, double[]> HULL = new IdentityHashMap<>();
   public static void reset() { sisT = 150 + Rng.random() * 200; wakeT = 0; eruptAt = -1; lastPhase = -1; lastKind = -1; HULL.clear(); volcanoDist = 1e9; }
-  /** the tide: two highs a day, stronger at the new and full moon */
-  public static double tide(double day) { double h = day * 24; return 9 * (1 + 0.45 * Math.cos(2 * Math.PI * day / 14.77)) * Math.sin(2 * Math.PI * h / 12.42); }
+  /** the tide is the moon's. Day 0 is a new moon (29.53 days to the next). The moon crosses the sky each 24 h 50 min, so it is overhead (or underfoot) twice in that time: the water is high at both, low between, i.e. a 12.42 h cycle.
+   *  It is stronger at new and full moon (spring tides, sun and moon pulling together) and weaker at the quarters (neaps). The moon drawn in the sky (SkyState) crosses at moonTransit(day), so high water is when it is straight up. */
+  public static final double SYNODIC = 29.53;
+  public static double tide(double day) { double age = day % SYNODIC; double phi = 2 * Math.PI * ((1 - 1 / SYNODIC) * day - 0.5); return 9 * (1 + 0.45 * Math.cos(4 * Math.PI * age / SYNODIC)) * Math.cos(2 * phi); }
+  /** the hour of the day (0..24) at which the moon crosses the meridian: noon at a new moon, 50 minutes later each day; full moon at midnight */
+  public static double moonTransit(double day) { double age = ((day % SYNODIC) + SYNODIC) % SYNODIC; return (12 + 24 * age / SYNODIC) % 24; }
 
   public static void update(World S, double dt) {
     if (S == null || S.weather == null || S.player == null || S.water == null) return; dt = Math.min(dt, 0.1);

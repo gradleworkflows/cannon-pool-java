@@ -52,9 +52,9 @@ public final class SkyState {
     double hs = hour; boolean sunUp = hs >= 4.7 && hs <= 20.3;
     s.sunX = (float) (0.10 + 0.80 * (hs - 6) / 13); s.sunE = (float) (Math.sin(Math.PI * (hs - 6) / 13) * 0.56); s.sunV = sm((s.sunE + 0.05) / 0.09);
     if (!sunUp) { s.sunE = -1; s.sunV = 0; s.sunX = 0.5f; }
-    double hm = hour < 8 ? hour + 24 : hour; boolean moonUp = hm >= 17.8 && hm <= 31.2;
-    s.moonX = (float) (0.10 + 0.80 * (hm - 19) / 11); s.moonE = (float) (Math.sin(Math.PI * (hm - 19) / 11) * 0.50); s.moonV = sm((s.moonE + 0.05) / 0.09);
-    if (!moonUp) { s.moonE = -1; s.moonV = 0; s.moonX = 0.5f; }
+    double T = cp.Roster.R != null ? cp.Waves.moonTransit(cp.Roster.R.day) : 0.5, A = 6.2, r = ((hour - T + 36) % 24) - 12;       // hours from the moon's crossing: it is up for about 12.4 h around it, at its highest when the tide is
+    s.moonX = (float) (0.10 + 0.80 * (r + A) / (2 * A)); s.moonE = (float) (Math.sin(Math.PI * (r + A) / (2 * A)) * 0.50); s.moonV = sm((s.moonE + 0.05) / 0.09) * (1 - 0.6f * s.sunV);
+    if (Math.abs(r) > A + 0.4) { s.moonE = -1; s.moonV = 0; s.moonX = 0.5f; }
     return s;
   }
 }

@@ -14,6 +14,7 @@ uniform vec2 u_sz[4];   // picture size in pixels of each texture
 uniform vec3 u_light;
 uniform float u_alpha;
 uniform float u_time;
+uniform float u_tide;   // the moon's tide: the real water level above the nominal sea line (world units)
 const float K = 1.15;   // texture scale
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -51,10 +52,11 @@ float caustic(vec2 uv, float t) {
 }
 void main() {
   float hm = v_col.r * 800.0 - 400.0, slope = v_col.g * 2.0, dep = v_mix;
+  float hw = hm - u_tide;                                                                                  // the ground's height under the real water surface: negative = submerged
   vec2 p = v_uv;
   float nl = fbm(p * 0.011), nm = fbm(p * 0.031 + 7.0);
   vec3 sand = tex(u_sand, p, u_sz[0], 1.0), dirt = tex(u_dirt, p, u_sz[1], 2.0), rock = tex(u_rock, p, u_sz[2], 3.0), stone = tex(u_stone, p, u_sz[3], 4.0);
-  float seaK = smoothstep(-2.0, -14.0, hm);                                                              // 1 on the sea bed
+  float seaK = smoothstep(-2.0, -14.0, hw);                                                              // 1 on the sea bed
   float beachK = smoothstep(16.0, -34.0, hm);                                                             // sand thickens gradually from the dry beach down into the water: no seam at the tide line
   float d = dep * (1.0 - 0.75 * beachK) + (nl - 0.5) * 90.0 + (nm - 0.5) * 22.0;                          // the bed under the water is sand a long way down, not bare rock
   float wd = edge(smoothstep(-8.0, 46.0, hm + (nm - 0.5) * 10.0), dirt);          // beach sand -> earth, as the land rises
@@ -68,11 +70,11 @@ void main() {
   c *= 1.0 - 0.15 * (1.0 - smoothstep(0.0, 22.0, dep));                                                 // shade just under the surface
   c = mix(c, c + vec3(0.12, 0.1, 0.07), 1.0 - smoothstep(0.0, 3.0, dep));                               // lit lip
   float sea = seaK;
-  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.05 + 0.3 * min(1.0, -hm / 120.0)));
-  c *= 1.0 - 0.22 * smoothstep(-3.0, 3.0, hm) * (1.0 - smoothstep(3.0, 14.0, hm)) * (1.0 - smoothstep(0.0, 18.0, dep));  // wet sand above the tide line                       // sea bed seen through the water
-  c *= exp(-max(0.0, -hm) * vec3(1.0 / 45.0, 1.0 / 95.0, 1.0 / 170.0));                                  // the water above eats the light: red first, then green, so the bed goes dark teal with depth
-  float shallow = (1.0 - smoothstep(0.0, 80.0, -hm)) * smoothstep(6.0, -26.0, hm);                         // the threads of light are strongest in the shallows and fade out where the water is deep
+  c = mix(c, vec3(0.08, 0.31, 0.43), sea * (0.05 + 0.3 * min(1.0, -hw / 120.0)));
+  c *= 1.0 - 0.22 * smoothstep(-3.0, 3.0, hw) * (1.0 - smoothstep(3.0, 14.0, hw)) * (1.0 - smoothstep(0.0, 18.0, dep));  // wet sand above the tide line                       // sea bed seen through the water
+  c *= exp(-max(0.0, -hw) * vec3(1.0 / 45.0, 1.0 / 95.0, 1.0 / 170.0));                                  // the water above eats the light: red first, then green, so the bed goes dark teal with depth
+  float shallow = (1.0 - smoothstep(0.0, 80.0, -hw)) * smoothstep(6.0, -26.0, hw);                         // the threads of light are strongest in the shallows and fade out where the water is deep
   float ca = caustic(p / 190.0 + vec2(u_time * 0.012, 0.0), u_time * 0.55) * 0.7 + caustic(p / 120.0 + 0.37, u_time * 0.4 + 9.0) * 0.4;
-  c += vec3(0.95, 1.0, 0.85) * ca * shallow * 0.75 * exp(-max(0.0, -hm) / 150.0);
+  c += vec3(0.95, 1.0, 0.85) * ca * shallow * 0.75 * exp(-max(0.0, -hw) / 150.0);
   gl_FragColor = vec4(c * u_light, u_alpha);
 }
