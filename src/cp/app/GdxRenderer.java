@@ -288,7 +288,7 @@ public final class GdxRenderer {
       ssh.setUniformf("uTime", (float) t); ssh.setUniformf("uSea", (float) Data.SEA); ssh.setUniformf("uQ", sv.skyQ);
       ssh.setUniformf("uZen", sky.zen[0], sky.zen[1], sky.zen[2]); ssh.setUniformf("uMid", sky.mid[0], sky.mid[1], sky.mid[2]); ssh.setUniformf("uHor", sky.hor[0], sky.hor[1], sky.hor[2]);
       ssh.setUniformf("uSunC", sky.sunC[0], sky.sunC[1], sky.sunC[2]); ssh.setUniformf("uMoonC", sky.moonC[0], sky.moonC[1], sky.moonC[2]); ssh.setUniformf("uCLit", sky.cLit[0], sky.cLit[1], sky.cLit[2]); ssh.setUniformf("uCSh", sky.cSh[0], sky.cSh[1], sky.cSh[2]);
-      ssh.setUniformf("uSun", sky.sunX, sky.sunE, sky.sunV, 0f); ssh.setUniformf("uMoon", sky.moonX, sky.moonE, sky.moonV, 0f); ssh.setUniformf("uMisc", sky.stars, sky.glow, sky.cover);
+      ssh.setUniformf("uSun", sky.sunX, sky.sunE, sky.sunV, 0f); ssh.setUniformf("uMoon", sky.moonX, sky.moonE, sky.moonV, sky.moonF); ssh.setUniformf("uMisc", sky.stars, sky.glow, sky.cover);
       wx.pack(cl0, cl1); ssh.setUniform4fv("uCl0", cl0, 0, 48); ssh.setUniform4fv("uCl1", cl1, 0, 48);
       ssh.setUniformf("uWx", (float) wx.darkness(), (float) wx.rain(), (float) wx.fog, (float) wx.flash); ssh.setUniformf("uWy", (float) wx.baseK(), (float) wx.veil(), 0f, 0f);
       ssh.setUniformf("uBolt", (float) wx.boltX, (float) wx.boltSeed, (float) wx.bolt(), (float) wx.boltLen);

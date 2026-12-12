@@ -7,7 +7,7 @@ varying vec2 vTextureCoord;
 uniform vec4 uArea;      // world rectangle seen by the screen: x, y, w, h
 uniform float uTime, uSea, uQ;
 uniform vec3 uZen, uMid, uHor, uSunC, uMoonC, uCLit, uCSh;
-uniform vec4 uSun, uMoon;      // x across the screen (0..1), height above the horizon (screen heights), visibility
+uniform vec4 uSun, uMoon;      // x across the screen (0..1), height above the horizon (screen heights), visibility; uMoon.w: the lunar cycle (0 new, 0.5 full, 1 new again)
 uniform vec3 uMisc;            // stars, glow, cloud cover
 uniform vec4 uCl0[12];         // the weather's clouds: x (px from the middle), base (px over the horizon), size (px), type
 uniform vec4 uCl1[12];         // alpha, seed
@@ -203,13 +203,18 @@ void main() {
   float sd = length(pp - sp0), md = length(pp - mp0);
   float sr = 0.030 + 0.020 * (1.0 - clamp(uSun.y / 0.4, 0.0, 1.0)), mr = 0.034;       // the sun looks bigger low on the horizon
   float sglow = exp(-sd * 5.0) * glowK * uSun.z * (uQ > 0.5 ? 1.0 : 0.6) * (1.0 - 0.7 * uWy.y);
-  float mglow = exp(-md * 9.0) * 0.30 * uMoon.z * (uQ > 0.5 ? 1.0 : 0.6);
+  float mglow = exp(-md * 9.0) * 0.30 * (0.25 + 0.375 * (1.0 - cos(6.28318 * uMoon.w))) * uMoon.z * (uQ > 0.5 ? 1.0 : 0.6);
   col += sunC * sglow * 0.55 + uMoonC * mglow;
   if (uQ > 1.5) { float hg = exp(-abs(up) * 7.0) * exp(-abs(pp.x - sp0.x) * 0.9) * glowK * 0.35 * uSun.z; col += sunC * hg * above; }   // light on the horizon haze
   float sdisc = smoothstep(sr, sr * 0.88, sd) * above * uSun.z * (1.0 - 0.9 * uWy.y);
   col = mix(col, sunC * 1.5, sdisc);
   vec3 moonCol = uMoonC;
   if (uQ > 0.5) { float cr = vn((pp - mp0) * 90.0 + 3.0) * 0.55 + vn((pp - mp0) * 38.0) * 0.45; moonCol = uMoonC * (0.78 + 0.28 * cr); }
+  {   // the phase: the sun lights the half of the moon that faces it; a new moon leaves only a faint earthshine
+    vec2 spU = vec2(uSun.x * asp, hzr - uSun.y), dsm = spU - mp0; vec2 ax = length(dsm) > 0.001 ? normalize(dsm) : vec2(1.0, 0.0);
+    vec2 pm = (pp - mp0) / mr; float zz = sqrt(max(0.0, 1.0 - dot(pm, pm))), ph = 6.28318 * uMoon.w;
+    vec3 Ls = vec3(abs(sin(ph)) * ax, -cos(ph)); float lit = smoothstep(-0.06, 0.06, dot(vec3(pm, zz), Ls));
+    float ill = (1.0 - cos(ph)) * 0.5; moonCol *= 0.07 + 0.93 * lit; }
   float mdisc = smoothstep(mr, mr * 0.88, md) * above * uMoon.z * (1.0 - 0.9 * uWy.y);
   col = mix(col, moonCol, mdisc);
   float disc = max(sdisc, mdisc);

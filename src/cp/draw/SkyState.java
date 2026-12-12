@@ -6,7 +6,7 @@ public final class SkyState {
   public static final double[] PRESET_HOUR = { 12, 18, 7, 21.5, 0 };     // Settings' five fixed times
   public float[] zen = new float[3], mid = new float[3], hor = new float[3], sunC = new float[3], moonC = new float[] { 0.86f, 0.90f, 1f }, cLit = new float[3], cSh = new float[3], light = new float[3];
   public float stars, glow, cover;
-  public float sunX, sunE, sunV, moonX, moonE, moonV;                     // x = fraction across the screen, e = height above the horizon in screen heights, v = how visible (0..1)
+  public float sunX, sunE, sunV, moonX, moonE, moonV, moonF, moonIll;      // moonF: the lunar cycle 0..1 (0 new, 0.5 full); moonIll: how much of the disc is lit 0..1                     // x = fraction across the screen, e = height above the horizon in screen heights, v = how visible (0..1)
 
   // keyframe: hour, zenith, mid, horizon, sun colour, cloud lit, cloud shadow, light on ships and sea, stars, glow, cloud cover
   static final double[][] K = {
@@ -31,7 +31,7 @@ public final class SkyState {
       s.light[i] = light[i] * (1 - 0.5f * d) + 0.0f;
       s.zen[i] += f * 0.30f; s.mid[i] += f * 0.38f; s.hor[i] += f * 0.45f; s.cLit[i] += f * 0.35f; s.light[i] += f * 0.45f; }
     s.stars = stars * (1 - d); s.glow = glow * (1 - 0.8f * d); s.cover = cover + (1 - cover) * d;
-    s.sunX = sunX; s.sunE = sunE; s.sunV = sunV * (1 - 0.75f * d); s.moonX = moonX; s.moonE = moonE; s.moonV = moonV * (1 - 0.75f * d); return s;
+    s.sunX = sunX; s.sunE = sunE; s.sunV = sunV * (1 - 0.75f * d); s.moonX = moonX; s.moonE = moonE; s.moonV = moonV * (1 - 0.75f * d); s.moonF = moonF; s.moonIll = moonIll; return s;
   }
   static float sm(double t) { t = Math.max(0, Math.min(1, t)); return (float) (t * t * (3 - 2 * t)); }
   static void put(float[] o, double[] a, double[] b, int at, float f) { for (int i = 0; i < o.length; i++) o[i] = (float) (a[at + i] + (b[at + i] - a[at + i]) * f); }
@@ -54,6 +54,7 @@ public final class SkyState {
     if (!sunUp) { s.sunE = -1; s.sunV = 0; s.sunX = 0.5f; }
     double T = cp.Roster.R != null ? cp.Waves.moonTransit(cp.Roster.R.day) : 0.5, A = 6.2, r = ((hour - T + 36) % 24) - 12;       // hours from the moon's crossing: it is up for about 12.4 h around it, at its highest when the tide is
     s.moonX = (float) (0.10 + 0.80 * (r + A) / (2 * A)); s.moonE = (float) (Math.sin(Math.PI * (r + A) / (2 * A)) * 0.50); s.moonV = sm((s.moonE + 0.05) / 0.09) * (1 - 0.6f * s.sunV);
+    s.moonF = (float) (cp.Roster.R != null ? (cp.Roster.R.day % cp.Waves.SYNODIC) / cp.Waves.SYNODIC : 0.5); s.moonIll = (float) ((1 - Math.cos(2 * Math.PI * s.moonF)) / 2);
     if (Math.abs(r) > A + 0.4) { s.moonE = -1; s.moonV = 0; s.moonX = 0.5f; }
     return s;
   }

@@ -794,7 +794,7 @@ public final class PortScreen {
    *  weakens it, a dark night leaves only a faint pool under the feet. wx: ground x; feetH: ground height there; hPx: how tall he stands on screen; wPx: how wide. */
   void castShadow(double wx, double feetH, double hPx, double wPx) {
     cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash);
-    boolean sun = k.sunV >= k.moonV * 0.45; double v = sun ? k.sunV : k.moonV * 0.45, lx = sun ? k.sunX : k.moonX, le = sun ? k.sunE : k.moonE; double lv = lvl();
+    double mv = k.moonV * 0.45 * (0.15 + 0.85 * k.moonIll); boolean sun = k.sunV >= mv; double v = sun ? k.sunV : mv, lx = sun ? k.sunX : k.moonX, le = sun ? k.sunE : k.moonE; double lv = lvl();
     double x0 = sx(wx), y0 = sy(feetH) + 26 * lane(wx) + 2; double amb = 26 * (0.35 + 0.65 * v);
     ui.ellipseShadow(x0, y0, wPx * 0.5);      // the pool of contact shadow right under the feet
     if (v < 0.05) return;
