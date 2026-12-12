@@ -18,7 +18,11 @@ def make(ty):
     img = np.zeros((Ht, W, 4), np.uint8)
     cx = W/2.0; top = 6*S  # y of bell top in px (crown above)
     bh = h*S
-    noise = rnd.rand(Ht, W); noise = (noise + np.roll(noise,1,0) + np.roll(noise,1,1))/3
+    from PIL import ImageFilter
+    def soft(sx, sy, r):
+        a = Image.fromarray((rnd.rand(Ht, W)*255).astype(np.uint8)).resize((max(2,W//sx), max(2,Ht//sy)), Image.BILINEAR).resize((W, Ht), Image.BICUBIC)
+        return np.asarray(a, float)/255
+    noise = soft(8, 10, 1)*0.6 + soft(3, 14, 1)*0.4   # blotches and faint vertical casting streaks, no per-pixel grain
     for py in range(Ht):
         for px in range(W):
             y = py - top; t = y/bh
@@ -43,18 +47,20 @@ def make(ty):
                 if -0.62 < nx < -0.40 and 0.12 < t < 0.8: lum += 0.17
                 # sheen near the top, soft shade near the foot of the right side
                 lum += 0.10*(1-t) - 0.06*t*(nx > 0)
-                lum += (noise[py,px]-0.5)*0.22
+                lum += (noise[py,px]-0.5)*0.34
                 # pits and scratches
-                if rnd.rand() < 0.02: lum -= 0.20
-                if rnd.rand() < 0.012: lum += 0.14
                 # edge falloff one step (no outline)
                 if abs(dx) > hw-1.2: lum -= 0.16
                 lum = min(0.999, max(0, lum))
                 v = lum*(len(R)-1); i = int(v); f = v-i
                 if f > BAYER[py%4, px%4]: i += 1
                 c = R[min(i, len(R)-1)].copy()
-                if ty >= 2 and t > 0.55 and noise[py,px] < 0.22 and rnd.rand() < 0.5: c = c*0.55 + np.array([60,120,96])*0.45   # a little verdigris
+                if ty >= 2 and t > 0.5 and noise[py,px] < 0.30: c = c*0.6 + np.array([60,120,96])*0.4   # a little verdigris
                 img[py,px] = (*c.astype(np.uint8), 255)
+    for _ in range(3+ty*2):   # a few dents: a dark pixel with a light one beside it
+        dx = rnd.randint(int(cx-h*S*0.2), int(cx+h*S*0.2)); dy = rnd.randint(int(top+bh*0.3), int(top+bh*0.85))
+        if img[dy,dx,3] and img[dy,dx+1,3]:
+            img[dy,dx,:3] = (img[dy,dx,:3]*0.7).astype(np.uint8); img[dy,dx+1,:3] = np.minimum(255, img[dy,dx+1,:3]*1.15).astype(np.uint8)
     # crown loop on top
     for py in range(Ht):
         for px in range(W):
