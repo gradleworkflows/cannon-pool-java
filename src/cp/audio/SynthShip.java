@@ -93,6 +93,18 @@ final class SynthShip {
     return o;
   }
 
+  /** one gull call mixed into o at time t0: a raspy, harmonic-rich cry whose pitch climbs steeply then falls ("kee-yow"), roughened by a fast amplitude flutter and a little breath noise */
+  static void gullCall(float[] o, double t0, double dur, double base, double rise, double amp, Nz z) {
+    int at = N(t0), n = N(dur); double ph = 0, jit = 0, fl = z.next() * 6;
+    for (int i = 0; i < n && at + i < o.length; i++) {
+      double u = i / (double) n; jit += (z.next() * 0.02 - jit * 0.004);
+      double f = base * (0.8 + rise * Math.sin(Math.PI * Math.pow(u, 0.55)) - 0.28 * u) * (1 + 0.025 * jit * 10); ph += 2 * Math.PI * f / SR;
+      double v = 0; for (int h = 1; h <= 14; h++) { double fh = f * h, w = Math.exp(-Math.pow((fh - 2600) / 2200, 2)); if (fh > 9000) break; v += Math.sin(ph * h) * w / Math.pow(h, 0.55); }
+      double rough = 1 - 0.35 * (0.5 + 0.5 * Math.sin(i * 2 * Math.PI * 62 / SR + fl)), env = Math.min(1, i / (0.025 * SR)) * Math.min(1, (n - i) / (0.06 * SR)) * (0.75 + 0.25 * Math.sin(Math.PI * u));
+      o[at + i] += (float) ((v * 0.35 + z.next() * 0.09) * rough * env * amp);
+    }
+  }
+
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
     b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
@@ -132,5 +144,8 @@ final class SynthShip {
     // ---- water, rebuilt (overrides the earlier bubble versions)
     for (int v = 0; v < 3; v++) { b.put("splash_small" + v, norm(splash(0.6, 0.12 + 0.08 * v, 700 + v), 0.7)); b.put("step_splash" + v, norm(splash(0.4, 0.04 + 0.03 * v, 720 + v), 0.5)); }
     b.put("splash_big", norm(splash(1.3, 0.55, 740), 0.85)); b.put("splash_huge", norm(splash(2.6, 1.0, 741), 0.95));
+    // ---- gulls: a "kee-yow, kee-yow" and a laughing "ha-ha-ha-ha"
+    { int n = N(1.6); float[] o = new float[n]; Nz z = new Nz(800); double[] bs = { 1550, 1450, 1300 }; for (int k = 0; k < 3; k++) gullCall(o, 0.02 + 0.5 * k, 0.42 - 0.04 * k, bs[k], 0.55, 1 - 0.18 * k, z); b.put("gull0", norm(lp(o, 7000), 0.5)); }
+    { int n = N(1.5); float[] o = new float[n]; Nz z = new Nz(801); for (int k = 0; k < 6; k++) gullCall(o, 0.02 + 0.17 * k, 0.15, 1250 - 70 * k, 0.4, 1 - 0.1 * k, z); gullCall(o, 1.1, 0.35, 1100, 0.5, 0.6, z); b.put("gull1", norm(lp(o, 7000), 0.5)); }
   }
 }
