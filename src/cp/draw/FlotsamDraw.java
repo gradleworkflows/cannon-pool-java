@@ -10,9 +10,9 @@ public final class FlotsamDraw {
   static double[][] q(Flotsam f, double s, double[]... p) { double[][] o = new double[p.length][]; for (int i = 0; i < p.length; i++) o[i] = r(f, s, p[i][0], p[i][1]); return o; }
   public static void draw(Painter dr, List<Flotsam> list) {
     for (Flotsam f : list) { double a = f.age > Flotsam.LIFE - 8 ? Math.max(0, (Flotsam.LIFE - f.age) / 8) * 255 : 255, s = 1.4;
-      String key = f.crate ? "flot:crate" : "flot:barrel";
-      if (Art.has(key)) {                                              // the game's own cask and sea chest pictures, sat low in the water
-        Art.Tex T = Art.tex(key); double w = f.crate ? 24 : 22, h = w * T.h / T.w, k = w / T.w, c = Math.cos(f.ang), n = Math.sin(f.ang), cy = f.y - h * 0.32;
+      String key = f.crate ? "port:P_crate" : "port:P_barrel";
+      if (Art.has(key)) {                                              // the dock crate and barrel pictures (ports art: P_crate, P_barrel), sat low in the water
+        Art.Tex T = Art.tex(key); double w = f.crate ? 18 : 13, h = w * T.h / T.w, k = w / T.w, c = Math.cos(f.ang), n = Math.sin(f.ang), cy = f.y - h * 0.36;
         double ox = f.x - (c * w / 2 - n * h / 2), oy = cy - (n * w / 2 + c * h / 2);
         double[][] P = { { ox, oy }, { ox + c * w, oy + n * w }, { ox + c * w - n * h, oy + n * w + c * h }, { ox - n * h, oy + c * h } };
         dr.tex(P, key, 255, 255, 255, a, new double[] { c * k, n * k, -n * k, c * k, ox, oy }); continue;
