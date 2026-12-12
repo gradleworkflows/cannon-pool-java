@@ -24,6 +24,7 @@ final class Gear {
     double cx = hd[0], top = hd[1], fx = hd[2], bx = hd[3], ch = hd[4], hw = fx - bx, ry = top + 10.5;
     if (lk.beard > 0) beard(dr, M, cx, top, fx, bx, ch, hw, lk, a);
     double[] hc = lk.hatC, dk = col(hc, 0.62), lt = col(hc, 1.22), vd = col(hc, 0.42);
+    if (lk.hat == 1 || lk.hat == 4 || lk.hat == 2) { double k = lk.hat == 2 ? 0.7 : 1; poly(dr, M, new double[][] { { bx + 5, ry + 2.5 }, { fx + 0.5, ry + 2.5 }, { fx + 0.5, ry + 7 * k }, { fx - 5, ry + 6.5 * k }, { bx + 5, ry + 5 } }, new double[] { 20, 12, 8 }, a * 0.34); }   // the brim's shadow on the face
     switch (lk.hat) {
       case 1: {   // straw hat: wide brim with a droop, domed crown, ribbon band with a knot and tail, weave
         smooth(dr, M, new double[][] { { bx - 11, ry + 0.6 }, { bx - 4, ry - 1.2 }, { cx, ry - 1.7 }, { fx + 6, ry - 0.4 }, { fx + 14.5, ry + 2.2 }, { fx + 8, ry + 3.6 }, { cx + 1, ry + 3.2 }, { bx - 3, ry + 3.4 } }, col(hc, 0.86), a);
