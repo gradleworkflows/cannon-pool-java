@@ -252,7 +252,7 @@ public final class Creatures {
       case ST_CRUISE: {
         a.repickT -= dt; if (a.repickT <= 0) { a.repickT = r(10, 30); double fl = Math.min(sp.d1, Math.max(40, S.floorM * M * 0.9)); a.wantD = RNG.nextDouble() < sp.surf ? r(6, 22) : r(Math.min(sp.d0, fl * 0.5), fl); double dir = RNG.nextBoolean() ? 1 : -1; a.tx = b.x + dir * r(400, 1100); }
         a.ty = S.surfaceY(a.tx) + a.wantD; a.spd = sp.cruise;
-        if (a.cd <= 0) { a.cd = 0.5 + 0.3 * RNG.nextDouble(); Object tg = pick(S, a); if (tg != null) { a.target = tg; a.st = ST_STALK; a.stT = 8; } }
+        if (a.cd <= 0) { a.cd = 0.5 + 0.3 * RNG.nextDouble(); Object tg = pick(S, a); if (tg != null) { a.target = tg; a.st = ST_STALK; a.stT = 8; if (tg instanceof Salvage.Op && !((Salvage.Op) tg).warned) { ((Salvage.Op) tg).warned = true; S.say("A shark is circling the boat! (B recalls it)"); } } }
         break; }
       case ST_STALK: case ST_CIRCLE: case ST_ATTACK: {
         double[] p = where(S, a.target); if (p == null) { a.st = ST_CRUISE; a.target = null; break; }
@@ -279,6 +279,7 @@ public final class Creatures {
   Object pick(World S, Animal a) {
     Beast b = a.b; Sp sp = a.sp; Object best = null; double bd = 1e18;
     if (!S.saved) for (Crew c : S.swimmers) { if (c.gone) continue; double d = Math.hypot(c.wx - b.x, c.wy - b.y), sense = sp.sense * (c.hp < c.maxHp ? 1.8 : 1) * (c.dead() ? 1.2 : 1) * (1 + bloodNear(c.wx, c.wy)); if (d < sense && d < bd) { bd = d; best = c; } }
+    if (!S.saved && sp.cls == SHARK) for (Salvage.Op o : S.salv) if (o.exposed(S)) { double d = Math.hypot(o.x - b.x, o.y - b.y), sense = sp.sense * 0.7 * (1 + bloodNear(o.x, o.y)); if (d < sense && d < bd) { bd = d; best = o; } }
     for (Faller f : fallers) if (!f.gone && f.in) { double d = Math.hypot(f.x - b.x, f.y - b.y); if (d < sp.sense * 0.8 && d < bd) { bd = d; best = f; } }
     if (best == null && sp.cls == SHARK) for (Map.Entry<Body, double[]> e : hull.entrySet()) { Body bo = e.getKey(); if (bo.debris || bo.sunk || bo.squad == null || !lowShip(bo)) continue; if (Math.abs(bo.x - b.x) > sp.sense * 1.1) continue;
       double sy = S.surfaceY(bo.x); for (Crew c : bo.squad.crew) { if (c.dead() || c.inWater) continue; double[] f = feet(bo, c); if (f[1] > sy - sp.len * 0.9) { double d = Math.hypot(f[0] - b.x, f[1] - b.y); if (d < bd) { bd = d; best = c; } } } }
@@ -289,12 +290,14 @@ public final class Creatures {
   double[] where(World S, Object o) {
     if (o instanceof Crew) { Crew c = (Crew) o; if (c.gone) return null; if (c.inWater) { if (c.depth > 30) return null; return new double[] { c.wx, c.wy, 0, 0 }; }
       if (c.dead() || c.home == null || c.home.body == null || c.home.body.sunk && false) return null; Body bo = c.home.body; double[] f = feet(bo, c); if (!lowShip(bo) && f[1] < S.surfaceY(f[0]) - 150) return null; return new double[] { f[0], f[1], bo.vx, 1 }; }
+    if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; if (!op.exposed(S)) return null; return new double[] { op.x, S.surfaceY(op.x) + 4, 0, 0 }; }
     if (o instanceof Faller) { Faller f = (Faller) o; if (f.gone) return null; return new double[] { f.x, f.y, f.vx, 0 }; }
     return null;
   }
   void biteTarget(World S, Animal a, double[] p) {
     Sp sp = a.sp; Object o = a.target; stats[0]++;
     if (o instanceof Crew) { Crew c = (Crew) o; c.hurt(sp.bite * (0.8 + 0.4 * RNG.nextDouble()), null); bleed(S, c.wx, c.wy, 1.2); if (c.dead() && c.inWater) { c.sinkT = Math.max(c.sinkT, 1.5); } }
+    else if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; Salvage.bitten(S, op, sp.bite * (0.8 + 0.4 * RNG.nextDouble())); bleed(S, op.x, S.surfaceY(op.x) + 3, 1.2); }
     else if (o instanceof Faller) { Faller f = (Faller) o; f.gone = true; bleed(S, f.x, f.y, 0.8); }
     if (S.seaHits.size() < 64) S.seaHits.add(new double[] { p[0], S.surfaceY(p[0]), 40, 120, 5, 0, 0 });
     if (S.foams.size() < 48) S.foams.add(new double[] { p[0], S.surfaceY(p[0]), 1.6, a.b.speed });

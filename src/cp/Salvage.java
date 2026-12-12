@@ -9,7 +9,9 @@ public final class Salvage {
   private Salvage() {}
   public static final int BOARD = 0, UNFOLD = 1, LOWER = 2, OUT = 3, LOAD = 4, BACK = 5, HOIST = 6, FOLD = 7, DONE = 8;
   public static final class Op {
-    public Design.Gear boat, crane; public int bi, ci, dir, state = BOARD; public double x, y, ang, t, u, drop, rowPh, bob; public final List<Crew> crew = new ArrayList<>(), walking = new ArrayList<>(); public Flotsam target; public boolean cargo, recall;
+    public Design.Gear boat, crane; public int bi, ci, dir, state = BOARD; public double x, y, ang, t, u, drop, rowPh, bob; public final List<Crew> crew = new ArrayList<>(), walking = new ArrayList<>(); public Flotsam target; public boolean cargo, recall, warned;
+    /** on the water (or hanging so low that a shark can reach it) with somebody in it */
+    public boolean exposed(World S) { return !crew.isEmpty() && state >= LOWER && state <= HOIST && y > S.surfaceY(x) - 7; }
     public double speed; public String name = "";
   }
   static boolean prevMouse;
@@ -101,7 +103,20 @@ public final class Salvage {
   }
   /** how far the boat is swung out across the ship's side, 0 on its chocks .. 1 hanging outboard */
   static double out(Op o) { return o.state == UNFOLD || o.state == FOLD ? o.u * o.u * (3 - 2 * o.u) : 1; }
-  static double rowSpeed(World S, Op o) { double sev = S.weather != null ? S.weather.sev : 0; double f = Math.pow(o.crew.size() / (double) Math.max(1, seats(o.boat)), 0.7), cargo = o.cargo && o.target != null ? 1 - 0.3 * Math.min(1, o.target.weight() / load(o.boat)) : 1; return 26 * f * cargo / (1 + 0.08 * sev); }
+  static final java.util.Random BR = new java.util.Random(11);
+  /** a shark's bite on the boat: how it takes hold decides what comes of it (a nip, a savaging that may throw him overboard, or a man taken whole). The bigger the bite, the likelier the worst. */
+  public static void bitten(World S, Op o, double power) {
+    if (o.crew.isEmpty()) return; Crew c = o.crew.get(BR.nextInt(o.crew.size())); double r = BR.nextDouble(), lethal = Math.max(0.1, Math.min(0.5, (power - 30) / 100.0)); String who = c.sailor != null && c.sailor.name != null && !c.sailor.name.isEmpty() ? c.sailor.name : "A rower";
+    boolean dead; boolean overboard = false;
+    if (r < lethal) { c.bitten(9999); dead = true; S.say("SHARK! " + who + " is dragged out of the boat."); }
+    else if (r < lethal + (1 - lethal) * 0.4) { dead = c.bitten(power * (0.9 + 0.35 * BR.nextDouble())); overboard = !dead && BR.nextDouble() < 0.35; S.say(dead ? "SHARK! " + who + " is savaged and killed." : overboard ? "SHARK! " + who + " is savaged and thrown into the water." : "SHARK! " + who + " is badly savaged."); }
+    else { dead = c.bitten(power * (0.25 + 0.2 * BR.nextDouble())); S.say("SHARK! " + who + " is bitten on the arm."); }
+    if (dead || overboard) { o.crew.remove(c); c.x = o.x; c.wx = o.x; c.wy = o.y; c.intoWater(S); }
+    if (o.crew.isEmpty()) S.say("The boat is lost with all hands.");
+  }
+  /** how well the crew still pull: the wounded are slower */
+  public static double fit(Op o) { if (o.crew.isEmpty()) return 1; double s = 0; for (Crew c : o.crew) s += Math.max(0, Math.min(1, c.hp / Math.max(1, c.maxHp))); return 0.5 + 0.5 * s / o.crew.size(); }
+  static double rowSpeed(World S, Op o) { double sev = S.weather != null ? S.weather.sev : 0; double f = Math.pow(o.crew.size() / (double) Math.max(1, seats(o.boat)), 0.7), cargo = o.cargo && o.target != null ? 1 - 0.3 * Math.min(1, o.target.weight() / load(o.boat)) : 1; return 26 * f * cargo * fit(o) / (1 + 0.08 * sev); }
   /** put a rower in his seat on the boat (world position, face along the way) */
   static void seat(World S, Op o, Crew c) {
     int k = o.crew.indexOf(c), n = o.crew.size(); double L = (Double) Smiths.SEA[o.boat.type][4], off = n == 1 ? 0 : -L * 0.28 + L * 0.56 * k / (n - 1); double co = Math.cos(o.ang), si = Math.sin(o.ang);

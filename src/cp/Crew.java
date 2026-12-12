@@ -448,6 +448,10 @@ public final class Crew {
     if (moving()) { follow(dt, false); return; }
     if (!boarded) { boarded = true; sq.out(this); }
   }
+  /** a shark's bite on a rower: he is hurt (dead if it is enough) but does not turn to fight; true when it killed him */
+  public boolean bitten(double dmg) { if (dead()) return true; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); if (hp <= 0) { die(); return true; } return false; }
+  /** out of the boat and into the sea: he swims (or floats, if he is dead) */
+  public void intoWater(World S) { boarded = false; boatOp = null; cookAt = ""; inWater = true; mode = dead() ? M_DEAD : M_WATER; atk = null; tgt = null; path = new int[0]; wvy = 0; depth = 0; sinkT = 0; rising = false; doomUp = false; if (!dead()) { act = CrewAnim.A_JUMP; actT = 0; u = 0; } if (!S.swimmers.contains(this)) S.swimmers.add(this); }
   /** climb out of the boat on to the deck at `node` and go back to work */
   public void rejoin(int node) {
     sq.out.remove(this); sq.pendingOut.remove(this); if (!sq.crew.contains(this)) sq.crew.add(this); double[] pt = node >= 0 && node < sq.nav.nodes.size() ? sq.nav.nodes.get(node) : null; if (pt != null) { x = pt[0]; y = pt[1]; }
