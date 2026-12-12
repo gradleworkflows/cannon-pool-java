@@ -46,5 +46,6 @@ public final class BattleAudio {
   static double torn(Mast k) { double t = 0; if (k.stear != null) for (double v : k.stear) t += v; return t; }
   static double gone(Mast k) { double n = 0; if (k.sgone != null) for (boolean g : k.sgone) if (g) n++; return n; }
   /** a bell struck at world x: loudest near the camera (the camera and its half-width are noted by step) */
-  public static void bellAt(double wx, double amp, double pitch) { double dx = wx - camX; double n = Sfx.near(dx, Math.max(600, range * 1.6)); if (n <= 0.02) return; Sfx.play("bell_strike", 0.7 * amp * n, Sfx.pan(dx, Math.max(1, range)), pitch); }
+  public static void bellAt(double wx, double amp, double pitch) { bellAt(wx, amp, pitch, "bell_strike"); }
+  public static void bellAt(double wx, double amp, double pitch, String snd) { double dx = wx - camX; double n = Sfx.near(dx, Math.max(600, range * 1.6)); if (n <= 0.02) return; Sfx.play(snd, 0.7 * amp * n, Sfx.pan(dx, Math.max(1, range)), pitch); }
 }

@@ -52,7 +52,7 @@ public final class ShipBell {
   /** a strike: the bell rocks and sounds, loudest near the camera */
   static void struck(Squad sq, int bell, double amp) {
     Design dz = sq.body.idz; if (bell >= dz.bells.size()) return; Design.Bell b = dz.bells.get(bell); St s = st(sq, dz.bells.size()); s.last[bell] = sq.t; strikes++;
-    double[] w = sq.body.worldOf(b.x, b.y); double h = (Double) Smiths.BELLS[b.type][3], pitch = Math.pow(26 / h, 0.6); cp.audio.BattleAudio.bellAt(w[0], amp, pitch);
+    double[] w = sq.body.worldOf(b.x, b.y); double h = (Double) Smiths.BELLS[b.type][3], pitch = Math.pow(26 / h, 0.6); cp.audio.BattleAudio.bellAt(w[0], amp, pitch, b.type >= 4 ? "bell_voodoo" : "bell_strike");
   }
   /** how far each bell of this ship is rocking (radians): zero if it is still */
   public static double[] swing(Body b) {

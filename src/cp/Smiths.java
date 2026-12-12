@@ -41,7 +41,7 @@ public final class Smiths {
   public static final Object[][] FENCES = { { "Plain iron rail", 30.0, 0.10 }, { "Wrought-iron balustrade", 80.0, 0.30 }, { "Ornate bronze balustrade", 170.0, 0.55 }, { "Gilt filigree balustrade", 420.0, 0.80 } };
   public static String fenceKey(int i) { return "f:" + i; }
   /** the ship's bells: name, base price, difficulty, how high the bell body is (px of the ship's drawing), the weight in kg. A bell hangs where a hand can reach its rope (see Interior.BELL_REACH) */
-  public static final Object[][] BELLS = { { "Hand bell", 25.0, 0.10, 14.0, 4.0 }, { "Small brass ship's bell", 70.0, 0.25, 20.0, 12.0 }, { "Bronze ship's bell", 170.0, 0.45, 26.0, 30.0 }, { "Great bronze bell", 420.0, 0.70, 36.0, 90.0 } };
+  public static final Object[][] BELLS = { { "Hand bell", 25.0, 0.10, 14.0, 4.0 }, { "Small brass ship's bell", 70.0, 0.25, 20.0, 12.0 }, { "Bronze ship's bell", 170.0, 0.45, 26.0, 30.0 }, { "Great bronze bell", 420.0, 0.70, 36.0, 90.0 }, { "Charred voodoo bell", 140.0, 0.35, 22.0, 14.0 }, { "Blackened voodoo bell", 260.0, 0.55, 28.0, 34.0 } };
   public static String bellKey(int i) { return "b:" + i; }
   public static String weaponKey(String id) { return "w:" + id; }
   /** every handheld weapon the game has, as a smith's piece */

@@ -7,7 +7,7 @@ import cp.Smiths;
  *  (x, y) is the middle of the body, h its height (Smiths.BELLS), swing a small angle in radians about the hanger (the bell rocks when it is rung). The rope hangs from the clapper to a hand's height. */
 public final class BellDraw {
   private BellDraw() {}
-  static final double[][] METAL = { { 214, 170, 72 }, { 206, 160, 66 }, { 168, 116, 56 }, { 134, 104, 62 } };
+  static final double[][] METAL = { { 214, 170, 72 }, { 206, 160, 66 }, { 168, 116, 56 }, { 134, 104, 62 }, { 70, 56, 46 }, { 40, 34, 32 } };
   static double[] rot(Gfx.Tf tf, double hx, double hy, double sw, double px, double py) { double c = Math.cos(sw), s = Math.sin(sw), dx = px - hx, dy = py - hy; return tf.at(hx + dx * c - dy * s, hy + dx * s + dy * c); }
   /** pixels per world unit of the painted sprites (tools/mkbell.py makes them: the same sizes) */
   static final int PS = 3;
