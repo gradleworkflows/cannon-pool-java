@@ -85,8 +85,9 @@ final class SynthShip {
   static float[] splash(double sec, double size, long seed) {
     int n = N(sec); Nz z = new Nz(seed); float[] o = new float[n];
     float[] rush = lpSweep(hp(noise(n, seed + 1), 600), 7000 - 3500 * size, 900); float[] sh = lp(noise(n, seed + 2), 30);
-    for (int i = 0; i < n; i++) { double t = i / (double) SR; double e = Math.min(1, t / 0.003) * Math.exp(-t / (0.05 + 0.3 * size)); double m = 0.7 + 0.6 * sh[i] * 8; o[i] += (float) (rush[i] * e * Math.max(0.2, m) * 1.4); }
-    float[] wh = lp(noise(n, seed + 3), 240 - 90 * size); for (int i = 0; i < n; i++) { double t = i / (double) SR; o[i] += (float) (wh[i] * Math.min(1, t / 0.01) * Math.exp(-t / (0.06 + 0.25 * size)) * (1.5 + 3 * size)); }
+    for (int i = 0; i < n; i++) { double t = i / (double) SR; double e = Math.min(1, t / (0.003 + 0.012 * (1 - size))) * Math.exp(-t / (0.09 + 0.26 * size)); double m = 0.7 + 0.6 * sh[i] * 8; o[i] += (float) (rush[i] * e * Math.max(0.2, m) * 1.4); }
+    float[] wh = lp(noise(n, seed + 3), 240 - 90 * size); for (int i = 0; i < n; i++) { double t = i / (double) SR; o[i] += (float) (wh[i] * Math.min(1, t / 0.01) * Math.exp(-t / (0.06 + 0.25 * size)) * (size < 0.3 ? 0.15 : 1.5 + 3 * size)); }
+    { float[] gu = lpSweep(band(noise(n, seed + 6), 250, 3000), 2200 - 900 * size, 350); for (int i = 0; i < n; i++) { double t = i / (double) SR; o[i] += (float) (gu[i] * Math.min(1, t / 0.008) * Math.exp(-t / (0.05 + 0.1 * size)) * 1.6); } }
     if (size > 0.25) { float[] back = lpSweep(hp(noise(n, seed + 4), 500), 4500, 700); double t0 = 0.25 + 0.5 * size; for (int i = 0; i < n; i++) { double t = i / (double) SR - t0; if (t > 0) o[i] += (float) (back[i] * Math.min(1, t / 0.08) * Math.exp(-t / (0.12 + 0.25 * size)) * (0.35 + 0.25 * size)); } }
     int drops = (int) (5 + 40 * size); for (int k = 0; k < drops; k++) { double t = 0.04 + (sec * 0.8) * Math.pow(u(z), 1.4); grain(o, N(t), 0.12 * Math.exp(-t * 1.3) * (0.4 + u(z)), 3500 + 3500 * u(z), 0.0007 + 0.0015 * u(z), z); }
     return o;
