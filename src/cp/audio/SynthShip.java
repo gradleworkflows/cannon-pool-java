@@ -81,6 +81,17 @@ final class SynthShip {
     return o;
   }
 
+  /** water taking something: a bright rush of noise that darkens, a dull displaced-water whump, a second wash as it falls back, and sparse droplet ticks. No tones, so no bubbles. size 0..1 */
+  static float[] splash(double sec, double size, long seed) {
+    int n = N(sec); Nz z = new Nz(seed); float[] o = new float[n];
+    float[] rush = lpSweep(hp(noise(n, seed + 1), 600), 7000 - 3500 * size, 900); float[] sh = lp(noise(n, seed + 2), 30);
+    for (int i = 0; i < n; i++) { double t = i / (double) SR; double e = Math.min(1, t / 0.003) * Math.exp(-t / (0.05 + 0.3 * size)); double m = 0.7 + 0.6 * sh[i] * 8; o[i] += (float) (rush[i] * e * Math.max(0.2, m) * 1.4); }
+    float[] wh = lp(noise(n, seed + 3), 240 - 90 * size); for (int i = 0; i < n; i++) { double t = i / (double) SR; o[i] += (float) (wh[i] * Math.min(1, t / 0.01) * Math.exp(-t / (0.06 + 0.25 * size)) * (1.5 + 3 * size)); }
+    if (size > 0.25) { float[] back = lpSweep(hp(noise(n, seed + 4), 500), 4500, 700); double t0 = 0.25 + 0.5 * size; for (int i = 0; i < n; i++) { double t = i / (double) SR - t0; if (t > 0) o[i] += (float) (back[i] * Math.min(1, t / 0.08) * Math.exp(-t / (0.12 + 0.25 * size)) * (0.35 + 0.25 * size)); } }
+    int drops = (int) (5 + 40 * size); for (int k = 0; k < drops; k++) { double t = 0.04 + (sec * 0.8) * Math.pow(u(z), 1.4); grain(o, N(t), 0.12 * Math.exp(-t * 1.3) * (0.4 + u(z)), 3500 + 3500 * u(z), 0.0007 + 0.0015 * u(z), z); }
+    return o;
+  }
+
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
     b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
@@ -117,5 +128,8 @@ final class SynthShip {
     // ---- water: things going in
     for (int v = 0; v < 3; v++) { int n = N(0.6); float[] s = band(noise(n, 550 + v), 400, 3000); mulEnv(s, 0.003, 0.07); float[] bub = new float[n]; Nz z = new Nz(560 + v); for (int k = 0; k < 4; k++) { int at = N(0.01 + 0.15 * (z.next() * 0.5 + 0.5)); double f0 = 600 + 900 * (z.next() * 0.5 + 0.5); float[] bs = sine(N(0.06), f0, f0 * 1.7, 0); mulEnv(bs, 0.001, 0.015); for (int i = 0; i < bs.length && at + i < n; i++) bub[at + i] += bs[i] * 0.25f; } b.put("splash_small" + v, norm(mix(s, bub), 0.7)); }
     { int n = N(2.6); float[] s = lpSweep(noise(n, 570), 3800, 300); mulEnv(s, 0.01, 0.5); float[] th = sine(N(0.8), 70, 32, 0); mulEnv(th, 0.006, 0.18); float[] sh = hp(noise(n, 571), 2500); mulEnv(sh, 0.004, 0.15); gain(sh, 0.4); float[] o = new float[n]; for (int i = 0; i < n; i++) o[i] = s[i] + (i < th.length ? th[i] * 0.9f : 0) + sh[i]; float[] bub = new float[n]; Nz z = new Nz(572); for (int k = 0; k < 28; k++) { int at = N(0.05 + 1.4 * Math.pow(z.next() * 0.5 + 0.5, 1.5)); double f0 = 250 + 700 * (z.next() * 0.5 + 0.5); float[] bs = sine(N(0.1), f0, f0 * 1.4, 0); mulEnv(bs, 0.002, 0.03); for (int i = 0; i < bs.length && at + i < n; i++) bub[at + i] += bs[i] * 0.2f; } b.put("splash_huge", norm(mix(o, bub), 0.9)); }
+    // ---- water, rebuilt (overrides the earlier bubble versions)
+    for (int v = 0; v < 3; v++) { b.put("splash_small" + v, norm(splash(0.6, 0.12 + 0.08 * v, 700 + v), 0.7)); b.put("step_splash" + v, norm(splash(0.4, 0.04 + 0.03 * v, 720 + v), 0.5)); }
+    b.put("splash_big", norm(splash(1.3, 0.55, 740), 0.85)); b.put("splash_huge", norm(splash(2.6, 1.0, 741), 0.95));
   }
 }
