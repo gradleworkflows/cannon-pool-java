@@ -803,9 +803,10 @@ public final class PortScreen {
     double[] xs = new double[N + 1], ys = new double[N + 1]; int m = 0;
     for (int i = 0; i <= N; i++) { double t = (double) i / N, gx = wx + sgn * len * t, gh = isl.walk(gx, capZ); if (gh < lv - 0.5) break; xs[i] = sx(gx); ys[i] = sy(gh) + 26 * lane(gx) + 2; m = i + 1; }
     if (m < 3) return;
-    for (int l = 0; l < 3; l++) { double sc = 1.7 - 0.35 * l, al0 = A * (0.34 + 0.2 * l);
-      for (int i = 0; i + 1 < m; i++) { double t0 = (double) i / N, t1 = (double) (i + 1) / N, th0 = (wPx * 0.14 + 3) * sc * (1 - 0.55 * t0) * Math.min(1, 0.3 + 5 * t0), th1 = (wPx * 0.14 + 3) * sc * (1 - 0.55 * t1) * Math.min(1, 0.3 + 5 * t1);
-        ui.rects.fill(new double[][] { { xs[i], ys[i] - th0 }, { xs[i + 1], ys[i + 1] - th1 }, { xs[i + 1], ys[i + 1] + th1 }, { xs[i], ys[i] + th0 } }, 16 * dk, 14 * dk, 22 * dk, al0 * (1 - 0.6 * (t0 + t1) / 2)); } }
+    double span = m - 1;      // the strip may be cut short where the ground goes under water: it fades out over what is left, so its end is never a cut
+    for (int l = 0; l < 3; l++) { double sc = 1.7 - 0.35 * l, al0 = A * (0.34 + 0.2 * l), tw = wPx * 0.14 + 3;
+      for (int i = 0; i + 1 < m; i++) { double t0 = i / span, t1 = (i + 1) / span, th0 = tw * sc * (1 - 0.8 * t0) * Math.min(1, 0.3 + 5 * t0), th1 = tw * sc * (1 - 0.8 * t1) * Math.min(1, 0.3 + 5 * t1), f = (1 - (t0 + t1) / 2); f = f * Math.sqrt(f);
+        ui.rects.fill(new double[][] { { xs[i], ys[i] - th0 }, { xs[i + 1], ys[i + 1] - th1 }, { xs[i + 1], ys[i + 1] + th1 }, { xs[i], ys[i] + th0 } }, 16 * dk, 14 * dk, 22 * dk, al0 * f); } }
   }
   boolean wasWet; double wakeT, plantT; int stepIdx = -1, liftIdx = -1;
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
