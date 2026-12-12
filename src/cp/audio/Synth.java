@@ -56,6 +56,7 @@ public final class Synth {
     { int n = N(2.2); float[] s = lpSweep(noise(n, 93), 420, 70); mulEnv(s, 0.03, 0.8); float[] t = sine(N(1.4), 48, 26, 0); mulEnv(t, 0.02, 0.35); b.put("boom_far", norm(mix(s, t), 0.8)); }
     { int n = N(0.6); float[] c = band(noise(n, 94), 300, 2500); mulEnv(c, 0.001, 0.07); float[] t = sine(n, 140, 60, 0); mulEnv(t, 0.001, 0.07); float[] sp = hp(noise(n, 95), 3000); mulEnv(sp, 0.002, 0.03); gain(sp, 0.5); b.put("crack", norm(mix(c, t, sp), 0.85)); }
     { float[] c = band(noise(N(0.05), 96), 1500, 5000); mulEnv(c, 0.0005, 0.01); float[] t = sine(N(0.05), 900, 600, 0); mulEnv(t, 0.0005, 0.01); gain(t, 0.3); b.put("click", norm(mix(c, t), 0.5)); }
+    SynthShip.into(b);
     return b;
   }
 }

@@ -8,7 +8,7 @@ public final class Sfx {
   private Sfx() {}
   static final class Voice { float[] d; double pos, rate; float vol, pan; boolean loop; String key; float g, target; boolean dead; }
   static Map<String, float[]> bank; static final List<Voice> voices = new ArrayList<>(), pending = new ArrayList<>(); static final Map<String, Voice> loops = new HashMap<>();
-  public static volatile double master = Double.parseDouble(System.getProperty("cp.volume", "0.8")); static volatile boolean running; static Thread th; public static int played;
+  public static volatile double master = Double.parseDouble(System.getProperty("cp.volume", "0.8")); static volatile boolean running; static Thread th; public static int played; public static List<String> trace;
   static final Random R = new Random(5);
 
   /** makes the sounds and opens the device; safe to call again, and silent where there is no audio */
@@ -25,7 +25,7 @@ public final class Sfx {
   /** plays a one-shot: vol 0..1, pan -1 (left)..1, pitch 1 = as made. Several variants of one name ("step_cobble") are chosen from at random: pass the name without the number. */
   public static void play(String name, double vol, double pan, double pitch) {
     if (bank == null || vol < 0.01) return; float[] d = bank.get(name); if (d == null) { int k = 0; while (bank.containsKey(name + (k + 1))) k++; d = bank.get(name + R.nextInt(k + 1)); } if (d == null) return;
-    Voice v = new Voice(); v.d = d; v.vol = (float) vol; v.pan = (float) Math.max(-1, Math.min(1, pan)); v.rate = pitch * (0.97 + 0.06 * R.nextDouble()); v.key = name; v.g = 1; v.target = 1; synchronized (pending) { if (pending.size() < 64) pending.add(v); } played++;
+    Voice v = new Voice(); v.d = d; v.vol = (float) vol; v.pan = (float) Math.max(-1, Math.min(1, pan)); v.rate = pitch * (0.97 + 0.06 * R.nextDouble()); v.key = name; v.g = 1; v.target = 1; synchronized (pending) { if (pending.size() < 64) pending.add(v); } played++; if (trace != null) trace.add(name);
   }
   public static void play(String name, double vol) { play(name, vol, 0, 1); }
   /** an ambient loop at a level 0..1 (it fades to it over about a second; 0 fades it out) */
