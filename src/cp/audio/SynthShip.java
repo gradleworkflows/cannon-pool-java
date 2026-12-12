@@ -60,28 +60,31 @@ final class SynthShip {
     return band(o, 120, 3200);
   }
 
-  /** a gun going off: a blast that is over in a blink, a chest thump, a bright snap, then the echoes rolling back off water and hills, thinning out and getting duller */
-  static float[] gun(double sec, double dark, double thump, double echo, long seed) {
+  /** a gun / explosion: a saturated blast, a heavy noise rumble underneath (no tone, so no drum), a spray of debris crackle, and many echoes rolling back, thinning and darkening */
+  static float[] gun(double sec, double dark, double rumble, double echo, long seed) {
     int n = N(sec); float[] o = new float[n]; Nz z = new Nz(seed);
-    grain(o, 0, 1.0, 7000 * dark, 0.012 / (0.5 + dark), z); grain(o, 0, 1.1, 1100 * dark, 0.05, z); grain(o, 0, thump, 160, 0.14, z); grain(o, 0, 0.6, 9000 * dark, 0.0015, z);
-    float[] th = sine(N(0.5), 62, 34, 0); for (int i = 0; i < th.length; i++) o[i] += th[i] * (float) (thump * 0.8 * Math.exp(-i / (double) SR / 0.09) * Math.min(1, i / 60.0));
-    float[] body = new float[n]; System.arraycopy(o, 0, body, 0, Math.min(n, N(0.35))); body = lp(body, 650);
-    for (int k = 0; k < 16; k++) { double d = 0.07 + 0.9 * Math.pow(u(z), 1.2) * (sec / 1.8), a = echo * 0.5 * Math.exp(-d * 2.3) * (0.4 + 0.6 * u(z)); int at = N(d); float[] sm = lp(body, 500 - 250 * Math.min(1, d)); for (int i = 0; i < sm.length && at + i < n; i += 1) o[at + i] += sm[i] * (float) a; }
+    for (int k = 0; k < 3; k++) grain(o, k * 20, 1.0, 5200 * dark, 0.03 + 0.02 * k, z);
+    grain(o, 0, 1.2, 900 * dark, 0.09, z); grain(o, 0, 0.8, 10000 * dark, 0.002, z);
+    float[] rb = lp(noise(n, seed + 3), 150); mulEnv(rb, 0.006, 0.25 * (0.5 + rumble)); float[] rm = lp(noise(n, seed + 4), 520 * dark); mulEnv(rm, 0.01, 0.35 * (0.5 + rumble));
+    for (int i = 0; i < n; i++) o[i] += (float) (rb[i] * 5.0 * rumble + rm[i] * 1.6 * rumble);
+    int deb = (int) (50 * rumble); for (int k = 0; k < deb; k++) { double t = 0.04 + 0.6 * Math.pow(u(z), 1.5) * sec / 1.8; grain(o, N(t), 0.22 * Math.exp(-t * 2.2) * (0.3 + u(z)), 600 + 2500 * u(z), 0.002 + 0.01 * u(z), z); }
+    float[] body = new float[n]; System.arraycopy(o, 0, body, 0, Math.min(n, N(0.4))); body = lp(body, 700);
+    for (int k = 0; k < 28; k++) { double d = 0.06 + 1.0 * Math.pow(u(z), 1.1) * (sec / 1.8), a = echo * 0.55 * Math.exp(-d * 1.9) * (0.4 + 0.6 * u(z)); int at = N(d); float[] sm = lp(body, 600 - 300 * Math.min(1, d)); for (int i = 0; i < sm.length && at + i < n; i++) o[at + i] += sm[i] * (float) a; }
+    for (int i = 0; i < n; i++) o[i] = (float) Math.tanh(o[i] * 1.8);
     return o;
   }
-  /** the fast tick of steel meeting steel: a noise click, a few non-harmonic ringing modes that die quickly, and a short scrape */
+  /** steel meeting steel: a bright noise click, a dull thunk of the blades, and a crowd of high, short, non-harmonic rings (so it is a shing, never a note) */
   static float[] clang(double base, double ring, long seed) {
-    int n = N(0.55); float[] o = new float[n]; Nz z = new Nz(seed); grain(o, 0, 1.0, 6500, 0.012, z); grain(o, 0, 0.8, 2400, 0.004, z);
-    double[] r = { 1, 2.76, 5.40, 8.93 }, g = { 0.35, 0.28, 0.2, 0.12 }, d = { 0.1, 0.06, 0.035, 0.02 };
-    for (int k = 0; k < 4; k++) { double f = base * r[k] * (0.97 + 0.06 * u(z)); float[] m = sine(n, f, f * 0.997, k * 1.3); mulEnv(m, 0.0004, d[k] * ring); for (int i = 0; i < n; i++) o[i] += m[i] * (float) g[k]; }
-    float[] sc = band(noise(N(0.12), seed + 5), 2500, 7500); mulEnv(sc, 0.004, 0.03); for (int i = 0; i < sc.length; i++) o[N(0.012) + i] += sc[i] * 0.35f;
+    int n = N(0.45); float[] o = new float[n]; Nz z = new Nz(seed); grain(o, 0, 1.0, 9000, 0.006, z); grain(o, 0, 0.7, 3500, 0.02 * ring, z); grain(o, 0, 0.5, 700, 0.012, z);
+    for (int k = 0; k < 16; k++) { double f = (2300 + 7000 * Math.pow(u(z), 0.8)) * base / 1050.0; double dk = (0.012 + 0.07 * u(z)) * ring * (f < 5000 ? 1.3 : 0.8); float[] m = sine(n, f, f, u(z) * 6); mulEnv(m, 0.0003, dk); float a = (float) (0.06 + 0.12 * u(z)); for (int i = 0; i < n; i++) o[i] += m[i] * a; }
+    float[] sc = band(noise(N(0.1), seed + 5), 3000, 9000); mulEnv(sc, 0.003, 0.025); for (int i = 0; i < sc.length; i++) o[N(0.01) + i] += sc[i] * 0.4f;
     return o;
   }
 
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
-    b.put("boom", norm(gun(2.2, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.2, 0.35, 0.5, 1.3, 601), 0.7));
-    { float[] o = gun(0.7, 0.9, 0.5, 0.5, 602); b.put("crack", norm(o, 0.8)); }
+    b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
+    { float[] o = gun(0.8, 1.0, 0.25, 0.5, 602); b.put("crack", norm(o, 0.85)); }
     for (int v = 0; v < 3; v++) b.put("clash" + v, norm(clang(1050 + 260 * v, 1.0 + 0.3 * v, 610 + v), 0.6)); b.remove("clash");
     { int n = N(0.22); float[] a = band(noise(n, 70), 450, 1700); for (int i = 0; i < n; i++) { double t = i / (double) n; a[i] *= (float) Math.pow(Math.sin(Math.PI * t), 2); } b.put("swing", norm(a, 0.16)); }
     // ---- single breaks of three sizes: a splinter, a plank, a beam
