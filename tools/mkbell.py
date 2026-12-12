@@ -1,83 +1,69 @@
-"""Paints the ship's bell sprites (res/art/BELL_0..3.png) as pixel art: banded light from the left, dithered between bands,
-pitted cast metal, a crown loop, a thick lip, no dark outline. Sizes must match BellDraw.size()."""
-import numpy as np, math, random
+"""Paints the ship's bell sprites (res/art/BELL_0..3.png): a polished ship's bell in the manner of a brass wall bell: a square yoke
+block and collar on top, a rounded shoulder, a gently flaring body, two raised beads and a thick foot rim around a dark mouth.
+Banded mirror-polish light from the left (sharp highlight, dark reflection, bright rim light), no outline. Sizes match BellDraw.size()."""
+import numpy as np, math
 from PIL import Image
 S = 3  # sprite pixels per world unit
 H = [14, 20, 26, 36]
-RAMPS = {  # dark -> light
- 'brass': [(92,58,18),(150,102,30),(204,150,48),(240,198,92),(255,236,160)],
- 'bronze': [(44,26,14),(88,52,26),(132,82,38),(178,118,56),(226,166,92)],
-}
+BRASS = [(58,32,6),(120,72,10),(190,128,22),(232,176,40),(250,214,84),(255,240,150),(255,252,222)]
+BRONZE = [(36,20,10),(84,46,20),(138,84,34),(184,120,50),(220,160,84),(240,196,128),(255,232,180)]
 def size(h):
     lipW = h*0.49
     return int(math.ceil((2*lipW+2)*S)), int(math.ceil((h+11)*S))
 BAYER = np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16.0
+# brightness across the body, left edge (-1) to right edge (1): a polished cylinder reflecting a bright window and a dark room
+XS = [-1.0, -0.86, -0.66, -0.50, -0.42, -0.30, -0.08, 0.14, 0.40, 0.62, 0.80, 0.93, 1.0]
+BR = [0.30,  0.56,  0.80,  0.88,  1.00,  0.84,  0.64,  0.48, 0.30, 0.42, 0.62, 0.46, 0.22]
+def prof(h, t):
+    if t < 0.18: return h*(0.10 + 0.25*math.sin(t/0.18*math.pi/2))
+    if t < 0.80: return h*(0.35 + 0.04*(t-0.18)/0.62)
+    if t < 0.96: return h*(0.39 + 0.10*((t-0.80)/0.16)**1.6)
+    return h*0.49
 def make(ty):
-    h = H[ty]; W, Ht = size(h); rnd = np.random.RandomState(ty*7+3)
-    ramp = RAMPS['brass' if ty <= 1 else 'bronze']; R = np.array(ramp, float)
-    img = np.zeros((Ht, W, 4), np.uint8)
-    cx = W/2.0; top = 6*S  # y of bell top in px (crown above)
-    bh = h*S
-    from PIL import ImageFilter
-    def soft(sx, sy, r):
-        a = Image.fromarray((rnd.rand(Ht, W)*255).astype(np.uint8)).resize((max(2,W//sx), max(2,Ht//sy)), Image.BILINEAR).resize((W, Ht), Image.BICUBIC)
-        return np.asarray(a, float)/255
-    noise = soft(8, 10, 1)*0.6 + soft(3, 14, 1)*0.4   # blotches and faint vertical casting streaks, no per-pixel grain
+    h = H[ty]; W, Ht = size(h); ramp = np.array(BRASS if ty <= 1 else BRONZE, float); top = 6*S; bh = h*S; cx = W/2.0
+    img = np.zeros((Ht, W, 4), np.uint8); ell = 0.045*bh
+    def put(px, py, lum, k=1.0):
+        v = min(0.999, max(0, lum))*(len(ramp)-1); i = int(v)
+        if v-i > BAYER[py%4, px%4]*0.6+0.2: i += 1     # a light touch of dither, mostly hard bands
+        img[py, px] = (*(ramp[min(i, len(ramp)-1)]*k).clip(0, 255).astype(np.uint8), 255)
     for py in range(Ht):
         for px in range(W):
-            y = py - top; t = y/bh
-            dx = px + 0.5 - cx
-            body = 0 <= t <= 1; hw = 0
-            if body:
-                hw = bh*(0.09+0.40*max(t,0)**2.3)
-            lipT = 0.9; lip = 0.9 <= t <= 1.0 if body else False
-            if lip: hw = bh*0.49*(1.0 if t>0.9 else 1)
-            if body and abs(dx) <= hw:
-                nx = dx/max(hw,1e-6)
-                # bulge normal: the lip and the neck are rounder
-                lum = 0.50 - 0.42*nx + 0.10*math.cos(nx*1.6) 
-                # ridges: bands that catch the light on top and shade below
-                for rt, rw in ((0.40, 0.020), (0.47, 0.014), (0.62, 0.020)):
-                    d = (t-rt)/rw
-                    if -1 < d < 0: lum += 0.16*(1+d)
-                    elif 0 <= d < 1: lum -= 0.20*(1-d)
-                if lip:
-                    u = (t-0.9)/0.1; lum += 0.13 if u < 0.25 else (-0.04 if u < 0.7 else -0.16)
-                # a long highlight streak
-                if -0.62 < nx < -0.40 and 0.12 < t < 0.8: lum += 0.17
-                # sheen near the top, soft shade near the foot of the right side
-                lum += 0.10*(1-t) - 0.06*t*(nx > 0)
-                lum += (noise[py,px]-0.5)*0.34
-                # pits and scratches
-                # edge falloff one step (no outline)
-                if abs(dx) > hw-1.2: lum -= 0.16
-                lum = min(0.999, max(0, lum))
-                v = lum*(len(R)-1); i = int(v); f = v-i
-                if f > BAYER[py%4, px%4]: i += 1
-                c = R[min(i, len(R)-1)].copy()
-                if ty >= 2 and t > 0.5 and noise[py,px] < 0.30: c = c*0.6 + np.array([60,120,96])*0.4   # a little verdigris
-                img[py,px] = (*c.astype(np.uint8), 255)
-    for _ in range(3+ty*2):   # a few dents: a dark pixel with a light one beside it
-        dx = rnd.randint(int(cx-h*S*0.2), int(cx+h*S*0.2)); dy = rnd.randint(int(top+bh*0.3), int(top+bh*0.85))
-        if img[dy,dx,3] and img[dy,dx+1,3]:
-            img[dy,dx,:3] = (img[dy,dx,:3]*0.7).astype(np.uint8); img[dy,dx+1,:3] = np.minimum(255, img[dy,dx+1,:3]*1.15).astype(np.uint8)
-    # crown loop on top
-    for py in range(Ht):
-        for px in range(W):
-            y = py-top; r = math.hypot(px+0.5-cx, y+0.5*S*0 + 2.2*S)
-            r1, r2 = 1.7*S, 2.5*S
-            if 0 <= py < top+2 and r1 < r < r2 and y < 1.0*S:
-                nx = (px+0.5-cx)/r2; lum = 0.55-0.45*nx; i = min(4, max(0, int(lum*4+ (0.5 if BAYER[py%4,px%4] < lum*4%1 else 0))))
-                img[py,px] = (*[int(x*0.85) for x in R[i]], 255)
-    # clapper ball under the lip
-    cyc = top + bh + 1.2*S; rc = max(1.6, h*0.075)*S
+            dx = px+0.5-cx; y = py+0.5-top; t = y/bh
+            # --- the yoke block and the collar above the shoulder
+            if -5.3*S <= y < -1.1*S and abs(dx) <= 2.0*S:
+                nx = dx/(2.0*S); put(px, py, 0.80-0.55*(nx+1)/2 + (0.2 if nx < -0.6 else 0) - 0.12*((y+5.3*S)/(4.2*S)))
+                if abs(dx) < 0.45*S and abs(y+3.2*S) < 0.45*S: put(px, py, 0.08)   # the pin hole
+                continue
+            if -1.1*S <= y < 0.5*S and abs(dx) <= 1.35*S:
+                nx = dx/(1.35*S); put(px, py, 0.55-0.4*nx + (0.35 if abs(y+0.2*S) < 0.18*S else 0)); continue
+            if t < 0: continue
+            hw = prof(h*S, min(t, 1.0))
+            sq = math.sqrt(max(0.0, 1-(dx/(hw+1e-6))**2)) if abs(dx) <= hw else 0
+            lowEdge = bh*0.965 + ell*sq              # the foot's lower edge curves a little, as the rim is seen from slightly below
+            if abs(dx) > hw or y > lowEdge: continue
+            nx = dx/hw
+            if t >= 0.965 or y > bh*0.965 - ell*sq*0.0:      # the dark mouth, seen under the foot rim
+                u = (y-bh*0.965)/max(1e-6, lowEdge-bh*0.965)
+                put(px, py, 0.14+0.20*u+0.10*(1-abs(nx)), 1.0); continue
+            lum = float(np.interp(nx, XS, BR))
+            lum += 0.10*(1-t) if t < 0.5 else 0
+            if t < 0.18: lum += 0.16*math.cos(t/0.18*math.pi/2)*(nx < 0.1)   # the shoulder catches the window
+            # raised beads: a bright upper edge and a dark underside; the foot rim
+            for bt, bw in ((0.845, 0.020), (0.905, 0.020)):
+                d = (t-bt)/bw
+                if 0 <= d < 0.6: lum += 0.22
+                elif 0.6 <= d < 1.6: lum -= 0.30
+            if t > 0.935: lum += 0.14 if t < 0.95 else -0.10      # the foot: a lit lip over a shadow line
+            if abs(nx) > 0.94: lum -= 0.10
+            put(px, py, lum)
+    # the clapper ball hanging in the mouth
+    cyc = top + bh*0.965 + ell*1.5; rc = max(1.4, h*0.06)*S
     for py in range(Ht):
         for px in range(W):
             dx = px+0.5-cx; dy = py+0.5-cyc
             if dx*dx+dy*dy <= rc*rc:
-                nx, ny = dx/rc, dy/rc; lum = 0.45 - 0.35*(nx+ny)*0.7 + (noise[py,px]-0.5)*0.2
+                nx, ny = dx/rc, dy/rc; lum = 0.62-0.42*(nx*0.8+ny*0.6)
                 i = min(4, max(0, int(lum*4+(0.5 if BAYER[py%4,px%4] < (lum*4)%1 else 0))))
-                g = np.array([60,56,52]) + np.array([34,32,30])*i
-                img[py,px] = (*np.clip(g,0,255).astype(np.uint8), 255)
+                img[py, px] = (*(ramp[min(i+1, 5)]*0.7).clip(0,255).astype(np.uint8), 255)
     Image.fromarray(img).save(f'res/art/BELL_{ty}.png', optimize=True)
 for t in range(4): make(t)
