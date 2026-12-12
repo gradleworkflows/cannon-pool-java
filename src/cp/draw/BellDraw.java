@@ -18,6 +18,11 @@ public final class BellDraw {
     double[][] body = new double[2 * (n + 1)][]; for (int i = 0; i <= n; i++) { body[i] = L[i]; body[n + 1 + i] = R[n - i]; }
     poly(dr, tf, hx, hy, swing, grow(body, x, y, 0.9), m[0] * 0.45 * shade, m[1] * 0.4 * shade, m[2] * 0.4 * shade, alpha * 0.55);                  // a soft shade under the edge, not a dark outline
     poly(dr, tf, hx, hy, swing, body, m[0] * shade, m[1] * shade, m[2] * shade, alpha);
+    if (Art.has("metal:bronze")) {                                                                                       // the cast metal's own grain: the bronze picture laid over the colour (brass, the small bells, shows more of its gold)
+      double[] o = tf.at(0, 0), ex = tf.at(1, 0), ey = tf.at(0, 1), k = { 0.12 }; double[] mm = { (ex[0] - o[0]) * k[0], (ex[1] - o[1]) * k[0], (ey[0] - o[0]) * k[0], (ey[1] - o[1]) * k[0], o[0], o[1] };
+      double[][] Q = new double[body.length][]; for (int i = 0; i < body.length; i++) Q[i] = rot(tf, hx, hy, swing, body[i][0], body[i][1]);
+      double t = ty <= 1 ? 255 : 235; dr.tex(Q, "metal:bronze", t * shade, t * shade, t * shade, alpha * (ty <= 1 ? 0.5 : 0.92), mm);
+    }
     double[][] lit = new double[2 * (n + 1)][]; for (int i = 0; i <= n; i++) { lit[i] = L[i]; lit[n + 1 + i] = new double[] { x + (L[n - i][0] - x) * 0.45, L[n - i][1] }; }
     poly(dr, tf, hx, hy, swing, lit, Math.min(255, m[0] * 1.22) * shade, Math.min(255, m[1] * 1.22) * shade, Math.min(255, m[2] * 1.2) * shade, alpha * 0.8);   // the lit left side
     double[][] sh = new double[2 * (n + 1)][]; for (int i = 0; i <= n; i++) { sh[i] = new double[] { x + (R[i][0] - x) * 0.55, R[i][1] }; sh[n + 1 + i] = R[n - i]; }
