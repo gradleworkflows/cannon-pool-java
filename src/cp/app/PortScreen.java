@@ -792,21 +792,19 @@ public final class PortScreen {
   /** the cast shadow of anything that stands on the ground (the captain, thugs, the townsfolk to come): the light is the sun by day and the moon by night. It lies on the ground away from the light, as long as the light is low
    *  (a low sun throws it a few body lengths, noon almost under the feet), follows the slope of the ground, stops where the ground goes under water, tapers and fades toward its tip, and is soft at the rim; dim light or a storm
    *  weakens it, a dark night leaves only a faint pool under the feet. wx: ground x; feetH: ground height there; hPx: how tall he stands on screen; wPx: how wide. */
-  void castShadow(double wx, double feetH, double hPx, double wPx) {
-    cp.draw.SkyState k = cp.draw.SkyState.at(hour); if (scene.weather != null) k = k.storm(scene.weather.darkness(), scene.weather.flash);
-    double mv = k.moonV * 0.45 * (0.15 + 0.85 * k.moonIll); boolean sun = k.sunV >= mv; double v = sun ? k.sunV : mv, lx = sun ? k.sunX : k.moonX, le = sun ? k.sunE : k.moonE; double lv = lvl();
-    double x0 = sx(wx), y0 = sy(feetH) + 26 * lane(wx) + 2; double amb = 26 * (0.35 + 0.65 * v);
-    ui.ellipseShadow(x0, y0, wPx * 0.5);      // the pool of contact shadow right under the feet
-    if (v < 0.05) return;
-    double ang = Math.toRadians(8 + 64 * Math.max(0, Math.min(1, le / 0.56))), dir = Math.max(-1, Math.min(1, (0.5 - lx) / 0.15)), len = Math.min(3.2 * hPx, hPx / Math.tan(ang)) * Math.abs(dir), A = 120 * Math.min(1, v * 1.3);
-    if (len < 6) return; int N = 12; double sgn = Math.signum(dir), dk = 1 - 0.5 * dark();
-    double[] xs = new double[N + 1], ys = new double[N + 1]; int m = 0;
-    for (int i = 0; i <= N; i++) { double t = (double) i / N, gx = wx + sgn * len * t, gh = isl.walk(gx, capZ); if (gh < lv - 0.5) break; xs[i] = sx(gx); ys[i] = sy(gh) + 26 * lane(gx) + 2; m = i + 1; }
-    if (m < 3) return;
-    double span = m - 1;      // the strip may be cut short where the ground goes under water: it fades out over what is left, so its end is never a cut
-    for (int l = 0; l < 3; l++) { double sc = 1.7 - 0.35 * l, al0 = A * (0.34 + 0.2 * l), tw = wPx * 0.14 + 3;
-      for (int i = 0; i + 1 < m; i++) { double t0 = i / span, t1 = (i + 1) / span, th0 = tw * sc * (1 - 0.8 * t0) * Math.min(1, 0.3 + 5 * t0), th1 = tw * sc * (1 - 0.8 * t1) * Math.min(1, 0.3 + 5 * t1), f = (1 - (t0 + t1) / 2); f = f * Math.sqrt(f);
-        ui.rects.fill(new double[][] { { xs[i], ys[i] - th0 }, { xs[i + 1], ys[i + 1] - th1 }, { xs[i + 1], ys[i + 1] + th1 }, { xs[i], ys[i] + th0 } }, 16 * dk, 14 * dk, 22 * dk, al0 * f); } }
+  void castShadow(double wx, double feetH, double hPx, double wPx, java.util.function.Consumer<cp.draw.Painter> fig) {
+    cp.draw.SkyState k0 = cp.draw.SkyState.at(hour); if (scene.weather != null) k0 = k0.storm(scene.weather.darkness(), scene.weather.flash);
+    double mv = k0.moonV * 0.45 * (0.15 + 0.85 * k0.moonIll); boolean sun = k0.sunV >= mv; double v = sun ? k0.sunV : mv, lx = sun ? k0.sunX : k0.moonX, le = sun ? k0.sunE : k0.moonE, lv = lvl();
+    double x0 = sx(wx), y0 = sy(feetH) + 26 * lane(wx) + 2;
+    ui.ellipseShadow(x0, y0, wPx * 0.3);      // the pool of contact shadow right under the feet
+    if (v < 0.05 || fig == null) return;
+    double ang = Math.toRadians(8 + 64 * Math.max(0, Math.min(1, le / 0.56))), dir = Math.max(-1, Math.min(1, (0.5 - lx) / 0.15)), reach = Math.min(3.2, 1 / Math.tan(ang)) * dir;       // how many body heights it reaches along the ground, away from the light
+    double sgn = Math.signum(dir); double lim = Math.abs(reach) * hPx; int N = 12, ok = 0;
+    for (int i = 1; i <= N; i++) { double gx = wx + sgn * lim * i / N; if (isl.walk(gx, capZ) < lv - 0.5) break; ok = i; }      // it stops where the ground goes under water: shorter there, never over the sea
+    double kk = reach * ok / N; if (ok == 0 && lim > 1) return;
+    double tip = wx + sgn * Math.abs(kk) * hPx, gy0 = sy(feetH) + 26 * lane(wx), gy1 = sy(isl.walk(tip, capZ)) + 26 * lane(tip), slope = Math.abs(kk) * hPx > 4 ? (gy1 - gy0) / (sx(tip) - sx(wx)) : 0;
+    double fade = Math.min(1, v * 1.3) * (1 - 0.35 * Math.min(1, Math.abs(kk) / 3)), dk = 1 - 0.5 * dark();
+    fig.accept(new cp.draw.ShadowPainter(ui.rects, x0, y0, kk, 0.28, slope, 10 * dk, 9 * dk, 16 * dk, 150 * fade));
   }
   boolean wasWet; double wakeT, plantT; int stepIdx = -1, liftIdx = -1;
   /** wading: the sea closes over his shins. A veil of the water's colour from the surface down to the soles (it rides the swell, soft at both sides and at the soles) and a foam line where the water meets his legs.
@@ -833,9 +831,10 @@ public final class PortScreen {
     } else { stepIdx = liftIdx = -1; }
   }
   void captain0() {
-    double x = sx(capX), y = sy(capH) + 26 * lane(capX); if (dpt() > -1.5) castShadow(capX, capH, 66, 52);
+    double x = sx(capX), y = sy(capH) + 26 * lane(capX);
     if (atkT > 0) x += (face >= 0 ? 1 : -1) * 12 * Math.sin(atkT / 0.45 * Math.PI);
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;
+    if (dpt() > -1.5) { final double fx = x, fy = y; castShadow(capX, capH, 66, 52, p -> CaptainSprite.walker(p, fx, fy, Z, face < 0, moving, run, phase, t, blend, 0, lk, null)); }
     if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;
     if (!rig.init) return; CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
   }
@@ -982,8 +981,10 @@ public final class PortScreen {
   }
   void thugs() {
     CrewRig.load(); for (Thug th : thugs) {
-      double x = sx(th.x), y = sy(isl.walk(th.x, capZ)) + 26 * lane(th.x), a = th.dead > 0 ? 255 * Math.max(0, 1 - th.dead / 0.9) : 255; castShadow(th.x, isl.walk(th.x, capZ), 66, 48);
+      double x = sx(th.x), y = sy(isl.walk(th.x, capZ)) + 26 * lane(th.x), a = th.dead > 0 ? 255 * Math.max(0, 1 - th.dead / 0.9) : 255;
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = th.fig; lk.main = Weapon.get(new String[] { "boarding_bill", "sabre", "dirk" }[th.wpn]); if (lk.main == null) lk.main = Weapon.get("dirk"); if (th.wpn == 2) lk.off = Weapon.get("dirk"); lk.tr = 150; lk.tg = 135; lk.tb = 130; lk.alpha = a; if (th.hitT > 0) lk.flash = 1; final double fx = th.x;
+      final boolean mv = !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee; final double sxx = x, syy = y; final CrewRig.Look lk2 = lk;
+      if (th.dead < 0.6) castShadow(th.x, isl.walk(th.x, capZ), 66, 48, p -> CaptainSprite.walker(p, sxx, syy, Z, th.left, mv, th.flee, th.phase, t, th.blend, 0, lk2, null));
       CaptainSprite.walker(ui.rects, x, y, Z, th.left, !th.flee && th.dead <= 0 && th.cd < 0.5 ? Math.abs(capX - th.x) > 52 : th.flee, th.flee, th.phase, t, th.blend, Math.min(0.05, dtLast), lk, xf -> 0);
     }
   }
