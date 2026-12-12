@@ -450,6 +450,8 @@ public final class Crew {
   }
   /** a shark's bite on a rower: he is hurt (dead if it is enough) but does not turn to fight; true when it killed him */
   public boolean bitten(double dmg) { if (dead()) return true; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); if (hp <= 0) { die(); return true; } return false; }
+  /** hauled out of the sea into a boat: he sits in it and is carried */
+  public void intoBoat(Salvage.Op op) { inWater = false; doom = false; sinkT = 0; depth = 0; mode = M_COOK; cookAt = "boat"; boatOp = op; boarded = true; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_IDLE; u = 0; }
   /** out of the boat and into the sea: he swims (or floats, if he is dead) */
   public void intoWater(World S) { boarded = false; boatOp = null; cookAt = ""; inWater = true; mode = dead() ? M_DEAD : M_WATER; atk = null; tgt = null; path = new int[0]; wvy = 0; depth = 0; sinkT = 0; rising = false; doomUp = false; if (!dead()) { act = CrewAnim.A_JUMP; actT = 0; u = 0; } if (!S.swimmers.contains(this)) S.swimmers.add(this); }
   /** climb out of the boat on to the deck at `node` and go back to work */
@@ -819,7 +821,7 @@ public final class Crew {
     }
     if (S.saved) { doom = false; depth = Math.max(0, depth - 60 * dt); }                                                             // the battle ended before they went under
     { double wk = S.weather != null ? S.weather.waterK() : 0; chill = Math.min(1, chill + dt * 0.011 * wk); if (chill >= 1 && !doom && !S.saved) { doom = true; sinkT = 0; } }              // the sea takes his heat: he stiffens and goes under
-    act = CrewAnim.A_CLIMB; wx += Math.sin(S.t * 0.7 + id) * 3 * dt;
+    act = CrewAnim.A_CLIMB; wx += Math.sin(S.t * 0.7 + id) * 3 * dt + (doom ? 0 : Salvage.pull(S, this) * dt);
     if (doom) { sinkT += dt; if (sinkT > 1) { depth += 38 * dt; wy = surf; if (depth > 40) { hp = 0; if (mode != M_DEAD) grieve(); mode = M_DEAD; gone = true; return false; } } else wy = surf; }
     else wy = surf + Math.sin(S.t * 1.6 + id * 1.3) * 1.2;
     pose(dt); return true;
