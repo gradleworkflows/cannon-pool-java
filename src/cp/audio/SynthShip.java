@@ -118,6 +118,14 @@ final class SynthShip {
     } catch (Exception e) { return null; }
   }
 
+  /** a cast bell struck at sample `at`: the partials of a bell are not harmonic (hum, prime, minor third, fifth, nominal, ...) and each pair is slightly detuned so it shimmers; the clapper adds a short click */
+  static void bell(float[] o, int at, double f0, double amp, Nz z) {
+    double[] r = { 0.5, 1, 1.19, 1.5, 2.0, 2.52, 2.98, 4.15, 5.4 }, g = { 0.45, 1, 0.75, 0.45, 0.55, 0.3, 0.22, 0.14, 0.08 }, d = { 2.2, 1.7, 1.2, 0.9, 0.75, 0.45, 0.3, 0.2, 0.12 };
+    for (int k = 0; k < r.length; k++) for (int w = 0; w < 2; w++) { double f = f0 * r[k] * (w == 0 ? 0.9985 : 1.0015); int n = Math.min(o.length - at, N(d[k] * 4.5)); if (n <= 0) continue; double ph = z.next() * 3;
+      for (int i = 0; i < n; i++) { double t = i / (double) SR; o[at + i] += (float) (Math.sin(ph + 2 * Math.PI * f * t) * g[k] * 0.5 * amp * Math.min(1, t / 0.0006) * Math.exp(-t / d[k])); } }
+    grain(o, at, amp * 0.5, 4500, 0.004, z); grain(o, at, amp * 0.3, 1200, 0.015, z);
+  }
+
   static void into(Map<String, float[]> b) {
     // ---- guns, steel
     b.put("boom", norm(gun(2.6, 1.0, 1.0, 1.0, 600), 0.95)); b.put("boom_far", norm(gun(2.6, 0.4, 0.8, 1.3, 601), 0.75));
@@ -162,5 +170,8 @@ final class SynthShip {
     { int n = N(1.5); float[] o = new float[n]; Nz z = new Nz(801); for (int k = 0; k < 6; k++) gullCall(o, 0.02 + 0.19 * k, 0.16, 640 - 25 * k, 0.35, 1 - 0.1 * k, z); gullCall(o, 1.2, 0.4, 560, 0.45, 0.6, z); b.put("gull1", norm(lp(o, 5500), 0.5)); }
     // real gull recordings, when shipped, replace the synthesised ones
     for (int k = 0; k < 4; k++) { float[] g = recording("gull" + k + ".wav", 0.5); if (g != null) b.put("gull" + k, g); }
+    // ---- bell: single strikes, and the boarding alarm (a rapid, uneven clanging)
+    for (int v = 0; v < 2; v++) { float[] o = new float[N(3.5)]; bell(o, 10, 640 + 90 * v, 1, new Nz(900 + v)); b.put("bell_strike" + v, norm(o, 0.8)); }
+    { float[] o = new float[N(4.2)]; Nz z = new Nz(910); double t = 0.02; for (int k = 0; k < 12; k++) { bell(o, N(t), 700, 0.7 + 0.3 * u(z), z); t += 0.2 + 0.03 * z.next(); } b.put("bell_boarding", norm(o, 0.85)); }
   }
 }
