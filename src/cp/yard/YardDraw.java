@@ -78,6 +78,20 @@ public abstract class YardDraw extends YardTools {
       if (sl) { double[] c0 = dtf(ax, ay + 0.45 * Anchors.of(ty).px() * asz); ring(c0[0], c0[1], Anchors.of(ty).px() * asz * sc * 0.62, new double[] { 255, 214, 90 }, 70); }
       AnchorDraw.draw(ui.rects, r0[0], r0[1], 0, ty, 255, 1, sc * asz);
     }
+    if (tool.equals("bell") && td != null) {                                  // with the bell tool the floors show, and above each the green band a hand can reach: a bell's rim must hang inside it
+      java.util.ArrayList<double[][]> bands = new java.util.ArrayList<>();
+      for (Design.Deck D : td.decks) { double[][] S = Interior.dkStrip(D, D.x0, D.x1, 8); int m = S.length / 2; double[][] P = new double[S.length][]; for (int i = 0; i < S.length; i++) P[i] = dtf(S[i][0], S[i][1]); ui.rects.fill(P, 214, 170, 100, 150);
+        double[][] B = new double[2 * m][]; for (int i = 0; i < m; i++) { B[i] = dtf(S[i][0], S[i][1]); B[2 * m - 1 - i] = dtf(S[i][0], S[i][1] - Interior.BELL_REACH); } bands.add(B); }
+      double x0 = 1e9, x1 = -1e9; for (Block bl : td.blocks) for (double[] q : bl.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
+      java.util.ArrayList<double[]> fl = new java.util.ArrayList<>(); for (double x = x0; x <= x1; x += 8) { double f = Nav.floorY(td, x); if (!Double.isNaN(f)) fl.add(new double[] { x, f }); else if (fl.size() > 1) { fl.add(null); } }
+      java.util.ArrayList<double[]> run = new java.util.ArrayList<>(); for (double[] q : fl) { if (q != null) run.add(q); if (q == null || q == fl.get(fl.size() - 1)) { if (run.size() > 1) { int m = run.size(); double[][] B = new double[2 * m][]; for (int i = 0; i < m; i++) { B[i] = dtf(run.get(i)[0], run.get(i)[1]); B[2 * m - 1 - i] = dtf(run.get(i)[0], run.get(i)[1] - Interior.BELL_REACH); } bands.add(B); } run.clear(); } }
+      for (double[][] B : bands) ui.rects.fill(B, 110, 230, 140, 46);
+    }
+    for (int i = 0; i < count("bells"); i++) {                              // the bells hang where they were placed; the picked one shows whether a hand can reach its rope
+      Map<String, Object> bm = item("bells", i); Design.Bell bl = new Design.Bell(); bl.x = n(bm, "x"); bl.y = n(bm, "y"); bl.type = (int) n(bm, "type"); boolean sl = tool.equals("bell") && i == belSel;
+      if (sl) { String why = td == null ? null : Interior.bellWhy(td, bl.x, bl.y, bl.type); double[] c = dtf(bl.x, bl.y); double[] c1 = dtf(bl.x + 1, bl.y); double sc = Math.hypot(c1[0] - c[0], c1[1] - c[1]), h = (Double) Smiths.BELLS[bl.type][3]; ring(c[0], c[1], (h * 0.75 + 4) * sc, why == null ? new double[] { 120, 230, 140 } : new double[] { 240, 90, 70 }, 90); }
+      cp.draw.BellDraw.draw(ui.rects, (px, py) -> dtf(px, py), bl, 255, 0, 1);
+    }
     if (tool.equals("win") && wmode == 1) for (int i = 0; i < count("wstrips"); i++) {
       double[][] P = Js.pts(item("wstrips", i).get("pts")); boolean sl = i == wstrip; double[] col = sl ? C_YEL : new double[] { 120, 220, 255 };
       for (int k = 0; k + 1 < P.length; k++) ln(P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], sl ? 2.2 : 1.4, col, sl ? 255 : 170, tf);

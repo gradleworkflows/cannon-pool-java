@@ -427,10 +427,24 @@ public final class Crew {
   void startCook(int node, String what, double secs) { mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
   void endCook() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
   void cookWork(double dt) {
+    if ("bell".equals(cookAt)) { bellWork(dt); return; }
     if (sq.alarm || sq.foe != null || !foes().isEmpty()) { endCook(); return; }
     if (moving()) { follow(dt, false); return; }
     cookT -= dt; act = "table".equals(cookAt) ? CrewAnim.A_CHOP : CrewAnim.A_COOK; face = sq.cookFace(this); stam = Math.max(0, stam - 0.001 * dt);
     if (cookT <= 0) { Squad.CookSpot nx = sq.nextCook(this); if (nx == null) endCook(); else startCook(nx.node, nx.what, nx.secs); }
+  }
+  // ------------------------------------------------------------------ the ship's bell (see ShipBell)
+  public int bellIdx, bellI; public double bellT; public ShipBell.Pat bellPat;
+  public boolean canRing(boolean urgent) { return !dead() && job == null && (mode == M_STAND || mode == M_WATCH || urgent && mode == M_MUSTER) && sq == home && (urgent || !sq.alarm && sq.foe == null && foes().isEmpty()); }
+  void startBell(int node, int bell, ShipBell.Pat p) { mode = M_COOK; atk = null; cookAt = "bell"; cookNode = node; bellIdx = bell; bellPat = p; bellI = 0; bellT = 0; goTo(node); runs = p.urgent; }
+  void endBell() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = Math.max(cookCool, 6); cookAt = ""; bellPat = null; idle(); atk = null; }
+  void bellWork(double dt) {
+    ShipBell.Pat p = bellPat; if (p == null || sq.body == null || sq.body.idz == null || bellIdx >= sq.body.idz.bells.size()) { endBell(); return; }
+    if (!p.urgent && (sq.alarm || sq.foe != null || !foes().isEmpty())) { endBell(); return; }
+    if (moving()) { follow(dt, p.urgent); return; }
+    face = sq.body.idz.bells.get(bellIdx).x >= x ? 1 : -1; act = CrewAnim.A_PULL; stam = Math.max(0, stam - 0.0004 * dt); bellT += dt;
+    while (bellI < p.n() && bellT >= p.t[bellI]) { ShipBell.struck(sq, bellIdx, p.a[bellI]); bellI++; }
+    if (bellI >= p.n() && bellT > p.t[p.n() - 1] + 0.7) endBell();
   }
   // ------------------------------------------------------------------ the surgeon and his patient (see Surgery)
   public int careRole;     // 1 = the surgeon, 0 = the patient

@@ -329,7 +329,7 @@ public final class Squad {
   }
   public void update(double dt) {
     refreshHoles(dt);
-    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); surgery.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
     captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)

@@ -164,6 +164,8 @@ public final class GfxInside {
 
   static double[] aff(double[] o, double[] X, double[] Y, double x, double y) { return new double[] { o[0] + x * X[0] + y * Y[0], o[1] + x * X[1] + y * Y[1] }; }
   /** four-tier naval bunks seen from the side (the antique bunk picture, OBJ_ART BunkBed); ok[i] false tints the bed red (cannot reach the top deck) */
+  /** the ship's bells, hung where the crew can reach their ropes; swing[i] rocks a bell that has just been rung (0 = still) */
+  public static void bells(Painter dr, List<cp.Design.Bell> bells, Tf tf, double a, double[] swing) { if (bells == null) return; for (int i = 0; i < bells.size(); i++) cp.draw.BellDraw.draw(dr, tf, bells.get(i), a, swing != null && i < swing.length ? swing[i] : 0, 1); }
   public static void beds(Painter dr, List<Bed> beds, Tf tf, double a, boolean[] ok) { beds(dr, beds, tf, a, ok, null); }
   /** with the design, a hammock is shown tied to the deck or the roof above its ends with two ropes (the same rope picture as the rigging) */
   public static void beds(Painter dr, List<Bed> beds, Tf tf, double a, boolean[] ok, cp.Design des) { beds(dr, beds, tf, a, ok, des, null); }

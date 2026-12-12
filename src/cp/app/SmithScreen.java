@@ -15,13 +15,14 @@ public final class SmithScreen {
   }
   public void open(String id, int dng) { portId = id == null ? "home" : id; danger = dng; smiths = Smiths.at(portId, dng); sel = 0; off = 0; msg = ""; fresh = false; }
   /** the pieces this smith can make, in order: shot, then guns by difficulty; unknown ones too (he tells you what he can do) */
-  static final String[] TABS = { "SHOT", "GUNS", "ARMS", "RAILINGS" };
+  static final String[] TABS = { "SHOT", "GUNS", "ARMS", "RAILINGS", "BELLS" };
   List<String> pieces(Smiths.Smith s) {
     ArrayList<String> l = new ArrayList<>();
     if (tab == 0) { for (int i = 0; i < Data.AMMO_ITEMS.length; i++) { String k = Smiths.ammoKey(i); if (Smiths.canMake(s, k)) l.add(k); } }
     else if (tab == 1) { for (int i = 0; i < Data.CANNONS.length; i++) if (Data.CANNONS[i] != null && !Data.CANNONS[i].forged) { String k = Smiths.gunKey(i); if (Smiths.canMake(s, k)) l.add(k); } }
     else if (tab == 2) { for (String k : Smiths.weaponKeys()) if (Smiths.canMake(s, k)) l.add(k); }
-    else for (int i = 0; i < Smiths.FENCES.length; i++) { String k = Smiths.fenceKey(i); if (Smiths.canMake(s, k)) l.add(k); }
+    else if (tab == 3) { for (int i = 0; i < Smiths.FENCES.length; i++) { String k = Smiths.fenceKey(i); if (Smiths.canMake(s, k)) l.add(k); } }
+    else for (int i = 0; i < Smiths.BELLS.length; i++) { String k = Smiths.bellKey(i); if (Smiths.canMake(s, k)) l.add(k); }
     l.sort(Comparator.comparingDouble(Smiths::difficulty)); return l;
   }
   List<Smiths.Smith> visible() { ArrayList<Smiths.Smith> l = new ArrayList<>(); for (Smiths.Smith s : smiths) if (!s.hidden()) l.add(s); return l; }
@@ -52,7 +53,7 @@ public final class SmithScreen {
     final double ROW = 58; double vis = 470 - 54, total = (shown.size() + (hidden > 0 ? 1 : 0)) * ROW, maxO = Math.max(0, total - vis); if (over(460, 118, 780, 520)) off += Math.signum(wheel) * ROW; off = Math.max(0, Math.min(maxO, off));
     for (int i = 0; i < shown.size(); i++) {
       double y = 176 + i * ROW - off; if (y < 170 || y + ROW > 630) continue; String k = shown.get(i); int idx = Integer.parseInt(k.substring(2)); boolean ammo = k.charAt(0) == 'a';
-      boolean known = ammo ? Known.ammo(idx) : Known.gun(idx), ok = Smiths.trusted(s, k), reveal = known || ok;
+      boolean known = ammo ? Known.ammo(idx) : k.charAt(0) == 'b' ? Roster.R.stock.containsKey("bell:" + idx) : Known.gun(idx), ok = Smiths.trusted(s, k), reveal = known || ok;
       ui.plate(480, y, 740, ROW - 6, OAK, false, false, false);
       if (reveal) { if (ammo) ui.ammo(idx, 512, y + 25, 38); else ui.text(512, y + 18, 20, "o", DIM, true); } else ui.text(512, y + 14, 26, "?", GOLD, true);
       if (!reveal) { ui.text(550, y + 6, 14, "? ? ?", GOLD, false); ui.text(550, y + 30, 11, Smiths.hint(k) + "   -   not yet: buy more from him", DIM, false); continue; }

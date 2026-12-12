@@ -18,7 +18,9 @@ public final class BattleAudio {
     Sfx.play(name, Math.min(1, v), Sfx.pan(dx, range), pitch);
   }
   /** cx = the world x at the centre of the screen, range = half the width of the screen in world units */
+  static double camX, range = 640;
   public static void step(World S, double cx, double range) {
+    camX = cx; BattleAudio.range = range;
     Sfx.start(); long now = System.nanoTime(); double dt = last == 0 ? 0.016 : Math.min(0.1, (now - last) / 1e9); last = now; clock += dt; budget = Math.min(14, budget + dt * 18);
     Set<Object> cur = Collections.newSetFromMap(new IdentityHashMap<>());
     for (double[] m : S.muzzles) { cur.add(m); if (!seen.contains(m)) emit("boom", m[0], cx, range, 0.35 + 0.6 * Sfx.near(m[0] - cx, range * 4), 0.92 + 0.16 * R.nextDouble()); }
@@ -43,4 +45,6 @@ public final class BattleAudio {
   }
   static double torn(Mast k) { double t = 0; if (k.stear != null) for (double v : k.stear) t += v; return t; }
   static double gone(Mast k) { double n = 0; if (k.sgone != null) for (boolean g : k.sgone) if (g) n++; return n; }
+  /** a bell struck at world x: loudest near the camera (the camera and its half-width are noted by step) */
+  public static void bellAt(double wx, double amp, double pitch) { double dx = wx - camX; double n = Sfx.near(dx, Math.max(600, range * 1.6)); if (n <= 0.02) return; Sfx.play("bell_strike", 0.7 * amp * n, Sfx.pan(dx, Math.max(1, range)), pitch); }
 }

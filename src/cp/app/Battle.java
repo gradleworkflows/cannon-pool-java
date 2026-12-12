@@ -231,6 +231,7 @@ public final class Battle {
     if (campaign && camp != null && map != null && Climate.ON && Climate.WORLD == null && !S.over) { Climate cl = map.climate(7919, Roster.R.day); if (Roster.R.day > cl.t) { cl.t = Roster.R.day - 6; cl.advance(6); } }       // the chart's weather is made once, at the first sea
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
+    cp.ShipBell.hour = scene.sky ? scene.hour : -1;
     if (!paused) cp.audio.BattleAudio.step(S, cam.cx, 640 / Math.max(0.05, cam.z));
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");

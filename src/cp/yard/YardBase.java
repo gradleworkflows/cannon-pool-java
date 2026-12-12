@@ -59,6 +59,7 @@ public abstract class YardBase {
   public int wmode, wstrip = -1; public final HashMap<String, String> numTxt = new HashMap<>();
   public boolean wikiOn;       // the gun wiki (YardWiki) is open
   public int ancSel = -1, ancType = 1; public double ancSize = 1; public static final int MAX_ANCHORS = 4;
+  public int belSel = -1, belType = 1; public static final int MAX_BELLS = 4;
   public int sel = -1, psel = -1, bsel = -1, rsel = -1, band = -1, bpoint = -1, tpoint = -1, win = -1, selMount = -1, selMast = -1, selSail = 0, ropeSel = -1, gun = 0, bcol = 0, bkind = 0, btrim = 0, sedit = 0, sedge = 0, spsel = -1, sparA = -1;
   public String mat = "oak", spreset = "Sterncastle", ppreset = "Panel", pmode = "edit";
   public boolean bpt, btp, multiOn, uiHover;
@@ -228,6 +229,7 @@ public abstract class YardBase {
     if (tool.equals("rope")) { if (ropeSel >= 0 && item("ropes", ropeSel) != null) { pushUndo(snap()); list("ropes").remove(ropeSel); ropeSel = -1; refresh(true); } else flash("Click a rope first (its middle) to select it"); return; }
     if (delMast()) return;
     if (tool.equals("anchor")) { deleteAnchor(); return; }
+    if (tool.equals("bell")) { deleteBell(); return; }
     if (tool.equals("win")) { if (wmode == 1) deleteStrip(); else deleteWindow(); return; }
     if (tool.equals("batt")) { if (bsel >= 0 && item("batts", bsel) != null) { pushUndo(snap()); list("batts").remove(bsel); bsel = -1; refresh(true); } return; }
     if (tool.equals("rail")) { if (rsel >= 0 && item("rails", rsel) != null) { pushUndo(snap()); list("rails").remove(rsel); rsel = -1; refresh(true); } return; }
@@ -237,6 +239,7 @@ public abstract class YardBase {
   }
   public void deleteCannon() { if (item("mounts", selMount) == null) { flash("Click a cannon first (Cannons tool), then delete it"); return; } pushUndo(snap()); list("mounts").remove(selMount); selMount = -1; refresh(true); }
   public void deleteStrip() { if (item("wstrips", wstrip) == null) { flash("Click a window strip first, then delete it"); return; } pushUndo(snap()); list("wstrips").remove(wstrip); wstrip = -1; refresh(true); }
+  public void deleteBell() { if (item("bells", belSel) == null) { flash("Click a bell first (Bells tool), then delete it"); return; } pushUndo(snap()); list("bells").remove(belSel); belSel = -1; refresh(true); }
   public void deleteAnchor() { if (item("anchors", ancSel) == null) { flash("Click an anchor first (Anchors tool), then delete it"); return; } pushUndo(snap()); list("anchors").remove(ancSel); ancSel = -1; refresh(true); }
   public void deleteWindow() { if (item("windows", win) == null) { flash("Click a window first (Windows tool), then delete it"); return; } pushUndo(snap()); list("windows").remove(win); win = -1; refresh(true); }
   /** remove a band and the guns in its ports (core.js dropBand) */

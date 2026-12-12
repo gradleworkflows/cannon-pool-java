@@ -67,6 +67,29 @@ public final class Interior {
     double[] col = hullColumn(d, x); if (col == null) return 0;
     return 110 * Math.pow(hullHard(d, x, col[1] - 6), 0.8) * Math.pow(d.hullThick(), 0.8) * Math.pow(clamp((col[1] - col[0]) / 55, 0.6, 3), 0.5) * hullLoadMul(d, x, col[1] - 6);
   }
+  /** a ship's bell is rung from the deck by a hand on its rope: the bell's lower rim may hang at most this far above the floor (a sailor is Nav.CREW_H tall: arm up, a little over a head and a half) and at least BELL_LOW (clear of the floor) */
+  public static final double BELL_REACH = 62, BELL_LOW = 8;
+  /** the floor the crew stand on to ring a bell hanging at (x, y): the top of the nearest deck, or the hull floor, beneath its rim; NaN if there is none */
+  public static double bellFloor(Design d, double x, double y, int type) {
+    double rim = y + ((Double) Smiths.BELLS[type][3]) / 2, best = Double.NaN;
+    for (Deck D : d.decks) { if (!deckAt(D, x)) continue; double t = dkTop(D, x); if (t >= rim - 1 && (Double.isNaN(best) || t < best)) best = t; }
+    double[] col = hullColumn(d, x); if (col != null) { double f = col[1] - Nav.FLOOR_IN; if (f >= rim - 1 && col[0] < y && (Double.isNaN(best) || f < best)) best = f; }
+    return best;
+  }
+  /** why a bell cannot hang here, or null if it can: it needs a floor beneath it to stand on, room to stand, no deck through its body, and its rim within reach of a hand */
+  public static String bellWhy(Design d, double x, double y, int type) {
+    double h = ((Double) Smiths.BELLS[type][3]), top = y - h / 2, rim = y + h / 2, floor = bellFloor(d, x, y, type);
+    if (Double.isNaN(floor)) return "There is no deck beneath it: hang a bell where the crew can stand to ring it.";
+    double gap = floor - rim;
+    if (gap > BELL_REACH) return String.format(java.util.Locale.ROOT, "Too high: its rim is %.0f above the deck and a sailor reaches only %.0f. Hang it lower.", gap, BELL_REACH);
+    if (gap < BELL_LOW) return "Too low: it would touch the deck. Lift it a little.";
+    double ceil = -1e9;
+    for (Deck D : d.decks) { if (!deckAt(D, x)) continue; double t = dkTop(D, x), bot = t + dkT(D, x); if (Math.abs(t - floor) < 1.5) continue;
+      if (bot > top + 3 && t < rim - 1 && t < floor) return "A deck is in the way of the bell.";
+      if (bot <= floor - 2) ceil = Math.max(ceil, bot); }
+    if (ceil > -1e8 && floor - ceil < Nav.CREW_H) return "There is no room for a sailor to stand under it (the deck above is too low).";
+    return null;
+  }
   public static boolean deckAt(Deck D, double x) { return x >= D.x0 - 2 && x <= D.x1 + 2; }
   public static double dkC(Deck D, double x) { return D.y + D.t / 2 + (D.pts != null && D.pts.length > 0 ? Bands.splineAt(D.pts, x) : 0); }
   public static double dkT(Deck D, double x) { return Math.max(2, D.t + (D.tp != null && D.tp.length > 0 ? Bands.splineAt(D.tp, x) : 0)); }

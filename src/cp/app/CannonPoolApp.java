@@ -126,7 +126,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   }
   void arriveAt(MapScreen.Port p) {      // the chart sailed the ship (days, hour and the discovered waters are already kept in camp)
     camp.where = p.name; camp.x = p.x; camp.y = p.y; camp.fresh = false; saveCampaign();
-    commitInventory(); battle = null; mapOpen = false; cp.Game.PEACE = false; menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; menus.go(Menus.Screen.PORT);
+    commitInventory(); battle = null; mapOpen = false; cp.Game.PEACE = false; menus.portScr.def = null; menus.portScr.open(p.id); portSky = true; menus.portScr.hour = camp.hour; { Gallery.Entry ce = campaignShip(); menus.portScr.shipBell = ce != null && ce.design != null && !ce.design.bells.isEmpty(); } menus.go(Menus.Screen.PORT);
   }
   void leaveToMenu() { commitInventory(); if (battle != null && battle.campaign && camp != null) { camp.hour = battle.scene.hour; saveCampaign(); } cp.Game.PEACE = false; boolean c = battle != null && battle.campaign; battle = null; mapOpen = false; menus.go(c ? Menus.Screen.MAIN : Menus.Screen.PLAY); }
   void mapFrame(boolean esc) {

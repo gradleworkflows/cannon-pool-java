@@ -10,7 +10,7 @@ import java.util.*;
 
 /** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
 public abstract class YardTools extends YardBase {
-  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "anchor", "mast", "sprit", "air", "rope", "ends" };
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "anchor", "bell", "mast", "sprit", "air", "rope", "ends" };
   public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
   { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
   public String infoKey = "";
@@ -224,6 +224,7 @@ public abstract class YardTools extends YardBase {
     if (tool.equals("ends")) { endsPress(lp); return; }
     if (tool.equals("win")) { windowPress(lp, mx); return; }
     if (tool.equals("anchor")) { anchorPress(lp); return; }
+    if (tool.equals("bell")) { bellPress(lp); return; }
     if (tool.equals("bands")) { bandPress(lp); return; }
     if (tool.equals("mount")) { mountPress(lp, mx); return; }
     if (tool.equals("paint")) { paintPress(lp); return; }
@@ -432,6 +433,21 @@ public abstract class YardTools extends YardBase {
     pushUndo(snap()); Map<String, Object> last = item("windows", win); double lw, lh, ls; boolean lf = false;
     if (last != null) { lw = n(last, "w"); lh = n(last, "h"); ls = n(last, "s"); lf = b(last, "fl"); } else { lw = 18; lh = Math.round(18 * Art.WIN.get(0).h / Art.WIN.get(0).w); ls = 0; }
     LinkedHashMap<String, Object> nw = new LinkedHashMap<>(); nw.put("x", (double) Math.round(lp[0])); nw.put("y", (double) Math.round(lp[1])); nw.put("w", lw); nw.put("h", lh); nw.put("s", ls); nw.put("fl", lf); W.add(nw); win = W.size() - 1; refresh(true);
+  }
+
+  // ---- bells
+  /** how many bells of a kind the stores hold (made by a smith): a yard with no game behind it holds as many as you like */
+  public static int bellsInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE ? 99 : cp.Roster.R.stock("bell:" + type); }
+  int bellsPlaced(int type, int except) { int n = 0; for (int i = 0; i < count("bells"); i++) if (i != except && (int) n(item("bells", i), "type") == type) n++; return n; }
+  /** click a bell to pick it; click on a deck's air to hang the chosen bell there (its body centred on the click): it must be within reach of a hand from the deck below (Interior.bellWhy) */
+  public void bellPress(double[] lp) {
+    List<Object> B = list("bells"); int hit = -1; double bd = 1e9;
+    for (int i = 0; i < B.size(); i++) { Map<String, Object> b = item("bells", i); double h = (Double) Smiths.BELLS[(int) n(b, "type")][3], d = Math.hypot(n(b, "x") - lp[0], n(b, "y") + 8 - lp[1]); if (d < h / 2 + 12 && d < bd) { bd = d; hit = i; } }
+    if (hit >= 0) { belSel = hit; belType = (int) n(item("bells", hit), "type"); infoKey = ""; return; }
+    if (B.size() >= MAX_BELLS) { flash("Bell limit reached (" + MAX_BELLS + ")"); return; }
+    if (bellsPlaced(belType, -1) >= bellsInStore(belType)) { flash("There is no " + Smiths.BELLS[belType][0] + " in the ship's stores: have a smith cast one (SMITH, tab BELLS)."); return; }
+    sync(); String why = Interior.bellWhy(td, lp[0], lp[1], belType); if (why != null) { flash(why); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("x", (double) Math.round(lp[0])); nb.put("y", (double) Math.round(lp[1])); nb.put("type", (double) belType); B.add(nb); belSel = B.size() - 1; refresh(true);
   }
 
   // ---- anchors

@@ -1044,13 +1044,16 @@ public final class PortScreen {
   boolean folkDry(double x, double fromH) { double h = isl.walk(x, capZ); return h > lvl() + 3 && Math.abs(h - fromH) < 14; }
   // ---- sound: the sea, wind, rain, the town murmur, gulls, footsteps, doors (all read from what the scene shows; nothing here touches the simulation)
   double gullT = 5; int sFoot = -9;
+  /** the player's ship carries a bell (set on arrival): without one nobody rings the watch */
+  public boolean shipBell;
   double bellHalf = -1;
   /** the ship's bell: one to eight strikes at each half hour, in pairs, eight ending each four-hour watch, with the dog watches split */
-  static int bellCount(double x) { if (x >= 16.4 && x <= 18.1) return (int) Math.round((x - 16) * 2); if (x >= 18.4 && x <= 19.6) return (int) Math.round((x - 18) * 2); if (Math.abs(x - 20) < 0.01) return 8; double y = ((x - 0.25) % 4 + 4) % 4; return (int) Math.floor(y * 2) + 1; }
+  static int bellCount(double x) { return cp.ShipBell.count(x); }
+  static int bellCountOld(double x) { if (x >= 16.4 && x <= 18.1) return (int) Math.round((x - 16) * 2); if (x >= 18.4 && x <= 19.6) return (int) Math.round((x - 18) * 2); if (Math.abs(x - 20) < 0.01) return 8; double y = ((x - 0.25) % 4 + 4) % 4; return (int) Math.floor(y * 2) + 1; }
   void portSound(double dt) {
     if (def == null || isl == null) return; cp.audio.Sfx.start();
     double h = capH - lvl(), sea = Math.max(0, Math.min(1, 1 - h / 160)); int back = Math.max(0, capZ - isl.hz);
-    { double half = Math.floor(hour * 2) / 2; if (bellHalf >= 0 && half != bellHalf) { double d = Math.abs(half - bellHalf); if ((d < 0.6 || d > 23.4) && sea > 0.2) cp.audio.Sfx.play("bell_watch" + bellCount(half <= 0 ? 24 : half), 0.35 * Math.max(0.3, sea), 0, 1); } bellHalf = half; }
+    { double half = Math.floor(hour * 2) / 2; if (bellHalf >= 0 && half != bellHalf) { double d = Math.abs(half - bellHalf); if ((d < 0.6 || d > 23.4) && sea > 0.2 && shipBell) cp.audio.Sfx.play("bell_watch" + bellCount(half <= 0 ? 24 : half), 0.35 * Math.max(0.3, sea), 0, 1); } bellHalf = half; }
     cp.audio.Sfx.ambient("waves", (0.10 + 0.55 * sea) * Math.max(0.35, 1 - 0.03 * back));
     double storm = scene.weather != null ? scene.weather.darkness() : 0, rain = scene.weather != null ? scene.weather.rain() : 0;
     cp.audio.Sfx.ambient("wind", 0.10 + 0.28 * storm + 0.12 * (1 - sea)); cp.audio.Sfx.ambient("rain", Math.min(1, rain * 1.3) * 0.7);
