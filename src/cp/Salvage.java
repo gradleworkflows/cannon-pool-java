@@ -104,15 +104,20 @@ public final class Salvage {
   /** how far the boat is swung out across the ship's side, 0 on its chocks .. 1 hanging outboard */
   static double out(Op o) { return o.state == UNFOLD || o.state == FOLD ? o.u * o.u * (3 - 2 * o.u) : 1; }
   static final java.util.Random BR = new java.util.Random(11);
-  /** a shark's bite on the boat: how it takes hold decides what comes of it (a nip, a savaging that may throw him overboard, or a man taken whole). The bigger the bite, the likelier the worst. */
-  public static void bitten(World S, Op o, double power) {
-    if (o.crew.isEmpty()) return; Crew c = o.crew.get(BR.nextInt(o.crew.size())); double r = BR.nextDouble(), lethal = Math.max(0.1, Math.min(0.5, (power - 30) / 100.0)); String who = c.sailor != null && c.sailor.name != null && !c.sailor.name.isEmpty() ? c.sailor.name : "A rower";
-    boolean dead; boolean overboard = false;
-    if (r < lethal) { c.bitten(9999); dead = true; S.say("SHARK! " + who + " is dragged out of the boat."); }
-    else if (r < lethal + (1 - lethal) * 0.4) { dead = c.bitten(power * (0.9 + 0.35 * BR.nextDouble())); overboard = !dead && BR.nextDouble() < 0.35; S.say(dead ? "SHARK! " + who + " is savaged and killed." : overboard ? "SHARK! " + who + " is savaged and thrown into the water." : "SHARK! " + who + " is badly savaged."); }
-    else { dead = c.bitten(power * (0.25 + 0.2 * BR.nextDouble())); S.say("SHARK! " + who + " is bitten on the arm."); }
-    if (dead || overboard) { o.crew.remove(c); c.x = o.x; c.wx = o.x; c.wy = o.y; c.intoWater(S); }
-    if (o.crew.isEmpty()) S.say("The boat is lost with all hands.");
+  /** how much of a man the mouth takes: 0 (not at all) .. 1 (all of him inside). The mouth is a circle of radius `gape` at (mx, my); the man is a body of radius MAN round his middle. A wide mouth takes more of him at the same reach. */
+  static final double MAN = 8;
+  public static double inMouth(Crew c, double mx, double my, double gape) { double d = Math.hypot(c.wx - mx, c.wy - 4 - my), cov = Math.max(0, Math.min(1, 1 - d / (gape + MAN))); return cov * Math.min(1, 0.45 + gape / (2 * MAN)); }
+  /** a shark's jaws close with the mouth at (mx, my): everyone in the boat is taken by as much of him as lies inside it. A graze is a nip, half in is a savaging (that may throw him overboard), nearly all in is a man taken whole. Returns how many were caught (0: it only snapped at the planks). */
+  public static int bitten(World S, Op o, double power, double mx, double my, double gape) {
+    int hit = 0; List<Crew> order = new ArrayList<>(o.crew); final double fx = mx, fy = my, fg = gape; order.sort(Comparator.comparingDouble(c -> -inMouth(c, fx, fy, fg)));
+    for (Crew c : order) { double cov = inMouth(c, mx, my, gape); if (cov < 0.08 || hit >= 2) break; cov = Math.min(1, cov + (BR.nextDouble() - 0.5) * 0.1); hit++;
+      String who = c.sailor != null && c.sailor.name != null && !c.sailor.name.isEmpty() ? c.sailor.name : "A rower"; boolean dead, over = false;
+      if (cov >= 0.75) { c.bitten(9999); dead = true; S.say("SHARK! " + who + " is taken whole and dragged out of the boat."); }
+      else { dead = c.bitten(power * (0.2 + 1.6 * cov)); over = !dead && cov > 0.35 && BR.nextDouble() < 0.5;
+        S.say(dead ? "SHARK! " + who + " is savaged and killed." : over ? "SHARK! " + who + " is savaged and thrown into the water." : cov < 0.25 ? "SHARK! " + who + " is bitten on the arm." : "SHARK! " + who + " is badly savaged."); }
+      if (dead || over) { o.crew.remove(c); c.wx = o.x; c.wy = o.y; c.intoWater(S); } }
+    if (hit == 0) S.say("The shark's jaws snap shut on the planks."); else if (o.crew.isEmpty()) S.say("The boat is lost with all hands.");
+    return hit;
   }
   /** how well the crew still pull: the wounded are slower */
   public static double fit(Op o) { if (o.crew.isEmpty()) return 1; double s = 0; for (Crew c : o.crew) s += Math.max(0, Math.min(1, c.hp / Math.max(1, c.maxHp))); return 0.5 + 0.5 * s / o.crew.size(); }

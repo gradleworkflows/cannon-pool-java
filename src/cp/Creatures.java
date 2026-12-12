@@ -290,14 +290,14 @@ public final class Creatures {
   double[] where(World S, Object o) {
     if (o instanceof Crew) { Crew c = (Crew) o; if (c.gone) return null; if (c.inWater) { if (c.depth > 30) return null; return new double[] { c.wx, c.wy, 0, 0 }; }
       if (c.dead() || c.home == null || c.home.body == null || c.home.body.sunk && false) return null; Body bo = c.home.body; double[] f = feet(bo, c); if (!lowShip(bo) && f[1] < S.surfaceY(f[0]) - 150) return null; return new double[] { f[0], f[1], bo.vx, 1 }; }
-    if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; if (!op.exposed(S)) return null; return new double[] { op.x, S.surfaceY(op.x) + 4, 0, 0 }; }
+    if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; if (!op.exposed(S)) return null; return new double[] { op.x, op.y - 8, 0, 0 }; }
     if (o instanceof Faller) { Faller f = (Faller) o; if (f.gone) return null; return new double[] { f.x, f.y, f.vx, 0 }; }
     return null;
   }
   void biteTarget(World S, Animal a, double[] p) {
     Sp sp = a.sp; Object o = a.target; stats[0]++;
     if (o instanceof Crew) { Crew c = (Crew) o; c.hurt(sp.bite * (0.8 + 0.4 * RNG.nextDouble()), null); bleed(S, c.wx, c.wy, 1.2); if (c.dead() && c.inWater) { c.sinkT = Math.max(c.sinkT, 1.5); } }
-    else if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; Salvage.bitten(S, op, sp.bite * (0.8 + 0.4 * RNG.nextDouble())); bleed(S, op.x, S.surfaceY(op.x) + 3, 1.2); }
+    else if (o instanceof Salvage.Op) { Salvage.Op op = (Salvage.Op) o; double hd = a.b.heading, mx = a.b.x + Math.cos(hd) * sp.len * 0.42, my = a.b.y + Math.sin(hd) * sp.len * 0.42; if (Salvage.bitten(S, op, sp.bite * (0.8 + 0.4 * RNG.nextDouble()), mx, my, sp.len * 0.09) > 0) bleed(S, op.x, S.surfaceY(op.x) + 3, 1.2); }
     else if (o instanceof Faller) { Faller f = (Faller) o; f.gone = true; bleed(S, f.x, f.y, 0.8); }
     if (S.seaHits.size() < 64) S.seaHits.add(new double[] { p[0], S.surfaceY(p[0]), 40, 120, 5, 0, 0 });
     if (S.foams.size() < 48) S.foams.add(new double[] { p[0], S.surfaceY(p[0]), 1.6, a.b.speed });

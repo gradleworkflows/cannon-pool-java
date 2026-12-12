@@ -19,11 +19,17 @@ public class SharkBoatT {
     int crewBefore = q.crew.size(); int steps = 0;
     for (; steps < 60 * 120 && !S.salv.isEmpty() && S.salv.get(0).state != Salvage.OUT; steps++) { q.update(1 / 60.0); Flotsam.step(S, 1 / 60.0); Salvage.step(S, 1 / 60.0); p.vx = 0; p.vy = 0; }
     Salvage.Op op = S.salv.get(0); chk("the boat is rowing out with " + op.crew.size() + " hands", op.state == Salvage.OUT && op.crew.size() >= 2); double fitBefore = Salvage.fit(op);
-    // severity: many bites at each power, count outcomes
-    int dead = 0, over = 0, hurtOnly = 0; for (int k = 0; k < 300; k++) { Salvage.Op t = new Salvage.Op(); t.state = Salvage.OUT; for (int i = 0; i < 3; i++) { Crew cw = q.crew.get(i); cw.hp = cw.maxHp; cw.mode = Crew.M_COOK; t.crew.add(cw); } int n0 = t.crew.size(); World.S.swimmers.clear(); Salvage.bitten(S, t, 70); if (t.crew.size() < n0) { Crew g = World.S.swimmers.get(0); if (g.dead()) dead++; else over++; } else hurtOnly++; for (int i = 0; i < 3; i++) { Crew cw = q.crew.get(i); cw.hp = cw.maxHp; cw.inWater = false; cw.mode = Crew.M_STAND; } }
-    System.out.println("70-power bites: killed " + dead + ", thrown overboard alive " + over + ", wounded in the boat " + hurtOnly); chk("a big bite sometimes kills, sometimes only wounds", dead > 40 && hurtOnly > 40 && over > 0);
-    int dead2 = 0; for (int k = 0; k < 300; k++) { Salvage.Op t = new Salvage.Op(); t.state = Salvage.OUT; Crew cw = q.crew.get(0); cw.hp = cw.maxHp; t.crew.add(cw); World.S.swimmers.clear(); Salvage.bitten(S, t, 40); if (t.crew.isEmpty()) dead2++; cw.hp = cw.maxHp; cw.inWater = false; cw.mode = Crew.M_STAND; }
-    chk("a small bite kills less often (" + dead2 + " vs " + dead + " per 300)", dead2 < dead);
+    // geometry: the same shark (power 60, gape 10) with its mouth on a man, at his edge, and beside the boat
+    Crew v = op.crew.get(0); double gp = 10; double on = Salvage.inMouth(v, v.wx, v.wy - 4, gp), edge = Salvage.inMouth(v, v.wx + 14, v.wy - 4, gp), far = Salvage.inMouth(v, v.wx + 60, v.wy - 4, gp);
+    System.out.println("coverage: on him " + on + ", at his edge " + edge + ", far " + far); chk("the mouth on a man covers most of him, at his edge a little, far none", on > 0.7 && edge > 0.05 && edge < 0.4 && far == 0);
+    int dead = 0, over = 0, wound = 0, miss = 0;
+    for (int k = 0; k < 200; k++) { for (Crew cw : q.crew) { cw.hp = cw.maxHp; cw.inWater = false; cw.mode = Crew.M_STAND; } Salvage.Op t = new Salvage.Op(); t.state = Salvage.OUT; t.x = 0; t.y = 0; Crew cw = q.crew.get(0); cw.wx = 0; cw.wy = -4; t.crew.add(cw); World.S.swimmers.clear();
+      int h = Salvage.bitten(S, t, 60, 0, -8, 10); if (h == 0) miss++; else if (t.crew.isEmpty()) { if (World.S.swimmers.get(0).dead()) dead++; else over++; } else wound++; }
+    System.out.println("jaws closed on him: killed " + dead + ", thrown out alive " + over + ", wounded " + wound + ", missed " + miss); chk("jaws closing right on a man take him whole", dead == 200);
+    dead = 0; over = 0; wound = 0; miss = 0; for (int k = 0; k < 200; k++) { Salvage.Op t = new Salvage.Op(); t.state = Salvage.OUT; Crew cw = q.crew.get(0); cw.hp = cw.maxHp; cw.inWater = false; cw.mode = Crew.M_STAND; cw.wx = 0; cw.wy = -4; t.crew.add(cw); World.S.swimmers.clear();
+      int h = Salvage.bitten(S, t, 60, 13, -8, 10); if (h == 0) miss++; else if (t.crew.isEmpty()) { if (World.S.swimmers.get(0).dead()) dead++; else over++; } else wound++; }
+    System.out.println("jaws closing at his side: killed " + dead + ", thrown out alive " + over + ", wounded " + wound + ", missed " + miss); chk("jaws catching his side only wound him", wound > 150 && dead == 0);
+    Salvage.Op tt = new Salvage.Op(); tt.state = Salvage.OUT; { Crew cw = q.crew.get(0); cw.hp = cw.maxHp; cw.inWater = false; cw.mode = Crew.M_STAND; cw.wx = 0; cw.wy = -4; tt.crew.add(cw); } chk("jaws that close beside the boat catch no one", Salvage.bitten(S, tt, 60, 80, 20, 10) == 0 && tt.crew.size() == 1);
     S.say(""); World.S.swimmers.clear(); for (Crew cw : op.crew) { cw.mode = Crew.M_COOK; }
     // a wounded crew rows slower
     for (Crew cw : op.crew) cw.hp = cw.maxHp * 0.3; chk("a wounded crew rows slower (fit " + fitBefore + " -> " + Salvage.fit(op) + ")", Salvage.fit(op) < fitBefore - 0.2); for (Crew cw : op.crew) cw.hp = cw.maxHp;
