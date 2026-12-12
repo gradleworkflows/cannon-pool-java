@@ -287,6 +287,7 @@ public final class Game {
       else if (!Combat.fullyUnder(b)) b.under = 0;
       if (b.sunk) { b.sinkT += dt; if (b.sinkT > 6 && b != p) b.dead = true; }
     }
+    Flotsam.step(S, dt);
     if (p != null && p.fixed && !S.over && !p.dead) { double st = fortStrength(p); boolean guns = false; for (Body.Gun c : p.cannons) if (c.alive) guns = true; if (st < 0.12 || (!guns && S.t > 5)) Combat.endRun("fort"); }
     for (Body b : S.bodies) crewTick(b, dt);
     swimTick(dt);
@@ -417,7 +418,8 @@ public final class Game {
   static void takePrizes(World S) {
     ArrayList<Body> foes = new ArrayList<>(); if (S.vsFoes != null) foes.addAll(S.vsFoes); if (S.vsEnemy != null && !foes.contains(S.vsEnemy)) foes.add(S.vsEnemy);
     for (Body f : foes) { if (f == null || !f.captured || f.sunk || f.design == null || f.design.raw == null || f.team == (S.player == null ? -1 : S.player.team)) continue;
-      try { Roster.Prize z = new Roster.Prize(); z.name = f.label != null ? String.valueOf(f.label) : "Captured ship"; z.json = f.design.raw.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json); z.cost = cp.yard.Analysis.stats(f.design).cost; z.hull = Combat.hullFrac(f); z.id = System.nanoTime();
+      try { for (Loot.Drop dr : Loot.take(f.design, f.label == null ? null : String.valueOf(f.label))) S.say("LOOT: " + dr.n + " x " + Smiths.BELLS[Integer.parseInt(dr.id)][0]);
+        Roster.Prize z = new Roster.Prize(); z.name = f.label != null ? String.valueOf(f.label) : "Captured ship"; z.json = f.design.raw.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json); z.cost = cp.yard.Analysis.stats(f.design).cost; z.hull = Combat.hullFrac(f); z.id = System.nanoTime();
         int n = 0; for (Body.Gun c : f.cannons) if (c.alive) n++; z.gunTypes = new int[n]; n = 0; for (Body.Gun c : f.cannons) if (c.alive) z.gunTypes[n++] = c.type;
         Roster.R.prizes.add(z); Roster.R.dirty = true; S.say("PRIZE: '" + z.name + "' is yours. See it in the SHOP (PRIZES)."); } catch (RuntimeException ex) { /* a prize that cannot be priced is lost */ } }
   }

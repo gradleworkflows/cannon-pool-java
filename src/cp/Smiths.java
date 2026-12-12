@@ -83,7 +83,11 @@ public final class Smiths {
   static final java.util.Map<String, String> KIND = new HashMap<>(); static { KIND.put("ammo", "a"); KIND.put("gun", "g"); KIND.put("arms", "w"); KIND.put("fence", "f"); }
   /** the traditional, trustworthy blades the gray forge makes */
   public static final Set<String> TRADITIONAL = new HashSet<>(Arrays.asList("arming", "longsword", "longsword2", "sabre", "spear", "dirk", "halberd"));
+  /** a bell of the voodoo kind (the last two of BELLS): no smith casts it; it is only ever won from a voodoo ship (Loot) */
+  public static boolean voodoo(String key) { return key.startsWith("b:") && Integer.parseInt(key.substring(2)) >= VOODOO_FROM; }
+  public static final int VOODOO_FROM = 4;
   public static boolean canMake(Smith s, String key) {
+    if (voodoo(key)) return false;
     if (s.gray) return key.startsWith("w:") && TRADITIONAL.contains(key.substring(2));
     if (s.dealer()) return true;                                                                              // the agent of the main port sells anything, at a price
     if (niche(key)) return key.equals(s.trade); String k = key.substring(0, 1); double d = difficulty(key);

@@ -437,7 +437,7 @@ public abstract class YardTools extends YardBase {
 
   // ---- bells
   /** how many bells of a kind the stores hold (made by a smith): a yard with no game behind it holds as many as you like */
-  public static int bellsInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE ? 99 : cp.Roster.R.stock("bell:" + type); }
+  public static int bellsInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE && type < Smiths.VOODOO_FROM ? 99 : cp.Roster.R.stock("bell:" + type); }
   int bellsPlaced(int type, int except) { int n = 0; for (int i = 0; i < count("bells"); i++) if (i != except && (int) n(item("bells", i), "type") == type) n++; return n; }
   /** click a bell to pick it; click on a deck's air to hang the chosen bell there (its body centred on the click): it must be within reach of a hand from the deck below (Interior.bellWhy) */
   public void bellPress(double[] lp) {
@@ -445,7 +445,7 @@ public abstract class YardTools extends YardBase {
     for (int i = 0; i < B.size(); i++) { Map<String, Object> b = item("bells", i); double h = (Double) Smiths.BELLS[(int) n(b, "type")][3], d = Math.hypot(n(b, "x") - lp[0], n(b, "y") + 8 - lp[1]); if (d < h / 2 + 12 && d < bd) { bd = d; hit = i; } }
     if (hit >= 0) { belSel = hit; belType = (int) n(item("bells", hit), "type"); infoKey = ""; return; }
     if (B.size() >= MAX_BELLS) { flash("Bell limit reached (" + MAX_BELLS + ")"); return; }
-    if (bellsPlaced(belType, -1) >= bellsInStore(belType)) { flash("There is no " + Smiths.BELLS[belType][0] + " in the ship's stores: have a smith cast one (SMITH, tab BELLS)."); return; }
+    if (bellsPlaced(belType, -1) >= bellsInStore(belType)) { flash("There is no " + Smiths.BELLS[belType][0] + " in the ship's stores: " + (belType >= Smiths.VOODOO_FROM ? "only a raid on a voodoo ship wins one." : "have a smith cast one (SMITH, tab BELLS)."));  return; }
     sync(); String why = Interior.bellWhy(td, lp[0], lp[1], belType); if (why != null) { flash(why); return; }
     pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("x", (double) Math.round(lp[0])); nb.put("y", (double) Math.round(lp[1])); nb.put("type", (double) belType); B.add(nb); belSel = B.size() - 1; refresh(true);
   }

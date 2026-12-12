@@ -38,7 +38,7 @@ public final class Combat {
   public static void sinkBody(Body b) {
     if (b.sunk) return;
     World S = W(); b.sunk = true; b.lift = Data.BUOY_SUNK_LIFT; S.splash(b.x, 8, 4);
-    if (b.team == 1) {
+    if (b.team == 1) { Flotsam.fromWreck(S, b);
       if (S.vs) S.say("Enemy sunk!");
       else { S.score++; S.wave = 1 + S.score / 3; double gold = 40 + 10 * S.wave; S.gold += gold; S.earned += gold; S.say("Enemy sunk!  +" + (int) gold + " gold"); }
     } else if (b.ally) S.say("Ally sunk!");

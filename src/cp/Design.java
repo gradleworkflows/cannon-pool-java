@@ -94,7 +94,7 @@ public final class Design {
   public final ArrayList<Anch> anchors = new ArrayList<>();
   public final ArrayList<Bell> bells = new ArrayList<>();
   /** a fort on an island: the body does not float or move, and its garrison (crew) is not a ship's crew */
-  public boolean fort; public int garrison; /** a fort's smoothed ground height above the sea at x (the ground shader mixes its layers by it) */ public java.util.function.DoubleUnaryOperator groundShade;
+  public boolean fort, voodoo; public int garrison; /** a fort's smoothed ground height above the sea at x (the ground shader mixes its layers by it) */ public java.util.function.DoubleUnaryOperator groundShade;
   public final ArrayList<Paint> paint = new ArrayList<>();
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
@@ -122,7 +122,7 @@ public final class Design {
   /** +1 if the bow lies to the right of the stern in the design, -1 if to the left */
   public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
   public static Design from(JsonValue j) {
-    Design d = new Design(); d.raw = j; double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
+    Design d = new Design(); d.raw = j; d.voodoo = j.getBoolean("voodoo", false) || j.getString("name", "").toLowerCase().matches(".*vo+do+.*"); double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
     for (JsonValue c : list(j, "hullSlices")) { HSlice k = new HSlice(); k.y = num(c, "y"); if (c.has("plan")) k.plan = pts(c.get("plan")); d.hullSlices.add(k); }
     for (JsonValue c : list(j, "endPaint")) { EPaint k = new EPaint(); k.e = (int) num(c, "e"); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y0 = num(c, "y0"); k.y1 = num(c, "y1"); k.mat = str(c, "mat", "oak"); k.tint = arr(c.get("tint")); d.endPaint.add(k); }
     { JsonValue sc = j.get("sect"); if (sc != null) { String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
