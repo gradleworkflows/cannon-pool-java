@@ -7,7 +7,7 @@ public class GlPort extends ApplicationAdapter {
     Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); ps = new PortScreen();
     JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m));
     if (System.getProperty("cp.day") != null) Roster.R.day = Double.parseDouble(System.getProperty("cp.day"));
-    ps.open(A[0]); if (System.getProperty("cp.z") != null) { ps.capZ = Integer.getInteger("cp.z"); ps.capX = Double.parseDouble(System.getProperty("cp.x")); ps.capH = ps.isl.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; } ps.dtOverride = 1 / 60.0; rr.perf = Boolean.getBoolean("perf");
+    ps.open(A[0]); if (System.getProperty("cp.hour") != null) ps.hour = Double.parseDouble(System.getProperty("cp.hour")); if (System.getProperty("cp.z") != null) { ps.capZ = Integer.getInteger("cp.z"); ps.capX = Double.parseDouble(System.getProperty("cp.x")); ps.capH = ps.isl.walk(ps.capX, ps.capZ); ps.camX = ps.capX - 640; } ps.dtOverride = 1 / 60.0; rr.perf = Boolean.getBoolean("perf");
   }
   @Override public void render() {
     n++; ui.clear(); final boolean right = true; ps.frame(ui, 0, 0, false, false, -1, k -> k == com.badlogic.gdx.Input.Keys.D || (Boolean.getBoolean("cp.run") && k == com.badlogic.gdx.Input.Keys.SHIFT_LEFT));
