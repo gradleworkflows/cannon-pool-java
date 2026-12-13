@@ -169,8 +169,8 @@ public final class Salvage {
   }
   /** one line for the HUD: what the boat is doing (null when no boat is out) */
   public static String status(World S, Body p) {
-    for (Op o : S.salv) { if (o.state >= DONE) continue; String[] w = { "the crew are going to the boat", "the boom swings out", "lowering the boat", o.rescue ? "rowing to a man in the water" : "rowing out to the " + o.name, o.rescue ? "hauling a man aboard" : "taking the " + o.name + " aboard", "rowing back to the ship", "the crane is hoisting the boat", "stowing the boat" };
-      String t = "BOAT  " + w[o.state] + (o.adrift ? " (on its own)" : "") + "  " + (o.crew.size()) + " aboard"; return o.recall ? t + "  (recalled)" : t; }
+    for (Op o : S.salv) { if (o.state >= DONE) continue; String[] w = { "boarding", "boom swinging", "lowering", "rowing out", o.rescue ? "hauling a man" : "loading", "rowing back", "hoisting", "stowing" };
+      return "BOAT  " + w[o.state] + " (" + o.crew.size() + ")" + (o.adrift ? " adrift" : "") + (o.recall ? " recalled" : ""); }
     return null;
   }
   /** where the men step out: the stand nodes round the crane on its own deck, nearest first, so a full boat does not crowd one spot (and shove men over the edge) */

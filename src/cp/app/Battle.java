@@ -72,7 +72,7 @@ public final class Battle {
     if (rr >= 0 && k >= 0 && k < gunTypes.size() && k < gpOff + gpRows() && rr - (k - gpOff) * GROW >= 28 && hasAmmo(gunTypes.get(k))) { popT = gunTypes.get(k); popOff = 0; int sel = World.S.gunAmmo[popT], i = popItems().indexOf(sel); if (i >= 0) popOff = i; popClamp(); popX = Math.max(4, GP_X - POP_W - 6); popY = Math.max(4, Math.min(720 - popH() - 4, GP_Y + 8 + GH + AR + 4 + (k - gpOff) * GROW)); } else popT = -1;
   }
   double gpFull() { return 8 + GH + AR + 4 + gunTypes.size() * GROW + 8; }
-  double gpH() { return Math.min(GP_MAXH, gpFull()); }
+  double gpH() { return Math.min(Math.min(GP_MAXH, gpFull()), Math.max(120, 690 - rpH - 8 - GP_Y)); }      // the gun list gives way (it scrolls) when the info panel under it grows
   public int gpRows() { return Math.max(1, (int) ((gpH() - 8 - GH - AR - 4 - 8) / GROW)); }
   void gpClamp() { gpOff = Math.max(0, Math.min(Math.max(0, gunTypes.size() - gpRows()), gpOff)); }
   /** the shots the hotbar holds that this kind of gun can fire */
@@ -86,7 +86,7 @@ public final class Battle {
   public int speed = 1;
   static final double GUI_X = 6, GUI_Y = 6, GUI_W = 40, GUI_H = 22, FL_Y = 34, FL_W = 210; public boolean guiOff;
   double fleetH() { World S = World.S; int n = (S.vsAllies == null ? 0 : S.vsAllies.size()) + (S.vsFoes == null ? 0 : S.vsFoes.size()); return 10 + n * 20 + 4; }
-  static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_W = 280, RP_X = 1280 - 8 - 280; double rpH = 100;
+  static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_W = 200, RP_X = 1280 - 8 - 200; double rpH = 100;
   static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110, SE_X = HM_X + 110;
   /** the ORDERS panel: commands to the crew (powder-keg mines over the bow or stern, call all hands) */
   public boolean ordersOpen; static final double OP_W = 230, OP_H = 326, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
@@ -382,15 +382,15 @@ public final class Battle {
     // left of the inventory: hull health, sinking, no-ammo warning
     double lx = LP_X, ly = 690 - LP_H; ui.panel(lx, ly, LP_W, LP_H, 245);
     double hf = Combat.hullFrac(p); double[] hc = hf > 0.5 ? new double[] { 70, 170, 84 } : hf > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 };
-    ui.text(lx + 14, ly + 10, 13, "HULL", GOLD, false); ui.text(lx + LP_W - 14 - 36, ly + 10, 13, Math.round(hf * 100) + "%", Ui.CREAM, false);
+    ui.text(lx + 14, ly + 10, 13, "HULL", GOLD, false); ui.text(lx + LP_W - 22 - Ui.textWidth(Math.round(hf * 100) + "%", 13), ly + 10, 13, Math.round(hf * 100) + "%", Ui.CREAM, false);
     ui.gauge(lx + 14, ly + 28, LP_W - 28, 12, hf, hc, new double[] { 22, 30, 20 }, Ui.EDGE, 1);
     double cf = S.crewFrac; double[] cc = cf > 0.5 ? new double[] { 70, 170, 84 } : cf > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 };
-    ui.text(lx + 14, ly + 46, 13, "CREW", GOLD, false); ui.text(lx + LP_W - 14 - 36, ly + 46, 13, Math.round(cf * 100) + "%", Ui.CREAM, false);
+    ui.text(lx + 14, ly + 46, 13, "CREW", GOLD, false); ui.text(lx + LP_W - 22 - Ui.textWidth(Math.round(cf * 100) + "%", 13), ly + 46, 13, Math.round(cf * 100) + "%", Ui.CREAM, false);
     ui.gauge(lx + 14, ly + 64, LP_W - 28, 12, cf, cc, new double[] { 22, 30, 20 }, Ui.EDGE, 1);
     double sf = p.leaks != null && !p.leaks.isEmpty() ? clamp(p.water / Math.max(0.01, p.wres), 0, 1) : 0;
     ui.text(lx + 14, ly + 82, 13, "SINKING", new double[] { 120, 176, 255 }, false);
     ui.gauge(lx + 14, ly + 100, LP_W - 28 - 40, 12, sf, new double[] { 56, 132, 236 }, new double[] { 8, 20, 58 }, Ui.EDGE, 1);
-    ui.text(lx + LP_W - 14 - 36, ly + 98, 13, Math.round(sf * 100) + "%", new double[] { 110, 170, 255 }, false);
+    ui.text(lx + LP_W - 22 - Ui.textWidth(Math.round(sf * 100) + "%", 13), ly + 98, 13, Math.round(sf * 100) + "%", new double[] { 110, 170, 255 }, false);
     if (S.inv[S.ammo] <= 0) {
       boolean flash = ((int) (S.t * 3)) % 2 == 0;
       ui.plate(lx + 10, ly + 124, LP_W - 20, 28, new double[] { 138, 58, 47 }, flash, false, false);
@@ -403,11 +403,11 @@ public final class Battle {
     else L.add("SCORE " + S.score + "   WAVE " + S.wave + "   GOLD " + S.gold);
     int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
     L.add("WIND  " + (S.wind.dir > 0 ? ">>>" : "<<<") + " " + String.format(Locale.ROOT, "%.1f", S.wind.speed) + (S.windFade ? " (shifting)" : ""));
-    if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot + (inw > 0 ? "   in water " + inw : "") + (away > 0 ? "   boarding " + away : "")); }
+    if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot); if (inw > 0) L.add("   in the water: " + inw); if (away > 0) L.add("   boarding: " + away); }
     L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
     if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
     String boat = cp.Salvage.status(S, p); if (boat != null) L.add(boat);
-    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, X anchor, B boat (barrel, or men in the water), N ring the bell, V fog bell, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", RP_W - 24, 11);
+    List<String> hint = Yui_wrap("A/D sail, F furl, X anchor, B boat (barrel or men overboard), N bell, V fog bell, wheel/Q/E zoom, IJKL pan, C recentre, hold mouse = charge, release = fire", RP_W - 24, 11);
     ArrayList<String> RL = new ArrayList<>(); for (String l : L) { List<String> w = Yui_wrap(l, RP_W - 24, 13); for (int i = 0; i < w.size(); i++) RL.add((i > 0 ? "    " : "") + w.get(i)); }     // nothing runs off the panel: a long line wraps
     double lh = 19; rpH = 12 + RL.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, RP_W, rpH, 245);
     double ty = ry + 10; for (String l : RL) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
