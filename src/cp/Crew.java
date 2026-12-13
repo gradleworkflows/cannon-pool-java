@@ -700,7 +700,7 @@ public final class Crew {
   /** courage with the quartermaster and the cook behind him */
   double cour() { return courage + (mine() ? Jobs.courage(World.S.jobQ) : 0); }
   void grieve() { if (home != null && home.body != null && home.body.player && home.body == World.S.player) World.S.mourn(sailor != null && sailor.name != null && !sailor.name.isEmpty() ? sailor.name : "A sailor"); }
-  void die() { if (mode != M_DEAD) grieve(); mode = M_DEAD; atk = null; deadT = 0; hp = 0; act = CrewAnim.A_DEAD; sq.events.add(new double[] { 2, x, y - 10 * K(), face }); }
+  void die() { if (mode != M_DEAD) { grieve(); if (sq != null && sq == home) ShipBell.mourn(sq); } mode = M_DEAD; atk = null; deadT = 0; hp = 0; act = CrewAnim.A_DEAD; sq.events.add(new double[] { 2, x, y - 10 * K(), face }); }
 
   // ------------------------------------------------------------------ the raid
   public int raid;                                    // 0 not raiding, 1 walking to the rail, 2 in the air, 3 climbing the enemy hull

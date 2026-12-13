@@ -41,7 +41,7 @@ public final class Battle {
   public boolean fleet;
   /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
   public static double FIRE_MIN = 0.10;
-  boolean prevSalv; public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
+  boolean prevSalv, prevBell, prevBellFog; public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
   public boolean avail(int slot) { int t = invt.slots[slot]; return t >= 0 && t != Data.KEG && World.S.inv[t] > 0; }
   /** the endless mode: waves of enemies (Game.enemyByWave must be filled) */
   public Battle(Design mine, int[] inv, int invCap) { Game.initEndless(mine, inv, invCap); vs = false; start(); cam = new Cam(1); }
@@ -86,7 +86,7 @@ public final class Battle {
   public int speed = 1;
   static final double GUI_X = 6, GUI_Y = 6, GUI_W = 40, GUI_H = 22, FL_Y = 34, FL_W = 210; public boolean guiOff;
   double fleetH() { World S = World.S; int n = (S.vsAllies == null ? 0 : S.vsAllies.size()) + (S.vsFoes == null ? 0 : S.vsFoes.size()); return 10 + n * 20 + 4; }
-  static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_X = 1280 - 8 - 200; double rpH = 100;
+  static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_W = 280, RP_X = 1280 - 8 - 280; double rpH = 100;
   static final double HB_X = 640 - 50 - 110, CR_X = HB_X - 110, RD_X = CR_X - 110, OR_X = 640 - 50 + 110, HM_X = OR_X + 110, SE_X = HM_X + 110;
   /** the ORDERS panel: commands to the crew (powder-keg mines over the bow or stern, call all hands) */
   public boolean ordersOpen; static final double OP_W = 230, OP_H = 326, OP_X = 8, OP_Y = 528 - 8 - OP_H;       // above the hull / crew gauges, clear of the ammo belt
@@ -193,7 +193,7 @@ public final class Battle {
     if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) return true;
     if (campaign && Ui.in(x, y, CO_X, CO_Y, CO_W, CO_H)) return true;
     if (fleet && Ui.in(x, y, 8, FL_Y, FL_W, fleetH())) return true;
-    if (Ui.in(x, y, LP_X, 690 - LP_H, LP_W, LP_H) || Ui.in(x, y, RP_X, 690 - rpH, LP_W, rpH)) return true;
+    if (Ui.in(x, y, LP_X, 690 - LP_H, LP_W, LP_H) || Ui.in(x, y, RP_X, 690 - rpH, RP_W, rpH)) return true;
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H) || Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H) || Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) return true;
     return hbOpen && Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10);
   }
@@ -231,7 +231,8 @@ public final class Battle {
     if (campaign && camp != null && map != null && Climate.ON && Climate.WORLD == null && !S.over) { Climate cl = map.climate(7919, Roster.R.day); if (Roster.R.day > cl.t) { cl.t = Roster.R.day - 6; cl.advance(6); } }       // the chart's weather is made once, at the first sea
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
-    cp.ShipBell.hour = scene.sky ? scene.hour : -1;
+    cp.ShipBell.hour = scene.sky ? scene.hour : -1; cp.ShipBell.fog = S.weather != null ? S.weather.fog : 0;
+    { boolean bE = in.bell && !prevBell, fE = in.bellFog && !prevBellFog; prevBell = in.bell; prevBellFog = in.bellFog; if ((bE || fE) && !paused && S.player != null) ringKey(S, fE); }
     if (!S.lootGot.isEmpty()) { if (Roster.R != null) cp.Loot.award(new java.util.ArrayList<>(S.lootGot), invt); S.lootGot.clear(); }
     if (!paused) cp.audio.BattleAudio.step(S, cam.cx, 640 / Math.max(0.05, cam.z));
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
@@ -345,6 +346,12 @@ public final class Battle {
   /** the alive/total (+ ready) text of a gun row: it must fit its box, so a long one drops 'rdy' and then ends in ... */
   static String cnt(int alive, int all, int ready, boolean off) { String t = alive + "/" + all + (off || alive == 0 ? "" : " r" + ready); if (t.length() > 8) t = alive + "/" + all; if (t.length() > 8) t = t.substring(0, 5) + "..."; return t; }
   static String bar(double v, int n) { int k = (int) Math.round(clamp(v, 0, 1) * n); StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(i < k ? '#' : '.'); return b.toString(); }
+  /** the captain rings: the hour (its strikes) or the fog signal, by his own hand under a bell's rope, otherwise a sailor is sent */
+  void ringKey(World S, boolean fogSig) {
+    cp.Squad sq = S.player.squad; if (!cp.ShipBell.has(sq)) { S.say("This ship has no bell."); return; }
+    double h = cp.ShipBell.hour; double half = h < 0 ? 4 : Math.floor(h * 2) / 2; int n = cp.ShipBell.count(half <= 0 ? 24 : half); if (n <= 0) n = 4; cp.ShipBell.Pat p = fogSig ? cp.ShipBell.fog() : cp.ShipBell.watch(n);
+    S.say(cp.ShipBell.ringByHand(sq, p) ? (fogSig ? "You ring the fog signal." : "You ring " + n + " bells.") : (fogSig ? "A sailor is sent to ring the fog signal." : "A sailor is sent to ring " + n + " bells."));
+  }
   public String hudText() {
     World S = World.S; Body p = S.player; StringBuilder h = new StringBuilder(); int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
     h.append("FOOD  ").append((int) Roster.R.feedTotal()).append(" sailor-days (").append(CrewScreen.days(Roster.R.foodDays())).append(")   juice ").append((int) Roster.R.citrus).append("\n"); h.append("CREW  ").append(bar(S.crewFrac, 20)).append("  ").append(Math.round(S.crewFrac * 100)).append("%\n"); h.append("HULL  ").append(bar(Combat.hullFrac(p), 20)).append("  ").append(Math.round(Combat.hullFrac(p) * 100)).append("%   guns: ").append(guns); if (on != guns) h.append(" (").append(on).append(" on)"); h.append("\n");
@@ -387,7 +394,7 @@ public final class Battle {
     if (S.inv[S.ammo] <= 0) {
       boolean flash = ((int) (S.t * 3)) % 2 == 0;
       ui.plate(lx + 10, ly + 124, LP_W - 20, 28, new double[] { 138, 58, 47 }, flash, false, false);
-      ui.text(lx + LP_W / 2, ly + 129, 14, "NO AMMO: " + AMMO_ITEMS[S.ammo].name, Ui.CREAM, true);
+      ui.text(lx + LP_W / 2, ly + 129, 14, Ui.clip("NO AMMO: " + AMMO_ITEMS[S.ammo].name, 14, LP_W - 28), Ui.CREAM, true);
     }
     // right of the inventory: everything else
     ArrayList<String> L = new ArrayList<>(); L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
@@ -399,13 +406,15 @@ public final class Battle {
     if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot + (inw > 0 ? "   in water " + inw : "") + (away > 0 ? "   boarding " + away : "")); }
     L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
     if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
-    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, X anchor, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", LP_W - 20, 11);
-    double lh = 19; rpH = 12 + L.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, LP_W, rpH, 245);
-    double ty = ry + 10; for (String l : L) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
+    String boat = cp.Salvage.status(S, p); if (boat != null) L.add(boat);
+    List<String> hint = Yui_wrap("A / D sail (square sails need a following wind), F furl, X anchor, B boat (barrel, or men in the water), N ring the bell, V fog bell, wheel / Q / E zoom, I J K L or middle-drag pan, C recentre, hold mouse = charge, release = fire", RP_W - 24, 11);
+    ArrayList<String> RL = new ArrayList<>(); for (String l : L) { List<String> w = Yui_wrap(l, RP_W - 24, 13); for (int i = 0; i < w.size(); i++) RL.add((i > 0 ? "    " : "") + w.get(i)); }     // nothing runs off the panel: a long line wraps
+    double lh = 19; rpH = 12 + RL.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, RP_W, rpH, 245);
+    double ty = ry + 10; for (String l : RL) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
     ty += 6; for (String l : hint) { ui.text(rx + 12, ty, 11, l, new double[] { 206, 196, 160 }, false); ty += 15; }
     // events: a banner at the top centre
     ArrayList<String> ev = new ArrayList<>(); if (S.grace && !S.over && !campaign) ev.add("Sea trial: your ship must stay afloat until the enemy arrives..."); if (S.msgT > 0 && S.msg != null) ev.add(S.msg);
-    if (!ev.isEmpty()) { int mxl = 0; for (String l : ev) mxl = Math.max(mxl, l.length()); double bw = Math.min(1000, mxl * 8.2 + 40), bh = 12 + ev.size() * 20; ui.panel(640 - bw / 2, 8, bw, bh, 240); double by = 14; for (String l : ev) { ui.text(640, by, 15, l, Ui.CREAM, true); by += 20; } }
+    if (!ev.isEmpty()) { ArrayList<String> el = new ArrayList<>(); for (String l : ev) el.addAll(Yui_wrap(l, 880, 15)); double mw = 0; for (String l : el) mw = Math.max(mw, Ui.textWidth(l, 15)); double bw = Math.min(960, mw + 44), bh = 12 + el.size() * 20; ui.panel(640 - bw / 2, 8, bw, bh, 240); double by = 14; for (String l : el) { ui.text(640, by, 15, l, Ui.CREAM, true); by += 20; } }
   }
   static List<String> Yui_wrap(String s, double w, double size) { return cp.yard.Yui.wrap(s, w, size); }
   // ---- the sandbox's sea panel: the game stops while it is open; sliders for the sea, the storm, the lightning, the clouds and the sky

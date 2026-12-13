@@ -164,8 +164,14 @@ public final class Salvage {
   static void land(World S, Body p, Op o) {
     Design d = p.idz != null ? p.idz : p.design; int node = p.squad.nav.nearestWithin(o.crane.x, o.crane.y, 40, 8);
     int saved = o.pass.size(); List<Integer> spots = spots(p, o, node, o.crew.size()); int si = 0; for (Crew c : o.crew) c.rejoin(spots.get(si++ % spots.size()));
-    o.crew.clear(); o.pass.clear(); if (saved > 0) S.say("RESCUED: " + saved + (saved == 1 ? " man is" : " men are") + " back aboard.");
+    o.crew.clear(); o.pass.clear(); if (saved > 0) ShipBell.request(p.squad, ShipBell.arrive()); if (saved > 0) S.say("RESCUED: " + saved + (saved == 1 ? " man is" : " men are") + " back aboard.");
     if (o.cargo && o.target != null) { S.lootGot.addAll(o.target.drops); StringBuilder sb = new StringBuilder("SALVAGE: " + (o.target.crate ? "a crate: " : "a barrel: ")); for (int i = 0; i < o.target.drops.size(); i++) sb.append(i > 0 ? ", " : "").append(Flotsam.describe(o.target.drops.get(i))); S.say(sb.toString()); }
+  }
+  /** one line for the HUD: what the boat is doing (null when no boat is out) */
+  public static String status(World S, Body p) {
+    for (Op o : S.salv) { if (o.state >= DONE) continue; String[] w = { "the crew are going to the boat", "the boom swings out", "lowering the boat", o.rescue ? "rowing to a man in the water" : "rowing out to the " + o.name, o.rescue ? "hauling a man aboard" : "taking the " + o.name + " aboard", "rowing back to the ship", "the crane is hoisting the boat", "stowing the boat" };
+      String t = "BOAT  " + w[o.state] + (o.adrift ? " (on its own)" : "") + "  " + (o.crew.size()) + " aboard"; return o.recall ? t + "  (recalled)" : t; }
+    return null;
   }
   /** where the men step out: the stand nodes round the crane on its own deck, nearest first, so a full boat does not crowd one spot (and shove men over the edge) */
   static List<Integer> spots(Body p, Op o, int node, int n) {
