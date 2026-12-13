@@ -16,6 +16,10 @@ public class ZoneT {
     int nan = 0, svc = 0, loaded = 0; for (Body.Gun g : p.cannons) if (g.alive && g.svc) { svc++; if (Double.isNaN(g.want)) nan++; if (g.loaded) loaded++; }
     chk("far: no gun is laid (" + nan + " of " + svc + ")", svc > 0 && nan == svc); chk("far: nobody loads (" + loaded + " loaded)", loaded == 0);
     chk("far: no gun job for the crews (" + p.squad.guns.jobs.stream().filter(j -> !j.refill).count() + ")", p.squad.guns.jobs.stream().noneMatch(j -> !j.refill));
+    p.squad.battle = true; foe.x = p.x + 60000; chk("battle stations: the zone is everywhere, the captain ordered it", Game.prepZone(S, p));
+    for (int f = 0; f < 60 * 5; f++) { foe.x = p.x + 60000; foe.vx = 0; bt.frame(1.0 / 60, in); p.vx = 0; }
+    { int n2 = 0; for (Body.Gun g : p.cannons) if (g.alive && g.svc && !Double.isNaN(g.want)) n2++; chk("battle stations: the guns are laid even though the enemy is far (" + n2 + ")", n2 > 0); }
+    p.squad.battle = false; chk("order cancelled: the far enemy is outside the zone again", !Game.prepZone(S, p));
     foe.x = p.x + far * 1.2; chk("an enemy a little beyond reach is in the prep zone", Game.prepZone(S, p));
     for (int f = 0; f < 60 * 90; f++) { foe.x = p.x + far * 1.2; foe.vx = 0; bt.frame(1.0 / 60, in); p.vx = 0; }
     nan = 0; loaded = 0; for (Body.Gun g : p.cannons) if (g.alive && g.svc) { if (Double.isNaN(g.want)) nan++; if (g.loaded) loaded++; }

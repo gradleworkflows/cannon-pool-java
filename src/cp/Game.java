@@ -98,6 +98,7 @@ public final class Game {
   }
   /** the prep zone: a living enemy close enough that the crews must get the guns loaded and laid before it comes into reach (1.5 x the longest gun's reach and some more); further off the crews stand easy, the guns stay as they are */
   public static boolean prepZone(World S, Body p) {
+    if (p.squad != null && (p.squad.battle || p.squad.checkAimT > 0)) return true;      // the captain's orders (battle stations, check aim) override the zone: the guns are got ready whatever the distance
     double far = 0; for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) far = Math.max(far, maxReach(S, c)); if (far <= 0) return false;
     Body fo = nearestFoe(S, p, p.x, p.y); return fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < far * 1.5 + 600;
   }
