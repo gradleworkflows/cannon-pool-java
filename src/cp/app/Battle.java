@@ -523,6 +523,7 @@ public final class Battle {
   public void gunSelKey(World S) {
     Body p = S.player;
     if (!selMode) { selMode = true; selSet.clear(); for (Body.Gun c : p.cannons) if (c.alive && S.gunOn(c)) selSet.add(c); S.charging = false; S.charge = 0; S.say("Select guns: click a gun to pick or drop it, C again to set them (" + selSet.size() + " picked)"); return; }
+    if (selSet.isEmpty()) { selMode = false; int act = 0; for (Body.Gun c : p.cannons) if (c.alive && S.gunOn(c)) act++; S.say("No guns picked: nothing changed (" + act + " guns in action; the crews may use those)"); return; }      // C with nothing picked only shows which guns are in action
     int on = 0, all = 0; for (Body.Gun c : p.cannons) if (c.alive) { all++; c.off = !selSet.contains(c); if (!c.off) on++; if (c.off) c.queued = -1; }
     selMode = false; selSet.clear(); S.say("Guns set: " + on + " of " + all + " in action" + (on == 0 ? " (none: nobody will fire)" : ""));
   }
@@ -534,7 +535,7 @@ public final class Battle {
   void drawGunSel(World S) {
     if (!selMode) return; Body p = S.player; if (p == null) return; double z = cam.z;
     for (Body.Gun c : p.cannons) { if (!c.alive) continue; double[] pv = p.cannonPos(c); double gx = 640 + (pv[0] - cam.cx) * z, gy = 360 + (pv[1] - cam.cy) * z; if (gx < -20 || gx > 1300 || gy < -20 || gy > 740) continue;
-      boolean on = selSet.contains(c); ui.plate(gx - 8, gy - 8, 16, 16, on ? new double[] { 60, 190, 90 } : new double[] { 120, 50, 45 }, on, false, false); }
+      boolean on = selSet.contains(c); ui.plate(gx - 8, gy - 8, 16, 16, on ? new double[] { 60, 190, 90 } : new double[] { 70, 75, 80 }, on, false, false); }
     ui.text(640, 30, 14, "SELECT GUNS: click to pick or drop (" + selSet.size() + " picked), C sets them", Ui.CREAM, true);
   }
   final java.util.IdentityHashMap<Body.Gun, Double> readyAt = new java.util.IdentityHashMap<>();

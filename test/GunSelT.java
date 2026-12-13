@@ -28,6 +28,10 @@ public class GunSelT {
     in.gunSel = true; bt.frame(1.0 / 60, in); in.gunSel = false; bt.frame(1.0 / 60, in);
     { java.lang.reflect.Field f = Battle.class.getDeclaredField("selSet"); f.setAccessible(true); Set<Body.Gun> ss = (Set<Body.Gun>) f.get(bt); chk("opening it again starts from the guns now in action (" + ss.size() + ")", ss.size() == m); ss.addAll(gl); }
     in.gunSel = true; bt.frame(1.0 / 60, in); in.gunSel = false; bt.frame(1.0 / 60, in); int on2 = 0; for (Body.Gun g : gl) if (S.gunOn(g)) on2++; chk("all guns back in action (" + on2 + ")", on2 == n && !bt.selMode);
+    // C with nothing picked changes nothing: the guns in action just show
+    in.gunSel = true; bt.frame(1.0 / 60, in); in.gunSel = false; bt.frame(1.0 / 60, in);
+    { java.lang.reflect.Field f = Battle.class.getDeclaredField("selSet"); f.setAccessible(true); ((Set<Body.Gun>) f.get(bt)).clear(); }
+    in.gunSel = true; bt.frame(1.0 / 60, in); in.gunSel = false; bt.frame(1.0 / 60, in); int on3 = 0; for (Body.Gun g : gl) if (S.gunOn(g)) on3++; chk("nothing picked: it closes and every gun stays as it was (" + on3 + " in action)", !bt.selMode && on3 == n);
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
   }
   static void chk2(Body.Gun g, boolean c) { if (!c) { System.out.println("FAIL gun state mismatch"); bad++; } }
