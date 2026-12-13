@@ -120,7 +120,9 @@ public final class Roster {
     }
     return l;
   }
+  /** the chance, each minute in the water, that a man (of this swimming skill) loses his strength and goes under: 5% for the best swimmer, 30% for the worst. The wounded and the chilled are likelier. */
   public static double drownChance(double skill) { return 0.30 - 0.25 * Math.max(0, Math.min(1, skill)); }
+  public static double drownPerMinute(double skill, double hpFrac, double chill) { return Math.min(0.9, drownChance(skill) * (1 + 0.8 * (1 - Math.max(0, Math.min(1, hpFrac)))) * (1 + Math.max(0, Math.min(1, chill))) * Crew.DROWN_SCALE); }
 
   /** after a battle: the dead are struck off (weapons lost with them); every survivor gains experience and the battle. victory adds a little. */
   public void settle(Collection<Sailor> survivors, Collection<Sailor> dead, boolean victory) {

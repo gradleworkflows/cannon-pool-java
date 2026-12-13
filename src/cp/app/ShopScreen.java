@@ -139,7 +139,7 @@ public final class ShopScreen {
     if (tab == Shop.CREW) {
       if (sel < 0 || sel >= Shop.recruits.size()) { ui.text(RX + RW / 2, LY + 200, 16, "Choose a sailor.", new double[] { 255, 224, 150 }, true); return; }
       Shop.Recruit c = Shop.recruits.get(sel); Roster.Sailor s = c.s; ui.text(x, y, 20, s.name, GOLD, false); ui.text(x, y + 30, 14, s.rank(), Ui.CREAM, false);
-      ui.text(x, y + 56, 12, "drowning chance if he goes overboard: " + Math.round(Roster.drownChance(s.skill()) * 100) + "%", DIM, false); ui.text(x, y + 76, 12, "price " + c.price + " gold", DIM, false);
+      ui.text(x, y + 56, 12, "drowning chance each minute in the water: " + Math.round(Roster.drownChance(s.skill()) * 100) + "%", DIM, false); ui.text(x, y + 76, 12, "price " + c.price + " gold", DIM, false);
       ui.text(x, y + 104, 12, "Arm him on the CREW & TAVERN screen,", DIM, false); ui.text(x, y + 120, 12, "with weapons bought in HANDHELD ARMS.", DIM, false); return;
     }
     List<Shop.Item> L = visible();

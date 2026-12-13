@@ -18,7 +18,7 @@ public final class Crew {
   /** stamina 0..1 (hard labour tires; rest brings it back); the burning place this sailor is dealing with */
   public double stam = 1; public Body.Fire fireF; boolean fireSand; int fireNode = -1; double sandT; boolean sandPaid;
   // overboard: world position in the water, the one roll made at the splash (doomed ones sink after a second), how deep
-  public double wx, wy, wvy, sinkT, depth, dodgeT, supT, abT = -1; public boolean inWater, rolled, doom, gone, rising, doomUp; public Combat.Ball dodgeBall; double dodgeAge; public HashSet<Object> seenBy = null;
+  public double wx, wy, wvy, sinkT, depth, dodgeT, supT, abT = -1; public boolean inWater, rolled, doom, gone, rising, doomUp; /** seconds in the water since the splash; the strength-failing countdown (he is going under when it ends) */ public double swimT, fade; /** tests: scales the minute's drowning chance */ public static double DROWN_SCALE = 1; public Combat.Ball dodgeBall; double dodgeAge; public HashSet<Object> seenBy = null;
   final int bedNode; final double bedX, bedY; final int tier;
   // brain
   public int[] path = new int[0]; public int pi; public int dest = -1; double wait, repath, wakeAt, think, coolT, blockT, hitT, reloadT, skill, courage; boolean loaded = true, runs, watch, hitDone; Crew tgt; public CrewAnim.Atk atk;
@@ -448,12 +448,13 @@ public final class Crew {
     if (moving()) { follow(dt, false); return; }
     if (!boarded) { boarded = true; sq.out(this); }
   }
+  public static final double FADE_T = 9;
   /** a shark's bite on a rower: he is hurt (dead if it is enough) but does not turn to fight; true when it killed him */
   public boolean bitten(double dmg) { if (dead()) return true; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); if (hp <= 0) { die(); return true; } return false; }
   /** hauled out of the sea into a boat: he sits in it and is carried */
-  public void intoBoat(Salvage.Op op) { inWater = false; doom = false; sinkT = 0; depth = 0; mode = M_COOK; cookAt = "boat"; boatOp = op; boarded = true; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_IDLE; u = 0; }
+  public void intoBoat(Salvage.Op op) { inWater = false; doom = false; fade = 0; swimT = 0; sinkT = 0; depth = 0; mode = M_COOK; cookAt = "boat"; boatOp = op; boarded = true; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_IDLE; u = 0; }
   /** out of the boat and into the sea: he swims (or floats, if he is dead) */
-  public void intoWater(World S) { boarded = false; boatOp = null; cookAt = ""; inWater = true; mode = dead() ? M_DEAD : M_WATER; atk = null; tgt = null; path = new int[0]; wvy = 0; depth = 0; sinkT = 0; rising = false; doomUp = false; if (!dead()) { act = CrewAnim.A_JUMP; actT = 0; u = 0; } if (!S.swimmers.contains(this)) S.swimmers.add(this); }
+  public void intoWater(World S) { boarded = false; boatOp = null; cookAt = ""; inWater = true; swimT = 0; fade = 0; mode = dead() ? M_DEAD : M_WATER; atk = null; tgt = null; path = new int[0]; wvy = 0; depth = 0; sinkT = 0; rising = false; doomUp = false; if (!dead()) { act = CrewAnim.A_JUMP; actT = 0; u = 0; } if (!S.swimmers.contains(this)) S.swimmers.add(this); }
   /** climb out of the boat on to the deck at `node` and go back to work */
   public void rejoin(int node) {
     sq.out.remove(this); sq.pendingOut.remove(this); if (!sq.crew.contains(this)) sq.crew.add(this); double[] pt = node >= 0 && node < sq.nav.nodes.size() ? sq.nav.nodes.get(node) : null; if (pt != null) { x = pt[0]; y = pt[1]; }
@@ -748,7 +749,7 @@ public final class Crew {
   }
   /** the ship we were jumping to is gone, or a cannonball got us: into the sea from where we are */
   void splashDown() {
-    raid = 0; jumping = false; climbing = false; World w = World.S; w.flyers.remove(this); inWater = true; mode = M_WATER; wvy = 0; rolled = false; doom = false; sinkT = 0; depth = 0; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0;
+    raid = 0; jumping = false; climbing = false; World w = World.S; w.flyers.remove(this); inWater = true; mode = M_WATER; wvy = 0; rolled = false; doom = false; swimT = 0; fade = 0; sinkT = 0; depth = 0; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0;
     home.raiders.remove(this); home.out.add(this); w.swimmers.add(this);
   }
 
@@ -778,6 +779,7 @@ public final class Crew {
     for (Design.Deck e : z.decks) if (Interior.deckAt(e, x) && Math.abs(Interior.dkTop(e, x) - y) < 6) return true;
     for (Design.Stair st : z.stairs) { double lo = Math.min(st.x0, st.x1), hi = Math.max(st.x0, st.x1); if (x >= lo - 3 && x <= hi + 3 && hi > lo && Math.abs(st.y0 + (st.y1 - st.y0) * (x - st.x0) / (st.x1 - st.x0 == 0 ? 1 : st.x1 - st.x0) - y) < 8) return true; }
     if (ea >= 0 || pn >= 0) { double[] q = sq.nav.nodes.get(ea >= 0 ? ea : pn); if (q[2] == Nav.K_STAIR || q[2] == Nav.K_DECK) return true; }
+    for (int i = 0; i < sq.nav.nodes.size(); i++) { double[] q = sq.nav.nodes.get(i); if (q[2] == Nav.K_DECK && Math.abs(q[0] - x) < 10 && Math.abs(q[1] - y) < 6 && sq.nav.reach[i]) return true; }     // a standing place of the ship's own floor (the ends of a deck, where a crowd pushes a man to the very edge)
     return false;
   }
   /** a cannonball hit this sailor: dead (a floating one only on the 40% roll made by the game) */
@@ -800,7 +802,7 @@ public final class Crew {
   }
   /** over the side: the ship's world position of the sailor, falling to the water; the one drowning roll is made when the splash happens (skill lowers it) */
   public void fall(World S, Body from, double spread) {
-    if (inWater || dead()) return; double[] w = from.worldOf(x, y); wx = w[0] + spread; wy = w[1]; wvy = 0; inWater = true; mode = M_WATER; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0; rolled = false; doom = false; sinkT = 0; depth = 0;
+    if (inWater || dead()) return; double[] w = from.worldOf(x, y); wx = w[0] + spread; wy = w[1]; wvy = 0; inWater = true; mode = M_WATER; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0; rolled = false; doom = false; swimT = 0; fade = 0; sinkT = 0; depth = 0;
     rising = wy > S.surfaceY(wx) + 4; doomUp = rising && sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); if (rising) act = CrewAnim.A_CLIMB;   // came out under the water: they swim up, or do not make it
     sq.out(this); S.swimmers.add(this);
   }
@@ -816,11 +818,14 @@ public final class Crew {
     }
     if (!rolled) {
       wvy += Data.PXG * dt; wy += wvy * dt; act = CrewAnim.A_JUMP; u = Math.min(0.9, actT * 1.4);
-      if (wy >= surf) { wy = surf; rolled = true; doom = sq.rnd.nextDouble() < Roster.drownChance(sailor != null ? sailor.skill() : 0.3); S.splash(wx, 3, 2); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { wx, surf, 0, wvy, 9, 0, 0 }); sinkT = 0; act = CrewAnim.A_CLIMB; }
+      if (wy >= surf) { wy = surf; rolled = true; doom = false; swimT = 0; fade = 0; S.splash(wx, 3, 2); if (S.seaHits.size() < 64) S.seaHits.add(new double[] { wx, surf, 0, wvy, 9, 0, 0 }); sinkT = 0; act = CrewAnim.A_CLIMB; }
       pose(dt); return true;
     }
     if (S.saved) { doom = false; depth = Math.max(0, depth - 60 * dt); }                                                             // the battle ended before they went under
     { double wk = S.weather != null ? S.weather.waterK() : 0; chill = Math.min(1, chill + dt * 0.011 * wk); if (chill >= 1 && !doom && !S.saved) { doom = true; sinkT = 0; } }              // the sea takes his heat: he stiffens and goes under
+    swimT += dt;                                                                                                                     // each full minute afloat he may lose his strength: a few seconds of weakness (a boat can still reach him), then he goes under
+    if (!doom && fade <= 0 && !S.saved && swimT >= 60) { swimT -= 60; if (sq.rnd.nextDouble() < Roster.drownPerMinute(sailor != null ? sailor.skill() : 0.3, hp / Math.max(1, maxHp), chill)) { fade = FADE_T; if (mine()) S.say((sailor != null && sailor.name != null && !sailor.name.isEmpty() ? sailor.name : "A sailor") + " is losing his strength in the water!"); } }
+    if (fade > 0 && !doom) { fade -= dt; if (fade <= 0) { fade = 0; doom = true; sinkT = 0; } }
     act = CrewAnim.A_CLIMB; wx += Math.sin(S.t * 0.7 + id) * 3 * dt + (doom ? 0 : Salvage.pull(S, this) * dt);
     if (doom) { sinkT += dt; if (sinkT > 1) { depth += 38 * dt; wy = surf; if (depth > 40) { hp = 0; if (mode != M_DEAD) grieve(); mode = M_DEAD; gone = true; return false; } } else wy = surf; }
     else wy = surf + Math.sin(S.t * 1.6 + id * 1.3) * 1.2;
