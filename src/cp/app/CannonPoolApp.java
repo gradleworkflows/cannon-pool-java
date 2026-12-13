@@ -59,12 +59,12 @@ public class CannonPoolApp extends ApplicationAdapter {
     in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
     in.use = g.isKeyJustPressed(st.key("use")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
     in.headL = g.isKeyPressed(Input.Keys.COMMA); in.headR = g.isKeyPressed(Input.Keys.PERIOD);
-    in.furl = g.isKeyPressed(st.key("furl")); in.anchor = g.isKeyPressed(st.key("anchor")); in.salvage = g.isKeyPressed(st.key("salvage")); in.bell = g.isKeyPressed(st.key("bell")); in.bellFog = g.isKeyPressed(st.key("bellFog")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
+    in.furl = g.isKeyPressed(st.key("furl")); in.anchor = g.isKeyPressed(st.key("anchor")); in.salvage = g.isKeyPressed(st.key("salvage")); in.bell = g.isKeyPressed(st.key("bell")); in.bellFog = g.isKeyPressed(st.key("bellFog")); in.gunSel = g.isKeyPressed(st.key("gunSel")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
     in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
-    in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")); in.restart = g.isKeyPressed(st.key("restart"));
+    in.hideGui = g.isKeyJustPressed(st.key("hideGui")); in.recentre = g.isKeyPressed(st.key("recentre")) && !(in.gunSel && st.key("recentre") == st.key("gunSel")); in.restart = g.isKeyPressed(st.key("restart"));
     if (battle != null && battle.walking()) {                                                    // on foot the captain's keys win: the ship's action on the same key is off
       if (st.footKey(st.key("sailL"))) in.left = false; if (st.footKey(st.key("sailR"))) in.right = false; if (st.footKey(st.key("furl"))) in.furl = false;
-      if (st.footKey(st.key("zoomIn"))) in.zoomIn = false; if (st.footKey(st.key("zoomOut"))) in.zoomOut = false; if (st.footKey(st.key("recentre"))) in.recentre = false; if (st.footKey(st.key("restart"))) in.restart = false;
+      if (st.footKey(st.key("zoomIn"))) in.zoomIn = false; if (st.footKey(st.key("zoomOut"))) in.zoomOut = false; if (st.footKey(st.key("recentre"))) in.recentre = false; if (st.footKey(st.key("gunSel"))) in.gunSel = false; if (st.footKey(st.key("restart"))) in.restart = false;
       if (st.footKey(st.key("panL"))) in.panL = false; if (st.footKey(st.key("panR"))) in.panR = false; if (st.footKey(st.key("panU"))) in.panU = false; if (st.footKey(st.key("panD"))) in.panD = false; if (st.footKey(st.key("hideGui"))) in.hideGui = false;
     }
     in.digit = -1; for (int d = 1; d <= 10; d++) if (g.isKeyJustPressed(st.key("ammo" + d))) in.digit = d - 1;

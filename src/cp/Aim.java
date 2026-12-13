@@ -79,7 +79,7 @@ public final class Aim {
   final IdentityHashMap<Body.Gun, Path> cache = new IdentityHashMap<>(); int frame;
   public List<Path> update(World S, double power) {
     Body p = S.player; ArrayList<Path> out = new ArrayList<>(); if (p == null) return out; frame++;
-    ArrayList<Body.Gun> gs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) gs.add(c);
+    ArrayList<Body.Gun> gs = new ArrayList<>(); for (Body.Gun c : p.cannons) if (c.alive && S.gunOn(c)) gs.add(c);
     List<Foe> foes = null;
     int every = gs.size() > 100 ? 5 : gs.size() > 24 ? 3 : 1; { IdentityHashMap<Body.Gun, Boolean> live = new IdentityHashMap<>(); for (Body.Gun c : gs) live.put(c, Boolean.TRUE); cache.keySet().removeIf(c -> !live.containsKey(c)); }
     for (int i = 0; i < gs.size(); i++) {

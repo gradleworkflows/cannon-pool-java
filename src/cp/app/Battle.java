@@ -217,9 +217,10 @@ public final class Battle {
     if (popT >= 0) { if (press) { if (inPop(in.cx, in.cy)) popTap(in.cx, in.cy); else popT = -1; press = false; } else if (rpress) popOpen(in.cx, in.cy); rpress = false; }
     else if (rpress && hover) popOpen(in.cx, in.cy);
     if (press && hover) tap(in.cx, in.cy);
+    if (selMode) { if (S.over || S.player == null || S.player.squad == null) selMode = false; else { if (press && !hover) selClick(S, in.cx, in.cy); press = false; } }
     if (exitArmed && S.t - exitT > 2.5) exitArmed = false;
     boolean furlEdge = in.furl && !prevFurl; prevFurl = in.furl; boolean anchorEdge = in.anchor && !prevAnchor; prevAnchor = in.anchor; boolean salvEdge = in.salvage && !prevSalv; prevSalv = in.salvage;
-    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.salvageEdge = salvEdge; gi.mouseDown = in.mouse; gi.uiHover = hover;
+    Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.salvageEdge = salvEdge; gi.mouseDown = in.mouse && !selMode; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
     long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; gi.salvageEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
@@ -236,6 +237,7 @@ public final class Battle {
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
     cp.ShipBell.hour = scene.sky ? scene.hour : -1; cp.ShipBell.fog = S.weather != null ? S.weather.fog : 0;
+    { boolean gE = in.gunSel && !prevGunSel; prevGunSel = in.gunSel; if (gE && !paused && S.player != null && S.player.squad != null && !S.over) gunSelKey(S); }
     { boolean bE = in.bell && !prevBell, fE = in.bellFog && !prevBellFog; prevBell = in.bell; prevBellFog = in.bellFog; if ((bE || fE) && !paused && S.player != null) ringKey(S, fE); }
     if (!S.lootGot.isEmpty()) { if (Roster.R != null) cp.Loot.award(new java.util.ArrayList<>(S.lootGot), invt); S.lootGot.clear(); }
     if (!paused) cp.audio.BattleAudio.step(S, cam.cx, 640 / Math.max(0.05, cam.z));
@@ -357,7 +359,7 @@ public final class Battle {
     S.say(cp.ShipBell.ringByHand(sq, p) ? (fogSig ? "You ring the fog signal." : "You ring " + n + " bells.") : (fogSig ? "A sailor is sent to ring the fog signal." : "A sailor is sent to ring " + n + " bells."));
   }
   public String hudText() {
-    World S = World.S; Body p = S.player; StringBuilder h = new StringBuilder(); int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
+    World S = World.S; Body p = S.player; StringBuilder h = new StringBuilder(); int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (S.gunOn(c)) { on++; if (c.cd <= 0) ready++; } }
     h.append("FOOD  ").append((int) Roster.R.feedTotal()).append(" sailor-days (").append(CrewScreen.days(Roster.R.foodDays())).append(")   juice ").append((int) Roster.R.citrus).append("\n"); h.append("CREW  ").append(bar(S.crewFrac, 20)).append("  ").append(Math.round(S.crewFrac * 100)).append("%\n"); h.append("HULL  ").append(bar(Combat.hullFrac(p), 20)).append("  ").append(Math.round(Combat.hullFrac(p) * 100)).append("%   guns: ").append(guns); if (on != guns) h.append(" (").append(on).append(" on)"); h.append("\n");
     if (p.leaks != null && !p.leaks.isEmpty()) h.append("WATER ").append(bar(p.water / Math.max(0.01, p.wres), 20)).append("  ").append(Math.round(100 * p.water / Math.max(0.01, p.wres))).append("%   leaks: ").append(p.leaks.size()).append(p.wetLeaks != 0 ? " (" + p.wetLeaks + " under water!)" : "").append("\n");
     h.append("POWER ").append(bar(S.charge, 20)).append(S.charging && S.chargeT != 0 ? String.format(Locale.ROOT, " %.1fs", S.chargeT) : "").append("   firing now: ").append(ready).append(" ready of ").append(on).append(" on\n");
@@ -382,7 +384,7 @@ public final class Battle {
     ui.rect(px + pw * FIRE_MIN - 1, py - 2, 3, 16, new double[] { 255, 232, 156 }, 255);
     ui.text(px + pw / 2, py - 1, 12, "POWER" + (S.charging && S.waitReload ? "  reloading..." : "") + (S.charging && S.chargeT != 0 && !S.waitReload ? String.format(Locale.ROOT, "  %.1fs", S.chargeT) : ""), Ui.CREAM, true);
     }
-    int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (!S.gunOff[c.type]) { on++; if (c.cd <= 0) ready++; } }
+    int guns = 0, on = 0, ready = 0; for (Body.Gun c : p.cannons) if (c.alive) { guns++; if (S.gunOn(c)) { on++; if (c.cd <= 0) ready++; } }
     // left of the inventory: hull health, sinking, no-ammo warning
     double lx = LP_X, ly = 690 - LP_H; ui.panel(lx, ly, LP_W, LP_H, 245);
     double hf = Combat.hullFrac(p); double[] hc = hf > 0.5 ? new double[] { 70, 170, 84 } : hf > 0.25 ? new double[] { 220, 170, 50 } : new double[] { 210, 60, 48 };
@@ -462,7 +464,7 @@ public final class Battle {
     if (guiOff) { ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, false, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true); drawOverlay(S); return; }
     ui.plate(GUI_X, GUI_Y, GUI_W, GUI_H, new double[] { 43, 95, 143 }, true, false, false); ui.text(GUI_X + GUI_W / 2, GUI_Y + 4, 12, "GUI", Ui.CREAM, true);
     if (aimOn) drawAim(S);
-    drawGunBars(S);
+    drawGunBars(S); drawGunSel(S);
     campaignHud(S); rackHud(S);
     drawHud(S, p); if (fleet) drawFleet(S);
     ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
@@ -516,11 +518,30 @@ public final class Battle {
     drawOverlay(S);
   }
   /** a small bar over every gun of a crewed ship: what its crew is doing: blue = loading (fills as the shot is fetched, carried and rammed), amber = cooling after a shot, green = loaded and ready to fire, red = waiting for hands / a shot */
+  // ---- gun selection (C at the helm): click the guns to pick or drop them, C again sets them: only the picked guns are served, laid and fired. The green squares are only there while choosing
+  public boolean selMode; boolean prevGunSel; final java.util.Set<Body.Gun> selSet = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+  public void gunSelKey(World S) {
+    Body p = S.player;
+    if (!selMode) { selMode = true; selSet.clear(); for (Body.Gun c : p.cannons) if (c.alive && S.gunOn(c)) selSet.add(c); S.charging = false; S.charge = 0; S.say("Select guns: click a gun to pick or drop it, C again to set them (" + selSet.size() + " picked)"); return; }
+    int on = 0, all = 0; for (Body.Gun c : p.cannons) if (c.alive) { all++; c.off = !selSet.contains(c); if (!c.off) on++; if (c.off) c.queued = -1; }
+    selMode = false; selSet.clear(); S.say("Guns set: " + on + " of " + all + " in action" + (on == 0 ? " (none: nobody will fire)" : ""));
+  }
+  public void selClick(World S, double sx, double sy) {
+    Body p = S.player; double z = cam.z; Body.Gun best = null; double bd = 1e18;
+    for (Body.Gun c : p.cannons) { if (!c.alive) continue; double[] pv = p.cannonPos(c); double gx = 640 + (pv[0] - cam.cx) * z, gy = 360 + (pv[1] - cam.cy) * z, r = Math.max(18, Data.CANNONS[c.type].len * 0.5 * z), d = Math.hypot(gx - sx, gy - sy); if (d < r && d < bd) { bd = d; best = c; } }
+    if (best == null) return; if (!selSet.remove(best)) selSet.add(best); S.say(selSet.size() + " guns picked");
+  }
+  void drawGunSel(World S) {
+    if (!selMode) return; Body p = S.player; if (p == null) return; double z = cam.z;
+    for (Body.Gun c : p.cannons) { if (!c.alive) continue; double[] pv = p.cannonPos(c); double gx = 640 + (pv[0] - cam.cx) * z, gy = 360 + (pv[1] - cam.cy) * z; if (gx < -20 || gx > 1300 || gy < -20 || gy > 740) continue;
+      boolean on = selSet.contains(c); ui.plate(gx - 8, gy - 8, 16, 16, on ? new double[] { 60, 190, 90 } : new double[] { 120, 50, 45 }, on, false, false); }
+    ui.text(640, 30, 14, "SELECT GUNS: click to pick or drop (" + selSet.size() + " picked), C sets them", Ui.CREAM, true);
+  }
   final java.util.IdentityHashMap<Body.Gun, Double> readyAt = new java.util.IdentityHashMap<>();
   void drawGunBars(World S) {
     Body p = S.player; if (p == null || S.over || p.squad == null || cam.z < 0.22) return; GunService gs = p.squad.guns; double z = cam.z;
     for (Body.Gun c : p.cannons) {
-      if (!c.alive || S.gunOff[c.type]) continue; double[] pv = p.cannonPos(c); double sx = 640 + (pv[0] - cam.cx) * z, sy = 360 + (pv[1] - cam.cy) * z - (46 + Data.CANNONS[c.type].wid * 0.6) * z;
+      if (!c.alive || !S.gunOn(c)) continue; double[] pv = p.cannonPos(c); double sx = 640 + (pv[0] - cam.cx) * z, sy = 360 + (pv[1] - cam.cy) * z - (46 + Data.CANNONS[c.type].wid * 0.6) * z;
       if (sx < -40 || sx > 1320 || sy < -20 || sy > 740) continue;
       double f; double[] col;
       if (c.svc && !c.loaded) { GunService.Job j = null; for (GunService.Job q : gs.jobs) if (q.gun == c && !q.aim) j = q; if (j == null) { f = 0; col = new double[] { 214, 70, 60 }; } else { f = Math.min(1, (j.step + (j.step == 3 ? Math.min(1, j.t / Math.max(0.1, j.actT())) : 0)) / 4.0); col = new double[] { 90, 160, 235 }; } }
@@ -540,7 +561,7 @@ public final class Battle {
     if (S.player == null || S.over) return;
     boolean crewed = S.player.squad != null;      // the crews fire at will at full power: every armed gun shows where its crew is laying it (dim while it loads or cools)
     double dt = clamp(S.t - aimT, 0, 0.1); aimT = S.t;
-    boolean anyReload = false; if (!S.charging && !crewed && aimA.isEmpty()) { for (Body.Gun c : S.player.cannons) if (c.alive && !S.gunOff[c.type] && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
+    boolean anyReload = false; if (!S.charging && !crewed && aimA.isEmpty()) { for (Body.Gun c : S.player.cannons) if (c.alive && S.gunOn(c) && c.cd > 0) { anyReload = true; break; } if (!anyReload) return; }
     double power = S.charging ? Math.max(FIRE_MIN, S.charge) : 1; List<Aim.Path> L = aim.update(S, power);
     // each gun's line fades in quickly (not instantly) while the gun is doing something and out again when it stops. A crewed ship's gun shows its line while it loads, cools or is ready (the same states as its bar), not while it waits for hands or a shot; a hand-fired one while the power bar charges or it reloads
     java.util.IdentityHashMap<Body.Gun, Boolean> seen = new java.util.IdentityHashMap<>();

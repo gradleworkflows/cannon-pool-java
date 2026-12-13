@@ -116,7 +116,7 @@ public final class GunService {
     Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; return GunCrew.serveCrew(GunCrew.shotKg(ct, Data.shotFor(ct, am))); }
   /** degrees per second a full team turns the barrel: small guns swing quickly, the heavy ones crawl */
   public static double aimRate(Body.Gun g) { Data.Cannon ct = Data.CANNONS[g.type]; Data.Ammo am = Data.AMMO_ITEMS[Math.max(0, Math.min(Data.AMMO_ITEMS.length - 1, g.lastAmmo))]; double kg = GunCrew.shotKg(ct, Data.shotFor(ct, am)); return Math.max(2.5, Math.min(60, 60 / (1 + kg / 12))); }
-  boolean off(Body.Gun g) { return World.S != null && g.type >= 0 && g.type < World.S.gunOff.length && sq.body == World.S.player && World.S.gunOff[g.type]; }
+  boolean off(Body.Gun g) { return g.off || World.S != null && g.type >= 0 && g.type < World.S.gunOff.length && sq.body == World.S.player && World.S.gunOff[g.type]; }
   boolean needsAim(Body.Gun g) { return g.alive && !off(g) && g.svc && !Double.isNaN(g.want) && Math.abs(g.aim - g.want) > Game.AIM_TOL * 0.75 && !hasAim(g); }
   /** a Mallet or Rodman with its shot on the crane is not turned: the shot would be sheared off against the muzzle */
   boolean craneBusy(Body.Gun g) { if (!Crew.craneGun(g)) return false; for (Job j : jobs) if (j.gun == g && !j.aim && !j.refill && j.step == 3) return true; return g.crane > 0 && g.crane < 1; }
