@@ -202,6 +202,8 @@ public final class Salvage {
       if (o.cargo && o.target != null) { Flotsam f = o.target; double sx = f.x, sy = f.y, sa = f.ang; f.x = o.x + 0 * c; f.y = o.y - L * 0.18; f.ang = o.ang; cp.draw.FlotsamDraw.draw(dr, java.util.Collections.singletonList(f)); f.x = sx; f.y = sy; f.ang = sa; }
       rowers.addAll(o.crew); }
     if (!rowers.isEmpty()) cp.draw.CrewDraw.drawSwimmers(dr, rowers, 255);
+    { Body tg = S.player != null && S.player.squad != null ? S.player.squad.target : null; if (tg != null && Game.live(tg)) { double r = (tg.rad != 0 ? tg.rad : 200) + 30, c = 0.3 * r, a = 0.6 + 0.4 * Math.sin(S.t * 5); double[][] cs = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+        for (double[] k : cs) { double cx = tg.x + k[0] * r, cy = tg.y + k[1] * r; dr.fill(new double[][] { { cx, cy }, { cx - k[0] * c, cy }, { cx - k[0] * c, cy - k[1] * 3 }, { cx, cy - k[1] * 3 } }, 230, 60, 50, 170 + 80 * a); dr.fill(new double[][] { { cx, cy }, { cx, cy - k[1] * c }, { cx - k[0] * 3, cy - k[1] * c }, { cx - k[0] * 3, cy } }, 230, 60, 50, 170 + 80 * a); } } }
     if (S.salvSel != null && S.flotsam.contains(S.salvSel)) { Flotsam f = S.salvSel; double a = 0.5 + 0.5 * Math.sin(S.t * 6); dr.fill(new double[][] { { f.x - 11, f.y - 13 }, { f.x + 11, f.y - 13 }, { f.x + 11, f.y - 11.6 }, { f.x - 11, f.y - 11.6 } }, 255, 214, 90, 160 + 80 * a); }
   }
 }
