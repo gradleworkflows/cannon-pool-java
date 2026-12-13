@@ -88,6 +88,19 @@ public final class Game {
     double v = Math.min(Ballistics.VCAP, am.spd * ct.spd * VMUL * dg[1] * 1000); return Ballistics.dragSolve(dg[0], v, ct.eMin(), ct.eMax(), Math.abs(tx - pv[0]), pv[1] - ty) != null;
   }
 
+  static final java.util.HashMap<Integer, Double> REACH = new java.util.HashMap<>();
+  /** how far this gun throws its shot on the level at full power (cached per gun and shot) */
+  public static double maxReach(World S, Body.Gun c) {
+    Cannon ct = CANNONS[c.type]; int ai = Combat.pickAmmo(c, S.ammo, S.inv); Integer key = c.type * 1000 + ai; Double r = REACH.get(key); if (r != null) return r;
+    Ammo am = Data.shotFor(ct, ai); double[] dg = Ballistics.dragFor(ct, am); double v = Math.min(Ballistics.VCAP, am.spd * ct.spd * VMUL * dg[1] * 1000), lo = 50, hi = 60000;
+    for (int i = 0; i < 24; i++) { double m = (lo + hi) / 2; if (Ballistics.dragSolve(dg[0], v, ct.eMin(), ct.eMax(), m, 0) != null) lo = m; else hi = m; }
+    REACH.put(key, lo); return lo;
+  }
+  /** the prep zone: a living enemy close enough that the crews must get the guns loaded and laid before it comes into reach (1.5 x the longest gun's reach and some more); further off the crews stand easy, the guns stay as they are */
+  public static boolean prepZone(World S, Body p) {
+    double far = 0; for (Body.Gun c : p.cannons) if (c.alive && !S.gunOff[c.type]) far = Math.max(far, maxReach(S, c)); if (far <= 0) return false;
+    Body fo = nearestFoe(S, p, p.x, p.y); return fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < far * 1.5 + 600;
+  }
   static final double MAX_ERR = 7;       // degrees of miss for the clumsiest crew when aiming at the mouse
   /** the nearest living enemy of this ship, or null */
   public static Body nearestFoe(World S, Body p, double x, double y) { Body best = null; double bd = 1e18; for (Body b : S.bodies) { if (b.team == p.team || b.sunk || b.debris || b.dead || b.captured) continue; double d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } } return best; }
@@ -182,10 +195,11 @@ public final class Game {
       Salvage.input(S, p, in.mouseDown, in.aimX, in.aimY, in.salvageEdge);
       if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
-      boolean atWill = p.squad != null, check = p.squad != null && p.squad.checkAimT > 0;      // the captain is away from the helm: the crews fire at will, at the nearest enemy
+      boolean atWill = p.squad != null, check = p.squad != null && p.squad.checkAimT > 0; boolean prep = p.squad == null || check || prepZone(S, p);      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       double[] bAim = p.squad != null && p.squad.battle ? battleAim(S, p) : null;      // battle order: everybody lays on the enemy's strongest gun
       for (Body.Gun c : p.cannons) {
         if (!c.alive) continue; if (in.noAim && !(AUTO_AIM || atWill || check)) continue; if (p.squad == null && p.idz != null && !p.idz.beds.isEmpty()) continue;      // the crew is not aboard yet: the guns keep the direction they were built in (they used to snap to the cursor or the enemy on the first frame)
+        if (c.svc && !prep) { c.want = Double.NaN; continue; }      // no enemy near enough to need the guns: they are not laid, nobody turns a barrel
         double[] pv = p.cannonPos(c); double tx = in.aimX, ty = in.aimY; if ((AUTO_AIM || atWill || check) && c.svc) { double[] ct0 = crewTarget(S, p, in, pv, bAim); if (ct0 != null) { tx = ct0[0]; ty = ct0[1]; } }
         double a = Math.atan2(ty - pv[1], tx - pv[0]) / RAD;
         { Cannon ac = CANNONS[c.type]; double sgn = Math.cos(a * RAD) >= 0 ? 1 : -1, al = Math.max(Math.atan2(-Math.sin(a * RAD), Math.abs(Math.cos(a * RAD))), Math.atan(Math.tan(5 * RAD) / 2));     // the mouse marks the highest point of the arc: the barrel is raised so the ball peaks in the direction of the mouse

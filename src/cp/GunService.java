@@ -79,9 +79,10 @@ public final class GunService {
     for (Job j : new ArrayList<>(jobs)) stepJob(j, dt);
     T -= dt; if (T > 0) return; T = 0.4;
     aimJobs(true, true);                                                // a loaded gun with a volley waiting for it is turned first
-    // loads next
+    // loads next (only while an enemy is near enough to matter: further off the crews stand easy)
+    boolean easy = World.S != null && sq.body == World.S.player && sq.checkAimT <= 0 && !Game.prepZone(World.S, sq.body);
     for (Body.Gun g : b.cannons) {
-      if (!g.alive || g.loaded || off(g) || hasJob(g, false)) continue; int ii = shotIdx(g); if (ii < 0 || S.inv[ii] <= 0) continue;
+      if (easy || !g.alive || g.loaded || off(g) || hasJob(g, false)) continue; int ii = shotIdx(g); if (ii < 0 || S.inv[ii] <= 0) continue;
       Cannon ct = Data.CANNONS[g.type]; Ammo am = Data.AMMO_ITEMS[ii]; if (ct.shell == null && !Data.accepts(ct, am)) continue;
       double kg = GunCrew.shotKg(ct, am); int kind = GunCrew.kindOf(am); GunCrew.Home h = GunCrew.home(kind, kg); int gn = gunNode(g); if (gn < 0) continue;
       Job j = new Job(); j.gun = g; j.kind = kind; j.kg = kg; j.dst = gn; int need = Math.max(GunCrew.haulTeam(kg), GunCrew.serveCrew(kg));
