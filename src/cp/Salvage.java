@@ -66,7 +66,7 @@ public final class Salvage {
     final Design.Gear fc = cc; pool.sort(Comparator.comparingDouble(c -> Math.abs(c.x - fc.x) + 2 * Math.abs(c.y - fc.y))); if (pool.size() < 2) return "There are not enough idle hands to man a boat (two at least).";
     Op o = new Op(); o.boat = bb; o.crane = cc; o.bi = bi; o.ci = ci; o.target = f; if (f != null) f.claimed = true; o.rescue = f == null; o.dir = cp.draw.SeaGearDraw.dir(d, cc); o.name = f == null ? "rescue" : f.crate ? "crate" : "barrel";
     for (int i = 0; i < Math.min(need, pool.size()); i++) { Crew c = pool.get(i); c.startBoat(node, o); o.walking.add(c); }
-    S.salv.add(o); if (f == null) return "The boat goes to pick up the men in the water: " + o.walking.size() + " hands."; return "The boat goes: " + o.walking.size() + " hands for " + (f.crate ? "a crate" : "a barrel") + " (about " + Math.round(w) + " kg).";
+    S.salv.add(o); if (f == null) return "The boat goes to pick up the men in the water: " + o.walking.size() + " hands (" + Smiths.SEA[cc.type][0].toString().toLowerCase() + (cc.type == 2 ? ", slow to launch" : cc.type == 0 ? ", quick to launch" : "") + ")."; return "The boat goes: " + o.walking.size() + " hands for " + (f.crate ? "a crate" : "a barrel") + " (about " + Math.round(w) + " kg).";
   }
   static boolean opCrane(World S, int ci) { for (Op o : S.salv) if (o.ci == ci && o.state != DONE) return true; return false; }
 
@@ -109,8 +109,8 @@ public final class Salvage {
     for (Iterator<Crew> it = o.crew.iterator(); it.hasNext(); ) { Crew c = it.next(); if (c.dead()) { it.remove(); o.pass.remove(c); } }
     if (o.crew.isEmpty() && o.state != FOLD) { cancel(S, p, o); return; }
     switch (o.state) {
-      case UNFOLD: o.u = Math.min(1, o.u + dt / 2.2); swing(p, o); if (o.u >= 1) { o.state = LOWER; o.t = 0; o.drop = 0; } break;
-      case LOWER: o.drop = Math.min(1, o.drop + dt / 3.0); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } o.ang *= 0.9; if (o.drop >= 1) { o.state = OUT; o.t = 0; o.speed = rowSpeed(S, o); S.splash(o.x, 3, 2); S.say("Boat in the water: rowing out."); } break;
+      case UNFOLD: o.u = Math.min(1, o.u + dt / (2.2 * rig(o))); swing(p, o); if (o.u >= 1) { o.state = LOWER; o.t = 0; o.drop = 0; } break;
+      case LOWER: o.drop = Math.min(1, o.drop + dt / (3.0 * rig(o))); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } o.ang *= 0.9; if (o.drop >= 1) { o.state = OUT; o.t = 0; o.speed = rowSpeed(S, o); S.splash(o.x, 3, 2); S.say("Boat in the water: rowing out."); } break;
       case OUT: case BACK: if (o.rescue) {
         boolean full = o.crew.size() >= 2 * seats(o.boat);
         if (o.state == OUT && !o.recall && !full) { if (o.pick == null || !S.swimmers.contains(o.pick) || o.pick.dead()) o.pick = nearestSwimmer(S, p.squad, o.x, 1e9); if (o.pick == null) o.state = BACK; }
@@ -122,8 +122,8 @@ public final class Salvage {
         double dx = gx - o.x, v = rowSpeed(S, o), st = Math.min(Math.abs(dx), v * dt); o.x += Math.signum(dx) * st; o.y = S.surfaceY(o.x) - 1 + 1.4 * Math.sin(o.bob * 1.9); o.ang += ((S.surfaceY(o.x + 8) - S.surfaceY(o.x - 8)) / 16 - o.ang) * Math.min(1, 4 * dt);
         if (Math.abs(dx) < (back ? 3 : 9)) { if (back) { o.state = HOIST; o.t = 0; o.drop = 1; S.say("At the ship's side: the crane takes the strain."); } else { o.state = LOAD; o.t = 0; } } } break;
       case LOAD: if (o.rescue) { Crew k = o.pick; if (k == null || !S.swimmers.contains(k) || k.dead()) { o.pick = null; o.state = OUT; break; } o.y = S.surfaceY(o.x) - 1 + 1.4 * Math.sin(o.bob * 1.9); k.wx += (o.x - k.wx) * Math.min(1, 3 * dt); if (o.t > 1.6) takeIn(S, o, k); break; } { Flotsam f = o.target; if (f == null || !S.flotsam.contains(f)) { o.state = BACK; break; } o.y = S.surfaceY(o.x) - 1 + 1.4 * Math.sin(o.bob * 1.9); f.x += (o.x - f.x) * Math.min(1, 3 * dt); if (o.t > 3.2) { S.flotsam.remove(f); o.cargo = true; o.state = BACK; S.say("Hauled in: rowing back."); } break; }
-      case HOIST: o.drop = Math.max(0, o.drop - dt / 3.4); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } if (o.drop <= 0) { land(S, p, o); o.state = FOLD; o.t = 0; } break;
-      case FOLD: o.u = Math.max(0, o.u - dt / 2.2); swing(p, o); if (o.u <= 0) o.state = DONE; break;
+      case HOIST: o.drop = Math.max(0, o.drop - dt / (3.4 * rig(o))); o.x = tw[0]; { double y0 = tw[1] + 6, y1 = surf - 1; o.y = y0 + (y1 - y0) * o.drop; } if (o.drop <= 0) { land(S, p, o); o.state = FOLD; o.t = 0; } break;
+      case FOLD: o.u = Math.max(0, o.u - dt / (2.2 * rig(o))); swing(p, o); if (o.u <= 0) o.state = DONE; break;
       default: }
     for (Crew c : o.crew) seat(S, o, c);
   }
@@ -152,7 +152,11 @@ public final class Salvage {
   }
   /** how well the crew still pull: the wounded are slower */
   public static double fit(Op o) { if (o.crew.isEmpty()) return 1; double s = 0; for (Crew c : o.crew) s += Math.max(0, Math.min(1, c.hp / Math.max(1, c.maxHp))); return 0.5 + 0.5 * s / o.crew.size(); }
-  static double rowSpeed(World S, Op o) { double sev = S.weather != null ? S.weather.sev : 0; double f = Math.pow(Math.min(1.0, Math.max(1, o.crew.size() - o.pass.size()) / (double) Math.max(1, seats(o.boat))), 0.7), cargo = o.cargo && o.target != null ? 1 - 0.3 * Math.min(1, o.target.weight() / load(o.boat)) : 1; return 26 * f * cargo * fit(o) / (1 + 0.08 * sev); }
+  /** how long the gear takes to get a boat over the side, against the ship's crane: a light davit keeps its boat swung out and ready, a heavy derrick needs the tackles rigged and the hands on the falls */
+  static double rig(Op o) { return o.crane.type == 0 ? 0.55 : o.crane.type == 2 ? 3.0 : 1.0; }
+  /** the boat's own pull: the light jolly boat is quick, the heavy longboat slow though it has more oars */
+  static double pace(Op o) { return o.boat.type == 3 ? 1.2 : o.boat.type == 5 ? 0.85 : 1.0; }
+  public static double rowSpeed(World S, Op o) { double sev = S.weather != null ? S.weather.sev : 0; double f = Math.pow(Math.min(1.0, Math.max(1, o.crew.size() - o.pass.size()) / (double) Math.max(1, seats(o.boat))), 0.7), cargo = o.cargo && o.target != null ? 1 - 0.3 * Math.min(1, o.target.weight() / load(o.boat)) : 1; return 26 * pace(o) * f * cargo * fit(o) / (1 + 0.08 * sev); }
   /** put a rower in his seat on the boat (world position, face along the way) */
   static void seat(World S, Op o, Crew c) {
     int k = o.crew.indexOf(c), n = o.crew.size(); double L = (Double) Smiths.SEA[o.boat.type][4], off = n == 1 ? 0 : -L * 0.28 + L * 0.56 * k / (n - 1); double co = Math.cos(o.ang), si = Math.sin(o.ang);
