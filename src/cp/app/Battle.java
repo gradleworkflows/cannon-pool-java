@@ -407,9 +407,9 @@ public final class Battle {
     L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
     if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
     String boat = cp.Salvage.status(S, p); if (boat != null) L.add(boat);
-    List<String> hint = Yui_wrap("A/D sail, F furl, X anchor, B boat (barrel or men overboard), N bell, V fog bell, wheel/Q/E zoom, IJKL pan, C recentre, hold mouse = charge, release = fire", RP_W - 24, 11);
-    ArrayList<String> RL = new ArrayList<>(); for (String l : L) { List<String> w = Yui_wrap(l, RP_W - 24, 13); for (int i = 0; i < w.size(); i++) RL.add((i > 0 ? "    " : "") + w.get(i)); }     // nothing runs off the panel: a long line wraps
-    double lh = 19; rpH = 12 + RL.size() * lh + 6 + hint.size() * 15 + 8; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, RP_W, rpH, 245);
+    List<String> hint = Yui_wrap("A/D sail, F furl, X anchor, B boat (barrel or men overboard), N bell, V fog bell, wheel/Q/E zoom, IJKL pan, C recentre, hold mouse = charge, release = fire", RP_W - 40, 11);
+    ArrayList<String> RL = new ArrayList<>(); for (String l : L) { List<String> w = Yui_wrap(l, RP_W - 46, 13); for (int i = 0; i < w.size(); i++) RL.add((i > 0 ? "    " : "") + w.get(i)); }     // nothing runs off the panel: a long line wraps
+    double lh = 19; rpH = 12 + RL.size() * lh + 6 + hint.size() * 15 + 16; double rx = RP_X, ry = 690 - rpH; ui.panel(rx, ry, RP_W, rpH, 245);
     double ty = ry + 10; for (String l : RL) { ui.text(rx + 12, ty, 13, l, Ui.CREAM, false); ty += lh; }
     ty += 6; for (String l : hint) { ui.text(rx + 12, ty, 11, l, new double[] { 206, 196, 160 }, false); ty += 15; }
     // events: a banner at the top centre
