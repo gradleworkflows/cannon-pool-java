@@ -7,7 +7,7 @@ import java.util.List;
 /** The sail wiki: every sail preset drawn on its mast, what it is in real life, and how to make and work it in the shipyard. Same hall as the gun wiki. */
 public final class YardSailWiki {
   final Yard y; public int shown = 0; int first = 0; double scroll;
-  static final double[] BG = { 20, 14, 8 }, OAK = Yui.BTN, DIM = { 190, 165, 120 };
+  static final double[] BG = { 14, 40, 78 }, OAK = { 34, 82, 138 }, DIM = { 130, 170, 215 }, INK = { 214, 236, 255 }, LINE = { 120, 180, 240 }, HEADC = { 255, 255, 255 };
   public YardSailWiki(Yard y) { this.y = y; }
 
   /** key into YardRig.PRE (null: the general page), the heading, the real-life paragraph, the shape facts, the shipyard how-to */
@@ -65,16 +65,27 @@ public final class YardSailWiki {
   boolean btn(Ui ui, double x, double y0, double w, double h, String label, double[] bg, boolean on, double size) {
     YIn in = y.in; boolean hot = Ui.in(in.mx, in.my, x, y0, w, h); ui.plate(x, y0, w, h, bg, on, hot, hot && in.down); ui.text(x + w / 2, y0 + (h - size) / 2 - 1, size, label, Ui.CREAM, true); return hot && in.pressed;
   }
-  static final double FX = YardWiki.FX, FY = YardWiki.FY, FW = YardWiki.FW, FH = YardWiki.FH, IX = YardWiki.IX, IY = YardWiki.IY, IW = YardWiki.IW, IH = YardWiki.IH;
+  static final double IX = 20, IY = 70, IW = 560, IH = 536, FX = 600, FY = 70, FW = 660, FH = 536;   // the text sheet on the left, the drawing sheet on the right
 
+  // ---- the blueprint sheet
+  void box(Ui ui, double x, double y0, double w, double h, double a) {
+    ui.rect(x, y0, w, h, new double[] { 10, 30, 62 }, a); double[] c = LINE;
+    ui.rect(x, y0, w, 1.5, c, 220); ui.rect(x, y0 + h - 1.5, w, 1.5, c, 220); ui.rect(x, y0, 1.5, h, c, 220); ui.rect(x + w - 1.5, y0, 1.5, h, c, 220);
+    ui.rect(x + 5, y0 + 5, w - 10, 0.8, c, 110); ui.rect(x + 5, y0 + h - 5.8, w - 10, 0.8, c, 110); ui.rect(x + 5, y0 + 5, 0.8, h - 10, c, 110); ui.rect(x + w - 5.8, y0 + 5, 0.8, h - 10, c, 110);
+  }
+  void grid(Ui ui, double x, double y0, double w, double h) {
+    for (double gx = 12; gx < w - 6; gx += 12) ui.rect(x + gx, y0 + 6, ((int) (gx / 12) % 5 == 0) ? 0.9 : 0.5, h - 12, LINE, ((int) (gx / 12) % 5 == 0) ? 62 : 28);
+    for (double gy = 12; gy < h - 6; gy += 12) ui.rect(x + 6, y0 + gy, w - 12, ((int) (gy / 12) % 5 == 0) ? 0.9 : 0.5, LINE, ((int) (gy / 12) % 5 == 0) ? 62 : 28);
+  }
   public void draw(Ui ui) {
-    ui.rect(0, 0, 1280, 720, BG, 255); ui.image("wiki_bg", 0, 0, 1280, 720, 255);
-    ui.heading(640, 44, 32, "SAIL WIKI", Yui.TITLE, true);
+    ui.rect(0, 0, 1280, 720, BG, 255);
+    for (double gx = 0; gx < 1280; gx += 40) ui.rect(gx, 0, 0.6, 720, LINE, 22); for (double gy = 0; gy < 720; gy += 40) ui.rect(0, gy, 1280, 0.6, LINE, 22);
+    ui.heading(640, 22, 26, "SAIL WIKI  -  PLANS", HEADC, true);
     if (btn(ui, 1112, 10, 160, 30, "BACK TO SHIPYARD", Yui.GREEN, false, 11.5)) { y.sailWikiOn = false; return; }
-    String[] e = E[shown]; page(ui, e); picture(ui, e[0]); list(ui);
+    String[] e = E[shown]; page(ui, e); sheet(ui, e[0]); list(ui);
   }
   void list(Ui ui) {
-    YIn in = y.in; int n = E.length, vis = 7; double gap = 6, x0 = 76, w = (1280 - 2 * x0 - (vis - 1) * gap) / vis, h = 32, yy = 630;
+    YIn in = y.in; int n = E.length, vis = 7; double gap = 6, x0 = 76, w = (1280 - 2 * x0 - (vis - 1) * gap) / vis, h = 32, yy = 628;
     if (Ui.in(in.mx, in.my, 0, yy - 10, 1280, h + 20) && in.wheel != 0) { first += (int) Math.signum(in.wheel); in.wheel = 0; }
     first = Math.max(0, Math.min(n - vis, first));
     if (btn(ui, 30, yy, 38, h, "<", OAK, false, 16) && first > 0) first--; if (btn(ui, 1212, yy, 38, h, ">", OAK, false, 16) && first < n - vis) first++;
@@ -85,41 +96,130 @@ public final class YardSailWiki {
     }
     ui.text(640, yy + h + 4, 10, (first + 1) + "-" + (first + vis) + " of " + n + "   (arrows or the mouse wheel show the rest)", DIM, true);
   }
+
+  // ---- the measurements of a preset, in mast heights (H): the cloth's own coordinates, u across (2 units = wt*H), w down (1 unit = H)
+  static final class Geom {
+    double[][] c; double[][] poly; double[] chord, k; double[][][] sp; double minX, maxX, minY, maxY, area, mastX;
+  }
+  static Geom geom(String kind) {
+    YardRig.Pre p = YardRig.PRE.get(kind); Geom g = new Geom(); int n = p.v.length; double hw = p.wt / 2;
+    g.c = new double[n][]; for (int i = 0; i < n; i++) g.c[i] = new double[] { (p.v[i][0] - p.mu) * hw, p.v[i][1] };
+    g.k = new double[n]; g.chord = new double[n]; ArrayList<double[]> pts = new ArrayList<>();
+    for (int i = 0; i < n; i++) {
+      double[] a = g.c[i], b = g.c[(i + 1) % n]; double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy), nx = dy / (len + 1e-9), ny = -dx / (len + 1e-9), kk = p.k[i] == 0 ? 0.004 : p.k[i];
+      g.k[i] = p.k[i]; g.chord[i] = len;
+      for (int s = 0; s < 12; s++) { double t = s / 12.0, off = 4 * t * (1 - t) * kk * len; pts.add(new double[] { a[0] + dx * t + nx * off, a[1] + dy * t + ny * off }); }
+    }
+    g.poly = pts.toArray(new double[0][]); g.minX = 1e9; g.maxX = -1e9; g.minY = 1e9; g.maxY = -1e9;
+    for (double[] q : g.poly) { g.minX = Math.min(g.minX, q[0]); g.maxX = Math.max(g.maxX, q[0]); g.minY = Math.min(g.minY, q[1]); g.maxY = Math.max(g.maxY, q[1]); }
+    double a2 = 0; for (int i = 0; i < g.poly.length; i++) { double[] a = g.poly[i], b = g.poly[(i + 1) % g.poly.length]; a2 += a[0] * b[1] - b[0] * a[1]; } g.area = Math.abs(a2) / 2;
+    g.sp = p.sp == null ? new double[0][][] : new double[p.sp.length][][];
+    if (p.sp != null) for (int i = 0; i < p.sp.length; i++) g.sp[i] = new double[][] { { (p.sp[i][0][0] - p.mu) * hw, p.sp[i][0][1] }, { (p.sp[i][1][0] - p.mu) * hw, p.sp[i][1][1] } };
+    g.mastX = 0; return g;
+  }
+  static double cornerMin(Geom g) { double m = 1e9; for (double[] c : g.c) m = Math.min(m, c[0]); return m; }
+  static int texOf(String kind) { switch (kind) { case "tri": case "stay": case "lateen": return 2; case "gaff": case "lug": case "strip": return 1; default: return 0; } }
+  static String f2(double d) { return String.format(java.util.Locale.ROOT, "%.2f", d); }
+
+  /** the technical table of a preset as {label, value} rows */
+  static List<String[]> table(String kind) {
+    ArrayList<String[]> r = new ArrayList<>(); Geom g = geom(kind); YardRig.Pre p = YardRig.PRE.get(kind); double w = g.maxX - g.minX, h = g.maxY - g.minY;
+    r.add(new String[] { "CORNERS", "" + g.c.length }); r.add(new String[] { "CLOTH WIDTH", f2(w) + " H     (" + f2(w * 100) + " on a 100-high mast)" }); r.add(new String[] { "CLOTH HEIGHT", f2(h) + " H" });
+    r.add(new String[] { "ASPECT  W : H", f2(w / h) + " : 1" }); r.add(new String[] { "CLOTH AREA", f2(g.area) + " H2   (" + Math.round(100 * g.area / (w * h)) + "% of its box)" });
+    r.add(new String[] { "MAST STANDS", Math.round((0 - cornerMin(g)) / w * 100) + "% of the width from the front edge" });
+    for (int i = 0; i < g.c.length; i++) r.add(new String[] { "EDGE " + (i + 1) + "-" + ((i + 1) % g.c.length + 1), f2(g.chord[i]) + " H     bulge " + (g.k[i] == 0 ? "straight" : (g.k[i] > 0 ? "+" : "") + f2(g.k[i])) });
+    for (int i = 0; i < g.sp.length; i++) { double[] a = g.sp[i][0], b = g.sp[i][1]; r.add(new String[] { "SPAR " + (i + 1), f2(Math.hypot(b[0] - a[0], b[1] - a[1])) + " H     " + Math.round(((Math.toDegrees(Math.atan2(-(b[1] - a[1]), -(b[0] - a[0]))) % 180) + 180) % 180) % 180 + " deg" }); }
+    r.add(new String[] { "CLOTH TEXTURE", "type " + (texOf(kind) + 1) + " of 3 (the one the game gives this shape)" });
+    return r;
+  }
+
   void page(Ui ui, String[] e) {
-    YIn in = y.in; ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 214); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
-    ui.heading(IX + IW / 2, IY + 10, 22, e[1], Yui.TITLE, true);
-    ui.text(IX + IW / 2, IY + 40, 11, e[0] == null ? "SAILS" : "SAIL PRESET   -   a custom sail", Yui.HEAD, true);
-    ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
-    double x0 = IX + 18, top = IY + 68, bot = IY + IH - 6, tw = IW - 36, size = 12;
-    List<Object[]> ls = new ArrayList<>(); // {text, colour, gap-before}
+    YIn in = y.in; box(ui, IX, IY, IW, IH, 215);
+    ui.heading(IX + IW / 2, IY + 14, 22, e[1], HEADC, true);
+    ui.text(IX + IW / 2, IY + 44, 11, e[0] == null ? "SAILS  -  GENERAL NOTES" : "SAIL PRESET  -  a custom sail", DIM, true);
+    ui.rect(IX + 16, IY + 64, IW - 32, 1, LINE, 140);
+    double x0 = IX + 20, top = IY + 72, bot = IY + IH - 10, tw = IW - 40, size = 12;
+    List<Object[]> ls = new ArrayList<>(); // {text, colour, gap-before, value or null}
     String[] heads = e[0] == null ? new String[] { "WHAT IT IS", "THE SHAPE", "HOW TO USE IT" } : new String[] { "THE REAL SAIL", "THE SHAPE", "IN THE SHIPYARD" };
-    String[] body = e[0] == null ? new String[] { e[2], e[3], e[4] } : new String[] { e[2], e[3], e[4] };
-    for (int s = 0; s < 3; s++) { ls.add(new Object[] { heads[s], Yui.HEAD, 10 }); for (String l : Yui.wrap(body[s], tw, size)) ls.add(new Object[] { l, Ui.CREAM, 0 }); }
+    String[] body = { e[2], e[3], e[4] };
+    for (int s = 0; s < 3; s++) { ls.add(new Object[] { heads[s], LINE, 10, null }); for (String l : Yui.wrap(body[s], tw, size)) ls.add(new Object[] { l, INK, 0, null }); if (s == 1 && e[0] != null) { ls.add(new Object[] { "MEASUREMENTS  (H = the mast's height)", LINE, 10, null }); for (String[] row : table(e[0])) ls.add(new Object[] { row[0], DIM, 0, row[1] }); } }
     double total = 0; for (Object[] o : ls) total += 16 + (int) o[2]; double maxS = Math.max(0, total - (bot - top));
     if (Ui.in(in.mx, in.my, IX, IY, IW, IH) && in.wheel != 0) { scroll -= Math.signum(in.wheel) * 36; in.wheel = 0; } scroll = Math.max(0, Math.min(maxS, scroll));
     double cy = top - scroll;
-    for (Object[] o : ls) { cy += (int) o[2]; if (cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, o[1] == Yui.HEAD ? 11 : size, (String) o[0], (double[]) o[1], false); cy += 16; }
-    if (maxS > 0) ui.text(IX + IW - 14, IY + IH - 16, 10, "wheel scrolls", DIM, false);
-  }
-  static final double[] CLOTH = { 238, 228, 196 }, SPAR = { 120, 78, 40 }, MAST = { 96, 62, 32 };
-  /** the preset drawn on its mast: corners clockwise, each edge a curve with its bulge, the spars, the mast */
-  void picture(Ui ui, String kind) {
-    double H = FH - 40, gy = FY + FH, cx = FX + FW / 2, top = FY + 10; double pre = 0;
-    if (kind == null) { String[] ks = { "trap", "lateen", "gaff" }; for (int i = 0; i < 3; i++) draw(ui, ks[i], FX + FW * (0.17 + 0.33 * i), top + 90, FH - 160); return; }
-    draw(ui, kind, cx, top, H);
-  }
-  void draw(Ui ui, String kind, double mx, double top, double H) {
-    YardRig.Pre p = YardRig.PRE.get(kind); if (p == null) return; double wpx = p.wt * H / 2;     // pixels for one u unit
-    int n = p.v.length; ArrayList<double[]> pts = new ArrayList<>();
-    for (int i = 0; i < n; i++) {
-      double[] a = p.v[i], b = p.v[(i + 1) % n]; double ax = mx + (a[0] - p.mu) * wpx, ay = top + a[1] * H, bx = mx + (b[0] - p.mu) * wpx, by = top + b[1] * H;
-      double dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy), nx = dy / (len + 1e-9), ny = -dx / (len + 1e-9), k = p.k[i] == 0 ? 0.004 : p.k[i];
-      for (int s = 0; s < 10; s++) { double t = s / 10.0, off = 4 * t * (1 - t) * k * len; pts.add(new double[] { ax + dx * t + nx * off, ay + dy * t + ny * off }); }
+    for (Object[] o : ls) {
+      cy += (int) o[2];
+      if (cy >= top - 2 && cy + 14 <= bot) { boolean hd = o[1] == LINE; ui.text(x0, cy, hd ? 11 : o[3] != null ? 11.5 : size, (String) o[0], (double[]) o[1], false); if (o[3] != null) ui.text(x0 + 140, cy, 11.5, (String) o[3], INK, false); }
+      cy += 16;
     }
-    double[][] poly = pts.toArray(new double[0][]); ui.rects.fill(poly, CLOTH[0], CLOTH[1], CLOTH[2], 245);
-    for (int i = 0; i < poly.length; i++) { double[] a = poly[i], b = poly[(i + 1) % poly.length]; ui.line(a[0], a[1], b[0], b[1], 1.5, new double[] { 150, 130, 90 }, 255); }
-    ui.line(mx, top - 6, mx, top + H + 10, 5, MAST, 255);
-    if (p.sp != null) for (double[][] e : p.sp) ui.line(mx + (e[0][0] - p.mu) * wpx, top + e[0][1] * H, mx + (e[1][0] - p.mu) * wpx, top + e[1][1] * H, 4, SPAR, 255);
-    for (int i = 0; i < n; i++) ui.circle(mx + (p.v[i][0] - p.mu) * wpx, top + p.v[i][1] * H, 4, Yui.HEAD, 255);
+    if (maxS > 0) ui.text(IX + IW - 16, IY + IH - 16, 10, "wheel scrolls", DIM, false);
+  }
+
+  // ---- the drawing sheet
+  void arrow(Ui ui, double x0, double y0, double x1, double y1) {   // a dimension line with end ticks
+    ui.line(x0, y0, x1, y1, 1, INK, 230); double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < 1) return; dx /= l; dy /= l;
+    for (int s = 0; s < 2; s++) { double px = s == 0 ? x0 : x1, py = s == 0 ? y0 : y1, d = s == 0 ? 1 : -1; ui.line(px, py, px + d * dx * 9 - dy * 3.5, py + d * dy * 9 + dx * 3.5, 1, INK, 230); ui.line(px, py, px + d * dx * 9 + dy * 3.5, py + d * dy * 9 - dx * 3.5, 1, INK, 230); }
+  }
+  void dimH(Ui ui, double xa, double xb, double yd, double yEdge, String label) {
+    ui.line(xa, yEdge, xa, yd + 5, 0.8, LINE, 150); ui.line(xb, yEdge, xb, yd + 5, 0.8, LINE, 150); arrow(ui, xa, yd, xb, yd); ui.text((xa + xb) / 2, yd + 4, 11, label, INK, true);
+  }
+  void dimV(Ui ui, double xd, double ya, double yb, double xEdge, String label) {
+    ui.line(xEdge, ya, xd - 5, ya, 0.8, LINE, 150); ui.line(xEdge, yb, xd - 5, yb, 0.8, LINE, 150); arrow(ui, xd, ya, xd, yb); ui.text(xd - 6, (ya + yb) / 2 - 6, 11, label, INK, true);
+  }
+  void sheet(Ui ui, String kind) {
+    box(ui, FX, FY, FW, FH, 200); grid(ui, FX, FY, FW, FH);
+    // the title block
+    double bx = FX + FW - 276, by = FY + FH - 62; ui.rect(bx, by, 270, 56, new double[] { 10, 30, 62 }, 235); ui.rect(bx, by, 270, 1, LINE, 220); ui.rect(bx, by, 1, 56, LINE, 220); ui.rect(bx, by + 18, 270, 1, LINE, 140); ui.rect(bx, by + 36, 270, 1, LINE, 140);
+    ui.text(bx + 8, by + 3, 10, kind == null ? "PLATE 1 / " + E.length + "  -  ANATOMY OF A SAIL" : "PLATE " + (shown + 1) + "/" + E.length + " - " + Ui.clip(YardRig.custName(kind).toUpperCase(), 10, 190), HEADC, false);
+    ui.text(bx + 8, by + 21, 10, "UNITS: H = the mast's height", INK, false); ui.text(bx + 8, by + 39, 10, "CLOTH: the in-game cloth picture", INK, false);
+    if (kind == null) { anatomy(ui); return; }
+    Geom g = geom(kind); double minX = g.minX, maxX = g.maxX, minY = g.minY, maxY = g.maxY;
+    for (double[][] s : g.sp) for (double[] q : s) { minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); }
+    minX = Math.min(minX, -0.02); maxX = Math.max(maxX, 0.02); minY = Math.min(minY, -0.06); maxY = Math.max(maxY, 1.06);
+    double z = Math.min((FW - 190) / (maxX - minX), (FH - 170) / (maxY - minY)), ox = FX + 100 + ((FW - 190) - (maxX - minX) * z) / 2 - minX * z, oy = FY + 44 + ((FH - 170) - (maxY - minY) * z) / 2 - minY * z;
+    drawSail(ui, kind, g, ox, oy, z);
+    double[] bo = g.poly.length > 0 ? new double[] { 0 } : null; double left = ox + g.minX * z, right = ox + g.maxX * z, topY = oy + g.minY * z, botY = oy + g.maxY * z;
+    dimH(ui, left, right, botY + 48, botY + 6, "W = " + f2(g.maxX - g.minX) + " H");
+    dimH(ui, left, ox, botY + 26, botY + 6, "a = " + f2(-g.minX) + " H");
+    dimV(ui, left - 34 - 12, topY, botY, left - 4, "h = " + f2(g.maxY - g.minY) + " H");
+    double mT = oy - 0.06 * z; ui.text(ox + 8, mT - 4, 10, "MAST", LINE, false);
+    for (int i = 0; i < g.c.length; i++) {                                 // corner numbers, and each edge's chord length
+      double[] a = g.c[i], b = g.c[(i + 1) % g.c.length]; double ax = ox + a[0] * z, ay = oy + a[1] * z, bxx = ox + b[0] * z, byy = oy + b[1] * z, dx = bxx - ax, dy = byy - ay, l = Math.hypot(dx, dy);
+      double nx = dy / l, ny = -dx / l; double cxm = (ax + bxx) / 2 + nx * 26, cym = (ay + byy) / 2 + ny * 26;
+      if (cxm > left - 20 || true) ui.text(cxm, cym - 5, 10, f2(g.chord[i]) + " H", LINE, true);
+      double ccx = ax - (nx + (dx / l) * -1) * 0, ccy = ay; ui.circle(ax, ay, 9, new double[] { 14, 40, 78 }, 235); ui.ring(ax, ay, 9, 1, INK, 255); ui.text(ax, ay - 5.5, 10, "" + (i + 1), HEADC, true);
+    }
+  }
+  /** the sail as it looks in the game: the cloth picture, a yard and boom in timber, the mast, an iron band on every spar end */
+  void drawSail(Ui ui, String kind, Geom g, double ox, double oy, double z) {
+    final double Z = z / 100.0;   // the game's cloth works in world units: here 100 units = one mast height
+    cp.draw.Gfx.Tf tf = (x, yy) -> new double[] { ox + x * Z, oy + yy * Z };
+    double[][] w = new double[g.poly.length][]; for (int i = 0; i < w.length; i++) w[i] = new double[] { g.poly[i][0] * 100, g.poly[i][1] * 100 };
+    boolean ok = cp.draw.GfxCloth.cloth(ui.rects, w, texOf(kind), 1, tf, 255, 0, 0);
+    if (!ok) ui.rects.fill(tfPoly(g.poly, ox, oy, z), 238, 230, 208, 255);
+    // folds: a soft shade down the belly so the cloth is not flat
+    double[] pole = { 104, 72, 42 }, yard = { 84, 58, 34 };
+    ui.line(ox, oy - 0.06 * z, ox, oy + 1.06 * z, Math.max(4, 0.03 * z), pole, 255); ui.line(ox - 0.012 * z, oy - 0.06 * z, ox - 0.012 * z, oy + 1.06 * z, 1, new double[] { 150, 112, 70 }, 200);
+    for (double[][] s : g.sp) { ui.line(ox + s[0][0] * z, oy + s[0][1] * z, ox + s[1][0] * z, oy + s[1][1] * z, Math.max(3.5, 0.022 * z), yard, 255); ui.line(ox + s[0][0] * z, oy + s[0][1] * z - 1.4, ox + s[1][0] * z, oy + s[1][1] * z - 1.4, 1, new double[] { 140, 104, 66 }, 180);
+      for (int e = 0; e < 2; e++) ui.circle(ox + s[e][0] * z, oy + s[e][1] * z, 2.6, new double[] { 70, 70, 76 }, 255); }
+  }
+  static double[][] tfPoly(double[][] p, double ox, double oy, double z) { double[][] r = new double[p.length][]; for (int i = 0; i < r.length; i++) r[i] = new double[] { ox + p[i][0] * z, oy + p[i][1] * z }; return r; }
+
+  /** page 1: one square sail with every part named */
+  void anatomy(Ui ui) {
+    String kind = "trap"; Geom g = geom(kind); double z = 300, ox = FX + 270, oy = FY + 80;
+    for (int i = 0; i < g.poly.length; i++) {} drawSail(ui, kind, g, ox, oy, z);
+    double l = ox + g.minX * z, r = ox + g.maxX * z, t = oy, b = oy + z;
+    String[][] cal = { { "HEAD YARD  (the spar the sail hangs from)", "" + (ox + 0.62 * z) + "," + (t - 0) }, };
+    call(ui, ox + 0.40 * z, t, FX + FW - 215, t - 20, "HEAD YARD (carries the sail)");
+    call(ui, ox, oy + 0.45 * z, FX + FW - 215, oy + 0.45 * z - 10, "MAST (the sail's centre line)");
+    call(ui, r, oy + 0.5 * z, FX + FW - 215, oy + 0.5 * z + 22, "LEECH / SIDE EDGE");
+    call(ui, ox - 0.25 * z, b, FX + FW - 215, b - 18, "FOOT (roach: arched up)");
+    call(ui, l, t, FX + 20, t - 20, "HEAD CORNER (1)");
+    call(ui, l, b, FX + 20, b + 22, "CLEW / TACK CORNER (4)");
+    call(ui, ox + 0.2 * z, oy + 0.3 * z, FX + FW - 215, oy + 0.28 * z, "CLOTH (billows in the wind)");
+    dimH(ui, l, r, b + 52, b + 4, "W = " + f2(g.maxX - g.minX) + " H"); dimV(ui, l - 40, t, b, l - 4, "H = 1.00");
+  }
+  void call(Ui ui, double px, double py, double tx, double ty, String s) {
+    ui.line(px, py, tx, ty, 1, INK, 200); ui.circle(px, py, 3, HEADC, 255); boolean left = tx < px; ui.text(left ? tx : tx - 4, ty - 6, 10.5, s, INK, false);
   }
 }
