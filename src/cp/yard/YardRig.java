@@ -63,7 +63,7 @@ public abstract class YardRig extends YardPanel {
     Pre p = PRE.get(k); if (p == null) p = PRE.get("rect");
     double sc = p.wt / frameW(rig), mr = frameMastU(rig); StringBuilder sb = new StringBuilder("{\"v\":[");
     for (int i = 0; i < p.v.length; i++) sb.append(i > 0 ? "," : "").append('[').append(num(mr + (p.v[i][0] - p.mu) * sc)).append(',').append(num(p.v[i][1])).append(']');
-    sb.append("],\"k\":["); for (int i = 0; i < p.k.length; i++) sb.append(i > 0 ? "," : "").append(num(p.k[i])); sb.append(']');
+    sb.append("],\"k\":["); for (int i = 0; i < p.k.length; i++) sb.append(i > 0 ? "," : "").append(num(p.k[i] == 0 ? 0.004 : p.k[i])); sb.append(']');
     if (p.sp != null) { sb.append(",\"sp\":["); for (int i = 0; i < p.sp.length; i++) { double[][] e = p.sp[i]; sb.append(i > 0 ? "," : "").append("[[").append(num(mr + (e[0][0] - p.mu) * sc)).append(',').append(num(e[0][1])).append("],[").append(num(mr + (e[1][0] - p.mu) * sc)).append(',').append(num(e[1][1])).append("]]"); } sb.append(']'); }
     return sb.append('}').toString();
   }
