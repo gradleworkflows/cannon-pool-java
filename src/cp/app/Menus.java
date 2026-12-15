@@ -112,6 +112,7 @@ public final class Menus {
     String a = portScr.frame(ui, mx, my, down, pressed, key, held); if (a == null) return;
     switch (a) { case "shop": shopScr.fresh = true; go(Screen.SHOP); break; case "smith": smithScr.fresh = true; go(Screen.SMITH); break; case "crew": go(Screen.CREW); break; case "hold": go(Screen.HOLD); break; case "yard": host.shipyard(); break; default: host.campaignSail(); }
   }
+  static final double[] BRASSL = { 236, 200, 116 };
   void main() {
     if (MOCKUP_MENU && cp.draw.Art.tex("gui:menu_full") != null) {
       if (hot(0)) go(Screen.MODE); if (hot(1)) host.shipyard(); if (hot(2)) { shopScr.fresh = true; go(Screen.SHOP); }
@@ -133,17 +134,23 @@ public final class Menus {
       if (pbtn(x, y + 7 * st + 8, w, h, "Quit game", RED, 22)) host.quit();
       ui.text(640, 696, 12, host.note(), DIM, true); return;
     }
-    ui.panel(300, 30, 680, 150, 255); ui.text(640, 56, 56, "CANNON POOL", GOLD, true); ui.text(640, 128, 16, "cannon combat in the age of sail", SUB, true);
-    double x = 460, w = 360, y = 190, st = 48, bh = 42;
-    if (btn(x, y, w, bh, "Play", GREEN, false, 22)) go(Screen.MODE);
+    new MenuArt().ship(ui, 770, 420, 0.56, System.nanoTime() / 1e9);
+    ui.line(60, 206, 390, 206, 1.5, BRASSL, 255); ui.line(60, 210, 390, 210, 0.7, BRASSL, 160);
+    ui.heading(60, 30, 62, "CANNON", GOLD, false); ui.heading(60, 92, 62, "POOL", GOLD, false); ui.text(62, 176, 15, "cannon combat in the age of sail", SUB, false);
+    MenuArt.seal(ui, 1010, 596, 40, "", "");
+    double x = 60, w = 330, y = 236, st = 44, bh = 38;
+    if (btn(x, y - 4, w, bh + 8, "Play", GREEN, false, 26)) go(Screen.MODE); ui.line(x - 3, y - 7, x + w + 3, y - 7, 1.5, BRASSL, 255); ui.line(x - 3, y + bh + 7, x + w + 3, y + bh + 7, 1.5, BRASSL, 255);
+    y += 14;
     if (btn(x, y + st, w, bh, "Shipyard", OAK, false, 22)) host.shipyard();
     if (btn(x, y + 2 * st, w, bh, "Shop", OAK, false, 22)) { shopScr.fresh = true; go(Screen.SHOP); }
     if (btn(x, y + 3 * st, w, bh, "Hold & warehouse", OAK, false, 22)) go(Screen.HOLD);
     if (btn(x, y + 4 * st, w, bh, "Crew & tavern", OAK, false, 22)) go(Screen.CREW);
     if (btn(x, y + 5 * st, w, bh, "Controls", OAK, false, 22)) go(Screen.CONTROLS);
     if (btn(x, y + 6 * st, w, bh, "Settings", OAK, false, 22)) go(Screen.SETTINGS);
-    if (btn(x, y + 7 * st + 8, w, bh, "Quit game", RED, false, 22)) host.quit();
-    ui.text(640, 690, 12, host.note(), DIM, true);
+    if (btn(x, y + 7 * st + 6, w, bh, "Quit game", RED, false, 22)) host.quit();
+    MenuArt.compass(ui, 1168, 588, 58);
+    ui.text(60, 696, 12, host.note(), DIM, false); ui.text(1100, 690, 10, "SHEET 1 / 1   -   THE GREAT SHIP", DIM, true);
+    MenuArt.vignette(ui);
   }
 
   // ---- ship choice: pick ships for your team and the enemy team, the distances, then fight
