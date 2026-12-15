@@ -1,0 +1,22 @@
+{
+  "_help": "How enemy ships of one base type differ from each other (src/cp/Variants.java). Each key is [low, high] unless noted. 'default' applies to every ship; a ship with a \"class\" in its json uses classes[<class>] first; a base ship can also carry its own \"variants\" object with the same keys plus gunPool and richPool (cannon names).",
+  "default": {
+    "crewFill": [0.6, 1.0],
+    "skill": [0.05, 0.6],
+    "skillSpread": 0.3,
+    "wear": [0.0, 0.3],
+    "shabbyChance": 0.25,
+    "hullTint": 0.10,
+    "paintTint": 0.18,
+    "sailWhite": [0.0, 0.4],
+    "mastH": [0.94, 1.10],
+    "sail": [0.95, 1.10],
+    "gunSwap": 0.12,
+    "richChance": 0.06,
+    "richGunsMax": 2,
+    "grandGuns": 36,
+    "intent": { "robber": 0.65, "killer": 0.35, "grand": 0.0 },
+    "grandIntent": { "robber": 0.2, "killer": 0.1, "grand": 0.7 }
+  },
+  "classes": {}
+}

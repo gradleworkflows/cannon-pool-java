@@ -104,6 +104,7 @@ public final class Design {
   public boolean idzRun;                  // a live copy of the interior at sea
   public boolean broken;                  // exported flag: the hull pieces do not touch
   public JsonValue raw;                   // the untouched JSON
+  public Variants.Roll roll;              // an enemy: what it was rolled (Variants.dress)
 
   /** is this point inside the hull's outline */
   public boolean inHull(double x, double y) { for (Block bl : blocks) if (Geo.pointInPolyAny(bl.pts, x, y)) return true; return false; }

@@ -88,7 +88,7 @@ public final class Squad {
   /** crew = the sailors who sail (the player's roster); null makes a fresh random crew, one for every bunk */
   public static Squad of(Design d, Body b, int team, long seed, List<Roster.Sailor> crew) {
     Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount();
-    if (crew == null) crew = Roster.randomCrew(n, s.rnd, 0.05, 0.6); else n = Math.min(n, crew.size());
+    if (crew == null) { Variants.Roll vr = d.roll != null ? d.roll : b != null && b.design != null ? b.design.roll : null; crew = Roster.randomCrew(n, s.rnd, vr != null ? vr.skillLo : 0.05, vr != null ? vr.skillHi : 0.6); } else n = Math.min(n, crew.size());
     for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (!nav.reach[i]) continue; if (p[2] == Nav.K_TOP) s.top.add(i); else if (p[2] != Nav.K_STAIR) s.low.add(i); }
     int made = 0; for (int i = 0; i < n; i++) {
       int[] sl = Nav.slot(d, i); if (sl == null) continue; int bi = sl[0]; if (!nav.bedOk[bi]) continue; Crew c = new Crew(s, i, nav.bedNode[bi], d.beds.get(bi), sl[1], i < crew.size() ? crew.get(i) : null); s.crew.add(c); made++;

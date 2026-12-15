@@ -149,7 +149,7 @@ public final class Game {
     return new double[] { (hi - lo) / 2, Math.max(0, dn - SEA), Math.max(0, SEA - up) };
   }
   public static void spawnEnemy(Design d) {
-    World S = W(); Body p = S.player; Body e = Body.make(d, 1);
+    World S = W(); Body p = S.player; if (Variants.ON) d = Variants.dress(d, new java.util.Random((long) (Rng.random() * 9.007199254740992E15)), -d.fwdSign()); Body e = Body.make(d, 1);
     double low = lowest(e);
     e.placeBody(S.vs ? p.x + (S.vsDist != 0 ? S.vsDist : 1600) : p.x + 1000 + 300 / Math.max(0.3, S.camZ) + Rng.random() * 250, SEA - 22 - low);
     e.ai.hold = Combat.aiHold(e);
