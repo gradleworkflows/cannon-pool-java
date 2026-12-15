@@ -14,7 +14,7 @@ public abstract class YardRig extends YardPanel {
   public static final double MAST_MIN = 50, CORNER_TOL = Rig.CORNER_TOL, TN_OFF = 16, TN_MAX = Rig.TN_MAX, XT_WF = Rig.XT_WF, ROPE_T = Sails.ROPE_T, LOAD_K = Sails.LOAD_K;
   public static final int CUST_MAX = 12, CUST_MIN = 3, XT_MAX = 3;
   public static final String[] RIG_LIST = { "square", "lateen", "gaff", "sprit", "jib", "staysail", "jibsail", "sprittop" };
-  public static final String[] CUST_LIST = { "trap", "gaff", "tri", "strip", "lateen", "lug", "rect", "junk" };
+  public static final String[] CUST_LIST = { "trap", "gaff", "tri", "stay", "strip", "lateen", "lug", "rect", "junk" };
   public static final String[] SEDIT_NAMES = { "OFF", "MOVE", "ADD", "DELETE", "SPARS", "RING" };
 
   public static String rigName(String r) {
@@ -25,7 +25,7 @@ public abstract class YardRig extends YardPanel {
   }
   public static String custName(String k) {
     switch (k) {
-      case "trap": return "Square sail (roach)"; case "gaff": return "Four-sided gaff"; case "tri": return "Triangle (Bermudan)"; case "strip": return "Ringtail strip";
+      case "trap": return "Square sail (roach)"; case "gaff": return "Four-sided gaff"; case "tri": return "Triangle (Bermudan)"; case "stay": return "Staysail triangle"; case "strip": return "Ringtail strip";
       case "lateen": return "Lateen triangle"; case "lug": return "Lug sail"; case "rect": return "Rectangle"; default: return "Junk (Chinese, battened)";
     }
   }
@@ -35,18 +35,23 @@ public abstract class YardRig extends YardPanel {
   static double[][] P(double... a) { double[][] r = new double[a.length / 2][]; for (int i = 0; i < r.length; i++) r[i] = new double[] { a[2 * i], a[2 * i + 1] }; return r; }
   static final java.util.HashMap<String, Pre> PRE = new java.util.HashMap<>();
   static {
-    // 1. the square sail is cut as a trapezoid, narrower at the head yard than at the foot, and the foot curves up (the roach) to clear the stay below it
-    PRE.put("trap", new Pre(0, 0.6, P(-0.78, 0, 0.78, 0, 1, 1, -1, 1), new double[] { 0, 0.012, -0.05, 0.012 }, new double[][][] { { { -0.86, 0 }, { 0.86, 0 } } }));
-    // 2. the four-sided gaff sail: a straight front edge on the mast, the foot on the boom, the head on the sloping gaff, a long slanting leech
-    PRE.put("gaff", new Pre(1, 0.62, P(-0.46, 0, 1, 0.22, 1, 1, -1, 1), new double[] { 0, 0, 0, 0.03 }, new double[][][] { { { 1.04, 0.23 }, { -0.57, -0.03 } }, { { 1.06, 1.0 }, { -1.1, 1.0 } } }));
-    // 3. the triangle: the front edge up the mast, the foot on a boom, the third edge a slanting leech (flip it fore / aft for a staysail)
-    PRE.put("tri", new Pre(1, 0.55, P(1, 0, 1, 1, -1, 1), new double[] { 0, 0, 0.04 }, new double[][][] { { { 1.06, 1.0 }, { -1.1, 1.0 } } }));
-    // 4. the ringtail: a tall narrow strip set beside the outer edge of a spanker, its head and foot on extensions of the gaff and the boom
+    // 1. the square sail: a trapezoid wider than it is tall, narrower at the head yard than at the foot, the foot arched up (the roach); the yard runs well past the head corners (the yardarms)
+    PRE.put("trap", new Pre(0, 1.05, P(-0.78, 0, 0.78, 0, 1, 1, -1, 1), new double[] { 0, 0.012, -0.05, 0.012 }, new double[][][] { { { -1.0, 0 }, { 1.0, 0 } } }));
+    // 2. the four-sided gaff sail: a straight front edge on the mast, the gaff behind the mast (its jaws at the mast, rising about 40 degrees), the boom running past the clew, a roached leech
+    PRE.put("gaff", new Pre(1, 0.62, P(-0.46, 0, 1, 0.3, 1, 1, -1, 1), new double[] { 0, 0, 0, 0.05 }, new double[][][] { { { 1.0, 0.31 }, { -0.58, -0.03 } }, { { 1.0, 1.0 }, { -1.2, 1.0 } } }));
+    // 3. the triangle (Bermudan / leg-of-mutton): the front edge up the mast, the boom running past the clew, a convex leech
+    PRE.put("tri", new Pre(1, 0.55, P(1, 0, 1, 1, -1, 1), new double[] { 0, 0, 0.05 }, new double[][][] { { { 1.0, 1.0 }, { -1.2, 1.0 } } }));
+    // 3b. the staysail: no boom, no spar: the front edge is clipped to the stay (it slopes down forward), the foot is loose and rises towards the mast
+    PRE.put("stay", new Pre(-1, 0.55, P(-1, 0, 1, 1, -1, 0.86), new double[] { -0.02, 0.0, 0 }, null));
+    // 4. the ringtail: a tall narrow strip; it belongs beside the outer edge of a spanker (see the note in the panel), its head and foot on extensions of the gaff and the boom
     PRE.put("strip", new Pre(1, 0.18, P(-1, 0, 1, 0, 1, 1, -0.9, 1), new double[] { 0, 0, 0, 0 }, new double[][][] { { { 1.1, 0 }, { -1.15, -0.02 } }, { { 1.1, 1.0 }, { -1.05, 1.0 } } }));
-    // 5. the lateen: a broad triangle hung from a long steep yard that crosses the mast, a short leech behind, a long sweeping foot
-    PRE.put("lateen", new Pre(0, 0.95, P(-0.82, 0, 0.55, 1, -1.05, 0.97), new double[] { 0, -0.04, 0.05 }, new double[][][] { { { 0.64, 1.06 }, { -0.9, -0.09 } } }));
-    // 6. the lug: four sides, hung from a sloping yard that crosses the mast off-centre, no boom (the foot is free and hollow): between a square sail and a gaff sail
-    PRE.put("lug", new Pre(0, 0.7, P(-1, 0, 0.5, 0.2, 0.42, 1, -0.92, 1), new double[] { 0, 0, -0.04, 0.03 }, new double[][][] { { { 0.64, 0.23 }, { -1.08, -0.03 } } }));
+    // 5. the lateen: the yard crosses the mast about a third of the way up from its lower (fore) end; the sail hangs loose-footed (no boom, the foot sags up) between the tack forward and the clew aft; the leech slants inward under the peak
+    PRE.put("lateen", new Pre(0, 0.95, P(-0.95, 0, 0.55, 1, -0.72, 0.97), new double[] { 0, -0.05, 0.03 }, new double[][][] { { { 0.64, 1.06 }, { -1.08, -0.1 } } }));
+    // 6. the lug: a steep yard (about 35 degrees) crossing the mast off-centre, about a fifth of the cloth forward of the mast with the luff hanging free and the tack down ahead of it, no boom, a hollow foot
+    PRE.put("lug", new Pre(0.2, 0.7, P(-1, 0, 0.5, 0.42, 0.46, 1, -0.9, 1), new double[] { 0, 0, -0.04, 0.04 }, new double[][][] { { { 0.64, 0.46 }, { -1.1, -0.04 } } }));
+    // the junk: a lug-style trapezoid, the head yard angled up towards the stern, the leech curved out like a fan, the battens fanning, the mast about 15% back from the front edge
+    { double[][][] sp = new double[6][][]; for (int i = 0; i < 6; i++) { double t = i / 5.0; sp[i] = new double[][] { { 1.0, 0.14 + 0.86 * t * (i == 5 ? 0 : 1) + (i == 5 ? 0.86 : 0) }, { -1.1, i == 5 ? 1.0 : t } }; }
+      sp[0] = new double[][] { { 1.0, 0.14 }, { -1.1, 0 } }; PRE.put("junk", new Pre(0.7, 0.7, P(-1.05, 0, 0.95, 0.14, 0.95, 1, -1.1, 1), new double[] { 0, 0.01, -0.02, 0.07 }, sp)); }
     PRE.put("rect", new Pre(0, 0.6, P(-1, 0, 1, 0, 1, 1, -1, 1), new double[] { -0.03, 0.02, 0.02, 0 }, null));
   }
   /** where the mast stands across a sail's frame, and how wide that frame is as a share of the mast's height (see Sails.sailFrame) */
@@ -55,7 +60,6 @@ public abstract class YardRig extends YardPanel {
   /** a preset sail shape as a fresh tree, as the given rig frames it */
   public static Map<String, Object> custPreset(String k, String rig) { return O(Js.parse(custPresetJson(k, rig))); }
   public static String custPresetJson(String k, String rig) {
-    if (k.equals("junk")) return "{\"v\":[[-1,0],[1,0],[1.08,1],[-1.08,1]],\"k\":[-0.05,0.03,0.03,0.03],\"sp\":[[[-1.06,0.2],[1.06,0.2]],[[-1.06,0.4],[1.06,0.4]],[[-1.06,0.6],[1.06,0.6]],[[-1.06,0.8],[1.06,0.8]],[[-1.0,0.0],[1.0,0.0]]]}";
     Pre p = PRE.get(k); if (p == null) p = PRE.get("rect");
     double sc = p.wt / frameW(rig), mr = frameMastU(rig); StringBuilder sb = new StringBuilder("{\"v\":[");
     for (int i = 0; i < p.v.length; i++) sb.append(i > 0 ? "," : "").append('[').append(num(mr + (p.v[i][0] - p.mu) * sc)).append(',').append(num(p.v[i][1])).append(']');
