@@ -59,6 +59,7 @@ public abstract class YardRigPanel extends YardRigTools {
     sailColour(y);
     if (mastTool) {
       y.head("SAIL TYPE (selected sail, yellow mark)");
+      if (y.btn("OPEN THE SAIL WIKI (all sail types)", new double[] { 150, 62, 30 }, false)) sailWikiOn = true;
       ArrayList<String> labs = new ArrayList<>(); labs.add("Rig's own shape"); for (String c : CUST_LIST) labs.add("Sail: " + custName(c)); labs.add("Straighten edges"); labs.add("Flip shape (fore / aft)"); labs.add("Spars: back to top yard");
       int g = y.grid(labs.toArray(new String[0]), 2, -1);
       if (g >= 0) {
