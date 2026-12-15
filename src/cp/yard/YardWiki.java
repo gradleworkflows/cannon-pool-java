@@ -103,7 +103,7 @@ public final class YardWiki {
 
   public void update(double dt) {
     YIn in = y.in; in.textFocus = false;
-    if (in.key((char) 27)) y.wikiOn = false;
+    if (in.key((char) 27)) { if (collection) y.wikiOn = false; else collection = true; }
   }
 
   boolean btn(Ui ui, double x, double y0, double w, double h, String label, double[] bg, boolean on, double size) {
@@ -116,12 +116,64 @@ public final class YardWiki {
   public void draw(Ui ui) {
     YardSailWiki.sheetBg(ui);
     ui.heading(640, 22, 26, "GUN WIKI  -  ORDNANCE PLANS", Yui.TITLE, true);
-    if (btn(ui, 1112, 10, 160, 30, "BACK TO SHIPYARD", Yui.GREEN, false, 11.5)) { y.wikiOn = false; return; }
-    page(ui); list(ui);
+    if (btn(ui, 1112, 10, 160, 30, "BACK TO SHIPYARD", Yui.GREEN, false, 11.5)) { y.wikiOn = false; collection = true; return; }
+    if (collection) collection(ui); else { page(ui); nav(ui); }
   }
   static String shortName(Data.Cannon t) { return t.name.startsWith("Queen Elizabeth") ? "Pocket Pistol" : t.name; }
   int first;       // the first gun plank showing in the row on the floor
   /** every gun as a plank along the floor in one row (arrows or the wheel slide it), so the carpet stays in view; the picked one is lit */
+  public boolean collection = true; double collScroll, collTotal = 1000;
+  static final String[] CATS = { "POUNDERS AND LIGHT GUNS", "BASILISKS", "BOMBARDS", "SIEGE CANNONS", "COLUMBIADS", "RIFLED GUNS", "MORTARS", "FORGED GUNS" };
+  /** the gun's own pictures fitted into a box (thumbnail) */
+  void thumb(Ui ui, Data.Cannon t, double bx, double by, double bw, double bh) {
+    ArrayList<String> keys = new ArrayList<>(); for (String k : new String[] { t.art0, t.wikiArt != null && Art.can(t.wikiArt) != null ? t.wikiArt : t.art, t.art2, t.art3 }) if (k != null && Art.can(k) != null) keys.add(k);
+    if (keys.isEmpty() && t.sideArt != null && Art.can(t.sideArt) != null) keys.add(t.sideArt); if (keys.isEmpty()) return;
+    double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
+    double sc = Math.min((bw - 8) / (x1 - x0), (bh - 6) / (y1 - y0)), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + (bh - (y1 - y0) * sc) / 2 - y0 * sc;
+    for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
+  }
+  /** the collection: the history legends first, then every gun under its type; pick one and its wiki page opens */
+  void collection(Ui ui) {
+    YIn in = y.in; double X = 20, Y = 70, W = 1240, H = 540, top = Y + 12, bot = Y + H - 8;
+    YardSailWiki.box(ui, X, Y, W, H, 200); YardSailWiki.grid(ui, X, Y, W, H);
+    if (Ui.in(in.mx, in.my, X, Y, W, H) && in.wheel != 0) { collScroll -= Math.signum(in.wheel) * 60; in.wheel = 0; }
+    collScroll = Math.max(0, Math.min(Math.max(0, collTotal - (bot - top)), collScroll));
+    int cols = 8; double gap = 10, cw = (W - 40 - (cols - 1) * gap) / cols, ch = 92, cy = top - collScroll; double[] I = YardSailWiki.INK, L = YardSailWiki.LINE;
+    for (int sec = -1; sec < CATS.length; sec++) {
+      ArrayList<Integer> ids = new ArrayList<>();
+      for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t == null) continue; if (sec < 0 ? legendary(i) : category(t, i).equals(CATS[sec])) ids.add(i); }
+      if (ids.isEmpty()) continue;
+      String head = (sec < 0 ? "HISTORY LEGENDS" : CATS[sec]) + "   (" + ids.size() + ")";
+      if (cy >= top - 2 && cy + 18 <= bot) { ui.text(X + 20, cy, 12.5, head, sec < 0 ? new double[] { 255, 212, 96 } : Yui.TITLE, false); ui.rect(X + 20, cy + 18, W - 40, 1, sec < 0 ? new double[] { 255, 212, 96 } : L, 150); } cy += 28;
+      for (int n = 0; n < ids.size(); n++) {
+        int i = ids.get(n), c = n % cols; double x = X + 20 + c * (cw + gap); Data.Cannon t = Data.CANNONS[i];
+        if (cy >= top - 2 && cy + ch <= bot) {
+          boolean hot = Ui.in(in.mx, in.my, x, cy, cw, ch), leg = legendary(i);
+          ui.rect(x, cy, cw, ch, hot ? new double[] { 30, 70, 125 } : new double[] { 12, 36, 74 }, 230);
+          double[] bc = leg ? new double[] { 255, 212, 96 } : hot ? I : L; ui.rect(x, cy, cw, 1, bc, 220); ui.rect(x, cy + ch - 1, cw, 1, bc, 220); ui.rect(x, cy, 1, ch, bc, 220); ui.rect(x + cw - 1, cy, 1, ch, bc, 220);
+          if (known(i)) thumb(ui, t, x + 3, cy + 3, cw - 6, ch - 24); else ui.text(x + cw / 2, cy + 18, 28, "?", L, true);
+          String nm = known(i) ? shortName(t) : "unknown plans"; double sz = Ui.fitSize(nm, 11, cw - 10); ui.text(x + cw / 2, cy + ch - 17, sz, nm, known(i) ? I : DIM, true);
+          if (hot && in.pressed) { shown = i; collection = false; }
+        }
+        if (c == cols - 1 || n == ids.size() - 1) cy += ch + gap;
+      }
+      cy += 8;
+    }
+    collTotal = cy + collScroll - top; double maxS = Math.max(0, collTotal - (bot - top));
+    if (maxS > 0) { double bh = Math.max(30, (bot - top) * (bot - top) / collTotal), by = top + (bot - top - bh) * (collScroll / maxS); ui.rect(X + W - 12, top, 6, bot - top, new double[] { 6, 20, 44 }, 200); ui.rect(X + W - 12, by, 6, bh, L, 230); }
+    ui.text(640, 628, 12, "THE COLLECTION  -  pick a gun to open its plans   (mouse wheel scrolls)", DIM, true);
+  }
+  /** under a gun's page: back to the collection, and the previous / next gun of the same type */
+  void nav(Ui ui) {
+    Data.Cannon t = Data.CANNONS[shown]; String cat = category(t, shown); ArrayList<Integer> ids = new ArrayList<>();
+    for (int i = 0; i < Data.CANNONS.length; i++) if (Data.CANNONS[i] != null && category(Data.CANNONS[i], i).equals(cat)) ids.add(i);
+    int p = ids.indexOf(shown); double yy = 628;
+    if (btn(ui, 30, yy, 270, 34, "BACK TO THE COLLECTION", OAK, false, 12)) collection = true;
+    if (btn(ui, 400, yy, 150, 34, "<  PREVIOUS", OAK, false, 12.5) && p > 0) shown = ids.get(p - 1);
+    if (btn(ui, 880, yy, 150, 34, "NEXT  >", OAK, false, 12.5) && p < ids.size() - 1) shown = ids.get(p + 1);
+    ui.text(715, yy + 9, 12, cat + "   " + (p + 1) + " / " + ids.size(), YardSailWiki.INK, true);
+  }
   void list(Ui ui) {
     YIn in = y.in; ArrayList<Integer> ids = new ArrayList<>();
     for (String cat : new String[] { "POUNDERS AND LIGHT GUNS", "BASILISKS", "BOMBARDS", "SIEGE CANNONS", "COLUMBIADS", "RIFLED GUNS", "MORTARS", "FORGED GUNS" }) for (int i = 0; i < Data.CANNONS.length; i++) { Data.Cannon t = Data.CANNONS[i]; if (t != null && category(t, i).equals(cat)) ids.add(i); }
@@ -235,6 +287,6 @@ public final class YardWiki {
     }
     if (btn(ui, IX + IW - 158, IY + IH - 36, 150, 28, shotList ? "HIDE SHOT LIST" : "SHOT LIST", OAK, shotList, 12)) shotList = !shotList;
     boolean usable = known(shown);
-    if (btn(ui, 934 - 135, 580, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; }
+    if (btn(ui, 934 - 135, 580, 270, 40, shown == y.gun ? "IN USE: place it on the deck" : "USE THIS GUN", usable ? Yui.GREEN : new double[] { 70, 60, 50 }, shown == y.gun, 14) && usable) { y.gun = shown; y.setTool("mount"); y.wikiOn = false; collection = true; }
   }
 }

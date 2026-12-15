@@ -24,7 +24,7 @@ public class WikiShot {
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(starter)); } };
     in = new YIn(); y = new Yard(h); frame(); frame();
     y.setTool("mount"); frame(); shot("panel");
-    y.wikiOn = true; frame(); frame(); shot("wiki_default");
+    y.wikiOn = true; frame(); frame(); shot("collection"); y.wk.collection = false; frame(); shot("wiki_default");
     for (int i = 0; i < a.length - 1; i++) { y.wk.shown = Integer.parseInt(a[i + 1]); frame(); shot("wiki_" + a[i + 1]); }
     // scroll: wheel over the plaque, then drag the slider
     y.wk.shown = 34; frame(); frame(); double o0 = y.wk.off;
