@@ -237,6 +237,7 @@ public final class Battle {
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
     cp.ShipBell.hour = scene.sky ? scene.hour : -1; cp.ShipBell.fog = S.weather != null ? S.weather.fog : 0;
+    Factions.load(cp.draw.Art.text("factions_map.json")); Factions.REGION = campaign && voy != null && voy.sea != null && !voy.sea.isEmpty() ? voy.sea : null;
     { boolean yE = in.flagKey && !prevFlagKey; prevFlagKey = in.flagKey; if (yE && !paused && S.player != null && !S.over) Factions.next(S); }
     { boolean gE = in.gunSel && !prevGunSel; prevGunSel = in.gunSel; if (gE && !paused && S.player != null && S.player.squad != null && !S.over) gunSelKey(S); }
     { boolean bE = in.bell && !prevBell, fE = in.bellFog && !prevBellFog; prevBell = in.bell; prevBellFog = in.bellFog; if ((bE || fE) && !paused && S.player != null) ringKey(S, fE); }

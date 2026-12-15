@@ -22,10 +22,28 @@ public final class Factions {
   public static final double[][] MARK = { { 238, 192, 62 }, { 240, 238, 230 }, { 238, 192, 62 }, { 245, 245, 240 }, { 240, 238, 230 }, { 80, 220, 120 }, { 245, 245, 240 } };
   /** what a ship that is not a sea power of the five (a fort, a wreck) flies: nothing */
   public static int rel(int a, int b) { return a < 0 || b < 0 ? 0 : REL[a][b]; }
-  public static String name(int f) { return f < 0 ? "no one" : NAME[f]; }
+  public static String name(int f) { return f < 0 ? "no colours" : NAME[f]; }
 
   /** the colours the ship flies (drawing only: set before a ship's masts are drawn) */
   public static int SHOWN = -1;
+  /** where the ships are met (the sea's name on the chart, set by the battle) and the chart's holdings: each sea gives the factions a share of the ships met there, and ships of no faction at all (free captains, deserters, hulks); a port is held by none, one or several powers */
+  public static String REGION = null; static final java.util.HashMap<String, double[]> SEAS = new java.util.HashMap<>(); static final java.util.HashMap<String, int[]> PORTS = new java.util.HashMap<>(); static boolean loaded;
+  static final String[] KEY = { "ostra", "varn", "qadar", "heshi", "pirates", "voodoo", "merchant" };
+  public static void load(String json) {
+    if (loaded) return; loaded = true; try { com.badlogic.gdx.utils.JsonValue j = new com.badlogic.gdx.utils.JsonReader().parse(json);
+      for (com.badlogic.gdx.utils.JsonValue s = j.get("seas").child; s != null; s = s.next) { double[] w = new double[N + 1]; for (int i = 0; i < N; i++) w[i] = s.getDouble(KEY[i], 0); w[N] = s.getDouble("none", 0); SEAS.put(s.name, w); }
+      for (com.badlogic.gdx.utils.JsonValue s = j.get("ports").child; s != null; s = s.next) { int[] o = new int[s.size]; int k = 0; for (com.badlogic.gdx.utils.JsonValue v = s.child; v != null; v = v.next) for (int i = 0; i < N; i++) if (KEY[i].equals(v.asString())) o[k++] = i; PORTS.put(s.name, java.util.Arrays.copyOf(o, k)); }
+    } catch (RuntimeException e) { SEAS.clear(); PORTS.clear(); }
+  }
+  /** a faction (or NONE) for a ship met in this sea; u is 0..1 */
+  public static int pick(String sea, double u) {
+    double[] w = SEAS.get(sea); if (w == null) return -2; double t = 0; for (double x : w) t += x; if (t <= 0) return -2; double a = u * t; for (int i = 0; i <= N; i++) { a -= w[i]; if (a < 0) return i == N ? NONE : i; } return NONE;
+  }
+  /** a sea two peoples both have a good share in: disputed waters (their ships meet there, and each calls the other the intruder) */
+  public static boolean disputed(String sea) { double[] w = SEAS.get(sea); if (w == null) return false; int n = 0; for (int i = 0; i <= HESHI; i++) if (w[i] >= 0.25) n++; return n >= 2; }
+  public static int[] owners(String port) { int[] o = PORTS.get(port); return o == null ? new int[0] : o; }
+  public static boolean portDisputed(String port) { return owners(port).length >= 2; }
+  public static boolean neutralPort(String port) { return PORTS.containsKey(port) && owners(port).length == 0; }
   public static int shown(World S, Body b) { return b.player ? S.flagUp : b.faction; }
 
   /** a hostile enemy ship given to a faction by its name, so a battle has the five powers (the voodoo designs fly the voodoo flag) */
@@ -33,11 +51,12 @@ public final class Factions {
     int[] pool = { OSTRA, VARN, QADAR, HESHI, PIRATES, MERCHANT };
     for (Body b : S.bodies) { if (b.player || b.debris || b.faction >= 0) continue;
       String nm = b.label == null ? "" : b.label; int h = Math.abs(nm.hashCode());
-      b.faction = b.design != null && b.design.voodoo ? VOODOO : pool[h % pool.length]; b.watch = 0.3 + 0.7 * (((h >> 5) % 100) / 100.0); }
+      double u = ((h >> 3) & 0xFFFF) / 65536.0; int pk = REGION != null ? pick(REGION, u) : -2;
+      b.faction = b.design != null && b.design.voodoo ? VOODOO : pk != -2 ? pk : pool[h % pool.length]; b.watch = 0.3 + 0.7 * (((h >> 5) % 100) / 100.0); }
   }
   /** what the player flies: his true faction until he raises another. Y cycles the flags (the true one last) */
   public static void raise(World S, int f) { S.flagUp = f; }
-  public static void next(World S) { int f = S.flagUp; f = (f + 1) % N; raise(S, f); S.say(f == S.trueFaction ? "Your true colours go up: " + name(f) : "Colours changed: you fly the flag of " + name(f)); }
+  public static void next(World S) { int f = S.flagUp + 1; if (f >= N) f = -1; raise(S, f); S.say(f == S.trueFaction ? "Your true colours go up: " + name(f) : "Colours changed: you fly the flag of " + name(f)); }
 
   /** would this ship leave you alone: it takes your flag for what it shows, and has not seen through it */
   public static boolean standsDown(World S, Body b, Body p) {
@@ -54,7 +73,7 @@ public final class Factions {
   }
   /** the player's guns hit this ship: it fights from now on, and under false colours the first shot shows who you are */
   public static void shotAt(World S, Body victim, boolean designated) {
-    if (victim.faction < 0 || victim.player) return; boolean first = !victim.engaged; victim.engaged = true; if (designated) victim.designated = true; victim.hitByPlayer = true;
+    if (victim.faction < 0 || victim.player) return; if (standsDown(S, victim, S.player)) victim.stood = true; boolean first = !victim.engaged; victim.engaged = true; if (designated) victim.designated = true; victim.hitByPlayer = true;
     if (first && S.flagUp != S.trueFaction && S.flagUp >= 0) {
       S.flagUp = S.trueFaction; S.say("You run up your true colours and open fire!");
       for (Body b : S.bodies) if (!b.player && b.faction >= 0 && !b.debris && !b.sunk && Math.hypot(b.x - victim.x, b.y - victim.y) < 8000 && (b.faction == victim.faction || rel(b.faction, victim.faction) >= 2)) b.susp = 1; }
@@ -62,7 +81,7 @@ public final class Factions {
   /** a ship of this faction was sunk by the player's guns. A sea power that was not at odds with him counts it: by accident it is forgiven up to 4 points (1 each; 2 for an influential ship, so two of those are enough); a ship he chose as his target and sank counts at once */
   public static final double LIMIT = 4;
   public static void sunk(World S, Body b) {
-    if (b.faction < 0 || !b.hitByPlayer || b.player) return; int f = b.faction; int stance = S.hostile[f] ? -2 : rel(f, S.trueFaction);
+    if (b.faction < 0 || !b.hitByPlayer || b.player) return; int f = b.faction; int stance = S.hostile[f] ? -2 : S.trueFaction < 0 ? (b.stood ? 0 : -2) : rel(f, S.trueFaction);      // a captain of no flag: only a ship that stood down for his colours is wronged
     if (stance <= -1 || f == PIRATES || f == VOODOO || b.firedFirst) return;       // an enemy at war with him, or a ship that opened fire: no blame
     double w = b.fixed || b.cannons.size() >= 24 ? 2 : 1;
     if (b.designated) { S.hostile[f] = true; S.bounty[f] += 500 * w; S.say(name(f) + " will not forgive this: you chose that ship and sank her"); return; }

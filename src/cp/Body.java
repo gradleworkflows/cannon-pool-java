@@ -37,7 +37,7 @@ public final class Body {
   public static final class Ai { public double cd, hold = 600, t, gap, sigma = Double.NaN, base = Double.NaN, jit = Double.NaN, sigmaBase; public ArrayList<Data.Cannon> dummy; public List<AiGun> guns; public int n; }
   public static final class AiGun { public Gun c; public double r, w; }
 
-  /** the power this ship sails for (-1 none), how sharp its watch is, how far it has come to doubt the player's colours (1 = it knows), whether it fights him, whether the captain chose it as his target and whether his guns have hit it */ public int faction = -1; public double watch = 0.6, susp; public boolean engaged, designated, hitByPlayer, firedFirst; public int team; public ArrayList<Blk> blocks = new ArrayList<>(); public ArrayList<Gun> cannons = new ArrayList<>(); public double x, y, ang, vx, vy, w, cx, cy, M = 1, I = 1;
+  /** the power this ship sails for (-1 none), how sharp its watch is, how far it has come to doubt the player's colours (1 = it knows), whether it fights him, whether the captain chose it as his target and whether his guns have hit it */ public int faction = -1; public double watch = 0.6, susp; public boolean engaged, stood, designated, hitByPlayer, firedFirst; public int team; public ArrayList<Blk> blocks = new ArrayList<>(); public ArrayList<Gun> cannons = new ArrayList<>(); public double x, y, ang, vx, vy, w, cx, cy, M = 1, I = 1;
   /** the design this ship was made from (what a prize is built from) */
   public Design design;
   /** a fort: it stays where it was put (no float, no drift, no sinking) */

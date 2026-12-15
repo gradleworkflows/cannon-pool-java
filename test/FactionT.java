@@ -40,6 +40,20 @@ public class FactionT {
     Arrays.fill(S.pts, 0); foe.firedFirst = false; foe.faction = Factions.VARN; foe.hitByPlayer = true; Factions.sunk(S, foe); chk("sinking an enemy at war with him is no blame", S.pts[Factions.VARN] == 0);
     S.pts[Factions.QADAR] = 3; Factions.days(S, 5); chk("accidents are forgotten with the days", S.pts[Factions.QADAR] == 1);
     foe.cannons = allGuns; foe.faction = Factions.HESHI; Arrays.fill(S.pts, 0); Arrays.fill(S.hostile, false); foe.hitByPlayer = true; foe.designated = false; Factions.sunk(S, foe); chk("a big ship (24 guns or more) is worth 2 points (" + S.pts[Factions.HESHI] + ")", S.pts[Factions.HESHI] == 2);
+    // the chart: seas and ports hold the powers, some ships have no faction, some places are disputed
+    Factions.load(new String(Files.readAllBytes(Paths.get("res/art/factions_map.json"))));
+    { int[] cnt = new int[Factions.N + 1]; for (int i = 0; i < 10000; i++) { int f = Factions.pick("Oldwaters".equals("") ? "" : "The Oldwaters", (i + 0.5) / 10000); cnt[f < 0 ? Factions.N : f]++; }
+      chk("the Oldwaters are voodoo water (" + cnt[Factions.VOODOO] + " of 10000) with some ships of no faction (" + cnt[Factions.N] + ")", cnt[Factions.VOODOO] > 7500 && cnt[Factions.N] > 1500 && cnt[Factions.OSTRA] == 0); }
+    { int none = 0; for (int i = 0; i < 1000; i++) if (Factions.pick("The Maw", (i + 0.5) / 1000) == Factions.NONE) none++; chk("the Maw holds only ships of no faction (" + none + ")", none == 1000); }
+    chk("the Kestrel Strait is disputed (Ostra and the Qadar Coast)", Factions.disputed("Kestrel Strait")); chk("Gull Reach is not", !Factions.disputed("Gull Reach"));
+    chk("Ulfsund is a disputed port (Varn and Ostra)", Factions.portDisputed("Ulfsund") && Factions.owners("Ulfsund").length == 2); chk("Port Aurelia is Ostra's alone", !Factions.portDisputed("Port Aurelia") && Factions.owners("Port Aurelia")[0] == Factions.OSTRA);
+    chk("Lantern Cay is neutral ground (no power holds it)", Factions.neutralPort("Lantern Cay") && !Factions.neutralPort("Port Aurelia"));
+    // a captain of no flag: only a ship that stood down for his colours is wronged
+    S.trueFaction = Factions.NONE; S.flagUp = Factions.NONE; foe.faction = Factions.HESHI; foe.stood = false; foe.engaged = false; foe.susp = 0; foe.firedFirst = false; foe.designated = false; Arrays.fill(S.pts, 0); Arrays.fill(S.hostile, false);
+    foe.hitByPlayer = true; Factions.sunk(S, foe); chk("flagless: sinking a ship that never stood down is no blame", S.pts[Factions.HESHI] == 0 && !S.hostile[Factions.HESHI]);
+    S.flagUp = Factions.HESHI; chk("flagless captain under a Heshi flag: a Heshi ship stands down", Factions.standsDown(S, foe, p)); Factions.shotAt(S, foe, false); foe.hitByPlayer = true; foe.cannons = new ArrayList<>(foe.cannons.subList(0, 4)); Factions.sunk(S, foe); chk("flagless: sinking a ship that stood down for the colours is an accident (" + S.pts[Factions.HESHI] + ")", S.pts[Factions.HESHI] == 1);
+    foe.faction = Factions.NONE; foe.engaged = false; S.flagUp = Factions.OSTRA; chk("a ship of no faction is never fooled", !Factions.standsDown(S, foe, p));
+    S.flagUp = Factions.PIRATES; S.trueFaction = Factions.PIRATES; { int guard = 0; boolean seenNone = false; for (int i = 0; i < Factions.N + 2; i++) { Factions.next(S); if (S.flagUp == Factions.NONE) seenNone = true; } chk("Y goes round through no colours too", seenNone); }
     // Y cycles the flag
     S.trueFaction = Factions.PIRATES; S.flagUp = Factions.PIRATES; int s0 = S.flagUp; in.flagKey = true; bt.frame(1.0 / 60, in); in.flagKey = false; bt.frame(1.0 / 60, in); chk("Y raises the next flag (" + Factions.name(S.flagUp) + ")", S.flagUp == (s0 + 1) % Factions.N);
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");

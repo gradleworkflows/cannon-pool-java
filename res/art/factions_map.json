@@ -1,0 +1,168 @@
+{
+ "_note": "A first draft by Claude: who holds each sea and port. A sea gives each faction a share of the ships met there ('none' = ships of no faction: free captains, deserters, hulks). A port with two or more powers is disputed; one with none is neutral ground.",
+ "seas": {
+  "Lantern Sound": {
+   "ostra": 0.3,
+   "qadar": 0.2,
+   "heshi": 0.1,
+   "merchant": 0.3,
+   "none": 0.1
+  },
+  "Gull Reach": {
+   "ostra": 0.8,
+   "none": 0.2
+  },
+  "Saltmeadow Bay": {
+   "ostra": 0.9,
+   "none": 0.1
+  },
+  "Kestrel Strait": {
+   "ostra": 0.4,
+   "qadar": 0.4,
+   "merchant": 0.1,
+   "none": 0.1
+  },
+  "Copper Sea": {
+   "qadar": 0.6,
+   "merchant": 0.3,
+   "none": 0.1
+  },
+  "Amber Shallows": {
+   "pirates": 0.4,
+   "varn": 0.2,
+   "none": 0.4
+  },
+  "Wren Passage": {
+   "pirates": 0.6,
+   "heshi": 0.2,
+   "none": 0.2
+  },
+  "Gale Fields": {
+   "none": 0.6,
+   "ostra": 0.2,
+   "varn": 0.2
+  },
+  "Jackal Straits": {
+   "varn": 0.7,
+   "pirates": 0.2,
+   "none": 0.1
+  },
+  "Frostwake": {
+   "varn": 0.6,
+   "none": 0.4
+  },
+  "The Drowned Crown": {
+   "none": 0.6,
+   "pirates": 0.3,
+   "voodoo": 0.1
+  },
+  "Cinder Reach": {
+   "none": 0.5,
+   "pirates": 0.3,
+   "varn": 0.2
+  },
+  "The Black Doldrums": {
+   "none": 0.6,
+   "voodoo": 0.3,
+   "pirates": 0.1
+  },
+  "Bone Gate": {
+   "none": 0.7,
+   "ostra": 0.3
+  },
+  "The Rending": {
+   "none": 0.6,
+   "voodoo": 0.2,
+   "pirates": 0.2
+  },
+  "The Maw": {
+   "none": 1.0
+  },
+  "The Oldwaters": {
+   "voodoo": 0.8,
+   "none": 0.2
+  },
+  "Leviathan's Rest": {
+   "none": 0.7,
+   "voodoo": 0.3
+  }
+ },
+ "ports": {
+  "Port Aurelia": [
+   "ostra"
+  ],
+  "San Corvane": [
+   "ostra"
+  ],
+  "Valdemar Quay": [
+   "ostra"
+  ],
+  "Marisol": [
+   "ostra"
+  ],
+  "Castelrey": [
+   "ostra"
+  ],
+  "Hollmgard": [
+   "varn"
+  ],
+  "Skarholt": [
+   "varn"
+  ],
+  "Vindrake": [
+   "varn"
+  ],
+  "Brannvik": [
+   "varn"
+  ],
+  "Ulfsund": [
+   "varn",
+   "ostra"
+  ],
+  "Al-Mirsad": [
+   "qadar"
+  ],
+  "Dar Safina": [
+   "qadar"
+  ],
+  "Qasr Nahr": [
+   "qadar"
+  ],
+  "Zahrat": [
+   "qadar"
+  ],
+  "Madinat Rimal": [
+   "qadar"
+  ],
+  "Tolu'ani": [
+   "heshi"
+  ],
+  "Motu Raha": [
+   "heshi"
+  ],
+  "Kaimana Reef": [
+   "heshi"
+  ],
+  "Hanalo": [
+   "heshi",
+   "qadar"
+  ],
+  "Tavae": [
+   "heshi"
+  ],
+  "Rook's Rest": [
+   "pirates"
+  ],
+  "Scuttle Haven": [
+   "pirates"
+  ],
+  "Lantern Cay": [],
+  "Cutlass Port": [
+   "pirates"
+  ],
+  "Blackwater Hold": [
+   "voodoo"
+  ],
+  "Last Anchor": []
+ }
+}
