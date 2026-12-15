@@ -68,12 +68,12 @@ public final class YardSailWiki {
   static final double IX = 20, IY = 70, IW = 560, IH = 536, FX = 600, FY = 70, FW = 660, FH = 536;   // the text sheet on the left, the drawing sheet on the right
 
   // ---- the blueprint sheet
-  void box(Ui ui, double x, double y0, double w, double h, double a) {
+  static void box(Ui ui, double x, double y0, double w, double h, double a) {
     ui.rect(x, y0, w, h, new double[] { 10, 30, 62 }, a); double[] c = LINE;
     ui.rect(x, y0, w, 1.5, c, 220); ui.rect(x, y0 + h - 1.5, w, 1.5, c, 220); ui.rect(x, y0, 1.5, h, c, 220); ui.rect(x + w - 1.5, y0, 1.5, h, c, 220);
     ui.rect(x + 5, y0 + 5, w - 10, 0.8, c, 110); ui.rect(x + 5, y0 + h - 5.8, w - 10, 0.8, c, 110); ui.rect(x + 5, y0 + 5, 0.8, h - 10, c, 110); ui.rect(x + w - 5.8, y0 + 5, 0.8, h - 10, c, 110);
   }
-  void grid(Ui ui, double x, double y0, double w, double h) {
+  static void grid(Ui ui, double x, double y0, double w, double h) {
     for (double gx = 12; gx < w - 6; gx += 12) ui.rect(x + gx, y0 + 6, ((int) (gx / 12) % 5 == 0) ? 0.9 : 0.5, h - 12, LINE, ((int) (gx / 12) % 5 == 0) ? 62 : 28);
     for (double gy = 12; gy < h - 6; gy += 12) ui.rect(x + 6, y0 + gy, w - 12, ((int) (gy / 12) % 5 == 0) ? 0.9 : 0.5, LINE, ((int) (gy / 12) % 5 == 0) ? 62 : 28);
   }
@@ -221,5 +221,10 @@ public final class YardSailWiki {
   }
   void call(Ui ui, double px, double py, double tx, double ty, String s) {
     ui.line(px, py, tx, ty, 1, INK, 200); ui.circle(px, py, 3, HEADC, 255); boolean left = tx < px; ui.text(left ? tx : tx - 4, ty - 6, 10.5, s, INK, false);
+  }
+  /** the drafting-table background both wikis share: the blue sheet with its fine and bold grid */
+  static void sheetBg(Ui ui) {
+    ui.rect(0, 0, 1280, 720, BG, 255);
+    for (double gx = 0; gx < 1280; gx += 40) ui.rect(gx, 0, 0.6, 720, LINE, 22); for (double gy = 0; gy < 720; gy += 40) ui.rect(0, gy, 1280, 0.6, LINE, 22);
   }
 }

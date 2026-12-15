@@ -10,7 +10,7 @@ import java.util.*;
 public final class YardWiki {
   final Yard y; public int shown = -1; double listScroll;
   static final double LX = 14, LW = 290, PX = 316, PW = 950;
-  static final double[] BG = { 12, 7, 3 }, OAK = Yui.BTN, DIM = { 200, 186, 150 };
+  static final double[] BG = YardSailWiki.BG, OAK = YardSailWiki.OAK, DIM = YardSailWiki.DIM;
   /** facts the game's own numbers do not carry: real weights (with the carriage) and a line of history, by gun name */
   static final String[][] REAL = {
     { "Tsar Cannon", "(39.3 tonnes for the barrel alone: the iron carriage is extra)", "The Russian 'Tsar Pushka', cast in bronze in 1586 in the Moscow Cannon Yard by Andrey Chokhov for Tsar Fyodor Ivanovich. 5.34 m long, bore 890 mm, outside diameter 1.2 m, with eight cast brackets for lifting. It was meant to throw about 800 kg of stone grapeshot (the 'Russian shotgun'), many small stones shovelled and carried in by hand rather than hoisted whole by a crane, at an enemy storming the Kremlin, and stood on Red Square by the Spassky Gate. It was never used in a war. In 1980 the Artillery Academy found powder traces in it, so it was fired at least once; others say it only ever fired blanks. The 1 t cast-iron balls beside it were made in 1834 as decoration and are too big for the bore. The decorated cast-iron carriage was cast in 1835 at the Berd works to a design by A. P. Bryullov; the present one is for show and cannot fire. Calculated for an 800 kg load: a 80 kg powder charge gives 100 m/s, 4.0 MJ, momentum 80,000 N s, average bore pressure about 1.5 MPa and a free recoil of 4.5 m/s (394 kJ); a 120 kg charge gives 150 m/s, 9.0 MJ, momentum 120,000 N s, about 3.4 MPa and a free recoil of 6.7 m/s (886 kJ)." },
@@ -114,8 +114,8 @@ public final class YardWiki {
   static final double FX = 604, FY = 150, FW = 640, FH = 372;         // above the platform: the gun stands on its red top (ground line at FY + FH)
   static final double IX = 64, IY = 118, IW = 530, IH = 486;          // the plaque on the left wall: name, specs, history
   public void draw(Ui ui) {
-    ui.rect(0, 0, 1280, 720, BG, 255); ui.image("wiki_bg", 0, 0, 1280, 720, 255);
-    ui.heading(640, 44, 32, "GUN WIKI", Yui.TITLE, true);
+    YardSailWiki.sheetBg(ui);
+    ui.heading(640, 22, 26, "GUN WIKI  -  ORDNANCE PLANS", Yui.TITLE, true);
     if (btn(ui, 1112, 10, 160, 30, "BACK TO SHIPYARD", Yui.GREEN, false, 11.5)) { y.wikiOn = false; return; }
     page(ui); list(ui);
   }
@@ -149,9 +149,16 @@ public final class YardWiki {
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
     double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - 4 - y1 * sc;
     double gx0 = ox + x0 * sc, gx1 = ox + x1 * sc, gy0 = oy + y0 * sc, gy1 = oy + y1 * sc, cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
-    for (int i = 0; i < 22; i++) { double f = (i + 1) / 22.0; double ry = Math.max(90, (gy1 - gy0) * 1.5) * f + 20; glow(ui, cx, gy1 - 10 - ry, (gx1 - gx0) * 0.78 * f + 30, ry, new double[] { 255, 226, 170 }, 8.5 * (1.15 - f * 0.5)); }   // a warm light behind it, many thin layers so it fades smoothly
-    glow(ui, cx, gy1 - 1, (gx1 - gx0) * 0.46, 6, new double[] { 30, 4, 2 }, 120);   // the shadow where it stands; the light stops above the red carpet so the carpet keeps its colour
+    ground(ui, bx, gx0, gx1, gy1, cx, gy0);
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
+  }
+  /** a drafting ground line with hatching under it, a centre line over the gun and a length dimension */
+  static void ground(Ui ui, double bx, double gx0, double gx1, double gy1, double cx, double gy0) {
+    double[] L = YardSailWiki.LINE, I = YardSailWiki.INK; double a = bx + 10, b = bx + 620;
+    ui.rect(a, gy1, b - a, 1.5, I, 230); for (double hx = a; hx < b; hx += 9) ui.line(hx, gy1 + 1, hx - 7, gy1 + 9, 0.8, L, 150);
+    for (double yy = gy0 - 14; yy < gy1 + 4; yy += 9) ui.rect(cx - 0.5, yy, 1, 5, L, 120);
+    double dy = gy1 + 26; ui.rect(gx0, dy, gx1 - gx0, 1, I, 220); ui.line(gx0, dy, gx0 + 8, dy - 3.5, 1, I, 220); ui.line(gx0, dy, gx0 + 8, dy + 3.5, 1, I, 220); ui.line(gx1, dy, gx1 - 8, dy - 3.5, 1, I, 220); ui.line(gx1, dy, gx1 - 8, dy + 3.5, 1, I, 220);
+    ui.rect(gx0, gy1 + 2, 0.8, 30, L, 150); ui.rect(gx1, gy1 + 2, 0.8, 30, L, 150); ui.text(cx, dy + 4, 10, "OVERALL, AS DRAWN", I, true);
   }
   static void glow(Ui ui, double cx, double cy, double rx, double ry, double[] c, double a) {
     int n = 28; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { cx + Math.cos(i * 2 * Math.PI / n) * rx, cy + Math.sin(i * 2 * Math.PI / n) * ry }; ui.rects.fillConvex(p, c[0], c[1], c[2], a); }
@@ -164,7 +171,7 @@ public final class YardWiki {
   double lower(Ui ui, Data.Cannon t, String[] rb, String[] real, double x0, double top, double bot, double off, boolean draw) {
     double cy = top - off, room = IX + IW - 34;
     if (rb != null) {
-      if (draw && cy >= top - 2) { ui.rect(x0, cy, IW - 36, 1, Ui.BRASS, 120); } cy += 6; if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 10.5, "THE REAL GUN", Yui.HEAD, false); cy += 20;
+      if (draw && cy >= top - 2) { ui.rect(x0, cy, IW - 36, 1, YardSailWiki.LINE, 120); } cy += 6; if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 10.5, "THE REAL GUN", Yui.HEAD, false); cy += 20;
       String[][] a = { { "Era", rb[1] }, { "Calibre", rb[2] }, { "Shot", rb[3] }, { "Muzzle speed", rb[4] }, { "Muzzle energy", rb[5] }, { "Longest range", rb[6] }, { "Impact speed", rb[7] }, { "Impact energy", rb[8] } };
       double aw = 0; for (String[] r : a) aw = Math.max(aw, Ui.textWidth(r[0], 12));
       for (String[] r : a) {
@@ -175,7 +182,7 @@ public final class YardWiki {
       cy += 8;
     }
     if (real != null) {
-      if (draw && cy >= top - 2) ui.rect(x0, cy, IW - 36, 1, Ui.BRASS, 120); cy += 10;
+      if (draw && cy >= top - 2) ui.rect(x0, cy, IW - 36, 1, YardSailWiki.LINE, 120); cy += 10;
       String para = (real[1].startsWith("(") ? "Weight " + real[1] + ". " : "") + real[2];
       for (String l : Yui.wrap(para, IW - 56, 12.5)) { if (draw && cy >= top - 2 && cy + 14 <= bot) ui.text(x0, cy, 12.5, l, Yui.HINT, false); cy += 17; }
     }
@@ -189,11 +196,11 @@ public final class YardWiki {
   void page(Ui ui) {
     YIn in = y.in; if (shown < 0 || shown >= Data.CANNONS.length || Data.CANNONS[shown] == null) { shown = y.gun; }
     Data.Cannon t = Data.CANNONS[shown]; if (t == null) return;
+    YardSailWiki.box(ui, IX, IY, IW, IH, 215); YardSailWiki.box(ui, FX - 8, IY, FW + 16, IH, 200); YardSailWiki.grid(ui, FX - 8, IY, FW + 16, IH);
     picture(ui, t, FX, FY, FW, FH);
-    ui.rect(IX, IY, IW, IH, new double[] { 12, 7, 3 }, 214); ui.rect(IX, IY, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY + IH - 1, IW, 1, Ui.BRASS, 200); ui.rect(IX, IY, 1, IH, Ui.BRASS, 200); ui.rect(IX + IW - 1, IY, 1, IH, Ui.BRASS, 200);
     ui.heading(IX + IW / 2, IY + 10, 22, t.name, Yui.TITLE, true); ui.text(IX + IW / 2, IY + 40, 11, category(t, shown) + (legendary(shown) ? "   -   HISTORY LEGEND" : ""), legendary(shown) ? new double[] { 255, 212, 96 } : Yui.HEAD, true);
     if (legendary(shown)) { double[] gd = { 255, 212, 96 }; ui.rect(IX - 2, IY - 2, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY + IH, IW + 4, 2, gd, 255); ui.rect(IX - 2, IY - 2, 2, IH + 4, gd, 255); ui.rect(IX + IW, IY - 2, 2, IH + 4, gd, 255); }
-    ui.rect(IX + 16, IY + 60, IW - 32, 1, Ui.BRASS, 120);
+    ui.rect(IX + 16, IY + 60, IW - 32, 1, YardSailWiki.LINE, 120);
     String[] real = null; for (String[] r : REAL) if (r[0].equals(t.name)) real = r;
     double yy = IY + 72, c2 = IX + IW * 0.62, x0 = IX + 18;
     String mount = t.sideSet && !t.side ? "Deck only" : "Gun port or deck";
@@ -221,7 +228,7 @@ public final class YardWiki {
       if (maxO > 0) { double by = top + (vis - bh) * (off / maxO); ui.rect(trackX, top, 8, vis, new double[] { 20, 12, 6 }, 170); ui.rect(trackX, by, 8, bh, dragSlider ? Yui.HEAD : Ui.BRASS_HI, 240); }
     }
     if (shotList) { // not every gun can fire every shot: what this one takes, and what it cannot
-      ui.rect(x0, ty - 4, IW - 36, 1, Ui.BRASS, 120); ty += 4; java.util.List<Data.Ammo> yes = Data.shotsOf(t, true), no = Data.shotsOf(t, false);
+      ui.rect(x0, ty - 4, IW - 36, 1, YardSailWiki.LINE, 120); ty += 4; java.util.List<Data.Ammo> yes = Data.shotsOf(t, true), no = Data.shotsOf(t, false);
       ui.text(x0, ty, 12.5, "Not every gun can fire every shot.", Yui.HEAD, false); ty += 20;
       ui.text(x0, ty, 12, "FIRES (" + yes.size() + " of " + (yes.size() + no.size()) + ")", new double[] { 150, 230, 150 }, false); ty += 17; ty = names(ui, yes, x0, ty, Ui.CREAM, IY + IH - 4);
       if (!no.isEmpty()) { ty += 6; ui.text(x0, ty, 12, "CANNOT FIRE (" + no.size() + ")", new double[] { 255, 150, 120 }, false); ty += 17; names(ui, no, x0, ty, DIM, IY + IH - 4); }
