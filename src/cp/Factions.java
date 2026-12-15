@@ -4,22 +4,22 @@ import java.util.*;
 
 /** The powers of the sea in the age of sail, what each thinks of the others, and the colours a ship flies. A ship has a true faction and flies a flag; the others judge it by the flag until they see through it. */
 public final class Factions {
-  public static final int NONE = -1, ENGLAND = 0, FRANCE = 1, SPAIN = 2, DUTCH = 3, PIRATES = 4, VOODOO = 5, MERCHANT = 6, AMERICA = 7, N = 8;
-  public static final String[] NAME = { "England", "France", "Spain", "the Netherlands", "the Pirates", "the Voodoo", "the Merchants", "the United States" };
-  public static final String[] ADJ = { "English", "French", "Spanish", "Dutch", "pirate", "voodoo", "merchant", "American" };
-  /** how each faction (row) regards the other (column): 2 allied, 1 friendly, 0 neutral, -1 hostile, -2 at war */
+  public static final int NONE = -1, OSTRA = 0, VARN = 1, QADAR = 2, HESHI = 3, PIRATES = 4, VOODOO = 5, MERCHANT = 6, N = 7;
+  /** the peoples of the chart (project/WORLD.md): the Ostrian crown, the Varn clans, the Qadari merchants, the Heshi atoll sailors, the free pirates of the Shrike Islands and Hollow Isle, the voodoo of the Oldwaters and Blackwater Hold, and the merchant guilds that sail for everyone */
+  public static final String[] NAME = { "Ostra", "the Varn clans", "the Qadar Coast", "the Heshi Atolls", "the Free Brotherhood", "the Voodoo", "the Merchant Guilds" };
+  public static final String[] ADJ = { "Ostrian", "Varn", "Qadari", "Heshi", "pirate", "voodoo", "merchant" };
+  /** how each faction (row) regards the other (column): 2 allied, 1 friendly, 0 neutral, -1 hostile, -2 at war (a first draft: the owner of the world decides these) */
   static final int[][] REL = {
-    /* ENGLAND  */ { 2, -2, -2, 2, -2, -1, 1, 0 },
-    /* FRANCE   */ { -2, 2, 2, -2, -2, -1, 1, 1 },
-    /* SPAIN    */ { -2, 2, 2, -2, -2, -1, 1, -1 },
-    /* DUTCH    */ { 2, -2, -2, 2, -2, -1, 1, 1 },
-    /* PIRATES  */ { -2, -2, -2, -2, 1, 0, -1, -2 },
-    /* VOODOO   */ { -1, -1, -1, -1, 0, 2, -1, -1 },
-    /* MERCHANT */ { 1, 1, 1, 1, -2, -2, 1, 1 },
-    /* AMERICA  */ { 0, 1, -1, 1, -2, -1, 1, 2 } };
+    /* OSTRA    */ { 2, -1, 1, 0, -2, -1, 1 },
+    /* VARN     */ { -1, 2, -1, 0, 1, -1, -1 },
+    /* QADAR    */ { 1, -1, 2, 1, -2, -1, 2 },
+    /* HESHI    */ { 0, 0, 1, 2, -1, -1, 1 },
+    /* PIRATES  */ { -2, 1, -2, -1, 1, 0, -1 },
+    /* VOODOO   */ { -1, -1, -1, -1, 0, 2, -1 },
+    /* MERCHANT */ { 1, -1, 2, 1, -2, -2, 1 } };
   /** the flag colours: base, and the mark on it */
-  public static final double[][] BASE = { { 245, 245, 240 }, { 246, 244, 236 }, { 246, 242, 226 }, { 232, 118, 26 }, { 22, 22, 26 }, { 96, 40, 120 }, { 188, 36, 36 }, { 178, 34, 52 } };
-  public static final double[][] MARK = { { 196, 30, 44 }, { 214, 176, 60 }, { 176, 28, 36 }, { 30, 60, 150 }, { 240, 238, 230 }, { 80, 220, 120 }, { 245, 245, 240 }, { 52, 60, 120 } };
+  public static final double[][] BASE = { { 36, 66, 140 }, { 158, 30, 34 }, { 28, 112, 88 }, { 30, 120, 172 }, { 22, 22, 26 }, { 96, 40, 120 }, { 188, 150, 50 } };
+  public static final double[][] MARK = { { 238, 192, 62 }, { 240, 238, 230 }, { 238, 192, 62 }, { 245, 245, 240 }, { 240, 238, 230 }, { 80, 220, 120 }, { 245, 245, 240 } };
   /** what a ship that is not a sea power of the five (a fort, a wreck) flies: nothing */
   public static int rel(int a, int b) { return a < 0 || b < 0 ? 0 : REL[a][b]; }
   public static String name(int f) { return f < 0 ? "no one" : NAME[f]; }
@@ -30,7 +30,7 @@ public final class Factions {
 
   /** a hostile enemy ship given to a faction by its name, so a battle has the five powers (the voodoo designs fly the voodoo flag) */
   public static void assign(World S) {
-    int[] pool = { ENGLAND, FRANCE, SPAIN, DUTCH, PIRATES, MERCHANT, AMERICA };
+    int[] pool = { OSTRA, VARN, QADAR, HESHI, PIRATES, MERCHANT };
     for (Body b : S.bodies) { if (b.player || b.debris || b.faction >= 0) continue;
       String nm = b.label == null ? "" : b.label; int h = Math.abs(nm.hashCode());
       b.faction = b.design != null && b.design.voodoo ? VOODOO : pool[h % pool.length]; b.watch = 0.3 + 0.7 * (((h >> 5) % 100) / 100.0); }
