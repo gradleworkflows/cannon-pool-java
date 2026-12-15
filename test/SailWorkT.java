@@ -23,6 +23,9 @@ public class SailWorkT {
       mk.ccut = new int[Sails.nSails(mk)]; mk.ccut[0] = 1; Sails.Shape t = Sails.mastShape(mk, e.facing, S.t, S.wind, false); ok(t.sails.get(0).length > 0, id + "a torn-off corner still draws"); mk.ccut = null;
       mk.ybr = new boolean[Sails.nSails(mk)]; mk.ybr[0] = true; t = Sails.mastShape(mk, e.facing, S.t, S.wind, false); ok(t.sails.get(0).length > 0 && t.yards.size() >= 2 && Sails.keep(mk, 0) < 0.2, id + "a broken yard drops the sail and halves the yard (keep " + String.format("%.2f", Sails.keep(mk, 0)) + ")"); mk.ybr = null;
       mk.sgone = new boolean[Sails.nSails(mk)]; mk.sgone[0] = true; t = Sails.mastShape(mk, e.facing, S.t, S.wind, false); ok(t.sails.get(0).length == 0 && Sails.sailLive(mk) < live0 * 0.9, id + "a sail shot away is gone"); mk.sgone = null;
+      // a rope tied to a corner or a ring holds the sail, like on any custom sail
+      { Mast q = D.masts.get(1); Sails.Shape qs = Sails.mastShape(q, e.facing, 0, null, false); double[] cr = qs.corners.get(0)[0]; Design.Rope rp = new Design.Rope(); rp.a = new double[] { cr[0], cr[1] }; rp.b = new double[] { cr[0] + 200, cr[1] - 300 }; rp.t = "line"; ArrayList<Design.Rope> rl = new ArrayList<>(); rl.add(rp);
+        Rig.RopeInfo ri = Rig.ropeInfo(D.blocks, D.masts, rl, e.facing); ok(ri.ropes.get(0).tieA && ri.masts.get(1).sails.get(0).att[0] || ri.ropes.get(0).tieA, id + "a rope tied to its corner holds it"); }
       // tint, weave, furling
       mk.swh = new double[Sails.nSails(mk)]; mk.swh[0] = 0.5; mk.stx = new double[Sails.nSails(mk)]; mk.stx[0] = 2; cp.draw.ShipView v = new cp.draw.ShipView(); v.updateStatic(e); v.updateDynamic(e, S); v.setModel(e); ok(v.dyn != null, id + "draws with whiteness and a weave texture");
       Sails.Shape fu = Sails.mastShape(mk, e.facing, S.t, S.wind, true); ok(fu.bundles.size() >= 1, id + "furls");

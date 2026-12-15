@@ -71,7 +71,7 @@ public abstract class YardRigPanel extends YardRigTools {
           else if (!cu) flash("Pick a shape first");
           else {
             Map<String, Object> c = O(L(k0.get("cs")).get(si)), c2 = O(Js.clone(c)); List<Object> v = L(c.get("v")); int nv = v.size(); pushUndo(snap());
-            if (g == CUST_LIST.length + 1) { ArrayList<Object> z = new ArrayList<>(); for (int i = 0; i < nv; i++) z.add(0.0); c2.put("k", z); }
+            if (g == CUST_LIST.length + 1) { ArrayList<Object> z = new ArrayList<>(); for (int i = 0; i < nv; i++) z.add(0.004); c2.put("k", z); }
             else if (g == CUST_LIST.length + 2) {
               List<Object> kk = L(c.get("k")); ArrayList<Object> nvv = new ArrayList<>(); for (int i = nv - 1; i >= 0; i--) { double[] p = Js.pt(v.get(i)); nvv.add(Js.pt(-p[0], p[1])); }
               Map<String, Object> f = new LinkedHashMap<>(); f.put("v", nvv); ArrayList<Object> nk = new ArrayList<>(); for (int i = 0; i < nv; i++) nk.add(0.0);
