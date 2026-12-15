@@ -223,8 +223,5 @@ public final class YardSailWiki {
     ui.line(px, py, tx, ty, 1, INK, 200); ui.circle(px, py, 3, HEADC, 255); boolean left = tx < px; ui.text(left ? tx : tx - 4, ty - 6, 10.5, s, INK, false);
   }
   /** the drafting-table background both wikis share: the blue sheet with its fine and bold grid */
-  static void sheetBg(Ui ui) {
-    ui.rect(0, 0, 1280, 720, BG, 255);
-    for (double gx = 0; gx < 1280; gx += 40) ui.rect(gx, 0, 0.6, 720, LINE, 22); for (double gy = 0; gy < 720; gy += 40) ui.rect(0, gy, 1280, 0.6, LINE, 22);
-  }
+  static void sheetBg(Ui ui) { ui.sheet(); }
 }

@@ -54,6 +54,7 @@ public final class Ui {
   /** a wood texture (picture index in WOODS), 1 texel per pixel, tinted */
   /** a GUI picture (Art key gui:<name>) stretched over a rectangle */
   public void image(String name, double x, double y, double w, double h, double a) {
+    if (PLANS && (name.equals("bg_hold") || name.equals("bg_lobby") || name.equals("bg_settings") || name.equals("menu_bg") || name.equals("menu_full") || name.equals("wiki_bg"))) { sheet(); return; }
     String key = name.indexOf(':') >= 0 ? name : "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
     rects.tex(quad(x, y, w, h), key, 255, 255, 255, a, new double[] { w / T.w, 0, 0, h / T.h, x, y }); }
   /** a soft dark patch under something standing on the chart */
@@ -197,6 +198,7 @@ public final class Ui {
   }
   /** a brass-framed dark-oak panel with a bracket in each corner */
   public void panel(double x, double y, double w, double h, double a) {
+    if (PLANS) { planPanel(x, y, w, h, a); return; }
     if (hasPlates() && w >= 80 && h >= 50) { double ps = Math.max(0.22, Math.min(0.36, Math.min(h / 240, w / 240))); panelsDrawn.add(new double[] { x, y, w, h, 52 * ps }); if (cp.draw.Art.tex("gui:tile_greywood") != null) { rects.tex(quad(x + 42 * ps, y + 42 * ps, w - 84 * ps, h - 84 * ps), "gui:tile_greywood", 120, 120, 124, a, ID); kitNoWood = true; ornate(x, y, w, h, 0, ps, new double[] { 255, 255, 255 }); kitNoWood = false; return; }
       ornate(x, y, w, h, 0, ps, new double[] { 255, 255, 255 }); return; }
     if (hasFrame() && w >= 80 && h >= 50) {
@@ -207,6 +209,32 @@ public final class Ui {
     rect(x, y, w, h, BRASS, 255); bevel(x, y, w, h, BRASS_HI, BRASS_LO, 255);
     if (grey) rects.tex(quad(x + 3, y + 3, w - 6, h - 6), "gui:tile_greywood", 215, 215, 220, a, ID); else wood(x + 3, y + 3, w - 6, h - 6, 28, new double[] { 190, 180, 170 }, a); rect(x + 3, y + 3, w - 6, h - 6, grey ? new double[] { 6, 6, 6 } : new double[] { 10, 5, 2 }, 70); bevel(x + 3, y + 3, w - 6, h - 6, new double[] { 0, 0, 0 }, new double[] { 160, 120, 60 }, 120);
     double cs = Math.min(30, Math.min(w, h) / 3); corner(x, y, cs, "gold_scroll", false, false); corner(x + w - cs, y, cs, "gold_scroll", true, false); corner(x, y + h - cs, cs, "gold_scroll", false, true); corner(x + w - cs, y + h - cs, cs, "gold_scroll", true, true);
+  }
+  // ---- the "plans" look: one drafting-sheet style for every screen (navy sheet, thin linework, flat plates); false brings the old painted kit back
+  public static boolean PLANS = true;
+  public static final double[] P_SHEET = { 14, 40, 78 }, P_FILL = { 10, 30, 62 }, P_LINE = { 120, 180, 240 }, P_INK = { 214, 236, 255 }, P_WELL = { 6, 18, 40 };
+  /** the backdrop: the blue sheet with its fine and bold grid */
+  public void sheet() {
+    rect(0, 0, 1280, 720, P_SHEET, 255);
+    for (int i = 0; i <= 32; i++) rect(i * 40, 0, 0.6, 720, P_LINE, 22); for (int i = 0; i <= 18; i++) rect(0, i * 40, 1280, 0.6, P_LINE, 22);
+    for (int i = 0; i <= 128; i++) if (i % 4 != 0) rect(i * 10, 0, 0.4, 720, P_LINE, 9); for (int i = 0; i <= 72; i++) if (i % 4 != 0) rect(0, i * 10, 1280, 0.4, P_LINE, 9);
+    rect(0, 0, 1280, 720, new double[] { 0, 0, 0 }, 0);
+  }
+  void frame1(double x, double y, double w, double h, double[] c, double a, double t) { rect(x, y, w, t, c, a); rect(x, y + h - t, w, t, c, a); rect(x, y, t, h, c, a); rect(x + w - t, y, t, h, c, a); }
+  /** the plans panel: a dark-blue plate, a line border and an inner hairline, drafting ticks at the corners */
+  void planPanel(double x, double y, double w, double h, double a) {
+    panelsDrawn.add(new double[] { x, y, w, h, 6 }); rect(x, y, w, h, P_FILL, Math.min(255, a * 0.93)); frame1(x, y, w, h, P_LINE, 230, 1.5);
+    if (w >= 40 && h >= 30) { frame1(x + 4, y + 4, w - 8, h - 8, P_LINE, 80, 0.8); double c = Math.min(10, Math.min(w, h) / 4); for (int i = 0; i < 4; i++) { double cx = i % 2 == 0 ? x : x + w, cy = i < 2 ? y : y + h, sx = i % 2 == 0 ? 1 : -1, sy = i < 2 ? 1 : -1; rect(Math.min(cx, cx + sx * (4 + c)), cy - 0.5, 4 + c, 1, P_INK, 200); rect(cx - 0.5, Math.min(cy, cy + sy * (4 + c)), 1, 4 + c, P_INK, 200); } }
+  }
+  /** the plans button: flat, one blue (green to confirm, red to refuse), a line border; the selected one is lit with a brass bar */
+  void planPlate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {
+    platesDrawn.add(new double[] { x, y, w, h, 4 });
+    boolean green = role[1] > role[0] * 1.2 && role[1] > role[2] * 1.2, red = role[0] > role[1] * 1.5 && role[0] > role[2] * 1.5;
+    double[] base = green ? new double[] { 30, 104, 68 } : red ? new double[] { 128, 48, 44 } : new double[] { 30, 76, 134 }; double f = down ? 0.72 : hot ? 1.22 : on ? 1.18 : 1.0;
+    double[] c = { Math.min(255, base[0] * f), Math.min(255, base[1] * f), Math.min(255, base[2] * f) };
+    rect(x, y, w, h, c, 255); rect(x, y, w, Math.max(1, h * 0.08), P_INK, down ? 14 : 34); rect(x, y + h - 1, w, 1, new double[] { 0, 0, 0 }, 60);
+    frame1(x, y, w, h, hot || on ? P_INK : P_LINE, on ? 255 : 210, 1);
+    if (on) { rect(x + 3, y + h - 4, w - 6, 2, BRASS_HI, 255); }
   }
   /** a plank button. role = the colour the caller asked for (the blue default becomes plain oak); on = selected, hot = under the mouse, down = pressed */
   /** the picture of a shot (its in-game sprite), fitted into a square of the given size and centred on (cx, cy) */
@@ -220,6 +248,7 @@ public final class Ui {
     return best == null ? null : new double[] { best[0] + best[4] + 1, best[1] + best[4] + 1, best[0] + best[2] - best[4] - 1, best[1] + best[3] - best[4] - 1 };
   }
   public void plate(double x, double y, double w, double h, double[] role, boolean on, boolean hot, boolean down) {
+    if (PLANS) { double[] in1 = inner(x + w / 2, y + h / 2); if (in1 != null) { double nx = Math.max(x, in1[0]), ny = Math.max(y, in1[1]), nr = Math.min(x + w, in1[2]), nb = Math.min(y + h, in1[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } } planPlate(x, y, w, h, role, on, hot, down); return; }
     double[] in0 = inner(x + w / 2, y + h / 2);       // a button never sits on the trim of the panel it is on: it is cut back to the free area
     if (in0 != null) { double nx = Math.max(x, in0[0]), ny = Math.max(y, in0[1]), nr = Math.min(x + w, in0[2]), nb = Math.min(y + h, in0[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } }
     platesDrawn.add(new double[] { x, y, w, h, (hasPlates() && w >= 110 && h >= 30 ? 49 * Math.min(0.4, h / 230) + 3 : 4) });       // the 5th number: how deep the trim is, the edge a text must stay inside
@@ -250,6 +279,7 @@ public final class Ui {
   }
   /** a dark inset (text fields, slider grooves) */
   public void inset(double x, double y, double w, double h, boolean focus) {
+    if (PLANS) { double[] in1 = inner(x + w / 2, y + h / 2); if (in1 != null) { double nx = Math.max(x, in1[0]), ny = Math.max(y, in1[1]), nr = Math.min(x + w, in1[2]), nb = Math.min(y + h, in1[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } } rect(x, y, w, h, P_WELL, 255); frame1(x, y, w, h, focus ? P_INK : P_LINE, focus ? 255 : 170, 1); if (focus) frame1(x - 2, y - 2, w + 4, h + 4, BRASS_HI, 200, 1); return; }
     double[] in0 = inner(x + w / 2, y + h / 2); if (in0 != null) { double nx = Math.max(x, in0[0]), ny = Math.max(y, in0[1]), nr = Math.min(x + w, in0[2]), nb = Math.min(y + h, in0[3]); if (nr - nx >= 20 && nb - ny >= 10) { x = nx; y = ny; w = nr - nx; h = nb - ny; } }
     rect(x - 1, y - 1, w + 2, h + 2, EDGE, 255); rect(x, y, w, h, focus ? BRASS_HI : BRASS, 255); wood(x + 1, y + 1, w - 2, h - 2, 28, new double[] { 110, 100, 92 }, 255);
   }
