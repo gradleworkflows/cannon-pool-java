@@ -40,6 +40,9 @@ public class FactionT {
     Arrays.fill(S.pts, 0); foe.firedFirst = false; foe.faction = Factions.FRANCE; foe.hitByPlayer = true; Factions.sunk(S, foe); chk("sinking an enemy at war with him is no blame", S.pts[Factions.FRANCE] == 0);
     S.pts[Factions.SPAIN] = 3; Factions.days(S, 5); chk("accidents are forgotten with the days", S.pts[Factions.SPAIN] == 1);
     foe.cannons = allGuns; foe.faction = Factions.DUTCH; Arrays.fill(S.pts, 0); Arrays.fill(S.hostile, false); foe.hitByPlayer = true; foe.designated = false; Factions.sunk(S, foe); chk("a big ship (24 guns or more) is worth 2 points (" + S.pts[Factions.DUTCH] + ")", S.pts[Factions.DUTCH] == 2);
+    chk("the United States is a power (" + Factions.name(Factions.AMERICA) + "), friendly to France, at war with pirates", Factions.rel(Factions.AMERICA, Factions.FRANCE) == 1 && Factions.rel(Factions.AMERICA, Factions.PIRATES) == -2 && Factions.N == 8);
+    S.trueFaction = Factions.PIRATES; S.flagUp = Factions.AMERICA; foe.faction = Factions.FRANCE; foe.engaged = false; foe.susp = 0; chk("a French ship takes the American flag for a friend's", Factions.standsDown(S, foe, p));
+    foe.faction = Factions.ENGLAND; chk("the English only keep an eye on it (neutral)", Factions.standsDown(S, foe, p)); foe.faction = Factions.SPAIN; chk("a Spanish ship does not stand down for the American flag", !Factions.standsDown(S, foe, p));
     // Y cycles the flag
     S.trueFaction = Factions.PIRATES; S.flagUp = Factions.PIRATES; int s0 = S.flagUp; in.flagKey = true; bt.frame(1.0 / 60, in); in.flagKey = false; bt.frame(1.0 / 60, in); chk("Y raises the next flag (" + Factions.name(S.flagUp) + ")", S.flagUp == (s0 + 1) % Factions.N);
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
