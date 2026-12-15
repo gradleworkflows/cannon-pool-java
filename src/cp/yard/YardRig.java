@@ -14,7 +14,7 @@ public abstract class YardRig extends YardPanel {
   public static final double MAST_MIN = 50, CORNER_TOL = Rig.CORNER_TOL, TN_OFF = 16, TN_MAX = Rig.TN_MAX, XT_WF = Rig.XT_WF, ROPE_T = Sails.ROPE_T, LOAD_K = Sails.LOAD_K;
   public static final int CUST_MAX = 12, CUST_MIN = 3, XT_MAX = 3;
   public static final String[] RIG_LIST = { "square", "lateen", "gaff", "sprit", "jib", "staysail", "jibsail", "sprittop" };
-  public static final String[] CUST_LIST = { "trap", "rect", "tri", "gaff", "junk" };
+  public static final String[] CUST_LIST = { "trap", "gaff", "tri", "strip", "lateen", "lug", "rect", "junk" };
   public static final String[] SEDIT_NAMES = { "OFF", "MOVE", "ADD", "DELETE", "SPARS", "RING" };
 
   public static String rigName(String r) {
@@ -23,19 +23,47 @@ public abstract class YardRig extends YardPanel {
       case "jibsail": return "Jib (rope to mast + bowsprit)"; case "sprittop": return "Sprit topsail (mast on the bowsprit)"; case "jib": return "Bowsprit + gaff sail"; default: return r;
     }
   }
-  public static String custName(String k) { switch (k) { case "trap": return "Trapezoid"; case "rect": return "Rectangle"; case "tri": return "Triangle"; case "gaff": return "Gaff (boom + gaff spar)"; default: return "Junk (Chinese, battened)"; } }
-  /** a preset sail shape as a fresh tree */
-  public static Map<String, Object> custPreset(String k) {
-    String s;
+  public static String custName(String k) {
     switch (k) {
-      case "trap": s = "{\"v\":[[-0.62,0],[0.62,0],[1,1],[-1,1]],\"k\":[0,0,0.04,0]}"; break;
-      case "rect": s = "{\"v\":[[-1,0],[1,0],[1,1],[-1,1]],\"k\":[-0.03,0,0.02,0]}"; break;
-      case "tri": s = "{\"v\":[[0,0],[1,1],[-1,1]],\"k\":[0,0.02,0.04]}"; break;
-      case "gaff": s = "{\"v\":[[1,0.24],[-0.44,0],[-1,1],[1,1]],\"k\":[0.03,0.04,0.03,0],\"sp\":[[0,1],[2,3]]}"; break;
-      default: s = "{\"v\":[[-1,0],[1,0],[1.08,1],[-1.08,1]],\"k\":[-0.05,0.03,0.03,0.03],\"sp\":[[[-1.06,0.2],[1.06,0.2]],[[-1.06,0.4],[1.06,0.4]],[[-1.06,0.6],[1.06,0.6]],[[-1.06,0.8],[1.06,0.8]],[[-1.0,0.0],[1.0,0.0]]]}";
+      case "trap": return "Square sail (roach)"; case "gaff": return "Four-sided gaff"; case "tri": return "Triangle (Bermudan)"; case "strip": return "Ringtail strip";
+      case "lateen": return "Lateen triangle"; case "lug": return "Lug sail"; case "rect": return "Rectangle"; default: return "Junk (Chinese, battened)";
     }
-    return O(Js.parse(s));
   }
+  /** what a preset is made of: its corners clockwise from the top left (u across, -1..1, w down, 0..1), the edge bulges (+ outward, - hollow: the roach), the spars (corner numbers or free points),
+   *  where the mast stands across it (mu) and how wide it is as a share of the mast's height (the width the corners' 2 units stand for) */
+  static final class Pre { final double mu, wt; final double[][] v; final double[] k; final double[][][] sp; Pre(double mu, double wt, double[][] v, double[] k, double[][][] sp) { this.mu = mu; this.wt = wt; this.v = v; this.k = k; this.sp = sp; } }
+  static double[][] P(double... a) { double[][] r = new double[a.length / 2][]; for (int i = 0; i < r.length; i++) r[i] = new double[] { a[2 * i], a[2 * i + 1] }; return r; }
+  static final java.util.HashMap<String, Pre> PRE = new java.util.HashMap<>();
+  static {
+    // 1. the square sail is cut as a trapezoid, narrower at the head yard than at the foot, and the foot curves up (the roach) to clear the stay below it
+    PRE.put("trap", new Pre(0, 0.6, P(-0.78, 0, 0.78, 0, 1, 1, -1, 1), new double[] { 0, 0.012, -0.05, 0.012 }, new double[][][] { { { -0.86, 0 }, { 0.86, 0 } } }));
+    // 2. the four-sided gaff sail: a straight front edge on the mast, the foot on the boom, the head on the sloping gaff, a long slanting leech
+    PRE.put("gaff", new Pre(1, 0.62, P(-0.46, 0, 1, 0.22, 1, 1, -1, 1), new double[] { 0, 0, 0, 0.03 }, new double[][][] { { { 1.04, 0.23 }, { -0.57, -0.03 } }, { { 1.06, 1.0 }, { -1.1, 1.0 } } }));
+    // 3. the triangle: the front edge up the mast, the foot on a boom, the third edge a slanting leech (flip it fore / aft for a staysail)
+    PRE.put("tri", new Pre(1, 0.55, P(1, 0, 1, 1, -1, 1), new double[] { 0, 0, 0.04 }, new double[][][] { { { 1.06, 1.0 }, { -1.1, 1.0 } } }));
+    // 4. the ringtail: a tall narrow strip set beside the outer edge of a spanker, its head and foot on extensions of the gaff and the boom
+    PRE.put("strip", new Pre(1, 0.18, P(-1, 0, 1, 0, 1, 1, -0.9, 1), new double[] { 0, 0, 0, 0 }, new double[][][] { { { 1.1, 0 }, { -1.15, -0.02 } }, { { 1.1, 1.0 }, { -1.05, 1.0 } } }));
+    // 5. the lateen: a broad triangle hung from a long steep yard that crosses the mast, a short leech behind, a long sweeping foot
+    PRE.put("lateen", new Pre(0, 0.95, P(-0.82, 0, 0.55, 1, -1.05, 0.97), new double[] { 0, -0.04, 0.05 }, new double[][][] { { { 0.64, 1.06 }, { -0.9, -0.09 } } }));
+    // 6. the lug: four sides, hung from a sloping yard that crosses the mast off-centre, no boom (the foot is free and hollow): between a square sail and a gaff sail
+    PRE.put("lug", new Pre(0, 0.7, P(-1, 0, 0.5, 0.2, 0.42, 1, -0.92, 1), new double[] { 0, 0, -0.04, 0.03 }, new double[][][] { { { 0.64, 0.23 }, { -1.08, -0.03 } } }));
+    PRE.put("rect", new Pre(0, 0.6, P(-1, 0, 1, 0, 1, 1, -1, 1), new double[] { -0.03, 0.02, 0.02, 0 }, null));
+  }
+  /** where the mast stands across a sail's frame, and how wide that frame is as a share of the mast's height (see Sails.sailFrame) */
+  static double frameMastU(String rig) { return rig.equals("lateen") ? 0.22 : rig.equals("gaff") ? 1 : 0; }
+  static double frameW(String rig) { return rig.equals("lateen") ? 0.95 : rig.equals("gaff") ? 0.62 : 0.6; }
+  /** a preset sail shape as a fresh tree, as the given rig frames it */
+  public static Map<String, Object> custPreset(String k, String rig) { return O(Js.parse(custPresetJson(k, rig))); }
+  public static String custPresetJson(String k, String rig) {
+    if (k.equals("junk")) return "{\"v\":[[-1,0],[1,0],[1.08,1],[-1.08,1]],\"k\":[-0.05,0.03,0.03,0.03],\"sp\":[[[-1.06,0.2],[1.06,0.2]],[[-1.06,0.4],[1.06,0.4]],[[-1.06,0.6],[1.06,0.6]],[[-1.06,0.8],[1.06,0.8]],[[-1.0,0.0],[1.0,0.0]]]}";
+    Pre p = PRE.get(k); if (p == null) p = PRE.get("rect");
+    double sc = p.wt / frameW(rig), mr = frameMastU(rig); StringBuilder sb = new StringBuilder("{\"v\":[");
+    for (int i = 0; i < p.v.length; i++) sb.append(i > 0 ? "," : "").append('[').append(num(mr + (p.v[i][0] - p.mu) * sc)).append(',').append(num(p.v[i][1])).append(']');
+    sb.append("],\"k\":["); for (int i = 0; i < p.k.length; i++) sb.append(i > 0 ? "," : "").append(num(p.k[i])); sb.append(']');
+    if (p.sp != null) { sb.append(",\"sp\":["); for (int i = 0; i < p.sp.length; i++) { double[][] e = p.sp[i]; sb.append(i > 0 ? "," : "").append("[[").append(num(mr + (e[0][0] - p.mu) * sc)).append(',').append(num(e[0][1])).append("],[").append(num(mr + (e[1][0] - p.mu) * sc)).append(',').append(num(e[1][1])).append("]]"); } sb.append(']'); }
+    return sb.append('}').toString();
+  }
+  static String num(double d) { return String.format(java.util.Locale.ROOT, "%.4f", d); }
 
   // ---- which tool owns which rig
   static final String[] R_MAST = { "square", "lateen", "gaff" }, R_SPRIT = { "sprit", "jib", "sprittop" }, R_AIR = { "staysail", "jibsail" };

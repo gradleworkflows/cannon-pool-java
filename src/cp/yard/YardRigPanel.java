@@ -67,7 +67,7 @@ public abstract class YardRigPanel extends YardRigTools {
         else {
           boolean cu = Sails.hasCust(tk, si);
           if (g == 0) { if (!cu) flash("This sail already has the rig's own shape"); else { pushUndo(snap()); custSet(selMast, si, null); sedit = 0; refresh(true); } }
-          else if (g <= CUST_LIST.length) { pushUndo(snap()); custSet(selMast, si, custPreset(CUST_LIST[g - 1])); refresh(true); }
+          else if (g <= CUST_LIST.length) { pushUndo(snap()); custSet(selMast, si, custPreset(CUST_LIST[g - 1], rg(k0))); refresh(true); }
           else if (!cu) flash("Pick a shape first");
           else {
             Map<String, Object> c = O(L(k0.get("cs")).get(si)), c2 = O(Js.clone(c)); List<Object> v = L(c.get("v")); int nv = v.size(); pushUndo(snap());
@@ -86,7 +86,7 @@ public abstract class YardRigPanel extends YardRigTools {
       }
       if (y.btn("Shape editor: " + SEDIT_NAMES[sedit] + " (click to change mode)")) {
         if (isFixed(k0) || ns == 0) flash("Shapes work on mast sails (square / lateen / gaff)");
-        else { if (!Sails.hasCust(tk, si)) { pushUndo(snap()); custSet(selMast, si, custPreset("rect")); refresh(true); } sedit = (sedit + 1) % 6; sparA = -1; infoKey = ""; }
+        else { if (!Sails.hasCust(tk, si)) { pushUndo(snap()); custSet(selMast, si, custPreset("rect", rg(k0))); refresh(true); } sedit = (sedit + 1) % 6; sparA = -1; infoKey = ""; }
       }
       y.hint("Editor: MOVE = drag a corner, or drag an edge to curve it. ADD = click an edge. DELETE = click a corner. RING = click a corner to fit (or remove) an iron ring: a place to tie a rope. SPARS = drag a spar end anywhere (it snaps to corners, or stays free: a gaff can be longer than the sail), drag a spar to move it, drag from a corner or from empty cloth to make a new one (up to 8), Ctrl+click removes one.");
     }

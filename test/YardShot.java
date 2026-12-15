@@ -110,7 +110,7 @@ public class YardShot {
     // a sail shape and the editor (zoomed in on the mast, the way a person would)
     y.zoom = 2.5; y.ox = 640 - Js.n(y.mast(mi), "x", 0) * y.zoom; y.oy = 380 - (Js.n(y.mast(mi), "y", 0) - 60) * y.zoom; frame();
     int ns = Sails.nSails(YardRig.tm(y.mast(mi))); check("square mast has sails", ns > 0);
-    y.selSail = 0; String s0 = y.snap(); y.custSet(mi, 0, YardRig.custPreset("trap")); y.refresh(true); check("custom sail shape set", Sails.hasCust(YardRig.tm(y.mast(mi)), 0));
+    y.selSail = 0; String s0 = y.snap(); y.custSet(mi, 0, YardRig.custPreset("trap", "square")); y.refresh(true); check("custom sail shape set", Sails.hasCust(YardRig.tm(y.mast(mi)), 0));
     y.sedit = 1; frame(); { Mast.Cust c0 = YardRig.tm(y.mast(mi)).cs[0]; Sails.Frame fr = Sails.sailFrame(YardRig.tm(y.mast(mi)), 0, 1); double[] w = Sails.custW(fr, 1, c0.v[0]); double[] ws = sc(w[0], w[1]);
       drag(ws[0], ws[1], ws[0] - 12 * y.zoom, ws[1]); Mast.Cust c1 = YardRig.tm(y.mast(mi)).cs[0]; check("MOVE mode drags a sail corner", Math.abs(c1.v[0][0] - c0.v[0][0]) > 1e-6); }
     y.sedit = 2; { Mast.Cust c0 = YardRig.tm(y.mast(mi)).cs[0]; Sails.Frame fr = Sails.sailFrame(YardRig.tm(y.mast(mi)), 0, 1); double[][] ed = Sails.custEdge(c0, fr, 1, 2, 10); double[] m = ed[ed.length / 2]; double[] ms = sc(m[0], m[1]); click(ms[0], ms[1]);
