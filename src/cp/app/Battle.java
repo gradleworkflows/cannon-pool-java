@@ -237,6 +237,7 @@ public final class Battle {
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }
     cp.ShipBell.hour = scene.sky ? scene.hour : -1; cp.ShipBell.fog = S.weather != null ? S.weather.fog : 0;
+    { boolean yE = in.flagKey && !prevFlagKey; prevFlagKey = in.flagKey; if (yE && !paused && S.player != null && !S.over) Factions.next(S); }
     { boolean gE = in.gunSel && !prevGunSel; prevGunSel = in.gunSel; if (gE && !paused && S.player != null && S.player.squad != null && !S.over) gunSelKey(S); }
     { boolean bE = in.bell && !prevBell, fE = in.bellFog && !prevBellFog; prevBell = in.bell; prevBellFog = in.bellFog; if ((bE || fE) && !paused && S.player != null) ringKey(S, fE); }
     if (!S.lootGot.isEmpty()) { if (Roster.R != null) cp.Loot.award(new java.util.ArrayList<>(S.lootGot), invt); S.lootGot.clear(); }
@@ -519,7 +520,7 @@ public final class Battle {
   }
   /** a small bar over every gun of a crewed ship: what its crew is doing: blue = loading (fills as the shot is fetched, carried and rammed), amber = cooling after a shot, green = loaded and ready to fire, red = waiting for hands / a shot */
   // ---- gun selection (C at the helm): click the guns to pick or drop them, C again sets them: only the picked guns are served, laid and fired. The green squares are only there while choosing
-  public boolean selMode; boolean prevGunSel; final java.util.Set<Body.Gun> selSet = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+  public boolean selMode; boolean prevGunSel, prevFlagKey; final java.util.Set<Body.Gun> selSet = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
   public void gunSelKey(World S) {
     Body p = S.player;
     if (!selMode) { selMode = true; selSet.clear(); for (Body.Gun c : p.cannons) if (c.alive && S.gunOn(c)) selSet.add(c); S.charging = false; S.charge = 0; S.say("Select guns: click a gun to pick or drop it, C again to set them (" + selSet.size() + " picked)"); return; }

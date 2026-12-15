@@ -276,10 +276,10 @@ public final class Game {
     }
 
     // --- bodies ---
-    S.aiBudget = 1; grappleTick(S, dt);
+    S.aiBudget = 1; grappleTick(S, dt); if (!S.factionsGiven) { S.factionsGiven = true; Factions.assign(S); } Factions.watch(S, p, dt);
     for (int bi = 0; bi < S.bodies.size(); bi++) {
       Body b = S.bodies.get(bi); b.age += dt; double th = b == p ? thr : 0;
-      Body tg = (!b.player || b.fixed) && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally || b.fixed) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;     // a fort's garrison lays and fires the guns by itself
+      Body tg = (!b.player || b.fixed) && !b.debris && !b.sunk && !b.captured && !S.over && (b.team == 1 || b.ally || b.fixed) && !Factions.standsDown(S, b, p) ? (S.vsFoes != null ? Combat.aiTarget(b) : p) : null;     // a fort's garrison lays and fires the guns by itself
       if (tg != null) {
         double dx = tg.x - b.x; int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++;
         double band = ng > 2 ? Math.max(90, 0.04 * b.ai.hold) : 0, want = Math.abs(dx) - b.ai.hold; want = Math.abs(want) < band ? 0 : want - Math.signum(want) * band;

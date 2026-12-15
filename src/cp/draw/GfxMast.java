@@ -147,7 +147,23 @@ public final class GfxMast {
         }
       }
     }
-    if (sh.flag != null) poly(dr, sh.flag, rgb(FLAG, 1), 255, tf);
+    if (sh.flag != null) { int fl = Factions.SHOWN; if (fl < 0) poly(dr, sh.flag, rgb(FLAG, 1), 255, tf); else flagOf(dr, sh.flag, fl, tf); }
+  }
+  /** a power's colours on the flag's own cloth: the shape (waved by the wind) is the base, the mark goes on it by the flag's own corners */
+  static void flagOf(Painter dr, double[][] F, int fl, Gfx.Tf tf) {
+    double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : F) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    double w = x1 - x0, h = y1 - y0; double[] base = rgb(Factions.BASE[fl], 1), mk = rgb(Factions.MARK[fl], 1); poly(dr, F, base, 255, tf);
+    final double fx = x0, fy = y0, fw = w, fh = h; java.util.function.BiFunction<Double, Double, double[]> P = (u, v) -> new double[] { fx + u * fw, fy + v * fh };
+    java.util.function.Consumer<double[][]> R = c -> poly(dr, c, mk, 255, tf);
+    switch (fl) {
+      case Factions.ENGLAND: R.accept(new double[][] { P.apply(0.44, 0.1), P.apply(0.56, 0.1), P.apply(0.56, 0.9), P.apply(0.44, 0.9) }); R.accept(new double[][] { P.apply(0.08, 0.42), P.apply(0.92, 0.42), P.apply(0.92, 0.58), P.apply(0.08, 0.58) }); break;
+      case Factions.FRANCE: R.accept(new double[][] { P.apply(0.5, 0.15), P.apply(0.68, 0.5), P.apply(0.5, 0.85), P.apply(0.32, 0.5) }); break;
+      case Factions.SPAIN: line(dr, P.apply(0.12, 0.12)[0], P.apply(0.12, 0.12)[1], P.apply(0.88, 0.88)[0], P.apply(0.88, 0.88)[1], Math.max(0.6, h * 0.14), mk, 255, tf); line(dr, P.apply(0.88, 0.12)[0], P.apply(0.88, 0.12)[1], P.apply(0.12, 0.88)[0], P.apply(0.12, 0.88)[1], Math.max(0.6, h * 0.14), mk, 255, tf); break;
+      case Factions.DUTCH: poly(dr, new double[][] { P.apply(0.03, 0.34), P.apply(0.97, 0.34), P.apply(0.97, 0.66), P.apply(0.03, 0.66) }, rgb(new double[] { 245, 245, 240 }, 1), 255, tf); R.accept(new double[][] { P.apply(0.03, 0.67), P.apply(0.97, 0.67), P.apply(0.97, 0.94), P.apply(0.03, 0.94) }); break;
+      case Factions.PIRATES: R.accept(new double[][] { P.apply(0.38, 0.22), P.apply(0.62, 0.22), P.apply(0.66, 0.5), P.apply(0.34, 0.5) }); line(dr, P.apply(0.2, 0.6)[0], P.apply(0.2, 0.6)[1], P.apply(0.8, 0.9)[0], P.apply(0.8, 0.9)[1], Math.max(0.5, h * 0.08), mk, 255, tf); line(dr, P.apply(0.8, 0.6)[0], P.apply(0.8, 0.6)[1], P.apply(0.2, 0.9)[0], P.apply(0.2, 0.9)[1], Math.max(0.5, h * 0.08), mk, 255, tf); break;
+      case Factions.VOODOO: { double[][] o = new double[8][]; for (int i = 0; i < 8; i++) o[i] = P.apply(0.5 + 0.26 * Math.cos(i * Math.PI / 4), 0.5 + 0.34 * Math.sin(i * Math.PI / 4)); R.accept(o); break; }
+      default: R.accept(new double[][] { P.apply(0.05, 0.4), P.apply(0.95, 0.4), P.apply(0.95, 0.6), P.apply(0.05, 0.6) });
+    }
   }
   /** the sail's shape in still air: it changes only when the mast itself does (a new rig, a cut, a tear), so it is kept between frames */
   static final class RestEnt { double[] sc; Object[] refs; Sails.Shape shape; }

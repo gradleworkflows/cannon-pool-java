@@ -37,7 +37,7 @@ public final class Combat {
   }
   public static void sinkBody(Body b) {
     if (b.sunk) return;
-    World S = W(); b.sunk = true; b.lift = Data.BUOY_SUNK_LIFT; S.splash(b.x, 8, 4);
+    World S = W(); b.sunk = true; b.lift = Data.BUOY_SUNK_LIFT; S.splash(b.x, 8, 4); Factions.sunk(S, b);
     if (b.team == 1) { Flotsam.fromWreck(S, b);
       if (S.vs) S.say("Enemy sunk!");
       else { S.score++; S.wave = 1 + S.score / 3; double gold = 40 + 10 * S.wave; S.gold += gold; S.earned += gold; S.say("Enemy sunk!  +" + (int) gold + " gold"); }
@@ -600,7 +600,7 @@ public final class Combat {
       for (double[] sg : k.segments()) {
         double len = Jx.hypot(sg[2] - sg[0], sg[3] - sg[1]); int ns = (int) Math.max(1, Math.ceil(len / (0.6 * k.rh))); ball.r = sg[4];
         for (int q = 0; q <= ns; q++) { ball.sx = sg[0] + (sg[2] - sg[0]) * q / ns; ball.sy = sg[1] + (sg[3] - sg[1]) * q / ns;
-          for (Body b : new ArrayList<>(S.bodies)) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) break done; } }
+          for (Body b : new ArrayList<>(S.bodies)) { if (b.team == ball.team || b.debris || b.sunk) continue; if (ballHitsBody(ball, b)) { if (ball.team == 0 && !b.player) { World SS = W(); Factions.shotAt(SS, b, SS.player != null && SS.player.squad != null && SS.player.squad.target == b); } break done; } } }
       }
       ball.r = r0; ball.sx = ball.sy = Double.NaN;
     }
@@ -762,7 +762,7 @@ public final class Combat {
   /** how much harder a heavy ball hits than a long gun's: the damage of a hit followed only the shot type and the speed (which every gun reaches at the cap), so a 800 kg stone hit like a 7 kg iron ball. Now the weight counts, by its square root (a ball 100 times heavier hits 10 times harder); `kg` is the game's own ball mass, about a tenth of the real one for the stock guns, while the historical guns carry their real ball weight in ballKg */
   public static double massF(Cannon ct, double gameKg) { double real = ct.ballKg > 0 ? ct.ballKg : gameKg * 10; return clamp(Math.sqrt(real / 7), 0.5, 10); }
   public static int FIRED_P, FIRED_E; public static final int[] RET = new int[4];
-  public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) { if (b.team == 0) FIRED_P++; else FIRED_E++;
+  public static void fire(Body b, Body.Gun c, int ammoIdx, double speed, double aimDeg) { if (b.team == 0) FIRED_P++; else { FIRED_E++; b.firedFirst = true; }
     World S = W();
     if (S.balls.size() >= MAX_BALLS) { RET[0]++; c.cd = 1; return; }
     if (c.loose) { RET[1]++; c.cd = 0.4; return; }                                  // a gun adrift on the deck cannot be fired

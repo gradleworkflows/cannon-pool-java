@@ -59,11 +59,11 @@ public final class ShipView {
     sails.clear(); int nm = Math.max(1, b.masts.size());
     for (int i = 0; i < b.masts.size(); i++) {
       Mast k = b.masts.get(i); if (!k.alive) continue; MastMesh q = mm.get(i);
-      long sg = mix(gs, k.sailGone ? 1 : 0); sg = mix(sg, k.holes.size()); sg = mix(sg, hbits(k.tear)); sg = mix(sg, System.identityHashCode(k.sgone)); sg = mix(sg, System.identityHashCode(k.ccut)); sg = mix(sg, System.identityHashCode(k.ybr)); sg = mix(sg, k.pulls == null ? 0 : k.pulls.size()); sg = mix(sg, hbits(k.cutH));
+      long sg = mix(gs, k.sailGone ? 1 : 0); sg = mix(sg, Factions.shown(S, b) + 3); sg = mix(sg, k.holes.size()); sg = mix(sg, hbits(k.tear)); sg = mix(sg, System.identityHashCode(k.sgone)); sg = mix(sg, System.identityHashCode(k.ccut)); sg = mix(sg, System.identityHashCode(k.ybr)); sg = mix(sg, k.pulls == null ? 0 : k.pulls.size()); sg = mix(sg, hbits(k.cutH));
       long bucket = SAIL_HZ <= 0 ? 1 + (long) (S.t * 1e6) : (long) Math.floor(S.t * SAIL_HZ + mastOff + (double) i / nm);
       if (bucket != q.bucket || sg != q.sig) {
         q.bucket = bucket; q.sig = sg; q.mesh.clear(); q.sails.clear(); GfxMast.SAILS = q.sails; boolean on = GfxCloth.VIEW.on; GfxCloth.VIEW.on = false; Gfx.Tf id = (x, y) -> new double[] { x, y };
-        try { GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
+        try { Factions.SHOWN = Factions.shown(S, b); GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
       }
       sails.addAll(q.sails); dyn.pasteXf(q.mesh, xf);
     }
