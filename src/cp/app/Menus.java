@@ -134,24 +134,30 @@ public final class Menus {
       if (pbtn(x, y + 7 * st + 8, w, h, "Quit game", RED, 22)) host.quit();
       ui.text(640, 696, 12, host.note(), DIM, true); return;
     }
-    new MenuArt().ship(ui, 770, 420, 0.56, System.nanoTime() / 1e9);
-    ui.line(60, 206, 390, 206, 1.5, BRASSL, 255); ui.line(60, 210, 390, 210, 0.7, BRASSL, 160);
-    ui.heading(60, 30, 62, "CANNON", GOLD, false); ui.heading(60, 92, 62, "POOL", GOLD, false); ui.text(62, 176, 15, "cannon combat in the age of sail", SUB, false);
-    MenuArt.seal(ui, 1010, 596, 40, "", "");
-    double x = 60, w = 330, y = 236, st = 44, bh = 38;
-    if (btn(x, y - 4, w, bh + 8, "Play", GREEN, false, 26)) go(Screen.MODE); ui.line(x - 3, y - 7, x + w + 3, y - 7, 1.5, BRASSL, 255); ui.line(x - 3, y + bh + 7, x + w + 3, y + bh + 7, 1.5, BRASSL, 255);
-    y += 14;
-    if (btn(x, y + st, w, bh, "Shipyard", OAK, false, 22)) host.shipyard();
-    if (btn(x, y + 2 * st, w, bh, "Shop", OAK, false, 22)) { shopScr.fresh = true; go(Screen.SHOP); }
-    if (btn(x, y + 3 * st, w, bh, "Hold & warehouse", OAK, false, 22)) go(Screen.HOLD);
-    if (btn(x, y + 4 * st, w, bh, "Crew & tavern", OAK, false, 22)) go(Screen.CREW);
-    if (btn(x, y + 5 * st, w, bh, "Controls", OAK, false, 22)) go(Screen.CONTROLS);
-    if (btn(x, y + 6 * st, w, bh, "Settings", OAK, false, 22)) go(Screen.SETTINGS);
-    if (btn(x, y + 7 * st + 6, w, bh, "Quit game", RED, false, 22)) host.quit();
-    MenuArt.compass(ui, 1168, 588, 58);
-    ui.text(60, 696, 12, host.note(), DIM, false); ui.text(1100, 690, 10, "SHEET 1 / 1   -   THE GREAT SHIP", DIM, true);
+    MenuArt hero = new MenuArt(); if (!hero.custom(ui, 450, 70, 790, 470)) hero.ship(ui, 850, 440, 0.54, System.nanoTime() / 1e9);
+    MenuArt.spaced(ui, 62, 28, 58, "CANNON", GOLD, 0, 9); MenuArt.spaced(ui, 62, 92, 58, "POOL", GOLD, 0, 9);
+    ui.line(62, 166, 390, 166, 1.2, BRASSL, 255); ui.line(62, 170, 390, 170, 0.6, BRASSL, 150); MenuArt.spaced(ui, 62, 178, 11, "CANNON COMBAT IN THE AGE OF SAIL", SUB, 0, 2.4);
+    double x = 62, w = 328, y = 224, st = 42, bh = 34;
+    if (sbtn(x, y, w, 46, "PLAY", GREEN, 19, 5)) go(Screen.MODE); ui.line(x, y - 4, x + w, y - 4, 1.5, BRASSL, 255); ui.line(x, y + 50, x + w, y + 50, 1.5, BRASSL, 255);
+    y += 66;
+    if (sbtn(x, y, w, bh, "SHIPYARD", OAK, 14, 3.5)) host.shipyard();
+    if (sbtn(x, y + st, w, bh, "SHOP", OAK, 14, 3.5)) { shopScr.fresh = true; go(Screen.SHOP); }
+    if (sbtn(x, y + 2 * st, w, bh, "HOLD & WAREHOUSE", OAK, 14, 3.5)) go(Screen.HOLD);
+    if (sbtn(x, y + 3 * st, w, bh, "CREW & TAVERN", OAK, 14, 3.5)) go(Screen.CREW);
+    if (sbtn(x, y + 4 * st, w, bh, "CONTROLS", OAK, 14, 3.5)) go(Screen.CONTROLS);
+    if (sbtn(x, y + 5 * st, w, bh, "SETTINGS", OAK, 14, 3.5)) go(Screen.SETTINGS);
+    if (sbtn(x, y + 6 * st + 10, w, bh, "QUIT GAME", RED, 14, 3.5)) host.quit();
+    MenuArt.compass(ui, 1190, 560, 42); MenuArt.titleBlock(ui, 900, 640, 340, 56);
+    ui.text(62, 696, 11, host.note(), DIM, false);
     MenuArt.vignette(ui);
   }
+  /** a menu button with a letter-spaced capital label, tucked inside its plate */
+  boolean sbtn(double x, double y, double w, double h, String label, double[] role, double size, double sp) {
+    boolean hot = over(x, y, w, h); ui.plate(x, y, w, h, role, false, hot, hot && down);
+    double fs = size; while (fs > 9 && labelW(label, fs, sp) > w - 24) fs -= 0.5;
+    MenuArt.spaced(ui, x + w / 2, y + (h - fs) / 2 - 1 + (hot && down ? 1 : 0), fs, label, Ui.CREAM, 1, sp); return hot && pressed;
+  }
+  static double labelW(String s, double fs, double sp) { double w = 0; for (int i = 0; i < s.length(); i++) w += Ui.textWidth(s.substring(i, i + 1), fs) + sp; return w - sp; }
 
   // ---- ship choice: pick ships for your team and the enemy team, the distances, then fight
   public static final int TEAM_MAX = 5;
