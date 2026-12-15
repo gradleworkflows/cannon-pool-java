@@ -28,9 +28,19 @@ public abstract class YardDraw extends YardTools {
     for (Body.ExpPart e : Body.expand(td.blocks)) { Body.Blk b = new Body.Blk(); b.pts = e.pts; b.mat = e.mat; b.wood = e.wood; b.tex = e.tex; b.cl = e.cl; b.tint = e.tint; b.inner = e.inner; b.src = e.src; b.d = e.d; b.alive = true; b.hp = b.maxHp = 1; r.add(b); }
     return r;
   }
-  List<Body.PaintRt> paintRt() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
+  /** a cheap signature of everything the paint clipping depends on: the hull blocks' points and the paint blocks (so the costly clip runs only after an edit, not every frame) */
+  long paintSig() {
+    long h = 1469598103934665603L;
+    for (Block bl : td.blocks) { h = h * 31 + bl.pts.length; for (double[] p : bl.pts) { h = h * 1099511628211L + Double.doubleToLongBits(p[0]); h = h * 1099511628211L + Double.doubleToLongBits(p[1]); } }
+    for (Design.Paint p : td.paint) { h = h * 31 + p.pts.length + 7 * p.z + 13 * p.d + (p.mat == null ? 0 : p.mat.hashCode()) + 17 * p.tex + (p.tint == null ? 0 : java.util.Arrays.hashCode(p.tint)); for (double[] q : p.pts) { h = h * 1099511628211L + Double.doubleToLongBits(q[0]); h = h * 1099511628211L + Double.doubleToLongBits(q[1]); } }
+    return h;
+  }
+  long prSig = Long.MIN_VALUE, poSig = Long.MIN_VALUE; List<Body.PaintRt> prCache; List<Integer> poCache;
+  List<Body.PaintRt> paintRt() { long sg = paintSig(); if (prCache != null && sg == prSig) return prCache; prSig = sg; return prCache = paintRt0(); }
+  List<Body.PaintRt> paintRt0() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
   /** the paint blocks that stick out past the hull */
-  public List<Integer> paintOut() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
+  public List<Integer> paintOut() { long sg = paintSig(); if (poCache != null && sg == poSig) return poCache; poSig = sg; return poCache = paintOut0(); }
+  List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
   List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
 
   public void drawBlueprint(Ui ui) {

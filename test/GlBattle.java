@@ -8,7 +8,7 @@ public class GlBattle extends ApplicationAdapter {
     JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); JsonValue sa = r.get("ships").get(0); JsonValue iv = sa.get("inv"); int[] inv = new int[iv.size]; for (int i = 0; i < inv.length; i++) inv[i] = iv.getInt(i);
     Map<String, Object> m = Js.O(Js.parse(sa.get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); Design D = Design.parse(Js.str(m));
     Map<String, Object> m2 = Js.O(Js.parse(sa.get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m2); Design E = Design.parse(Js.str(Sea.seaD(Dsg.mirrorDesign(m2))));
-    bt = new Battle(D, inv, sa.getInt("invCap"), E, Double.parseDouble(System.getProperty("dist","3000")), "Mine", "Foe"); bt.scene.sky = true; bt.scene.hour = 15;
+    bt = new Battle(D, inv, sa.getInt("invCap"), E, Double.parseDouble(System.getProperty("dist","3000")), "Mine", "Foe"); bt.scene.sky = true; bt.scene.hour = Double.parseDouble(System.getProperty("hour", "15"));
   }
   @Override public void render() {
     n++; in.mouse = (n % 120) < 40; in.cx = 1000; in.cy = 330; in.digit = n % 300 == 1 ? 0 : -1; in.right = n < 200;
