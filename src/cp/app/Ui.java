@@ -212,6 +212,7 @@ public final class Ui {
   }
   // ---- the "plans" look: one drafting-sheet style for every screen (navy sheet, thin linework, flat plates); false brings the old painted kit back
   public static boolean PLANS = true;
+  public static final double[] CHROME = { 10, 30, 62 }, RULE = { 120, 180, 240 }, RULE_LO = { 60, 110, 170 };   // the yard's bars and side panels
   public static final double[] P_SHEET = { 14, 40, 78 }, P_FILL = { 10, 30, 62 }, P_LINE = { 120, 180, 240 }, P_INK = { 214, 236, 255 }, P_WELL = { 6, 18, 40 };
   /** the backdrop: the blue sheet with its fine and bold grid */
   public void sheet() {

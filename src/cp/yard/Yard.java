@@ -413,7 +413,7 @@ public class Yard extends YardMulti {
     leftYui = l; l.scroll = leftScroll; propsPanel(l, RX, PY, RW, propH); leftScroll = l.scroll;
     rightPanel(r, RX, PY + propH + 6, RW, PH - propH - 6);
     Yui.flat = false;
-    { double gx = RX - 5; boolean hot = Ui.in(in.mx, in.my, RX - 8, PY, 10, PH) || pdrag == 2; double[] c = hot ? Ui.BRASS_HI : Ui.BRASS; ui.rect(gx - 1, PY + PH / 2 - 30, 5, 60, new double[] { 20, 12, 6 }, 230); ui.rect(gx, PY + PH / 2 - 28, 3, 56, c, hot ? 255 : 200); }
+    { double gx = RX - 5; boolean hot = Ui.in(in.mx, in.my, RX - 8, PY, 10, PH) || pdrag == 2; double[] c = hot ? Ui.BRASS_HI : Ui.RULE; ui.rect(gx - 1, PY + PH / 2 - 30, 5, 60, new double[] { 20, 12, 6 }, 230); ui.rect(gx, PY + PH / 2 - 28, 3, 56, c, hot ? 255 : 200); }
     drawHeader(ui); drawStatus(ui);
     Yui.drawMenu(ui, in);
     if ("ctx".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; contextPick(k); }
@@ -500,14 +500,14 @@ public class Yard extends YardMulti {
     double tw = Ui.textWidth(label, size); if (tw > w - 8) size = Math.max(7, size * (w - 8) / tw); ui.text(x + w / 2, y + h / 2 - size * 0.55, size, label, Ui.CREAM, true);
     if (hot && in.pressed) { in.pressed = false; return true; } return false;
   }
-  void flatRect(Ui ui, double x, double y, double w, double h) { ui.rect(x, y, w, h, new double[] { 26, 20, 15 }, 255); ui.rect(x, y, w, 1, Ui.BRASS, 255); ui.rect(x, y + h - 1, w, 1, Ui.BRASS, 255); ui.rect(x, y, 1, h, Ui.BRASS, 255); ui.rect(x + w - 1, y, 1, h, Ui.BRASS, 255); }
+  void flatRect(Ui ui, double x, double y, double w, double h) { ui.rect(x, y, w, h, Ui.CHROME, 255); ui.rect(x, y, w, 1, Ui.RULE, 255); ui.rect(x, y + h - 1, w, 1, Ui.RULE, 255); ui.rect(x, y, 1, h, Ui.RULE, 255); ui.rect(x + w - 1, y, 1, h, Ui.RULE, 255); }
   void newShipClick() {
     boolean saved = false; String cur = snap(); for (Dsg.Ship s : gal.ships) if (Js.str(s.design).equals(cur)) saved = true;
     if (!saved && !newSure) { newSure = true; newSureAt = System.currentTimeMillis(); }
     else { newSure = false; loadShip(Dsg.blankDesign(), "New ship: clean hull. The old one is in Undo (U), or in the gallery if you saved it"); }
   }
   void drawHeader(Ui ui) {
-    ui.rect(0, 0, 1280, HDR, new double[] { 22, 16, 11 }, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.BRASS, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.BRASS_LO, 255);
+    ui.rect(0, 0, 1280, HDR, Ui.CHROME, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.RULE, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.RULE_LO, 255);
     if (fort != null) { drawFortHeader(ui); return; }
     ui.heading(10, 8, 17, "SHIPYARD", Yui.TITLE, false);
     double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
@@ -538,10 +538,10 @@ public class Yard extends YardMulti {
     }
   }
   void drawShelf(Ui ui) {
-    flatRect(ui, LX, PY, LW, PH); String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255);
+    flatRect(ui, LX, PY, LW, PH); String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255);
     for (int i = 1; i < g.length; i += 2) { if (cbtn(ui, LX + 6, y, LW - 12, 28, g[i + 1], t(g[i]), tool.equals(g[i]), 11)) { setTool(g[i]); } y += 32; }
     if (ws.equals("HULL") || ws.equals("DECOR") || ws.equals("STRUCTURE")) {
-      y += 6; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.BRASS_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "TRANSFORM", Yui.HEAD, true); y += 20; double hw = (LW - 16) / 2;
+      y += 6; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "TRANSFORM", Yui.HEAD, true); y += 20; double hw = (LW - 16) / 2;
       if (cbtn(ui, LX + 6, y, hw, 26, "FLIP L/R", Yui.BLUE2, false, 10)) flipSelected("h"); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "FLIP U/D", Yui.BLUE2, false, 10)) flipSelected("v"); y += 30;
       if (cbtn(ui, LX + 6, y, hw, 26, "SIZE -10%", Yui.BLUE2, false, 10)) scaleSelected(0.9); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE +10%", Yui.BLUE2, false, 10)) scaleSelected(1.1); y += 30;
       if (cbtn(ui, LX + 6, y, hw, 26, "SIZE x0.5", Yui.BLUE2, false, 10)) scaleSelected(0.5); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE x1.5", Yui.BLUE2, false, 10)) scaleSelected(2); y += 30;
@@ -549,7 +549,7 @@ public class Yard extends YardMulti {
   }
   double[] t(String tl) { return tl.equals("view") ? new double[] { 90, 74, 138 } : Yui.BTN; }
   void drawStatus(Ui ui) {
-    double y = 720 - SBAR; ui.rect(0, y, 1280, SBAR, new double[] { 22, 16, 11 }, 255); ui.rect(0, y, 1280, 2, Ui.BRASS, 255);
+    double y = 720 - SBAR; ui.rect(0, y, 1280, SBAR, Ui.CHROME, 255); ui.rect(0, y, 1280, 2, Ui.RULE, 255);
     if (flash > 0) ui.text(12, y + 6, 12, flashMsg, new double[] { 255, 230, 140 }, false);
     else ui.text(12, y + 6, 12, "Tool: " + tool + "     Zoom " + (int) Math.round(zoom * 100) + "%     wheel zooms, middle mouse or space+drag pans, right click: tool menu     " + K_UNDO + " undo   " + K_FIT + " fit   " + K_DUP + " copy   " + K_MULTI + " multi-select", new double[] { 214, 200, 160 }, false);
   }
@@ -557,7 +557,7 @@ public class Yard extends YardMulti {
   // ---- the gallery screen
   final HashMap<Object, Design> thumbs = new HashMap<>();
   void drawGallery(Ui ui) {
-    ui.rect(0, 0, 1280, 720, new double[] { 12, 7, 3 }, 238);
+    ui.rect(0, 0, 1280, 720, Ui.P_SHEET, 238);
     ui.heading(24, 14, 22, "SHIP GALLERY", Yui.TITLE, false);
     yg = new Yui(ui); yg.in = in; yg.hover = true;
     galName = galField(24 + 220, 14, 200, galName);

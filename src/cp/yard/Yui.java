@@ -21,11 +21,11 @@ public final class Yui {
     this.in = in; px = x; py = y; pw = w; ph = h; cur = 14; sliderStarted = sliderChanged = sliderEnded = false;
     hover = Ui.in(in.mx, in.my, x, y, w, h);
     if (hover && in.wheel != 0) { scroll += Math.signum(in.wheel) * 60; in.wheel = 0; }
-    if (flat) { MX = 10; ui.rect(x, y, w, h, new double[] { 26, 20, 15 }, 255); ui.rect(x, y, w, 1, Ui.BRASS, 255); ui.rect(x, y + h - 1, w, 1, Ui.BRASS, 255); ui.rect(x, y, 1, h, Ui.BRASS, 255); ui.rect(x + w - 1, y, 1, h, Ui.BRASS, 255); ui.rect(x + 1, y + 1, w - 2, 1, Ui.BRASS_LO, 200); } else { MX = 20; ui.panel(x, y, w, h, 255); }
+    if (flat) { MX = 10; ui.rect(x, y, w, h, Ui.CHROME, 255); ui.rect(x, y, w, 1, Ui.RULE, 255); ui.rect(x, y + h - 1, w, 1, Ui.RULE, 255); ui.rect(x, y, 1, h, Ui.RULE, 255); ui.rect(x + w - 1, y, 1, h, Ui.RULE, 255); ui.rect(x + 1, y + 1, w - 2, 1, Ui.RULE_LO, 200); } else { MX = 20; ui.panel(x, y, w, h, 255); }
   }
   public void end() {
     contentH = cur + 8; double max = Math.max(0, contentH - ph + 30); scroll = Math.max(0, Math.min(scroll, max));
-    if (max > 0) { double bh = Math.max(24, ph * ph / contentH), by = py + (ph - bh) * (scroll / max); ui.rect(px + pw - 12, py + 22, 4, ph - 44, new double[] { 20, 12, 6 }, 170); ui.rect(px + pw - 12, by + 8 * (1 - scroll / max), 4, Math.max(12, bh - 16), Ui.BRASS_HI, 240); }
+    if (max > 0) { double bh = Math.max(24, ph * ph / contentH), by = py + (ph - bh) * (scroll / max); ui.rect(px + pw - 12, py + 22, 4, ph - 44, Ui.P_WELL, 200); ui.rect(px + pw - 12, by + 8 * (1 - scroll / max), 4, Math.max(12, bh - 16), Ui.P_LINE, 240); }
   }
   boolean vis(double h) { double y = py + 6 + cur - scroll, t = MX < 20 ? 4 : 14; return y >= py + t && y + h <= py + ph - t; }
   double y0() { return py + 6 + cur - scroll; }
@@ -35,7 +35,7 @@ public final class Yui {
   double inner() { return pw - 2 * MX; }
 
   public void space(double h) { cur += h; }
-  public void sep() { if (vis(6)) { ui.rect(px + MX, y0() + 3, pw - 2 * MX, 1, Ui.BRASS_LO, 255); ui.rect(px + MX, y0() + 4, pw - 2 * MX, 1, Ui.BRASS, 120); } cur += 8; }
+  public void sep() { if (vis(6)) { ui.rect(px + MX, y0() + 3, pw - 2 * MX, 1, Ui.RULE_LO, 255); ui.rect(px + MX, y0() + 4, pw - 2 * MX, 1, Ui.RULE, 120); } cur += 8; }
   public void title(String s) { if (vis(16)) ui.heading(px + MX, y0(), 15, s, TITLE, false); cur += 19; }
   public void head(String s) { cur += 4; if (vis(14)) ui.text(px + MX, y0(), 12, s, HEAD, false); cur += 15; }
   public void label(String s, double[] col) { if (vis(14)) ui.text(px + MX, y0(), 11, s, col, false); cur += 14; }
@@ -48,7 +48,7 @@ public final class Yui {
   }
   public void hint(String s) { hint(s, HINT, 11.5); }
   public void hint(String s, double[] col, double size) {
-    List<String> ls = wrap(s, inner(), size); double lh = size + 2.5;
+    List<String> ls = wrap(s, inner(), size); double lh = size * 1.3 + 1.5;
     for (String l : ls) { if (vis(lh)) ui.text(px + MX, y0(), size, l, col, false); cur += lh; }
     cur += 2;
   }
@@ -155,7 +155,7 @@ public final class Yui {
     for (String[] r : m.rows) {
       double rh = m.rowH(r); boolean vis = y >= m.y + 3 && y + rh <= m.y + h - 3;
       if (vis) {
-        if (r[0].equals("h")) { ui.text(m.x + 10, y + 3, 10.5, r[2], HEAD, false); ui.rect(m.x + 8, y + rh - 2, m.w - 16, 1, Ui.BRASS_LO, 255); }
+        if (r[0].equals("h")) { ui.text(m.x + 10, y + 3, 10.5, r[2], HEAD, false); ui.rect(m.x + 8, y + rh - 2, m.w - 16, 1, Ui.RULE_LO, 255); }
         else {
           boolean en = r[4].equals("1"), hot = en && Ui.in(in.mx, in.my, m.x + 5, y, m.w - 10, rh - 1);
           ui.plate(m.x + 5, y, m.w - 10, rh - 1, BTN, r[3].equals("1"), hot, hot && in.down);
