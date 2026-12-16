@@ -250,21 +250,25 @@ public final class GfxMast {
     for (int i = 0; i < 12; i++) line(dr, ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1], Math.max(1.0 * t1, 0.22 * r), c(TAR[0] + 20, TAR[1] + 16, TAR[2] + 12), alpha, null);   // the strop round the upper deadeye
   }
   /** a shroud rope's own fittings: further shrouds laid beside it when it is a pair (or more), the deadeyes and chain plate at its foot, the seizing at its head. cn = shrouds in this rope */
-  public static void shroudFit(Painter dr, double[] p, double[] q, int cn, double alpha, double t1, double hx, double hy, boolean hp, boolean hq) {
+  public static void shroudFit(Painter dr, double[] p, double[] q, int cn, double alpha, double t1, double hx, double hy, boolean hp, boolean hq, boolean hw, boolean seize) {
     double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; boolean tb = hp; hp = hq; hq = tb; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 14) return; if (!GfxCloth.inView(Math.min(p[0], q[0]) - 20, Math.min(p[1], q[1]) - 20, Math.max(p[0], q[0]) + 20, Math.max(p[1], q[1]) + 20)) return;
     boolean far = GfxCloth.VIEW.on && GfxCloth.VIEW.z < 0.8; double sp = 3.4 * t1;
     for (int k = 1; k < Math.max(1, cn); k++) { double off = sp * (k % 2 == 1 ? (k + 1) / 2 : -(k / 2)); rp(dr, p[0] + hx * off, p[1] + hy * off, q[0], q[1], t1, SH_T, alpha, k * 0.23); }
-    if (far || !hp) return;      // fittings only where the foot is on the hull
+    if (far) return;
+    if (hp && hw) {      // deadeyes and lanyards, only where the foot is on the hull
     double r = 5.5 * t1; deadeyes(dr, p[0], p[1], hx, hy, ux, uy, r, alpha, t1);
     for (int k = 1; k < Math.max(1, cn); k++) { double off = sp * (k % 2 == 1 ? (k + 1) / 2 : -(k / 2)); deadeyes(dr, p[0] + hx * off, p[1] + hy * off, hx, hy, ux, uy, r, alpha, t1); }
+    }
+    if (!seize) return;
     double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, sx = q[0] - dx * 7 * t1, sy = q[1] - dy * 7 * t1;
     line(dr, sx - hx * 2.2 * t1, sy - hy * 2.2 * t1, sx + hx * 2.2 * t1, sy + hy * 2.2 * t1, 1.6 * t1, c(TAR[0], TAR[1], TAR[2]), alpha, null);
   }
   /** a ratline grid from p (the foot) to q: columns of shrouds (gc of them, 0 = by the width) and a ratline across them every gr (0 = the usual step, never more than a sailor can reach), level with the ship, a clove hitch where each crosses a shroud, a little sag between. The foremost shroud is left bare. ts = tied across real shrouds (the auto shrouds): the outer columns and the middle one are those ropes, drawn on their own; the grid narrows to nothing at the head where they meet, and at the foot there are deadeyes on a channel. Otherwise (a ladder placed by hand) it draws all its own columns. hx, hy = the ship's own horizontal in output coordinates */
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false, 0, 0); }
-  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) {
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) { ladder(dr, p, q, w, alpha, th, hx, hy, ts, gc, gr, true); }
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr, boolean hw) {
     double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
@@ -287,7 +291,7 @@ public final class GfxMast {
         last = new double[] { x, y };
       }
     }
-    if (ts) {
+    if (ts && hw) {
       double r = rD, ex = hx * w * 0.5 + hx * 6 * t1, ey = hy * w * 0.5 + hy * 6 * t1, yb = 1.5 * r + 4.4 * r + 1.15 * r;      // the channel: a board along the lower deadeyes
       { double bw = Math.max(2.4 * t1, 0.6 * r), ax = p[0] - ex - ux * yb, ay = p[1] - ey - uy * yb, bx = p[0] + ex - ux * yb, by = p[1] + ey - uy * yb, nx = ux * bw / 2, ny = uy * bw / 2;
         if (fine(t1)) line(dr, ax + 1.0 * t1, ay + 2.2 * t1 - uy * bw * 0.3, bx + 1.0 * t1, by + 2.2 * t1 - uy * bw * 0.3, bw, c(0, 0, 0), alpha * 0.32, null);      // its shadow on the side of the hull

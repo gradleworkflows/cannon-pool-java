@@ -238,6 +238,11 @@ public abstract class YardRigPanel extends YardRigTools {
     if (y.btn("Selected rope: next type (line / shroud / ratlines)")) withRope((r, dd) -> { String nx = TYL[(Arrays.asList(TYL).indexOf(s(r, "t", "line")) + 1) % 3]; r.remove("t"); r.remove("w"); if (!nx.equals("line")) r.put("t", nx); if (nx.equals("rat")) r.put("w", ratW != 0 ? ratW : 12.0); });
     int rw = y.grid(new String[] { "Ratlines wider", "Ratlines narrower" }, 2, -1);
     if (rw >= 0) { ratW = clamp((ratW != 0 ? ratW : 12) + (rw == 0 ? 2 : -2), 4, 40); Map<String, Object> r = item("ropes", ropeSel); if (r != null && s(r, "t", "").equals("rat")) { pushUndo(snap()); r.put("w", ratW); refresh(true); } flash("Ratline width " + (int) ratW + " px" + (r != null && s(r, "t", "").equals("rat") ? "" : " (for the next ones)")); }
+    { Map<String, Object> re = item("ropes", ropeSel);
+      if (re != null) { int fe0 = (int) n(re, "fe", 0); String rt0 = s(re, "t", "");
+        y.label("Where it meets the hull: " + new String[] { "AUTOMATIC (" + (rt0.equals("line") || rt0.isEmpty() ? "plain" : "deadeyes and lanyard") + ")", "PLAIN (seized end, no deadeyes)", "DEADEYES AND LANYARD" }[fe0], Yui.WHITE);
+        if (y.btn("Rope end on the hull: automatic / plain / deadeyes + lanyard")) withRope((r, dd) -> { int f1 = ((int) n(r, "fe", 0) + 1) % 3; if (f1 == 0) r.remove("fe"); else r.put("fe", (double) f1); });
+      } else y.hint("(select a rope to choose how its end is finished on the hull: plain, or deadeyes and lanyard)"); }
     y.head("RATLINE GRID AND SHROUD PAIRS");
     y.hint("Ratlines are the grid: columns of shrouds with a ratline tied across them. Auto ratlines are tied across the real shrouds beside them, with deadeyes and chain plates on a channel at the foot. Plain shrouds can come in pairs (or three, four) and carry no ratlines.");
     { Map<String, Object> rs = item("ropes", ropeSel); String rt = rs == null ? "" : s(rs, "t", "");
