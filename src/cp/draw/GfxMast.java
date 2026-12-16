@@ -212,19 +212,20 @@ public final class GfxMast {
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }                                       // p = the foot
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
     if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w)) return;
-    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 0.4;
-    int n = (int) Math.max(2, Math.min(6, Math.round(w / t1 / 5) + 1)); double step = Math.max(9.5 * t1, L / 70); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
-    double[] tar = c(78, 58, 40), rat = c(122, 96, 66), knot = c(56, 40, 28);
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 0.7;
+    int n = (int) Math.max(2, Math.min(12, Math.round(w / t1 / 2.4) + 1)); double step = Math.max(8 * t1, L / 80); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
+    double[] tar = c(34, 28, 24), rat = c(44, 36, 30), knot = c(24, 19, 16), dead = c(150, 118, 78);
     if (tiny) { double nx = hx * w / 2, ny = hy * w / 2, ex = hx * w * (1 - TAPER) / 2, ey = hy * w * (1 - TAPER) / 2; poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + ex, q[1] + ey }, { q[0] - ex, q[1] - ey }, { p[0] - nx, p[1] - ny } }, c(150, 122, 84), Math.round(alpha * 0.55), null); }
-    for (int k = 0; k < n; k++) { double f = (double) k / (n - 1) - 0.5; line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, (k == 0 || k == n - 1 ? 1.4 : 1.1) * t1, tar, alpha, null); }
+    for (int k = 0; k < n; k++) { double f = (double) k / (n - 1) - 0.5; line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, (k == 0 || k == n - 1 ? 1.3 : 1.0) * t1, tar, alpha, null); }
+    if (!tiny && (!GfxCloth.VIEW.on || GfxCloth.VIEW.z >= 0.8)) for (int k = 0; k < n; k++) { double f = (double) k / (n - 1) - 0.5, x = p[0] + hx * w * f, y = p[1] + hy * w * f; double r = Math.min(2.4 * t1, w / Math.max(1, n - 1) * 0.42); line(dr, x, y, x + 0.01, y, 2 * r, dead, alpha, null); }      // the deadeyes at the foot
     if (tiny) return;
     boolean knots = !GfxCloth.VIEW.on || GfxCloth.VIEW.z >= 1.2;
     for (double s = step * 0.8; s < L - step * 0.5; s += step) {
       double tt = s / L, wt = w * (1 - TAPER * tt), cx = p[0] + dx * s, cy = p[1] + dy * s, sag = 0.05 * wt / Math.max(1, n - 1) * 2; double[] last = null;
       for (int k = 0; k < n; k++) {
         double f = (double) k / (n - 1) - 0.5, x = cx + hx * wt * f, y = cy + hy * wt * f; if (k == 0 && n > 2) { last = new double[] { x, y }; continue; }        // the foremost shroud is left bare, the ratlines start at the next one
-        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 1.0 * t1, rat, alpha, null); line(dr, mx, my, x, y, 1.0 * t1, rat, alpha, null); }
-        if (knots) line(dr, x, y, x + 0.01, y, 2.3 * t1, knot, alpha, null);
+        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 0.8 * t1, rat, alpha, null); line(dr, mx, my, x, y, 0.8 * t1, rat, alpha, null); }
+        if (knots) line(dr, x, y, x + 0.01, y, 1.6 * t1, knot, alpha, null);
         last = new double[] { x, y };
       }
     }

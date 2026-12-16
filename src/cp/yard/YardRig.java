@@ -279,7 +279,7 @@ public abstract class YardRig extends YardPanel {
       for (double sc : new double[] { 0.55, 0.8, 1.05 }) for (double s = s0 * sc; s >= 10; s -= 6) { double x = Math.round(kx + dir * s); double[] t = topAt(x); if (t != null) { Map<String, Object> r = add.apply(end.apply(new Object[] { low, dir }), new double[] { x, Math.round(t[0]) }); if (r != null) side.add(r); break; } }
       for (int j = 1; j < xs.size(); j++) add.apply(end.apply(new Object[] { xs.get(j), dir }), end.apply(new Object[] { xs.get(j - 1), dir }));
       Map<String, Object> mid = side.isEmpty() ? null : side.get(side.size() / 2);
-      if (mid != null && rl.size() < MAX_ROPES) { Map<String, Object> r = newRope(rEnd(mid, 0), rEnd(mid, 1)); r.put("t", "rat"); r.put("w", 10.0); rl.add(r); }
+      if (mid != null && rl.size() < MAX_ROPES) { Map<String, Object> r = newRope(rEnd(mid, 0), rEnd(mid, 1)); r.put("t", "rat"); r.put("w", 24.0); rl.add(r); }
     }
     return cnt[0];
   }
