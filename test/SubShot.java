@@ -36,6 +36,7 @@ public class SubShot {
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(studJson)); } };
     in = new YIn(); y = new Yard(h); frame(); frame(); frame();
     y.zoom = Double.parseDouble(System.getProperty("zm", "0.9")); y.ox = Double.parseDouble(System.getProperty("ox", "-35")); y.oy = Double.parseDouble(System.getProperty("oy", "-18")); frame(); shot("yard");
+    if (System.getProperty("dragrib") != null) { y.setTool("bands"); y.band = 0; frame(); frame(); double[] q = Arrays.stream(System.getProperty("dragrib").split(",")).mapToDouble(Double::parseDouble).toArray(); mouse(q[0], q[1], false); mouse(q[0], q[1], true); mouse(q[0] + q[2] / 2, q[1], true); mouse(q[0] + q[2], q[1], true); mouse(q[0] + q[2], q[1], false); frame(); shot("drag"); System.out.println("done drag"); return; }
     y.setTool("paint"); y.pwl = true; frame(); frame(); click(Double.parseDouble(System.getProperty("cx", "600")), Double.parseDouble(System.getProperty("cy", "540"))); frame(); frame(); shot("wl"); check("waterline made", y.count("paint") > 59);
     System.out.println("fails " + fails);
   }

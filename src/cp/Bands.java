@@ -16,6 +16,19 @@ public final class Bands {
     Poly(int bi, int blk, double[][] pts, ArrayList<double[]> edges) { this.bi = bi; this.blk = blk; this.pts = pts; this.edges = edges; }
   }
 
+  /** where the side details of a band sit (x), before any hand-made offset: in the gaps between its guns when it has guns, else at a fixed step. xr = the x range of the band on the hull */
+  public static double[] detailXs(Band bd, double[] xr) {
+    double st = Math.max(bd.vt == 3 ? 1 : 6, bd.vs);
+    if (bd.gx != null && bd.gx.length >= 2) {
+      double sp = (bd.gx[bd.gx.length - 1] - bd.gx[0]) / (bd.gx.length - 1); int stride = bd.vt == 3 ? 1 : Math.max(1, (int) Math.round(st / Math.max(1, sp))), first = ((int) Math.floor(Math.abs(bd.vp) / 5)) % stride;
+      ArrayList<Double> L = new ArrayList<>(); int per = bd.vt == 3 ? 1 : bd.vn;
+      for (int k = first; k + 1 < bd.gx.length; k += stride) for (int q = 1; q <= per; q++) L.add(bd.gx[k] + (bd.gx[k + 1] - bd.gx[k]) * (bd.vt == 3 ? 0.5 : q / (double) (per + 1)));
+      if (bd.vt == 3) { double want = xr[0] + bd.vp, best = 1e18, bx = 0; for (double q : L) if (Math.abs(q - want) < best) { best = Math.abs(q - want); bx = q; } L.clear(); if (best < 1e17) L.add(bx); }
+      double[] r = new double[L.size()]; for (int k = 0; k < r.length; k++) r[k] = L.get(k); return r;
+    }
+    ArrayList<Double> L = new ArrayList<>(); for (int i = 0; i < 400; i++) { double x = xr[0] + bd.vp + i * (bd.vt == 3 && bd.vs <= 1 ? 1e9 : st); if (x >= xr[1]) break; L.add(x); }
+    double[] r = new double[L.size()]; for (int k = 0; k < r.length; k++) r[k] = L.get(k); return r;
+  }
   public static boolean varT(Band bd) { return (( tr(bd.tv) || tr(bd.tf)) && bd.hasX()) || bd.hasTp(); }
   public static boolean curved(Band bd) { return bd.parent != null || ((tr(bd.cv) || tr(bd.cf)) && bd.hasX()) || bd.hasPts() || varT(bd) || tr(bd.rt); }
 

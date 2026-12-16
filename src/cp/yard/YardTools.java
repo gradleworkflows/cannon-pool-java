@@ -540,10 +540,22 @@ public abstract class YardTools extends YardBase {
   }
 
   // ---- bands
+  /** the x range a band covers on the hull (where its details are laid out) */
+  double[] detailRange(int bi) {
+    sync(); double lo = 1e18, hi = -1e18; for (Bands.Poly q : Bands.polys(td.blocks, td.bands)) if (q.bi == bi) for (double[] p : q.pts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
+    return lo > hi ? null : new double[] { lo, hi };
+  }
   public void bandPress(double[] lp) {
     List<Object> B = list("bands"); boolean inH = inHull(lp[0], lp[1]); int hit = -1; double hbest = 1e9;
     for (int i = 0; i < B.size(); i++) { Band bd = td.bands.get(i); double hf = Dsg.bandHalfAt(bd, lp[0]); if (inH && Math.abs(lp[1] - Bands.yAt(bd, lp[0])) <= hf + 2 && hf < hbest) { hbest = hf; hit = i; } }
     Map<String, Object> sb = item("bands", band);
+    if (sb != null && n(sb, "vt", 0) > 0 && !bpt && !btp && band >= 0 && band < td.bands.size()) {     // grab a rib / channel / ladder of the selected band to slide it along the band
+      Band tb = td.bands.get(band); double[] xr = detailRange(band);
+      if (xr != null) { double[] bx = Bands.detailXs(tb, xr); int bestI = -1; double bestD = 1e9;
+        for (int i = 0; i < bx.length; i++) { double px = bx[i] + (tb.vo != null && i < tb.vo.length ? tb.vo[i] : 0), py = Bands.yAt(tb, px), dx = Math.abs(lp[0] - px), dy = Math.abs(lp[1] - py); double hw = Math.max(5, tb.vt == 2 ? tb.vw * 3 : tb.vt == 3 ? tb.vw * 1.2 : tb.vw / 2) + 5 / zoom, hh = Math.max(tb.vh / 2, 6);
+          if (dx <= hw && dy <= hh && dx < bestD) { bestD = dx; bestI = i; } }
+        if (bestI >= 0) { Drag dr = new Drag(); dr.type = "vdet"; dr.idx = band; dr.k = bestI; dr.snap = snap(); dr.x0 = lp[0]; dr.px0 = (tb.vo != null && bestI < tb.vo.length ? tb.vo[bestI] : 0); drag = dr; infoKey = ""; return; } }
+    }
     if ((bpt || btp) && sb != null && sb.get("trim") != null) { bpt = btp = false; infoKey = ""; flash("A golden trim is not curved or tapered: rotate it instead"); }
     if (bpt && sb != null) {
       List<Object> pl = L(sb.get("pts")); if (pl == null) pl = new ArrayList<>(); int near = -1; Band tb = td.bands.get(band);
@@ -651,6 +663,10 @@ public abstract class YardTools extends YardBase {
       if (ny != n(bd, "y")) { dr.moved = true; bd.put("y", ny); sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); } }
       return;
     }
+    if (dr.type.equals("vdet")) {
+      Map<String, Object> bd = item("bands", dr.idx); if (bd == null) return; List<Object> vo = L(bd.get("vo")); if (vo == null) { vo = new ArrayList<>(); bd.put("vo", vo); }
+      while (vo.size() <= dr.k) vo.add(0.0); vo.set(dr.k, (double) Math.round(clamp(dr.px0 + (lp[0] - dr.x0), -300, 300))); dr.moved = true; sync(); return;
+    }
     if (dr.type.equals("tpt")) {
       Map<String, Object> bd = item("bands", dr.idx); List<Object> tp = bd == null ? null : L(bd.get("tp")); if (tp == null || dr.k >= tp.size()) return; List<Object> q = L(tp.get(dr.k));
       double lo = dr.k > 0 ? Js.pt(tp.get(dr.k - 1))[0] + 3 : -limX, hi2 = dr.k < tp.size() - 1 ? Js.pt(tp.get(dr.k + 1))[0] - 3 : limX;
@@ -709,7 +725,7 @@ public abstract class YardTools extends YardBase {
     if (dr.type.equals("mmove") || dr.type.equals("mbox")) { multiRelease(dr); return; }
     if (dr.type.equals("bres") || dr.type.equals("bmov")) { battRelease(dr); return; }
     if (rigDragType(dr.type)) rigReleased(dr);
-    if (dr.type.equals("mastH") || dr.type.equals("mastX") || dr.type.equals("svx") || dr.type.equals("sed") || dr.type.equals("spd") || dr.type.equals("band") || dr.type.equals("bend") || dr.type.equals("bend2") || dr.type.equals("rten") || dr.type.equals("bpt") || dr.type.equals("tpt") || dr.type.equals("rend") || dr.type.equals("rmove")) {
+    if (dr.type.equals("mastH") || dr.type.equals("mastX") || dr.type.equals("svx") || dr.type.equals("sed") || dr.type.equals("spd") || dr.type.equals("band") || dr.type.equals("bend") || dr.type.equals("bend2") || dr.type.equals("rten") || dr.type.equals("bpt") || dr.type.equals("tpt") || dr.type.equals("vdet") || dr.type.equals("rend") || dr.type.equals("rmove")) {
       if (dr.fresh) { Map<String, Object> r = item("rails", dr.idx); if (r != null && n(r, "x1") - n(r, "x0") < 30) r.put("x1", Math.min(limX, n(r, "x0") + 60)); }
       if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return;
     }

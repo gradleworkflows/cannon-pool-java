@@ -587,6 +587,8 @@ public abstract class YardPanel extends YardDraw {
         else { double k = n(b, "vk", 1) + (gg == 7 ? 0.1 : -0.1); k = Math.max(0.4, Math.min(1.8, Math.round(k * 10) / 10.0)); if (k == 1) b.remove("vk"); else b.put("vk", k); } }); }
       if (vc0 >= 0) y.swatch(Gfx.BAND_COLS[Math.min(nc3 - 1, vc0)], "details colour " + (vc0 + 1) + " / " + nc3);
     }
+    y.hint("Drag a rib, channel or ladder with the mouse (Bands tool, this band selected) to slide it along the band.");
+    if (y.btn("Put the moved details back where they were")) withBand((b, dd) -> b.remove("vo"));
     if (y.btn("Put the details BETWEEN this band's guns (set step and start)")) withBand((b, dd) -> {
       ArrayList<Double> xs = new ArrayList<>(); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) xs.add(n(m, "x")); } Collections.sort(xs);
       if (xs.size() < 2) { flash("This band needs at least two guns"); return; }
