@@ -590,7 +590,8 @@ public abstract class YardPanel extends YardDraw {
     if (bd != null && (int) n(bd, "vt", 0) == 3) {
       String[] ln = { "rope ladder", "wooden cleats", "carved ladder", "broad stairway with handrails" }; int l0 = (int) n(bd, "vl", 0) & 3;
       int lg = y.grid(new String[] { "Ladder type: " + ln[l0] + " (next)", "Ladder type: previous", "Steps closer together", "Steps further apart" }, 2, -1);
-      if (lg >= 0) { final int gg = lg; withBand((b, dd) -> { if (gg < 2) { int v = ((int) n(b, "vl", 0) + (gg == 0 ? 1 : 3)) & 3; if (v == 0) b.remove("vl"); else b.put("vl", (double) v); } else { double r = Math.max(2.5, Math.min(20, n(b, "vr", 4) + (gg == 3 ? 0.5 : -0.5))); if (r == 4) b.remove("vr"); else b.put("vr", r); } }); }
+      if (lg >= 0) { final int gg = lg; withBand((b, dd) -> { if (gg < 2) { int v = ((int) n(b, "vl", 0) + (gg == 0 ? 1 : 3)) & 3; if (v == 0) b.remove("vl"); else b.put("vl", (double) v); } else { double[] lim = Bands.stepRange((int) n(b, "vl", 0) & 3); double want = n(b, "vr", 6) + (gg == 3 ? 0.5 : -0.5), r = Math.max(lim[0], Math.min(lim[1], want)); if (r != want) flash(want > r ? "That is as far apart as a sailor can reach (" + String.format("%.1f", lim[1]) + ")" : "Closer than this and a foot does not fit between the steps (" + String.format("%.1f", lim[0]) + ")"); if (r == 6) b.remove("vr"); else b.put("vr", r); } }); }
+      { double[] lim = Bands.stepRange(l0); y.label("Gap between steps: " + String.format("%.1f", Bands.stepGap(td.bands.get(band))) + "  (a sailor manages " + String.format("%.1f", lim[0]) + " to " + String.format("%.1f", lim[1]) + ")", Yui.WHITE); }
       y.hint("Size: use Taller / Shorter and Wider / Narrower above (a big ladder: tall and wide, or a broad stairway).");
     }
     y.hint("Drag a rib, channel or ladder with the mouse (Bands tool, this band selected) to slide it along the band.");

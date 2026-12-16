@@ -380,7 +380,7 @@ public final class GfxShip {
           line(dr, cx, ya, cx, yb, Math.max(0.5, w * 0.25), iro, a, tf);
           circle(dr, cx, ya + 1.6, 1.5, iro, a, tf, 8); circle(dr, cx, ya + 1.6, 0.6, rgb(col, 0.8), a, tf, 6); circle(dr, cx, yb, 1.3, iro, a, tf, 8); }
       } else if (bd.vt == 3) {                                   // an entry ladder, in one of several types; its size is the width / height of the details
-        double lw = Math.max(5, w * 2.4), y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2), rg = Math.max(2.5, bd.vr); if (y1 - y0 < 2) continue;
+        double lw = Math.max(5, w * 2.4), y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2), rg = Bands.stepGap(bd); if (y1 - y0 < 2) continue;
         double rl = Math.max(0.8, w * 0.3);
         if (bd.vl == 1) {                                        // plain wooden cleats nailed to the side
           for (double ry = y0 + 1.5; ry < y1; ry += rg) { fill.accept(new double[][] { { x - lw / 2, ry }, { x + lw / 2, ry }, { x + lw / 2, ry + rl * 1.3 }, { x - lw / 2, ry + rl * 1.3 } }); line(dr, x - lw / 2, ry + rl * 1.3, x + lw / 2, ry + rl * 1.3, 0.5, dark, a, tf); }

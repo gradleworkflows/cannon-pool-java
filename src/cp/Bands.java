@@ -29,6 +29,9 @@ public final class Bands {
     ArrayList<Double> L = new ArrayList<>(); for (int i = 0; i < 400; i++) { double x = xr[0] + bd.vp + i * (bd.vt == 3 && bd.vs <= 1 ? 1e9 : st); if (x >= xr[1]) break; L.add(x); }
     double[] r = new double[L.size()]; for (int k = 0; k < r.length; k++) r[k] = L.get(k); return r;
   }
+  /** how far apart the steps of a ladder may be, from what a sailor can do: the foot needs room on the next step (about 8.5% of his height at least) and he must be able to reach the next one (about 22% at most, a broad stairway about 16%) */
+  public static double[] stepRange(int ladderType) { double H = Nav.CREW_H; return new double[] { H * 0.085, H * (ladderType == 3 ? 0.16 : 0.22) }; }
+  public static double stepGap(Band bd) { double[] r = stepRange(bd.vl & 3); return Math.max(r[0], Math.min(r[1], bd.vr)); }
   public static boolean varT(Band bd) { return (( tr(bd.tv) || tr(bd.tf)) && bd.hasX()) || bd.hasTp(); }
   public static boolean curved(Band bd) { return bd.parent != null || ((tr(bd.cv) || tr(bd.cf)) && bd.hasX()) || bd.hasPts() || varT(bd) || tr(bd.rt); }
 
