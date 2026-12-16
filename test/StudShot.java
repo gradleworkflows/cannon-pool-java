@@ -15,18 +15,19 @@ public class StudShot {
   public static void main(String[] a) throws Exception {
     pre = a[0]; Art.load("res/art"); Rng.seedM32(5);
     JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json"))));
-    final String starter = r.get("ships").child.get("design").toJson(JsonWriter.OutputType.json);
+    final String starter = r.get("ships").child.next.get("design").toJson(JsonWriter.OutputType.json);
     Yard.Host h = new Yard.Host() {
       public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {}
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(starter)); } };
     Map<String, Object> st = Js.O(Js.parse(starter)); int cnt = 0;
     for (Object o : (List<Object>) st.get("masts")) { Map<String, Object> m = Js.O(o); if ("square".equals(m.get("rig") == null ? "square" : m.get("rig"))) { m.put("stud", new ArrayList<Object>(Arrays.asList(3.0, 3.0, 1.0))); cnt++; } }
+    { List<Object> ml = (List<Object>) st.get("masts"); Map<String, Object> g = Js.O(Js.parse(Js.str(ml.get(0)))); g.put("rig", "gaff"); g.put("tiers", 1.0); g.put("x", ((Number) g.get("x")).doubleValue() - 200); g.remove("cs"); g.remove("stud"); ml.add(g); }
     final String studJson = Js.str(st); System.out.println("square masts with studs " + cnt);
     h = new Yard.Host() {
       public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {}
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(studJson)); } };
     in = new YIn(); y = new Yard(h); frame(); frame(); frame();
-    shot("yard");
+    y.zoom = 0.45; frame(); shot("yard");
     y.setTool("mast"); frame(); frame(); shot("panel");
     System.out.println("fails " + fails);
   }
