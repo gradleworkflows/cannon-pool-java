@@ -28,7 +28,7 @@ public final class Design {
     public double w() { return hammock ? Nav.HAM_W : Nav.BED_W; } public double h() { return hammock ? Nav.HAM_H : Nav.BED_H; } public int cap() { return hammock ? 1 : Nav.BUNKS; } }
   /** a stair: bottom end (x0, y0) on a floor, top end (x1, y1) on the floor above (or the weather deck) */
   public static final class Stair { public double x0, y0, x1, y1; public int w, kind; /* 0..6, see GfxInside.STAIR_KINDS */ public double len() { return Math.hypot(x1 - x0, y1 - y0); } }
-  public static final class Rope { public double[] a, b; public String t; public double w = Double.NaN, tn; public boolean ts; }
+  public static final class Rope { public double[] a, b; public String t; public double w = Double.NaN, tn, gr; public int gc, cn = 1; public boolean ts; }
   /** an anchor hung at the hawse: where it stows on the hull (x, y) and which pattern (Anchors.ALL) */
   public static final class Anch { public double x, y, size = 1; public int type; }
   /** a boom or a boat of the ship's sea gear: (x, y) is where its foot stands (the deck top), type = a row of Smiths.SEA. A crane swings a boat out over the side and hoists loads; a boat is stowed on deck by the crane (see Salvage) */
@@ -203,7 +203,7 @@ public final class Design {
     for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.paper = str(c, "paper", "none"); k.skirt = str(c, "skirt", "none"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }
     d.crew = (int) num(j, "crew", -1);
     for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));
-    for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.ts = bool(c, "ts"); r.tn = num(c, "tn", 0); d.ropes.add(r); }
+    for (JsonValue c : list(j, "ropes")) { Rope r = new Rope(); r.a = arr(c.get("a")); r.b = arr(c.get("b")); r.t = str(c, "t", null); r.w = num(c, "w"); r.ts = bool(c, "ts"); r.gc = (int) num(c, "gc", 0); r.gr = num(c, "gr", 0); r.cn = Math.max(1, Math.min(4, (int) num(c, "cn", 1))); r.tn = num(c, "tn", 0); d.ropes.add(r); }
     for (JsonValue c : list(j, "anchors")) { Anch a = new Anch(); a.x = num(c, "x"); a.y = num(c, "y"); a.type = Math.max(0, Math.min(Anchors.ALL.length - 1, (int) num(c, "type", 1))); a.size = Anchors.clampSize(num(c, "size", 1)); d.anchors.add(a); }
     for (JsonValue c : list(j, "cranes")) { Gear g = new Gear(); g.x = num(c, "x"); g.y = num(c, "y"); g.type = Math.max(0, Math.min(2, (int) num(c, "type", 0))); d.cranes.add(g); }
     for (JsonValue c : list(j, "boats")) { Gear g = new Gear(); g.x = num(c, "x"); g.y = num(c, "y"); g.type = Math.max(3, Math.min(Smiths.SEA.length - 1, (int) num(c, "type", 3))); d.boats.add(g); }

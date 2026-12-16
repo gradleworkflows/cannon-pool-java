@@ -247,10 +247,11 @@ public abstract class YardDraw extends YardTools {
     for (int i = 0; i < td.ropes.size(); i++) {
       Design.Rope r = td.ropes.get(i); Rig.IRope o = ri.ropes.get(i); double[] p = tf.at(r.a[0] + o.da[0], r.a[1] + o.da[1]), q = tf.at(r.b[0] + o.db[0], r.b[1] + o.db[1]);
       double rgx = 1; for (int m : o.mm) rgx = Math.max(rgx, Jx.tr(td.masts.get(m).rg) ? td.masts.get(m).rg : 1); boolean sh = "shroud".equals(r.t); double tr = sh ? 0.72 : 1;
-      if ("rat".equals(r.t)) { GfxMast.ladder(ui.rects, p, q, (Jx.tr(r.w) ? r.w : 12) * zoom, 255, Math.max(1, zoom * 0.8), 1, 0, r.ts); ring(p[0], p[1], 2.5, new double[] { 205, 170, 105 }, 255); ring(q[0], q[1], 2.5, new double[] { 205, 170, 105 }, 255); continue; }
+      if ("rat".equals(r.t)) { GfxMast.ladder(ui.rects, p, q, (Jx.tr(r.w) ? r.w : 12) * zoom, 255, Math.max(1, zoom * 0.8), 1, 0, r.ts, r.gc, r.gr); ring(p[0], p[1], 2.5, new double[] { 205, 170, 105 }, 255); ring(q[0], q[1], 2.5, new double[] { 205, 170, 105 }, 255); continue; }
       double[] tint = "stay".equals(o.kind) ? new double[] { 255, 255, 255 } : "sheet".equals(o.kind) ? new double[] { 200, 225, 255 } : new double[] { 140, 140, 140 };
       if (!Gfx.rope(ui.rects, p[0], p[1], q[0], q[1], (2.2 + 0.8 * rgx) * (sh ? 1.2 : 1), new double[] { tint[0] * tr, tint[1] * tr, tint[2] * tr }, 255, null, (i * 0.37) % 1))
         ln(p[0], p[1], q[0], q[1], (1.2 + 0.5 * rgx) * (sh ? 1.2 : 1), "stay".equals(o.kind) ? new double[] { 205, 170, 105 } : "sheet".equals(o.kind) ? new double[] { 235, 235, 205 } : new double[] { 150, 150, 150 }, 255, null);
+      if (sh) GfxMast.shroudFit(ui.rects, p, q, r.cn, 255, Math.max(1, zoom * 0.8), 1, 0);
       ring(p[0], p[1], 2.5, new double[] { 205, 170, 105 }, 255); ring(q[0], q[1], 2.5, new double[] { 205, 170, 105 }, 255);
     }
   }

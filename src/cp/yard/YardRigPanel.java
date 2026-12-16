@@ -181,6 +181,7 @@ public abstract class YardRigPanel extends YardRigTools {
         int idx = s < 0 ? nest : s < cross.size() ? cross.get(s) : -1; if (idx < 0) continue; final int fi = idx; double kh = n(k, "h", 100);
         posSlider(y, "xt" + s, labs[s + 1], 0.2 * kh, kh, 0.5, n(O(xl.get(idx)), "f", 0.6) * kh, (mi, si, kk, v) -> xtEdit(mi, q -> { List<Object> l = L(q.get("xt")); if (l != null && fi < l.size()) O(l.get(fi)).put("f", clamp(v / n(q, "h", 100), 0.2, 1)); return null; }));
       }
+      if (y.btn("Mast and nest: " + (selMast >= 0 && mast(selMast) != null && n(mast(selMast), "ml", 0) > 0 ? "IN FRONT of the sails" : "BEHIND the sails") + " (click to flip)")) withMast((kk, dd) -> { if (n(kk, "ml", 0) > 0) kk.remove("ml"); else kk.put("ml", 1.0); });
       if (y.btn("Mast fittings: plain / rope / iron / both")) withMast((kk, dd) -> { if (isFixed(kk) || isRopeSail(kk)) { flash("Fittings go on a mast"); return; } int st = ((int) n(kk, "sty", 0) + 1) % 4; if (st == 0) kk.remove("sty"); else kk.put("sty", (double) st); flash("Fittings: " + new String[] { "plain", "rope bindings", "iron bands", "rope + iron" }[st]); });
       y.head("SAILS ON THIS MAST");
       int m2 = y.grid(new String[] { "Sails -", "Sails +", "Select sail: next" }, 3, -1);
@@ -237,6 +238,19 @@ public abstract class YardRigPanel extends YardRigTools {
     if (y.btn("Selected rope: next type (line / shroud / ratlines)")) withRope((r, dd) -> { String nx = TYL[(Arrays.asList(TYL).indexOf(s(r, "t", "line")) + 1) % 3]; r.remove("t"); r.remove("w"); if (!nx.equals("line")) r.put("t", nx); if (nx.equals("rat")) r.put("w", ratW != 0 ? ratW : 12.0); });
     int rw = y.grid(new String[] { "Ratlines wider", "Ratlines narrower" }, 2, -1);
     if (rw >= 0) { ratW = clamp((ratW != 0 ? ratW : 12) + (rw == 0 ? 2 : -2), 4, 40); Map<String, Object> r = item("ropes", ropeSel); if (r != null && s(r, "t", "").equals("rat")) { pushUndo(snap()); r.put("w", ratW); refresh(true); } flash("Ratline width " + (int) ratW + " px" + (r != null && s(r, "t", "").equals("rat") ? "" : " (for the next ones)")); }
+    y.head("RATLINE GRID AND SHROUD PAIRS");
+    y.hint("Ratlines are the grid: columns of shrouds with a ratline tied across them. Auto ratlines are tied across the real shrouds beside them, with deadeyes and chain plates on a channel at the foot. Plain shrouds can come in pairs (or three, four) and carry no ratlines.");
+    { Map<String, Object> rs = item("ropes", ropeSel); String rt = rs == null ? "" : s(rs, "t", "");
+      if (rt.equals("rat")) {
+        double[] lim = Bands.stepRange(0);
+        y.label("Grid: " + (n(rs, "gc", 0) > 0 ? (int) n(rs, "gc", 0) + " columns" : "columns by width") + ", rows every " + String.format("%.1f", n(rs, "gr", 0) > 0 ? n(rs, "gr", 0) : 9.5) + " (a sailor reaches " + String.format("%.1f", lim[0]) + " to " + String.format("%.1f", lim[1]) + ")", Yui.WHITE);
+        int gg = y.grid(new String[] { "More columns", "Fewer columns", "Rows closer", "Rows further apart" }, 2, -1);
+        if (gg >= 0) withRope((r, dd) -> { if (gg < 2) { double c0 = n(r, "gc", 0); if (c0 <= 0) c0 = Math.max(3, Math.round(n(r, "w", 12) / 14) + 1); double c1 = Math.max(2, Math.min(16, c0 + (gg == 0 ? 1 : -1))); r.put("gc", c1); } else { double g0 = n(r, "gr", 0) > 0 ? n(r, "gr", 0) : 9.5, g1 = Math.max(lim[0], Math.min(lim[1], g0 + (gg == 2 ? -0.5 : 0.5))); if (g1 != g0 + (gg == 2 ? -0.5 : 0.5)) flash(gg == 2 ? "Closer than a foot fits" : "Further than a sailor can reach"); r.put("gr", g1); } });
+        if (y.btn("Grid back to automatic")) withRope((r, dd) -> { r.remove("gc"); r.remove("gr"); });
+      } else if (rt.equals("shroud")) {
+        y.label("This rope is " + new String[] { "one shroud", "a pair of shrouds", "three shrouds", "four shrouds" }[(int) Math.max(0, Math.min(3, n(rs, "cn", 1) - 1))], Yui.WHITE);
+        if (y.btn("Shrouds in this rope: single / pair / three / four")) withRope((r, dd) -> { int c0 = (int) n(r, "cn", 1) % 4 + 1; if (c0 == 1) r.remove("cn"); else r.put("cn", (double) c0); });
+      } else y.hint("(select a shroud or a ratline rope to set these)"); }
     if (y.btn("Auto shrouds + ratlines (selected mast, or every mast)")) {
       String before = snap(); ArrayList<Integer> ids = new ArrayList<>(); if (selMast >= 0 && mast(selMast) != null) ids.add(selMast); else for (int i = 0; i < masts().size(); i++) ids.add(i);
       int cnt = 0; for (int i : ids) cnt += autoShrouds(i);

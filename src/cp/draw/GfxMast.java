@@ -70,15 +70,19 @@ public final class GfxMast {
     Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
     Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
     double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;
+    final Sails.Shape shF = sh; final double[] POLEf = POLEc, YARDf = YARDc;
+    Runnable poleAndNest = () -> {
     if (Sails.isRopeSail(m)) { double[] tp = Sails.mastTip(m, facing); if (!Gfx.rope(dr, m.x, m.y, tp[0], tp[1], 3, null, 255, tf, 0.3)) line(dr, m.x, m.y, tp[0], tp[1], 1.8, c(205, 170, 105), 255, tf); }
     else if (m.hin > 0 && HULL != null && !HULL.isEmpty()) {       // a bowsprit whose heel is inside the hull: only what shows outside the hull is drawn
-      ArrayList<double[][]> pcs = new ArrayList<>(); pcs.add(sh.pole);
+      ArrayList<double[][]> pcs = new ArrayList<>(); pcs.add(shF.pole);
       for (double[][] h : HULL) for (Geo.Part hp : Geo.convexPartsNC(copy2(h))) { ArrayList<double[][]> nx = new ArrayList<>(); for (double[][] q : pcs) { if (Geo.satGap(q, hp.pts) >= -0.2) nx.add(q); else for (double[][] r : Cut.convexDiff(q, hp.pts)) if (Math.abs(Geo.polyArea(r)) > 0.3) nx.add(r); } pcs = nx; }
-      for (double[][] q : pcs) if (!GfxCloth.sparFill(dr, q, "mast", POLEc, tf, m.x, m.y, 1, 0, 255)) poly(dr, q, rgb(POLEc, 1), 255, tf);
+      for (double[][] q : pcs) if (!GfxCloth.sparFill(dr, q, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, q, rgb(POLEf, 1), 255, tf);
     }
-    else if (!GfxCloth.sparFill(dr, sh.pole, "mast", POLEc, tf, m.x, m.y, 1, 0, 255)) poly(dr, sh.pole, rgb(POLEc, 1), 255, tf);
-    if (!Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, sh.pole, 1.4, rgb(POLEc, 0.55), 255, tf);
-    fittings(dr, m, tf, YARDc);
+    else if (!GfxCloth.sparFill(dr, shF.pole, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, shF.pole, rgb(POLEf, 1), 255, tf);
+    if (!Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, shF.pole, 1.4, rgb(POLEf, 0.55), 255, tf);
+    fittings(dr, m, tf, YARDf);
+    };
+    if (m.ml == 0) poleAndNest.run();      // behind the sails (a sail looks forward and hides its mast and nest), unless the mast is set in front of them
     Sails.Shape restSh = null;
     if (wind != null) restSh = restShape(m, facing);
     final Sails.Shape rest = restSh; boolean[] flat = { false };
@@ -117,6 +121,7 @@ public final class GfxMast {
       if (hs.isEmpty() && tr < 0.12 && lb == 0) ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf);
       else edgeWithHoles(dr, s, hs, ew, rgb(FOLD, ek), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
     }
+    if (m.ml != 0) poleAndNest.run();
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
@@ -205,30 +210,57 @@ public final class GfxMast {
   }
   static double[] rgbMul(double[] c, double k) { return new double[] { c[0] * k, c[1] * k, c[2] * k }; }
 
-  /** a ratline ladder from p (the foot) to q: ratlines tied level with the ship across the shrouds, a clove hitch where each crosses a shroud, a little sag between. ts = tied across real shrouds (the auto shrouds): the shrouds are drawn as ropes of their own, the ladder is w wide at the foot and narrows to nothing at the head, where they meet, and only the ratlines are drawn; otherwise (a ladder placed by hand) it brings its own two side lines. hx, hy = the ship's own horizontal in output coordinates */
-  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false); }
-  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts) {
+  static void disc(Painter dr, double x, double y, double r, double[] col, double alpha) { double[][] P = new double[9][]; for (int i = 0; i < 9; i++) P[i] = new double[] { x + r * Math.cos(i * Math.PI / 4.5), y + r * Math.sin(i * Math.PI / 4.5) }; poly(dr, P, col, alpha, null); }
+  static final double[] DEAD = { 150, 118, 78 }, TAR = { 34, 28, 24 };
+  /** the hardware at the foot of a shroud: a deadeye in the end of the shroud, a second one on the chain plate below it, the lanyard laced between them, the chain plate going down the ship's side. (fx, fy) = where the shroud ends; hx, hy = the ship's horizontal, ux, uy = its up; r = the deadeye radius */
+  static void deadeyes(Painter dr, double fx, double fy, double hx, double hy, double ux, double uy, double r, double alpha, double t1) {
+    double x1 = fx - ux * 1.2 * r, y1 = fy - uy * 1.2 * r, x2 = x1 - ux * 3.6 * r, y2 = y1 - uy * 3.6 * r;
+    line(dr, x2, y2, x2 - ux * 4.5 * r, y2 - uy * 4.5 * r, 0.9 * t1, c(86, 86, 92), alpha, null);
+    for (int k = 0; k < 4; k++) { double a0 = k / 4.0, a1 = (k + 1) / 4.0, s0 = k % 2 == 0 ? -0.45 : 0.45, s1 = -s0;
+      line(dr, x1 + (x2 - x1) * a0 + hx * r * s0, y1 + (y2 - y1) * a0 + hy * r * s0, x1 + (x2 - x1) * a1 + hx * r * s1, y1 + (y2 - y1) * a1 + hy * r * s1, 0.7 * t1, c(TAR[0] + 30, TAR[1] + 24, TAR[2] + 18), alpha, null); }
+    disc(dr, x1, y1, r, c(DEAD[0], DEAD[1], DEAD[2]), alpha); disc(dr, x2, y2, r, c(DEAD[0], DEAD[1], DEAD[2]), alpha); disc(dr, x1, y1, 0.42 * r, c(40, 30, 22), alpha); disc(dr, x2, y2, 0.42 * r, c(40, 30, 22), alpha);
+  }
+  /** a shroud rope's own fittings: further shrouds laid beside it when it is a pair (or more), the deadeyes and chain plate at its foot, the seizing at its head. cn = shrouds in this rope */
+  public static void shroudFit(Painter dr, double[] p, double[] q, int cn, double alpha, double t1, double hx, double hy) {
+    double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
+    if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
+    double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 14) return; if (!GfxCloth.inView(Math.min(p[0], q[0]) - 20, Math.min(p[1], q[1]) - 20, Math.max(p[0], q[0]) + 20, Math.max(p[1], q[1]) + 20)) return;
+    boolean far = GfxCloth.VIEW.on && GfxCloth.VIEW.z < 0.8; double sp = 3.4 * t1;
+    for (int k = 1; k < Math.max(1, cn); k++) { double off = sp * (k % 2 == 1 ? (k + 1) / 2 : -(k / 2)); line(dr, p[0] + hx * off, p[1] + hy * off, q[0], q[1], 1.5 * t1, c(TAR[0] + 40, TAR[1] + 30, TAR[2] + 20), alpha, null); }
+    if (far) return;
+    double r = 2.1 * t1; deadeyes(dr, p[0], p[1], hx, hy, ux, uy, r, alpha, t1);
+    for (int k = 1; k < Math.max(1, cn); k++) { double off = sp * (k % 2 == 1 ? (k + 1) / 2 : -(k / 2)); deadeyes(dr, p[0] + hx * off, p[1] + hy * off, hx, hy, ux, uy, r, alpha, t1); }
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, sx = q[0] - dx * 7 * t1, sy = q[1] - dy * 7 * t1;
+    line(dr, sx - hx * 2.2 * t1, sy - hy * 2.2 * t1, sx + hx * 2.2 * t1, sy + hy * 2.2 * t1, 1.6 * t1, c(TAR[0], TAR[1], TAR[2]), alpha, null);
+  }
+  /** a ratline grid from p (the foot) to q: columns of shrouds (gc of them, 0 = by the width) and a ratline across them every gr (0 = the usual step, never more than a sailor can reach), level with the ship, a clove hitch where each crosses a shroud, a little sag between. The foremost shroud is left bare. ts = tied across real shrouds (the auto shrouds): the outer columns and the middle one are those ropes, drawn on their own; the grid narrows to nothing at the head where they meet, and at the foot there are deadeyes on a channel. Otherwise (a ladder placed by hand) it draws all its own columns. hx, hy = the ship's own horizontal in output coordinates */
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false, 0, 0); }
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) {
     double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
-    if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w)) return;
+    if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w - 20, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w + 20)) return;
     double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = ts ? 1 : 0.15;
-    int n = ts ? 3 : 2; double step = Math.max(9.5 * t1, L / 45); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
-    double[] tar = c(34, 28, 24), rat = c(128, 102, 70), knot = c(58, 44, 30);
-    if (!ts) {
-      double[] side = c(78, 58, 40);
-      if (tiny) { double nx = hx * w / 2, ny = hy * w / 2, ex = hx * w * (1 - TAPER) / 2, ey = hy * w * (1 - TAPER) / 2; poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + ex, q[1] + ey }, { q[0] - ex, q[1] - ey }, { p[0] - nx, p[1] - ny } }, c(150, 122, 84), Math.round(alpha * 0.55), null); return; }
-      for (int k = 0; k < 2; k++) { double f = k - 0.5; line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, 1.5 * t1, side, alpha, null); }
-    } else if (tiny) return;
+    int n = gc > 0 ? Math.max(2, Math.min(16, gc)) : ts ? (int) Math.max(3, Math.min(13, Math.round(w / t1 / 14) + 1)) : 2; if (ts && n % 2 == 0) n++;
+    double[] lim = Bands.stepRange(0); double rs = Math.max(lim[0], Math.min(lim[1], gr > 0 ? gr : 9.5)), step = Math.max(rs * t1, L / 90); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
+    double[] tar = c(TAR[0], TAR[1], TAR[2]), rat = c(128, 102, 70), knot = c(58, 44, 30), side = c(78, 58, 40);
+    if (tiny) { if (!ts) { double nx = hx * w / 2, ny = hy * w / 2, ex = hx * w * (1 - TAPER) / 2, ey = hy * w * (1 - TAPER) / 2; poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + ex, q[1] + ey }, { q[0] - ex, q[1] - ey }, { p[0] - nx, p[1] - ny } }, c(150, 122, 84), Math.round(alpha * 0.55), null); } return; }
+    for (int k = 0; k < n; k++) { if (ts && (k == 0 || k == n - 1 || k == (n - 1) / 2)) continue; double f = (double) k / (n - 1) - 0.5;
+      line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, (ts ? 1.1 : 1.5) * t1, ts ? tar : side, alpha, null); }
     boolean knots = !GfxCloth.VIEW.on || GfxCloth.VIEW.z >= 1.2;
     for (double s = step * 0.8; s < L - step * 0.5; s += step) {
-      double tt = s / L, wt = w * (1 - TAPER * tt); if (wt < 2.5 * t1) break; double cx = p[0] + dx * s, cy = p[1] + dy * s, sag = 0.04 * wt / Math.max(1, n - 1); double[] last = null;
+      double tt = s / L, wt = w * (1 - TAPER * tt); if (wt < 2.5 * t1) break; double cx = p[0] + dx * s, cy = p[1] + dy * s, sag = 0.03 * wt / Math.max(1, n - 1); double[] last = null;
       for (int k = 0; k < n; k++) {
-        double f = (double) k / (n - 1) - 0.5, x = cx + hx * wt * f, y = cy + hy * wt * f; if (!ts && k == 0 && n > 2) { last = new double[] { x, y }; continue; }
-        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 1.1 * t1, ts ? rat : c(138, 110, 76), alpha, null); line(dr, mx, my, x, y, 1.1 * t1, ts ? rat : c(138, 110, 76), alpha, null); }
-        if (knots) line(dr, x, y, x + 0.01, y, 1.8 * t1, ts ? knot : c(100, 78, 54), alpha, null);
+        double f = (double) k / (n - 1) - 0.5, x = cx + hx * wt * f, y = cy + hy * wt * f; if (k == 0 && n > 2) { last = new double[] { x, y }; continue; }
+        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 1.0 * t1, ts ? rat : c(138, 110, 76), alpha, null); line(dr, mx, my, x, y, 1.0 * t1, ts ? rat : c(138, 110, 76), alpha, null); }
+        if (knots) disc(dr, x, y, 0.95 * t1, ts ? knot : c(100, 78, 54), alpha);
         last = new double[] { x, y };
       }
+    }
+    if (ts) {
+      double r = Math.min(2.1 * t1, w / (n - 1) * 0.3), ex = hx * w * 0.5 + hx * 5 * t1, ey = hy * w * 0.5 + hy * 5 * t1;
+      line(dr, p[0] - ex - ux * 3.2 * r, p[1] - ey - uy * 3.2 * r, p[0] + ex - ux * 3.2 * r, p[1] + ey - uy * 3.2 * r, 2.4 * t1, c(30, 24, 20), alpha, null);
+      for (int k = 1; k < n - 1; k++) { if (k == (n - 1) / 2) continue; double f = (double) k / (n - 1) - 0.5; deadeyes(dr, p[0] + hx * w * f, p[1] + hy * w * f, hx, hy, ux, uy, r, alpha, t1); }
     }
   }
 }
