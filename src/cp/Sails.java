@@ -54,7 +54,7 @@ public final class Sails {
   public static final class Frame { public double cx, ytop, W, H; }
   public static Frame sailFrame(Mast m, int i, double f) {
     f = f != 0 ? f : 1; double h = m.h, bx = m.x, by = m.y; Frame fr = new Frame();
-    int[] sd = studAt(m, i); if (sd != null) { Frame b = sailFrame(m, sd[0], f); fr.W = b.W * 0.5 * sailWide(m, i); double[] th = tierHalf(m, sd[0], f); fr.cx = b.cx + f * sd[1] * (th[1] + fr.W / 2 - 0.04 * b.W); fr.ytop = b.ytop + b.H * 0.04; fr.H = b.H * 0.92 * clamp(sailH(m, i), 0.25, 3); return fr; }
+    int[] sd = studAt(m, i); if (sd != null) { Frame b = sailFrame(m, sd[0], f); fr.W = b.W * 0.5 * sailWide(m, i); double[] th = tierHalf(m, sd[0], f); fr.cx = b.cx + f * sd[1] * (th[1] + fr.W / 2 - 0.04 * b.W); fr.ytop = b.ytop; fr.H = b.H * 0.95 * clamp(sailH(m, i), 0.25, 3); return fr; }
     if (m.rig.equals("square") || m.rig.equals("sprittop")) {
       int n = m.rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n, topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true);
       fr.cx = bx; fr.ytop = by - h * U.at(topU); fr.W = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i); fr.H = h * (U.at(topU) - U.at(botU)); return fr; }
@@ -101,7 +101,8 @@ public final class Sails {
     double uIt = -1 - 2 * (th[1] - th[0]) / Math.max(1, Ws);
     if (sd[1] > 0) c.v = new double[][] { { uIt, 0 }, { 0.72, 0 }, { 1, 1 }, { -1, 1 } };
     else c.v = new double[][] { { -0.72, 0 }, { -uIt, 0 }, { 1, 1 }, { -1, 1 } };
-    c.sp = new ArrayList<>(); if (sd[1] > 0) c.sp.add(new Object[] { new double[] { uIt - 0.5, 0 }, new double[] { 0.9, 0 } }); else c.sp.add(new Object[] { new double[] { -0.9, 0 }, new double[] { -uIt + 0.5, 0 } });
+    double cxr = th[1] + Ws / 2 - ov, ye = (0.53 * sailFrame(m, sd[0], f).W - cxr) / Math.max(1, Ws / 2);      // the head spar carries on from the tier's own yard-arm, so the sail hangs from the yard
+    c.sp = new ArrayList<>(); if (sd[1] > 0) c.sp.add(new Object[] { new double[] { ye, 0 }, new double[] { 0.95, 0 } }); else c.sp.add(new Object[] { new double[] { -0.95, 0 }, new double[] { -ye, 0 } });
     return c;
   }
   /** a studding sail's shape: a trapezoid, narrow at its yard, wide at its foot, hung from a boom */
@@ -169,6 +170,12 @@ public final class Sails {
     double flutter(double ph, double amp) { return amp * (1 + 1.6 * sl) * Math.sin(t * 2.7 + ph); }
     double[] yard(double a, double b, double c, double d, double th, int i) { return new double[] { a, b, c, d, th, i }; }
 
+    /** the lower boom of a studding sail: from its outer foot corner to the yard-arm of the tier below it, or (the lowest tier) to the ship's side */
+    void studBoom(int i, int nb) {
+      int[] sd = studAt(m, i); if (sd == null) return; Frame fr = sailFrame(m, i, f); Mast.Cust cs = studFit(m, i, sd, f); double[] oc = custW(fr, f, cs.v[sd[1] > 0 ? 2 : 3]);
+      double[] from; if (sd[0] + 1 < nb) { Frame b2 = sailFrame(m, sd[0] + 1, f); from = new double[] { b2.cx + f * sd[1] * 0.53 * b2.W, b2.ytop }; } else { Frame b = sailFrame(m, sd[0], f); from = new double[] { b.cx + f * sd[1] * 0.2 * b.W, by - 4 }; }
+      out.yards.add(yard(from[0], from[1], oc[0], oc[1], 3.6, i));
+    }
     void customSail(int i) {
       Mast.Cust cs = m.cs[i]; { int[] sd = studAt(m, i); if (sd != null) cs = studFit(m, i, sd, f); } Frame fr = sailFrame(m, i, f); double W = fr.W, Hs = fr.H;
       if (m.pulls != null && m.pulls.size() > 0) {
@@ -282,7 +289,7 @@ public final class Sails {
           double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
           int fk = out.folds.size(); double[][] sp0 = squarePanel(bx, Wy, ytop, Hs, bulge, i, false); if (yb) collapse(sp0, fk, ytop, Hs);
         }
-        if (rig.equals("square")) for (int i = n; i < nSails(m); i++) if (hasCust(m, i)) customSail(i);       // the studding sails
+        if (rig.equals("square")) for (int i = n; i < nSails(m); i++) if (hasCust(m, i)) { customSail(i); studBoom(i, n); }       // the studding sails, each with the boom its foot is sheeted to
       } else if ((rig.equals("lateen") || rig.equals("gaff")) && hasCust(m, 0)) {
         customSail(0);
       } else if (rig.equals("lateen")) {
