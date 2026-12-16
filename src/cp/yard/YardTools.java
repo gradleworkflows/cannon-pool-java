@@ -367,7 +367,7 @@ public abstract class YardTools extends YardBase {
   // ---- paint blocks
   static double paintRank(Map<String, Object> b, int i) { return (n(b, "z", 1) == 0 && b.get("z") != null ? 0 : 1000000) + i; }
   boolean paintCovered(int i, double x, double y) { List<Object> P = list("paint"); double r = paintRank(O(P.get(i)), i); for (int j = 0; j < P.size(); j++) if (j != i && paintRank(O(P.get(j)), j) > r && pointInPolyAny(Js.pts(O(P.get(j)).get("pts")), x, y)) return true; return false; }
-  double[][] ppts(int i) { Map<String, Object> p = item("paint", i); return p == null ? null : Js.pts(p.get("pts")); }
+  double[][] ppts(int i) { Map<String, Object> p = item("paint", i); if (p != null && p.get("fb") != null && td != null && i < td.paint.size()) return td.paint.get(i).pts; return p == null ? null : Js.pts(p.get("pts")); }
   public void paintPress(double[] lp) {
     List<Object> P = list("paint"); double R = 10 / zoom, RV = 13 / zoom;
     if (pmode.equals("addv")) {
@@ -690,6 +690,7 @@ public abstract class YardTools extends YardBase {
     }
     boolean PA = dr.paint; Map<String, Object> bl = PA ? item("paint", dr.idx) : blk(dr.idx); boolean free = in.shift;
     if (bl == null) { drag = null; return; }
+    if (PA && bl.get("fb") != null) { drag = null; flash("This paint follows a side band: move the band, or use the paint panel to let it go"); return; }
     Fit res = null;
     if (dr.type.equals("v")) {
       double[] p0 = dr.pts0[dr.k]; double x = lp[0], y = lp[1];

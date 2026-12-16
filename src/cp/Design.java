@@ -36,8 +36,21 @@ public final class Design {
   /** a ship's bell: (x, y) is the middle of the bell's body, type = a piece of Smiths.BELLS. Where it may hang: Interior.bellWhy */
   public static final class Bell { public double x, y; public int type; }
   public static final class Win { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; }
-  public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; public boolean wl; }
+  public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; public boolean wl; public int fb = -1, fs = -1; public double fo, fh; }
   public static final int STRIP_MAX = 300;
+  /** paint that follows a side band: from the band's edge (plus a gap) up or down to the hull edge, or for a set thickness; the shape is made again from the band, so it bends with it */
+  static void followBands(Design d) {
+    boolean any = false; for (Paint p : d.paint) if (p.fb >= 0 && p.fb < d.bands.size()) any = true; if (!any) return;
+    java.util.List<Bands.Poly> polys = Bands.polys(d.blocks, d.bands);
+    for (Paint p : d.paint) {
+      if (p.fb < 0 || p.fb >= d.bands.size()) continue; Band bd = d.bands.get(p.fb); double lo = 1e18, hi = -1e18;
+      for (Bands.Poly q : polys) if (q.bi == p.fb) for (double[] v : q.pts) { lo = Math.min(lo, v[0]); hi = Math.max(hi, v[0]); }
+      if (lo >= hi) continue; int n = (int) Math.max(2, Math.min(80, Math.ceil((hi - lo) / 8)));
+      double[][] P = new double[2 * (n + 1)][];
+      for (int i = 0; i <= n; i++) { double x = lo + (hi - lo) * i / n, e = Bands.yAt(bd, x) + p.fs * (Bands.tAt(bd, x) / 2 + p.fo); P[i] = new double[] { x, e }; P[2 * n + 1 - i] = new double[] { x, p.fh > 0 ? e + p.fs * p.fh : p.fs < 0 ? -4000 : 4000 }; }
+      p.pts = P;
+    }
+  }
   /** the window strips: rows of windows along a line (or bent line) that may be angled; each window sits on the line and, if the strip turns, tilts with it. Windows whose middle is not on the hull are left out. */
   static void stripWindows(Design d, JsonValue j) {
     int total = 0;
@@ -197,7 +210,8 @@ public final class Design {
     for (JsonValue c : list(j, "bells")) { Bell b = new Bell(); b.x = num(c, "x"); b.y = num(c, "y"); b.type = Math.max(0, Math.min(Smiths.BELLS.length - 1, (int) num(c, "type", 1))); d.bells.add(b); }
     for (JsonValue c : list(j, "windows")) { Win w = new Win(); w.x = num(c, "x"); w.y = num(c, "y"); w.w = num(c, "w"); w.h = num(c, "h"); w.s = num(c, "s", 0); w.fl = bool(c, "fl"); if (has(c, "d")) w.d = (int) num(c, "d"); w.a = num(c, "a", 0); d.windows.add(w); }
     stripWindows(d, j);
-    for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.wl = bool(c, "wl"); p.pts = pts(c.get("pts")); p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }
+    for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.wl = bool(c, "wl"); p.fb = has(c, "fb") ? (int) num(c, "fb") : -1; p.fs = num(c, "fs", -1) > 0 ? 1 : -1; p.fo = num(c, "fo", 0); p.fh = Math.max(0, num(c, "fh", 0)); p.pts = pts(c.get("pts")); if (p.pts == null && p.fb >= 0) p.pts = new double[][] { { 0, 0 }, { 1, 0 }, { 1, 1 } }; p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }
+    followBands(d);
     for (JsonValue c : list(j, "batts")) { Batt b = new Batt(); b.x0 = num(c, "x0"); b.y0 = num(c, "y0"); b.x1 = num(c, "x1"); b.y1 = num(c, "y1"); b.kind = str(c, "kind", ""); d.batts.add(b); }
     for (JsonValue c : list(j, "railsBuilt")) {
       Body.RailRt r = new Body.RailRt(); r.h = num(c, "h", 14); if (has(c, "d")) r.d = (int) num(c, "d"); String col = str(c, "col", "#a0703c"); r.rgb = new double[] { Integer.parseInt(col.substring(1, 3), 16), Integer.parseInt(col.substring(3, 5), 16), Integer.parseInt(col.substring(5, 7), 16) };

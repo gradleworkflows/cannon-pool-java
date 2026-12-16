@@ -296,6 +296,25 @@ public abstract class YardPanel extends YardDraw {
     y.head("NEW SHAPE"); String[] sk = PAINT_SHAPES.keySet().toArray(new String[0]); g = y.grid(sk, 2, Arrays.asList(sk).indexOf(ppreset)); if (g >= 0) ppreset = sk[g];
     if (y.btn("Next click makes a WATERLINE: " + (pwl ? "ON" : "off"), Yui.BTN, pwl)) pwl = !pwl;
     y.hint("WATERLINE: a click on the hull draws a line across it at that height and paints EVERYTHING below the line down to the keel (a copper or white bottom). Drag the line's vertices to follow a curved or stepped waterline, and use + Vertex to add more points on it. Pick a plain colour or a texture below like for any paint block.");
+    y.head("PAINT THAT FOLLOWS A SIDE BAND");
+    y.hint("Colours the hull from a side band's edge up (or down) to the edge of the hull, bending with the band, so a painted stripe never overlaps the gun-port band. Select a side band in the Side bands tool first. Thickness 'to the hull edge' is only limited by the ship.");
+    if (band >= 0 && band < td.bands.size()) {
+      for (int sd = -1; sd <= 1; sd += 2) if (y.btn(sd < 0 ? "New paint ABOVE band " + band : "New paint BELOW band " + band, Yui.BLUE2, false)) {
+        if (count("paint") >= MAX_PAINT) { flash("Paint block limit reached (" + MAX_PAINT + ")"); } else { pushUndo(snap()); Map<String, Object> pv = item("paint", psel); LinkedHashMap<String, Object> nb = new LinkedHashMap<>();
+          nb.put("pts", ptsList(new double[][] { { 0, 0 }, { 1, 0 }, { 1, 1 } })); nb.put("mat", pv != null && pv.get("mat") != null ? pv.get("mat") : mat); nb.put("tex", pv != null && pv.get("tex") != null ? pv.get("tex") : (Object) (-1.0)); nb.put("z", 1.0);
+          nb.put("fb", (double) band); nb.put("fs", (double) sd); if (pv != null && pv.get("tint") != null) nb.put("tint", Js.clone(pv.get("tint"))); list("paint").add(nb); psel = list("paint").size() - 1; refresh(true); } }
+    } else y.hint("(no side band selected)");
+    { Map<String, Object> q = item("paint", psel);
+      if (q != null && q.get("fb") != null) {
+        y.label("Follows band " + (int) n(q, "fb", 0) + ", " + (n(q, "fs", -1) > 0 ? "BELOW it" : "ABOVE it") + "; gap " + String.format("%.0f", n(q, "fo", 0)) + "; " + (n(q, "fh", 0) > 0 ? "thickness " + (int) n(q, "fh", 0) : "to the hull edge"), Yui.WHITE);
+        if (y.btn("Other side of the band")) withPaint((r, dd) -> r.put("fs", n(r, "fs", -1) > 0 ? -1.0 : 1.0));
+        if (y.btn("Gap from the band: wider")) withPaint((r, dd) -> r.put("fo", Math.min(60, n(r, "fo", 0) + 1)));
+        if (y.btn("Gap from the band: narrower")) withPaint((r, dd) -> r.put("fo", Math.max(-30, n(r, "fo", 0) - 1)));
+        if (y.btn("Thicker (stripe)")) withPaint((r, dd) -> r.put("fh", Math.min(400, (n(r, "fh", 0) <= 0 ? 4 : n(r, "fh", 0) + 2))));
+        if (y.btn("Thinner")) withPaint((r, dd) -> { double h = n(r, "fh", 0) - 2; if (h < 2) r.remove("fh"); else r.put("fh", h); });
+        if (y.btn("Fill all the way to the hull edge")) withPaint((r, dd) -> r.remove("fh"));
+        if (y.btn("Let go (make it an ordinary paint block)")) { final double[][] cur = psel < td.paint.size() ? Geo.copy(td.paint.get(psel).pts) : null; withPaint((r, dd) -> { r.remove("fb"); r.remove("fs"); r.remove("fo"); r.remove("fh"); if (cur != null) r.put("pts", ptsList(cur)); }); }
+      } }
     y.head("SELECTED PAINT BLOCK");
     Map<String, Object> p = item("paint", psel);
     if (y.btn(p != null && n(p, "z", 1) == 0 ? "Layer: BEHIND the hull (click to flip)" : "Layer: in front of the hull (click to flip)")) withPaint((q, dd) -> { q.put("z", n(q, "z", 1) == 0 ? 1.0 : 0.0); q.remove("d"); });

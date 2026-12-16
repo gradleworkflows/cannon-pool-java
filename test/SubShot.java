@@ -29,6 +29,8 @@ public class SubShot {
       s1.put("ps", -1.0); s1.put("pg", 6.0); s2.put("ps", 1.0); s2.put("pg", 0.0);
       LinkedHashMap<String, Object> s3 = new LinkedHashMap<>(); s3.put("y", 0.0); s3.put("t", 5.0); s3.put("c", 3.0); s3.put("dc", 1.0); s3.put("par", 1.0); s3.put("ps", -1.0); s3.put("pg", 2.0); bl.add(s3);
     }
+    if (System.getProperty("fp") != null) { List<Object> pl = (List<Object>) st.get("paint"); if (pl == null) { pl = new ArrayList<>(); st.put("paint", pl); }
+      LinkedHashMap<String, Object> fp = new LinkedHashMap<>(); fp.put("pts", Js.parse("[[0,0],[1,0],[1,1]]")); fp.put("mat", "oak"); fp.put("z", 1.0); fp.put("fb", Double.parseDouble(System.getProperty("fp"))); fp.put("fs", Double.parseDouble(System.getProperty("fs", "-1"))); fp.put("fo", Double.parseDouble(System.getProperty("fo", "2"))); if (System.getProperty("fh") != null) fp.put("fh", Double.parseDouble(System.getProperty("fh"))); fp.put("tint", Js.parse("[200,40,40]")); pl.add(fp); }
     if (System.getProperty("gun") != null) for (Object o : (List<Object>) st.get("mounts")) Js.O(o).put("type", Double.parseDouble(System.getProperty("gun")));
     final String studJson = Js.str(st); System.out.println("square masts with studs ");
     h = new Yard.Host() {
