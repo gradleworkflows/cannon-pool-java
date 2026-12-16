@@ -154,7 +154,7 @@ public abstract class YardBase {
     if (band >= count("bands")) band = -1; if (selMount >= keepM.size()) selMount = -1;
     sync(); reseatMasts();
   }
-  public static double portSize(Data.Cannon c) { return c.wid + 8; }
+  public static double portSize(Data.Cannon c) { return Data.portSize(c); }
 
   public int badness(Map<String, Object> dd) { Sea.Att a = Sea.attachInfo(dd); int no = 0; for (boolean v : a.paint) if (!v) no++; for (boolean v : a.rails) if (!v) no++; for (boolean v : a.ropes) if (!v) no++; return (Sea.disconnected(dd) ? 100 : 0) + no; }
 

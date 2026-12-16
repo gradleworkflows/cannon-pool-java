@@ -306,7 +306,7 @@ public final class Data {
 
   /** the angle a gun rests at when nobody has aimed it: 45 deg for the old default, but a lobbing gun that can rise to 40+ deg rests lower (a third of the way up its arc) so it does not point at the sky */
   public static double restAim(Cannon t) { if (t.screw && Jx.def(t.emin)) return t.emin; return t.emax >= 40 && t.emin < 45 && Jx.def(t.emin) ? t.emin + 0.4 * (t.emax - t.emin) : 45; }
-  public static double portSize(Cannon t) { return t.wid + 8; }
+  public static double portSize(Cannon t) { return t.wid * (t.sideArt != null && Jx.tr(t.sk) ? t.sk : 1) + 8; }
   public static double bandBarrel(Cannon t, double aimDeg) { return t.len * (0.3 + 0.7 * Math.abs(Math.cos(aimDeg * RAD))); }
 
   /** world aim angle (deg, up is negative) limited to the gun's elevation range */

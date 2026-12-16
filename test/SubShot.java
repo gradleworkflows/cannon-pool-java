@@ -20,6 +20,7 @@ public class SubShot {
       public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {}
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(starter)); } };
     Map<String, Object> st = Js.O(Js.parse(starter));
+    if (System.getProperty("gun") != null) for (Object o : (List<Object>) st.get("mounts")) Js.O(o).put("type", Double.parseDouble(System.getProperty("gun")));
     List<Object> bl = (List<Object>) st.get("bands"); String mode = System.getProperty("mode", "sub");
     if (mode.equals("sub")) {
       Map<String, Object> b0 = Js.O(bl.get(0)); b0.put("pk", Double.parseDouble(System.getProperty("pk", "1"))); b0.put("pf", 1.0); b0.put("pw", 2.0); Map<String, Object> b3 = Js.O(bl.get(3)); b3.put("pk", 2.0);
@@ -28,8 +29,8 @@ public class SubShot {
       s1.put("ps", -1.0); s1.put("pg", 6.0); s2.put("ps", 1.0); s2.put("pg", 0.0);
       LinkedHashMap<String, Object> s3 = new LinkedHashMap<>(); s3.put("y", 0.0); s3.put("t", 5.0); s3.put("c", 3.0); s3.put("dc", 1.0); s3.put("par", 1.0); s3.put("ps", -1.0); s3.put("pg", 2.0); bl.add(s3);
     }
-    int cnt = 0;
-    final String studJson = Js.str(st); System.out.println("square masts with studs " + cnt);
+    if (System.getProperty("gun") != null) for (Object o : (List<Object>) st.get("mounts")) Js.O(o).put("type", Double.parseDouble(System.getProperty("gun")));
+    final String studJson = Js.str(st); System.out.println("square masts with studs ");
     h = new Yard.Host() {
       public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {}
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(studJson)); } };
