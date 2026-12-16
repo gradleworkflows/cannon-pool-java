@@ -162,9 +162,13 @@ public final class GfxShip {
       if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
-      { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
-      for (int k = 0; k < 9; k++) {
-        double e = hs * (0.15 + 0.13 * k) + 1; poly(dr, new double[][] { { in0 + nx * ww, in1 + ny * ww }, { bx + dx * e + nx * ww, by + dy * e + ny * ww }, { bx + dx * e - nx * ww, by + dy * e - ny * ww }, { in0 - nx * ww, in1 - ny * ww } }, c(12, 10, 10), GA * 0.2, tf); } }
+      { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), cx = bx - dx * (ww * 0.9), cy = by - dy * (ww * 0.9);
+        for (int k = 0; k < 9; k++) {                                // the shadow has a round back too, like the breech it covers
+          double e = hs * (0.15 + 0.13 * k) + 1; ArrayList<double[]> sh = new ArrayList<>();
+          sh.add(new double[] { bx + dx * e + nx * ww, by + dy * e + ny * ww }); sh.add(new double[] { cx + nx * ww, cy + ny * ww });
+          for (int q = 1; q < 8; q++) { double an = Math.PI * q / 8, ca = Math.cos(an), sa = Math.sin(an); sh.add(new double[] { cx + nx * ww * ca - dx * ww * sa, cy + ny * ww * ca - dy * ww * sa }); }
+          sh.add(new double[] { cx - nx * ww, cy - ny * ww }); sh.add(new double[] { bx + dx * e - nx * ww, by + dy * e - ny * ww });
+          poly(dr, sh.toArray(new double[0][]), c(12, 10, 10), GA * 0.2, tf); } }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
