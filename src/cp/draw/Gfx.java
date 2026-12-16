@@ -77,6 +77,9 @@ public final class Gfx {
     return true;
   }
   /** hull planks (strakes) follow the hull: the plank rows run between the sheer line and the keel line and so curve with them and come together toward the bow and stern, as on a real ship (off: straight planks) */
+  /** how big the planks are against the picture of the wood (1 = as drawn; smaller = more, thinner planks) */
+  public static double PLANK = Double.parseDouble(System.getProperty("cp.plankscale", "0.42"));
+  static double[] scaleM(double[] m) { return m == null ? null : new double[] { m[0] * PLANK, m[1] * PLANK, m[2] * PLANK, m[3] * PLANK, m[4], m[5] }; }
   public static boolean STRAKES = !"false".equals(System.getProperty("cp.strakes"));
   /** one triangle with its picture (tu, tv in picture pixels at each corner) laid on exactly */
   static void plankTri(Painter dr, String key, long r, long g, long b, double alpha, double[] m, Tf tf, double[] P0, double[] P1, double[] P2, double u0, double v0, double u1, double v1, double u2, double v2) {
@@ -116,10 +119,10 @@ public final class Gfx {
     if (Art.tex("hull:shade") != null) return true;
     try {
       java.awt.image.BufferedImage v = new java.awt.image.BufferedImage(4, 64, 2), c = new java.awt.image.BufferedImage(64, 4, 2);
-      for (int y = 0; y < 64; y++) { double f = (y + 0.5) / 64, d = 0.34 * Math.pow(Math.max(0, (f - 0.12) / 0.88), 1.5), h = f < 0.38 ? 0.09 * Math.sin(Math.PI * f / 0.38) : 0, a = h + d * (1 - h);
+      for (int y = 0; y < 64; y++) { double f = (y + 0.5) / 64, d = 0.70 * Math.pow(Math.max(0, (f - 0.18) / 0.82), 1.25), h = f < 0.40 ? 0.14 * Math.sin(Math.PI * f / 0.40) : 0, a = h + d * (1 - h);
         double wl = a > 1e-6 ? h / a : 0; int r = (int) Math.round(255 * wl + 6 * (1 - wl)), g = (int) Math.round(238 * wl + 8 * (1 - wl)), b = (int) Math.round(205 * wl + 16 * (1 - wl)), al = (int) Math.round(255 * a);
         for (int x = 0; x < 4; x++) v.setRGB(x, y, al << 24 | r << 16 | g << 8 | b); }
-      for (int x = 0; x < 64; x++) { double u = (x + 0.5) / 64, d = 0.26 * (1 - u) * (1 - u); int al = (int) Math.round(255 * d); for (int y = 0; y < 4; y++) c.setRGB(x, y, al << 24 | 6 << 16 | 8 << 8 | 16); }
+      for (int x = 0; x < 64; x++) { double u = (x + 0.5) / 64, d = 0.46 * (1 - u) * (1 - u); int al = (int) Math.round(255 * d); for (int y = 0; y < 4; y++) c.setRGB(x, y, al << 24 | 6 << 16 | 8 << 8 | 16); }
       java.io.ByteArrayOutputStream o1 = new java.io.ByteArrayOutputStream(), o2 = new java.io.ByteArrayOutputStream(); javax.imageio.ImageIO.write(v, "png", o1); javax.imageio.ImageIO.write(c, "png", o2);
       Art.dynamic("hull:shade", o1.toByteArray(), 4, 64); Art.dynamic("hull:cap", o2.toByteArray(), 64, 4); return true;
     } catch (Exception e) { return false; }
@@ -143,8 +146,8 @@ public final class Gfx {
     for (int j = 0; j + 1 < n; j++) {
       double dx = X[j + 1] - X[j]; if (dx < 1e-6) continue;
       double[] TL = { X[j], T[j] }, TR = { X[j + 1], T[j + 1] }, BL = { X[j], B[j] }, BR = { X[j + 1], B[j + 1] };
-      plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j], 0, X[j + 1], 0, X[j], hn);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
-      plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1], hn, X[j], hn, X[j + 1], 0);
+      plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j] / PLANK, 0, X[j + 1] / PLANK, 0, X[j] / PLANK, hn / PLANK);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
+      plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1] / PLANK, hn / PLANK, X[j] / PLANK, hn / PLANK, X[j + 1] / PLANK, 0);
     }
     if (SHADE) hullShade(dr, X, T, B, n, P, alpha, tf, m);
     return true;
@@ -211,7 +214,7 @@ public final class Gfx {
       return;
     }
     int tex = look != null && look.tex >= 0 && look.m != null ? look.tex : -1;
-    if (tex >= 0 && (plankPoly(dr, P, tex, look.tint, k, a, look.m, tf) || texPoly(dr, P, tex, look.tint, k, a, look.m, tf))) {
+    if (tex >= 0 && (plankPoly(dr, P, tex, look.tint, k, a, look.m, tf) || texPoly(dr, P, tex, look.tint, k, a, STRAKES ? scaleM(look.m) : look.m, tf))) {
       double[] base = woodAvg(tex, look.tint);
       freshBands(dr, P, look, base, k, a, tf);
       for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; boolean fr = look.fresh != null && look.fresh[i]; line(dr, P[i][0], P[i][1], q[0], q[1], fr ? th * 1.25 : th, fr ? rgb(base, 1.55) : rgb(base, k * 0.45), a, tf); }
