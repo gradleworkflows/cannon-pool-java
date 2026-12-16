@@ -54,6 +54,7 @@ public final class Sails {
   public static final class Frame { public double cx, ytop, W, H; }
   public static Frame sailFrame(Mast m, int i, double f) {
     f = f != 0 ? f : 1; double h = m.h, bx = m.x, by = m.y; Frame fr = new Frame();
+    int[] sd = studAt(m, i); if (sd != null) { Frame b = sailFrame(m, sd[0], f); fr.W = b.W * 0.5 * sailWide(m, i); fr.cx = b.cx + f * sd[1] * (b.W / 2 + fr.W / 2 - 0.03 * b.W); fr.ytop = b.ytop + b.H * 0.04; fr.H = b.H * 0.92 * clamp(sailH(m, i), 0.25, 3); return fr; }
     if (m.rig.equals("square") || m.rig.equals("sprittop")) {
       int n = m.rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n, topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true);
       fr.cx = bx; fr.ytop = by - h * U.at(topU); fr.W = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i); fr.H = h * (U.at(topU) - U.at(botU)); return fr; }
@@ -74,7 +75,28 @@ public final class Sails {
     double[] c = { (a[0] + b[0]) / 2 + sg * dy / L * 2 * k * L, (a[1] + b[1]) / 2 - sg * dx / L * 2 * k * L };
     return k != 0 ? bez2(a, c, b, n) : new double[][] { a, b };
   }
-  public static int nSails(Mast m) { return m.rig.equals("sprittop") ? 1 : m.rig.equals("square") ? (int) clamp(m.tiers, 1, 3) : m.rig.equals("sprit") ? 0 : 1; }
+  /** the tiers' own sails; studding (side) sails come after them in the sail numbering */
+  public static int nBase(Mast m) { return m.rig.equals("sprittop") ? 1 : m.rig.equals("square") ? (int) clamp(m.tiers, 1, 3) : m.rig.equals("sprit") ? 0 : 1; }
+  public static int studBits(Mast m, int t) { return m.stud != null && t >= 0 && t < m.stud.length && m.rig.equals("square") ? m.stud[t] & 3 : 0; }
+  public static int studCount(Mast m) { if (m.stud == null || !m.rig.equals("square")) return 0; int n = 0, nb = nBase(m); for (int t = 0; t < nb; t++) n += Integer.bitCount(studBits(m, t)); return n; }
+  public static int nSails(Mast m) { return nBase(m) + studCount(m); }
+  /** {tier, side} of a studding sail (side +1 = fore, -1 = aft), or null for a tier's own sail */
+  public static int[] studAt(Mast m, int i) {
+    int nb = nBase(m); if (i < nb) return null; int k = i - nb;
+    for (int t = 0; t < nb; t++) for (int bit = 1; bit <= 2; bit++) if ((studBits(m, t) & bit) != 0) { if (k-- == 0) return new int[] { t, bit == 1 ? 1 : -1 }; }
+    return null;
+  }
+  /** a studding sail's shape: a trapezoid, narrow at its yard, wide at its foot, hung from a boom */
+  public static Mast.Cust studCust() {
+    Mast.Cust c = new Mast.Cust(); c.v = new double[][] { { -0.8, 0 }, { 0.8, 0 }, { 1, 1 }, { -1, 1 } }; c.k = new double[] { 0, 0.012, -0.05, 0.012 };
+    c.sp = new ArrayList<>(); c.sp.add(new Object[] { new double[] { -1.0, 0 }, new double[] { 1.0, 0 } }); return c;
+  }
+  /** every studding sail has its shape (the sheets and booms of a studding sail are part of it: nothing to tie) */
+  public static void ensureStud(Mast m) {
+    int n = nSails(m), nb = nBase(m); if (n <= nb) return;
+    if (m.cs == null || m.cs.length < n) { Mast.Cust[] a = new Mast.Cust[n]; if (m.cs != null) System.arraycopy(m.cs, 0, a, 0, m.cs.length); m.cs = a; }
+    for (int i = nb; i < n; i++) if (m.cs[i] == null) m.cs[i] = studCust();
+  }
   public static double[][] bez2(double[] a, double[] c, double[] b, int n) {
     double[][] out = new double[n + 1][]; for (int i = 0; i <= n; i++) { double t = (double) i / n, u = 1 - t; out[i] = new double[] { u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1] }; } return out;
   }
@@ -239,6 +261,7 @@ public final class Sails {
           double bulge = bm * dir * 0.22 * Wy * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
           int fk = out.folds.size(); double[][] sp0 = squarePanel(bx, Wy, ytop, Hs, bulge, i, false); if (yb) collapse(sp0, fk, ytop, Hs);
         }
+        if (rig.equals("square")) for (int i = n; i < nSails(m); i++) if (hasCust(m, i)) customSail(i);       // the studding sails
       } else if ((rig.equals("lateen") || rig.equals("gaff")) && hasCust(m, 0)) {
         customSail(0);
       } else if (rig.equals("lateen")) {

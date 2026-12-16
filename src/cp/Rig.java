@@ -140,7 +140,7 @@ public final class Rig {
     int si0 = -1; int[] cc = m.ccut != null && m.ccut.length == m.sails.size() ? m.ccut.clone() : new int[m.sails.size()]; boolean ccChanged = false;
     for (Mast.SailRt s : m.sails) {
       si0++; if (Sails.goneAt(m, si0)) { sl.add(0.0); s.f = 0; continue; }       // a sail shot away on its own draws nothing and has no corners to lose
-      int n = s.att.length, lost = 0; double loss = 0; for (int c = 0; c < n; c++) if (!s.att[c]) { lost++; boolean was = s.tied0 != null && c < s.tied0.length && s.tied0[c];
+      int n = s.att.length, lost = 0; double loss = 0; boolean studSail = si0 >= Sails.nBase(m); for (int c = 0; c < n; c++) if (!s.att[c] && !studSail) { lost++; boolean was = s.tied0 != null && c < s.tied0.length && s.tied0[c];
         loss += (was ? 1.0 : 0.5) / n;      // a corner that had its sheet and lost it lets the wind blow the sail back: half of the sail's drive for each of the two, and with both gone the sail is useless
         if (was && (cc[si0] >> c & 1) == 0) { cc[si0] |= 1 << c; ccChanged = true; } }
       double f = 1 - loss;

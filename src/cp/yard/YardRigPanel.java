@@ -186,6 +186,13 @@ public abstract class YardRigPanel extends YardRigTools {
       int m2 = y.grid(new String[] { "Sails -", "Sails +", "Select sail: next" }, 3, -1);
       if (m2 == 0 || m2 == 1) withMast((kk, dd) -> { if (rg(kk).equals("square")) retargetSails(selMast, q -> q.put("tiers", m2 == 0 ? Math.max(1, n(q, "tiers", 1) - 1) : Math.min(3, n(q, "tiers", 1) + 1))); });
       if (m2 == 2) { int ns = Sails.nSails(tk); if (ns > 0) selSail = (selSail + 1) % ns; infoKey = ""; }
+      if (rg(k).equals("square")) {
+        int nb = Sails.nBase(tk), tier = Math.min(selSail, nb - 1); { int[] sa = Sails.studAt(tk, selSail); if (sa != null) tier = sa[0]; }
+        int bits = Sails.studBits(tk, tier); final int ft = tier;
+        y.hint("Studding sails hang beside the sail of tier " + (tier + 1) + " on booms. They add cloth and speed in a following wind.", Yui.HINT, 10.5);
+        int sg = y.grid(new String[] { (bits & 1) != 0 ? "Fore side sail: ON" : "Fore side sail: off", (bits & 2) != 0 ? "Aft side sail: ON" : "Aft side sail: off" }, 2, -1);
+        if (sg == 0 || sg == 1) { final int bit = sg == 0 ? 1 : 2; pushUndo(snap()); retargetSails(selMast, q -> { int[] a = new int[3]; List<Object> st = L(q.get("stud")); for (int i = 0; i < 3; i++) a[i] = st != null && i < st.size() ? (int) n(st.get(i), 0) & 3 : 0; a[ft] ^= bit; boolean any = false; for (int v : a) if (v != 0) any = true; if (!any) q.remove("stud"); else { ArrayList<Object> l = new ArrayList<>(); for (int v : a) l.add((double) v); q.put("stud", l); } }); infoKey = ""; refresh(true); }
+      }
       sailTuning(y, true, false); rigging(y);
       if (y.btn("Remove mast", Yui.RED, false)) withMast((kk, dd) -> { dropMast(selMast); selMast = -1; });
     } else {
