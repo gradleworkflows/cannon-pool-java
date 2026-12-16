@@ -278,8 +278,11 @@ public abstract class YardRig extends YardPanel {
       ArrayList<Map<String, Object>> side = new ArrayList<>();
       for (double sc : new double[] { 0.55, 0.8, 1.05 }) for (double s = s0 * sc; s >= 10; s -= 6) { double x = Math.round(kx + dir * s); double[] t = topAt(x); if (t != null) { Map<String, Object> r = add.apply(end.apply(new Object[] { low, dir }), new double[] { x, Math.round(t[0]) }); if (r != null) side.add(r); break; } }
       for (int j = 1; j < xs.size(); j++) add.apply(end.apply(new Object[] { xs.get(j), dir }), end.apply(new Object[] { xs.get(j - 1), dir }));
-      Map<String, Object> mid = side.isEmpty() ? null : side.get(side.size() / 2);
-      if (mid != null && rl.size() < MAX_ROPES) { Map<String, Object> r = newRope(rEnd(mid, 0), rEnd(mid, 1)); r.put("t", "rat"); r.put("w", 24.0); rl.add(r); }
+      if (side.size() >= 2 && rl.size() < MAX_ROPES) {      // the ratlines are tied across the shrouds: the ladder is centred between the outer ones and is as wide as they are apart at the deck; they all meet at the crosstrees, so it narrows to nothing there
+        Map<String, Object> f0 = side.get(0), f1 = side.get(side.size() - 1); double[] h0 = rEnd(f0, 0), h1 = rEnd(f0, 1), g1 = rEnd(f1, 1), hd = rEnd(f1, 0);
+        double fx = Math.round((h1[0] + g1[0]) / 2), wd = Math.abs(h1[0] - g1[0]); double[] tt = topAt(fx); double fy = tt != null ? Math.round(tt[0]) : Math.round((h1[1] + g1[1]) / 2);
+        Map<String, Object> r = newRope(h0, new double[] { fx, fy }); r.put("t", "rat"); r.put("w", Math.max(8, wd)); r.put("ts", 1.0); rl.add(r);
+      } else if (!side.isEmpty() && rl.size() < MAX_ROPES) { Map<String, Object> mid = side.get(0); Map<String, Object> r = newRope(rEnd(mid, 0), rEnd(mid, 1)); r.put("t", "rat"); r.put("w", 12.0); rl.add(r); }
     }
     return cnt[0];
   }

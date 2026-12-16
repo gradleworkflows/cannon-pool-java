@@ -205,27 +205,28 @@ public final class GfxMast {
   }
   static double[] rgbMul(double[] c, double k) { return new double[] { c[0] * k, c[1] * k, c[2] * k }; }
 
-  /** a ratline ladder: n tarred shrouds (spread w apart at the deck, drawing together towards the top) with a ratline tied across them level with the ship at each step, a clove hitch where each one crosses a shroud and a little sag between shrouds; from p to q (output coordinates). hx, hy = the ship's own horizontal in output coordinates (the ratlines stay level with the ship, not square to the shrouds) */
-  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0); }
-  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy) {
-    double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;     // the ship's up
-    if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }                                       // p = the foot
+  /** a ratline ladder from p (the foot) to q: ratlines tied level with the ship across the shrouds, a clove hitch where each crosses a shroud, a little sag between. ts = tied across real shrouds (the auto shrouds): the shrouds are drawn as ropes of their own, the ladder is w wide at the foot and narrows to nothing at the head, where they meet, and only the ratlines are drawn; otherwise (a ladder placed by hand) it brings its own two side lines. hx, hy = the ship's own horizontal in output coordinates */
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false); }
+  public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts) {
+    double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
+    if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
     if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w)) return;
-    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 0.7;
-    int n = (int) Math.max(2, Math.min(12, Math.round(w / t1 / 2.4) + 1)); double step = Math.max(8 * t1, L / 80); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
-    double[] tar = c(34, 28, 24), rat = c(44, 36, 30), knot = c(24, 19, 16), dead = c(150, 118, 78);
-    if (tiny) { double nx = hx * w / 2, ny = hy * w / 2, ex = hx * w * (1 - TAPER) / 2, ey = hy * w * (1 - TAPER) / 2; poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + ex, q[1] + ey }, { q[0] - ex, q[1] - ey }, { p[0] - nx, p[1] - ny } }, c(150, 122, 84), Math.round(alpha * 0.55), null); }
-    for (int k = 0; k < n; k++) { double f = (double) k / (n - 1) - 0.5; line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, (k == 0 || k == n - 1 ? 1.3 : 1.0) * t1, tar, alpha, null); }
-    if (!tiny && (!GfxCloth.VIEW.on || GfxCloth.VIEW.z >= 0.8)) for (int k = 0; k < n; k++) { double f = (double) k / (n - 1) - 0.5, x = p[0] + hx * w * f, y = p[1] + hy * w * f; double r = Math.min(2.4 * t1, w / Math.max(1, n - 1) * 0.42); line(dr, x, y, x + 0.01, y, 2 * r, dead, alpha, null); }      // the deadeyes at the foot
-    if (tiny) return;
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = ts ? 1 : 0.15;
+    int n = ts ? 3 : 2; double step = Math.max(9.5 * t1, L / 45); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
+    double[] tar = c(34, 28, 24), rat = c(128, 102, 70), knot = c(58, 44, 30);
+    if (!ts) {
+      double[] side = c(78, 58, 40);
+      if (tiny) { double nx = hx * w / 2, ny = hy * w / 2, ex = hx * w * (1 - TAPER) / 2, ey = hy * w * (1 - TAPER) / 2; poly(dr, new double[][] { { p[0] + nx, p[1] + ny }, { q[0] + ex, q[1] + ey }, { q[0] - ex, q[1] - ey }, { p[0] - nx, p[1] - ny } }, c(150, 122, 84), Math.round(alpha * 0.55), null); return; }
+      for (int k = 0; k < 2; k++) { double f = k - 0.5; line(dr, p[0] + hx * w * f, p[1] + hy * w * f, q[0] + hx * w * (1 - TAPER) * f, q[1] + hy * w * (1 - TAPER) * f, 1.5 * t1, side, alpha, null); }
+    } else if (tiny) return;
     boolean knots = !GfxCloth.VIEW.on || GfxCloth.VIEW.z >= 1.2;
     for (double s = step * 0.8; s < L - step * 0.5; s += step) {
-      double tt = s / L, wt = w * (1 - TAPER * tt), cx = p[0] + dx * s, cy = p[1] + dy * s, sag = 0.05 * wt / Math.max(1, n - 1) * 2; double[] last = null;
+      double tt = s / L, wt = w * (1 - TAPER * tt); if (wt < 2.5 * t1) break; double cx = p[0] + dx * s, cy = p[1] + dy * s, sag = 0.04 * wt / Math.max(1, n - 1); double[] last = null;
       for (int k = 0; k < n; k++) {
-        double f = (double) k / (n - 1) - 0.5, x = cx + hx * wt * f, y = cy + hy * wt * f; if (k == 0 && n > 2) { last = new double[] { x, y }; continue; }        // the foremost shroud is left bare, the ratlines start at the next one
-        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 0.8 * t1, rat, alpha, null); line(dr, mx, my, x, y, 0.8 * t1, rat, alpha, null); }
-        if (knots) line(dr, x, y, x + 0.01, y, 1.6 * t1, knot, alpha, null);
+        double f = (double) k / (n - 1) - 0.5, x = cx + hx * wt * f, y = cy + hy * wt * f; if (!ts && k == 0 && n > 2) { last = new double[] { x, y }; continue; }
+        if (last != null) { double mx = (last[0] + x) / 2 - ux * sag, my = (last[1] + y) / 2 - uy * sag; line(dr, last[0], last[1], mx, my, 1.1 * t1, ts ? rat : c(138, 110, 76), alpha, null); line(dr, mx, my, x, y, 1.1 * t1, ts ? rat : c(138, 110, 76), alpha, null); }
+        if (knots) line(dr, x, y, x + 0.01, y, 1.8 * t1, ts ? knot : c(100, 78, 54), alpha, null);
         last = new double[] { x, y };
       }
     }

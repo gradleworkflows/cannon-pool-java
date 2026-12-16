@@ -28,7 +28,7 @@ public final class Body {
   public static final class WinRt { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; public Blk host; }
   /** one end of a rope: on the hull (fixed local position) or on a mast / sail (offset in the mast's frame) */
   public static final class End { public boolean h; public double x, y; public String t; public int mi; public double ox, oy; public Blk host; public boolean hostSet, hostNear; }
-  public static final class RopeRt { public double[] a, b; public String t; public double w = Double.NaN; public String kind; public ArrayList<Integer> hb, mm; public ArrayList<int[]> corners; public End ea, eb; public double L0, T; public boolean alive = true, conv; public double snap, snapT, hx, hy, px, py; }
+  public static final class RopeRt { public double[] a, b; public String t; public double w = Double.NaN; public boolean ts; public String kind; public ArrayList<Integer> hb, mm; public ArrayList<int[]> corners; public End ea, eb; public double L0, T; public boolean alive = true, conv; public double snap, snapT, hx, hy, px, py; }
   public static final class Leak { public double x, y, A, r; }
   public static final class Hang { public ArrayList<Blk> blocks; public double neck, t; }
   public static final class Fire { public String kind; public Object ref; public double[] spec; public double t, life, sp, acc, snuff, retryT; }
@@ -95,7 +95,7 @@ public final class Body {
     }
     Rig.RopeInfo info = Rig.ropeInfo(design.blocks, design.masts, design.ropes, b.facing, expd);
     for (Rig.IRope r : info.ropes) {
-      RopeRt o = new RopeRt(); o.a = r.a; o.b = r.b; o.t = r.t; o.w = r.w; o.kind = r.kind; o.hb = r.hb; o.mm = r.mm; o.corners = r.corners; o.ea = endOf(design, r.a, r.ca, r.da); o.eb = endOf(design, r.b, r.cb, r.db);
+      RopeRt o = new RopeRt(); o.a = r.a; o.b = r.b; o.t = r.t; o.w = r.w; o.ts = r.ts; o.kind = r.kind; o.hb = r.hb; o.mm = r.mm; o.corners = r.corners; o.ea = endOf(design, r.a, r.ca, r.da); o.eb = endOf(design, r.b, r.cb, r.db);
       o.L0 = Math.max(1, Jx.hypot(r.b[0] + r.db[0] - r.a[0] - r.da[0], r.b[1] + r.db[1] - r.a[1] - r.da[1])); o.T = 0; o.alive = true; b.ropes.add(o);
     }
     for (int i = 0; i < b.masts.size(); i++) {

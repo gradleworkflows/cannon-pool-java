@@ -13,7 +13,7 @@ public final class Rig {
   /** where a rope end lands: hull / pole / sail / free */
   public static final class Cls { public String t; public int mi = -1, blk = -1; public double frac; Cls(String t) { this.t = t; } }
   public static final class IRope {
-    public double[] a, b; public String t; public double w = Double.NaN; public String kind = "loose"; public Cls ca, cb; public ArrayList<int[]> corners = new ArrayList<>(); public boolean tie, tieA, tieB;
+    public double[] a, b; public String t; public double w = Double.NaN; public boolean ts; public String kind = "loose"; public Cls ca, cb; public ArrayList<int[]> corners = new ArrayList<>(); public boolean tie, tieA, tieB;
     public double[] da = {0, 0}, db = {0, 0}; public ArrayList<Integer> hb = new ArrayList<>(), mm = new ArrayList<>(); public int mi = -1, blk = -1; public double frac, hx;
   }
   public static final class RopeInfo { public ArrayList<IRope> ropes = new ArrayList<>(); public ArrayList<Mast> masts = new ArrayList<>(); }
@@ -48,7 +48,7 @@ public final class Rig {
     }
     ArrayList<double[][]> apCache = new ArrayList<>(); for (int i = 0; i < masts.size(); i++) apCache.add(null);
     for (Design.Rope r : ropes) {
-      Cls ca = cls(r.a, hulls, shapes, masts, f), cb = cls(r.b, hulls, shapes, masts, f); IRope o = new IRope(); o.a = r.a; o.b = r.b; o.ca = ca; o.cb = cb; o.t = r.t; o.w = r.w;
+      Cls ca = cls(r.a, hulls, shapes, masts, f), cb = cls(r.b, hulls, shapes, masts, f); IRope o = new IRope(); o.a = r.a; o.b = r.b; o.ca = ca; o.cb = cb; o.t = r.t; o.w = r.w; o.ts = r.ts;
       if ("rat".equals(r.t)) {
         if (ca.t.equals("hull")) o.hb.add(ca.blk); if (cb.t.equals("hull")) o.hb.add(cb.blk);
         if (ca.t.equals("pole") || ca.t.equals("sail")) o.mm.add(ca.mi); if (cb.t.equals("pole") || cb.t.equals("sail")) o.mm.add(cb.mi);
