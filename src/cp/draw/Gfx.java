@@ -286,9 +286,33 @@ public final class Gfx {
     for (int k = 0; k <= 12; k++) { double a = Math.PI / 2 - Math.PI * k / 12; poly.add(new double[] { ue - dp * Math.cos(a), A.cy + hb * Math.sin(a) }); }
     poly.add(new double[] { ue, 0 });
     double[][] Q = new double[poly.size()][]; for (int k = 0; k < Q.length; k++) { double u = poly.get(k)[0], v = poly.get(k)[1]; Q[k] = new double[] { tx + ax * u + cx * v, ty + ay * u + cy * v }; }
-    double[] sig = { A.w, A.h, A.cy, hb }; int[] tri = gunTri(key, sig, poly);
-    dr.texTri(Q, tri, canKey(key), col[0], col[1], col[2], alpha, new double[] { ax, ay, cx, cy, tx, ty });
+    double[] sig = { A.w, A.h, A.cy, hb }; int[] tri = gunTri(key, sig, poly); double[] mt = { ax, ay, cx, cy, tx, ty };
+    if (CLIP != null && CLIPPL != null) {      // the breech is inside the port: behind the port's front edge only the part inside the opening shows
+      double[][] op = new double[CLIP.length][]; for (int k = 0; k < op.length; k++) op[k] = pt(tf, CLIP[k][0], CLIP[k][1]);
+      double[] pp = pt(tf, CLIPPL[0], CLIPPL[1]), pq = pt(tf, CLIPPL[0] + CLIPPL[2], CLIPPL[1] + CLIPPL[3]);
+      double[][] fr = clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], true), bk = clipConvex(clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], false), op);
+      if (fr.length >= 3) dr.tex(fr, canKey(key), col[0], col[1], col[2], alpha, mt);
+      if (bk.length >= 3) dr.tex(bk, canKey(key), col[0], col[1], col[2], alpha, mt);
+      return true;
+    }
+    dr.texTri(Q, tri, canKey(key), col[0], col[1], col[2], alpha, mt);
     return true;
+  }
+  /** the opening of the port (drawing space, convex) and the plane across the barrel where it leaves it: set by cannon() around a sprite gun */
+  public static double[][] CLIP; public static double[] CLIPPL;
+  /** the part of S on one side of the line through (px,py) with normal (ux,uy) */
+  public static double[][] clipHalf(double[][] S, double px, double py, double ux, double uy, boolean ahead) {
+    ArrayList<double[]> o = new ArrayList<>(); int n = S.length; double sg = ahead ? 1 : -1;
+    for (int i = 0; i < n; i++) { double[] a = S[i], b = S[(i + 1) % n]; double da = sg * ((a[0] - px) * ux + (a[1] - py) * uy), db = sg * ((b[0] - px) * ux + (b[1] - py) * uy);
+      if (da >= 0) o.add(a); if ((da >= 0) != (db >= 0)) { double f = da / (da - db); o.add(new double[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f }); } }
+    return o.toArray(new double[0][]);
+  }
+  /** S cut to the convex polygon C */
+  public static double[][] clipConvex(double[][] S, double[][] C) {
+    double ar = 0; for (int i = 0; i < C.length; i++) { double[] a = C[i], b = C[(i + 1) % C.length]; ar += a[0] * b[1] - b[0] * a[1]; } double sg = ar >= 0 ? 1 : -1;
+    double[][] cur = S;
+    for (int i = 0; i < C.length && cur.length >= 3; i++) { double[] a = C[i], b = C[(i + 1) % C.length]; double ux = -(b[1] - a[1]) * sg, uy = (b[0] - a[0]) * sg; cur = clipHalf(cur, a[0], a[1], ux, uy, true); }
+    return cur;
   }
   public static void ring(Painter dr, double x, double y, double size, Tf tf, double k) {
     Art.Can A = Art.can("ring");

@@ -158,8 +158,12 @@ public final class GfxShip {
       if (bnd.pass == 1) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
+      double[][] open = null; double[] plane = null;
+      if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0); plane = new double[] { bx + dx * hs * 0.8, by + dy * hs * 0.8, dx, dy }; }
+      Gfx.CLIP = open; Gfx.CLIPPL = plane;
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
-      if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
+      Gfx.CLIP = null; Gfx.CLIPPL = null;
+      if (!artOk) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }; if (open != null) { for (double[][] pc : new double[][][] { Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, true), Gfx.clipConvex(Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, false), open) }) if (pc.length >= 3) poly(dr, pc, rgb(barrel, 1), GA, tf); } else poly(dr, qd, rgb(barrel, 1), GA, tf); }
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
       { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), cx = bx - dx * (ww * 0.9), cy = by - dy * (ww * 0.9);
@@ -168,7 +172,7 @@ public final class GfxShip {
           sh.add(new double[] { bx + dx * e + nx * ww, by + dy * e + ny * ww }); sh.add(new double[] { cx + nx * ww, cy + ny * ww });
           for (int q = 1; q < 8; q++) { double an = Math.PI * q / 8, ca = Math.cos(an), sa = Math.sin(an); sh.add(new double[] { cx + nx * ww * ca - dx * ww * sa, cy + ny * ww * ca - dy * ww * sa }); }
           sh.add(new double[] { cx - nx * ww, cy - ny * ww }); sh.add(new double[] { bx + dx * e - nx * ww, by + dy * e - ny * ww });
-          poly(dr, sh.toArray(new double[0][]), c(12, 10, 10), GA * 0.2, tf); } }
+          double[][] sp2 = sh.toArray(new double[0][]); if (open != null) sp2 = Gfx.clipConvex(sp2, open); if (sp2.length >= 3) poly(dr, sp2, c(12, 10, 10), GA * 0.2, tf); } }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
