@@ -145,7 +145,7 @@ public final class GfxShip {
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
     if (bnd != null) {
-      boolean old = bnd.shape == 0 && bnd.frame == bnd.frame0;       // square ports keep the plain look they always had
+      boolean old = false;       // square ports keep the plain look they always had
       double hs = Math.min(Data.portSize(t) + (old || !(t.sideArt != null && Jx.tr(t.sk)) ? 0 : t.wid * (t.sk - 1)), bnd.t - 2) / 2;
       if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       else if (bnd.pass != 2) {
