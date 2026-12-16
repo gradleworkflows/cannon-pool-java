@@ -350,8 +350,17 @@ public final class GfxShip {
   static void sideDetails(Painter dr, List<Block> bl, Band bd, double[] xr, Tf tf, double a) {
     double col[] = bd.tint != null ? bd.tint : BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], iron = 0, st = Math.max(bd.vt == 3 ? 1 : 6, bd.vs), h = Math.max(4, bd.vh), w = Math.max(1, bd.vw);
     double[] dark = rgb(col, 0.45), iro = c(36, 34, 38), hi = rgb(col, 1.18);
+    // with guns in the band the details sit exactly in the gaps between them (every gap, or every n-th when the step is wider)
+    double[] xsl = null;
+    if (bd.gx != null && bd.gx.length >= 2) {
+      double sp = (bd.gx[bd.gx.length - 1] - bd.gx[0]) / (bd.gx.length - 1); int stride = bd.vt == 3 ? 1 : Math.max(1, (int) Math.round(st / Math.max(1, sp))), first = ((int) Math.floor(Math.abs(bd.vp) / 5)) % stride;
+      ArrayList<Double> L = new ArrayList<>(); int per = bd.vt == 3 ? 1 : bd.vn; for (int k = first; k + 1 < bd.gx.length; k += stride) for (int q = 1; q <= per; q++) L.add(bd.gx[k] + (bd.gx[k + 1] - bd.gx[k]) * q / (per + 1));
+      if (bd.vt == 3) { double want = xr[0] + bd.vp, best = 1e18, bx = 0; for (double q : L) if (Math.abs(q - want) < best) { best = Math.abs(q - want); bx = q; } L.clear(); if (best < 1e17) L.add(bx); }
+      xsl = new double[L.size()]; for (int k = 0; k < xsl.length; k++) xsl[k] = L.get(k);
+    }
     int cnt = 0;
-    for (double x = xr[0] + bd.vp; x < xr[1] && cnt < 400; x += (bd.vt == 3 && bd.vs <= 1 ? 1e9 : st), cnt++) {
+    for (int xi = 0; xsl != null ? xi < xsl.length : true; xi++) {
+      double x = xsl != null ? xsl[xi] : xr[0] + bd.vp + xi * (bd.vt == 3 && bd.vs <= 1 ? 1e9 : st); if (xsl == null && (x >= xr[1] || cnt++ >= 400)) break;
       if (x < xr[0] - 0.01) continue;
       double yc = Bands.yAt(bd, x), tt = Bands.tAt(bd, x); boolean in = false; for (Block k : bl) if (Geo.pointInPolyAny(k.pts, x, yc)) { in = true; break; }
       if (!in) continue;

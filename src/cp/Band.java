@@ -14,7 +14,8 @@ public final class Band {
   /** gun ports of this band: shape (0 square, 1 round, 2 arched, 3 wide), frame colour (-1 = the band colour, darkened), frame width (<=0 = default 2) */
   public int pk, pf = -1, pst, pwd; public double pw;
   /** side details hung on the band: kind (0 none, 1 vertical ribs, 2 channels with chain plates, 3 entry ladder), step between them, height, width, first position (x of the first one) */
-  public int vt; public double vs = 40, vh = 30, vw = 3, vp;
+  /** x of the guns in the ports of this band, sorted (set by Design): ribs and channels then sit exactly between them */ public double[] gx;
+  public int vt, vn = 1; public double vs = 40, vh = 30, vw = 3, vp;
   public int par = -1, ps = 1; public double pg; public Band parent;
   public double[][] pts, tp;
   public double[] tint;
@@ -25,7 +26,7 @@ public final class Band {
     b.rt = num(j, "rt"); b.zl = num(j, "zl"); b.zh = num(j, "zh"); b.ea = num(j, "ea"); b.eb = num(j, "eb"); b.dc = num(j, "dc");
     b.c = (int) num(j, "c", 0); if (has(j, "tex")) b.tex = (int) num(j, "tex"); if (has(j, "trim")) b.trim = (int) num(j, "trim");
     if (has(j, "d")) b.d = (int) num(j, "d"); b.zz = bool(j, "zz"); b.gs = bool(j, "gs"); b.pts = pts(j.get("pts")); b.tp = pts(j.get("tp"));
-    b.pk = (int) num(j, "pk", 0); b.pf = has(j, "pf") ? (int) num(j, "pf") : -1; b.pw = num(j, "pw", 0); b.vt = (int) num(j, "vt", 0); b.vs = num(j, "vs", 40); b.vh = num(j, "vh", 30); b.vw = num(j, "vw", 3); b.vp = num(j, "vp", 0); b.pst = (int) num(j, "pst", 0); b.pwd = (int) num(j, "pwd", 0);
+    b.pk = (int) num(j, "pk", 0); b.pf = has(j, "pf") ? (int) num(j, "pf") : -1; b.pw = num(j, "pw", 0); b.vt = (int) num(j, "vt", 0); b.vn = Math.max(1, Math.min(4, (int) num(j, "vn", 1))); b.vs = num(j, "vs", 40); b.vh = num(j, "vh", 30); b.vw = num(j, "vw", 3); b.vp = num(j, "vp", 0); b.pst = (int) num(j, "pst", 0); b.pwd = (int) num(j, "pwd", 0);
     if (has(j, "par")) { b.par = (int) num(j, "par"); b.ps = num(j, "ps", 1) < 0 ? -1 : 1; b.pg = num(j, "pg", 0); }
     b.tint = arr(j.get("tint")); if (has(j, "wrap")) b.wrap = (int) num(j, "wrap");
     return b;

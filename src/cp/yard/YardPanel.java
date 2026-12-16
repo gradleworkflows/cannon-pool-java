@@ -565,7 +565,7 @@ public abstract class YardPanel extends YardDraw {
 
     y.head("SIDE DETAILS (hung along this band)");
     String[] vn = { "none", "VERTICAL RIBS", "CHANNELS + CHAIN PLATES", "ENTRY LADDERS" }; int vt0 = bd != null ? (int) n(bd, "vt", 0) & 3 : 0;
-    y.hint("Ribs: upright timbers (put them between the ports). Channels: the ledges the shrouds are spread on, with chain plates and deadeyes. Ladders: rails with rungs. They follow the band's curve. Step = distance between them (a ladder with step 1 is a single one).");
+    y.hint("Ribs: upright timbers (put them between the ports). Channels: the ledges the shrouds are spread on, with chain plates and deadeyes. Ladders: rails with rungs. They follow the band's curve. When the band has guns, ribs and channels sit exactly in the gaps between them (Step wider = every 2nd or 3rd gap; Start moves where the pattern begins; a ladder goes to the gap nearest its start). Without guns: Step = distance between them (a ladder with step 1 is a single one).");
     g = y.grid(new String[] { "Details: " + vn[vt0] + " (next)", "Details: previous", "Step between: wider", "Step between: narrower", "Taller", "Shorter", "Wider", "Narrower", "Start further toward the bow (+5)", "Start further toward the stern (-5)" }, 2, -1);
     if (g >= 0) { final int gg = g; withBand((b, dd) -> {
       int v = (int) n(b, "vt", 0) & 3;
@@ -575,6 +575,7 @@ public abstract class YardPanel extends YardDraw {
       else if (gg == 4 || gg == 5) b.put("vh", Math.max(4, Math.min(120, n(b, "vh", 30) + (gg == 4 ? 4 : -4))));
       else if (gg == 6 || gg == 7) b.put("vw", Math.max(1, Math.min(20, n(b, "vw", 3) + (gg == 6 ? 1 : -1))));
       else b.put("vp", n(b, "vp", 0) + (gg == 8 ? 5 : -5)); }); }
+    if (y.btn("In each gap between guns: " + (bd != null ? Math.max(1, Math.min(4, (int) n(bd, "vn", 1))) : 1) + " (click for more)")) withBand((b, dd) -> { int v = Math.max(1, Math.min(4, (int) n(b, "vn", 1))) % 4 + 1; if (v == 1) b.remove("vn"); else b.put("vn", (double) v); });
     if (y.btn("Put the details BETWEEN this band's guns (set step and start)")) withBand((b, dd) -> {
       ArrayList<Double> xs = new ArrayList<>(); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) xs.add(n(m, "x")); } Collections.sort(xs);
       if (xs.size() < 2) { flash("This band needs at least two guns"); return; }
