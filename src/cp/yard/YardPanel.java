@@ -548,6 +548,12 @@ public abstract class YardPanel extends YardDraw {
       if (gg == 2 || gg == 3) { f = f < 0 ? (gg == 2 ? 0 : nc2 - 1) : f + (gg == 2 ? 1 : -1); if (f < 0 || f >= nc2) b.remove("pf"); else b.put("pf", (double) f); }
       if (gg == 4) b.remove("pf");
       if (gg == 5) { double w = n(b, "pw", 2) + 1; if (w > 5) w = 1; b.put("pw", w); } }); }
+    String[] fs = { "plain colour", "GOLDEN TRIM", "WOODEN PLANKS" }; int ps0 = bd != null ? (int) n(bd, "pst", 0) % 3 : 0, nw = Math.max(1, Art.WOOD.size());
+    g = y.grid(new String[] { "Port frame made of: " + fs[ps0] + " (next)", "Port frame made of: previous", "Frame wood: next", "Frame wood: previous" }, 2, -1);
+    if (g >= 0) { final int gg = g, nw2 = nw; withBand((b, dd) -> {
+      int st = (int) n(b, "pst", 0) % 3, w = (int) n(b, "pwd", 0);
+      if (gg < 2) { st = (st + (gg == 0 ? 1 : 2)) % 3; if (st == 0) b.remove("pst"); else b.put("pst", (double) st); }
+      else { if (st != 2) { st = 2; b.put("pst", 2.0); } w = (w + (gg == 2 ? 1 : nw2 - 1)) % nw2; b.put("pwd", (double) w); } }); }
     if (pf0 >= 0) y.swatch(Gfx.BAND_COLS[Math.min(nc - 1, pf0)], "port frame colour " + (pf0 + 1) + " / " + nc);
     y.head("GUN SEGMENT LENGTH (drag the round ends, or use these)");
     g = y.grid(new String[] { "Stern end: longer (+10)", "Stern end: shorter (-10)", "Bow end: longer (+10)", "Bow end: shorter (-10)" }, 2, -1);

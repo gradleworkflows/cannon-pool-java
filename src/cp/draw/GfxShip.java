@@ -10,9 +10,9 @@ import static cp.draw.Gfx.*;
 /** gfx.js: guns, bands, windows, paint and balustrades */
 public final class GfxShip {
   static final double RAD = Math.PI / 180;
-  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame, frame0; public double fw = 2;
+  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
-    public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
+    public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
 
   /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
   public static double LEN = 1;
@@ -150,8 +150,7 @@ public final class GfxShip {
       if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
-        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(bnd.frame, 0.55), GA, tf);          // a thin darker edge all round, so the frame stands out of the planking
-        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), bnd.frame, GA, tf);
+        portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);                   // the lit lower part of the opening: the top is in shadow
       }
@@ -237,6 +236,28 @@ public final class GfxShip {
       double[][] cs = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };
       for (int k = 0; k < 4; k++) for (int i = 0; i < 4; i++) { double ang = Math.atan2(cs[k][1], cs[k][0]) + (i - 1.5) * Math.PI / 6, u = cs[k][0] * (a - r) + Math.cos(ang) * r, v = cs[k][1] * (b - r) + Math.sin(ang) * r; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
     return L.toArray(new double[0][]);
+  }
+  /** the frame round a port: plain colour, golden trim (bevelled rings) or wooden planks (a wood colour with the joints between the planks) */
+  static void portFrame(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, double fw, Tf tf) {
+    int k = bnd.shape;
+    if (bnd.style == 1) {
+      double[] g = bnd.frame0 != null && bnd.frame != bnd.frame0 ? bnd.frame : c(222, 176, 64);
+      poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(g, 0.45), GA, tf);
+      poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), rgb(g, 0.8), GA, tf);
+      poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw * 0.62, b0 + fw * 0.62, 0), rgb(g, 1.12), GA, tf);
+      poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw * 0.3, b0 + fw * 0.3, 0), rgb(g, 0.7), GA, tf);
+      return;
+    }
+    if (bnd.style == 2) {
+      double[] wd = Gfx.woodAvg(bnd.wood, null);
+      double[][] out = portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), in = portPoly(k, bx, by, sx, sy, upx, upy, a0, b0, 0);
+      poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(wd, 0.4), GA, tf);
+      poly(dr, out, wd, GA, tf);
+      int n = out.length, step = Math.max(1, n / 8); for (int i = 0; i < n; i += step) line(dr, in[i][0], in[i][1], out[i][0], out[i][1], 0.9, rgb(wd, 0.5), GA, tf);
+      return;
+    }
+    poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(bnd.frame, 0.55), GA, tf);          // a thin darker edge all round, so the frame stands out of the planking
+    poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), bnd.frame, GA, tf);
   }
   static double[][] sq(double bx, double by, double sx, double sy, double upx, double upy, double h) {
     return new double[][] { { bx + sx * h + upx * h, by + sy * h + upy * h }, { bx - sx * h + upx * h, by - sy * h + upy * h }, { bx - sx * h - upx * h, by - sy * h - upy * h }, { bx + sx * h - upx * h, by + sy * h - upy * h } };
