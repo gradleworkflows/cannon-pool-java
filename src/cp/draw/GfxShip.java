@@ -10,8 +10,8 @@ import static cp.draw.Gfx.*;
 /** gfx.js: guns, bands, windows, paint and balustrades */
 public final class GfxShip {
   static final double RAD = Math.PI / 180;
-  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame; public double fw = 2;
-    public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = rgb(col, 0.45); }
+  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame, frame0; public double fw = 2;
+    public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
     public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
 
   /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
@@ -145,8 +145,10 @@ public final class GfxShip {
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
     if (bnd != null) {
-      double hs = Math.min(Data.portSize(t), bnd.t - 2) / 2;
-      if (bnd.pass != 2) {
+      boolean old = bnd.shape == 0 && bnd.frame == bnd.frame0;       // square ports keep the plain look they always had
+      double hs = Math.min(Data.portSize(t) + (old || !(t.sideArt != null && Jx.tr(t.sk)) ? 0 : t.wid * (t.sk - 1)), bnd.t - 2) / 2;
+      if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
+      else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, -0.7), rgb(bnd.frame, 0.6), GA, tf);            // the lip: a darker copy below, so the frame stands out of the planking
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), bnd.frame, GA, tf);
@@ -160,9 +162,9 @@ public final class GfxShip {
       if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
-      double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
-      for (double[] st : new double[][] { { 0.45, 0.45 }, { 0.8, 0.4 }, { 1.2, 0.4 } }) {
-        double e = hs * st[0] + 1; poly(dr, new double[][] { { in0 + nx * ww, in1 + ny * ww }, { bx + dx * e + nx * ww, by + dy * e + ny * ww }, { bx + dx * e - nx * ww, by + dy * e - ny * ww }, { in0 - nx * ww, in1 - ny * ww } }, c(12, 10, 10), GA * st[1], tf); }
+      if (!old) { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
+      for (int k = 0; k < 9; k++) {
+        double e = hs * (0.15 + 0.13 * k) + 1; poly(dr, new double[][] { { in0 + nx * ww, in1 + ny * ww }, { bx + dx * e + nx * ww, by + dy * e + ny * ww }, { bx + dx * e - nx * ww, by + dy * e - ny * ww }, { in0 - nx * ww, in1 - ny * ww } }, c(12, 10, 10), GA * 0.2, tf); } }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
