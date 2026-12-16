@@ -293,11 +293,10 @@ public final class GfxMast {
         double s0 = r * 2.0, s1 = s0 + 9 * t1; if (!Gfx.rope(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.6 * t1, new double[] { 96, 80, 66 }, alpha, null, 0.5)) line(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.4 * t1, serv, alpha, null);      // the served splice
         for (double u = s0 + 0.5 * t1, ii = 0; u < s1; u += 0.9 * t1, ii++) line(dr, ex + dx * u - nx * 1.8 * t1 - dx * 0.3 * t1 * (ii % 2), ey + dy * u - ny * 1.8 * t1 - dy * 0.3 * t1 * (ii % 2), ex + dx * u + nx * 1.8 * t1 + dx * 0.3 * t1 * (ii % 2), ey + dy * u + ny * 1.8 * t1 + dy * 0.3 * t1 * (ii % 2), 0.55 * t1, ii % 2 == 0 ? c(TAR[0] + 68, TAR[1] + 54, TAR[2] + 38) : c(TAR[0] + 20, TAR[1] + 14, TAR[2] + 8), alpha, null);
         break; }
-      case 4: case 5: { block(dr, ex, ey, dx, dy, nx, ny, t1, alpha, wood, iron, true);      // a single block seized to the hull
-        if (type == 5) { double d2 = 30 * t1; block(dr, ex + dx * d2, ey + dy * d2, dx, dy, nx, ny, t1, alpha, wood, iron, false);      // the second block: a tackle, two falls rove between them
-          double c1 = 6.5 * t1, g = 2.4 * t1;      // the falls run from the sheave of one block to the sheave of the other, over both ovals
-          for (int k = -1; k <= 1; k += 2) { rp(dr, ex + dx * c1 + nx * k * g, ey + dy * c1 + ny * k * g, ex + dx * d2 + nx * k * g, ey + dy * d2 + ny * k * g, t1, LAN_T, alpha, k * 0.3);
-            for (double cc : new double[] { c1, d2 }) disc(dr, ex + dx * cc + nx * k * g, ey + dy * cc + ny * k * g, 0.7 * t1, c(70, 56, 40), alpha); } }
+      case 4: case 5: { double d2 = 30 * t1, c1 = 6.5 * t1, g = 2.4 * t1;
+        if (type == 5) for (int k = -1; k <= 1; k += 2) rp(dr, ex + dx * c1 + nx * k * g, ey + dy * c1 + ny * k * g, ex + dx * d2 + nx * k * g, ey + dy * d2 + ny * k * g, t1, LAN_T, alpha, k * 0.3);      // the falls first, so they pass behind both blocks, sheave to sheave
+        block(dr, ex, ey, dx, dy, nx, ny, t1, alpha, wood, iron, true);      // a single block seized to the hull
+        if (type == 5) block(dr, ex + dx * d2, ey + dy * d2, dx, dy, nx, ny, t1, alpha, wood, iron, false);      // the second block: a tackle
         break; }
       case 6: {      // a belaying pin in a pin rail: the line in a figure of eight round the pin, the rest coiled and hung on it
         double rl = 15 * t1; double[][] R = { { ex - hx * rl / 2 - ux * 1.2 * t1, ey - hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 - ux * 1.2 * t1, ey + hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 + ux * 1.2 * t1, ey + hy * rl / 2 + uy * 1.2 * t1 }, { ex - hx * rl / 2 + ux * 1.2 * t1, ey - hy * rl / 2 + uy * 1.2 * t1 } };
