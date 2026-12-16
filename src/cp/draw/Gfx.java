@@ -97,14 +97,32 @@ public final class Gfx {
     for (double x : xs) { double t = lerpAt(X, T, n, x), b = lerpAt(X, B, n, x); top.add(new double[] { x, t + (b - t) * fa }); bot.add(new double[] { x, t + (b - t) * fb }); }
     java.util.Collections.reverse(bot); top.addAll(bot); return top.toArray(new double[0][]);
   }
-  static void hullShade(Painter dr, double[] X, double[] T, double[] B, int n, double alpha, Tf tf) {
-    double x0 = X[0], x1 = X[n - 1], w = x1 - x0; double[] dark = { 6, 8, 16 }, lite = { 255, 238, 205 };
-    int nb = 12; for (int b = 0; b < nb; b++) { double fa = (double) b / nb, fb = (double) (b + 1) / nb, f = (fa + fb) / 2;
-      double d = 0.34 * Math.pow(Math.max(0, (f - 0.12) / 0.88), 1.5); if (d > 0.01) poly(dr, hullStrip(X, T, B, n, x0, x1, fa, fb), dark, Math.round(alpha * d), tf);
-      double h = f < 0.38 ? 0.09 * Math.sin(Math.PI * f / 0.38) : 0; if (h > 0.01) poly(dr, hullStrip(X, T, B, n, x0, x1, fa, fb), lite, Math.round(alpha * h), tf); }
-    int ns = 8; double cap = Math.min(0.22 * w, 90);
-    for (int e = 0; e < 2; e++) for (int sI = 0; sI < ns; sI++) { double a = (double) sI / ns, c = (double) (sI + 1) / ns, mid = (a + c) / 2, d = 0.26 * (1 - mid) * (1 - mid); if (d < 0.01) continue;
-      double xa = e == 0 ? x0 + cap * a : x1 - cap * c, xb = e == 0 ? x0 + cap * c : x1 - cap * a; poly(dr, hullStrip(X, T, B, n, xa, xb, 0, 1), dark, Math.round(alpha * d), tf); }
+  static void hullShade(Painter dr, double[] X0, double[] T0, double[] B0, int n0, double[][] P, double alpha, Tf tf, double[] M1) {
+    // few columns are enough for the shading: the hull's corners and one every ~28 px (keeps the pieces cheap to fill)
+    java.util.TreeSet<Double> cs = new java.util.TreeSet<>(); for (double[] q : P) cs.add(q[0]); double xa0 = X0[0], xb0 = X0[n0 - 1]; for (double x = xa0 + 28; x < xb0 - 14; x += 28) cs.add(x);
+    int n = cs.size(); double[] X = new double[n], T = new double[n], B = new double[n]; int ci = 0; for (double x : cs) { X[ci] = x; T[ci] = lerpAt(X0, T0, n0, x); B[ci] = lerpAt(X0, B0, n0, x); ci++; }
+    double x0 = X[0], x1 = X[n - 1], w = x1 - x0; if (!shadeTex()) return;
+    for (int j = 0; j + 1 < n; j++) { double dx = X[j + 1] - X[j]; if (dx < 1e-6) continue;           // the picture of the light going down the hull, one pair of triangles per column
+      double[] TL = { X[j], T[j] }, TR = { X[j + 1], T[j + 1] }, BL = { X[j], B[j] }, BR = { X[j + 1], B[j + 1] };
+      plankTri(dr, "hull:shade", 255, 255, 255, alpha, M1, tf, TL, TR, BL, 0, 0, 4, 0, 0, 64);
+      plankTri(dr, "hull:shade", 255, 255, 255, alpha, M1, tf, BR, BL, TR, 4, 64, 0, 64, 4, 0); }
+    double cap = Math.min(0.22 * w, 90); if (cap < 8) return;       // the ends: the hull turns away
+    for (int e = 0; e < 2; e++) { double xa = e == 0 ? x0 : x1 - cap, xb = e == 0 ? x0 + cap : x1; double[][] q = hullStrip(X, T, B, n, xa, xb, 0, 1);
+      double sg = e == 0 ? 1 : -1, ox = e == 0 ? x0 : x1, sc = cap / 64 * sg;
+      double[] mm = { M1[0] * sc, M1[1] * sc, M1[2], M1[3], M1[0] * ox + M1[4], M1[1] * ox + M1[5] };
+      dr.tex(map(tf, q), "hull:cap", 255, 255, 255, alpha, mm); }
+  }
+  static boolean shadeTex() {
+    if (Art.tex("hull:shade") != null) return true;
+    try {
+      java.awt.image.BufferedImage v = new java.awt.image.BufferedImage(4, 64, 2), c = new java.awt.image.BufferedImage(64, 4, 2);
+      for (int y = 0; y < 64; y++) { double f = (y + 0.5) / 64, d = 0.34 * Math.pow(Math.max(0, (f - 0.12) / 0.88), 1.5), h = f < 0.38 ? 0.09 * Math.sin(Math.PI * f / 0.38) : 0, a = h + d * (1 - h);
+        double wl = a > 1e-6 ? h / a : 0; int r = (int) Math.round(255 * wl + 6 * (1 - wl)), g = (int) Math.round(238 * wl + 8 * (1 - wl)), b = (int) Math.round(205 * wl + 16 * (1 - wl)), al = (int) Math.round(255 * a);
+        for (int x = 0; x < 4; x++) v.setRGB(x, y, al << 24 | r << 16 | g << 8 | b); }
+      for (int x = 0; x < 64; x++) { double u = (x + 0.5) / 64, d = 0.26 * (1 - u) * (1 - u); int al = (int) Math.round(255 * d); for (int y = 0; y < 4; y++) c.setRGB(x, y, al << 24 | 6 << 16 | 8 << 8 | 16); }
+      java.io.ByteArrayOutputStream o1 = new java.io.ByteArrayOutputStream(), o2 = new java.io.ByteArrayOutputStream(); javax.imageio.ImageIO.write(v, "png", o1); javax.imageio.ImageIO.write(c, "png", o2);
+      Art.dynamic("hull:shade", o1.toByteArray(), 4, 64); Art.dynamic("hull:cap", o2.toByteArray(), 64, 4); return true;
+    } catch (Exception e) { return false; }
   }
   public static boolean plankPoly(Painter dr, double[][] P, int tex, double[] tint, double k, double alpha, double[] m, Tf tf) {
     if (!STRAKES || m == null || P.length < 4 || tex >= Art.METAL_TEX || Art.woodVert(tex) || Art.tex(woodKey(tex)) == null) return false;
@@ -128,7 +146,7 @@ public final class Gfx {
       plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j], 0, X[j + 1], 0, X[j], hn);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
       plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1], hn, X[j], hn, X[j + 1], 0);
     }
-    if (SHADE) hullShade(dr, X, T, B, n, alpha, tf);
+    if (SHADE) hullShade(dr, X, T, B, n, P, alpha, tf, m);
     return true;
   }
   /** how a block looks: tex (-1 = flat), cl (sail picture or -1), tint, m (texture matrix), inner/fresh edge flags */
