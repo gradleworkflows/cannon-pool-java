@@ -162,7 +162,7 @@ public final class GfxShip {
       if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
-      if (!old) { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
+      { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
       for (int k = 0; k < 9; k++) {
         double e = hs * (0.15 + 0.13 * k) + 1; poly(dr, new double[][] { { in0 + nx * ww, in1 + ny * ww }, { bx + dx * e + nx * ww, by + dy * e + ny * ww }, { bx + dx * e - nx * ww, by + dy * e - ny * ww }, { in0 - nx * ww, in1 - ny * ww } }, c(12, 10, 10), GA * 0.2, tf); } }
       return;
