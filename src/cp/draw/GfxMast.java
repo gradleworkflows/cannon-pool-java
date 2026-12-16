@@ -265,6 +265,55 @@ public final class GfxMast {
     double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, sx = q[0] - dx * 7 * t1, sy = q[1] - dy * 7 * t1;
     line(dr, sx - hx * 2.2 * t1, sy - hy * 2.2 * t1, sx + hx * 2.2 * t1, sy + hy * 2.2 * t1, 1.6 * t1, c(TAR[0], TAR[1], TAR[2]), alpha, null);
   }
+  /** the other ways to finish a rope where it meets the hull (3 eye splice on a thimble, 4 block, 5 tackle, 6 belaying pin, 7 bowline on a ring bolt). The end on the hull (the lower one if both are) gets it; hx, hy = the ship's horizontal. */
+  public static void endFit(Painter dr, double[] p, double[] q, int type, double alpha, double t1, double hx, double hy, boolean hp, boolean hq) {
+    double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
+    if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; boolean tb = hp; hp = hq; hq = tb; }
+    if (!hp || !fine(t1)) return; double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 14 * t1) return;
+    if (!GfxCloth.inView(p[0] - 40 * t1, p[1] - 40 * t1, p[0] + 40 * t1, p[1] + 40 * t1)) return;
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, nx = -dy, ny = dx, ex = p[0], ey = p[1];     // d = along the rope away from the hull, n = across it
+    double[] iron = c(96, 98, 106), serv = c(TAR[0] + 14, TAR[1] + 10, TAR[2] + 6), wood = { 128, 98, 66 };
+    switch (type) {
+      case 3: {      // an eye spliced round a thimble, the splice served over with spunyarn
+        double r = 3.3 * t1, cx = ex + dx * r * 1.1, cy = ey + dy * r * 1.1;
+        disc(dr, ex - dx * 0.2 * t1, ey - dy * 0.2 * t1, 1.3 * t1, iron, alpha);                                               // the ring bolt in the hull
+        double[] pv = null; for (int i = 0; i <= 14; i++) { double an = 2 * Math.PI * i / 14, x = cx + (Math.cos(an) * nx + Math.sin(an) * dx) * r, y = cy + (Math.cos(an) * ny + Math.sin(an) * dy) * r; if (pv != null) line(dr, pv[0], pv[1], x, y, 1.5 * t1, iron, alpha, null); pv = new double[] { x, y }; }
+        rp(dr, cx + dx * r, cy + dy * r, cx + dx * (r + 3.5 * t1), cy + dy * (r + 3.5 * t1), t1, SH_T, alpha, 0.3);
+        double s0 = r * 2.0, s1 = s0 + 9 * t1; line(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.4 * t1, serv, alpha, null);      // the served splice
+        for (double u = s0 + 0.8 * t1; u < s1; u += 1.5 * t1) line(dr, ex + dx * u - nx * 1.7 * t1, ey + dy * u - ny * 1.7 * t1, ex + dx * u + nx * 1.7 * t1, ey + dy * u + ny * 1.7 * t1, 0.6 * t1, c(TAR[0] + 50, TAR[1] + 40, TAR[2] + 28), alpha, null);
+        break; }
+      case 4: case 5: { block(dr, ex, ey, dx, dy, nx, ny, t1, alpha, wood, iron, true);      // a single block seized to the hull
+        if (type == 5) { double d2 = 30 * t1; block(dr, ex + dx * d2, ey + dy * d2, dx, dy, nx, ny, t1, alpha, wood, iron, false);      // the second block: a tackle, two falls rove between them
+          for (int k = -1; k <= 1; k += 2) rp(dr, ex + dx * 11.5 * t1 + nx * k * 2.2 * t1, ey + dy * 11.5 * t1 + ny * k * 2.2 * t1, ex + dx * (d2 - 6.5 * t1) + nx * k * 2.2 * t1, ey + dy * (d2 - 6.5 * t1) + ny * k * 2.2 * t1, 0.8 * t1, LAN_T, alpha, k * 0.3); }
+        break; }
+      case 6: {      // a belaying pin in a pin rail: the line in a figure of eight round the pin, the rest coiled and hung on it
+        double rl = 15 * t1; double[][] R = { { ex - hx * rl / 2 - ux * 1.2 * t1, ey - hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 - ux * 1.2 * t1, ey + hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 + ux * 1.2 * t1, ey + hy * rl / 2 + uy * 1.2 * t1 }, { ex - hx * rl / 2 + ux * 1.2 * t1, ey - hy * rl / 2 + uy * 1.2 * t1 } };
+        line(dr, R[0][0] + 1.0 * t1, R[0][1] + 1.6 * t1, R[1][0] + 1.0 * t1, R[1][1] + 1.6 * t1, 2.6 * t1, c(0, 0, 0), alpha * 0.28, null);
+        if (!Gfx.texPoly(dr, R, Timbers.OAK, new double[] { 150, 120, 90 }, 1, alpha, new double[] { 0.5, 0, 0, 0.5, R[0][0], R[0][1] }, null)) poly(dr, R, c(120, 92, 62), alpha, null);
+        for (int k = -1; k <= 1; k++) { double px = ex + hx * k * 5 * t1, py = ey + hy * k * 5 * t1; boolean on = k == 0;       // the pins: the middle one is in use
+          line(dr, px - ux * 3.5 * t1, py - uy * 3.5 * t1, px + ux * 6 * t1, py + uy * 6 * t1, 1.7 * t1, wood, alpha, null); disc(dr, px + ux * 6.2 * t1, py + uy * 6.2 * t1, 1.4 * t1, c(150, 118, 80), alpha);
+          if (on) { for (int e = 0; e < 2; e++) { double sg = e == 0 ? 1 : -1, y0 = 1.5 + e * 2.2; rp(dr, px - hx * 2.6 * t1 * sg + ux * y0 * t1, py - hy * 2.6 * t1 * sg + uy * y0 * t1, px + hx * 2.6 * t1 * sg + ux * (y0 + 1.6) * t1, py + hy * 2.6 * t1 * sg + uy * (y0 + 1.6) * t1, t1, RAT_T, alpha, e * 0.4); }
+            double cx = px + hx * 0.8 * t1 - ux * 6.5 * t1, cy = py + hy * 0.8 * t1 - uy * 6.5 * t1;      // the coil hanging below the pin
+            for (int ring = 0; ring < 3; ring++) { double rr = (3.6 - ring * 1.15) * t1; double[] pv = null; for (int i = 0; i <= 12; i++) { double an = 2 * Math.PI * i / 12, x = cx + Math.cos(an) * rr * 0.8 * hx + Math.sin(an) * rr * ux * 1.15, y = cy + Math.cos(an) * rr * 0.8 * hy + Math.sin(an) * rr * uy * 1.15; if (pv != null) line(dr, pv[0], pv[1], x, y, 0.9 * t1, RAT_T, alpha, null); pv = new double[] { x, y }; } } } }
+        break; }
+      case 7: {      // a bowline round a ring bolt: the loop does not slip under a load, and the tail is tucked
+        double r = 3.0 * t1, cx = ex + dx * r * 1.4, cy = ey + dy * r * 1.4; disc(dr, ex, ey, 1.2 * t1, iron, alpha);
+        double[] pv = null; for (int i = 0; i <= 14; i++) { double an = 2 * Math.PI * i / 14, x = cx + (Math.cos(an) * nx + Math.sin(an) * dx) * r, y = cy + (Math.cos(an) * ny + Math.sin(an) * dy) * r; if (pv != null) rp(dr, pv[0], pv[1], x, y, t1 * 0.8, SH_T, alpha, i * 0.2); pv = new double[] { x, y }; }
+        disc(dr, cx + dx * r, cy + dy * r, 1.9 * t1, c(TAR[0] + 40, TAR[1] + 30, TAR[2] + 20), alpha); line(dr, cx + dx * r, cy + dy * r, cx + dx * r + nx * 3.4 * t1, cy + dy * r + ny * 3.4 * t1, 1.1 * t1, SH_T, alpha, null);
+        break; }
+    }
+  }
+  /** a wooden block hanging from its strop at (x, y): a rounded body with the sheave visible, a pin, shadow and highlight. strop = the seizing to the hull (true) or the hook of a travelling block (false) */
+  static void block(Painter dr, double x, double y, double dx, double dy, double nx, double ny, double t1, double alpha, double[] wood, double[] iron, boolean strop) {
+    double L = 12 * t1, W = 7 * t1, cx = x + dx * (strop ? 6.5 * t1 : 0), cy = y + dy * (strop ? 6.5 * t1 : 0);
+    double[][] B = new double[10][]; for (int i = 0; i < 10; i++) { double an = i * 2 * Math.PI / 10, a = Math.cos(an), b = Math.sin(an); B[i] = new double[] { cx + dx * a * L / 2 + nx * b * W / 2, cy + dy * a * L / 2 + ny * b * W / 2 }; }
+    if (strop) rp(dr, x, y, cx - dx * L / 2, cy - dy * L / 2, t1, LAN_T, alpha, 0.2);
+    double[][] S = new double[10][]; for (int i = 0; i < 10; i++) S[i] = new double[] { B[i][0] + 1.1 * t1, B[i][1] + 1.5 * t1 }; poly(dr, S, c(0, 0, 0), alpha * 0.30, null);
+    if (!Gfx.texPoly(dr, B, Timbers.OAK, new double[] { wood[0] * 1.1, wood[1] * 1.1, wood[2] * 1.1 }, 1, alpha, new double[] { 0.55, 0, 0, 0.55, cx - L / 2, cy - W / 2 }, null)) poly(dr, B, wood, alpha, null);
+    disc(dr, cx, cy, 1.9 * t1, c(60, 44, 30), alpha); disc(dr, cx, cy, 0.8 * t1, iron, alpha);          // the sheave and its pin
+    double[] pv = null; for (int i = 0; i <= 10; i++) { double[] v = B[i % 10]; if (pv != null) line(dr, pv[0], pv[1], v[0], v[1], 0.55 * t1, c(wood[0] * 0.55, wood[1] * 0.55, wood[2] * 0.55), alpha, null); pv = v; }
+    if (!strop) { double hxx = cx - dx * L / 2; line(dr, hxx, cy - dy * L / 2, hxx - dx * 3 * t1, cy - dy * L / 2 - dy * 3 * t1, 1.1 * t1, iron, alpha, null); }
+  }
   /** a ratline grid from p (the foot) to q: columns of shrouds (gc of them, 0 = by the width) and a ratline across them every gr (0 = the usual step, never more than a sailor can reach), level with the ship, a clove hitch where each crosses a shroud, a little sag between. The foremost shroud is left bare. ts = tied across real shrouds (the auto shrouds): the outer columns and the middle one are those ropes, drawn on their own; the grid narrows to nothing at the head where they meet, and at the foot there are deadeyes on a channel. Otherwise (a ladder placed by hand) it draws all its own columns. hx, hy = the ship's own horizontal in output coordinates */
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false, 0, 0); }
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) { ladder(dr, p, q, w, alpha, th, hx, hy, ts, gc, gr, true); }
