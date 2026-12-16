@@ -295,7 +295,9 @@ public final class GfxMast {
         break; }
       case 4: case 5: { block(dr, ex, ey, dx, dy, nx, ny, t1, alpha, wood, iron, true);      // a single block seized to the hull
         if (type == 5) { double d2 = 30 * t1; block(dr, ex + dx * d2, ey + dy * d2, dx, dy, nx, ny, t1, alpha, wood, iron, false);      // the second block: a tackle, two falls rove between them
-          for (int k = -1; k <= 1; k += 2) rp(dr, ex + dx * 11.5 * t1 + nx * k * 2.2 * t1, ey + dy * 11.5 * t1 + ny * k * 2.2 * t1, ex + dx * (d2 - 6.5 * t1) + nx * k * 2.2 * t1, ey + dy * (d2 - 6.5 * t1) + ny * k * 2.2 * t1, 0.8 * t1, LAN_T, alpha, k * 0.3); }
+          double c1 = 6.5 * t1, g = 2.4 * t1;      // the falls run from the sheave of one block to the sheave of the other, over both ovals
+          for (int k = -1; k <= 1; k += 2) { rp(dr, ex + dx * c1 + nx * k * g, ey + dy * c1 + ny * k * g, ex + dx * d2 + nx * k * g, ey + dy * d2 + ny * k * g, t1, LAN_T, alpha, k * 0.3);
+            for (double cc : new double[] { c1, d2 }) disc(dr, ex + dx * cc + nx * k * g, ey + dy * cc + ny * k * g, 0.7 * t1, c(70, 56, 40), alpha); } }
         break; }
       case 6: {      // a belaying pin in a pin rail: the line in a figure of eight round the pin, the rest coiled and hung on it
         double rl = 15 * t1; double[][] R = { { ex - hx * rl / 2 - ux * 1.2 * t1, ey - hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 - ux * 1.2 * t1, ey + hy * rl / 2 - uy * 1.2 * t1 }, { ex + hx * rl / 2 + ux * 1.2 * t1, ey + hy * rl / 2 + uy * 1.2 * t1 }, { ex - hx * rl / 2 + ux * 1.2 * t1, ey - hy * rl / 2 + uy * 1.2 * t1 } };
