@@ -263,6 +263,7 @@ public abstract class YardMulti extends YardRigPanel {
           Map<String, Object> c = O(Js.clone(L(base.get("bands")).get(i))); c.put("y", n(c, "y") + oy - (n(c, "rt", 0) != 0 ? Math.tan(n(c, "rt", 0) * RAD) * ox : 0));
           if (n(c, "x1", 0) > n(c, "x0", 0)) { c.put("x0", n(c, "x0") + ox); c.put("x1", n(c, "x1") + ox); } if (c.get("ea") != null) c.put("ea", n(c, "ea") + ox); if (c.get("eb") != null) c.put("eb", n(c, "eb") + ox);
           for (String key : new String[] { "pts", "tp" }) if (c.get(key) != null) { ArrayList<Object> l = new ArrayList<>(); for (double[] q : Js.pts(c.get(key))) l.add(Js.pt(q[0] + ox, q[1])); c.put(key, l); }
+          if (c.get("par") != null) { Integer np = bmap.get((int) n(c, "par")); if (np != null) c.put("par", (double) np); else { c.remove("par"); c.remove("ps"); c.remove("pg"); } }
           bmap.put(i, count("bands")); list("bands").add(c);
         }
         sync();

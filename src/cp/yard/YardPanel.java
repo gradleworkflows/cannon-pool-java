@@ -104,7 +104,11 @@ public abstract class YardPanel extends YardDraw {
     else { bd.remove("gs"); bd.put("dc", 1.0); if (k == 2) { bd.put("zz", 1.0); if (bd.get("zl") == null) bd.put("zl", ZZ_L); if (bd.get("zh") == null) bd.put("zh", ZZ_H); } else bd.remove("zz"); }
     return true;
   }
-  static double bandYAt(Map<String, Object> bd, double x) { Band b = Design.parse("{\"blocks\":[],\"mounts\":[],\"bands\":[" + Js.str(bd) + "]}").bands.get(0); return Bands.yAt(b, x); }
+  double bandYAt(Map<String, Object> bd, double x) {
+    if (bd.get("par") == null) { Band b = Design.parse("{\"blocks\":[],\"mounts\":[],\"bands\":[" + Js.str(bd) + "]}").bands.get(0); return Bands.yAt(b, x); }
+    List<Object> all = list("bands"); int at = -1; for (int i = 0; i < all.size(); i++) if (all.get(i) == bd) at = i;
+    Design dd = Design.parse("{\"blocks\":[],\"mounts\":[],\"bands\":" + Js.str(all) + "}"); return at >= 0 && at < dd.bands.size() ? Bands.yAt(dd.bands.get(at), x) : n(bd, "y", 0);
+  }
   double[] bandSpan(Map<String, Object> bd) {
     double[] s = n(bd, "x1", Double.NaN) > n(bd, "x0", Double.NaN) ? new double[] { n(bd, "x0"), n(bd, "x1") } : hullSpan(n(bd, "y", 0)); if (s == null) return null;
     if (bd.get("ea") == null && bd.get("eb") == null) return s;
@@ -290,6 +294,8 @@ public abstract class YardPanel extends YardDraw {
     y.hint("Weightless decoration, drawn over the hull AND over structures. Paint blocks can be stacked on each other (Raise / Lower sets the order). Click empty space to add one (it copies the look of the selected one); Shift+click adds a new one right on top of existing ones. Drag white dots / orange squares / the middle like a hull block, but it may overlap anything. It follows the ship and disappears with the block it sits on.");
     String[] pm = { "Edit", "+ Vertex", "- Vertex" }; String[] pk = { "edit", "addv", "delv" }; int g = y.grid(pm, 3, Arrays.asList(pk).indexOf(pmode)); if (g >= 0) pmode = pk[g];
     y.head("NEW SHAPE"); String[] sk = PAINT_SHAPES.keySet().toArray(new String[0]); g = y.grid(sk, 2, Arrays.asList(sk).indexOf(ppreset)); if (g >= 0) ppreset = sk[g];
+    if (y.btn("Next click makes a WATERLINE: " + (pwl ? "ON" : "off"), Yui.BTN, pwl)) pwl = !pwl;
+    y.hint("WATERLINE: a click on the hull draws a line across it at that height and paints EVERYTHING below the line down to the keel (a copper or white bottom). Drag the line's vertices to follow a curved or stepped waterline, and use + Vertex to add more points on it. Pick a plain colour or a texture below like for any paint block.");
     y.head("SELECTED PAINT BLOCK");
     Map<String, Object> p = item("paint", psel);
     if (y.btn(p != null && n(p, "z", 1) == 0 ? "Layer: BEHIND the hull (click to flip)" : "Layer: in front of the hull (click to flip)")) withPaint((q, dd) -> { q.put("z", n(q, "z", 1) == 0 ? 1.0 : 0.0); q.remove("d"); });
@@ -533,6 +539,16 @@ public abstract class YardPanel extends YardDraw {
     if (g == 2 || g == 3) { bcol = (bcol + (g == 2 ? nc - 1 : 1)) % nc; if (bd != null) { pushUndo(snap()); bd.put("c", (double) bcol); refresh(true); } }
     double[] cc = Gfx.BAND_COLS[Math.min(nc - 1, bd != null ? (int) n(bd, "c") : bcol)]; y.swatch(cc, "colour " + ((bd != null ? (int) n(bd, "c") : bcol) + 1) + " / " + nc);
 
+    y.head("GUN PORTS OF THIS BAND");
+    String[] pn = { "square", "round", "arched", "wide with soft corners" }; int pk0 = bd != null ? (int) n(bd, "pk", 0) & 3 : 0, pf0 = bd != null && bd.get("pf") != null ? (int) n(bd, "pf") : -1;
+    g = y.grid(new String[] { "Port shape: " + pn[pk0] + " (next)", "Port shape: previous", "Port frame colour: next", "Port frame colour: previous", "Port frame: same as the band", "Port frame wider / thinner" }, 2, -1);
+    if (g >= 0) { final int gg = g, nc2 = nc; withBand((b, dd) -> {
+      int k = (int) n(b, "pk", 0) & 3, f = b.get("pf") != null ? (int) n(b, "pf") : -1;
+      if (gg == 0 || gg == 1) { k = (k + (gg == 0 ? 1 : 3)) & 3; if (k == 0) b.remove("pk"); else b.put("pk", (double) k); }
+      if (gg == 2 || gg == 3) { f = f < 0 ? (gg == 2 ? 0 : nc2 - 1) : f + (gg == 2 ? 1 : -1); if (f < 0 || f >= nc2) b.remove("pf"); else b.put("pf", (double) f); }
+      if (gg == 4) b.remove("pf");
+      if (gg == 5) { double w = n(b, "pw", 2) + 1; if (w > 5) w = 1; b.put("pw", w); } }); }
+    if (pf0 >= 0) y.swatch(Gfx.BAND_COLS[Math.min(nc - 1, pf0)], "port frame colour " + (pf0 + 1) + " / " + nc);
     y.head("GUN SEGMENT LENGTH (drag the round ends, or use these)");
     g = y.grid(new String[] { "Stern end: longer (+10)", "Stern end: shorter (-10)", "Bow end: longer (+10)", "Bow end: shorter (-10)" }, 2, -1);
     if (g >= 0) { final int gg = g; withBand((b, dd) -> {
@@ -541,6 +557,13 @@ public abstract class YardPanel extends YardDraw {
       if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -limX, Math.min(n(b, "x1") - 20, lo)))); }
       else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), limX))); } }); }
 
+    y.head("SUB-BANDS (stripes that follow this band's curve)");
+    y.hint("A sub-band hugs the selected band: it copies its curve and its thickness changes, so you never have to align a stripe by hand. Make one above or below, then give it its own colour, thickness and gap. A sub-band can have sub-bands (stacked stripes, like on a ship of the line). Dragging a sub-band slides it away from or onto its parent.");
+    g = y.grid(new String[] { "Add sub-band ABOVE", "Add sub-band BELOW", "Gap to parent: wider", "Gap to parent: narrower" }, 2, -1);
+    if (g == 0 || g == 1) addSub(g == 0 ? -1 : 1);
+    if (g == 2 || g == 3) { final int gg = g; withBand((b, dd) -> { if (b.get("par") == null) { flash("Only sub-bands have a gap: add one first"); return; } b.put("pg", Math.max(0, Math.min(80, n(b, "pg", 0) + (gg == 2 ? 1 : -1)))); }); }
+    if (y.btn("Sub-band: other side of its parent")) withBand((b, dd) -> { if (b.get("par") == null) flash("Only sub-bands can change side"); else b.put("ps", n(b, "ps", 1) < 0 ? 1.0 : -1.0); });
+    if (y.btn("Sub-band: let go (keep it where it is, stop following)")) withBand((b, dd) -> { if (b.get("par") == null) { flash("Not a sub-band"); return; } sync(); b.put("y", Bands.yAt(td.bands.get(band), 0)); b.remove("par"); b.remove("ps"); b.remove("pg"); });
     y.head("GOLDEN TRIM (kind: GOLDEN TRIM)");
     y.hint("A straight decoration band wearing one of the golden trim pictures. It is not curved: it TURNS as a whole (rotate), about the middle of the part that shows. Thickness = the height of the picture. Colour tint darkens / tints the gold.");
     int nt = Math.max(1, Art.TRIM.size());
@@ -571,6 +594,13 @@ public abstract class YardPanel extends YardDraw {
     y.hint("ON: click the band to add a thickness point, drag its handle (on the top edge) up / down to make the band thicker / thinner there, Shift+click removes. Ends THICKER/THINNER taper the whole band (stern end / bow end).");
     if (y.btn("Uniform thickness (reset taper + points)")) withBand((b, dd) -> { b.remove("tv"); b.remove("tf"); b.remove("tp"); tpoint = -1; });
     if (y.btn("Delete band (and its guns)", Yui.RED, false)) withBand((b, dd) -> { dropBand(band); band = -1; });
+  }
+  void addSub(int side) {
+    Map<String, Object> p = item("bands", band); if (p == null) { flash("Select a band first, then add a sub-band to it"); return; }
+    if (isTrim(p) || Js.b(p, "gs")) { flash("A golden trim or gun segment can not have sub-bands"); return; }
+    int nd = 0; for (Object o : list("bands")) if (Js.b(O(o), "dc")) nd++; if (nd >= MAX_DECO) { flash("Decoration band limit reached (" + MAX_DECO + ")"); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("y", n(p, "y", 0)); nb.put("t", 5.0); nb.put("c", (double) ((int) n(p, "c", 0) + 1) % Gfx.BAND_COLS.length); nb.put("dc", 1.0); nb.put("par", (double) band); nb.put("ps", (double) side); nb.put("pg", 1.0);
+    list("bands").add(nb); band = list("bands").size() - 1; refresh(true);
   }
   void endLine(Map<String, Object> bd, int e) {
     if (Js.b(bd, "gs")) { flash("A gun segment has its own ends (see above)"); return; }

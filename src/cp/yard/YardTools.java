@@ -398,6 +398,16 @@ public abstract class YardTools extends YardBase {
     if (hit >= 0 && !in.ctrl) { psel = hit; Drag dr = new Drag(); dr.paint = true; dr.type = "m"; dr.idx = hit; dr.g = lp; dr.orig = snap(); dr.pts0 = Geo.copy(ppts(hit)); drag = dr; infoKey = ""; return; }
     if (P.size() >= MAX_PAINT) { flash("Paint block limit reached (" + MAX_PAINT + ")"); return; }
     double[][] sh = PAINT_SHAPES.get(ppreset); if (sh == null) sh = PAINT_SHAPES.get("Panel");
+    if (pwl) {
+      double[] sp = hullSpan(lp[1]); if (sp == null) { flash("Click on the hull: the waterline is drawn across it at that height"); return; }
+      double yb = -1e9; for (Block bl : td.blocks) for (double[] q : bl.pts) yb = Math.max(yb, q[1]); double wy = snap5(lp[1]), xa = Math.max(-limX + 2, Math.floor(sp[0]) - 40), xb = Math.min(limX - 2, Math.ceil(sp[1]) + 40); yb = Math.min(limY - 2, Math.max(yb + 30, wy + 60));
+      double[][] wp = { { xa, wy }, { Math.round((xa + xb) / 2), wy }, { xb, wy }, { xb, yb }, { xa, yb } };
+      if (P.size() >= MAX_PAINT) { flash("Paint block limit reached (" + MAX_PAINT + ")"); return; }
+      if (!okBlock(-1, wp, true, false)) { flash("Cannot put a waterline there"); return; }
+      Map<String, Object> pv = item("paint", psel); pushUndo(snap()); LinkedHashMap<String, Object> wb = new LinkedHashMap<>(); wb.put("pts", ptsList(wp)); wb.put("mat", pv != null && pv.get("mat") != null ? pv.get("mat") : mat);
+      wb.put("tex", pv != null && pv.get("tex") != null ? pv.get("tex") : (Object) (-1.0)); wb.put("z", 1.0); wb.put("wl", 1.0); if (pv != null && pv.get("tint") != null) wb.put("tint", Js.clone(pv.get("tint")));
+      P.add(wb); psel = P.size() - 1; pwl = false; refresh(true); return;
+    }
     double[][] pts = new double[sh.length][]; for (int i = 0; i < pts.length; i++) pts[i] = new double[] { Math.round(sh[i][0] + lp[0]), Math.round(sh[i][1] + lp[1]) }; pts = normalizePoly(pts);
     Map<String, Object> prev = item("paint", psel);
     if (!okBlock(-1, pts, true, false)) { flash("Cannot put a paint block there"); return; }
@@ -635,7 +645,9 @@ public abstract class YardTools extends YardBase {
       return;
     }
     if (dr.type.equals("band")) {
-      Map<String, Object> bd = item("bands", dr.idx); if (bd == null) return; double ny = Math.round(lp[1] - (Bands.yAt(td.bands.get(dr.idx), lp[0]) - n(bd, "y")));
+      Map<String, Object> bd = item("bands", dr.idx); if (bd == null) return;
+      if (bd.get("par") != null) { sync(); Band tb = td.bands.get(dr.idx), pb = tb.parent; if (pb == null) return; double off = lp[1] - Bands.yAt(pb, lp[0]), half = Bands.tAt(pb, lp[0]) / 2 + Bands.tAt(tb, lp[0]) / 2, ng = Math.max(0, Math.min(80, Math.round(Math.abs(off) - half))); double ns = off < 0 ? -1 : 1; if (ng != n(bd, "pg", 0) || ns != n(bd, "ps", 1)) { dr.moved = true; bd.put("pg", ng); bd.put("ps", ns); } return; }
+      double ny = Math.round(lp[1] - (Bands.yAt(td.bands.get(dr.idx), lp[0]) - n(bd, "y")));
       if (ny != n(bd, "y")) { dr.moved = true; bd.put("y", ny); sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); } }
       return;
     }

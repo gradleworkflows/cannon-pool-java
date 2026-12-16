@@ -10,7 +10,9 @@ import static cp.draw.Gfx.*;
 /** gfx.js: guns, bands, windows, paint and balustrades */
 public final class GfxShip {
   static final double RAD = Math.PI / 180;
-  public static final class Bnd { public double t; public double[] col; public int pass; public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; } }
+  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame; public double fw = 2;
+    public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = rgb(col, 0.45); }
+    public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
 
   /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
   public static double LEN = 1;
@@ -144,7 +146,13 @@ public final class GfxShip {
     double sx = -upy, sy = upx;
     if (bnd != null) {
       double hs = Math.min(Data.portSize(t), bnd.t - 2) / 2;
-      if (bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
+      if (bnd.pass != 2) {
+        double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, -0.7), rgb(bnd.frame, 0.6), GA, tf);            // the lip: a darker copy below, so the frame stands out of the planking
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), bnd.frame, GA, tf);
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);                   // the lit lower part of the opening: the top is in shadow
+      }
       if (bnd.pass == 1) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
@@ -211,6 +219,16 @@ public final class GfxShip {
     line(dr, px + dx * (fwd - 3), py + dy * (fwd - 3), px + dx * fwd, py + dy * fwd, t.wid + 2, rgb(barrel, 1.4), GA, tf);
     circle(dr, px, py, 5.5 + t.wid * 0.3, rgb(wood, 0.8), GA, tf, 10);
     circle(dr, px, py, 2, SOCK, GA, tf, 8);
+  }
+  /** a port outline: kind 0 square, 1 round, 2 arched (flat sill, round top), 3 wide; a = half width, b = half height, dv = shift along "up" */
+  static double[][] portPoly(int kind, double bx, double by, double sx, double sy, double upx, double upy, double a, double b, double dv) {
+    double cx = bx + upx * dv, cy = by + upy * dv; ArrayList<double[]> L = new ArrayList<>();
+    if (kind == 1) { int n = 20; for (int i = 0; i < n; i++) { double q = i * 2 * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
+    else if (kind == 2) { L.add(new double[] { cx + sx * a - upx * b, cy + sy * a - upy * b }); int n = 10; for (int i = 0; i <= n; i++) { double q = i * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b * 0.9 + b * 0.1; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } L.add(new double[] { cx - sx * a - upx * b, cy - sy * a - upy * b }); }
+    else { double r = kind == 3 ? Math.min(a, b) * 0.25 : 0; if (r < 0.5) return new double[][] { { cx + sx * a + upx * b, cy + sy * a + upy * b }, { cx - sx * a + upx * b, cy - sy * a + upy * b }, { cx - sx * a - upx * b, cy - sy * a - upy * b }, { cx + sx * a - upx * b, cy + sy * a - upy * b } };
+      double[][] cs = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };
+      for (int k = 0; k < 4; k++) for (int i = 0; i < 4; i++) { double ang = Math.atan2(cs[k][1], cs[k][0]) + (i - 1.5) * Math.PI / 6, u = cs[k][0] * (a - r) + Math.cos(ang) * r, v = cs[k][1] * (b - r) + Math.sin(ang) * r; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
+    return L.toArray(new double[0][]);
   }
   static double[][] sq(double bx, double by, double sx, double sy, double upx, double upy, double h) {
     return new double[][] { { bx + sx * h + upx * h, by + sy * h + upy * h }, { bx - sx * h + upx * h, by - sy * h + upy * h }, { bx - sx * h - upx * h, by - sy * h - upy * h }, { bx + sx * h - upx * h, by + sy * h - upy * h } };

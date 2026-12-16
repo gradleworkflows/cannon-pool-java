@@ -17,7 +17,7 @@ public final class Bands {
   }
 
   public static boolean varT(Band bd) { return (( tr(bd.tv) || tr(bd.tf)) && bd.hasX()) || bd.hasTp(); }
-  public static boolean curved(Band bd) { return ((tr(bd.cv) || tr(bd.cf)) && bd.hasX()) || bd.hasPts() || varT(bd) || tr(bd.rt); }
+  public static boolean curved(Band bd) { return bd.parent != null || ((tr(bd.cv) || tr(bd.cf)) && bd.hasX()) || bd.hasPts() || varT(bd) || tr(bd.rt); }
 
   public static double tPar(Band bd, double x) {
     if ((!tr(bd.tv) && !tr(bd.tf)) || !bd.hasX()) return 0;
@@ -53,6 +53,7 @@ public final class Bands {
   }
   /** height of the band's centre line at x */
   public static double yAt(Band bd, double x) {
+    if (bd.parent != null) return yAt(bd.parent, x) + bd.ps * (tAt(bd.parent, x) / 2 + bd.pg + tAt(bd, x) / 2) + parab(bd, x) + (bd.hasPts() ? splineAt(bd.pts, x) : 0);
     return bd.y + parab(bd, x) + (bd.hasPts() ? splineAt(bd.pts, x) : 0) + (tr(bd.rt) ? Math.tan(bd.rt * RAD) * x : 0);
   }
 

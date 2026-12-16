@@ -695,7 +695,7 @@ final class YardInt {
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
-    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); } } }
+    try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
     finally { Gfx.GA = 255; }
     drawGunRopes(d, tf);
     Struct.Support[] r = report();

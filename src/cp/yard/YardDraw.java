@@ -40,7 +40,7 @@ public abstract class YardDraw extends YardTools {
   List<Body.PaintRt> paintRt0() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
   /** the paint blocks that stick out past the hull */
   public List<Integer> paintOut() { long sg = paintSig(); if (poCache != null && sg == poSig) return poCache; poSig = sg; return poCache = paintOut0(); }
-  List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
+  List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { if (td.paint.get(i).wl) continue; double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
   List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
 
   public void drawBlueprint(Ui ui) {
@@ -117,7 +117,7 @@ public abstract class YardDraw extends YardTools {
     for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
       if (bd == null && m.ch != 0 && Data.CANNONS[m.type] != null) { double[] gp = { 0, -1, dockAim(m.type, null), 0 }; if (m.dir < 0) gp[2] = 180 - gp[2]; GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, zoom, 0, -1, new GfxShip.Bnd(Data.portSize(Data.CANNONS[m.type]) + 4, Gfx.BAND_COLS[0], pass)); continue; }   // a chaser sits in a hidden band at the hull's end: same port and barrel as a side gun
-      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], pass) : null); }
+      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); }
     }
     if (V) return;
     if (sel >= 0 && blk(sel) != null) {
@@ -150,7 +150,7 @@ public abstract class YardDraw extends YardTools {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
       for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(t); try { GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
     }
-    for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
+    for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 1) : null); }
   }
 
   /** the bow and stern build volumes sit under the side volume (each half as wide, as tall): the ship's depth (z) across the beam, the height (y) shared with the side view */

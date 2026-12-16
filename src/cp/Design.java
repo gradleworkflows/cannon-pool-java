@@ -36,7 +36,7 @@ public final class Design {
   /** a ship's bell: (x, y) is the middle of the bell's body, type = a piece of Smiths.BELLS. Where it may hang: Interior.bellWhy */
   public static final class Bell { public double x, y; public int type; }
   public static final class Win { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; }
-  public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; }
+  public static final class Paint { public double[][] pts; public String mat = "oak"; public int tex = -1; public double[] tint; public int z = 1; public int d = Integer.MIN_VALUE; public boolean wl; }
   public static final int STRIP_MAX = 300;
   /** the window strips: rows of windows along a line (or bent line) that may be angled; each window sits on the line and, if the strip turns, tilts with it. Windows whose middle is not on the hull are left out. */
   static void stripWindows(Design d, JsonValue j) {
@@ -177,6 +177,7 @@ public final class Design {
     { JsonValue sc = j.get("sect"); if (sc != null) { if (sc.has("bowTip")) d.bowTip = num(sc, "bowTip"); if (sc.has("sternTip")) d.sternTip = num(sc, "sternTip"); if (sc.has("fine")) d.fine = num(sc, "fine"); String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
     for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
     for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));
+    for (int bi = 0; bi < d.bands.size(); bi++) { Band cb = d.bands.get(bi); if (cb.par >= 0 && cb.par < bi) { Band p = d.bands.get(cb.par); cb.parent = p; if (!cb.hasX() && p.hasX()) { cb.x0 = p.x0; cb.x1 = p.x1; } if (!def(cb.ea) && def(p.ea)) cb.ea = p.ea; if (!def(cb.eb) && def(p.eb)) cb.eb = p.eb; cb.wrap = p.wrap; } }
     for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.dir = num(c, "dir", 1) < 0 ? -1 : 1; m.z = num(c, "z", 0); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type == Data.OLD_BASILISK) m.type = Data.POCKET_PISTOL; if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); if (c.has("rope")) m.rope = c.getDouble("rope"); if (c.has("ties")) m.ties = c.getInt("ties"); if (c.has("free")) m.free = c.getBoolean("free"); if (c.has("ch")) m.ch = c.getInt("ch"); d.mounts.add(m); }
     for (JsonValue c : list(j, "decks")) { Deck k = new Deck(); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y = num(c, "y"); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.full = bool(c, "full"); k.pts = pts(c.get("pts")); k.tp = pts(c.get("tp")); if (c.has("plan")) k.plan = pts(c.get("plan")); k.wear = num(c, "wear", 0); d.decks.add(k); }
     for (JsonValue c : list(j, "beams")) { Beam k = new Beam(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); d.beams.add(k); }
@@ -195,7 +196,7 @@ public final class Design {
     for (JsonValue c : list(j, "bells")) { Bell b = new Bell(); b.x = num(c, "x"); b.y = num(c, "y"); b.type = Math.max(0, Math.min(Smiths.BELLS.length - 1, (int) num(c, "type", 1))); d.bells.add(b); }
     for (JsonValue c : list(j, "windows")) { Win w = new Win(); w.x = num(c, "x"); w.y = num(c, "y"); w.w = num(c, "w"); w.h = num(c, "h"); w.s = num(c, "s", 0); w.fl = bool(c, "fl"); if (has(c, "d")) w.d = (int) num(c, "d"); w.a = num(c, "a", 0); d.windows.add(w); }
     stripWindows(d, j);
-    for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.pts = pts(c.get("pts")); p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }
+    for (JsonValue c : list(j, "paint")) { Paint p = new Paint(); p.wl = bool(c, "wl"); p.pts = pts(c.get("pts")); p.mat = str(c, "mat", "oak"); p.tex = has(c, "tex") ? (int) num(c, "tex") : -1; p.tint = arr(c.get("tint")); p.z = has(c, "z") && num(c, "z") == 0 ? 0 : 1; if (has(c, "d")) p.d = (int) num(c, "d"); d.paint.add(p); }
     for (JsonValue c : list(j, "batts")) { Batt b = new Batt(); b.x0 = num(c, "x0"); b.y0 = num(c, "y0"); b.x1 = num(c, "x1"); b.y1 = num(c, "y1"); b.kind = str(c, "kind", ""); d.batts.add(b); }
     for (JsonValue c : list(j, "railsBuilt")) {
       Body.RailRt r = new Body.RailRt(); r.h = num(c, "h", 14); if (has(c, "d")) r.d = (int) num(c, "d"); String col = str(c, "col", "#a0703c"); r.rgb = new double[] { Integer.parseInt(col.substring(1, 3), 16), Integer.parseInt(col.substring(3, 5), 16), Integer.parseInt(col.substring(5, 7), 16) };

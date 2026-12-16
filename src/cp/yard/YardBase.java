@@ -63,6 +63,8 @@ public abstract class YardBase {
   public int belSel = -1, belType = 1; public static final int MAX_BELLS = 4;
   public int seaSel = -1, seaType = 1;             // the sea gear tool: seaSel < 100 is a crane (index), >= 100 a boat (index - 100)
   public Map<String, Object> seaItem(int s) { return s < 0 ? null : s < 100 ? item("cranes", s) : item("boats", s - 100); }
+  /** the paint tool makes a WATERLINE block: a line across the hull with everything below it painted */
+  public boolean pwl;
   public int sel = -1, psel = -1, bsel = -1, rsel = -1, band = -1, bpoint = -1, tpoint = -1, win = -1, selMount = -1, selMast = -1, selSail = 0, ropeSel = -1, gun = 0, bcol = 0, bkind = 0, btrim = 0, sedit = 0, sedge = 0, spsel = -1, sparA = -1;
   public String mat = "oak", spreset = "Sterncastle", ppreset = "Panel", pmode = "edit";
   public boolean bpt, btp, multiOn, uiHover;
@@ -249,7 +251,8 @@ public abstract class YardBase {
   public void deleteWindow() { if (item("windows", win) == null) { flash("Click a window first (Windows tool), then delete it"); return; } pushUndo(snap()); list("windows").remove(win); win = -1; refresh(true); }
   /** remove a band and the guns in its ports (core.js dropBand) */
   public void dropBand(int i) {
-    list("bands").remove(i); ArrayList<Object> keep = new ArrayList<>();
+    for (int j = list("bands").size() - 1; j > i; j--) { Map<String, Object> k = O(list("bands").get(j)); if (k.get("par") != null && (int) n(k, "par") == i) dropBand(j); }
+    list("bands").remove(i); for (Object o : list("bands")) { Map<String, Object> k = O(o); if (k.get("par") != null && n(k, "par") > i) k.put("par", n(k, "par") - 1); } ArrayList<Object> keep = new ArrayList<>();
     for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == i) continue; if (m.get("band") != null && n(m, "band") > i) m.put("band", n(m, "band") - 1); keep.add(o); }
     d.put("mounts", keep);
   }
