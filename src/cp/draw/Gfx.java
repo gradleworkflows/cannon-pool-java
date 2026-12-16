@@ -88,6 +88,24 @@ public final class Gfx {
     double[] mm = { m[0] * Lux + m[2] * Luy, m[1] * Lux + m[3] * Luy, m[0] * Lvx + m[2] * Lvy, m[1] * Lvx + m[3] * Lvy, m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5] };
     dr.tex(map(tf, new double[][] { P0, P1, P2 }), key, r, g, b, alpha, mm);
   }
+  /** the hull's roundness: light along the upper part, darker toward the keel (the surface turns down), darker toward the bow and stern (it turns away) */
+  public static boolean SHADE = !"false".equals(System.getProperty("cp.hullshade"));
+  static double lerpAt(double[] X, double[] V, int n, double x) { if (x <= X[0]) return V[0]; for (int j = 0; j + 1 < n; j++) if (x <= X[j + 1]) { double d = X[j + 1] - X[j]; return d < 1e-9 ? V[j] : V[j] + (V[j + 1] - V[j]) * (x - X[j]) / d; } return V[n - 1]; }
+  /** the piece of the hull between x = xa..xb and the fractions fa..fb of the way from the sheer line down to the keel line */
+  static double[][] hullStrip(double[] X, double[] T, double[] B, int n, double xa, double xb, double fa, double fb) {
+    java.util.ArrayList<double[]> top = new java.util.ArrayList<>(), bot = new java.util.ArrayList<>(); java.util.ArrayList<Double> xs = new java.util.ArrayList<>(); xs.add(xa); for (int j = 0; j < n; j++) if (X[j] > xa + 1e-6 && X[j] < xb - 1e-6) xs.add(X[j]); xs.add(xb);
+    for (double x : xs) { double t = lerpAt(X, T, n, x), b = lerpAt(X, B, n, x); top.add(new double[] { x, t + (b - t) * fa }); bot.add(new double[] { x, t + (b - t) * fb }); }
+    java.util.Collections.reverse(bot); top.addAll(bot); return top.toArray(new double[0][]);
+  }
+  static void hullShade(Painter dr, double[] X, double[] T, double[] B, int n, double alpha, Tf tf) {
+    double x0 = X[0], x1 = X[n - 1], w = x1 - x0; double[] dark = { 6, 8, 16 }, lite = { 255, 238, 205 };
+    int nb = 12; for (int b = 0; b < nb; b++) { double fa = (double) b / nb, fb = (double) (b + 1) / nb, f = (fa + fb) / 2;
+      double d = 0.34 * Math.pow(Math.max(0, (f - 0.12) / 0.88), 1.5); if (d > 0.01) poly(dr, hullStrip(X, T, B, n, x0, x1, fa, fb), dark, Math.round(alpha * d), tf);
+      double h = f < 0.38 ? 0.09 * Math.sin(Math.PI * f / 0.38) : 0; if (h > 0.01) poly(dr, hullStrip(X, T, B, n, x0, x1, fa, fb), lite, Math.round(alpha * h), tf); }
+    int ns = 8; double cap = Math.min(0.22 * w, 90);
+    for (int e = 0; e < 2; e++) for (int sI = 0; sI < ns; sI++) { double a = (double) sI / ns, c = (double) (sI + 1) / ns, mid = (a + c) / 2, d = 0.26 * (1 - mid) * (1 - mid); if (d < 0.01) continue;
+      double xa = e == 0 ? x0 + cap * a : x1 - cap * c, xb = e == 0 ? x0 + cap * c : x1 - cap * a; poly(dr, hullStrip(X, T, B, n, xa, xb, 0, 1), dark, Math.round(alpha * d), tf); }
+  }
   public static boolean plankPoly(Painter dr, double[][] P, int tex, double[] tint, double k, double alpha, double[] m, Tf tf) {
     if (!STRAKES || m == null || P.length < 4 || tex >= Art.METAL_TEX || Art.woodVert(tex) || Art.tex(woodKey(tex)) == null) return false;
     double x0 = 1e18, x1 = -1e18; for (double[] p : P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
@@ -110,6 +128,7 @@ public final class Gfx {
       plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j], 0, X[j + 1], 0, X[j], hn);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
       plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1], hn, X[j], hn, X[j + 1], 0);
     }
+    if (SHADE) hullShade(dr, X, T, B, n, alpha, tf);
     return true;
   }
   /** how a block looks: tex (-1 = flat), cl (sail picture or -1), tint, m (texture matrix), inner/fresh edge flags */
