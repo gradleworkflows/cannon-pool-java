@@ -265,6 +265,17 @@ public final class GfxMast {
     double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, sx = q[0] - dx * 7 * t1, sy = q[1] - dy * 7 * t1;
     line(dr, sx - hx * 2.2 * t1, sy - hy * 2.2 * t1, sx + hx * 2.2 * t1, sy + hy * 2.2 * t1, 1.6 * t1, c(TAR[0], TAR[1], TAR[2]), alpha, null);
   }
+  /** a polygon of wrought iron, with the metal picture when there is one */
+  static void iron(Painter dr, double[][] P, double alpha, double x, double y, double k) {
+    if (Art.tex("metal:wrought") != null) dr.tex(P, "metal:wrought", 255 * k, 255 * k, 255 * k, alpha, new double[] { 0.45, 0, 0, 0.45, x, y }); else poly(dr, P, c(96 * k, 98 * k, 106 * k), alpha, null);
+  }
+  /** a ring of iron round (cx, cy): radius r, band width w, from 16 textured quads, with a shadow */
+  static void ironRing(Painter dr, double cx, double cy, double r, double w, double alpha, double t1) {
+    int N = 16; for (int i = 0; i < N; i++) { double a0 = 2 * Math.PI * i / N, a1 = 2 * Math.PI * (i + 1) / N;
+      double[][] Q = { { cx + Math.cos(a0) * (r + w / 2), cy + Math.sin(a0) * (r + w / 2) }, { cx + Math.cos(a1) * (r + w / 2), cy + Math.sin(a1) * (r + w / 2) }, { cx + Math.cos(a1) * (r - w / 2), cy + Math.sin(a1) * (r - w / 2) }, { cx + Math.cos(a0) * (r - w / 2), cy + Math.sin(a0) * (r - w / 2) } };
+      double[][] S = new double[4][]; for (int k = 0; k < 4; k++) S[k] = new double[] { Q[k][0] + 0.9 * t1, Q[k][1] + 1.2 * t1 }; poly(dr, S, c(0, 0, 0), alpha * 0.28, null);
+      iron(dr, Q, alpha, cx - r, cy - r, i % 2 == 0 ? 1.0 : 0.82); }
+  }
   /** the other ways to finish a rope where it meets the hull (3 eye splice on a thimble, 4 block, 5 tackle, 6 belaying pin, 7 bowline on a ring bolt). The end on the hull (the lower one if both are) gets it; hx, hy = the ship's horizontal. */
   public static void endFit(Painter dr, double[] p, double[] q, int type, double alpha, double t1, double hx, double hy, boolean hp, boolean hq) {
     double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
@@ -276,11 +287,11 @@ public final class GfxMast {
     switch (type) {
       case 3: {      // an eye spliced round a thimble, the splice served over with spunyarn
         double r = 3.3 * t1, cx = ex + dx * r * 1.1, cy = ey + dy * r * 1.1;
-        disc(dr, ex - dx * 0.2 * t1, ey - dy * 0.2 * t1, 1.3 * t1, iron, alpha);                                               // the ring bolt in the hull
-        double[] pv = null; for (int i = 0; i <= 14; i++) { double an = 2 * Math.PI * i / 14, x = cx + (Math.cos(an) * nx + Math.sin(an) * dx) * r, y = cy + (Math.cos(an) * ny + Math.sin(an) * dy) * r; if (pv != null) line(dr, pv[0], pv[1], x, y, 1.5 * t1, iron, alpha, null); pv = new double[] { x, y }; }
+        ironRing(dr, ex, ey, 1.5 * t1, 0.9 * t1, alpha, t1);                                                                  // the ring bolt in the hull
+        ironRing(dr, cx, cy, r, 1.7 * t1, alpha, t1);                                                                                 // the thimble
         rp(dr, cx + dx * r, cy + dy * r, cx + dx * (r + 3.5 * t1), cy + dy * (r + 3.5 * t1), t1, SH_T, alpha, 0.3);
-        double s0 = r * 2.0, s1 = s0 + 9 * t1; line(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.4 * t1, serv, alpha, null);      // the served splice
-        for (double u = s0 + 0.8 * t1; u < s1; u += 1.5 * t1) line(dr, ex + dx * u - nx * 1.7 * t1, ey + dy * u - ny * 1.7 * t1, ex + dx * u + nx * 1.7 * t1, ey + dy * u + ny * 1.7 * t1, 0.6 * t1, c(TAR[0] + 50, TAR[1] + 40, TAR[2] + 28), alpha, null);
+        double s0 = r * 2.0, s1 = s0 + 9 * t1; if (!Gfx.rope(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.6 * t1, new double[] { 96, 80, 66 }, alpha, null, 0.5)) line(dr, ex + dx * s0, ey + dy * s0, ex + dx * s1, ey + dy * s1, 3.4 * t1, serv, alpha, null);      // the served splice
+        for (double u = s0 + 0.5 * t1, ii = 0; u < s1; u += 0.9 * t1, ii++) line(dr, ex + dx * u - nx * 1.8 * t1 - dx * 0.3 * t1 * (ii % 2), ey + dy * u - ny * 1.8 * t1 - dy * 0.3 * t1 * (ii % 2), ex + dx * u + nx * 1.8 * t1 + dx * 0.3 * t1 * (ii % 2), ey + dy * u + ny * 1.8 * t1 + dy * 0.3 * t1 * (ii % 2), 0.55 * t1, ii % 2 == 0 ? c(TAR[0] + 68, TAR[1] + 54, TAR[2] + 38) : c(TAR[0] + 20, TAR[1] + 14, TAR[2] + 8), alpha, null);
         break; }
       case 4: case 5: { block(dr, ex, ey, dx, dy, nx, ny, t1, alpha, wood, iron, true);      // a single block seized to the hull
         if (type == 5) { double d2 = 30 * t1; block(dr, ex + dx * d2, ey + dy * d2, dx, dy, nx, ny, t1, alpha, wood, iron, false);      // the second block: a tackle, two falls rove between them
@@ -291,13 +302,14 @@ public final class GfxMast {
         line(dr, R[0][0] + 1.0 * t1, R[0][1] + 1.6 * t1, R[1][0] + 1.0 * t1, R[1][1] + 1.6 * t1, 2.6 * t1, c(0, 0, 0), alpha * 0.28, null);
         if (!Gfx.texPoly(dr, R, Timbers.OAK, new double[] { 150, 120, 90 }, 1, alpha, new double[] { 0.5, 0, 0, 0.5, R[0][0], R[0][1] }, null)) poly(dr, R, c(120, 92, 62), alpha, null);
         for (int k = -1; k <= 1; k++) { double px = ex + hx * k * 5 * t1, py = ey + hy * k * 5 * t1; boolean on = k == 0;       // the pins: the middle one is in use
-          line(dr, px - ux * 3.5 * t1, py - uy * 3.5 * t1, px + ux * 6 * t1, py + uy * 6 * t1, 1.7 * t1, wood, alpha, null); disc(dr, px + ux * 6.2 * t1, py + uy * 6.2 * t1, 1.4 * t1, c(150, 118, 80), alpha);
+          double[][] Pn = { { px - hx * 0.8 * t1 - ux * 3.5 * t1, py - hy * 0.8 * t1 - uy * 3.5 * t1 }, { px + hx * 0.8 * t1 - ux * 3.5 * t1, py + hy * 0.8 * t1 - uy * 3.5 * t1 }, { px + hx * 0.8 * t1 + ux * 2.0 * t1, py + hy * 0.8 * t1 + uy * 2.0 * t1 }, { px + hx * 1.5 * t1 + ux * 3.6 * t1, py + hy * 1.5 * t1 + uy * 3.6 * t1 }, { px + hx * 1.4 * t1 + ux * 5.4 * t1, py + hy * 1.4 * t1 + uy * 5.4 * t1 }, { px + ux * 6.4 * t1, py + uy * 6.4 * t1 }, { px - hx * 1.4 * t1 + ux * 5.4 * t1, py - hy * 1.4 * t1 + uy * 5.4 * t1 }, { px - hx * 1.5 * t1 + ux * 3.6 * t1, py - hy * 1.5 * t1 + uy * 3.6 * t1 }, { px - hx * 0.8 * t1 + ux * 2.0 * t1, py - hy * 0.8 * t1 + uy * 2.0 * t1 } };
+          if (!Gfx.texPoly(dr, Pn, Timbers.OAK, new double[] { 190, 150, 105 }, 1, alpha, new double[] { 0.4, 0, 0, 0.4, px, py }, null)) poly(dr, Pn, c(150, 118, 80), alpha, null);       // a turned pin, with its shoulder and head
           if (on) { for (int e = 0; e < 2; e++) { double sg = e == 0 ? 1 : -1, y0 = 1.5 + e * 2.2; rp(dr, px - hx * 2.6 * t1 * sg + ux * y0 * t1, py - hy * 2.6 * t1 * sg + uy * y0 * t1, px + hx * 2.6 * t1 * sg + ux * (y0 + 1.6) * t1, py + hy * 2.6 * t1 * sg + uy * (y0 + 1.6) * t1, t1, RAT_T, alpha, e * 0.4); }
             double cx = px + hx * 0.8 * t1 - ux * 6.5 * t1, cy = py + hy * 0.8 * t1 - uy * 6.5 * t1;      // the coil hanging below the pin
-            for (int ring = 0; ring < 3; ring++) { double rr = (3.6 - ring * 1.15) * t1; double[] pv = null; for (int i = 0; i <= 12; i++) { double an = 2 * Math.PI * i / 12, x = cx + Math.cos(an) * rr * 0.8 * hx + Math.sin(an) * rr * ux * 1.15, y = cy + Math.cos(an) * rr * 0.8 * hy + Math.sin(an) * rr * uy * 1.15; if (pv != null) line(dr, pv[0], pv[1], x, y, 0.9 * t1, RAT_T, alpha, null); pv = new double[] { x, y }; } } } }
+            for (int ring = 0; ring < 3; ring++) { double rr = (3.6 - ring * 1.15) * t1; double[] pv = null; for (int i = 0; i <= 12; i++) { double an = 2 * Math.PI * i / 12, x = cx + Math.cos(an) * rr * 0.8 * hx + Math.sin(an) * rr * ux * 1.15, y = cy + Math.cos(an) * rr * 0.8 * hy + Math.sin(an) * rr * uy * 1.15; if (pv != null) rp(dr, pv[0], pv[1], x, y, t1 * 0.7, RAT_T, alpha, (ring * 0.3 + i * 0.07) % 1); pv = new double[] { x, y }; } } } }
         break; }
       case 7: {      // a bowline round a ring bolt: the loop does not slip under a load, and the tail is tucked
-        double r = 3.0 * t1, cx = ex + dx * r * 1.4, cy = ey + dy * r * 1.4; disc(dr, ex, ey, 1.2 * t1, iron, alpha);
+        double r = 3.0 * t1, cx = ex + dx * r * 1.4, cy = ey + dy * r * 1.4; ironRing(dr, ex, ey, 1.4 * t1, 0.9 * t1, alpha, t1);
         double[] pv = null; for (int i = 0; i <= 14; i++) { double an = 2 * Math.PI * i / 14, x = cx + (Math.cos(an) * nx + Math.sin(an) * dx) * r, y = cy + (Math.cos(an) * ny + Math.sin(an) * dy) * r; if (pv != null) rp(dr, pv[0], pv[1], x, y, t1 * 0.8, SH_T, alpha, i * 0.2); pv = new double[] { x, y }; }
         disc(dr, cx + dx * r, cy + dy * r, 1.9 * t1, c(TAR[0] + 40, TAR[1] + 30, TAR[2] + 20), alpha); line(dr, cx + dx * r, cy + dy * r, cx + dx * r + nx * 3.4 * t1, cy + dy * r + ny * 3.4 * t1, 1.1 * t1, SH_T, alpha, null);
         break; }
@@ -310,7 +322,8 @@ public final class GfxMast {
     if (strop) rp(dr, x, y, cx - dx * L / 2, cy - dy * L / 2, t1, LAN_T, alpha, 0.2);
     double[][] S = new double[10][]; for (int i = 0; i < 10; i++) S[i] = new double[] { B[i][0] + 1.1 * t1, B[i][1] + 1.5 * t1 }; poly(dr, S, c(0, 0, 0), alpha * 0.30, null);
     if (!Gfx.texPoly(dr, B, Timbers.OAK, new double[] { wood[0] * 1.1, wood[1] * 1.1, wood[2] * 1.1 }, 1, alpha, new double[] { 0.55, 0, 0, 0.55, cx - L / 2, cy - W / 2 }, null)) poly(dr, B, wood, alpha, null);
-    disc(dr, cx, cy, 1.9 * t1, c(60, 44, 30), alpha); disc(dr, cx, cy, 0.8 * t1, iron, alpha);          // the sheave and its pin
+    for (int sd = -1; sd <= 1; sd += 2) { double ax = cx + dx * sd * L * 0.28, ay = cy + dy * sd * L * 0.28; double[][] Bd = { { ax + nx * W * 0.5 - dx * 0.7 * t1, ay + ny * W * 0.5 - dy * 0.7 * t1 }, { ax + nx * W * 0.5 + dx * 0.7 * t1, ay + ny * W * 0.5 + dy * 0.7 * t1 }, { ax - nx * W * 0.5 + dx * 0.7 * t1, ay - ny * W * 0.5 + dy * 0.7 * t1 }, { ax - nx * W * 0.5 - dx * 0.7 * t1, ay - ny * W * 0.5 - dy * 0.7 * t1 } }; iron(dr, Bd, alpha * 0.85, ax, ay, 0.9); }      // the iron straps
+    disc(dr, cx, cy, 2.7 * t1, c(50, 36, 24), alpha); disc(dr, cx, cy, 2.1 * t1, c(wood[0] * 1.2, wood[1] * 1.2, wood[2] * 1.2), alpha); disc(dr, cx, cy, 1.0 * t1, c(40, 30, 22), alpha); ironRing(dr, cx, cy, 0.9 * t1, 0.7 * t1, alpha, t1);          // the sheave in its cheek, and its pin
     double[] pv = null; for (int i = 0; i <= 10; i++) { double[] v = B[i % 10]; if (pv != null) line(dr, pv[0], pv[1], v[0], v[1], 0.55 * t1, c(wood[0] * 0.55, wood[1] * 0.55, wood[2] * 0.55), alpha, null); pv = v; }
     if (!strop) { double hxx = cx - dx * L / 2; line(dr, hxx, cy - dy * L / 2, hxx - dx * 3 * t1, cy - dy * L / 2 - dy * 3 * t1, 1.1 * t1, iron, alpha, null); }
   }
