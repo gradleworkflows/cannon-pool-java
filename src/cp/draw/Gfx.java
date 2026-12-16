@@ -76,6 +76,42 @@ public final class Gfx {
     dr.tex(map(tf, P), woodKey(tex), Math.round(clamp(c[0] * k, 0, 255)), Math.round(clamp(c[1] * k, 0, 255)), Math.round(clamp(c[2] * k, 0, 255)), alpha, m);
     return true;
   }
+  /** hull planks (strakes) follow the hull: the plank rows run between the sheer line and the keel line and so curve with them and come together toward the bow and stern, as on a real ship (off: straight planks) */
+  public static boolean STRAKES = !"false".equals(System.getProperty("cp.strakes"));
+  /** one triangle with its picture (tu, tv in picture pixels at each corner) laid on exactly */
+  static void plankTri(Painter dr, String key, long r, long g, long b, double alpha, double[] m, Tf tf, double[] P0, double[] P1, double[] P2, double u0, double v0, double u1, double v1, double u2, double v2) {
+    double a11 = u1 - u0, a12 = u2 - u0, a21 = v1 - v0, a22 = v2 - v0, det = a11 * a22 - a12 * a21; if (Math.abs(det) < 1e-9) return;
+    double ia = a22 / det, ib = -a21 / det, ic = -a12 / det, id = a11 / det;      // picture -> triangle coordinates (s, t)
+    double e1x = P1[0] - P0[0], e1y = P1[1] - P0[1], e2x = P2[0] - P0[0], e2y = P2[1] - P0[1];
+    double Lux = e1x * ia + e2x * ib, Luy = e1y * ia + e2y * ib, Lvx = e1x * ic + e2x * id, Lvy = e1y * ic + e2y * id;     // picture -> world, per picture axis
+    double ox = P0[0] - Lux * u0 - Lvx * v0, oy = P0[1] - Luy * u0 - Lvy * v0;
+    double[] mm = { m[0] * Lux + m[2] * Luy, m[1] * Lux + m[3] * Luy, m[0] * Lvx + m[2] * Lvy, m[1] * Lvx + m[3] * Lvy, m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5] };
+    dr.tex(map(tf, new double[][] { P0, P1, P2 }), key, r, g, b, alpha, mm);
+  }
+  public static boolean plankPoly(Painter dr, double[][] P, int tex, double[] tint, double k, double alpha, double[] m, Tf tf) {
+    if (!STRAKES || m == null || P.length < 4 || tex >= Art.METAL_TEX || Art.woodVert(tex) || Art.tex(woodKey(tex)) == null) return false;
+    double x0 = 1e18, x1 = -1e18; for (double[] p : P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+    double wdt = x1 - x0; if (wdt < 50) return false;
+    java.util.TreeSet<Double> xs = new java.util.TreeSet<>(); for (double[] p : P) xs.add(p[0]); double step = Math.max(8, wdt / 90); for (double x = x0 + step; x < x1 - step * 0.5; x += step) xs.add(x);
+    int n = xs.size(); double[] X = new double[n], T = new double[n], B = new double[n]; int i = 0;
+    for (double x : xs) { X[i] = x; double lo = 1e18, hi = -1e18; boolean any = false;
+      for (int e = 0; e < P.length; e++) { double[] a = P[e], b = P[(e + 1) % P.length];
+        if (a[0] == b[0]) { if (Math.abs(a[0] - x) < 1e-9) { lo = Math.min(lo, Math.min(a[1], b[1])); hi = Math.max(hi, Math.max(a[1], b[1])); any = true; } continue; }
+        if ((x < Math.min(a[0], b[0]) - 1e-9) || (x > Math.max(a[0], b[0]) + 1e-9)) continue; double y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); lo = Math.min(lo, y); hi = Math.max(hi, y); any = true; }
+      if (!any) return false; T[i] = lo; B[i] = hi; i++; }
+    double area = 0, sa = 0; for (int e = 0; e < P.length; e++) { double[] a = P[e], b = P[(e + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; } area = Math.abs(area) / 2;
+    for (int j = 0; j + 1 < n; j++) sa += (X[j + 1] - X[j]) * ((B[j] - T[j]) + (B[j + 1] - T[j + 1])) / 2;
+    if (area < 1 || Math.abs(sa - area) > 0.04 * area) return false;       // a hollow or ragged piece: plain planks
+    double hn = sa / wdt; if (hn < 12) return false;
+    double[] c = tintOf(tint); String key = woodKey(tex); long r = Math.round(clamp(c[0] * k, 0, 255)), g = Math.round(clamp(c[1] * k, 0, 255)), bl = Math.round(clamp(c[2] * k, 0, 255));
+    for (int j = 0; j + 1 < n; j++) {
+      double dx = X[j + 1] - X[j]; if (dx < 1e-6) continue;
+      double[] TL = { X[j], T[j] }, TR = { X[j + 1], T[j + 1] }, BL = { X[j], B[j] }, BR = { X[j + 1], B[j + 1] };
+      plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j], 0, X[j + 1], 0, X[j], hn);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
+      plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1], hn, X[j], hn, X[j + 1], 0);
+    }
+    return true;
+  }
   /** how a block looks: tex (-1 = flat), cl (sail picture or -1), tint, m (texture matrix), inner/fresh edge flags */
   public static final class Look { public int tex = -1, cl = -1; public double[] tint, m; public boolean[] inner, fresh; }
 
@@ -138,7 +174,7 @@ public final class Gfx {
       return;
     }
     int tex = look != null && look.tex >= 0 && look.m != null ? look.tex : -1;
-    if (tex >= 0 && texPoly(dr, P, tex, look.tint, k, a, look.m, tf)) {
+    if (tex >= 0 && (plankPoly(dr, P, tex, look.tint, k, a, look.m, tf) || texPoly(dr, P, tex, look.tint, k, a, look.m, tf))) {
       double[] base = woodAvg(tex, look.tint);
       freshBands(dr, P, look, base, k, a, tf);
       for (int i = 0; i < P.length; i++) { if (inner != null && inner[i]) continue; double[] q = P[(i + 1) % P.length]; boolean fr = look.fresh != null && look.fresh[i]; line(dr, P[i][0], P[i][1], q[0], q[1], fr ? th * 1.25 : th, fr ? rgb(base, 1.55) : rgb(base, k * 0.45), a, tf); }
