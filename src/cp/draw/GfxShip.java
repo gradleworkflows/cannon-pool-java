@@ -158,7 +158,7 @@ public final class GfxShip {
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
       double[][] open = null; double[] plane = null, shd = null;
-      if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.94, b0 * 0.94, 0); double e0 = Math.min(hs * 0.8, L * 0.55); plane = new double[] { bx + dx * e0, by + dy * e0, dx, dy }; shd = new double[9]; for (int k = 0; k < 9; k++) shd[k] = Math.min(hs * (0.15 + 0.13 * k) + 1, L * (0.12 + 0.07 * k) + 1); Gfx.CLIPSH = shd; Gfx.CLIPO = new double[] { bx, by, dx, dy }; }
+      if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.94, b0 * 0.94, 0); double e0 = Math.min(hs * 0.8, L * 0.55); plane = new double[] { bx + dx * e0, by + dy * e0, dx, dy }; shd = new double[4]; for (int k = 0; k < 4; k++) shd[k] = Math.min(hs * (0.2 + 0.3 * k) + 1, L * (0.15 + 0.16 * k) + 1); Gfx.CLIPSH = shd; Gfx.CLIPO = new double[] { bx, by, dx, dy }; }
       Gfx.CLIP = open; Gfx.CLIPPL = plane;
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
       Gfx.CLIP = null; Gfx.CLIPPL = null; Gfx.CLIPSH = null;
@@ -166,7 +166,7 @@ public final class GfxShip {
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
       // the breech is inside the port: the back of the barrel sinks into the dark (shade only on the barrel itself, see Gfx.gunArt for the picture)
       if (!artOk && open != null) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } };
-        for (double e : shd) { double[][] pc = Gfx.clipConvex(Gfx.clipHalf(qd, bx + dx * e, by + dy * e, dx, dy, false), open); if (pc.length >= 3) poly(dr, pc, c(12, 10, 10), GA * 0.2, tf); } }
+        for (double e : shd) { double[][] pc = Gfx.clipConvex(Gfx.clipHalf(qd, bx + dx * e, by + dy * e, dx, dy, false), open); if (pc.length >= 3) poly(dr, pc, c(12, 10, 10), GA * 0.34, tf); } }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
@@ -328,8 +328,10 @@ public final class GfxShip {
   public static void bands(Painter dr, List<Blk> blocks, List<Band> bands, Tf tf, double z, double a, double[] m, Bands.Cache cache) {
     ArrayList<Block> bl = new ArrayList<>(blocks.size());
     for (Blk k : blocks) { Block b = new Block(); b.pts = k.pts; b.alive = k.alive; bl.add(b); }
+    double[][] xr = new double[bands.size()][];
     for (Bands.Poly q : Bands.polys(bl, bands, cache)) {
       Band bd = bands.get(q.bi); if (bd.gs) continue;
+      if (bd.vt > 0) { if (xr[q.bi] == null) xr[q.bi] = new double[] { 1e18, -1e18 }; for (double[] p : q.pts) { xr[q.bi][0] = Math.min(xr[q.bi][0], p[0]); xr[q.bi][1] = Math.max(xr[q.bi][1], p[0]); } }
       double[][] P = map(tf, q.pts);
       if (bd.isTrim()) { if (!trimPoly(dr, P, bd, tf, a)) poly(dr, P, rgb(bd.tint != null ? bd.tint : c(200, 150, 40), 1), a, null); continue; }
       int tex = bd.tex != Integer.MIN_VALUE && bd.tex >= 0 && m != null ? bd.tex : -1;
@@ -340,6 +342,36 @@ public final class GfxShip {
       for (double[][] run : bandEdgeRuns(q, bd)) {
         if (run.length == 2) { double[] a0 = pt(tf, run[0][0], run[0][1]), b0 = pt(tf, run[1][0], run[1][1]); line(dr, a0[0], a0[1], b0[0], b0[1], th, ec, a, null); continue; }
         poly(dr, ribbonPoly(run, th / (z > 0 ? z : 1)), ec, a, tf);      // this ribbon is in ship space (tf zooms it), the plain line above is in screen space: only that one takes the zoom factor
+      }
+    }
+    for (int bi = 0; bi < bands.size(); bi++) if (xr[bi] != null) sideDetails(dr, bl, bands.get(bi), xr[bi], tf, a);
+  }
+  /** things hung on the side along a band: vertical ribs between the ports, channels with chain plates and deadeyes, an entry ladder */
+  static void sideDetails(Painter dr, List<Block> bl, Band bd, double[] xr, Tf tf, double a) {
+    double col[] = bd.tint != null ? bd.tint : BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], iron = 0, st = Math.max(bd.vt == 3 ? 1 : 6, bd.vs), h = Math.max(4, bd.vh), w = Math.max(1, bd.vw);
+    double[] dark = rgb(col, 0.45), iro = c(36, 34, 38), hi = rgb(col, 1.18);
+    int cnt = 0;
+    for (double x = xr[0] + bd.vp; x < xr[1] && cnt < 400; x += (bd.vt == 3 && bd.vs <= 1 ? 1e9 : st), cnt++) {
+      if (x < xr[0] - 0.01) continue;
+      double yc = Bands.yAt(bd, x), tt = Bands.tAt(bd, x); boolean in = false; for (Block k : bl) if (Geo.pointInPolyAny(k.pts, x, yc)) { in = true; break; }
+      if (!in) continue;
+      double ht = 1e18, hb = -1e18; for (Block k : bl) { double[] sp = Geo.vSpan(k.pts, x); if (sp != null) { ht = Math.min(ht, sp[0]); hb = Math.max(hb, sp[1]); } }   // nothing is hung above the sheer or below the keel
+      if (bd.vt == 1) {                                          // a vertical rib: a timber from above the band to below it
+        double y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2); if (y1 - y0 < 2) continue;
+        poly(dr, new double[][] { { x - w / 2 - 0.7, y0 }, { x + w / 2 + 0.7, y0 }, { x + w / 2 + 0.7, y1 }, { x - w / 2 - 0.7, y1 } }, dark, a, tf);
+        poly(dr, new double[][] { { x - w / 2, y0 }, { x + w / 2, y0 }, { x + w / 2, y1 }, { x - w / 2, y1 } }, col, a, tf);
+        poly(dr, new double[][] { { x - w / 2, y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y1 }, { x - w / 2, y1 } }, hi, a, tf);
+      } else if (bd.vt == 2) {                                   // a channel (the ledge the shrouds are spread on) with the chain plate down the hull and its deadeyes
+        double cw = Math.max(14, w * 6), ct = Math.max(2, Math.min(4, tt * 0.12)), y0 = yc - ct / 2;
+        poly(dr, new double[][] { { x - cw / 2 - 0.7, y0 - 0.7 }, { x + cw / 2 + 0.7, y0 - 0.7 }, { x + cw / 2 + 0.7, y0 + ct + 0.7 }, { x - cw / 2 - 0.7, y0 + ct + 0.7 } }, dark, a, tf);
+        poly(dr, new double[][] { { x - cw / 2, y0 }, { x + cw / 2, y0 }, { x + cw / 2, y0 + ct }, { x - cw / 2, y0 + ct } }, col, a, tf);
+        for (int k = -1; k <= 1; k += 2) { double cx = x + k * cw * 0.28, ya = y0 + ct, yb = Math.min(hb, ya + h); if (yb - ya < 2) continue;
+          line(dr, cx, ya, cx, yb, Math.max(0.5, w * 0.25), iro, a, tf);
+          circle(dr, cx, ya + 1.6, 1.5, iro, a, tf, 8); circle(dr, cx, ya + 1.6, 0.6, rgb(col, 0.8), a, tf, 6); circle(dr, cx, yb, 1.3, iro, a, tf, 8); }
+      } else if (bd.vt == 3) {                                   // an entry ladder: two rails with rungs
+        double lw = Math.max(5, w * 2.4), y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2); if (y1 - y0 < 2) continue;
+        line(dr, x - lw / 2, y0, x - lw / 2, y1, Math.max(0.8, w * 0.3), dark, a, tf); line(dr, x + lw / 2, y0, x + lw / 2, y1, Math.max(0.8, w * 0.3), dark, a, tf);
+        for (double ry = y0 + 2; ry < y1; ry += 4) line(dr, x - lw / 2, ry, x + lw / 2, ry, 0.8, col, a, tf);
       }
     }
   }

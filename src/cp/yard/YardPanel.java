@@ -563,6 +563,23 @@ public abstract class YardPanel extends YardDraw {
       if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -limX, Math.min(n(b, "x1") - 20, lo)))); }
       else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), limX))); } }); }
 
+    y.head("SIDE DETAILS (hung along this band)");
+    String[] vn = { "none", "VERTICAL RIBS", "CHANNELS + CHAIN PLATES", "ENTRY LADDERS" }; int vt0 = bd != null ? (int) n(bd, "vt", 0) & 3 : 0;
+    y.hint("Ribs: upright timbers (put them between the ports). Channels: the ledges the shrouds are spread on, with chain plates and deadeyes. Ladders: rails with rungs. They follow the band's curve. Step = distance between them (a ladder with step 1 is a single one).");
+    g = y.grid(new String[] { "Details: " + vn[vt0] + " (next)", "Details: previous", "Step between: wider", "Step between: narrower", "Taller", "Shorter", "Wider", "Narrower", "Start further toward the bow (+5)", "Start further toward the stern (-5)" }, 2, -1);
+    if (g >= 0) { final int gg = g; withBand((b, dd) -> {
+      int v = (int) n(b, "vt", 0) & 3;
+      if (gg < 2) { v = (v + (gg == 0 ? 1 : 3)) & 3; if (v == 0) { b.remove("vt"); } else { b.put("vt", (double) v); if (b.get("vs") == null) b.put("vs", v == 3 ? 1.0 : 40.0); } }
+      else if (v == 0) { flash("Choose a detail kind first"); }
+      else if (gg == 2 || gg == 3) b.put("vs", Math.max(1, Math.min(300, n(b, "vs", 40) + (gg == 2 ? 5 : -5))));
+      else if (gg == 4 || gg == 5) b.put("vh", Math.max(4, Math.min(120, n(b, "vh", 30) + (gg == 4 ? 4 : -4))));
+      else if (gg == 6 || gg == 7) b.put("vw", Math.max(1, Math.min(20, n(b, "vw", 3) + (gg == 6 ? 1 : -1))));
+      else b.put("vp", n(b, "vp", 0) + (gg == 8 ? 5 : -5)); }); }
+    if (y.btn("Put the details BETWEEN this band's guns (set step and start)")) withBand((b, dd) -> {
+      ArrayList<Double> xs = new ArrayList<>(); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) xs.add(n(m, "x")); } Collections.sort(xs);
+      if (xs.size() < 2) { flash("This band needs at least two guns"); return; }
+      double sp = (xs.get(xs.size() - 1) - xs.get(0)) / (xs.size() - 1); sync(); double lo = Bands.polys(td.blocks, td.bands).stream().filter(q -> q.bi == band).flatMapToDouble(q -> java.util.Arrays.stream(q.pts).mapToDouble(p -> p[0])).min().orElse(xs.get(0));
+      b.put("vs", (double) Math.round(sp)); double first = xs.get(0) + sp / 2; first = first - Math.floor((first - lo) / sp) * sp; b.put("vp", (double) Math.round(first - lo)); });
     y.head("SUB-BANDS (stripes that follow this band's curve)");
     y.hint("A sub-band hugs the selected band: it copies its curve and its thickness changes, so you never have to align a stripe by hand. Make one above or below, then give it its own colour, thickness and gap. A sub-band can have sub-bands (stacked stripes, like on a ship of the line). Dragging a sub-band slides it away from or onto its parent.");
     g = y.grid(new String[] { "Add sub-band ABOVE", "Add sub-band BELOW", "Gap to parent: wider", "Gap to parent: narrower" }, 2, -1);

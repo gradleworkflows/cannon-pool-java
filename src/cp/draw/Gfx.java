@@ -289,13 +289,24 @@ public final class Gfx {
     double[] sig = { A.w, A.h, A.cy, hb }; int[] tri = gunTri(key, sig, poly); double[] mt = { ax, ay, cx, cy, tx, ty };
     if (CLIP != null && CLIPPL != null) {      // the breech is inside the port: behind the port's front edge only the part inside the opening shows
       double[][] op = new double[CLIP.length][]; for (int k = 0; k < op.length; k++) op[k] = pt(tf, CLIP[k][0], CLIP[k][1]);
-      double[] pp = pt(tf, CLIPPL[0], CLIPPL[1]), pq = pt(tf, CLIPPL[0] + CLIPPL[2], CLIPPL[1] + CLIPPL[3]);
-      double[][] fr = clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], true), bk = clipConvex(clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], false), op);
-      if (fr.length >= 3) dr.tex(fr, canKey(key), col[0], col[1], col[2], alpha, mt);
-      if (bk.length >= 3) dr.tex(bk, canKey(key), col[0], col[1], col[2], alpha, mt);
-      if (CLIPSH != null && CLIPO != null) for (double e : CLIPSH) {        // the shade is the picture itself drawn dark, so it only ever falls on the barrel
-        double[] pe = pt(tf, CLIPO[0] + CLIPO[2] * e, CLIPO[1] + CLIPO[3] * e); double[][] pc = clipConvex(clipHalf(bk.length >= 3 ? Q : Q, pe[0], pe[1], pq[0] - pp[0], pq[1] - pp[1], false), op);
-        if (pc.length >= 3) dr.tex(pc, canKey(key), 12, 10, 10, alpha * 0.2, mt); }
+      double[] pp = pt(tf, CLIPPL[0], CLIPPL[1]), pq = pt(tf, CLIPPL[0] + CLIPPL[2], CLIPPL[1] + CLIPPL[3]); double ux = pq[0] - pp[0], uy = pq[1] - pp[1];
+      double[] lim = new double[(CLIPSH != null ? CLIPSH.length : 0)], org = new double[2];
+      for (int k = 0; k < lim.length; k++) { double[] pe = pt(tf, CLIPO[0] + CLIPO[2] * CLIPSH[k], CLIPO[1] + CLIPO[3] * CLIPSH[k]); lim[k] = (pe[0] - pp[0]) * ux + (pe[1] - pp[1]) * uy; }
+      double top = lim.length > 0 ? lim[lim.length - 1] : 0; int[] fr = new int[tri.length]; int nf = 0;
+      for (int t = 0; t < tri.length; t += 3) {            // most triangles of a barrel lie wholly in front of the port: they are drawn as they are, only the few near the port are cut
+        double[][] T = { Q[tri[t]], Q[tri[t + 1]], Q[tri[t + 2]] }; double mn = 1e18;
+        for (double[] p : T) mn = Math.min(mn, (p[0] - pp[0]) * ux + (p[1] - pp[1]) * uy);
+        if (mn >= Math.max(0, top)) { fr[nf++] = tri[t]; fr[nf++] = tri[t + 1]; fr[nf++] = tri[t + 2]; continue; }
+        double[][] f = clipHalf(T, pp[0], pp[1], ux, uy, true), b = clipConvex(clipHalf(T, pp[0], pp[1], ux, uy, false), op);
+        if (f.length >= 3) dr.tex(f, canKey(key), col[0], col[1], col[2], alpha, mt);
+        if (b.length >= 3) dr.tex(b, canKey(key), col[0], col[1], col[2], alpha, mt);
+      }
+      if (nf > 0) dr.texTri(Q, java.util.Arrays.copyOf(fr, nf), canKey(key), col[0], col[1], col[2], alpha, mt);
+      for (int k = 0; k < lim.length; k++) {                // the shade is the picture itself drawn dark, so it only ever falls on the barrel
+        double[] pe = pt(tf, CLIPO[0] + CLIPO[2] * CLIPSH[k], CLIPO[1] + CLIPO[3] * CLIPSH[k]);
+        for (int t = 0; t < tri.length; t += 3) { double[][] T = { Q[tri[t]], Q[tri[t + 1]], Q[tri[t + 2]] }; double mn = 1e18; for (double[] p : T) mn = Math.min(mn, (p[0] - pp[0]) * ux + (p[1] - pp[1]) * uy); if (mn >= lim[k]) continue;
+          double[][] pc = clipConvex(clipHalf(T, pe[0], pe[1], ux, uy, false), op); if (pc.length >= 3) dr.tex(pc, canKey(key), 12, 10, 10, alpha * 0.34, mt); }
+      }
       return true;
     }
     dr.texTri(Q, tri, canKey(key), col[0], col[1], col[2], alpha, mt);
