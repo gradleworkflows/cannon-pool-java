@@ -252,8 +252,19 @@ public final class GfxShip {
       double[] wd = Gfx.woodAvg(bnd.wood, null);
       double[][] out = portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), in = portPoly(k, bx, by, sx, sy, upx, upy, a0, b0, 0);
       poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(wd, 0.4), GA, tf);
-      poly(dr, out, wd, GA, tf);
-      int n = out.length, step = Math.max(1, n / 8); for (int i = 0; i < n; i += step) line(dr, in[i][0], in[i][1], out[i][0], out[i][1], 0.9, rgb(wd, 0.5), GA, tf);
+      int n = out.length, step = Math.max(1, n / 8);
+      boolean real = Art.tex(Gfx.woodKey(bnd.wood)) != null;
+      if (!real) poly(dr, out, wd, GA, tf);
+      else {                                                  // real planks of the chosen wood: each plank is a run of the frame with its grain along it
+        double[] o0 = pt(tf, bx, by), o1 = pt(tf, bx + 1, by), o2 = pt(tf, bx, by + 1); double zs = Math.max(1e-6, Math.hypot(o1[0] - o0[0], o1[1] - o0[1])), sc = zs * Gfx.PLANK;
+        for (int i = 0; i < n; i += step) {
+          ArrayList<double[]> pc = new ArrayList<>(); int e = Math.min(n, i + step);
+          for (int q = i; q <= e; q++) pc.add(out[q % n]); for (int q = e; q >= i; q--) pc.add(in[q % n]);
+          double[] A = pt(tf, out[i][0], out[i][1]), B = pt(tf, out[e % n][0], out[e % n][1]); double L = Math.max(1e-6, Math.hypot(B[0] - A[0], B[1] - A[1])), ux = (B[0] - A[0]) / L * sc, uy = (B[1] - A[1]) / L * sc;
+          Gfx.texPoly(dr, pc.toArray(new double[0][]), bnd.wood, null, 1, GA, new double[] { ux, uy, -uy, ux, A[0], A[1] }, tf);
+        }
+      }
+      for (int i = 0; i < n; i += step) line(dr, in[i][0], in[i][1], out[i][0], out[i][1], 0.9, rgb(wd, 0.5), GA, tf);
       return;
     }
     poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(bnd.frame, 0.55), GA, tf);          // a thin darker edge all round, so the frame stands out of the planking
