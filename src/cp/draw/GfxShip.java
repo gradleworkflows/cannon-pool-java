@@ -159,7 +159,10 @@ public final class GfxShip {
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
       if (!artOk) poly(dr, new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }, rgb(barrel, 1), GA, tf);
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
-      circle(dr, bx - side * 0, by, 1.5, SOCK, GA, tf, 6);
+      // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
+      double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), in0 = gx - dx * 3, in1 = gy - dy * 3;
+      for (double[] st : new double[][] { { 0.45, 0.45 }, { 0.8, 0.4 }, { 1.2, 0.4 } }) {
+        double e = hs * st[0] + 1; poly(dr, new double[][] { { in0 + nx * ww, in1 + ny * ww }, { bx + dx * e + nx * ww, by + dy * e + ny * ww }, { bx + dx * e - nx * ww, by + dy * e - ny * ww }, { in0 - nx * ww, in1 - ny * ww } }, c(12, 10, 10), GA * st[1], tf); }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
