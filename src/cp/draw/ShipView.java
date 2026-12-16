@@ -42,7 +42,8 @@ public final class ShipView {
       Gfx.block(stat, bl.pts, bl.mat, Math.floor(16 * clamp(bl.hp / bl.maxHp, 0, 1)) / 16, null, a, lk);
     });
     GfxShip.addDecor(L, stat, b.paint, b.rails, b.windows, b.blocks, b.bands, null, 1, a, m, bandCache, bandMesh);
-    try { L.run(); } finally { Gfx.GROUND_SHADE = null; }
+    Gfx.LIT = b.design != null ? HullLight.of(b.design) : null;
+    try { L.run(); } finally { Gfx.GROUND_SHADE = null; Gfx.LIT = null; }
     return true;
   }
   /** the sail outlines of this frame, ship-local (for shadows) */

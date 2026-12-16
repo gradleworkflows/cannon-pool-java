@@ -58,7 +58,7 @@ public abstract class YardDraw extends YardTools {
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
     for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
-    L.run(); if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    Gfx.LIT = drag == null && fort == null ? litFor(td) : null; try { L.run(); } finally { Gfx.LIT = null; } if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
@@ -145,7 +145,7 @@ public abstract class YardDraw extends YardTools {
     List<Body.WinRt> wr = new ArrayList<>(); for (Design.Win w : t.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; wr.add(q); }
     GfxShip.addDecor(L, dr, pr, t.rails, wr, bandBlocks, t.bands, tf, z, 255, tm);
     for (Block bl : t.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
-    L.run();
+    Gfx.LIT = drag == null ? litFor(t) : null; try { L.run(); } finally { Gfx.LIT = null; }
     if (!t.masts.isEmpty() || !t.ropes.isEmpty()) {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
       for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(t); try { GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
@@ -290,4 +290,7 @@ public abstract class YardDraw extends YardTools {
   }
   /** the hull's pieces as polygons (what a bowsprit's heel must stay hidden behind) */
   static List<double[][]> hullOutline(Design d) { ArrayList<double[][]> r = new ArrayList<>(); for (Body.ExpPart bl : Body.expand(d.blocks)) r.add(Geo.normalizePoly(Geo.copy(bl.pts))); return r; }
+  Design litD; HullLight litH;
+  /** the light picture of this design's hull (worked out again only when the design object changes) */
+  HullLight litFor(Design d) { if (d != litD) { litD = d; litH = HullLight.of(d); } return litH; }
 }

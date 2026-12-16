@@ -123,12 +123,58 @@ public final class Design {
   public final ArrayList<EPaint> endPaint = new ArrayList<>();
   public double[][][][] sect = new double[2][2][][];
   /** +1 if the bow lies to the right of the stern in the design, -1 if to the left */
+  /** how the beam narrows toward the ends (the lofted hull): bow tip, stern tip, how long the fine ends are */
+  public double bowTip = 0.12, sternTip = 0.85, fine = 0.32;
+  private double[] hbox;
+  /** {x0, x1, y0, y1} of the hull blocks (structures left out) */
+  public double[] hullBoxNS() {
+    if (hbox != null) return hbox; double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18;
+    for (Block b : blocks) if (!b.st && b.pts != null) for (double[] p : b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    return hbox = x1 > x0 ? new double[] { x0, x1, y0, y1 } : null;
+  }
+  /** half the beam of one end (0 bow, 1 stern) at height y: the stored cross-section, or the default (widest a third of the way down, the upper works falling inward) */
+  public double endHalf(int e, double y) {
+    double[][] pr = sect[e][0]; double[] bx = hullBoxNS(); if (bx == null) return 0;
+    if (pr == null || pr.length < 2) { int N = 6; pr = new double[N + 1][]; for (int i = 0; i <= N; i++) { double u = (double) i / N, yy = bx[2] + (bx[3] - bx[2]) * u, f = u < 0.3 ? 0.8 + 0.2 * (u / 0.3) : 1 - 0.65 * Math.pow((u - 0.3) / 0.7, 2); pr[i] = new double[] { (bx[1] - bx[0]) * 0.09 * f, yy }; } }
+    if (y <= pr[0][1]) return pr[0][0];
+    for (int i = 1; i < pr.length; i++) if (y <= pr[i][1]) { double[] a = pr[i - 1], b = pr[i]; return b[1] > a[1] ? a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) : b[0]; }
+    return pr[pr.length - 1][0];
+  }
+  /** the beam at a station as a fraction of the widest: sb = distance from the bow end, 0..1 of the length */
+  public double taperAt(double sb) {
+    double a = Math.max(0, Math.min(1, sb / Math.max(0.05, fine))), b = Math.max(0, Math.min(1, (1 - sb) / (Math.max(0.05, fine) * 0.8)));
+    return (bowTip + (1 - bowTip) * a * a * (3 - 2 * a)) * (sternTip + (1 - sternTip) * b * b * (3 - 2 * b));
+  }
+  private double baseHalf(double x, double y) {
+    double[] bx = hullBoxNS(); if (bx == null) return 0; double len = bx[1] - bx[0], hbMid = Math.max(6, Math.max(endHalf(0, y), endHalf(1, y)));
+    double sb = fwdSign() > 0 ? (bx[1] - x) / len : (x - bx[0]) / len; return hbMid * taperAt(Math.max(0, Math.min(1, sb)));
+  }
+  private static double planHalf(double[][] pl, double x) {
+    if (pl == null || pl.length < 2) return -1; if (x < pl[0][0] || x > pl[pl.length - 1][0]) return 0;
+    for (int i = 1; i < pl.length; i++) if (x <= pl[i][0]) { double[] a = pl[i - 1], b = pl[i]; return b[0] > a[0] ? a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) : b[1]; } return pl[pl.length - 1][1];
+  }
+  /** half the beam of the hull at this point of the side view: the lofted default, corrected by the plan of each hull slice you drew (blended between the slices) */
+  public double breadth(double x, double y) {
+    double base = baseHalf(x, y); if (hullSlices.isEmpty()) return base;
+    HSlice lo = null, hi = null; double rl = 1, rh = 1;
+    for (HSlice h : hullSlices) { if (h.plan == null || h.plan.length < 2) continue; double bh = baseHalf(x, h.y), ph = planHalf(h.plan, x), r = bh > 0.5 && ph >= 0 ? ph / bh : 1;
+      if (h.y <= y && (lo == null || h.y > lo.y)) { lo = h; rl = r; } if (h.y >= y && (hi == null || h.y < hi.y)) { hi = h; rh = r; } }
+    double r = lo == null && hi == null ? 1 : lo == null ? rh : hi == null ? rl : hi.y - lo.y < 1e-6 ? rl : rl + (rh - rl) * (y - lo.y) / (hi.y - lo.y);
+    return base * Math.max(0, r);
+  }
+  /** a number that changes when the hull's shape changes (what the light map depends on) */
+  public long hullSig() {
+    long k = 1469598103934665603L; for (Block b : blocks) if (!b.st && b.pts != null) for (double[] p : b.pts) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
+    for (int e = 0; e < 2; e++) if (sect[e][0] != null) for (double[] p : sect[e][0]) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
+    for (HSlice h : hullSlices) { k = (k ^ Double.doubleToLongBits(h.y)) * 1099511628211L; if (h.plan != null) for (double[] p : h.plan) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; } }
+    k = (k ^ Double.doubleToLongBits(bowTip + 7 * sternTip + 13 * fine + fwdSign())) * 1099511628211L; return k;
+  }
   public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
   public static Design from(JsonValue j) {
     Design d = new Design(); d.raw = j; d.voodoo = j.getBoolean("voodoo", false) || j.getString("name", "").toLowerCase().matches(".*vo+do+.*"); double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
     for (JsonValue c : list(j, "hullSlices")) { HSlice k = new HSlice(); k.y = num(c, "y"); if (c.has("plan")) k.plan = pts(c.get("plan")); d.hullSlices.add(k); }
     for (JsonValue c : list(j, "endPaint")) { EPaint k = new EPaint(); k.e = (int) num(c, "e"); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y0 = num(c, "y0"); k.y1 = num(c, "y1"); k.mat = str(c, "mat", "oak"); k.tint = arr(c.get("tint")); d.endPaint.add(k); }
-    { JsonValue sc = j.get("sect"); if (sc != null) { String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
+    { JsonValue sc = j.get("sect"); if (sc != null) { if (sc.has("bowTip")) d.bowTip = num(sc, "bowTip"); if (sc.has("sternTip")) d.sternTip = num(sc, "sternTip"); if (sc.has("fine")) d.fine = num(sc, "fine"); String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
     for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
     for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));
     for (JsonValue c : list(j, "mounts")) { Mount m = new Mount(); m.dir = num(c, "dir", 1) < 0 ? -1 : 1; m.z = num(c, "z", 0); m.x = num(c, "x"); m.y = num(c, "y"); m.type = (int) num(c, "type"); if (m.type == Data.OLD_BASILISK) m.type = Data.POCKET_PISTOL; if (m.type < 0 || m.type >= Data.CANNONS.length || Data.CANNONS[m.type] == null) continue; if (has(c, "band")) m.band = (int) num(c, "band"); if (c.has("tilt")) m.tilt = c.getBoolean("tilt"); if (c.has("rope")) m.rope = c.getDouble("rope"); if (c.has("ties")) m.ties = c.getInt("ties"); if (c.has("free")) m.free = c.getBoolean("free"); if (c.has("ch")) m.ch = c.getInt("ch"); d.mounts.add(m); }

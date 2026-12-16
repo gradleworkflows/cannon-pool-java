@@ -92,6 +92,8 @@ public final class Gfx {
     dr.tex(map(tf, new double[][] { P0, P1, P2 }), key, r, g, b, alpha, mm);
   }
   /** the hull's roundness: light along the upper part, darker toward the keel (the surface turns down), darker toward the bow and stern (it turns away) */
+  /** the light picture of the hull being drawn (set by whoever draws a hull; null = a plain gradient) */
+  public static HullLight LIT;
   public static boolean SHADE = !"false".equals(System.getProperty("cp.hullshade"));
   static double lerpAt(double[] X, double[] V, int n, double x) { if (x <= X[0]) return V[0]; for (int j = 0; j + 1 < n; j++) if (x <= X[j + 1]) { double d = X[j + 1] - X[j]; return d < 1e-9 ? V[j] : V[j] + (V[j + 1] - V[j]) * (x - X[j]) / d; } return V[n - 1]; }
   /** the piece of the hull between x = xa..xb and the fractions fa..fb of the way from the sheer line down to the keel line */
@@ -149,7 +151,7 @@ public final class Gfx {
       plankTri(dr, key, r, g, bl, alpha, m, tf, TL, TR, BL, X[j] / PLANK, 0, X[j + 1] / PLANK, 0, X[j] / PLANK, hn / PLANK);        // every plank triangle has the picture laid on it exactly: no steps where the hull rises fast
       plankTri(dr, key, r, g, bl, alpha, m, tf, BR, BL, TR, X[j + 1] / PLANK, hn / PLANK, X[j] / PLANK, hn / PLANK, X[j + 1] / PLANK, 0);
     }
-    if (SHADE) hullShade(dr, X, T, B, n, P, alpha, tf, m);
+    if (SHADE) { HullLight hl = LIT; if (hl != null && Art.tex(hl.key) != null) { double st = hl.step; double[] mm = { m[0] * st, m[1] * st, m[2] * st, m[3] * st, m[0] * hl.x0 + m[2] * hl.y0 + m[4], m[1] * hl.x0 + m[3] * hl.y0 + m[5] }; dr.tex(map(tf, P), hl.key, 255, 255, 255, alpha, mm); } else hullShade(dr, X, T, B, n, P, alpha, tf, m); }
     return true;
   }
   /** how a block looks: tex (-1 = flat), cl (sail picture or -1), tint, m (texture matrix), inner/fresh edge flags */
