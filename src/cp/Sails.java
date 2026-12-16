@@ -36,7 +36,7 @@ public final class Sails {
     if (m.rig.equals("jibsail")) return jibGeom(m, f).H;
     double ff = f != 0 ? f : 1;
     if (m.rig.equals("staysail")) return new double[] { m.x - ff * 0.38 * m.h * sailH(m, 0), m.y - m.h * sailH(m, 0) };
-    return leans(m) ? new double[] { m.x + Math.sin(BOW_LEAN) * m.h * ff, m.y - Math.cos(BOW_LEAN) * m.h } : new double[] { m.x, m.y - m.h };
+    return leans(m) ? new double[] { m.x + Math.sin(BOW_LEAN + m.ang) * m.h * ff + 0, m.y - Math.cos(BOW_LEAN + m.ang) * m.h } : new double[] { m.x, m.y - m.h };
   }
   public static double[] mastCom(Mast m, double f) { double[] t = mastTip(m, f); return new double[] { m.x + (t[0] - m.x) * 0.55, m.y + (t[1] - m.y) * 0.55 }; }
   public static double[] mastDir(Mast m, double f) { double[] t = mastTip(m, f); return new double[] { (t[0] - m.x) / m.h, (t[1] - m.y) / m.h }; }
@@ -280,6 +280,7 @@ public final class Sails {
       if (isRopeSail(m)) { double[] tp = mastTip(m, f); double dx = tp[0] - bx, dy = tp[1] - by, L0 = Jx.hypot(dx, dy); if (L0 == 0) L0 = 1; double nx = -dy / L0 * 3, ny = dx / L0 * 3;
         out.pole = new double[][] { { bx + nx, by + ny }, { bx - nx, by - ny }, { tp[0] - nx, tp[1] - ny }, { tp[0] + nx, tp[1] + ny } }; }
       if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) { double t0 = m.cutH / h, hw = pw + (pw * 0.47 - pw) * t0; out.pole = new double[][] { { bx - pw, by }, { bx + pw, by }, { bx + hw, by - m.cutH }, { bx - hw, by - m.cutH } }; }      // a mast shot through: only the stump is left
+      if (m.hin > 0 && isSpar(m) && m.cutH <= 0) out.pole = new double[][] { { bx - pw, by + m.hin }, { bx + pw, by + m.hin }, { bx + pw * 0.47, by - h }, { bx - pw * 0.47, by - h } };       // the heel of a bowsprit runs on inside the hull (it is hidden by the hull when drawn)
       String rig = m.rig;
       if (rig.equals("square") || rig.equals("sprittop")) {
         int n = rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n;
@@ -336,7 +337,7 @@ public final class Sails {
         for (int k = 0; k <= 8; k++) { double s = k / 8.0, y = by - h - 4 + 2.6 * s * Math.sin(6 * s - t * 7), x = bx + d * s * 24; fl[k] = new double[] { x, y - 3 * (1 - s) }; fl2[k] = new double[] { x, y + 3 * (1 - s) }; }
         double[][] fg = new double[18][]; for (int k = 0; k < 9; k++) { fg[k] = fl[k]; fg[9 + k] = fl2[8 - k]; } out.flag = fg;
       }
-      double rotA = m.phi + (leans(m) ? BOW_LEAN * f : 0);
+      double rotA = m.phi + (leans(m) ? (BOW_LEAN + m.ang) * f : 0);       // a bowsprit: its angle is mirrored with the ship
       if (rotA != 0) {
         final double c = Math.cos(rotA), sn = Math.sin(rotA);
         java.util.function.UnaryOperator<double[]> R = (p) -> new double[] { bx + (p[0] - bx) * c - (p[1] - by) * sn, by + (p[0] - bx) * sn + (p[1] - by) * c };
@@ -349,7 +350,7 @@ public final class Sails {
         for (Map.Entry<Integer, double[][]> e : out.vertsAt.entrySet()) e.setValue(rot(e.getValue(), R));
       }
       if (rig.equals("jib")) {
-        double ps = clamp(0.8 + sailOff(m, 0), 0.2, 1), ax = bx + Math.sin(BOW_LEAN) * f * h * ps, ay = by - Math.cos(BOW_LEAN) * h * ps;
+        double ps = clamp(0.8 + sailOff(m, 0), 0.2, 1), ax = bx + Math.sin(BOW_LEAN + m.ang) * f * h * ps, ay = by - Math.cos(BOW_LEAN + m.ang) * h * ps;
         double Wy = h * 0.6 * sailWide(m, 0) * JIB_SQ, Hs = h * 0.46 * sailH(m, 0), ytop = ay;
         out.yards.add(yard(ax - Wy * 0.53, ytop, ax + Wy * 0.53, ytop, 2.6, 0));
         out.corners.add(new double[][] { { ax - Wy / 2, ytop + Hs }, { ax + Wy / 2, ytop + Hs } });
@@ -390,7 +391,7 @@ public final class Sails {
         }
       }
       if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) {       // nothing of the cut-off top stays: the yards and the pennant above the cut are gone
-        double rotB = m.phi + (leans(m) ? BOW_LEAN * f : 0), ax = Math.sin(rotB), ay = -Math.cos(rotB);
+        double rotB = m.phi + (leans(m) ? (BOW_LEAN + m.ang) * f : 0), ax = Math.sin(rotB), ay = -Math.cos(rotB);
         out.yards.removeIf(y -> Math.min((y[0] - bx) * ax + (y[1] - by) * ay, (y[2] - bx) * ax + (y[3] - by) * ay) > m.cutH - 0.5); out.flag = null;
       }
       return out;

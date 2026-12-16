@@ -148,7 +148,7 @@ public abstract class YardDraw extends YardTools {
     L.run();
     if (!t.masts.isEmpty() || !t.ropes.isEmpty()) {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
-      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
+      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(t); try { GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
     }
     for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(Bands.tAt(bd, m.x), Gfx.BAND_COLS[bd.c], 1) : null); }
   }
@@ -243,7 +243,7 @@ public abstract class YardDraw extends YardTools {
   public void fortInterior(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {
     Rig.RopeInfo ri = td.ropes.isEmpty() && td.masts.isEmpty() ? null : Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1);
-    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); }
+    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(td); try { GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
     for (int i = 0; i < td.ropes.size(); i++) {
       Design.Rope r = td.ropes.get(i); Rig.IRope o = ri.ropes.get(i); double[] p = tf.at(r.a[0] + o.da[0], r.a[1] + o.da[1]), q = tf.at(r.b[0] + o.db[0], r.b[1] + o.db[1]);
       double rgx = 1; for (int m : o.mm) rgx = Math.max(rgx, Jx.tr(td.masts.get(m).rg) ? td.masts.get(m).rg : 1); boolean sh = "shroud".equals(r.t); double tr = sh ? 0.72 : 1;
@@ -288,4 +288,6 @@ public abstract class YardDraw extends YardTools {
       for (double x = lo; x < hi; x += 6) { double ym = Bands.yAt(bd, x + 3); if (!inHull(x + 3, ym)) continue; if (bd.gs && (x + 3 < bd.x0 || x + 3 > bd.x1)) continue; if ((Jx.def(bd.ea) && x + 3 < bd.ea) || (Jx.def(bd.eb) && x + 3 > bd.eb)) continue; ln(x, Bands.yAt(bd, x), x + 6, Bands.yAt(bd, x + 6), 1.2, new double[] { 255, 230, 90 }, 150, tf); }
     }
   }
+  /** the hull's pieces as polygons (what a bowsprit's heel must stay hidden behind) */
+  static List<double[][]> hullOutline(Design d) { ArrayList<double[][]> r = new ArrayList<>(); for (Body.ExpPart bl : Body.expand(d.blocks)) r.add(Geo.normalizePoly(Geo.copy(bl.pts))); return r; }
 }

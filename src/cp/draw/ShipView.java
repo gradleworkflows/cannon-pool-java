@@ -63,7 +63,7 @@ public final class ShipView {
       long bucket = SAIL_HZ <= 0 ? 1 + (long) (S.t * 1e6) : (long) Math.floor(S.t * SAIL_HZ + mastOff + (double) i / nm);
       if (bucket != q.bucket || sg != q.sig) {
         q.bucket = bucket; q.sig = sg; q.mesh.clear(); q.sails.clear(); GfxMast.SAILS = q.sails; boolean on = GfxCloth.VIEW.on; GfxCloth.VIEW.on = false; Gfx.Tf id = (x, y) -> new double[] { x, y };
-        try { Factions.SHOWN = Factions.shown(S, b); GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
+        try { Factions.SHOWN = Factions.shown(S, b); if (k.hin > 0) { ArrayList<double[][]> hl = new ArrayList<>(); for (Body.Blk bl : b.blocks) if (bl.pts != null && bl.pts.length > 2) hl.add(bl.pts); GfxMast.HULL = hl; } GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.HULL = null; GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
       }
       sails.addAll(q.sails); dyn.pasteXf(q.mesh, xf);
     }

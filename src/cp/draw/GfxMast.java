@@ -63,14 +63,21 @@ public final class GfxMast {
 
   /** when set, every sail outline (ship-local) drawn is added here (shadows use it) */
   public static ArrayList<double[][]> SAILS;
+  /** the hull's outline pieces (ship-local), set by the caller while it draws masts: a bowsprit's heel inside the hull is not drawn */
+  public static List<double[][]> HULL;
   /** draw one mast; tf maps ship-local -> output coordinates */
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) {
     Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
     Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
     double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;
     if (Sails.isRopeSail(m)) { double[] tp = Sails.mastTip(m, facing); if (!Gfx.rope(dr, m.x, m.y, tp[0], tp[1], 3, null, 255, tf, 0.3)) line(dr, m.x, m.y, tp[0], tp[1], 1.8, c(205, 170, 105), 255, tf); }
+    else if (m.hin > 0 && HULL != null && !HULL.isEmpty()) {       // a bowsprit whose heel is inside the hull: only what shows outside the hull is drawn
+      ArrayList<double[][]> pcs = new ArrayList<>(); pcs.add(sh.pole);
+      for (double[][] h : HULL) for (Geo.Part hp : Geo.convexPartsNC(copy2(h))) { ArrayList<double[][]> nx = new ArrayList<>(); for (double[][] q : pcs) { if (Geo.satGap(q, hp.pts) >= -0.2) nx.add(q); else for (double[][] r : Cut.convexDiff(q, hp.pts)) if (Math.abs(Geo.polyArea(r)) > 0.3) nx.add(r); } pcs = nx; }
+      for (double[][] q : pcs) if (!GfxCloth.sparFill(dr, q, "mast", POLEc, tf, m.x, m.y, 1, 0, 255)) poly(dr, q, rgb(POLEc, 1), 255, tf);
+    }
     else if (!GfxCloth.sparFill(dr, sh.pole, "mast", POLEc, tf, m.x, m.y, 1, 0, 255)) poly(dr, sh.pole, rgb(POLEc, 1), 255, tf);
-    if (!Sails.isRopeSail(m)) ribbonLoop(dr, sh.pole, 1.4, rgb(POLEc, 0.55), 255, tf);
+    if (!Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, sh.pole, 1.4, rgb(POLEc, 0.55), 255, tf);
     fittings(dr, m, tf, YARDc);
     Sails.Shape restSh = null;
     if (wind != null) restSh = restShape(m, facing);
@@ -173,7 +180,7 @@ public final class GfxMast {
   static final class RestEnt { double[] sc; Object[] refs; Sails.Shape shape; }
   static final java.util.WeakHashMap<Mast, RestEnt> REST = new java.util.WeakHashMap<>();
   static Sails.Shape restShape(Mast m, double facing) {
-    double[] sc = { m.x, m.y, m.h, m.z, m.pw, m.sw, m.flip ? 1 : 0, m.rg, m.phi, m.om, m.rust, m.cutH, m.tear, m.tiers, m.sailGone ? 1 : 0, m.sty, m.wood, facing };
+    double[] sc = { m.x, m.y, m.h, m.z, m.pw, m.sw, m.flip ? 1 : 0, m.rg, m.phi, m.om, m.rust, m.ang, m.hin, m.cutH, m.tear, m.tiers, m.sailGone ? 1 : 0, m.sty, m.wood, facing };
     Object[] refs = { m.rig, m.sgone, m.ss, m.ys, m.sx, m.sv, m.so, m.swh, m.stx, m.cs, m.xt, m.sct };
     RestEnt e = REST.get(m);
     if (e != null && java.util.Arrays.equals(e.sc, sc) && e.refs.length == refs.length) { boolean same = true; for (int i = 0; i < refs.length; i++) if (e.refs[i] != refs[i] && !(i == 0 && refs[0].equals(e.refs[0]))) { same = false; break; } if (same) return e.shape; }

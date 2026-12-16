@@ -201,6 +201,12 @@ public abstract class YardRigPanel extends YardRigTools {
       if (s1 >= 0) withMast((kk, dd) -> { if (s1 == 0) setMastH(selMast, n(kk, "h", 100) + 10, null); else if (s1 == 1) setMastH(selMast, n(kk, "h", 100) - 10, null); else if (s1 == 2) kk.put("pw", Math.min(24, pw(kk) + 1)); else kk.put("pw", Math.max(3, pw(kk) - 1)); });
       if (y.btn("Type: next (in this group)")) withMast((kk, dd) -> { String[] L3 = rigsOf(groupOf(kk)); String nx = L3[(Arrays.asList(L3).indexOf(rg(kk)) + 1) % L3.length];
         retargetSails(selMast, q -> { q.put("rig", nx); q.put("tiers", 1.0); q.remove("sx"); q.remove("sv"); q.remove("so"); }); selSail = 0; });
+      if (isSpar(k)) {
+        y.head("BOWSPRIT ANGLE AND HEEL");
+        y.hint("Real bowsprits rise at different angles, and many start inside the hull: put the foot inside the hull and set the heel so the spar comes out of the stem.", Yui.HINT, 10.5);
+        posSlider(y, "bsa", "Angle above the horizontal", 0, 70, 1, 90 - Math.toDegrees(Sails.BOW_LEAN + n(k, "ang", 0)), (mi, si, kk, v) -> { double a = Math.toRadians(90 - v) - Sails.BOW_LEAN; if (Math.abs(a) < 1e-4) kk.remove("ang"); else kk.put("ang", a); });
+        posSlider(y, "bsh", "Heel inside the hull", 0, 150, 5, n(k, "hin", 0), (mi, si, kk, v) -> { if (v <= 0) kk.remove("hin"); else kk.put("hin", v); });
+      }
       if (sp && isSpar(k) && y.btn("Add sprit topsail on this bowsprit")) {
         String why = canAddRig("sprittop");
         if (why != null) flash(why); else {
