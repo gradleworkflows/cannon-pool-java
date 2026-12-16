@@ -42,10 +42,10 @@ public final class Mast {
     m.phi = num(j, "phi", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
     if (has(j, "cs")) { JsonValue c = j.get("cs"); m.cs = new Cust[c.size]; int i = 0; for (JsonValue q = c.child; q != null; q = q.next) m.cs[i++] = Cust.from(q); }
     if (has(j, "stud")) { double[] sd = Jx.arr(j.get("stud")); if (sd != null) { m.stud = new int[sd.length]; for (int i = 0; i < sd.length; i++) m.stud[i] = Double.isNaN(sd[i]) ? 0 : (int) sd[i] & 3; } }
-    Sails.ensureStud(m);
     if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); m.xt.add(x); } }
     if (has(j, "sct")) { m.sct = Jx.pts(j.get("sct")); if (m.sct != null) for (int i = 0; i < m.sct.length; i++) if (m.sct[i] != null && m.sct[i].length < 3) m.sct[i] = null; }   // a null / empty entry means "no tint for that sail"
     if (has(j, "sailGone")) m.sailGone = bool(j, "sailGone"); if (has(j, "tear")) m.tear = num(j, "tear", 0);
+    Sails.ensureStud(m);
     return m;
   }
   /** a copy of the design-level fields (live state is not copied, the way the JS spreads {x, y, h, rig...}) */

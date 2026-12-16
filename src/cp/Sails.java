@@ -54,7 +54,7 @@ public final class Sails {
   public static final class Frame { public double cx, ytop, W, H; }
   public static Frame sailFrame(Mast m, int i, double f) {
     f = f != 0 ? f : 1; double h = m.h, bx = m.x, by = m.y; Frame fr = new Frame();
-    int[] sd = studAt(m, i); if (sd != null) { Frame b = sailFrame(m, sd[0], f); fr.W = b.W * 0.5 * sailWide(m, i); fr.cx = b.cx + f * sd[1] * (b.W / 2 + fr.W / 2 - 0.03 * b.W); fr.ytop = b.ytop + b.H * 0.04; fr.H = b.H * 0.92 * clamp(sailH(m, i), 0.25, 3); return fr; }
+    int[] sd = studAt(m, i); if (sd != null) { Frame b = sailFrame(m, sd[0], f); fr.W = b.W * 0.5 * sailWide(m, i); double[] th = tierHalf(m, sd[0], f); fr.cx = b.cx + f * sd[1] * (th[1] + fr.W / 2 - 0.04 * b.W); fr.ytop = b.ytop + b.H * 0.04; fr.H = b.H * 0.92 * clamp(sailH(m, i), 0.25, 3); return fr; }
     if (m.rig.equals("square") || m.rig.equals("sprittop")) {
       int n = m.rig.equals("sprittop") ? 1 : (int) clamp(m.tiers, 1, 3); double band = (h * 0.8) / n, topU = 0.9 - (i * band) / h, botU = topU - (band * 0.9) / h; UMap U = vmap(m, i, botU, topU, true);
       fr.cx = bx; fr.ytop = by - h * U.at(topU); fr.W = h * 0.6 * (0.72 + 0.28 * (n > 1 ? (double) i / (n - 1) : 1)) * sailWide(m, i); fr.H = h * (U.at(topU) - U.at(botU)); return fr; }
@@ -86,6 +86,24 @@ public final class Sails {
     for (int t = 0; t < nb; t++) for (int bit = 1; bit <= 2; bit++) if ((studBits(m, t) & bit) != 0) { if (k-- == 0) return new int[] { t, bit == 1 ? 1 : -1 }; }
     return null;
   }
+  /** half the width of a tier's sail at its head and at its foot, in world units (the studding sail hangs against that edge) */
+  public static double[] tierHalf(Mast m, int t, double f) {
+    Frame b = sailFrame(m, t, f); double w2 = b.W / 2; if (!hasCust(m, t)) return new double[] { w2, w2 };
+    double[][] v = m.cs[t].v; double[] r = new double[2];
+    for (int q = 0; q < 2; q++) { double vq = q == 0 ? 0.04 : 0.96, best = 0;
+      for (int j = 0; j < v.length; j++) { double[] a = v[j], c = v[(j + 1) % v.length]; if ((a[1] - vq) * (c[1] - vq) <= 0 && a[1] != c[1]) { double u = a[0] + (c[0] - a[0]) * (vq - a[1]) / (c[1] - a[1]); best = Math.max(best, Math.abs(u)); } }
+      r[q] = (best > 0 ? best : 1) * w2; }
+    return r;
+  }
+  /** a studding sail's shape: its inner edge lies along the edge of the tier's sail (so it follows a tier that is narrower at the head), its head is narrower than its foot */
+  static Mast.Cust studFit(Mast m, int i, int[] sd, double f) {
+    Mast.Cust c = studCust(); Frame fr = sailFrame(m, i, f); double[] th = tierHalf(m, sd[0], f); double Ws = fr.W, ov = 0.04 * sailFrame(m, sd[0], f).W;
+    double uIt = -1 - 2 * (th[1] - th[0]) / Math.max(1, Ws);
+    if (sd[1] > 0) c.v = new double[][] { { uIt, 0 }, { 0.72, 0 }, { 1, 1 }, { -1, 1 } };
+    else c.v = new double[][] { { -0.72, 0 }, { -uIt, 0 }, { 1, 1 }, { -1, 1 } };
+    c.sp = new ArrayList<>(); if (sd[1] > 0) c.sp.add(new Object[] { new double[] { uIt - 0.5, 0 }, new double[] { 0.9, 0 } }); else c.sp.add(new Object[] { new double[] { -0.9, 0 }, new double[] { -uIt + 0.5, 0 } });
+    return c;
+  }
   /** a studding sail's shape: a trapezoid, narrow at its yard, wide at its foot, hung from a boom */
   public static Mast.Cust studCust() {
     Mast.Cust c = new Mast.Cust(); c.v = new double[][] { { -0.8, 0 }, { 0.8, 0 }, { 1, 1 }, { -1, 1 } }; c.k = new double[] { 0, 0.012, -0.05, 0.012 };
@@ -96,6 +114,9 @@ public final class Sails {
     int n = nSails(m), nb = nBase(m); if (n <= nb) return;
     if (m.cs == null || m.cs.length < n) { Mast.Cust[] a = new Mast.Cust[n]; if (m.cs != null) System.arraycopy(m.cs, 0, a, 0, m.cs.length); m.cs = a; }
     for (int i = nb; i < n; i++) if (m.cs[i] == null) m.cs[i] = studCust();
+    if (m.sct != null) { double[][] a = new double[n][]; System.arraycopy(m.sct, 0, a, 0, Math.min(n, m.sct.length)); for (int i = nb; i < n; i++) if (a[i] == null) { int[] sd = studAt(m, i); if (sd != null && sd[0] < m.sct.length) a[i] = m.sct[sd[0]]; } m.sct = a; }
+    if (m.swh != null) { double[] a = new double[n]; System.arraycopy(m.swh, 0, a, 0, Math.min(n, m.swh.length)); for (int i = nb; i < n; i++) { int[] sd = studAt(m, i); if (sd != null && sd[0] < m.swh.length) a[i] = m.swh[sd[0]]; } m.swh = a; }
+    if (m.stx != null) { double[] a = new double[n]; System.arraycopy(m.stx, 0, a, 0, Math.min(n, m.stx.length)); for (int i = nb; i < n; i++) { int[] sd = studAt(m, i); if (sd != null && sd[0] < m.stx.length) a[i] = m.stx[sd[0]]; } m.stx = a; }
   }
   public static double[][] bez2(double[] a, double[] c, double[] b, int n) {
     double[][] out = new double[n + 1][]; for (int i = 0; i <= n; i++) { double t = (double) i / n, u = 1 - t; out[i] = new double[] { u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1] }; } return out;
@@ -149,7 +170,7 @@ public final class Sails {
     double[] yard(double a, double b, double c, double d, double th, int i) { return new double[] { a, b, c, d, th, i }; }
 
     void customSail(int i) {
-      Mast.Cust cs = m.cs[i]; Frame fr = sailFrame(m, i, f); double W = fr.W, Hs = fr.H;
+      Mast.Cust cs = m.cs[i]; { int[] sd = studAt(m, i); if (sd != null) cs = studFit(m, i, sd, f); } Frame fr = sailFrame(m, i, f); double W = fr.W, Hs = fr.H;
       if (m.pulls != null && m.pulls.size() > 0) {
         double[][] w0 = new double[cs.v.length][]; for (int q = 0; q < w0.length; q++) w0[q] = custW(fr, f, cs.v[q]); Mast.Cust cs2 = null;
         for (double[] pl : m.pulls) {
