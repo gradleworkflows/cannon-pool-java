@@ -150,7 +150,7 @@ public final class GfxShip {
       if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
-        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, -0.7), rgb(bnd.frame, 0.6), GA, tf);            // the lip: a darker copy below, so the frame stands out of the planking
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(bnd.frame, 0.55), GA, tf);          // a thin darker edge all round, so the frame stands out of the planking
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), bnd.frame, GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);                   // the lit lower part of the opening: the top is in shadow
@@ -158,21 +158,16 @@ public final class GfxShip {
       if (bnd.pass == 1) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
-      double[][] open = null; double[] plane = null;
-      if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0); plane = new double[] { bx + dx * hs * 0.8, by + dy * hs * 0.8, dx, dy }; }
+      double[][] open = null; double[] plane = null, shd = null;
+      if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.94, b0 * 0.94, 0); double e0 = Math.min(hs * 0.8, L * 0.55); plane = new double[] { bx + dx * e0, by + dy * e0, dx, dy }; shd = new double[9]; for (int k = 0; k < 9; k++) shd[k] = Math.min(hs * (0.15 + 0.13 * k) + 1, L * (0.12 + 0.07 * k) + 1); Gfx.CLIPSH = shd; Gfx.CLIPO = new double[] { bx, by, dx, dy }; }
       Gfx.CLIP = open; Gfx.CLIPPL = plane;
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
-      Gfx.CLIP = null; Gfx.CLIPPL = null;
+      Gfx.CLIP = null; Gfx.CLIPPL = null; Gfx.CLIPSH = null;
       if (!artOk) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }; if (open != null) { for (double[][] pc : new double[][][] { Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, true), Gfx.clipConvex(Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, false), open) }) if (pc.length >= 3) poly(dr, pc, rgb(barrel, 1), GA, tf); } else poly(dr, qd, rgb(barrel, 1), GA, tf); }
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
-      // the breech is inside the port: the back part of the barrel sinks into the dark, so the gun seems to come out of the hole
-      { double ww = Math.min(Math.max(w, t.wid * (Jx.tr(t.sk) ? t.sk : 1) / 2) + 0.5, hs + 1), cx = bx - dx * (ww * 0.9), cy = by - dy * (ww * 0.9);
-        for (int k = 0; k < 9; k++) {                                // the shadow has a round back too, like the breech it covers
-          double e = hs * (0.15 + 0.13 * k) + 1; ArrayList<double[]> sh = new ArrayList<>();
-          sh.add(new double[] { bx + dx * e + nx * ww, by + dy * e + ny * ww }); sh.add(new double[] { cx + nx * ww, cy + ny * ww });
-          for (int q = 1; q < 8; q++) { double an = Math.PI * q / 8, ca = Math.cos(an), sa = Math.sin(an); sh.add(new double[] { cx + nx * ww * ca - dx * ww * sa, cy + ny * ww * ca - dy * ww * sa }); }
-          sh.add(new double[] { cx - nx * ww, cy - ny * ww }); sh.add(new double[] { bx + dx * e - nx * ww, by + dy * e - ny * ww });
-          double[][] sp2 = sh.toArray(new double[0][]); if (open != null) sp2 = Gfx.clipConvex(sp2, open); if (sp2.length >= 3) poly(dr, sp2, c(12, 10, 10), GA * 0.2, tf); } }
+      // the breech is inside the port: the back of the barrel sinks into the dark (shade only on the barrel itself, see Gfx.gunArt for the picture)
+      if (!artOk && open != null) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } };
+        for (double e : shd) { double[][] pc = Gfx.clipConvex(Gfx.clipHalf(qd, bx + dx * e, by + dy * e, dx, dy, false), open); if (pc.length >= 3) poly(dr, pc, c(12, 10, 10), GA * 0.2, tf); } }
       return;
     }
     double ph0 = t.ph(), px = bx + upx * ph0, py = by + upy * ph0;
@@ -236,7 +231,7 @@ public final class GfxShip {
   /** a port outline: kind 0 square, 1 round, 2 arched (flat sill, round top), 3 wide; a = half width, b = half height, dv = shift along "up" */
   static double[][] portPoly(int kind, double bx, double by, double sx, double sy, double upx, double upy, double a, double b, double dv) {
     double cx = bx + upx * dv, cy = by + upy * dv; ArrayList<double[]> L = new ArrayList<>();
-    if (kind == 1) { int n = 20; for (int i = 0; i < n; i++) { double q = i * 2 * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
+    if (kind == 1) { int n = 40; for (int i = 0; i < n; i++) { double q = i * 2 * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
     else if (kind == 2) { L.add(new double[] { cx + sx * a - upx * b, cy + sy * a - upy * b }); int n = 10; for (int i = 0; i <= n; i++) { double q = i * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b * 0.9 + b * 0.1; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } L.add(new double[] { cx - sx * a - upx * b, cy - sy * a - upy * b }); }
     else { double r = kind == 3 ? Math.min(a, b) * 0.25 : 0; if (r < 0.5) return new double[][] { { cx + sx * a + upx * b, cy + sy * a + upy * b }, { cx - sx * a + upx * b, cy - sy * a + upy * b }, { cx - sx * a - upx * b, cy - sy * a - upy * b }, { cx + sx * a - upx * b, cy + sy * a - upy * b } };
       double[][] cs = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };

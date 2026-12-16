@@ -293,13 +293,16 @@ public final class Gfx {
       double[][] fr = clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], true), bk = clipConvex(clipHalf(Q, pp[0], pp[1], pq[0] - pp[0], pq[1] - pp[1], false), op);
       if (fr.length >= 3) dr.tex(fr, canKey(key), col[0], col[1], col[2], alpha, mt);
       if (bk.length >= 3) dr.tex(bk, canKey(key), col[0], col[1], col[2], alpha, mt);
+      if (CLIPSH != null && CLIPO != null) for (double e : CLIPSH) {        // the shade is the picture itself drawn dark, so it only ever falls on the barrel
+        double[] pe = pt(tf, CLIPO[0] + CLIPO[2] * e, CLIPO[1] + CLIPO[3] * e); double[][] pc = clipConvex(clipHalf(bk.length >= 3 ? Q : Q, pe[0], pe[1], pq[0] - pp[0], pq[1] - pp[1], false), op);
+        if (pc.length >= 3) dr.tex(pc, canKey(key), 12, 10, 10, alpha * 0.2, mt); }
       return true;
     }
     dr.texTri(Q, tri, canKey(key), col[0], col[1], col[2], alpha, mt);
     return true;
   }
   /** the opening of the port (drawing space, convex) and the plane across the barrel where it leaves it: set by cannon() around a sprite gun */
-  public static double[][] CLIP; public static double[] CLIPPL;
+  public static double[][] CLIP; public static double[] CLIPPL, CLIPSH, CLIPO;
   /** the part of S on one side of the line through (px,py) with normal (ux,uy) */
   public static double[][] clipHalf(double[][] S, double px, double py, double ux, double uy, boolean ahead) {
     ArrayList<double[]> o = new ArrayList<>(); int n = S.length; double sg = ahead ? 1 : -1;
