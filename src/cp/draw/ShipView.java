@@ -85,10 +85,11 @@ public final class ShipView {
       double g = Rig.ropeGauge(b, r), f = clamp(r.T / (Sails.ROPE_T * g * g), 0, 1); boolean sh = "shroud".equals(r.t); double tar = sh ? 0.72 : 1;
       double thin = mid != null ? 1 - 0.45 * (1 - r.snap / Math.max(1e-6, r.snapT)) : 1; double[][][] segs = mid == null ? new double[][][] { { p, q } } : new double[][][] { { p, mid }, { mid, q } };
       for (double[][] sg : segs) { double[] sp = sg[0], sq = sg[1];
-      if (!Gfx.rope(dyn, sp[0], sp[1], sq[0], sq[1], (2.0 + 0.8 * g) * (sh ? 1.2 : 1) * thin, c(255 * tar, Math.round((255 - 150 * f) * tar), Math.round((255 - 170 * f) * tar)), a, null, (ri * 0.37) % 1))
+      if (sh && mid == null && f < 0.05) { GfxMast.rp(dyn, sp[0], sp[1], sq[0], sq[1], 1, GfxMast.SH_T, a, (ri * 0.37) % 1); continue; }      // a shroud is drawn exactly like the other columns of the ratline grid
+      if (!Gfx.rope(dyn, sp[0], sp[1], sq[0], sq[1], (2.0 + 0.8 * g) * thin, c(255 * tar, Math.round((255 - 150 * f) * tar), Math.round((255 - 170 * f) * tar)), a, null, (ri * 0.37) % 1))
         line(dyn, sp[0], sp[1], sq[0], sq[1], (1.2 + 0.5 * g) * (sh ? 1.2 : 1) * thin, c(Math.round((168 + 80 * f) * tar), Math.round((140 - 90 * f) * tar), Math.round((96 - 56 * f) * tar)), a, null);
       }
-      if (sh && mid == null) { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.shroudFit(dyn, p, q, r.cn, a, 1, o1[0] - o0[0], o1[1] - o0[1]); }
+      if (sh && mid == null) { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.shroudFit(dyn, p, q, r.cn, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ea == null || r.ea.h, r.eb == null || r.eb.h); }
     }
     double cs = Math.cos(b.ang), sn = Math.sin(b.ang); ArrayList<Object[]> sideG = new ArrayList<>();
     for (Gun cn : b.cannons) {
