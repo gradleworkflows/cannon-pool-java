@@ -307,7 +307,7 @@ public final class GfxShip {
       double[] ec = rgb(col, 0.45); double th = Math.min(1.4, Math.max(0.15, bd.t * 0.2)) * (z > 0 ? z : 1);      // a thin band gets a thin edge line (a fixed 1.4 swamped it when zoomed in)
       for (double[][] run : bandEdgeRuns(q, bd)) {
         if (run.length == 2) { double[] a0 = pt(tf, run[0][0], run[0][1]), b0 = pt(tf, run[1][0], run[1][1]); line(dr, a0[0], a0[1], b0[0], b0[1], th, ec, a, null); continue; }
-        poly(dr, ribbonPoly(run, th), ec, a, tf);
+        poly(dr, ribbonPoly(run, th / (z > 0 ? z : 1)), ec, a, tf);      // this ribbon is in ship space (tf zooms it), the plain line above is in screen space: only that one takes the zoom factor
       }
     }
   }
