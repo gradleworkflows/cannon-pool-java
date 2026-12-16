@@ -344,12 +344,20 @@ public final class GfxShip {
         poly(dr, ribbonPoly(run, th / (z > 0 ? z : 1)), ec, a, tf);      // this ribbon is in ship space (tf zooms it), the plain line above is in screen space: only that one takes the zoom factor
       }
     }
-    for (int bi = 0; bi < bands.size(); bi++) if (xr[bi] != null) sideDetails(dr, bl, bands.get(bi), xr[bi], tf, a);
+    for (int bi = 0; bi < bands.size(); bi++) if (xr[bi] != null) sideDetails(dr, bl, bands.get(bi), xr[bi], tf, a, m);
   }
   /** things hung on the side along a band: vertical ribs between the ports, channels with chain plates and deadeyes, an entry ladder */
-  static void sideDetails(Painter dr, List<Block> bl, Band bd, double[] xr, Tf tf, double a) {
-    double col[] = bd.tint != null ? bd.tint : BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], iron = 0, st = Math.max(bd.vt == 3 ? 1 : 6, bd.vs), h = Math.max(4, bd.vh), w = Math.max(1, bd.vw);
+  static void sideDetails(Painter dr, List<Block> bl, Band bd, double[] xr, Tf tf, double a, double[] m) {
+    double[] col0 = bd.vc >= 0 ? BAND_COLS[Math.min(BAND_COLS.length - 1, bd.vc)] : bd.tint != null ? bd.tint : BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))];
+    final double[] col = bd.vst == 1 && bd.vc < 0 ? rgb(c(222, 176, 64), bd.vk) : rgb(col0, bd.vk);
+    double st = Math.max(bd.vt == 3 ? 1 : 6, bd.vs), h = Math.max(4, bd.vh), w = Math.max(1, bd.vw);
     double[] dark = rgb(col, 0.45), iro = c(36, 34, 38), hi = rgb(col, 1.18);
+    double[] tn = { Math.min(255, 255 * bd.vk), Math.min(255, 255 * bd.vk), Math.min(255, 255 * bd.vk) };
+    java.util.function.Consumer<double[][]> fill = P -> {      // one piece of a detail, in the chosen material
+      if (bd.vst == 2 && m != null && texPoly(dr, map(tf, P), bd.vwd, tn, 1, a, m, null)) return;
+      poly(dr, P, bd.vst == 2 ? woodAvg(bd.vwd, null) : col, a, tf);
+      if (bd.vst == 1) { double[] c0 = P[0], c2 = P[2]; line(dr, c0[0], c0[1], P[1][0], P[1][1], 0.5, hi, a, tf); }
+    };
     // with guns in the band the details sit exactly in the gaps between them (every gap, or every n-th when the step is wider)
     double[] xsl = null;
     if (bd.gx != null && bd.gx.length >= 2) {
@@ -365,16 +373,18 @@ public final class GfxShip {
       double yc = Bands.yAt(bd, x), tt = Bands.tAt(bd, x); boolean in = false; for (Block k : bl) if (Geo.pointInPolyAny(k.pts, x, yc)) { in = true; break; }
       if (!in) continue;
       double ht = 1e18, hb = -1e18; for (Block k : bl) { double[] sp = Geo.vSpan(k.pts, x); if (sp != null) { ht = Math.min(ht, sp[0]); hb = Math.max(hb, sp[1]); } }   // nothing is hung above the sheer or below the keel
+      double sl = (Bands.yAt(bd, x + 2) - Bands.yAt(bd, x - 2)) / 4, ca = 1 / Math.sqrt(1 + sl * sl), sa = sl * ca;      // the slope of the band here: the horizontal things lie along it
       if (bd.vt == 1) {                                          // a vertical rib: a timber from above the band to below it
         double y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2); if (y1 - y0 < 2) continue;
         poly(dr, new double[][] { { x - w / 2 - 0.7, y0 }, { x + w / 2 + 0.7, y0 }, { x + w / 2 + 0.7, y1 }, { x - w / 2 - 0.7, y1 } }, dark, a, tf);
-        poly(dr, new double[][] { { x - w / 2, y0 }, { x + w / 2, y0 }, { x + w / 2, y1 }, { x - w / 2, y1 } }, col, a, tf);
-        poly(dr, new double[][] { { x - w / 2, y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y1 }, { x - w / 2, y1 } }, hi, a, tf);
-      } else if (bd.vt == 2) {                                   // a channel (the ledge the shrouds are spread on) with the chain plate down the hull and its deadeyes
-        double cw = Math.max(14, w * 6), ct = Math.max(2, Math.min(4, tt * 0.12)), y0 = yc - ct / 2;
-        poly(dr, new double[][] { { x - cw / 2 - 0.7, y0 - 0.7 }, { x + cw / 2 + 0.7, y0 - 0.7 }, { x + cw / 2 + 0.7, y0 + ct + 0.7 }, { x - cw / 2 - 0.7, y0 + ct + 0.7 } }, dark, a, tf);
-        poly(dr, new double[][] { { x - cw / 2, y0 }, { x + cw / 2, y0 }, { x + cw / 2, y0 + ct }, { x - cw / 2, y0 + ct } }, col, a, tf);
-        for (int k = -1; k <= 1; k += 2) { double cx = x + k * cw * 0.28, ya = y0 + ct, yb = Math.min(hb, ya + h); if (yb - ya < 2) continue;
+        fill.accept(new double[][] { { x - w / 2, y0 }, { x + w / 2, y0 }, { x + w / 2, y1 }, { x - w / 2, y1 } });
+        if (bd.vst != 2) poly(dr, new double[][] { { x - w / 2, y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y0 }, { x - w / 2 + Math.max(0.5, w * 0.25), y1 }, { x - w / 2, y1 } }, hi, a, tf);
+      } else if (bd.vt == 2) {                                   // a channel (the ledge the shrouds are spread on): it lies along the band, with the chain plates hanging from it and their deadeyes
+        double cw = Math.max(14, w * 6), ct = Math.max(2, Math.min(4, tt * 0.12));
+        double[][] lg = new double[4][], lo = new double[4][]; double[][] cs = { { -1, -0.5 }, { 1, -0.5 }, { 1, 0.5 }, { -1, 0.5 } };
+        for (int k = 0; k < 4; k++) { double lx = cs[k][0] * cw / 2, ly = cs[k][1] * ct; lg[k] = new double[] { x + lx * ca - ly * sa, yc + lx * sa + ly * ca }; lo[k] = new double[] { x + (lx + cs[k][0] * 0.7) * ca - (ly + cs[k][1] * 1.4) * sa, yc + (lx + cs[k][0] * 0.7) * sa + (ly + cs[k][1] * 1.4) * ca }; }
+        poly(dr, lo, dark, a, tf); fill.accept(lg);
+        for (int k = -1; k <= 1; k += 2) { double cx = x + k * cw * 0.28 * ca, ya = yc + k * cw * 0.28 * sa + ct / 2, yb = Math.min(hb, ya + h); if (yb - ya < 2) continue;
           line(dr, cx, ya, cx, yb, Math.max(0.5, w * 0.25), iro, a, tf);
           circle(dr, cx, ya + 1.6, 1.5, iro, a, tf, 8); circle(dr, cx, ya + 1.6, 0.6, rgb(col, 0.8), a, tf, 6); circle(dr, cx, yb, 1.3, iro, a, tf, 8); }
       } else if (bd.vt == 3) {                                   // an entry ladder: two rails with rungs

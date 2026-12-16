@@ -576,6 +576,17 @@ public abstract class YardPanel extends YardDraw {
       else if (gg == 6 || gg == 7) b.put("vw", Math.max(1, Math.min(20, n(b, "vw", 3) + (gg == 6 ? 1 : -1))));
       else b.put("vp", n(b, "vp", 0) + (gg == 8 ? 5 : -5)); }); }
     if (y.btn("In each gap between guns: " + (bd != null ? Math.max(1, Math.min(4, (int) n(bd, "vn", 1))) : 1) + " (click for more)")) withBand((b, dd) -> { int v = Math.max(1, Math.min(4, (int) n(b, "vn", 1))) % 4 + 1; if (v == 1) b.remove("vn"); else b.put("vn", (double) v); });
+    { String[] vf = { "plain colour", "GOLDEN TRIM", "WOOD" }; int vs0 = bd != null ? (int) n(bd, "vst", 0) % 3 : 0, vc0 = bd != null && bd.get("vc") != null ? (int) n(bd, "vc") : -1, nw3 = Math.max(1, Art.WOOD.size()), nc3 = Gfx.BAND_COLS.length;
+      g = y.grid(new String[] { "Details made of: " + vf[vs0] + " (next)", "Details made of: previous", "Details colour: next", "Details colour: previous", "Details colour: same as the band", "Details wood: next", "Details wood: previous", "Details tint: lighter", "Details tint: darker" }, 2, -1);
+      if (g >= 0) { final int gg = g, nw4 = nw3, nc4 = nc3; withBand((b, dd) -> {
+        int st = (int) n(b, "vst", 0) % 3, c = b.get("vc") != null ? (int) n(b, "vc") : -1, w = (int) n(b, "vwd", 0);
+        if (gg < 2) { st = (st + (gg == 0 ? 1 : 2)) % 3; if (st == 0) b.remove("vst"); else b.put("vst", (double) st); }
+        else if (gg == 2 || gg == 3) { c = c < 0 ? (gg == 2 ? 0 : nc4 - 1) : c + (gg == 2 ? 1 : -1); if (c < 0 || c >= nc4) b.remove("vc"); else b.put("vc", (double) c); if (st != 0 && st != 1) { } }
+        else if (gg == 4) b.remove("vc");
+        else if (gg == 5 || gg == 6) { b.put("vst", 2.0); w = (w + (gg == 5 ? 1 : nw4 - 1)) % nw4; b.put("vwd", (double) w); }
+        else { double k = n(b, "vk", 1) + (gg == 7 ? 0.1 : -0.1); k = Math.max(0.4, Math.min(1.8, Math.round(k * 10) / 10.0)); if (k == 1) b.remove("vk"); else b.put("vk", k); } }); }
+      if (vc0 >= 0) y.swatch(Gfx.BAND_COLS[Math.min(nc3 - 1, vc0)], "details colour " + (vc0 + 1) + " / " + nc3);
+    }
     if (y.btn("Put the details BETWEEN this band's guns (set step and start)")) withBand((b, dd) -> {
       ArrayList<Double> xs = new ArrayList<>(); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) xs.add(n(m, "x")); } Collections.sort(xs);
       if (xs.size() < 2) { flash("This band needs at least two guns"); return; }
