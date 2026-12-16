@@ -587,6 +587,12 @@ public abstract class YardPanel extends YardDraw {
         else { double k = n(b, "vk", 1) + (gg == 7 ? 0.1 : -0.1); k = Math.max(0.4, Math.min(1.8, Math.round(k * 10) / 10.0)); if (k == 1) b.remove("vk"); else b.put("vk", k); } }); }
       if (vc0 >= 0) y.swatch(Gfx.BAND_COLS[Math.min(nc3 - 1, vc0)], "details colour " + (vc0 + 1) + " / " + nc3);
     }
+    if (bd != null && (int) n(bd, "vt", 0) == 3) {
+      String[] ln = { "rope ladder", "wooden cleats", "carved ladder", "broad stairway with handrails" }; int l0 = (int) n(bd, "vl", 0) & 3;
+      int lg = y.grid(new String[] { "Ladder type: " + ln[l0] + " (next)", "Ladder type: previous", "Steps closer together", "Steps further apart" }, 2, -1);
+      if (lg >= 0) { final int gg = lg; withBand((b, dd) -> { if (gg < 2) { int v = ((int) n(b, "vl", 0) + (gg == 0 ? 1 : 3)) & 3; if (v == 0) b.remove("vl"); else b.put("vl", (double) v); } else { double r = Math.max(2.5, Math.min(20, n(b, "vr", 4) + (gg == 3 ? 0.5 : -0.5))); if (r == 4) b.remove("vr"); else b.put("vr", r); } }); }
+      y.hint("Size: use Taller / Shorter and Wider / Narrower above (a big ladder: tall and wide, or a broad stairway).");
+    }
     y.hint("Drag a rib, channel or ladder with the mouse (Bands tool, this band selected) to slide it along the band.");
     if (y.btn("Put the moved details back where they were")) withBand((b, dd) -> b.remove("vo"));
     if (y.btn("Put the details BETWEEN this band's guns (set step and start)")) withBand((b, dd) -> {

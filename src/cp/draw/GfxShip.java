@@ -379,10 +379,23 @@ public final class GfxShip {
         for (int k = -1; k <= 1; k += 2) { double cx = x + k * cw * 0.28 * ca, ya = yc + k * cw * 0.28 * sa + ct / 2, yb = Math.min(hb, ya + h); if (yb - ya < 2) continue;
           line(dr, cx, ya, cx, yb, Math.max(0.5, w * 0.25), iro, a, tf);
           circle(dr, cx, ya + 1.6, 1.5, iro, a, tf, 8); circle(dr, cx, ya + 1.6, 0.6, rgb(col, 0.8), a, tf, 6); circle(dr, cx, yb, 1.3, iro, a, tf, 8); }
-      } else if (bd.vt == 3) {                                   // an entry ladder: two rails with rungs
-        double lw = Math.max(5, w * 2.4), y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2); if (y1 - y0 < 2) continue;
-        line(dr, x - lw / 2, y0, x - lw / 2, y1, Math.max(0.8, w * 0.3), dark, a, tf); line(dr, x + lw / 2, y0, x + lw / 2, y1, Math.max(0.8, w * 0.3), dark, a, tf);
-        for (double ry = y0 + 2; ry < y1; ry += 4) line(dr, x - lw / 2, ry, x + lw / 2, ry, 0.8, col, a, tf);
+      } else if (bd.vt == 3) {                                   // an entry ladder, in one of several types; its size is the width / height of the details
+        double lw = Math.max(5, w * 2.4), y0 = Math.max(ht, yc - h / 2), y1 = Math.min(hb, yc + h / 2), rg = Math.max(2.5, bd.vr); if (y1 - y0 < 2) continue;
+        double rl = Math.max(0.8, w * 0.3);
+        if (bd.vl == 1) {                                        // plain wooden cleats nailed to the side
+          for (double ry = y0 + 1.5; ry < y1; ry += rg) { fill.accept(new double[][] { { x - lw / 2, ry }, { x + lw / 2, ry }, { x + lw / 2, ry + rl * 1.3 }, { x - lw / 2, ry + rl * 1.3 } }); line(dr, x - lw / 2, ry + rl * 1.3, x + lw / 2, ry + rl * 1.3, 0.5, dark, a, tf); }
+        } else if (bd.vl == 2) {                                 // a carved ladder: thick rails with a knob on every step, flat treads, a finial on top
+          double rw = Math.max(1.2, lw * 0.14);
+          for (int k = -1; k <= 1; k += 2) { double rx = x + k * lw / 2; poly(dr, new double[][] { { rx - rw / 2 - 0.5, y0 - 0.5 }, { rx + rw / 2 + 0.5, y0 - 0.5 }, { rx + rw / 2 + 0.5, y1 }, { rx - rw / 2 - 0.5, y1 } }, dark, a, tf); fill.accept(new double[][] { { rx - rw / 2, y0 }, { rx + rw / 2, y0 }, { rx + rw / 2, y1 }, { rx - rw / 2, y1 } }); circle(dr, rx, y0 - 0.8, rw * 0.9, hi, a, tf, 8); }
+          for (double ry = y0 + 2; ry < y1; ry += rg) { fill.accept(new double[][] { { x - lw / 2, ry }, { x + lw / 2, ry }, { x + lw / 2, ry + rl }, { x - lw / 2, ry + rl } }); circle(dr, x - lw / 2, ry + rl / 2, rw * 0.7, hi, a, tf, 6); circle(dr, x + lw / 2, ry + rl / 2, rw * 0.7, hi, a, tf, 6); }
+        } else if (bd.vl == 3) {                                 // a broad stairway with handrails: wide treads, rails with stanchions
+          double sw = lw * 1.6;
+          for (double ry = y0 + 1.5; ry < y1; ry += rg) { fill.accept(new double[][] { { x - sw / 2, ry }, { x + sw / 2, ry }, { x + sw / 2, ry + rl * 1.5 }, { x - sw / 2, ry + rl * 1.5 } }); line(dr, x - sw / 2, ry + rl * 1.5, x + sw / 2, ry + rl * 1.5, 0.5, dark, a, tf); }
+          for (int k = -1; k <= 1; k += 2) { double rx = x + k * (sw / 2 + 1.5); line(dr, rx, y0 - 3, rx, y1, Math.max(0.6, rl * 0.7), iro, a, tf); for (double ry = y0 + 1; ry < y1; ry += rg * 2) line(dr, rx, ry, x + k * sw / 2, ry, 0.5, iro, a, tf); }
+        } else {                                                 // a rope ladder: two rails, rungs
+          line(dr, x - lw / 2, y0, x - lw / 2, y1, rl, dark, a, tf); line(dr, x + lw / 2, y0, x + lw / 2, y1, rl, dark, a, tf);
+          for (double ry = y0 + 2; ry < y1; ry += rg) line(dr, x - lw / 2, ry, x + lw / 2, ry, 0.8, col, a, tf);
+        }
       }
     }
   }
