@@ -106,11 +106,13 @@ public final class GfxMast {
       }
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
       double tr = m.stear != null && si < m.stear.length ? m.stear[si] : 0; int lb = m.ccut != null && si < m.ccut.length ? m.ccut[si] : 0;
-      if (hs.isEmpty() && tr < 0.12 && lb == 0) ribbonLoop(dr, s, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), 255, tf);
-      else edgeWithHoles(dr, s, hs, 0.5 + 0.8 * Sails.sailThick(m, si), rgb(FOLD, 0.8), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
+      boolean stud = si >= Sails.nBase(m); double ew = 0.5 + 0.8 * Sails.sailThick(m, si) + (stud ? 1.0 : 0), ek = stud ? 0.5 : 0.8;       // a studding sail has a heavier, darker edge (its boltrope): it reads as its own piece of cloth
+      if (hs.isEmpty() && tr < 0.12 && lb == 0) ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf);
+      else edgeWithHoles(dr, s, hs, ew, rgb(FOLD, ek), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
     }
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
+    for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) {
       double L = Jx.hypot(b[2] - b[0], b[3] - b[1]); Art.Can A = Art.can("furl"); double[] fl = b[2] < b[0] ? new double[] { b[2], b[3], b[0], b[1] } : new double[] { b[0], b[1], b[2], b[3] };
       if (A != null && L > 6 && Gfx.sprite(dr, "furl", (fl[0] + fl[2]) / 2, (fl[1] + fl[3]) / 2 - 1, fl[2] - fl[0], fl[3] - fl[1], false, L / A.w, tf, 255, null)) continue;

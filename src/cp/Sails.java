@@ -129,7 +129,7 @@ public final class Sails {
 
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
-    public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
+    public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
     public double[][] flag; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
@@ -240,6 +240,11 @@ public final class Sails {
           double[][] ln = new double[7][]; for (int k = 0; k <= 6; k++) ln[k] = wind.apply(x, y0 + (y1 - y0) * k / 6); out.folds.add(ln);
         }
       }
+      { int[] sdq = studAt(m, i); if (sdq != null) {         // a studding sail is its own piece of cloth: a seam along the edge it hangs against and a hem at its foot, so the cut shows
+        double ui = csf.v[sdq[1] > 0 ? 0 : 1][0], sg = sdq[1] > 0 ? 1 : -1, ub = sdq[1] > 0 ? -1 : 1; ArrayList<double[]> sm = new ArrayList<>(), hm = new ArrayList<>();
+        for (int k = 0; k <= 8; k++) { double v = 0.03 + 0.94 * k / 8, uu = ui + (ub - ui) * v + sg * 0.16; sm.add(wind.apply(fr.cx + f * uu * W / 2, fr.ytop + v * Hs)); }
+        for (int k = 0; k <= 8; k++) { double uu = -0.9 + 1.8 * k / 8; hm.add(wind.apply(fr.cx + f * uu * W / 2, fr.ytop + 0.93 * Hs)); }
+        out.seams.add(sm.toArray(new double[0][])); out.seams.add(hm.toArray(new double[0][])); } }
       if (yb) collapse(out.sails.get(out.sails.size() - 1), fk0, yTop, yBot - yTop);
     }
 

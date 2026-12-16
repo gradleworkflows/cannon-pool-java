@@ -27,7 +27,7 @@ public class StudShot {
       public void saveGallery(String j) {} public void saveCurrent(String j) {} public void sail(Map<String, Object> d) {} public void exit() {}
       public int importShips(Gallery g) { return 0; } public Map<String, Object> starter() { return Js.O(Js.parse(studJson)); } };
     in = new YIn(); y = new Yard(h); frame(); frame(); frame();
-    y.zoom = 0.45; frame(); shot("yard");
+    y.zoom = 1.0; frame(); shot("yard");
     y.setTool("mast"); frame(); frame(); shot("panel");
     System.out.println("fails " + fails);
   }
