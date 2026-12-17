@@ -1,8 +1,8 @@
 import sys, json, shutil, os
-sys.path.insert(0, 'tools')
+sys.path.insert(0, 'tools/arms')
 from arms_data import D
 from PIL import Image
-SRC = 'tools/arms_src'; RES = 'res/art'
+SRC = 'tools/arms/src_sprites'; RES = 'res/art'
 def aset(lock, cls, i):
     if cls == 'revolver' or i == 'pistol_11': return 'revolver'
     if cls == 'blunderbuss': return 'blunderbuss'
