@@ -57,6 +57,7 @@ public abstract class YardBase {
   public Design td;                                    // typed copy of d, refreshed by sync()
   public String tool = "edit"; public double zoom = 1, ox = 640, oy = 450;
   public int wmode, wstrip = -1; public final HashMap<String, String> numTxt = new HashMap<>();
+  public boolean weaponWikiOn; // the weapon wiki (YardWeaponWiki) is open
   public boolean sailWikiOn;   // the sail wiki (YardSailWiki) is open
   public boolean wikiOn;       // the gun wiki (YardWiki) is open
   public int ancSel = -1, ancType = 1; public double ancSize = 1; public static final int MAX_ANCHORS = 4;

@@ -1,0 +1,50 @@
+import sys, json, shutil, os
+sys.path.insert(0, 'tools')
+from arms_data import D
+from PIL import Image
+SRC = 'tools/arms_src'; RES = 'res/art'
+def aset(lock, cls, i):
+    if cls == 'revolver' or i == 'pistol_11': return 'revolver'
+    if cls == 'blunderbuss': return 'blunderbuss'
+    if lock == 'wheellock': return 'wheellock'
+    if lock in ('snaphance', 'miquelet'): return 'snaplock'
+    if lock == 'percussion': return 'percussion'
+    return 'flintlock_pistol' if cls == 'pistol' else 'flintlock_musket'
+INV = {'pistol_13'}
+MIS = {'flintlock': 12, 'snaphance': 10, 'miquelet': 9, 'wheellock': 8, 'percussion': 4, 'revolver': 3}
+out = []
+for i, (name, lock, cls, date, org, L, B, bore, kg, est, hist) in D.items():
+    s = aset(lock, cls, i)
+    rng = {'pistol': 22, 'revolver': 25, 'carbine': 45, 'musket': 65, 'fowling': 60, 'rifle': 150, 'blunderbuss': 16}[cls]
+    if cls == 'rifle' and bore > .6: rng = 90
+    if cls == 'rifle' and 'Hall' in name: rng = 130
+    acc = {'pistol': 3, 'revolver': 3, 'carbine': 4, 'musket': 4, 'fowling': 5, 'rifle': 8, 'blunderbuss': 1}[cls]
+    if cls in ('pistol',) and B > 35: acc = 4
+    rel = {'flintlock_pistol': 16, 'flintlock_musket': 20, 'wheellock': 35, 'snaplock': 24, 'percussion': 14, 'revolver': 45, 'blunderbuss': 22}[s]
+    shots, gap = 1, 0.0
+    if cls == 'rifle' and lock != 'percussion' and 'Hall' not in name and 'Ferguson' not in name: rel = 30
+    if 'Kentucky' in name: rel = 35
+    if 'Ferguson' in name: rel = 8
+    if 'Hall' in name: rel = 7
+    if i == 'pistol_10': shots, gap, rel = 6, 3.0, 40
+    if i == 'pistol_11': shots, gap, rel = 4, 2.5, 45
+    if i == 'long_gun_33': shots, gap, rel = 11, 1.5, 60
+    if i == 'pistol_26': shots, gap, rel = 5, 1.3, 45
+    dmg = max(10, round(bore * bore * 75))
+    if cls == 'blunderbuss': dmg = 70
+    mis = MIS['revolver' if s == 'revolver' else lock]
+    if i in ('pistol_10', 'pistol_11'): mis = 15
+    im = Image.open(f'{SRC}/{i}.png').convert('RGBA'); bb = im.getbbox(); im = im.crop(bb)
+    import numpy as np
+    al = np.array(im)[:, :, 3] > 40; cols = al.sum(0); n = len(cols); lw = cols[:n // 4].mean(); rw = cols[-(n // 4):].mean()
+    if (rw > lw) != (i in INV): im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    shutil.copy(f'{SRC}/{i}.png', '/tmp/_x.png'); im.save(f'{RES}/ARM_{i}.png')
+    out.append(dict(id=i, name=name, lock=lock, cls=cls, set=s, date=date, origin=org, lenCm=L, barrelCm=B, bore=bore, kg=kg, est=est, hist=hist,
+        rangeM=rng, dmg=dmg, acc=acc, reloadS=rel, shots=shots, gapS=gap, misfire=mis, pw=im.width, ph=im.height))
+cls_order = {'pistol': 0, 'revolver': 0, 'carbine': 1, 'fowling': 1, 'musket': 2, 'rifle': 3, 'blunderbuss': 4}
+out.sort(key=lambda r: (cls_order[r['cls']], r['id']))
+json.dump(dict(items=out), open(f'{RES}/arms.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+idx = json.load(open(f'{RES}/index.json'))
+for r in out: idx['GUI_ART']['arm_' + r['id']] = dict(w=r['pw'], h=r['ph'], file=f"ARM_{r['id']}.png")
+json.dump(idx, open(f'{RES}/index.json', 'w'), indent=1, ensure_ascii=False)
+print(len(out), sum(os.path.getsize(f'{RES}/ARM_{r["id"]}.png') for r in out)//1024, 'KB')

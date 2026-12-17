@@ -449,6 +449,7 @@ public abstract class YardPanel extends YardDraw {
     y.head("NEW CANNON TYPE");
     y.label("Chosen: " + (CANNONS[gun] != null ? CANNONS[gun].name : "-"), Yui.WHITE);
     if (y.btn("OPEN THE GUN WIKI (choose a gun)", new double[] { 150, 62, 30 }, false)) wikiOn = true;
+    if (y.btn("OPEN THE WEAPON WIKI (muskets, pistols, rifles)", new double[] { 150, 62, 30 }, false)) weaponWikiOn = true;
     rowPanel(y); y.sep();
     y.head("SELECTED CANNON");
     if (fort != null) { if (y.btn("New and selected guns face: " + (fortDir > 0 ? "RIGHT >" : "< LEFT"))) { fortDir = -fortDir; Map<String, Object> m = item("mounts", selMount); if (m != null) { pushUndo(snap()); m.put("dir", fortDir); refresh(true); } } }

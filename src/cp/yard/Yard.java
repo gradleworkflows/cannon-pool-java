@@ -35,7 +35,7 @@ public class Yard extends YardMulti {
     Map<String, Object> starter();                       // the ship to begin with when nothing was saved
   }
   public Host host;
-  public final YardFort ft = new YardFort(this); final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this); public final YardSailWiki sw = new YardSailWiki(this);
+  public final YardFort ft = new YardFort(this); final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this); public final YardSailWiki sw = new YardSailWiki(this); public final YardWeaponWiki ww = new YardWeaponWiki(this);
   Nav navC; String navCK;
   /** the crew quarters of the design being edited (cached until the design changes) */
   public Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
@@ -358,6 +358,7 @@ public class Yard extends YardMulti {
     if (fg.on) { fg.update(dt); return; }
     if (wikiOn) { wk.enter(); wk.update(dt); return; }
     if (sailWikiOn) { sw.enter(); sw.update(dt); return; }
+    if (weaponWikiOn) { ww.enter(); ww.update(dt); return; }
     if (pdrag == 0 && in.pressed && !galOpen && Yui.menu == null && !ig.on) { if (Ui.in(in.mx, in.my, RX - 8, PY, 10, PH)) { pdrag = 2; in.pressed = false; } }
     if (pdrag != 0) {
       if (!in.down) pdrag = 0;
@@ -398,6 +399,7 @@ public class Yard extends YardMulti {
     if (fg.on) { fg.draw(ui); return; }
     if (wikiOn) { wk.enter(); wk.draw(ui); return; }
     if (sailWikiOn) { sw.enter(); sw.draw(ui); return; }
+    if (weaponWikiOn) { ww.enter(); ww.draw(ui); return; }
     if (ig.on) {
       Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); Yui.flat = true; ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r); Yui.flat = false;
       if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);
