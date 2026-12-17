@@ -3923,303 +3923,303 @@
    "file": "GUI_kit.png"
   },
   "arm_long_gun_01": {
-   "w": 231,
-   "h": 117,
+   "w": 998,
+   "h": 503,
    "file": "ARM_long_gun_01.png"
   },
   "arm_pistol_01": {
-   "w": 209,
-   "h": 96,
+   "w": 997,
+   "h": 459,
    "file": "ARM_pistol_01.png"
   },
   "arm_pistol_02": {
-   "w": 760,
-   "h": 213,
+   "w": 1000,
+   "h": 280,
    "file": "ARM_pistol_02.png"
   },
   "arm_pistol_03": {
-   "w": 760,
-   "h": 237,
+   "w": 1000,
+   "h": 310,
    "file": "ARM_pistol_03.png"
   },
   "arm_pistol_04": {
-   "w": 290,
-   "h": 85,
+   "w": 1000,
+   "h": 293,
    "file": "ARM_pistol_04.png"
   },
   "arm_pistol_05": {
-   "w": 760,
-   "h": 179,
+   "w": 1000,
+   "h": 236,
    "file": "ARM_pistol_05.png"
   },
   "arm_pistol_06": {
-   "w": 175,
-   "h": 54,
+   "w": 996,
+   "h": 309,
    "file": "ARM_pistol_06.png"
   },
   "arm_pistol_07": {
-   "w": 313,
-   "h": 74,
+   "w": 1000,
+   "h": 235,
    "file": "ARM_pistol_07.png"
   },
   "arm_pistol_08": {
-   "w": 687,
-   "h": 191,
+   "w": 1000,
+   "h": 278,
    "file": "ARM_pistol_08.png"
   },
   "arm_pistol_09": {
-   "w": 670,
-   "h": 199,
+   "w": 999,
+   "h": 298,
    "file": "ARM_pistol_09.png"
   },
   "arm_pistol_10": {
-   "w": 758,
-   "h": 321,
+   "w": 999,
+   "h": 424,
    "file": "ARM_pistol_10.png"
   },
   "arm_pistol_11": {
-   "w": 254,
-   "h": 86,
+   "w": 998,
+   "h": 335,
    "file": "ARM_pistol_11.png"
   },
   "arm_pistol_12": {
-   "w": 735,
-   "h": 284,
+   "w": 1000,
+   "h": 386,
    "file": "ARM_pistol_12.png"
   },
   "arm_pistol_13": {
-   "w": 298,
-   "h": 65,
+   "w": 999,
+   "h": 218,
    "file": "ARM_pistol_13.png"
   },
   "arm_pistol_14": {
-   "w": 760,
-   "h": 211,
+   "w": 1000,
+   "h": 279,
    "file": "ARM_pistol_14.png"
   },
   "arm_pistol_15": {
-   "w": 671,
-   "h": 167,
+   "w": 1000,
+   "h": 248,
    "file": "ARM_pistol_15.png"
   },
   "arm_pistol_16": {
-   "w": 760,
-   "h": 287,
+   "w": 999,
+   "h": 377,
    "file": "ARM_pistol_16.png"
   },
   "arm_pistol_17": {
-   "w": 760,
-   "h": 302,
+   "w": 1000,
+   "h": 400,
    "file": "ARM_pistol_17.png"
   },
   "arm_pistol_18": {
-   "w": 659,
-   "h": 208,
+   "w": 1000,
+   "h": 316,
    "file": "ARM_pistol_18.png"
   },
   "arm_pistol_19": {
-   "w": 654,
-   "h": 188,
+   "w": 999,
+   "h": 287,
    "file": "ARM_pistol_19.png"
   },
   "arm_pistol_20": {
-   "w": 654,
-   "h": 186,
+   "w": 997,
+   "h": 284,
    "file": "ARM_pistol_20.png"
   },
   "arm_pistol_21": {
-   "w": 665,
-   "h": 151,
+   "w": 999,
+   "h": 226,
    "file": "ARM_pistol_21.png"
   },
   "arm_pistol_22": {
-   "w": 492,
-   "h": 204,
+   "w": 997,
+   "h": 413,
    "file": "ARM_pistol_22.png"
   },
   "arm_pistol_23": {
-   "w": 552,
-   "h": 163,
+   "w": 1000,
+   "h": 296,
    "file": "ARM_pistol_23.png"
   },
   "arm_pistol_24": {
-   "w": 760,
-   "h": 248,
+   "w": 1000,
+   "h": 329,
    "file": "ARM_pistol_24.png"
   },
   "arm_pistol_25": {
-   "w": 276,
-   "h": 134,
+   "w": 795,
+   "h": 386,
    "file": "ARM_pistol_25.png"
   },
   "arm_pistol_26": {
-   "w": 669,
-   "h": 300,
+   "w": 997,
+   "h": 449,
    "file": "ARM_pistol_26.png"
   },
   "arm_pistol_27": {
-   "w": 262,
-   "h": 115,
+   "w": 1000,
+   "h": 439,
    "file": "ARM_pistol_27.png"
   },
   "arm_pistol_28": {
-   "w": 210,
-   "h": 80,
+   "w": 1000,
+   "h": 379,
    "file": "ARM_pistol_28.png"
   },
   "arm_long_gun_02": {
-   "w": 454,
-   "h": 99,
+   "w": 1000,
+   "h": 218,
    "file": "ARM_long_gun_02.png"
   },
   "arm_long_gun_03": {
-   "w": 760,
-   "h": 164,
+   "w": 1000,
+   "h": 216,
    "file": "ARM_long_gun_03.png"
   },
   "arm_long_gun_04": {
-   "w": 760,
-   "h": 160,
+   "w": 1000,
+   "h": 212,
    "file": "ARM_long_gun_04.png"
   },
   "arm_long_gun_05": {
-   "w": 760,
-   "h": 147,
+   "w": 1000,
+   "h": 195,
    "file": "ARM_long_gun_05.png"
   },
   "arm_long_gun_06": {
-   "w": 760,
-   "h": 136,
+   "w": 1000,
+   "h": 179,
    "file": "ARM_long_gun_06.png"
   },
   "arm_long_gun_10": {
-   "w": 760,
-   "h": 138,
+   "w": 1000,
+   "h": 181,
    "file": "ARM_long_gun_10.png"
   },
   "arm_long_gun_14": {
-   "w": 495,
-   "h": 73,
+   "w": 1000,
+   "h": 147,
    "file": "ARM_long_gun_14.png"
   },
   "arm_long_gun_15": {
-   "w": 759,
-   "h": 154,
+   "w": 1000,
+   "h": 203,
    "file": "ARM_long_gun_15.png"
   },
   "arm_long_gun_09": {
-   "w": 760,
-   "h": 139,
+   "w": 1000,
+   "h": 184,
    "file": "ARM_long_gun_09.png"
   },
   "arm_long_gun_16": {
-   "w": 760,
-   "h": 111,
+   "w": 1000,
+   "h": 146,
    "file": "ARM_long_gun_16.png"
   },
   "arm_long_gun_17": {
-   "w": 760,
-   "h": 105,
+   "w": 1000,
+   "h": 139,
    "file": "ARM_long_gun_17.png"
   },
   "arm_long_gun_18": {
-   "w": 760,
-   "h": 123,
+   "w": 1000,
+   "h": 161,
    "file": "ARM_long_gun_18.png"
   },
   "arm_long_gun_19": {
-   "w": 760,
-   "h": 123,
+   "w": 1000,
+   "h": 162,
    "file": "ARM_long_gun_19.png"
   },
   "arm_long_gun_20": {
-   "w": 443,
-   "h": 75,
+   "w": 1000,
+   "h": 169,
    "file": "ARM_long_gun_20.png"
   },
   "arm_long_gun_21": {
-   "w": 474,
-   "h": 77,
+   "w": 1000,
+   "h": 163,
    "file": "ARM_long_gun_21.png"
   },
   "arm_long_gun_22": {
-   "w": 474,
-   "h": 96,
+   "w": 996,
+   "h": 201,
    "file": "ARM_long_gun_22.png"
   },
   "arm_long_gun_24": {
-   "w": 760,
-   "h": 107,
+   "w": 1000,
+   "h": 141,
    "file": "ARM_long_gun_24.png"
   },
   "arm_long_gun_25": {
-   "w": 445,
-   "h": 52,
+   "w": 999,
+   "h": 117,
    "file": "ARM_long_gun_25.png"
   },
   "arm_long_gun_28": {
-   "w": 755,
-   "h": 123,
+   "w": 1000,
+   "h": 161,
    "file": "ARM_long_gun_28.png"
   },
   "arm_long_gun_29": {
-   "w": 760,
-   "h": 116,
+   "w": 1000,
+   "h": 153,
    "file": "ARM_long_gun_29.png"
   },
   "arm_long_gun_30": {
-   "w": 760,
-   "h": 108,
+   "w": 1000,
+   "h": 143,
    "file": "ARM_long_gun_30.png"
   },
   "arm_long_gun_31": {
-   "w": 760,
-   "h": 123,
+   "w": 1000,
+   "h": 164,
    "file": "ARM_long_gun_31.png"
   },
   "arm_long_gun_33": {
-   "w": 760,
-   "h": 112,
+   "w": 1000,
+   "h": 146,
    "file": "ARM_long_gun_33.png"
   },
   "arm_long_gun_37": {
-   "w": 760,
-   "h": 95,
+   "w": 1000,
+   "h": 125,
    "file": "ARM_long_gun_37.png"
   },
   "arm_long_gun_07": {
-   "w": 760,
-   "h": 165,
+   "w": 1000,
+   "h": 216,
    "file": "ARM_long_gun_07.png"
   },
   "arm_long_gun_08": {
-   "w": 760,
-   "h": 176,
+   "w": 1000,
+   "h": 232,
    "file": "ARM_long_gun_08.png"
   },
   "arm_long_gun_11": {
-   "w": 760,
-   "h": 131,
+   "w": 1000,
+   "h": 172,
    "file": "ARM_long_gun_11.png"
   },
   "arm_long_gun_12": {
-   "w": 760,
-   "h": 126,
+   "w": 1000,
+   "h": 166,
    "file": "ARM_long_gun_12.png"
   },
   "arm_long_gun_13": {
-   "w": 760,
-   "h": 98,
+   "w": 1000,
+   "h": 129,
    "file": "ARM_long_gun_13.png"
   },
   "arm_long_gun_26": {
-   "w": 760,
-   "h": 147,
+   "w": 1000,
+   "h": 194,
    "file": "ARM_long_gun_26.png"
   },
   "arm_long_gun_27": {
-   "w": 759,
-   "h": 127,
+   "w": 1000,
+   "h": 168,
    "file": "ARM_long_gun_27.png"
   },
   "arm_long_gun_32": {
@@ -4228,28 +4228,28 @@
    "file": "ARM_long_gun_32.png"
   },
   "arm_long_gun_35": {
-   "w": 760,
-   "h": 130,
+   "w": 1000,
+   "h": 171,
    "file": "ARM_long_gun_35.png"
   },
   "arm_long_gun_36": {
-   "w": 760,
-   "h": 151,
+   "w": 1000,
+   "h": 200,
    "file": "ARM_long_gun_36.png"
   },
   "arm_blunderbuss_01": {
-   "w": 760,
-   "h": 169,
+   "w": 1000,
+   "h": 223,
    "file": "ARM_blunderbuss_01.png"
   },
   "arm_blunderbuss_02": {
-   "w": 574,
-   "h": 158,
+   "w": 999,
+   "h": 274,
    "file": "ARM_blunderbuss_02.png"
   },
   "arm_long_gun_34": {
-   "w": 758,
-   "h": 137,
+   "w": 1000,
+   "h": 181,
    "file": "ARM_long_gun_34.png"
   }
  },
