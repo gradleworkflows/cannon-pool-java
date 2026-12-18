@@ -84,6 +84,17 @@ public final class Battle {
   static final double TR_X = 52, TR_Y = 6, TR_W = 96, TR_H = 22, SP_X = TR_X + TR_W + 6, SP_W = 70;
   /** time speed-up: 1x, 2x, 3x (the whole simulation: ships, crew, fire, shots, the clock of the day) */
   public int speed = 1;
+  /** 2x and 3x run on a budget of real seconds so they cannot be held down: BOOST_MAX of them, spent while the speed is above 1x and not paused, earned back slowly at 1x;
+   *  once empty the speed falls to 1x and stays there until BOOST_MIN seconds are back */
+  public static final double BOOST_MAX = 50, BOOST_MIN = 8, BOOST_REGEN = 0.2;
+  public double boostLeft = BOOST_MAX;
+  /** the seconds of boost still allowed; also decides whether the button may go up */
+  public boolean boostReady() { return boostLeft >= BOOST_MIN; }
+  public void boostTick(double dt, boolean paused) {
+    if (paused) return;
+    if (speed > 1) { boostLeft = Math.max(0, boostLeft - dt); if (boostLeft <= 0) { speed = 1; World.S.say("Speed boost spent: back to 1x"); } }
+    else boostLeft = Math.min(BOOST_MAX, boostLeft + dt * BOOST_REGEN);
+  }
   static final double GUI_X = 6, GUI_Y = 6, GUI_W = 40, GUI_H = 22, FL_Y = 34, FL_W = 210; public boolean guiOff;
   double fleetH() { World S = World.S; int n = (S.vsAllies == null ? 0 : S.vsAllies.size()) + (S.vsFoes == null ? 0 : S.vsFoes.size()); return 10 + n * 20 + 4; }
   static final double LP_X = 8, LP_W = 200, LP_H = 162, RP_W = 200, RP_X = 1280 - 8 - 200; double rpH = 100;
@@ -223,7 +234,7 @@ public final class Battle {
     Game.Input gi = new Game.Input(); gi.dirIn = (in.right ? 1 : 0) - (in.left ? 1 : 0); gi.furlEdge = furlEdge; gi.anchorEdge = anchorEdge; gi.salvageEdge = salvEdge; gi.mouseDown = in.mouse && !selMode; gi.uiHover = hover;
     captainControls(S, in, gi, press, hover);
     gi.ammoKey = in.digit >= 0 && avail(in.digit) ? invt.slots[in.digit] : -1; gi.fireMin = FIRE_MIN; gi.aimX = cam.worldX(in.cx); gi.aimY = cam.worldY(in.cy); gi.noAim = in.cx == 0 && in.cy == 0;
-    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; gi.salvageEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
+    long q0 = System.nanoTime(); boolean paused = (holdOpen || crewOpen || seaOpen) && !S.over; boostTick(dt, paused || S.over); if (!paused) { Game.update(dt, gi); for (int sp = 1; sp < speed && !S.over; sp++) { S.t += dt; gi.furlEdge = false; gi.anchorEdge = false; gi.salvageEdge = false; Game.update(dt, gi); } } tGame = (System.nanoTime() - q0) / 1e6;
     if (campaign && camp != null && map != null && !paused && !S.over && S.player != null) {       // sailing by hand: the ship's run along the screen is a run along the compass heading on the chart
       if (in.headL ^ in.headR) { S.heading += (in.headR ? 1 : -1) * Voyage.TURN * dt; camp.heading = S.heading = (S.heading % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); }
       { double vs = Math.abs(S.player.vx); if (vs > 20) camp.cruise = vs > camp.cruise ? vs : camp.cruise + (vs - camp.cruise) * Math.min(1, dt / 60); }       // what this ship really does under way (load, damage, wind in the sails)
@@ -333,7 +344,7 @@ public final class Battle {
     if (Ui.in(x, y, TR_X, TR_Y, TR_W, TR_H)) { aimOn = !aimOn; return; }
     if (campaign && Ui.in(x, y, CO_X, CO_Y, CO_W, CO_H)) { if (x < CO_X + 40) camp.heading = World.S.heading = ((World.S.heading - Math.PI / 4) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); else if (x > CO_X + CO_W - 40) camp.heading = World.S.heading = (World.S.heading + Math.PI / 4) % (2 * Math.PI); return; }
     if (campaign && cartoRoom() == null && Ui.in(x, y, CH_X, TR_Y, CH_W, TR_H)) { action = "map"; return; }
-    if (Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) { speed = speed % 3 + 1; S.say("Speed " + speed + "x"); return; }
+    if (Ui.in(x, y, SP_X, TR_Y, SP_W, TR_H)) { if (speed == 3) speed = 1; else if (!boostReady()) { speed = 1; S.say(String.format(Locale.ROOT, "Speed boost recharging: %.0f s until it can be used", BOOST_MIN - boostLeft)); return; } else speed++; S.say("Speed " + speed + "x" + (speed > 1 ? String.format(Locale.ROOT, " (%.0f s of boost left)", boostLeft) : "")); return; }
     if (Ui.in(x, y, EX_X, EX_Y, EX_W, EX_H)) { if (!exitArmed) { exitArmed = true; exitT = S.t; } else action = "exit"; return; }
     if (Ui.in(x, y, AB_X, AB_Y, AB_W, AB_H)) { hbOpen = !hbOpen; return; }
     if (Ui.in(x, y, OR_X, AB_Y, AB_W, AB_H)) { ordersOpen = !ordersOpen; return; }
@@ -469,7 +480,7 @@ public final class Battle {
     drawGunBars(S); drawGunSel(S);
     campaignHud(S); rackHud(S);
     drawHud(S, p); if (fleet) drawFleet(S);
-    ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, ">> " + speed + "x", Ui.CREAM, true);
+    ui.plate(SP_X, TR_Y, SP_W, TR_H, speed > 1 ? new double[] { 190, 120, 30 } : new double[] { 43, 95, 143 }, speed > 1, false, false); ui.text(SP_X + SP_W / 2, TR_Y + 4, 12, speed > 1 ? ">> " + speed + "x  " + (int) Math.ceil(boostLeft) + "s" : boostReady() ? ">> 1x" : ">> 1x  wait", Ui.CREAM, true);
     ui.plate(TR_X, TR_Y, TR_W, TR_H, new double[] { 43, 95, 143 }, aimOn, false, false); ui.text(TR_X + TR_W / 2, TR_Y + 4, 12, aimOn ? "AIM LINES ON" : "AIM LINES", Ui.CREAM, true);
     ui.plate(EX_X, EX_Y, EX_W, EX_H, new double[] { 138, 58, 47 }, exitArmed, false, false); ui.text(EX_X + EX_W / 2, EX_Y + 5, 13, exitArmed ? "EXIT? again" : "EXIT", Ui.CREAM, true);
     ui.plate(AB_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, hbOpen, false, false); ui.text(AB_X + AB_W / 2, AB_Y + 3, 13, hbOpen ? "AMMO v" : "AMMO ^", Ui.CREAM, true);

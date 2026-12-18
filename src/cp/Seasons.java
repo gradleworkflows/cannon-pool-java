@@ -4,8 +4,13 @@ package cp;
  *  North of the chart is cold with a long dark winter and a bright summer; the temperate belt has four seasons; the tropics hardly change in temperature but have a wet and a dry season. */
 public final class Seasons {
   private Seasons() { }
-  public static double YEAR = 48;                         // days in a year (the settings change it); a season is a quarter
-  public static final double START = 0.2;                  // the game starts this far into the year (0..1): mid-spring
+  public static double YEAR = 365;                        // days in a year (a real one, no leap years); a season is a quarter
+  public static final double START = 12 / 365.0;           // day 0 is the 1st of April: 12 days after the spring equinox (year 0..1 starts with spring)
+  public static final String[] MONTHS = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
+  static final int[] MLEN = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+  /** the calendar date of a day: day 0 is 1 April of Firearms.START_YEAR; returns {year, month 0..11, day of month from 1} */
+  public static int[] date(double day) { int d = (int) Math.floor(day) + 90; int y = Firearms.START_YEAR + Math.floorDiv(d, 365); d = Math.floorMod(d, 365); int m = 0; while (d >= MLEN[m]) d -= MLEN[m++]; return new int[] { y, m, d + 1 }; }
+  public static String dateText(double day) { int[] a = date(day); return a[2] + " " + MONTHS[a[1]] + " " + a[0]; }
   public static final String[] NAMES = { "Spring", "Summer", "Autumn", "Winter" };
   /** 0..1: how far through the year */
   public static double year(double day) { double d = (day / YEAR + START) % 1.0; return d < 0 ? d + 1 : d; }

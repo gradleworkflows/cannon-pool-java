@@ -11,7 +11,7 @@ public final class Firearms {
   private Firearms() {}
   /** the calendar year of day 0; the game's own calendar is only days and seasons (Seasons.YEAR days a year) */
   public static int START_YEAR = 1700;
-  public static int year(double day) { return START_YEAR + (int) Math.floor(day / Seasons.YEAR); }
+  public static int year(double day) { return Seasons.date(day)[0]; }
 
   public static final String[] REGIONS = { "ITALY", "IBERIA", "FRANCE", "BRITAIN", "NORTH", "OTTOMAN", "AMERICA", "EUROPE" };
 

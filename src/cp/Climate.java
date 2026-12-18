@@ -20,7 +20,7 @@ public final class Climate {
   /** one chart unit per day per m/s of wind: a 10 m/s wind carries air 60 units a day */
   static final double WINDK = 6.0;
   /** real seconds that make one day of the sea's weather while a ship sails (storms cross a sea in several minutes) */
-  public static final double DAY_SEC = 480;
+  public static final double DAY_SEC = 1440;
 
   /** what the weather is at one place */
   public static final class Sample { public double storm, fog, wind, wx, wy, rain, temp, moist; public int kind; public boolean calm; }

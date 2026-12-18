@@ -18,7 +18,7 @@ public final class Settings {
   public static final String[] WX_NAMES = { "Automatic", "Fair", "1 Rain", "2 Lightning", "3 Big waves", "4 Heavy storm", "5 Tempest" };
   public boolean timeFlows = true;                       // the day moves on during a battle
   public int dayLen = 2;                                 // index into DAY_MINUTES: how long a whole day lasts in real minutes
-  public static final double[] DAY_MINUTES = { 2, 4, 8, 16, 32 };
+  public static final double[] DAY_MINUTES = { 2, 4, 24, 16, 32 };
   public static final String[] TOD_NAMES = { "Day", "Evening", "Morning", "Night", "Midnight", "Random" };
   // ---- realism
   public boolean realPen = true, fracture = true;
