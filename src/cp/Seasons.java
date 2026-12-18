@@ -10,6 +10,8 @@ public final class Seasons {
   static final int[] MLEN = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
   /** the calendar date of a day: day 0 is 1 April of Firearms.START_YEAR; returns {year, month 0..11, day of month from 1} */
   public static int[] date(double day) { int d = (int) Math.floor(day) + 90; int y = Firearms.START_YEAR + Math.floorDiv(d, 365); d = Math.floorMod(d, 365); int m = 0; while (d >= MLEN[m]) d -= MLEN[m++]; return new int[] { y, m, d + 1 }; }
+  /** "14 June 1700, 09:30" for a day count and the hour of the day (0..24) */
+  public static String dateTime(double day, double hour) { int h = (int) Math.floor(hour) % 24, m = (int) ((hour - Math.floor(hour)) * 60) % 60; return dateText(day) + ", " + String.format("%02d:%02d", h, m); }
   public static String dateText(double day) { int[] a = date(day); return a[2] + " " + MONTHS[a[1]] + " " + a[0]; }
   public static final String[] NAMES = { "Spring", "Summer", "Autumn", "Winter" };
   /** 0..1: how far through the year */

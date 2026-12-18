@@ -36,5 +36,5 @@ public final class Known {
   public static void hear(String smith) { heard.add(smith); }
   public static String heardJson() { StringBuilder b = new StringBuilder(); for (String h : heard) b.append(h.replace(';', ' ')).append(';'); return b.toString(); }
   public static void loadHeard(String t) { if (t == null) return; for (String p : t.split(";")) if (!p.isEmpty()) heard.add(p); }
-  public static void reset() { Arrays.fill(ammo, false); Arrays.fill(gun, false); spent.clear(); heard.clear(); }
+  public static void reset() { Firearms.loadOwned(null); Arrays.fill(ammo, false); Arrays.fill(gun, false); spent.clear(); heard.clear(); }
 }

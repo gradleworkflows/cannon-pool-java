@@ -307,6 +307,8 @@ public final class MapScreen {
     for (Land l : lands) if (known(l.x, l.y) && !l.name.startsWith("Islet") && !Character.isDigit(l.name.charAt(l.name.length() - 1)) && at(l.name) == null && big(l.name)) label(ui, sx(l.x), sy(l.y), 17, l.name.toUpperCase(Locale.ROOT), new double[] { 52, 36, 18 });
     for (Sea s : seas) if (known(s.x, s.y)) label(ui, sx(s.x), sy(s.y), 14, s.name, new double[] { 36, 64, 92 });
     for (Port p : ports) { if (!shown(p)) continue; label(ui, sx(p.x), sy(p.y) + 9, 13, p.name, new double[] { 30, 16, 6 }); }
+    // the date
+    { String dt = cp.Seasons.dateText(cp.Roster.R.day) + "  -  " + cp.Seasons.name(cp.Roster.R.day); double dw = Ui.textWidth(dt, 15) + 28; ui.panel(640 - dw / 2, 8, dw, 30, 235); ui.text(640, 14, 15, dt, GOLD, true); }
     // side panel
     ui.panel(6, 240, 108, 330, 245);
     if (btn(ui, 12, 250, 96, 36, "Close", OAK, true, mx, my, down) && pressed) act = act != null ? act : "close";

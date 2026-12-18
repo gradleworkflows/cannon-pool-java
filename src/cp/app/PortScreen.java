@@ -1135,7 +1135,7 @@ public final class PortScreen {
   }
   void hud() {
     ambushHud();
-    ui.panel(40, 12, 380, 70, 255); ui.text(230, 22, 24, def.name, GOLD, true); String sub = Ui.clip(def.tagline, 12, 320); ui.text(230, 54, 12, sub, DIM, true);
+    ui.panel(40, 12, 380, 70, 255); ui.text(230, 22, 24, def.name, GOLD, true); { String dt = Seasons.dateTime(Roster.R.day, hour); ui.text(230, 66, 11, dt, CREAM, true); } String sub = Ui.clip(def.tagline, 12, 320); ui.text(230, 54, 12, sub, DIM, true);
     ui.text(640, 698, 13, "A / D  walk     W / S  step in / out (" + (capZ + 1) + " of " + isl.L + ")     Shift  run     E  enter a door     Esc  leave the port", new double[] { 236, 228, 200 }, true);
   }
 }

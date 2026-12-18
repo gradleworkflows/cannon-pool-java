@@ -19,6 +19,8 @@ public final class Firearms {
   public static final class Gun {
     public String id, name, lock, cls, set, date, origin, region; public int from; public double lenCm, barrelCm, bore, kg; public double rangeM, dmg, acc, reloadS, gapS, misfire; public int shots;
     /** the price in an ordinary market with no markup, before year and shop: weight of iron and wood, the bore, the range, and a big sum for a gun that fires several times */
+    /** a gun that is never sold: an invention or a royal piece, got only by a quest (see QUESTS) */
+    public boolean quest() { return QUEST_BY.containsKey(id); }
     public double base() { return Math.round(25 + 12 * kg + 1.6 * dmg + 0.9 * rangeM + 6 * acc + (shots > 1 ? 150 : 0) + ("wheellock".equals(lock) ? 60 : 0)); }
     /** the young gun costs more, the old one is out of fashion, the very old one is an antique */
     public double yearFactor(int y) { int age = y - from; return age < 20 ? 1 + 0.015 * (20 - age) : age < 100 ? 1 : age < 150 ? 1 - 0.003 * (age - 100) : 0.85 + 0.01 * Math.min(100, age - 150); }
@@ -76,6 +78,37 @@ public final class Firearms {
     if (s.contains("sweden") || s.contains("germany") || s.contains("austria") || s.contains("scandinavia")) return "NORTH"; return "EUROPE";
   }
 
+  /** the way to get a gun that is not sold. Inventions do not exist before their year (a rumour comes three years before), and a royal piece is only ever one. kind: FETCH (bring what the maker needs),
+   *  RECOVER (take it from a wreck or an enemy ship), PROVE (win a fight with the maker's help), COMMISSION (the maker builds it for gold and rare metal, and you solve what he cannot) */
+  public static final class Quest {
+    public final String gun, kind, port, title, brief; public final int cost;
+    Quest(String gun, String kind, String port, String title, int cost, String brief) { this.gun = gun; this.kind = kind; this.port = port; this.title = title; this.cost = cost; this.brief = brief; }
+    /** 0 = nothing yet, 1 = only a rumour, 2 = open (a maker has it), 3 = you have it */
+    public int state(double day) { Gun g = get(gun); if (owned(gun)) return 3; int y = year(day); return y >= g.from ? 2 : y >= g.from - 3 ? 1 : 0; }
+  }
+  public static final Quest[] QUESTS = {
+    new Quest("pistol_10", "COMMISSION", "San Corvane", "The magazine pistol", 900, "A gunsmith in San Corvane has made a pistol that fires six shots from a magazine of balls. He will build you one if you find the brass and the spring steel he cannot buy."),
+    new Quest("pistol_11", "FETCH", "Port Aurelia", "The turning pistol", 1100, "A flintlock with a revolving cylinder. Its maker in Port Aurelia lost his only drawings. Bring him the cylinder he sold to a captain and he will make you another."),
+    new Quest("pistol_25", "COMMISSION", "Port Aurelia", "The cap pistol", 800, "The new percussion lock needs fulminate caps, and only an arsenal makes them. Find a supplier before the gunsmith will begin."),
+    new Quest("pistol_26", "PROVE", "Rook's Rest", "The Colt", 1500, "A five-shot revolver from over the sea. The trader will sell it only to someone who has won a duel with the pistol he lends you."),
+    new Quest("pistol_27", "RECOVER", "Port Aurelia", "The exhibition pistol", 600, "A percussion pistol made for a show was lost with a ship. Find the wreck."),
+    new Quest("long_gun_12", "PROVE", "Valdemar Quay", "The Ferguson rifle", 1800, "A rifle that loads from the breech and fires four times a minute. Its inventor will lend you one if you prove under fire that it works."),
+    new Quest("long_gun_26", "COMMISSION", "Qasr Nahr", "The Hall rifle", 1400, "A breech-loading rifle with parts that fit any other. The arsenal needs a hundred days and a stock of good iron."),
+    new Quest("long_gun_31", "FETCH", "Qasr Nahr", "The converted musket", 700, "Old flintlocks converted to percussion. Bring the armourer a musket of the old pattern and he will convert it."),
+    new Quest("long_gun_33", "RECOVER", "Hollmgard", "The eleven-charge gun", 1200, "A snaphaunce gun that fires eleven shots in a row from one barrel. The last one is said to lie aboard a wreck."),
+    new Quest("pistol_06", "RECOVER", "Hollmgard", "The king's pistol", 2500, "A pistol made for a king of the north. It was taken as spoil, and whoever holds it will not give it up for gold."),
+    new Quest("long_gun_14", "RECOVER", "Castelrey", "The empress's sporting gun", 2500, "A sporting gun made for an empress, now in a collector's strongroom. It cannot be bought, only won."),
+  };
+  static final HashMap<String, Quest> QUEST_BY = new HashMap<>(); static { for (Quest q : QUESTS) QUEST_BY.put(q.gun, q); }
+  public static Quest questFor(String gun) { return QUEST_BY.get(gun); }
+  /** the quest guns the player has earned (saved with the inventory) */
+  static final Set<String> OWNED = new HashSet<>();
+  public static boolean owned(String id) { return OWNED.contains(id); }
+  /** the quest is done: this gun is the player's (not before its year) */
+  public static boolean grant(String id, double day) { Quest q = QUEST_BY.get(id); if (q == null || q.state(day) < 2) return false; OWNED.add(id); return true; }
+  public static String ownedJson() { StringBuilder b = new StringBuilder(); for (String s : OWNED) b.append(s).append(';'); return b.toString(); }
+  public static void loadOwned(String t) { OWNED.clear(); if (t != null) for (String p : t.split(";")) if (!p.isEmpty()) OWNED.add(p); }
+
   /** a gun shop in a port. region: what its smiths make and know; classes: its specialty (null = a bit of everything); breadth: the share of fitting guns it has; markup: its price level;
    *  odd: the chance that a gun from another region (an import) is on its shelves, always dearer; ammo: the loads it sells (null = all) */
   public static final class Shop {
@@ -85,7 +118,7 @@ public final class Firearms {
       this.ammo = ammo == null ? null : new HashSet<>(Arrays.asList(ammo.split(","))); this.salt = port.hashCode() * 31 + title.hashCode();
     }
     boolean has(Gun g, int year) {
-      if (year < g.from) return false; if (classes != null && !classes.contains(g.cls)) return false;
+      if (g.quest() || year < g.from) return false; if (classes != null && !classes.contains(g.cls)) return false;
       boolean home = g.region.equals(region) || g.region.equals("EUROPE") && !region.equals("OTTOMAN"); double chance = home ? breadth : odd * breadth;
       return unit(salt, g.id.hashCode(), year / 5) < chance;   // the stock turns over every five years
     }

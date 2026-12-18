@@ -31,6 +31,16 @@ public class FirearmShops {
     check("blunderbuss can fire scatter but not minie", Firearms.fits(blund, Firearms.load("scatter"), 1800) && !Firearms.fits(blund, Firearms.load("minie"), 1900));
     check("minie not before 1849", !Firearms.fits(rifle, Firearms.load("minie"), 1800));
     double[] ps = new double[all.size()]; for (int i = 0; i < ps.length; i++) ps[i] = all.get(i).base(); Arrays.sort(ps); System.out.printf("base prices: min %.0f median %.0f max %.0f%n", ps[0], ps[ps.length / 2], ps[ps.length - 1]);
+    // quest guns: never in a shop, only from their year, rumour three years before
+    int qn = 0; for (Firearms.Gun q : all) if (q.quest()) qn++; check("11 quest guns " + qn, qn == 11);
+    for (double day = 0; day < 365 * 160; day += 365) for (Firearms.Shop x : Firearms.SHOPS) for (Firearms.Gun q : x.stock(day)) if (q.quest()) check("quest gun in a shop " + q.id, false);
+    check("no quest gun is ever sold", true);
+    Firearms.Quest colt = Firearms.questFor("pistol_26"); Firearms.Gun cg = Firearms.get("pistol_26");
+    check("Colt (1848): nothing in 1700, rumour in 1846, open in 1848: " + colt.state(0) + " " + colt.state(365 * (1846 - 1700)) + " " + colt.state(365 * (1848 - 1700)), colt.state(0) == 0 && colt.state(365 * (1846 - 1700)) == 1 && colt.state(365 * (1848 - 1700)) == 2);
+    check("cannot be granted before it exists", !Firearms.grant("pistol_26", 100) && !Firearms.owned("pistol_26"));
+    check("granted once it exists", Firearms.grant("pistol_26", 365 * 150) && Firearms.owned("pistol_26") && colt.state(365 * 150) == 3);
+    String sv = Firearms.ownedJson(); Firearms.loadOwned(null); check("owned list is saved and loaded", !Firearms.owned("pistol_26")); Firearms.loadOwned(sv); check("reloaded", Firearms.owned("pistol_26"));
+    for (Firearms.Quest q2 : Firearms.QUESTS) { check("quest port exists " + q2.port, Firearms.shop(q2.port) != null); check("quest gun exists " + q2.gun, Firearms.get(q2.gun) != null); }
     System.out.println("fails " + fails); if (fails > 0) System.exit(1);
   }
 }

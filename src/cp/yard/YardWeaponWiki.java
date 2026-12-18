@@ -118,6 +118,13 @@ public final class YardWeaponWiki {
     ls.add(new Object[] { "IN THE GAME", LINE, 10, null });
     String[][] g = { { "EFFECTIVE RANGE", (int) a.rangeM + " m" }, { "DAMAGE", "" + (int) a.dmg }, { "ACCURACY", (int) a.acc + " / 10" }, { "RELOAD", (int) a.reloadS + " s" }, { "SHOTS", a.shots + (a.shots > 1 ? "  (every " + f1(a.gapS) + " s)" : "") }, { "MISFIRE", "about 1 in " + (int) Math.round(100 / a.misfire) }, { "ANIMATION SET", SETTITLE[setIx(a.set)] } };
     for (String[] r : g) ls.add(new Object[] { r[0], DIM, 0, r[1] });
+    { cp.Firearms.Gun fg = cp.Firearms.get(a.id); if (fg != null) {
+      ls.add(new Object[] { "HOW TO GET IT", LINE, 10, null });
+      cp.Firearms.Quest q = cp.Firearms.questFor(a.id);
+      if (q == null) for (String l : Yui.wrap("Sold in gun shops from about " + fg.from + ", mostly where " + fg.region.toLowerCase() + " guns are made; elsewhere it is an import and costs more.", tw, size)) ls.add(new Object[] { l, INK, 0, null });
+      else { ls.add(new Object[] { "NOT FOR SALE", DIM, 0, "quest: " + q.title }); ls.add(new Object[] { "EXISTS FROM", DIM, 0, "" + fg.from + " (rumours three years before)" }); ls.add(new Object[] { "FIND IT AT", DIM, 0, q.port + "   (" + q.kind.toLowerCase() + ", about " + q.cost + " gold)" });
+        for (String l : Yui.wrap(q.brief, tw, size)) ls.add(new Object[] { l, INK, 0, null }); }
+    } }
     ls.add(new Object[] { "HOW IT PLAYS", LINE, 10, null }); for (String l : Yui.wrap(playsText(a), tw, size)) ls.add(new Object[] { l, INK, 0, null });
     double total = 0; for (Object[] o : ls) total += 16 + (int) o[2]; double maxS = Math.max(0, total - (bot - top));
     if (Ui.in(in.mx, in.my, IX, IY, IW, IH) && in.wheel != 0) { scroll -= Math.signum(in.wheel) * 36; in.wheel = 0; } scroll = Math.max(0, Math.min(maxS, scroll));

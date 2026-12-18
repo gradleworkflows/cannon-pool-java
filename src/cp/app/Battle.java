@@ -416,7 +416,7 @@ public final class Battle {
       ui.text(lx + LP_W / 2, ly + 129, 14, Ui.clip("NO AMMO: " + AMMO_ITEMS[S.ammo].name, 14, LP_W - 28), Ui.CREAM, true);
     }
     // right of the inventory: everything else
-    ArrayList<String> L = new ArrayList<>(); L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
+    ArrayList<String> L = new ArrayList<>(); L.add("DATE  " + Seasons.dateTime(Roster.R.day, scene.hour) + "  (" + Seasons.name(Roster.R.day) + ")"); L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
     L.add("AMMO  " + AMMO_ITEMS[S.ammo].name + "  x" + S.inv[S.ammo]);
     if (S.vsEnemy != null || vs) { Body e = S.vsEnemy; int eg = 0; if (e != null) for (Body.Gun c : e.cannons) if (c.alive) eg++; L.add("ENEMY  hull " + Math.round(100 * (e != null ? Combat.hullFrac(e) : 0)) + "%   guns " + eg); }
     else L.add("SCORE " + S.score + "   WAVE " + S.wave + "   GOLD " + S.gold);
