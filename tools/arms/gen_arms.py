@@ -30,7 +30,7 @@ def anchors(im, cls, i):
     colp = np.where(al[:, xp])[0]; yp = max(colp.min(), min(colp.max(), ym - th)) if len(colp) else ym - th
     xb = int(W * .8); colb = np.where(al[:, xb])[0]; yb = colb.max() if len(colb) else ym + th
     return dict(mz=[round(xm / W, 4), round(ym / H, 4)], ck=[round(xc / W, 4), round(yc / H, 4)], pn=[round(xp / W, 4), round(float(yp) / H, 4)], bb=round(yb / H, 4), bt=round(th / H, 4))
-INV = {'pistol_13'}
+INV = set()
 MIS = {'flintlock': 12, 'snaphance': 10, 'miquelet': 9, 'wheellock': 8, 'percussion': 4, 'revolver': 3}
 import statistics
 MEDB = {c: statistics.median([v[6] for v in D.values() if v[2] == c]) for c in {v[2] for v in D.values()}}

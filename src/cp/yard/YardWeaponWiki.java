@@ -186,24 +186,38 @@ public final class YardWeaponWiki {
     { "span the wheel", "powder in the pan", "powder down the muzzle", "ball", "ramrod", "lower the dog", "fire" }, { "powder in the pan", "slide the cover shut", "powder down the muzzle", "ball", "ramrod", "cock", "fire" },
     { "cock to half", "powder down the barrel", "ball", "ramrod", "copper cap", "cock to full", "fire" }, { "cock to half", "powder in each chamber", "a ball in each", "lever rams the balls", "caps on the nipples", "cock turns the cylinder", "fire" },
     { "cock to half", "powder in the pan", "big charge", "wad and shot", "ramrod", "cock to full", "fire" } };
+  static double[] xf(double qx, double qy, double bpx, double bpy, double pvx, double pvy, double k, double c, double sn) { double dx = qx - bpx, dy = qy - bpy; return new double[] { pvx + k * (c * dx - sn * dy), pvy + k * (sn * dx + c * dy) }; }
   void photoDemo(Ui ui, Arm a, int si, int cur, double u, double x, double y0, double w, double h) {
     ui.rect(x, y0, w, h, new double[] { 8, 24, 52 }, 150); ui.rect(x, y0, w, 1, LINE, 120); ui.rect(x, y0 + h - 1, w, 1, LINE, 120);
     boolean fire = cur == STEPS[si].length - 1, longGun = a.pw > 3.2 * a.ph;
     double sc = Math.min(w * (longGun ? 0.80 : 0.74) / a.pw, h * 0.66 / a.ph), dw = a.pw * sc, dh = a.ph * sc;
     double rec = fire && u < 0.5 ? Math.max(0, 16 * Math.exp(-u * 9)) * (u > 0.12 ? 1 : u / 0.12) : 0, ox = x + 16 - rec, oy = y0 + h * 0.30 + (h * 0.66 - dh) / 2 - rec * 0.25;
-    ui.image("arm_" + a.id, ox, oy, dw, dh, 255);
-    double mx = ox + a.mzx * dw, my = oy + a.mzy * dh, cx = ox + a.ckx * dw, cy = oy + a.cky * dh, px = ox + a.pnx * dw, py = oy + a.pny * dh, th = Math.max(3, a.bt * dh);
-    double ax = px, ay = py + th, ddx = mx - ax, ddy = my - ay, dl = Math.max(1, Math.hypot(ddx, ddy)); double nx = ddx / dl, ny = ddy / dl, bang = Math.atan2(ny, nx);   // the barrel's axis towards the muzzle
+    // the pose: the gun is turned in the hands. Loading from the muzzle (powder, ball, ramrod) is done with the muzzle up, the butt down; everything else with the gun level.
+    // pose = {turn, scale, where the butt (pivot) goes}; it is blended from the last step's pose to this step's at the start of each step
+    double bpx = ox + 0.10 * dw, bpy = oy + 0.80 * dh;   // the pivot: the butt or the heel of the grip, on the picture
+    double Lm = Math.hypot((a.mzx - 0.10) * dw, (a.mzy - 0.80) * dh), kUp = Math.min(1, (h * 0.60) / Math.max(1, Lm)), upX = x + w * 0.40, upY = y0 + h - 22;
+    String codeNow = EFF[si][cur], codePrev = EFF[si][(cur + STEPS[si].length - 1) % STEPS[si].length];
+    double b = smooth(Math.min(1, u / 0.25)); boolean upNow = codeNow.matches("[CBR].*"), upPrev = codePrev.matches("[CBR].*") && cur > 0;
+    double tn = upNow ? 1 : 0, tp = upPrev ? 1 : 0, up = tp + (tn - tp) * b;
+    double turn = -1.45 * up, kk = 1 + (kUp - 1) * up, pvx2 = bpx + (upX - bpx) * up, pvy2 = bpy + (upY - bpy) * up;
+    if (fire && u < 0.5) turn -= 0.10 * Math.max(0, Math.exp(-u * 9)) * (u > 0.12 ? 1 : u / 0.12);   // the muzzle kicks up
+    final double ct = Math.cos(turn), st = Math.sin(turn);
+    double cX = ox + dw / 2, cY = oy + dh / 2, tcx = pvx2 + kk * (ct * (cX - bpx) - st * (cY - bpy)), tcy = pvy2 + kk * (st * (cX - bpx) + ct * (cY - bpy));
+    ui.imageRot("arm_" + a.id, tcx, tcy, dw * kk, dh * kk, turn, 255, null);
+    double[] mP = xf(ox + a.mzx * dw, oy + a.mzy * dh, bpx, bpy, pvx2, pvy2, kk, ct, st), cP = xf(ox + a.ckx * dw, oy + a.cky * dh, bpx, bpy, pvx2, pvy2, kk, ct, st), pP = xf(ox + a.pnx * dw, oy + a.pny * dh, bpx, bpy, pvx2, pvy2, kk, ct, st);
+    double mx = mP[0], my = mP[1], cx = cP[0], cy = cP[1], px = pP[0], py = pP[1], th = Math.max(3, a.bt * dh * kk);
+    double ax = px, ay = py + th, ddx = mx - ax, ddy = my - ay, dl = Math.max(1, Math.hypot(ddx, ddy)); double nx = Math.cos(Math.atan2(a.mzy * dh - (a.pny + a.bt) * dh, (a.mzx - a.pnx) * dw) + turn), ny = Math.sin(Math.atan2(a.mzy * dh - (a.pny + a.bt) * dh, (a.mzx - a.pnx) * dw) + turn), bang = Math.atan2(ny, nx);   // the barrel's axis towards the muzzle
+    boolean settled = Math.abs(turn) < 0.06 && !(fire && u < 0.5);
     String code = EFF[si][cur], key = "arm_" + a.id; double e = u; boolean cyl = code.contains("y");
     // what is being worked is lit with a soft glow and named
     double fx = code.contains("C") || code.contains("B") || code.contains("R") ? mx : code.contains("K") || code.contains("X") ? cx : px, fy = code.contains("C") || code.contains("B") || code.contains("R") ? my : code.contains("K") || code.contains("X") ? cy : py;
-    if (cyl) { fx = ox + 0.5 * dw; fy = oy + 0.35 * dh; }
+    if (cyl) { fx = x + w * 0.80; fy = y0 + h * 0.38; }
     if (!fire) { double pulse = 0.5 + 0.5 * Math.sin(clock * 6); ui.imageRot("fx_glow", fx, fy, 46 + 10 * pulse, 46 + 10 * pulse, 0, 255, null);
-      double tx = Math.max(x + 70, Math.min(x + w - 70, fx)), ty = Math.max(y0 + 16, Math.min(fy - 52, y0 + h - 30)); ui.line(tx, ty + 12, fx, fy - 10, 1, HILITE, 150); ui.text(tx, ty, 11, CAP[si][cur], HILITE, true); }
+      double tx = Math.max(x + 70, Math.min(x + w - 70, fx - (upNow ? 110 : 0))), ty = Math.max(y0 + 16, Math.min(fy - (upNow ? 6 : 52), y0 + h - 30)); if (upNow) ui.line(tx + 50, ty + 6, fx - 12, fy, 1, HILITE, 150); else ui.line(tx, ty + 12, fx, fy - 10, 1, HILITE, 150); ui.text(tx, ty, 11, CAP[si][cur], HILITE, true); }
     // K: the cock is echoed at the angles it passes through, over the photograph: a trail from where it stands to where it goes
-    if (code.contains("K") && !fire) { double pvx = cx + 4, pvy = cy + 22; int n = 4; for (int k = 1; k <= n; k++) { double t = smooth(e) * k / n; ui.imageGhost(key, ox, oy, sc, cx - 22, cy - 8, 44, 40, pvx, pvy, -1.05 * t, 70 + 20 * k); } }
+    if (code.contains("K") && !fire && settled) { double pvx = cx + 4, pvy = cy + 22; int n = 4; for (int k = 1; k <= n; k++) { double t = smooth(e) * k / n; ui.imageGhost(key, ox, oy, sc, cx - 22, cy - 8, 44, 40, pvx, pvy, -1.05 * t, 70 + 20 * k); } }
     // F: the frizzen or cover swings shut over the pan
-    if (code.contains("F") && !fire) { double pvx = px + 9, pvy = py - 1; for (int k = 1; k <= 3; k++) { double t = (1 - smooth(Math.min(1, e * 1.3))) * (1 - 0.25 * k); ui.imageGhost(key, ox, oy, sc, px - 2, py - 30, 30, 32, pvx, pvy, 1.3 * t, 80 + 40 * k); } }
+    if (code.contains("F") && !fire && settled) { double pvx = px + 9, pvy = py - 1; for (int k = 1; k <= 3; k++) { double t = (1 - smooth(Math.min(1, e * 1.3))) * (1 - 0.25 * k); ui.imageGhost(key, ox, oy, sc, px - 2, py - 30, 30, 32, pvx, pvy, 1.3 * t, 80 + 40 * k); } }
     // P: powder falls into the pan from the flask
     if (code.contains("P") && !fire) { for (int k = 0; k < 10; k++) { double t = (e * 1.5 + k * 0.1) % 1, gx = px + 4 + (k % 4 - 1.5) * 2.2 - 16 * (1 - t), gy = py - 40 + 38 * t; ui.imageRot("fx_grain", gx, gy, 9, 9, k, t < .92 ? 255 : 0, null); }
       ui.imageRot("fx_horn", px + 36, py - 46, 52, 22, -2.55, 255, null); }
@@ -225,7 +239,7 @@ public final class YardWeaponWiki {
     // W: the spanner winds the wheel
     if (code.contains("W") && !fire) { double r = 12, wx = px - 8, wy = py + 14; for (int k = 0; k < 2; k++) ui.imageRot("fx_rod", wx + Math.cos(e * 5 + k * Math.PI) * r * 0.5, wy + Math.sin(e * 5 + k * Math.PI) * r * 0.5, r * 2, 4, e * 5 + k * Math.PI, 255, null); }
     // Y: the chambers of a revolving gun are filled one after the other
-    if (cyl && !fire) { double rr = Math.max(11, th * 2.4), cyx = ox + (a.id.equals("pistol_26") ? 0.56 : 0.5) * dw, cyy = oy - rr * 1.9; int n = Math.max(4, Math.min(6, a.shots));
+    if (cyl && !fire) { double rr = 34, cyx = x + w * 0.80, cyy = y0 + h * 0.38; int n = Math.max(4, Math.min(6, a.shots));
       ui.circle(cyx, cyy, rr * 1.1, new double[] { 30, 36, 46 }, 255); ui.circle(cyx, cyy, rr, new double[] { 70, 78, 90 }, 255);
       for (int k = 0; k < n; k++) { double an = k * 2 * Math.PI / n - Math.PI / 2, chx = cyx + Math.cos(an) * rr * 0.6, chy = cyy + Math.sin(an) * rr * 0.6; boolean done = e * n > k; ui.circle(chx, chy, rr * 0.24, new double[] { 12, 14, 18 }, 255);
         if (done) ui.imageRot(code.startsWith("B") || code.startsWith("R") ? "fx_ball" : code.startsWith("X") ? "fx_cap" : "fx_grain", chx, chy, rr * 0.48, rr * 0.48, k, 255, null); } }
