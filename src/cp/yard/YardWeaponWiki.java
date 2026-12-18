@@ -15,7 +15,7 @@ public final class YardWeaponWiki {
   static final double IX = 20, IY = 70, IW = 560, IH = 506, FX = 600, FY = 70, FW = 660, FH = 506;
 
   public static final class Arm {
-    public String id, name, lock, cls, set, date, origin, est, hist; public double lenCm, barrelCm, bore, kg, rangeM, dmg, acc, reloadS, gapS, misfire; public int shots, pw, ph;
+    public String id, name, lock, cls, set, date, origin, est, hist; public double lenCm, barrelCm, bore, kg, rangeM, dmg, acc, reloadS, gapS, misfire; public int shots, pw, ph; public double mzx, mzy, ckx, cky, pnx, pny, bb, bt;   // where the muzzle, cock tip, pan, barrel underside and half-thickness are on the picture (0..1)
     boolean est(char c) { return est.indexOf(c) >= 0; }
   }
   static ArrayList<Arm> ALL;
@@ -25,7 +25,8 @@ public final class YardWeaponWiki {
     for (JsonValue j = r.get("items").child; j != null; j = j.next) {
       Arm a = new Arm(); a.id = j.getString("id"); a.name = j.getString("name"); a.lock = j.getString("lock"); a.cls = j.getString("cls"); a.set = j.getString("set"); a.date = j.getString("date"); a.origin = j.getString("origin"); a.est = j.getString("est"); a.hist = j.getString("hist");
       a.lenCm = j.getDouble("lenCm"); a.barrelCm = j.getDouble("barrelCm"); a.bore = j.getDouble("bore"); a.kg = j.getDouble("kg"); a.rangeM = j.getDouble("rangeM"); a.dmg = j.getDouble("dmg"); a.acc = j.getDouble("acc"); a.reloadS = j.getDouble("reloadS"); a.gapS = j.getDouble("gapS"); a.misfire = j.getDouble("misfire");
-      a.shots = j.getInt("shots"); a.pw = j.getInt("pw"); a.ph = j.getInt("ph"); ALL.add(a);
+      a.shots = j.getInt("shots"); a.pw = j.getInt("pw"); a.ph = j.getInt("ph");
+      JsonValue an = j.get("an"); a.mzx = an.get("mz").getDouble(0); a.mzy = an.get("mz").getDouble(1); a.ckx = an.get("ck").getDouble(0); a.cky = an.get("ck").getDouble(1); a.pnx = an.get("pn").getDouble(0); a.pny = an.get("pn").getDouble(1); a.bb = an.getDouble("bb"); a.bt = an.getDouble("bt"); ALL.add(a);
     }
     return ALL;
   }
@@ -59,6 +60,8 @@ public final class YardWeaponWiki {
   static final double[] DUR = { 1.4, 1.7, 1.5, 1.5, 1.8, 1.3, 2.8 };
   static int setIx(String s) { for (int i = 0; i < SETN.length; i++) if (SETN[i].equals(s)) return i; return 0; }
 
+  /** false: the real photograph with the moving parts drawn over it; true: the older drawn diagram */
+  public boolean schematic = false;
   static String f1(double d) { return String.format(java.util.Locale.ROOT, "%.1f", d); }
   static String lenS(double cm) { return f1(cm) + " cm  (" + f1(cm / 2.54) + " in)"; }
   static String boreS(double b) { return String.format(java.util.Locale.ROOT, "%.2f in  (%.1f mm)", b, b * 25.4); }
@@ -140,15 +143,16 @@ public final class YardWeaponWiki {
   // ---- the drawing sheet: the photograph on top, the animated load and fire below
   void sheet(Ui ui, Arm a) {
     YardSailWiki.box(ui, FX, FY, FW, FH, 200); YardSailWiki.grid(ui, FX, FY, FW, FH);
-    double px = FX + 14, pyy = FY + 12, pw = FW - 28, ph = 150; double sc = Math.min(pw / a.pw, ph / a.ph) * 0.96, w = a.pw * sc, h = a.ph * sc;
-    ui.image("arm_" + a.id, px + (pw - w) / 2, pyy + (ph - h) / 2, w, h, 255);
-    ui.text(px + 4, pyy + 2, 10, "PHOTOGRAPH OF A MUSEUM PIECE (cut out)", DIM, false); ui.text(px + pw - 250, pyy + ph - 14, 10, "stock left, muzzle right   " + lenS(a.lenCm), DIM, false);
-    ui.rect(px, pyy + ph + 4, pw, 1, LINE, 120);
+    double px = FX + 14, pyy = FY + 12, pw = FW - 28, ph = schematic ? 150 : 0;
+    if (schematic) { double sc = Math.min(pw / a.pw, ph / a.ph) * 0.96, w = a.pw * sc, h = a.ph * sc;
+      ui.image("arm_" + a.id, px + (pw - w) / 2, pyy + (ph - h) / 2, w, h, 255);
+      ui.text(px + 4, pyy + 2, 10, "PHOTOGRAPH OF A MUSEUM PIECE (cut out)", DIM, false); ui.text(px + pw - 250, pyy + ph - 14, 10, "stock left, muzzle right   " + lenS(a.lenCm), DIM, false);
+      ui.rect(px, pyy + ph + 4, pw, 1, LINE, 120); }
     int si = setIx(a.set); String[][] st = STEPS[si]; double cycle = 0; for (int i = 0; i < st.length; i++) cycle += i == st.length - 1 ? DUR[si] + 1.8 : DUR[si]; // the last step lasts longer: fire + smoke
     double t = clock % (cycle + 0.8), acc = 0; int cur = st.length - 1; double u = 1;
     for (int i = 0; i < st.length; i++) { double d = i == st.length - 1 ? DUR[si] + 1.8 : DUR[si]; if (t < acc + d || i == st.length - 1) { cur = i; u = Math.min(1, (t - acc) / d); break; } acc += d; }
     if (step >= 0) { cur = step; u = Math.min(1, (clock % 3.0) / 3.0); }
-    double ay = pyy + ph + 8, ah = 188; demo(ui, a, si, cur, u, px, ay, pw, ah);
+    double ay = schematic ? pyy + ph + 8 : pyy, ah = schematic ? 188 : 338; if (schematic) demo(ui, a, si, cur, u, px, ay, pw, ah); else photoDemo(ui, a, si, cur, u, px, ay, pw, ah);
     // step list
     double ly = ay + ah + 6; ui.text(px, ly, 10.5, SETTITLE[si] + "  -  LOAD AND FIRE", LINE, false);
     double cw = pw / 2 - 4; for (int i = 0; i < st.length; i++) { int col = i < 4 ? 0 : 1, row = i < 4 ? i : i - 4; double sx = px + col * (cw + 8), sy = ly + 16 + row * 18; boolean on = i == cur;
@@ -170,6 +174,76 @@ public final class YardWeaponWiki {
   void ci(double x0, double y0, double r, double[] c, double a) { double X = AX + (x0 - AX) * K; if (X + r * K > CR) return; U.circle(X, AY + (y0 - AY) * K, r * K, c, a); }
   void rc(double x0, double y0, double w, double h, double[] c, double a) { double X = AX + (x0 - AX) * K; if (X + w * K > CR) return; U.rect(X, AY + (y0 - AY) * K, w * K, h * K, c, a); }
   void tt(double x0, double y0, double sz, String s2, double[] c, boolean cen) { double X = AX + (x0 - AX) * K; if (X > CR - 40) return; U.text(X, AY + (y0 - AY) * K, sz, s2, c, cen); }
+
+  // ---- the photograph, enlarged, with the moving parts drawn over it: where they are comes from the picture itself (muzzle, cock, pan, underside of the barrel)
+  static final double[] PWD = { 30, 28, 26 }, LEAD = { 170, 176, 190 }, COPPER = { 220, 130, 70 }, ROD = { 230, 190, 120 }, HILITE = { 255, 220, 120 };
+  /** which effects each step of each lock family shows: K cock, P powder in the pan, F frizzen or cover, C charge poured in the muzzle, B ball dropped in, R ramrod, X cap, W wheel key, Y cylinder, S spark and shot */
+  static final String[][] EFF = {
+    /* flintlock_pistol */ { "K", "PF", "C", "B", "R", "K", "S" }, /* flintlock_musket */ { "K", "PF", "C", "B", "R", "K", "S" }, /* wheellock */ { "W", "P", "C", "B", "R", "K", "S" },
+    /* snaplock */ { "P", "F", "C", "B", "R", "K", "S" }, /* percussion */ { "K", "C", "B", "R", "X", "K", "S" }, /* revolver */ { "K", "Cy", "By", "Ry", "Xy", "K", "S" }, /* blunderbuss */ { "K", "PF", "C", "B", "R", "K", "S" } };
+  static final String[][] CAP = {
+    { "cock to half", "powder in the pan", "powder down the muzzle", "ball", "ramrod", "cock to full", "fire" }, { "cock to half", "prime the pan", "powder down the barrel", "ball and paper", "ramrod", "cock to full", "fire" },
+    { "span the wheel", "powder in the pan", "powder down the muzzle", "ball", "ramrod", "lower the dog", "fire" }, { "powder in the pan", "slide the cover shut", "powder down the muzzle", "ball", "ramrod", "cock", "fire" },
+    { "cock to half", "powder down the barrel", "ball", "ramrod", "copper cap", "cock to full", "fire" }, { "cock to half", "powder in each chamber", "a ball in each", "lever rams the balls", "caps on the nipples", "cock turns the cylinder", "fire" },
+    { "cock to half", "powder in the pan", "big charge", "wad and shot", "ramrod", "cock to full", "fire" } };
+  void photoDemo(Ui ui, Arm a, int si, int cur, double u, double x, double y0, double w, double h) {
+    ui.rect(x, y0, w, h, new double[] { 8, 24, 52 }, 150); ui.rect(x, y0, w, 1, LINE, 120); ui.rect(x, y0 + h - 1, w, 1, LINE, 120);
+    boolean fire = cur == STEPS[si].length - 1, longGun = a.pw > 3.2 * a.ph;
+    double sc = Math.min(w * (longGun ? 0.80 : 0.74) / a.pw, h * 0.66 / a.ph), dw = a.pw * sc, dh = a.ph * sc;
+    double rec = fire && u < 0.5 ? Math.max(0, 16 * Math.exp(-u * 9)) * (u > 0.12 ? 1 : u / 0.12) : 0, ox = x + 16 - rec, oy = y0 + h * 0.30 + (h * 0.66 - dh) / 2 - rec * 0.25;
+    ui.image("arm_" + a.id, ox, oy, dw, dh, 255);
+    double mx = ox + a.mzx * dw, my = oy + a.mzy * dh, cx = ox + a.ckx * dw, cy = oy + a.cky * dh, px = ox + a.pnx * dw, py = oy + a.pny * dh, th = Math.max(3, a.bt * dh);
+    // the barrel's axis (it can be tilted): from the pan to the muzzle; nx, ny is the direction towards the muzzle
+    double ax = px, ay = py + th, ddx = mx - ax, ddy = my - ay, dl = Math.max(1, Math.hypot(ddx, ddy)); double nx = ddx / dl, ny = ddy / dl;
+    String code = EFF[si][cur]; double e = u;
+    if (a.id.equals("pistol_26") || a.id.equals("pistol_11")) { }
+    // the part being worked is ringed and named
+    String cap = CAP[si][cur];
+    double fx = code.contains("C") || code.contains("B") ? mx : code.contains("K") ? cx : code.contains("X") ? cx : px, fy = code.contains("C") || code.contains("B") ? my : code.contains("K") ? cy : code.contains("X") ? cy : py;
+    if (code.contains("R")) { fx = mx; fy = my; }
+    if (!fire) { double pulse = 0.5 + 0.5 * Math.sin(clock * 6); ui.ring(fx, fy, 9 + 3 * pulse, 2, HILITE, 200); double tx = Math.max(x + 60, Math.min(x + w - 70, fx)), ty = Math.max(y0 + 12, Math.min(fy - 30, y0 + h - 30)); ui.text(tx, ty, 11, cap, HILITE, true); }
+    // K: the cock swings back (an arc with an arrowhead that grows as it moves)
+    if (code.contains("K") && !fire) { double r = 26, a0 = -0.2, a1 = -1.1 * smooth(e); for (int k = 0; k <= 8; k++) { double aa = a0 + (a1 - a0) * k / 8.0; ui.circle(cx + Math.sin(aa) * r * 1.3, cy + 8 - Math.cos(aa) * r * 1.3, 1.8, HILITE, 255); } ui.line(cx, cy + 8, cx + Math.sin(a1) * r * 1.3, cy + 8 - Math.cos(a1) * r * 1.3, 3.5, HILITE, 255); ui.line(cx, cy, cx + Math.sin(a0) * r, cy - Math.cos(a0) * r, 1.5, STEEL, 160); }
+    // P: powder falls into the pan
+    if (code.contains("P") && !fire) for (int k = 0; k < 9; k++) { double t = (e * 1.6 + k * 0.11) % 1, gx = px + (k % 3 - 1) * 3, gy = py - 34 + 34 * t; ui.circle(gx, gy, 2.4, new double[] { 235, 235, 235 }, 240 * (t < .95 ? 1 : 0)); ui.circle(gx, gy, 1.6, PWD, 255 * (t < .95 ? 1 : 0)); }
+    if (code.contains("P") && !fire) { ui.rect(px - 8, py - 3, 16, 3, BRASS, 230); for (int k = 0; k < 6; k++) ui.circle(px - 6 + k * 2.4, py - 4.5, 1.3, PWD, e > .4 ? 255 : 0); }
+    // F: the frizzen or cover snaps shut
+    if (code.contains("F") && !fire) { double ang = Math.PI * 0.5 * (1 - smooth(e * 1.4)); ui.line(px + 8, py - 2, px + 8 - Math.sin(ang) * 18, py - 2 - Math.cos(ang) * 18, 3, STEEL, 255); }
+    // C: a stream of powder poured into the muzzle (a horn above it)
+    if (code.contains("C") && !code.contains("y") && !fire) { double hx = mx - 4 + 26, hy = my - 40; ui.line(hx + 20, hy - 14, hx, hy, 9, new double[] { 150, 110, 60 }, 255); ui.line(hx, hy, mx, my - 3, 1.5, new double[] { 150, 110, 60 }, 255);
+      for (int k = 0; k < 12; k++) { double t = (e * 1.8 + k * 0.083) % 1; ui.circle(hx - (hx - mx) * t, hy + (my - 3 - hy) * t, 2.6, new double[] { 235, 235, 235 }, 230); ui.circle(hx - (hx - mx) * t, hy + (my - 3 - hy) * t, 1.7, PWD, 255); } }
+    // B: the ball (and the wad) drops into the muzzle
+    if (code.contains("B") && !code.contains("y") && !fire) { double t = smooth(e); ui.circle(mx - 2, my - 44 + 42 * t, Math.max(3, th * 0.5), LEAD, e < .95 ? 255 : 0); ui.ring(mx - 2, my - 44 + 42 * t, Math.max(3, th * 0.5), 1, STEEL, e < .95 ? 200 : 0);
+      if (si == 6) for (int k = 1; k < 5; k++) ui.circle(mx - 8 + k * 4, my - 50 + 46 * t - k * 2, 2.2, LEAD, e < .95 ? 255 : 0); }
+    // R: the ramrod is drawn out from under the barrel, turned to the muzzle, rammed in and put back
+    if (code.contains("R") && !code.contains("y") && !fire) {
+      double len = Math.min(dl * 0.88, 300), qx = -ny, qy = nx;   // q: perpendicular, pointing down
+      double out = 0, inside = 0, depth = 0;
+      if (e < .2) { out = smooth(e / .2); } else if (e < .3) { out = 1; inside = smooth((e - .2) / .1); } else if (e < .8) { inside = 1; depth = 0.5 + 0.5 * Math.abs(Math.sin((e - .3) / .5 * Math.PI * 3)); }
+      else if (e < .9) { inside = 1 - smooth((e - .8) / .1); depth = 0; } else { out = 1 - smooth((e - .9) / .1); }
+      double off = th * 2.4 * (1 - inside), adv = 38 * out * (1 - inside) - 16 * depth * inside;
+      double tipx = mx + nx * adv + qx * off, tipy = my + ny * adv + qy * off;
+      ui.line(tipx - nx * len, tipy - ny * len, tipx, tipy, 5.4, new double[] { 50, 30, 10 }, 255); ui.line(tipx - nx * len, tipy - ny * len, tipx, tipy, 3.2, ROD, 255); ui.circle(tipx, tipy, 3.2, ROD, 255);
+    }
+    // X: a copper cap goes onto the nipple
+    if (code.contains("X") && !code.contains("y") && !fire) { double t = smooth(e); ui.circle(cx + 6, cy - 30 + 28 * t, 3, COPPER, 255); }
+    // W: the key winds the wheel
+    if (code.contains("W") && !fire) { double r = 10; ui.ring(px - 6, py + 12, r, 2, STEEL, 230); for (int k = 0; k < 3; k++) { double an = e * 5 + k * 2.1; ui.line(px - 6, py + 12, px - 6 + Math.cos(an) * r, py + 12 + Math.sin(an) * r, 1.6, HILITE, 230); } }
+    // Y: the six or five chambers of a revolving gun, filled one after the other
+    if (code.contains("y") && !fire) { double rr = Math.max(10, th * 2.2), cyx = ox + (a.id.equals("pistol_26") ? 0.56 : 0.5) * dw, cyy = oy + (a.id.equals("pistol_26") ? 0.30 : 0.35) * dh; int n = Math.max(4, Math.min(6, a.shots)); ui.ring(cyx, cyy - rr * 2.2, rr, 2, STEEL, 255);
+      for (int k = 0; k < n; k++) { double an = k * 2 * Math.PI / n - Math.PI / 2; double chx = cyx + Math.cos(an) * rr * 0.62, chy = cyy - rr * 2.2 + Math.sin(an) * rr * 0.62; boolean done = e * n > k;
+        ui.circle(chx, chy, rr * 0.22, done ? (code.startsWith("C") ? PWD : code.startsWith("B") ? LEAD : code.startsWith("R") ? LEAD : COPPER) : new double[] { 20, 30, 50 }, 255); } }
+    // S: spark, flash, shot and smoke
+    if (fire) {
+      double fu = e; if (fu < 0.5) { double fl = fu < 0.12 ? fu / 0.12 : 1 - (fu - 0.12) / 0.38; fl = clamp01(fl);
+        ui.circle(px, py - 2, 5 + 7 * fl, FIRE, 255 * fl); ui.circle(mx + nx * 14, my + ny * 14, 8 + 22 * fl, FIRE, 230 * fl); ui.circle(mx + nx * 26, my + ny * 26, 5 + 14 * fl, new double[] { 255, 240, 200 }, 200 * fl);
+        for (int k = 0; k < 7; k++) { double ang = Math.atan2(ny, nx) + (k - 3) * 0.16; double len = (28 + 16 * k % 3) * fl; ui.line(mx, my, mx + Math.cos(ang) * (14 + len), my + Math.sin(ang) * (14 + len), 2, FIRE, 220 * fl); } }
+      for (int k = 0; k < 8; k++) { double t = clamp01((fu * 1.1 - 0.05 - k * 0.04)); if (t <= 0) continue; double sx2 = mx + nx * (8 + 90 * t) + k * 3, sy2 = my + ny * (8 + 90 * t) - 22 * t - k * 2; ui.circle(sx2, sy2, 6 + 16 * t + k, SMK, 150 * (1 - t)); }
+      double bt2 = clamp01(fu * 3); if (bt2 > 0 && bt2 < 1) ui.circle(mx + nx * (20 + 520 * bt2), my + ny * (20 + 520 * bt2), 3, LEAD, 255 * (1 - bt2));
+      if (fu < 0.5 && si != 5) ui.text(x + w - 70, y0 + 8, 11, "recoil", HILITE, false);
+    }
+    ui.text(x + 8, y0 + 5, 9.5, "THE REAL PIECE, WITH THE STEP DRAWN OVER IT", DIM, false); ui.text(x + w - 8 - Ui.textWidth(lenS(a.lenCm), 10), y0 + h - 16, 10, lenS(a.lenCm), DIM, false);
+  }
   /** a side-view diagram of the gun (stock left, muzzle right) that goes through the sequence; the weapon's real length decides the drawing's length */
   void demo(Ui ui, Arm a, int si, int cur, double u, double x, double y0, double w, double h) {
     ui.rect(x, y0, w, h, new double[] { 8, 24, 52 }, 150); ui.rect(x, y0, w, 1, LINE, 120); ui.rect(x, y0 + h - 1, w, 1, LINE, 120);
