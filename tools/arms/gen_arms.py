@@ -30,6 +30,8 @@ def anchors(im, cls, i):
     colp = np.where(al[:, xp])[0]; yp = max(colp.min(), min(colp.max(), ym - th)) if len(colp) else ym - th
     xb = int(W * .8); colb = np.where(al[:, xb])[0]; yb = colb.max() if len(colb) else ym + th
     return dict(mz=[round(xm / W, 4), round(ym / H, 4)], ck=[round(xc / W, 4), round(yc / H, 4)], pn=[round(xp / W, 4), round(float(yp) / H, 4)], bb=round(yb / H, 4), bt=round(th / H, 4))
+# the automatic search for the muzzle, cock and pan is wrong for these: the bayonet blade is not the barrel; the long gun's lock is in the middle of the gun, under a brass block
+OVR = {'long_gun_25': dict(mz=[0.833, 0.145], bt=0.04), 'long_gun_33': dict(ck=[0.552, 0.02], pn=[0.566, 0.20])}
 INV = set()
 MIS = {'flintlock': 12, 'snaphance': 10, 'miquelet': 9, 'wheellock': 8, 'percussion': 4, 'revolver': 3}
 import statistics
@@ -66,7 +68,7 @@ for i, (name, lock, cls, date, org, L, B, bore, kg, est, hist) in D.items():
     if (rw > lw) != (i in INV): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     shutil.copy(f'{SRC}/{i}.png', '/tmp/_x.png'); im.save(f'{RES}/ARM_{i}.png')
     out.append(dict(id=i, name=name, lock=lock, cls=cls, set=s, date=date, origin=org, lenCm=L, barrelCm=B, bore=bore, kg=kg, est=est, hist=hist,
-        an=anchors(im, cls, i), rangeM=rng, dmg=dmg, acc=acc, reloadS=rel, shots=shots, gapS=gap, misfire=mis, pw=im.width, ph=im.height))
+        an={**anchors(im, cls, i), **OVR.get(i, {})}, rangeM=rng, dmg=dmg, acc=acc, reloadS=rel, shots=shots, gapS=gap, misfire=mis, pw=im.width, ph=im.height))
 cls_order = {'pistol': 0, 'revolver': 0, 'carbine': 1, 'fowling': 1, 'musket': 2, 'rifle': 3, 'blunderbuss': 4}
 out.sort(key=lambda r: (cls_order[r['cls']], r['id']))
 json.dump(dict(items=out), open(f'{RES}/arms.json', 'w'), ensure_ascii=False, separators=(',', ':'))
