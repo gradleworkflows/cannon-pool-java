@@ -219,11 +219,11 @@ public final class YardWeaponWiki {
     // F: the frizzen or cover swings shut over the pan
     if (code.contains("F") && !fire && settled) { double pvx = px + 9, pvy = py - 1; for (int k = 1; k <= 3; k++) { double t = (1 - smooth(Math.min(1, e * 1.3))) * (1 - 0.25 * k); ui.imageGhost(key, ox, oy, sc, px - 2, py - 30, 30, 32, pvx, pvy, 1.3 * t, 80 + 40 * k); } }
     // P: powder falls into the pan from the flask
-    if (code.contains("P") && !fire) { for (int k = 0; k < 10; k++) { double t = (e * 1.5 + k * 0.1) % 1, gx = px + 4 + (k % 4 - 1.5) * 2.2 - 16 * (1 - t), gy = py - 40 + 38 * t; ui.imageRot("fx_grain", gx, gy, 9, 9, k, t < .92 ? 255 : 0, null); }
-      ui.imageRot("fx_horn", px + 36, py - 46, 52, 22, -2.55, 255, null); }
+    if (code.contains("P") && !fire) { for (int k = 0; k < 10; k++) { double t = (e * 1.5 + k * 0.1) % 1, gx = px + 4 + (k % 4 - 1.5) * 1.6 - 3 * (1 - t), gy = py - 17 + 15 * t; ui.imageRot("fx_grain", gx, gy, 9, 9, k, t < .92 ? 255 : 0, null); }
+      ui.imageRot("fx_horn", px + 25.5, py - 28.7, 52, 22, -0.6, 255, null); }   // the narrow spout (left end of the picture) touches the pan
     // C: powder poured into the muzzle from the horn
-    if (code.contains("C") && !cyl && !fire) { double hx = mx + 22, hy = my - 44; ui.imageRot("fx_horn", hx + 24, hy - 12, 70, 28, 2.6, 255, null);
-      for (int k = 0; k < 12; k++) { double t = (e * 1.8 + k * 0.083) % 1; ui.imageRot("fx_grain", hx - (hx - mx) * t, hy + (my - 3 - hy) * t, 9, 9, k * 1.7, 255, null); } }
+    if (code.contains("C") && !cyl && !fire) { double hx = mx + 3, hy = my - 13; ui.imageRot("fx_horn", hx + 29, hy - 20, 70, 28, -0.6, 255, null);   // the spout (left end of the picture) rests just over the muzzle
+      for (int k = 0; k < 12; k++) { double t = (e * 1.8 + k * 0.083) % 1; ui.imageRot("fx_grain", hx + (k % 3 - 1) * 1.2, hy + (my - 2 - hy) * t, 8, 8, k * 1.7, 255, null); } }
     // B: the ball (and the wad, or a handful of shot) drops into the muzzle
     if (code.contains("B") && !cyl && !fire) { double t = smooth(e), bs = Math.max(8, th * 1.5), bx = mx - 2, by = my - 46 + 44 * t, al = e < .95 ? 255 : 0; ui.imageRot("fx_ball", bx, by, bs, bs, 0, al, null);
       if (si == 6) for (int k = 1; k < 5; k++) ui.imageRot("fx_ball", bx - 14 + k * 6, by - 4 - k * 3 + (k % 2) * 8, bs * 0.5, bs * 0.5, 0, al, null); }
