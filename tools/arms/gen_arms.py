@@ -71,6 +71,8 @@ cls_order = {'pistol': 0, 'revolver': 0, 'carbine': 1, 'fowling': 1, 'musket': 2
 out.sort(key=lambda r: (cls_order[r['cls']], r['id']))
 json.dump(dict(items=out), open(f'{RES}/arms.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 idx = json.load(open(f'{RES}/index.json'))
+import gen_fx
+idx['GUI_ART'].update(gen_fx.build(RES))
 for r in out: idx['GUI_ART']['arm_' + r['id']] = dict(w=r['pw'], h=r['ph'], file=f"ARM_{r['id']}.png")
 json.dump(idx, open(f'{RES}/index.json', 'w'), indent=1, ensure_ascii=False)
 print(len(out), sum(os.path.getsize(f'{RES}/ARM_{r["id"]}.png') for r in out)//1024, 'KB')

@@ -57,6 +57,21 @@ public final class Ui {
     if (PLANS && (name.equals("bg_hold") || name.equals("bg_lobby") || name.equals("bg_settings") || name.equals("menu_bg") || name.equals("menu_full") || name.equals("wiki_bg"))) { sheet(); return; }
     String key = name.indexOf(':') >= 0 ? name : "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
     rects.tex(quad(x, y, w, h), key, 255, 255, 255, a, new double[] { w / T.w, 0, 0, h / T.h, x, y }); }
+  /** a GUI picture of size w x h centred on (cx, cy), turned by ang radians (clockwise on the screen), tinted (null = none) */
+  public void imageRot(String name, double cx, double cy, double w, double h, double ang, double a, double[] tint) {
+    String key = name.indexOf(':') >= 0 ? name : "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
+    double c = Math.cos(ang), s = Math.sin(ang), hx = w / 2, hy = h / 2;
+    double[][] P = { { cx + c * -hx - s * -hy, cy + s * -hx + c * -hy }, { cx + c * hx - s * -hy, cy + s * hx + c * -hy }, { cx + c * hx - s * hy, cy + s * hx + c * hy }, { cx + c * -hx - s * hy, cy + s * -hx + c * hy } };
+    double sx = w / T.w, sy = h / T.h; rects.tex(P, key, tint == null ? 255 : tint[0], tint == null ? 255 : tint[1], tint == null ? 255 : tint[2], a, new double[] { c * sx, s * sx, -s * sy, c * sy, P[0][0], P[0][1] }); }
+  /** a piece of a picture drawn on the screen at (ox, oy) with scale sc, turned by ang about the pivot (pvx, pvy): only the rectangle (rx, ry, rw, rh) of the screen layout is shown, so a moving part can be echoed
+   *  at another angle over the photograph it belongs to */
+  public void imageGhost(String name, double ox, double oy, double sc, double rx, double ry, double rw, double rh, double pvx, double pvy, double ang, double a) {
+    String key = name.indexOf(':') >= 0 ? name : "gui:" + name; cp.draw.Art.Tex T = cp.draw.Art.tex(key); if (T == null) return;
+    double c = Math.cos(ang), s = Math.sin(ang); double[][] R = { { rx, ry }, { rx + rw, ry }, { rx + rw, ry + rh }, { rx, ry + rh } }; double[][] P = new double[4][];
+    for (int i = 0; i < 4; i++) { double dx = R[i][0] - pvx, dy = R[i][1] - pvy; P[i] = new double[] { pvx + c * dx - s * dy, pvy + s * dx + c * dy }; }
+    // texel (u, v) is at screen (ox + u * sc, oy + v * sc) before the turn
+    double[] m = { c * sc, s * sc, -s * sc, c * sc, pvx + c * (ox - pvx) - s * (oy - pvy), pvy + s * (ox - pvx) + c * (oy - pvy) };
+    rects.tex(P, key, 255, 255, 255, a, m); }
   /** a soft dark patch under something standing on the chart */
   public void ellipseShadow(double x, double y, double r) { for (int i = 3; i >= 1; i--) { double rr = r * i / 3; double[][] p = new double[14][]; for (int k = 0; k < 14; k++) p[k] = new double[] { x + Math.cos(k * Math.PI / 7) * rr, y + 2 + Math.sin(k * Math.PI / 7) * rr * 0.25 }; rects.fill(p, 20, 14, 6, 40); } }
   /** a GUI picture mirrored left-right when flip is true */

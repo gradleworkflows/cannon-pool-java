@@ -4251,6 +4251,61 @@
    "w": 1000,
    "h": 181,
    "file": "ARM_long_gun_34.png"
+  },
+  "fx_smoke0": {
+   "w": 128,
+   "h": 128,
+   "file": "GUI_fx_smoke0.png"
+  },
+  "fx_smoke1": {
+   "w": 128,
+   "h": 128,
+   "file": "GUI_fx_smoke1.png"
+  },
+  "fx_smoke2": {
+   "w": 128,
+   "h": 128,
+   "file": "GUI_fx_smoke2.png"
+  },
+  "fx_flash": {
+   "w": 128,
+   "h": 128,
+   "file": "GUI_fx_flash.png"
+  },
+  "fx_spark": {
+   "w": 48,
+   "h": 8,
+   "file": "GUI_fx_spark.png"
+  },
+  "fx_grain": {
+   "w": 16,
+   "h": 16,
+   "file": "GUI_fx_grain.png"
+  },
+  "fx_ball": {
+   "w": 40,
+   "h": 40,
+   "file": "GUI_fx_ball.png"
+  },
+  "fx_rod": {
+   "w": 256,
+   "h": 14,
+   "file": "GUI_fx_rod.png"
+  },
+  "fx_cap": {
+   "w": 28,
+   "h": 28,
+   "file": "GUI_fx_cap.png"
+  },
+  "fx_glow": {
+   "w": 64,
+   "h": 64,
+   "file": "GUI_fx_glow.png"
+  },
+  "fx_horn": {
+   "w": 96,
+   "h": 40,
+   "file": "GUI_fx_horn.png"
   }
  },
  "STRUCT_TEX": [
