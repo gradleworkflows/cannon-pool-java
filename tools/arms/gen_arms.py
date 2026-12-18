@@ -12,6 +12,9 @@ def aset(lock, cls, i):
     return 'flintlock_pistol' if cls == 'pistol' else 'flintlock_musket'
 INV = {'pistol_13'}
 MIS = {'flintlock': 12, 'snaphance': 10, 'miquelet': 9, 'wheellock': 8, 'percussion': 4, 'revolver': 3}
+import statistics
+MEDB = {c: statistics.median([v[6] for v in D.values() if v[2] == c]) for c in {v[2] for v in D.values()}}
+MEDK = {c: statistics.median([v[8] for v in D.values() if v[2] == c]) for c in {v[2] for v in D.values()}}
 out = []
 for i, (name, lock, cls, date, org, L, B, bore, kg, est, hist) in D.items():
     s = aset(lock, cls, i)
@@ -30,6 +33,9 @@ for i, (name, lock, cls, date, org, L, B, bore, kg, est, hist) in D.items():
     if i == 'pistol_11': shots, gap, rel = 4, 2.5, 45
     if i == 'long_gun_33': shots, gap, rel = 11, 1.5, 60
     if i == 'pistol_26': shots, gap, rel = 5, 1.3, 45
+    # a longer barrel shoots farther and a heavier gun is slower to bring up and reload: every gun differs a little from its class
+    if cls != 'blunderbuss': rng = round(rng * (0.8 + 0.4 * min(1.5, B / MEDB[cls])))
+    rel = max(5, round(rel + (kg - MEDK[cls]) * 1.5)) if rel > 10 else rel
     dmg = max(10, round(bore * bore * 75))
     if cls == 'blunderbuss': dmg = 70
     mis = MIS['revolver' if s == 'revolver' else lock]
