@@ -21,7 +21,7 @@ public final class Crew {
   public double wx, wy, wvy, sinkT, depth, dodgeT, supT, abT = -1; public boolean inWater, rolled, doom, gone, rising, doomUp; /** seconds in the water since the splash; the strength-failing countdown (he is going under when it ends) */ public double swimT, fade; /** tests: scales the minute's drowning chance */ public static double DROWN_SCALE = 1; public Combat.Ball dodgeBall; double dodgeAge; public HashSet<Object> seenBy = null;
   final int bedNode; final double bedX, bedY; final int tier;
   // brain
-  public int[] path = new int[0]; public int pi; public int dest = -1; double wait, repath, wakeAt, think, coolT, blockT, hitT, reloadT, skill, courage; boolean loaded = true, runs, watch, hitDone; Crew tgt; public CrewAnim.Atk atk;
+  public int[] path = new int[0]; public int pi; public int dest = -1; double wait, repath, wakeAt, think, coolT, blockT, hitT, reloadT, skill, courage; boolean loaded = true, runs, watch, hitDone; public Crew tgt; public CrewAnim.Atk atk;
   public Crew(Squad sq, int id, int bedNode, Design.Bed bed, int tier, Roster.Sailor sailor) {
     this.sq = sq; this.home = sq; this.sailor = sailor; this.id = id; this.bedNode = bedNode; this.bedX = bed.x; this.bedY = bed.y; this.tier = tier; x = bed.x; y = bed.y; face = bed.flip ? -1 : 1;
     Random r = sq.rnd; fig = sailor != null ? sailor.fig : r.nextInt(40); skill = 0.45 + 0.55 * (sailor != null ? sailor.skill() : r.nextDouble());
@@ -268,7 +268,31 @@ public final class Crew {
     lethalSwap();
   }
   /** what the sailor carries: a weapon in the working hand and one in the other (a two-hander takes both hands) */
-  public void arm(Weapon m, Weapon o) { if (m != null && m.hands == 2) o = null; main = m; off = o; style = CrewAnim.style(m, o); loaded = true; }
+  public void arm(Weapon m, Weapon o) { if (m != null && m.hands == 2) o = null; main = m; off = o; style = CrewAnim.style(m, o); loaded = true; issueGun(); }
+  // ------------------------------------------------------------------ the real firearm (see Firearms): its stats drive reload, range, aim, misfire and the pouch
+  /** the gun he carries (null: the old fixed pistol), the load in it, the rounds left in his pouch, the shots left in the gun */
+  public Firearms.Gun gun; public Firearms.Load fload; public int pouch, left;
+  static boolean hasPistol(Weapon w) { return w != null && w.family.equals("pistol"); }
+  /** a sailor with a pistol in his hand is given a real gun of the year, the same one every time (from his number); quest guns are never issued */
+  void issueGun() {
+    gun = null; fload = null; pouch = 0; left = 0; if (!Variants.ON || !(hasPistol(main) || hasPistol(off))) return;
+    int year = Firearms.year(Roster.R.day), n = sailor != null ? sailor.id : fig; ArrayList<Firearms.Gun> pool = new ArrayList<>();
+    for (Firearms.Gun g : Firearms.all()) if ((g.cls.equals("pistol") || g.cls.equals("revolver")) && g.from <= year && !g.quest()) pool.add(g);
+    if (pool.isEmpty()) return; gun = pool.get(Math.floorMod(n * 7919 + 13, pool.size())); fload = Firearms.load(gun.cls.equals("revolver") ? "ball" : "cartridge");
+    if (fload == null || !Firearms.fits(gun, fload, year)) fload = Firearms.load("ball"); pouch = 6 + (int) (6 * skill); left = Math.max(1, gun.shots);
+  }
+  Firearms.Shot shotNow() { return Firearms.shot(gun, fload); }
+  /** the reach of the gun in the fight's units: 130 for the old pistol's 29 m */
+  public double gunReach() { return gun == null ? 130 : shotNow().range * 4.5; }
+  /** the chance to hit: the gun's accuracy and his skill, falling with the range; cover in the way is taken off by the caller */
+  public double hitChance(double ad) { return gun == null ? 1 : Math.min(0.95, (0.35 + 0.065 * gun.acc) * skill * Math.max(0.12, 1 - ad / (gunReach() * 1.6))); }
+  public double reloadTime() { return gun == null ? 2.4 : shotNow().reloadS * (1.4 - 0.6 * skill); }
+  /** a mate stands between him and the target on this deck: he does not fire */
+  public boolean mateInLine() {
+    if (tgt == null) return false; double k = K(), lo = Math.min(x, tgt.x), hi = Math.max(x, tgt.x);
+    for (Crew o : sq.crew) { if (o == this || o == tgt || o.dead() || o.mode == M_SLEEP || o.mode == M_WATER) continue; if (Math.abs(o.y - y) < 22 * k && o.x > lo + 6 * k && o.x < hi - 6 * k) return true; }
+    return false;
+  }
   public void armLegacy(int lo) { CrewAnim.Style s = CrewAnim.legacy(lo); arm(s.main, s.off); }
   public int team() { return home.team; }
   public boolean dead() { return mode == M_DEAD; }
@@ -337,7 +361,7 @@ public final class Crew {
   }
   public void update(double dt) {
     actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
-    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) loaded = true; }
+    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); pouch--; } } }
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);
@@ -624,14 +648,15 @@ public final class Crew {
     double dx = tgt.x - x, ad = Math.abs(dx), dy = Math.abs(tgt.y - y), k = K(); double adk = ad / k; if (Math.abs(dx) > 0.5) face = dx > 0 ? 1 : -1;
     boolean sameDeck = dy < 22 * k;
     // pick what to do from the weapon state and the range
-    if (style.gunOnly && !loaded && reloadT <= 0 && adk > 30) { reloadT = 2.4; }
-    if (reloadT > 0 && style.gunOnly && adk > 18) { act = CrewAnim.A_RELOAD; return; }
+    boolean real = gun != null && style.gun;                                 // a real gun is reloaded by every gunner who is not in a melee, with rounds in his pouch
+    if ((style.gunOnly || real) && !loaded && reloadT <= 0 && adk > (style.gunOnly ? 30 : 45) && (gun == null || pouch > 0)) { reloadT = reloadTime(); }
+    if (reloadT > 0 && (style.gunOnly || real) && adk > (style.gunOnly ? 18 : 30)) { act = CrewAnim.A_RELOAD; return; }
     if (coolT <= 0 && sameDeck) {
       CrewAnim.Atk a = chooseAtk(adk); if (a != null) { atk = a; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; lethalSwap(); return; }
     }
     // movement: close in, or keep away with a pistol
     double want = wantRange();
-    if (style.gunOnly && adk < 22 && !loaded) { retreat(dt); return; }
+    if (style.gunOnly && adk < 22 && !loaded && (gun == null || pouch > 0)) { retreat(dt); return; }
     if (sameDeck && ad <= want + 2 && (!style.gunOnly || loaded || adk < 40)) { act = CrewAnim.A_GUARD; return; }
     if (style.gunOnly && loaded && adk < 130 && adk > 22 && sameDeck) { act = CrewAnim.A_GUARD; return; }
     if ((style.gun && !style.gunOnly) && loaded && adk > 30 && adk < 120 && sameDeck) { act = CrewAnim.A_GUARD; return; }
@@ -645,7 +670,9 @@ public final class Crew {
   void flee() { mode = M_FLEE; tgt = null; int best = -1; double bd = 0; for (int k = 0; k < 12; k++) { int n = sq.pickLow(this); if (n < 0) break; double d = Math.abs(sq.nav.nodes.get(n)[0] - x); if (d > bd) { bd = d; best = n; } } goTo(best); }
   CrewAnim.Atk chooseAtk(double ad) {
     CrewAnim.Atk[] A = style.atk; ArrayList<CrewAnim.Atk> ok = new ArrayList<>();
-    for (CrewAnim.Atk a : A) { if (ad < a.minR || ad > a.maxR) continue; if (a.kind == 1 && !loaded) continue; ok.add(a); }
+    for (CrewAnim.Atk a : A) {
+      if (a.kind == 1 && gun != null) { if (!loaded || ad < a.minR || ad > gunReach() || mateInLine()) continue; if (pouch <= 1 && ad > 40 && hitChance(ad) < 0.3) continue; ok.add(a); continue; }   // the last rounds are not wasted on a long shot
+      if (ad < a.minR || ad > a.maxR) continue; if (a.kind == 1 && !loaded) continue; ok.add(a); }
     if (ok.isEmpty()) return null;
     // a gun is used first when it is loaded
     for (CrewAnim.Atk a : ok) if (a.kind == 1) return a;
@@ -665,10 +692,18 @@ public final class Crew {
     if (!hitDone && u >= atk.hit) { hitDone = true; resolve(); }
     if (u >= 1) { atk = null; coolT = (0.15 + sq.rnd.nextDouble() * 0.5) * (1.5 - skill); act = CrewAnim.A_GUARD; }
   }
+  /** one pull of the trigger with the real gun: a misfire is a flash in the pan; otherwise the hit chance, then the load's damage (a charge of shot counts half its pellets) */
+  void shootReal(double ad, double dy) {
+    Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;
+    boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, x + face * 11 * K(), y - 14 * K(), face }); loaded = false; left = 0; return; }
+    sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
+    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) sailor.xp += Roster.XP_HIT; }
+  }
   void resolve() {
     if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = Math.abs(tgt.y - y) / k;
     double dmg = preDmg > 0 ? preDmg : atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble(); preDmg = 0;
     if (atk.kind == 1) {                                                   // a shot: a puff at the muzzle, the chance falls with distance
+      if (gun != null) { shootReal(ad, dy); return; }
       loaded = false; sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
       if (sq.rnd.nextDouble() < atk.acc * skill * Math.max(0.2, 1 - ad / 260) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y)) && dy < 24) tgt.hurt(dmg, this);
       return;
