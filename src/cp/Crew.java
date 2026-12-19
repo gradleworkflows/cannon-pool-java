@@ -718,8 +718,6 @@ public final class Crew {
     if (!hitDone && u >= atk.hit) { hitDone = true; resolve(); }
     if (u >= 1) { atk = null; coolT = (0.15 + sq.rnd.nextDouble() * 0.5) * (1.5 - skill); act = CrewAnim.A_GUARD; }
   }
-  /** the captain's shot that finds nobody: a flash and a puff, the ball is gone */
-  void shootAir() { Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false; boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { loaded = false; left = 0; } double[] mz = muzzle(); sq.events.add(new double[] { fizz ? 0 : 1, mz[0], mz[1], face }); }
   /** the captain's gun follows the crosshair: aimA is the elevation (rad, up positive) toward the mouse, aimFace the side the mouse is on */
   public double aimA, aimTo; public int aimFace = 1; boolean aimLive;
   public void aimAt(boolean on, double lx, double ly) {
@@ -730,7 +728,7 @@ public final class Crew {
   }
   /** the height of the aim line over a given x (ship coordinates) */
   double aimLineY(double px) { return y - 14 * K() - Math.tan(aimA) * Math.abs(px - x); }
-  double[] muzzle() { double k = K(), a = mode == M_PLAYER ? aimA : 0; return new double[] { x + face * Math.cos(a) * 12 * k, y - 14 * k - Math.sin(a) * 12 * k }; }
+  public double[] muzzle() { double k = K(), a = mode == M_PLAYER ? aimA : 0; return new double[] { x + face * Math.cos(a) * 12 * k, y - 14 * k - Math.sin(a) * 12 * k }; }
   /** a foe within this many px ahead or behind on his level */
   boolean foeWithin(double d) { for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; if (Math.abs(c.x - x) <= d && Math.abs(c.y - y) <= 22 * K()) return true; } return false; }
   /** the captain's attack button with a gun in the hand: a shot toward where he faces at the nearest foe on his level (or into the air), or, with the gun empty, the reload from the ship's rounds.
@@ -745,14 +743,61 @@ public final class Crew {
     return true;
   }
   /** one pull of the trigger with the real gun: a misfire is a flash in the pan; otherwise the hit chance, then the load's damage (a charge of shot counts half its pellets) */
-  void shootReal(double ad, double dy) {
+  /** the sigma (rad) of the bullet's wander across the line of fire (depth in the side view): the gun's own error, more for a handful of shot, plus a little for the wind */
+  public static final double SIG_GUN = 0.0035, SIG_GUN_ACC = 0.0022, SIG_GUN_WIND = 0.0004, ROPE_SHOT_P = 0.5, PIERCE_ABSORB = 14, PIERCE_MIN = 10, THIN_ROPE = 1.6;
+  /** P(a shot that crosses a thin rope really strikes it) = ROPE_SHOT_P x [Phi(hw/sz) - Phi(-hw/sz)], sz = R tan(sigma), R = the distance to the rope, hw = half of (rope + ball) thickness, all in px
+   *  (4.5 px to the metre). It is far below the cannon's chance because a ball is 2 cm wide and a rope as thin as that; a handful of shot gets one try per two pellets. */
+  public double ropeShotP(Firearms.Shot sh, double R) {
+    double acc = gun == null ? 3 : gun.acc, ws = World.S != null && World.S.wind != null ? World.S.wind.speed : 0;
+    double sg = (SIG_GUN + SIG_GUN_ACC * (9 - Math.min(8, acc)) + SIG_GUN_WIND * ws) * (sh.pellets > 1 ? 2.5 : 1), sz = Math.max(1e-6, R * Math.tan(sg));
+    double hw = (1.5 * 1 + 2) / 2 / 100 * 4.5 * K(), p = ROPE_SHOT_P * (Jx.cdf(hw / sz) - Jx.cdf(-hw / sz));
+    return sh.pellets > 1 ? 1 - Math.pow(1 - p, Math.max(1, sh.pellets * 0.5)) : p;
+  }
+  /** where the segment (ox,oy)+t(dx,dy), t in 0..reach crosses the segment a-b: {x, y, t}, or null */
+  static double[] crossSeg(double ox, double oy, double dx, double dy, double reach, double[] a, double[] b) {
+    double ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return null;
+    double t = ((a[0] - ox) * ey - (a[1] - oy) * ex) / den, s = ((a[0] - ox) * dy - (a[1] - oy) * dx) / den;
+    if (t < 0 || t > reach || s < 0 || s > 1) return null; return new double[] { ox + dx * t, oy + dy * t, t };
+  }
+  /** one pull of the trigger: the flash, then the ball flies the line from the muzzle at elevation `a` (up positive): it may cut a thin rope it crosses (rarely) and pass through
+   *  more than one man while it has the strength left (each man it strikes costs it PIERCE_ABSORB; a handful of shot never passes through) */
+  public void fireLine(Firearms.Shot sh, double[] mz, double a) {
+    double k = K(), reach = gunReach() * k, dx = face * Math.cos(a), dy = -Math.sin(a);
+    // thin ropes the line crosses (on the deck he stands on)
+    Body bd = sq.body; if (bd != null && !bd.ropes.isEmpty()) for (Body.RopeRt rp : bd.ropes) {
+      if (!rp.alive || rp.snap > 0 || rp.mm == null || rp.mm.isEmpty() || Rig.ropeGauge(bd, rp) > THIN_ROPE) continue;
+      double[][] e = Rig.ropeLocalPts(bd, rp); double[] c = crossSeg(mz[0], mz[1], dx, dy, reach, e[0], e[1]); if (c == null) continue;
+      if (sq.rnd.nextDouble() >= ropeShotP(sh, Math.max(4, c[2]))) continue;
+      double[] w0 = bd.worldOf(c[0], c[1]), w1 = bd.worldOf(c[0] + dx, c[1] + dy); Combat.startRip(bd, rp, w0[0], w0[1], (w1[0] - w0[0]) * 400, (w1[1] - w0[1]) * 400, 0.16 + 0.1 * sq.rnd.nextDouble()); World.S.fx(w0[0], w0[1], 0.15, 0.15, "230;210;160"); ropeCuts++;
+    }
+    // the men on the line, nearest first
+    ArrayList<Crew> hit = new ArrayList<>(); ArrayList<Double> ds = new ArrayList<>();
+    for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double d = (c.x - mz[0]) * face; if (d < -2 * k || d > reach) continue; if (Math.abs(c.y - 14 * k - (mz[1] + dy / Math.max(0.05, Math.abs(dx)) * Math.abs(c.x - mz[0]))) > 24 * k) continue;
+      int at = 0; while (at < ds.size() && ds.get(at) < d) at++; ds.add(at, d); hit.add(at, c); }
+    double e0 = sh.pellets > 1 ? 0 : sh.damage * (1 - 0.4 * Math.min(1, reach > 0 ? ds.isEmpty() ? 0 : ds.get(0) / reach : 0)), en = e0; int struck = 0;
+    for (int i = 0; i < hit.size(); i++) {
+      Crew c = hit.get(i); double ad = Math.max(0, ds.get(i)) / k;
+      if (sq.rnd.nextDouble() < hitChance(ad) * (1 - c.sq.coverBetween(x, c.x, c.y)) * (i == 0 ? 1 : 0.85)) {
+        double f = sh.pellets > 1 || e0 <= 0 ? 1 : Math.max(0.45, Math.min(1, en / e0));
+        c.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * f * (0.8 + 0.4 * sq.rnd.nextDouble()), this); struck++;
+        if (sailor != null) sailor.xp += Roster.XP_HIT; if (playerSide()) Quests.onHit(gun.id);
+        en -= PIERCE_ABSORB; if (sh.pellets > 1 || en < PIERCE_MIN) break;
+      }
+    }
+    if (struck > 1) throughs++;
+  }
+  public int ropeCuts, throughs;
+  /** the shot he fires: the load is spent (a misfire gives a flash and nothing else), the line is flown */
+  void shootLine() {
     Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;
     double[] mz = muzzle(); boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, mz[0], mz[1], face }); loaded = false; left = 0; return; }
     sq.events.add(new double[] { 1, mz[0], mz[1], face });
-    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) sailor.xp += Roster.XP_HIT; if (playerSide()) Quests.onHit(gun.id); }
+    double a = mode == M_PLAYER ? aimA : tgt != null && !tgt.dead() ? Math.atan2(-(tgt.y - 14 * K() - mz[1]), Math.max(1, Math.abs(tgt.x - mz[0]))) : 0;
+    fireLine(sh, mz, a);
   }
+  void shootReal(double ad, double dy) { shootLine(); }
   void resolve() {
-    if ((tgt == null || tgt.dead()) && atk != null && atk.kind == 1 && gun != null && mode == M_PLAYER) { shootAir(); return; }      // the captain fired with nobody in front: the shot is spent
+    if ((tgt == null || tgt.dead()) && atk != null && atk.kind == 1 && gun != null && mode == M_PLAYER) { shootLine(); return; }      // the captain fired with nobody in front: the shot is spent
     if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = (mode == M_PLAYER && gun != null ? Math.abs(tgt.y - 14 * k - aimLineY(tgt.x)) : Math.abs(tgt.y - y)) / k;
     double dmg = preDmg > 0 ? preDmg : atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble(); preDmg = 0;
     if (atk.kind == 1) {                                                   // a shot: a puff at the muzzle, the chance falls with distance
