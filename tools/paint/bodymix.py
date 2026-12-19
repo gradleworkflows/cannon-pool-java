@@ -16,18 +16,20 @@ def overlay(im, keep=(), only=(), scale=4):
         if len(polys): k = lasso(im.shape, polys, 0)[..., None] * 0.45; f = f * (1 - k) + np.array(col, np.float32) * k
     return cv2.resize(f.astype(np.uint8), None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
 LASSO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lasso.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lasso.json')) else {}
-def recolor(im, hue, sat=1.0, val=1.0, zone=None, smin=0.0, vmax=0.66, piece=None):
+def recolor(im, hue, sat=1.0, val=1.0, zone=None, smin=0.0, vmax=None, piece=None, layer='vest', sth=None):
+    if vmax is None: vmax = 0.92 if layer == 'sash' else 0.66
+    if sth is None: sth = 0.08 if layer == 'sash' else 0.28
     """Recolour coloured cloth (not the bright shirt, not metal) inside zone=(y0,y1) fractions."""
     h = hsv(im); a = im[..., 3]; H, W = a.shape
     s = h[..., 1] / 255; v = h[..., 2] / 255
-    m = np.clip((s - 0.28) * 10, 0, 1) * np.clip((vmax - v) * 8, 0, 1) * (a > 0)
+    m = np.clip((s - sth) * 10, 0, 1) * np.clip((vmax - v) * 8, 0, 1) * (a > 0)
     y = np.arange(H)[:, None] / H; x = np.arange(W)[None, :] / W
     skin = np.zeros((H, W), np.float32)
     cv2.fillPoly(skin, [(np.array([(.40, 0), (.82, 0), (.82, .24), (.66, .52), (.54, .30), (.42, .14)]) * [W, H]).astype(np.int32)], 1)
     m = m * (1 - cv2.GaussianBlur(skin, (0, 0), 1.5))
     if zone:
         m = m * np.clip((y - zone[0]) * 25, 0, 1) * np.clip((zone[1] - y) * 25, 0, 1)
-    L = LASSO.get(piece, {}) if piece else {}
+    L = LASSO.get(piece, {}).get(layer, {}) if piece else {}
     if L.get('keep'): m = m * (1 - lasso(im.shape, L['keep'], 0.8))
     if L.get('only'): m = m * lasso(im.shape, L['only'], 0.8)
     m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.8)
