@@ -1,6 +1,6 @@
 package cp;
 
-import cp.draw.CrewAnim;
+import cp.draw.CrewRig; import cp.draw.CrewAnim;
 import java.util.*;
 
 /** One sailor. Position = feet, in the ship's design coordinates. A small brain: sleep in the bunk; at the alarm walk (stairs included) to the top deck and stand about;
@@ -47,6 +47,8 @@ public final class Crew {
   public void settle(int node) { double[] p = sq.nav.nodes.get(node); pn = node; x = p[0]; y = p[1]; ea = eb = -1; pm = 0; climbing = false; jumping = false; lad = null; act = CrewAnim.A_IDLE; }
   // ---------------------------------------------------------------- jumping, ledges and ratlines (the captain; the crew can use the same later)
   public static final double JUMP_V = 310, HAND_UP = 46, BODY_H = 43;
+  /** the physical body: set when the sailor is dead on a ship, or knocked down; then the ragdoll moves him and draws him */
+  public Ragdoll rd; public double rdT, rdSlow; public boolean rdAlive; public double kickVx, kickVy;
   public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
   /** leave the floor: a jump (v0 > 0) or a step off an edge (v0 = 0) */
   void takeoff(double dx, boolean run, double v0) {
@@ -388,6 +390,7 @@ public final class Crew {
   public void update(double dt) {
     actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
     if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); if (mode == M_PLAYER && Roster.R != null) { Roster.R.rounds.merge(fload.id, -1, Integer::sum); pouch = roundsLeft(); } else { pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } } }
+    if (rd != null) { if (mode == M_DEAD) deadT += dt; else { act = CrewAnim.A_HIT; atk = null; } x = rd.px(); y = rd.lowest() - 2; return; }       // the ragdoll moves him (Squad.ragStep)
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);
@@ -835,7 +838,8 @@ public final class Crew {
   /** courage with the quartermaster and the cook behind him */
   double cour() { return courage + (mine() ? Jobs.courage(World.S.jobQ) : 0); }
   void grieve() { if (home != null && home.body != null && home.body.player && home.body == World.S.player) World.S.mourn(sailor != null && sailor.name != null && !sailor.name.isEmpty() ? sailor.name : "A sailor"); }
-  void die() { if (mode != M_DEAD) { grieve(); if (sq != null && sq == home) ShipBell.mourn(sq); } mode = M_DEAD; atk = null; deadT = 0; hp = 0; act = CrewAnim.A_DEAD; sq.events.add(new double[] { 2, x, y - 10 * K(), face }); }
+  void die() { if (mode != M_DEAD) { grieve(); if (sq != null && sq == home) ShipBell.mourn(sq); } mode = M_DEAD; atk = null; deadT = 0; hp = 0; act = CrewAnim.A_DEAD; sq.events.add(new double[] { 2, x, y - 10 * K(), face }); 
+    ragdollOn(kickVx, kickVy, false); kickVx = kickVy = 0; }
 
   // ------------------------------------------------------------------ the raid
   public int raid;                                    // 0 not raiding, 1 walking to the rail, 2 in the air, 3 climbing the enemy hull
@@ -928,6 +932,34 @@ public final class Crew {
     if (ea >= 0 || pn >= 0) { double[] q = sq.nav.nodes.get(ea >= 0 ? ea : pn); if (q[2] == Nav.K_STAIR || q[2] == Nav.K_DECK) return true; }
     for (int i = 0; i < sq.nav.nodes.size(); i++) { double[] q = sq.nav.nodes.get(i); if (q[2] == Nav.K_DECK && Math.abs(q[0] - x) < 10 && Math.abs(q[1] - y) < 6 && sq.nav.reach[i]) return true; }     // a standing place of the ship's own floor (the ends of a deck, where a crowd pushes a man to the very edge)
     return false;
+  }
+  /** the sailor becomes a ragdoll, with his pose as it is and this extra speed (px/s, the ship's coordinates). alive: knocked down, he gets up again. */
+  public boolean ragdollOn(double kvx, double kvy, boolean alive) {
+    if (rd != null || sq == null || sq.body == null || inWater || mode == M_WATER || !rig.init || raid >= 2 || sq.body.idz == null) return false;
+    double[] J = rig.cur.clone(); String rid = cp.draw.RagSprite.id(this); double[] dm = rid == null ? null : cp.draw.RagSprite.dims(rid); double[][] P = CrewRig.points(J, fig, dm != null ? dm : CrewRig.dims(fig)); double low = Math.max(P[CrewRig.P_FTA][1], P[CrewRig.P_FTB][1]);
+    double mvx = jumping || climbing ? vx : 0, mvy = jumping ? vy : 0; rd = new Ragdoll(fig, face >= 0 ? 1 : -1, J, x, y - low, mvx + kvx, mvy + kvy, dm != null ? rid : null, dm); rdT = 0; rdSlow = 0; rdAlive = alive; atk = null; jumping = false; climbing = false; lad = null; return true;
+  }
+  /** knocked off his feet by a blow (a near miss of a ball, a blast): he flies a little and gets up */
+  public void knock(double kvx, double kvy) {
+    if (dead() || mode == M_PLAYER || mode == M_WATER || mode == M_SLEEP || raid != 0) return; if (rd != null) { rd.shove(kvx * 0.5, kvy * 0.5); rdT = Math.min(rdT, 0.3); return; }
+    if (ragdollOn(kvx, kvy, true)) { hitT = 1; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); }
+  }
+  /** one step of the ragdoll: lets go of it when a living sailor has come to rest (back on his feet at the nearest place he can stand), or hands him to the sea */
+  void ragStep(double dt, double[] g, RagGround gr) {
+    if (rd == null) return;
+    if (!rd.asleep) { gr.prep(rd); rd.step(dt, g[0], g[1], gr); } if (!rd.ok()) { rd = null; if (!dead()) die(); return; }
+    World S = World.S;
+    if (gr.depth(rd.px(), rd.py()) > 8 && !rd.asleep) {       // into the sea
+      boolean was = dead(); x = rd.px(); y = rd.lowest(); rd = null; mode = M_STAND; hp = Math.max(hp, 1); fall(S, sq.body, 0);
+      if (was) { hp = 0; die(); sinkT = 1; doom = true; } return;
+    }
+    if (rd.asleep || rd.speed() < 70) rdSlow += dt; else rdSlow = 0; rdT += dt;
+    if (rdAlive && !dead()) {
+      if (rdT > 1.1 && rdSlow > 0.3 || rdT > 5) {
+        int n = sq.nav.nearest(rd.px(), rd.lowest(), 60 * K()); if (n < 0) n = sq.nav.nearest(rd.px(), rd.lowest(), 220 * K());
+        if (n >= 0) { rd = null; settle(n); hitT = 0.8; act = CrewAnim.A_HIT; wait = 0.3; if (dest == pn) path = new int[0]; } else if (rdT > 12) { rd = null; die(); }
+      }
+    }
   }
   /** a cannonball hit this sailor: dead (a floating one only on the 40% roll made by the game) */
   /** tests only: balls pass through the captain */

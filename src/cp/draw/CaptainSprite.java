@@ -12,6 +12,8 @@ public final class CaptainSprite {
   static final double LEG_MAX = 20;
   /** the ground under a crew member on a stair or a sloped floor: a straight line through his feet */
   static Ground groundOf(Crew c) { if (c == null) return null; final double s = c.slope() * (c.face >= 0 ? 1 : -1); return Math.abs(s) < 0.02 ? null : xf -> Math.max(-LEG_MAX, Math.min(LEG_MAX, s * xf)); }
+  /** the ids of the crew character rigs, in the order the sailors' figures pick them */
+  static List<String> charIdsList() { ready(); return charIds; }
   static final class F { String key; double w, h, ax, ay, hx, hy, wang, t = -1; boolean grip; }   // t: the time (0..1) of an attack frame when the frames are not evenly spaced
   /** the frames of one character */
   static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); Map<String, double[]> tm = new HashMap<>(); double rigHeight = 338; }

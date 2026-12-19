@@ -413,7 +413,9 @@ public final class Game {
           if (c.team() == ball.team) continue;                                  // no friendly fire on boarders
           if (c.dead() || c.mode == Crew.M_SLEEP && !impact || c.mode == Crew.M_WATER) continue; if (!impact && !(c.onTop || c.climbing || c.jumping)) continue;
           double[] bx = c.hitBox(); double dx = Math.abs(c.x - l[0]), dy = Math.abs(c.y - bx[2] - l[1]), grow = impact ? ball.r * 0.9 : rk - 7;   // a rectangle round the body, grown by the ball
-          if (dx < bx[0] + grow && dy < bx[1] + grow * 0.6) c.ballKill();
+          double ca = Math.cos(b.ang), sa = Math.sin(b.ang), lvx = ball.vx * ca + ball.vy * sa, lvy = -ball.vx * sa + ball.vy * ca, lsp = Math.hypot(lvx, lvy), kk = lsp > 1 ? Math.min(520, 0.3 * lsp) / lsp : 0;
+          if (dx < bx[0] + grow && dy < bx[1] + grow * 0.6) { c.kickVx = lvx * kk; c.kickVy = lvy * kk - 110; c.ballKill(); }
+          else if (impact && dx < bx[0] + grow + 30 && dy < bx[1] + grow * 0.6 + 30) c.knock(lvx * kk * 0.5, lvy * kk * 0.5 - 140);      // the blast of a near miss knocks him down
         }
         if (!ball.hit && !ball.splashed) b.squad.scanBall(b, ball);
       }

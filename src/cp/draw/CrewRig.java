@@ -83,6 +83,46 @@ public final class CrewRig {
     lastHandA = handA; weapon(dr, W, handA, phA + eA + J[12], 0, lk);
     if (two) part(dr, W, f, ALL, elB, Math.PI / 2 - (phB + eB) - ha(all, sB), sc, sB, a, sr_, sg_, sb_);       // the free forearm over the haft
   }
+  // ------------------------------------------------------------------ the figure as points, for the ragdoll
+  /** the point indices of a ragdoll skeleton */
+  public static final int P_HEAD = 0, P_NECK = 1, P_PEL = 2, P_ELA = 3, P_HNA = 4, P_ELB = 5, P_HNB = 6, P_KNA = 7, P_FTA = 8, P_KNB = 9, P_FTB = 10, NP = 11;
+  /** bone lengths in px: {head (neck to the centre of the head), torso, upper arm, forearm, thigh, shin} */
+  public static double[] dims(int fig) {
+    load(); Fig f = FIGS[Math.floorMod(fig, FIGS.length)]; double sc = Nav.CREW_PX / H; Part hd = f.p[HEAD], to = f.p[TORSO], alu = f.p[ALU], all = f.p[ALL], aru = f.p[ARU], arl = f.p[ARL], tl = f.p[TLL], sl = f.p[SLL];
+    return new double[] { hd.h * sc * 0.5, Math.hypot(hd.jx - to.jx, hd.jy - to.jy) * sc, Math.abs(all.jx - alu.jx) * sc, hl(arl, 1) * sc, (sl.jy - tl.jy) * sc, (sl.jy - tl.jy) * sc };
+  }
+  static double phi(double x, double y) { return Math.atan2(x, -y); }
+  static double wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+  /** the figure's pose J (no weapon pose) as points in character space (x forward, y down) with the pelvis at the origin */
+  public static double[][] points(double[] J, int fig) { return points(J, fig, dims(fig)); }
+  /** the same with other bone lengths (the side-view pieces' own) */
+  public static double[][] points(double[] J, int fig, double[] d) {
+    load(); Fig f = FIGS[Math.floorMod(fig, FIGS.length)]; double sc = Nav.CREW_PX / H, CP = Nav.CREW_PX;
+    Part hd = f.p[HEAD], to = f.p[TORSO], alu = f.p[ALU], aru = f.p[ARU], tl = f.p[TLL], tr = f.p[TRL];
+    double hx = J[0] * CP, hy = J[1] * CP, lean = J[2]; double[] pel = { to.jx * sc + hx, to.jy * sc + hy }, Rl = R(lean), Rh = R(lean + J[3]);
+    double[] neck = add(pel, ap(Rl, (hd.jx - to.jx) * sc, (hd.jy - to.jy) * sc)), head = add(neck, ap(Rh, 0, -d[0]));
+    double[] shB = add(pel, ap(Rl, (alu.jx - to.jx) * sc, (alu.jy - to.jy) * sc)), shA = add(pel, ap(Rl, (aru.jx - to.jx) * sc, (aru.jy - to.jy) * sc));
+    double[] elA = add(shA, mulv(dir(J[6]), d[2])), hnA = add(elA, mulv(dir(J[6] + J[7]), d[3])), elB = add(shB, mulv(dir(J[4]), d[2])), hnB = add(elB, mulv(dir(J[4] + J[5]), d[3]));
+    double[] hipB = { tl.jx * sc + hx, tl.jy * sc + hy }, hipA = { tr.jx * sc + hx, tr.jy * sc + hy };
+    double[] knB = add(hipB, mulv(dir(J[8]), d[4])), ftB = add(knB, mulv(dir(J[8] - J[9]), d[5])), knA = add(hipA, mulv(dir(J[10]), d[4])), ftA = add(knA, mulv(dir(J[10] - J[11]), d[5]));
+    double[][] P = new double[NP][];
+    P[P_HEAD] = head; P[P_NECK] = neck; P[P_PEL] = pel; P[P_ELA] = add(neck, sub(elA, shA)); P[P_HNA] = add(neck, sub(hnA, shA)); P[P_ELB] = add(neck, sub(elB, shB)); P[P_HNB] = add(neck, sub(hnB, shB));
+    P[P_KNA] = add(pel, sub(knA, hipA)); P[P_FTA] = add(pel, sub(ftA, hipA)); P[P_KNB] = add(pel, sub(knB, hipB)); P[P_FTB] = add(pel, sub(ftB, hipB));
+    double p0 = pel[0], p1 = pel[1]; for (double[] q : P) { q[0] -= p0; q[1] -= p1; }
+    return P;
+  }
+  /** the inverse: a pose J (13 numbers, weapon angle 0) that draws the figure through these points (character space, any origin), with the pelvis at the origin of the figure */
+  public static double[] pose(double[][] P, int fig) {
+    load(); Fig f = FIGS[Math.floorMod(fig, FIGS.length)]; double sc = Nav.CREW_PX / H, CP = Nav.CREW_PX; Part hd = f.p[HEAD], to = f.p[TORSO];
+    double[] J = new double[CrewAnim.N]; J[0] = -to.jx * sc / CP; J[1] = -to.jy * sc / CP;
+    double[] n = { P[P_NECK][0] - P[P_PEL][0], P[P_NECK][1] - P[P_PEL][1] }; double rest = phi(hd.jx - to.jx, hd.jy - to.jy), lean = wrap(phi(n[0], n[1]) - rest); J[2] = lean;
+    J[3] = wrap(phi(P[P_HEAD][0] - P[P_NECK][0], P[P_HEAD][1] - P[P_NECK][1]) - lean);
+    J[4] = ang(P[P_NECK], P[P_ELB]); J[5] = wrap(ang(P[P_ELB], P[P_HNB]) - J[4]); J[6] = ang(P[P_NECK], P[P_ELA]); J[7] = wrap(ang(P[P_ELA], P[P_HNA]) - J[6]);
+    J[8] = ang(P[P_PEL], P[P_KNB]); J[9] = wrap(J[8] - ang(P[P_KNB], P[P_FTB])); J[10] = ang(P[P_PEL], P[P_KNA]); J[11] = wrap(J[10] - ang(P[P_KNA], P[P_FTA]));
+    return J;
+  }
+  static double ang(double[] a, double[] b) { return Math.atan2(b[0] - a[0], b[1] - a[1]); }
+  static double[] sub(double[] a, double[] b) { return new double[] { a[0] - b[0], a[1] - b[1] }; }
   /** two-bone arm: shoulder, target for the hand, upper and lower lengths -> {direction of the upper arm, elbow bend}; the elbow is the lower of the two solutions */
   static double[] ik(double[] sh, double[] tg, double l1, double l2) {
     double dx = tg[0] - sh[0], dy = tg[1] - sh[1], d = Math.hypot(dx, dy), dm = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(l1 + l2 - 0.2, d)), beta = Math.atan2(dx, dy);

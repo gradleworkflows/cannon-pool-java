@@ -86,6 +86,9 @@ public final class Art {
       try { JsonValue chj = new JsonReader().parse(text("chars/chars.json"));   // the crew characters baked from their rigs (CaptainSprite.drawCrew)
         for (JsonValue ch = chj.get("chars").child; ch != null; ch = ch.next) for (JsonValue it = ch.get("frames").child; it != null; it = it.next) tex("chr:" + ch.name + "/" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
       } catch (RuntimeException e) { /* no crew character art in this build */ }
+      try { JsonValue rj = new JsonReader().parse(text("ragparts.json"));   // the cut-out parts of the side-view crew (the ragdoll, RagSprite)
+        for (JsonValue ch = rj.child; ch != null; ch = ch.next) for (JsonValue it = ch.get("parts").child; it != null; it = it.next) tex("rag:" + ch.name + "/" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP);
+      } catch (RuntimeException e) { /* no ragdoll parts in this build */ }
       try { JsonValue aj = new JsonReader().parse(text("animals/animals.json"));   // the sea creatures baked from their rigs (CreatureDraw)
         for (JsonValue it = aj.child; it != null; it = it.next) { ANIM.put(it.name, it); tex("an:" + it.name, it.getString("file"), it.getDouble("w"), it.getDouble("h"), CLAMP); }
       } catch (RuntimeException e) { /* no creature art in this build */ }

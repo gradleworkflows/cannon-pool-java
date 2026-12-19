@@ -348,7 +348,8 @@ public final class Squad {
     checkAimT = Math.max(0, checkAimT - dt);
     loose.stepGuns(body, dt, body.ang, body.w, (x, y) -> solidAt(x, y), loose.alphaNow);
     for (int i = 0; i < loose.ng && i < body.cannons.size(); i++) { Body.Gun g = body.cannons.get(i); if (!g.loose || !g.alive || Math.abs(loose.gvx[i]) < 25) continue; double kg = Interior.gunWeight(Data.CANNONS[g.type]);   // a rolling gun crushes whoever is in its way
-      for (Crew c : crew) if (c.hp > 0 && Math.abs(c.x - g.mx) < 12 && Math.abs(c.y - g.my) < 22) c.splinterHit(Math.min(60, kg * Math.abs(loose.gvx[i]) * dt * 0.01)); }
+      for (Crew c : crew) if (c.hp > 0 && Math.abs(c.x - g.mx) < 12 && Math.abs(c.y - g.my) < 22) { c.splinterHit(Math.min(60, kg * Math.abs(loose.gvx[i]) * dt * 0.01)); if (c.hp > 0) c.knock(loose.gvx[i] * 0.9, -150); }
+      for (Crew c : crew) if (c.rd != null) c.rd.sweep(g.mx - 14, g.my - 30, g.mx + 14, g.my + 4, loose.gvx[i], 0); }
     for (double[] sp : loose.spills) {   // a lit lamp or candle fell and landed: the planking under it may catch
       boolean oil = sp[2] > 0.5; Body.Blk bl = null; for (double dy : new double[] { 3, 8, -2 }) { for (Body.Blk k : body.blocks) if (k.alive && Geo.pointInPoly(k.pts, sp[0], sp[1] + dy, 3)) { bl = k; break; } if (bl != null) break; }
       double[] w = body.worldOf(sp[0], sp[1]); boolean wet = World.S != null && w[1] > World.S.surfaceY(w[0]);
@@ -381,6 +382,7 @@ public final class Squad {
     looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
     captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
+    ragStep(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)
     int n = crew.size(); for (int i = 0; i < n; i++) {
       Crew a = crew.get(i); if (!a.still()) continue;
@@ -388,6 +390,16 @@ public final class Squad {
         double push = (sp - Math.abs(dx)) * 0.5 * Math.min(1, dt * 12), sg = dx >= 0 ? 1 : -1; if (Math.abs(dx) < 0.01) sg = (i & 1) == 0 ? 1 : -1;
         a.nudge(-sg * push); b.nudge(sg * push); }
     }
+  }
+  RagGround ragG; double ragAng = 0;
+  /** every ragdoll of the ship moves one step: gravity is down in the world, so in the ship's own coordinates it leans with the ship */
+  void ragStep(double dt) {
+    if (body == null || body.idz == null) return; ArrayList<Crew> all = new ArrayList<>(crew); all.addAll(guests); if (captain != null && !all.contains(captain)) all.add(captain);
+    ArrayList<Ragdoll> rds = null; for (Crew c : all) if (c.rd != null) { if (rds == null) rds = new ArrayList<>(); rds.add(c.rd); } if (rds == null) return;
+    if (ragG == null) ragG = new RagGround(this); double c0 = Math.cos(body.ang), s0 = Math.sin(body.ang); double[] g = { Data.PXG * s0, Data.PXG * c0 };
+    if (Math.abs(body.ang - ragAng) > 0.05) { ragAng = body.ang; for (Ragdoll r : rds) r.wake(); }       // the deck tilts: whatever lay still slides
+    for (Crew c : all) if (c.rd != null) c.ragStep(dt, g, ragG);
+    ArrayList<Ragdoll> live = new ArrayList<>(); for (Crew c : all) if (c.rd != null) live.add(c.rd); if (live.size() > 1) Ragdoll.collide(live);
   }
   /** a ball is flying toward this ship: the skilled sailors on deck who can see where it will pass step the other way (a ball is noticed once) */
   void scanBall(Body b, Combat.Ball ball) {
