@@ -28,7 +28,7 @@ public final class Body {
   public static final class WinRt { public double x, y, w, h, s; public boolean fl; public int d = Integer.MIN_VALUE; public double a; public Blk host; }
   /** one end of a rope: on the hull (fixed local position) or on a mast / sail (offset in the mast's frame) */
   public static final class End { public boolean h; public double x, y; public String t; public int mi; public double ox, oy; public Blk host; public boolean hostSet, hostNear; }
-  public static final class RopeRt { public double[] a, b; public String t; public double w = Double.NaN, gr; public int gc, cn = 1, fe; public boolean ts; public String kind; public ArrayList<Integer> hb, mm; public ArrayList<int[]> corners; public End ea, eb; public double L0, T; public boolean alive = true, conv; public double snap, snapT, hx, hy, px, py; }
+  public static final class RopeRt { public double[] a, b; public String t; public double w = Double.NaN, gr; public int gc, cn = 1, fe; public boolean ts; public String kind; public ArrayList<Integer> hb, mm; public ArrayList<int[]> corners; public End ea, eb; public double L0, T; public boolean alive = true, conv; public double snap, snapT, hx, hy, px, py; /** worn by gunfire: the share of its strength lost (0 sound, 1 gone), and where it is weakest is (hx, hy) with the push direction (px, py), in the ship's own frame */ public double dmg; }
   public static final class Leak { public double x, y, A, r; }
   public static final class Hang { public ArrayList<Blk> blocks; public double neck, t; }
   public static final class Fire { public String kind; public Object ref; public double[] spec; public double t, life, sp, acc, snuff, retryT; }

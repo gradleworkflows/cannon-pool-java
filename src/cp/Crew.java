@@ -744,13 +744,14 @@ public final class Crew {
   }
   /** one pull of the trigger with the real gun: a misfire is a flash in the pan; otherwise the hit chance, then the load's damage (a charge of shot counts half its pellets) */
   /** the sigma (rad) of the bullet's wander across the line of fire (depth in the side view): the gun's own error, more for a handful of shot, plus a little for the wind */
-  public static final double SIG_GUN = 0.0035, SIG_GUN_ACC = 0.0022, SIG_GUN_WIND = 0.0004, ROPE_SHOT_P = 0.5, PIERCE_ABSORB = 14, PIERCE_MIN = 10, THIN_ROPE = 1.6;
+  public static final double SIG_GUN = 0.0035, SIG_GUN_ACC = 0.0022, SIG_GUN_WIND = 0.0004, ROPE_SHOT_P = 0.5, PIERCE_ABSORB = 14, PIERCE_MIN = 10, THIN_ROPE = 1.6;  /* (kept for tests: a rope this fine goes with one ball) */
   /** P(a shot that crosses a thin rope really strikes it) = ROPE_SHOT_P x [Phi(hw/sz) - Phi(-hw/sz)], sz = R tan(sigma), R = the distance to the rope, hw = half of (rope + ball) thickness, all in px
    *  (4.5 px to the metre). It is far below the cannon's chance because a ball is 2 cm wide and a rope as thin as that; a handful of shot gets one try per two pellets. */
-  public double ropeShotP(Firearms.Shot sh, double R) {
+  public double ropeShotP(Firearms.Shot sh, double R) { return ropeShotP(sh, R, 1); }
+  public double ropeShotP(Firearms.Shot sh, double R, double gauge) {
     double acc = gun == null ? 3 : gun.acc, ws = World.S != null && World.S.wind != null ? World.S.wind.speed : 0;
     double sg = (SIG_GUN + SIG_GUN_ACC * (9 - Math.min(8, acc)) + SIG_GUN_WIND * ws) * (sh.pellets > 1 ? 2.5 : 1), sz = Math.max(1e-6, R * Math.tan(sg));
-    double hw = (1.5 * 1 + 2) / 2 / 100 * 4.5 * K(), p = ROPE_SHOT_P * (Jx.cdf(hw / sz) - Jx.cdf(-hw / sz));
+    double hw = (1.5 * gauge + 2) / 2 / 100 * 4.5 * K(), p = ROPE_SHOT_P * (Jx.cdf(hw / sz) - Jx.cdf(-hw / sz));
     return sh.pellets > 1 ? 1 - Math.pow(1 - p, Math.max(1, sh.pellets * 0.5)) : p;
   }
   /** where the segment (ox,oy)+t(dx,dy), t in 0..reach crosses the segment a-b: {x, y, t}, or null */
@@ -765,10 +766,10 @@ public final class Crew {
     double k = K(), reach = gunReach() * k, dx = face * Math.cos(a), dy = -Math.sin(a);
     // thin ropes the line crosses (on the deck he stands on)
     Body bd = sq.body; if (bd != null && !bd.ropes.isEmpty()) for (Body.RopeRt rp : bd.ropes) {
-      if (!rp.alive || rp.snap > 0 || rp.mm == null || rp.mm.isEmpty() || Rig.ropeGauge(bd, rp) > THIN_ROPE) continue;
-      double[][] e = Rig.ropeLocalPts(bd, rp); double[] c = crossSeg(mz[0], mz[1], dx, dy, reach, e[0], e[1]); if (c == null) continue;
-      if (sq.rnd.nextDouble() >= ropeShotP(sh, Math.max(4, c[2]))) continue;
-      double[] w0 = bd.worldOf(c[0], c[1]), w1 = bd.worldOf(c[0] + dx, c[1] + dy); Combat.startRip(bd, rp, w0[0], w0[1], (w1[0] - w0[0]) * 400, (w1[1] - w0[1]) * 400, 0.16 + 0.1 * sq.rnd.nextDouble()); World.S.fx(w0[0], w0[1], 0.15, 0.15, "230;210;160"); ropeCuts++;
+      if (!rp.alive || rp.snap > 0 || rp.mm == null || rp.mm.isEmpty()) continue;
+      double[][] e = Rig.ropeLocalPts(bd, rp); double[] c = crossSeg(mz[0], mz[1], dx, dy, reach, e[0], e[1]); if (c == null) continue; double gg = Rig.ropeGauge(bd, rp);
+      if (sq.rnd.nextDouble() >= ropeShotP(sh, Math.max(4, c[2]), gg)) continue;
+      double en = (sh.pellets > 1 ? sh.damage * 0.5 : sh.damage) * (1 - 0.4 * Math.min(1, c[2] / Math.max(1, reach))); double was = rp.dmg; Combat.ropeStrike(bd, rp, c[0], c[1], dx, dy, en); ropeHits++; if (rp.snap > 0 && was < 1) ropeCuts++;
     }
     // the men on the line, nearest first
     ArrayList<Crew> hit = new ArrayList<>(); ArrayList<Double> ds = new ArrayList<>();
@@ -786,7 +787,7 @@ public final class Crew {
     }
     if (struck > 1) throughs++;
   }
-  public int ropeCuts, throughs;
+  public int ropeCuts, ropeHits, throughs;
   /** the shot he fires: the load is spent (a misfire gives a flash and nothing else), the line is flown */
   void shootLine() {
     Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;

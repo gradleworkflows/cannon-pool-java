@@ -249,6 +249,8 @@ public final class Rig {
         if (ext <= 0) { r.T = 0; continue; }
         double[] va = velOf(b, ms, cosA, sinA, ia, pa), vb = velOf(b, ms, cosA, sinA, ib, pb); double ux = dx / L, uy = dy / L, ldot = (vb[0] - va[0]) * ux + (vb[1] - va[1]) * uy;
         double g2 = Math.pow(ropeGauge(b, r), 2), T = Math.max(0, (ROPE_EA * g2 / r.L0) * ext + ROPE_C * g2 * ldot);
+        if (r.snap > 0 && r.dmg > 0.02) { r.T = T; continue; }       // already stretching toward the tear
+        if (r.dmg > 0.02 && T > ROPE_T * g2 * (1 - Math.min(0.98, r.dmg))) { r.snap = r.snapT = 0.2 + 0.12 * Rng.random(); r.T = T; continue; }       // a rope worn by shot gives way at its weak point: it stretches there, then rips
         if (T > ROPE_T * g2) { r.alive = false; b.rigDirty = true; if (snapFn != null) snapFn.run(b, r, new double[] { (pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2 }); continue; }
         r.T = T; double fr = T / (ROPE_T * g2);
         for (int e = 0; e < 2; e++) { int i = e == 0 ? ia : ib; double[] p = e == 0 ? pa : pb; double sgn = e == 0 ? 1 : -1;

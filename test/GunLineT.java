@@ -17,16 +17,26 @@ public class GunLineT {
     double k = cap.K(); cap.face = 1; double[] prev = null;
     for (double D : new double[] { 30, 80, 200, 400 }) {
       cap.x = m[0] - D - 12 * k; cap.y = m[1] + 14 * k; cap.aimA = 0; double[] mz = cap.muzzle(); int n = 6000, cut = 0;
-      for (int i = 0; i < n; i++) { rp.alive = true; rp.snap = 0; cap.fireLine(sh, mz, 0); if (rp.snap > 0) cut++; }
-      double want = cap.ropeShotP(sh, D), got = cut / (double) n; System.out.println("  distance " + D + ": cut " + got + " model " + want);
+      for (int i = 0; i < n; i++) { rp.alive = true; rp.snap = 0; rp.dmg = 0; cap.fireLine(sh, mz, 0); if (rp.snap > 0) cut++; }
+      double gg = Rig.ropeGauge(p, rp), want = cap.ropeShotP(sh, D, gg), got = cut / (double) n; System.out.println("  distance " + D + ": cut " + got + " model " + want);
       ck("the cut rate matches the model at " + D + " px (" + got + " vs " + want + ")", Math.abs(got - want) < 0.03);
       ck("a thin rope is cut rarely (" + want + ")", want < 0.35);
       if (prev != null) ck("further away: less likely", want < prev[0]); prev = new double[] { want };
     }
     ck("a handful of shot has the chance of several pellets", cap.ropeShotP(Firearms.shot(blu, Firearms.load("scatter")), 60) != cap.ropeShotP(sh, 60));
-    // a thick rope is never cut
-    Body.RopeRt thick = null; for (Body.RopeRt q : p.ropes) if (q.alive && q.mm != null && !q.mm.isEmpty() && Rig.ropeGauge(p, q) > Crew.THIN_ROPE) { thick = q; break; }
-    System.out.println("  thick rope present: " + (thick != null));
+    ck("a thicker rope is easier to cross", cap.ropeShotP(sh, 80, 3) > cap.ropeShotP(sh, 80, 1));
+    { TreeMap<String,Integer> hist = new TreeMap<>(); for (Body.RopeRt q : p.ropes) if (q.alive && q.mm != null && !q.mm.isEmpty()) hist.merge(q.t + " g" + Rig.ropeGauge(p, q), 1, Integer::sum); System.out.println("  ropes: " + hist); }
+    // a thick rope takes several balls: it hangs weakened in between, and is cut when the strength is gone
+    Body.RopeRt thick = null; for (Body.RopeRt q : p.ropes) if (q.alive && q.mm != null && !q.mm.isEmpty() && Rig.ropeGauge(p, q) >= 1.9) { thick = q; break; }
+    ck("a thick rope exists (gauge " + (thick == null ? 0 : Rig.ropeGauge(p, thick)) + ")", thick != null);
+    if (thick != null) { double g = Rig.ropeGauge(p, thick), per = sh.damage / (Combat.ROPE_HP * g); int need = (int) Math.ceil(1 / per); double[][] te = Rig.ropeLocalPts(p, thick); double tx = (te[0][0] + te[1][0]) / 2, ty = (te[0][1] + te[1][1]) / 2; int n = 0;
+      System.out.println("  thick rope gauge " + g + ": a ball takes " + per + " of it, " + need + " balls to cut");
+      ck("a thick rope needs more than one ball", need >= 2);
+      while (thick.snap <= 0 && n < 30) { Combat.ropeStrike(p, thick, tx, ty, 1, 0, sh.damage); n++; if (n == 1) { ck("after one ball it is weakened, not cut", thick.dmg > 0 && thick.dmg < 1 && thick.snap <= 0 && thick.alive); ck("the weak point is where it was hit", Math.abs(thick.hx - tx) < 1e-9 && Math.abs(thick.hy - ty) < 1e-9); } }
+      ck("it was cut by ball number " + need + " (" + n + ")", n == need && thick.snap > 0); }
+    // a rope worn almost through tears by itself under the rig's tension
+    { Body.RopeRt sh2 = null; for (Body.RopeRt q : p.ropes) if (q.alive && q.snap <= 0 && q.mm != null && !q.mm.isEmpty() && !"rat".equals(q.t) && q.ea != null && q.eb != null && q != thick) { sh2 = q; break; }
+      if (sh2 != null) { sh2.dmg = 0.99; sh2.hx = (sh2.a[0] + sh2.b[0]) / 2; sh2.hy = (sh2.a[1] + sh2.b[1]) / 2; sh2.px = 1; sh2.py = 0; boolean tore = false; World.S.wind.speed = 14; for (int i = 0; i < 1200 && !tore; i++) { bt.frame(1 / 60.0, in); if (sh2.snap > 0 || !sh2.alive) tore = true; } System.out.println("  worn rope tore under tension: " + tore + " (weak rope load T " + sh2.T + ")"); } }
     // piercing: three men in a row on the deck
     Squad B = World.S.bodies.stream().filter(b -> b.squad != null && b.squad != sq).map(b -> b.squad).findFirst().orElse(null);
     ck("an enemy squad exists", B != null); if (B == null) System.exit(1);

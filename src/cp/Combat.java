@@ -559,6 +559,15 @@ public final class Combat {
     double[] l0 = b.localOf(x, y), l1 = b.localOf(x + vx * 0.02, y + vy * 0.02); double dx = l1[0] - l0[0], dy = l1[1] - l0[1], d = Math.max(1e-6, Jx.hypot(dx, dy));
     rp.snap = rp.snapT = t; rp.hx = l0[0]; rp.hy = l0[1]; rp.px = dx / d; rp.py = dy / d;
   }
+  /** gunfire strength of a rope: a strike with `energy` (the ball's damage left) takes energy / (ROPE_HP x gauge) of the rope's strength at that point (the ball is a chord of fixed width cut out of the rope's width); the thin ones go with one ball,
+   *  a thick shroud takes several and in between it hangs weakened (the tension of the rig then tears it where it was hit). (lx, ly) in the ship's frame, (dx, dy) the way the ball flew */
+  public static final double ROPE_HP = 14;
+  public static void ropeStrike(Body b, Body.RopeRt rp, double lx, double ly, double dx, double dy, double energy) {
+    if (!rp.alive || rp.snap > 0) return; double g = Rig.ropeGauge(b, rp), d = energy / (ROPE_HP * g), n = Math.max(1e-6, Jx.hypot(dx, dy));
+    rp.hx = lx; rp.hy = ly; rp.px = dx / n; rp.py = dy / n; rp.dmg = Math.min(1.5, rp.dmg + d);
+    double[] w = b.worldOf(lx, ly); W().fx(w[0], w[1], 0.12, 0.12, "230;210;160");
+    if (rp.dmg >= 1 - 1e-9) { double[] w1 = b.worldOf(lx + rp.px, ly + rp.py); startRip(b, rp, w[0], w[1], (w1[0] - w[0]) * 400, (w1[1] - w[1]) * 400, 0.16 + 0.1 * Rng.random()); }
+  }
   public static void updateRopes(double dt) {
     World S = W();
     for (Body b : S.bodies) { if (b.ropes.isEmpty() || b.debris || b.sunk) continue; checkRopes(b);

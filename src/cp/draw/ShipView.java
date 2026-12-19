@@ -82,8 +82,9 @@ public final class ShipView {
       double[] mid = null; if (r.snap > 0 && !"rat".equals(r.t)) { double pr = 1 - r.snap / Math.max(1e-6, r.snapT), len = Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), amt = Math.min(34, len * 0.3) * pr; mid = tfm.at(r.hx + r.px * amt, r.hy + r.py * amt); }
       if (!GfxCloth.inView(Math.min(p[0], q[0]) - 20, Math.min(p[1], q[1]) - 20, Math.max(p[0], q[0]) + 20, Math.max(p[1], q[1]) + 20)) continue;
       if ("rat".equals(r.t)) { { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.ladder(dyn, p, q, Jx.tr(r.w) ? r.w : 12, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ts, r.gc, r.gr, r.fe != 1); } continue; }
-      double g = Rig.ropeGauge(b, r), f = clamp(r.T / (Sails.ROPE_T * g * g), 0, 1); boolean sh = "shroud".equals(r.t); double tar = sh ? 0.72 : 1;
-      double thin = mid != null ? 1 - 0.45 * (1 - r.snap / Math.max(1e-6, r.snapT)) : 1; double[][][] segs = mid == null ? new double[][][] { { p, q } } : new double[][][] { { p, mid }, { mid, q } };
+      double g = Rig.ropeGauge(b, r), f = clamp(r.T / (Sails.ROPE_T * g * g * (1 - Math.min(0.98, r.dmg))), 0, 1); boolean sh = "shroud".equals(r.t); double tar = sh ? 0.72 : 1;
+      if (mid == null && r.dmg > 0.05) mid = tfm.at(r.hx + r.px * Math.min(9, Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) * 0.07) * Math.min(1, r.dmg), r.hy + r.py * Math.min(9, Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) * 0.07) * Math.min(1, r.dmg));      // worn by shot: a kink at the weak point
+      double thin = mid != null ? (r.snap > 0 ? 1 - 0.45 * (1 - r.snap / Math.max(1e-6, r.snapT)) : 1 - 0.3 * Math.min(1, r.dmg)) : 1; double[][][] segs = mid == null ? new double[][][] { { p, q } } : new double[][][] { { p, mid }, { mid, q } };
       for (double[][] sg : segs) { double[] sp = sg[0], sq = sg[1];
       if (sh && mid == null && f < 0.05) { GfxMast.rp(dyn, sp[0], sp[1], sq[0], sq[1], 1, GfxMast.SH_T, a, (ri * 0.37) % 1); continue; }      // a shroud is drawn exactly like the other columns of the ratline grid
       if (!Gfx.rope(dyn, sp[0], sp[1], sq[0], sq[1], (2.0 + 0.8 * g) * thin, c(255 * tar, Math.round((255 - 150 * f) * tar), Math.round((255 - 170 * f) * tar)), a, null, (ri * 0.37) % 1))
