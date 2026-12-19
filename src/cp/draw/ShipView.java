@@ -54,7 +54,7 @@ public final class ShipView {
   final ArrayList<MastMesh> mm = new ArrayList<>(); final double mastOff = Math.random();
   /** the masts and sails: each mast is cut in ship-local coordinates only when something about it changed or a twentieth of a second has gone by (the masts take turns, so no frame carries them all), and put onto the ship as it is now */
   void masts(Body b, World S, Gfx.Tf tfm) {
-    boolean fur = S.furled && b.player; long gs = mix(mix(1469598103934665603L, fur ? 1 : 0), Math.round(Math.log(Math.max(1e-3, GfxCloth.VIEW.z)) * 6)); gs = mix(gs, b.facing > 0 ? 1 : 0);
+    boolean fur = S.furled && b.player; long gs = mix(mix(1469598103934665603L, fur ? 1 : 0), Math.round(Math.log(Math.max(1e-3, GfxCloth.VIEW.z)) * 6)); gs = mix(gs, b.facing > 0 ? 1 : 0); gs = mix(gs, SailLight.bucket);
     while (mm.size() < b.masts.size()) mm.add(new MastMesh());
     double[] w0 = tfm.at(0, 0), w1 = tfm.at(1, 0), w2 = tfm.at(0, 1); double[] xf = { w1[0] - w0[0], w1[1] - w0[1], w2[0] - w0[0], w2[1] - w0[1], w0[0], w0[1] };
     sails.clear(); int nm = Math.max(1, b.masts.size());

@@ -243,7 +243,7 @@ public final class Battle {
       double px = S.player.x; if (!Double.isNaN(lastPX)) { double d0 = px - lastPX; if (Math.abs(d0) < 400) voyAcc += d0; voyT += dt; if (voyT >= 1.0) { double d = voyAcc; voyAcc = 0; voyT = 0; voy.step(camp, map, S.heading, d); camp.hour = scene.hour;
         if (voy.blocked) { S.player.vx = 0; if (S.msgT <= 0 || S.t - landT > 3) { landT = S.t; S.say("Land ahead: the way along this heading is shoal water. Turn the heading with , and ."); } }
         if (voy.enteredSea) S.say(voy.note); if (voy.changedDanger) S.weather.place(camp.x, camp.y, map.cw, map.ch, voy.danger, map.coastAt(camp.x, camp.y), map.peakAt(camp.x, camp.y)); } } lastPX = px; }
-    Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1;
+    Squad.DARK = scene.sky ? cp.draw.Lights.dark(scene.hour) : 1; cp.draw.SailLight.setSun(scene.sky ? scene.hour : 12);
     if (campaign && camp != null && map != null && Climate.ON && Climate.WORLD == null && !S.over) { Climate cl = map.climate(7919, Roster.R.day); if (Roster.R.day > cl.t) { cl.t = Roster.R.day - 6; cl.advance(6); } }       // the chart's weather is made once, at the first sea
     if (campaign && camp != null && Climate.ON && Climate.WORLD != null && !paused && !S.over) {       // the chart's weather runs on; once a second the air over the ship is read into the local weather
       seaDay += dt * speed / Climate.DAY_SEC; simT += dt; if (simT >= 1) { simT = 0; Climate cl = Climate.WORLD; double want = Roster.R.day + seaDay; if (want > cl.t) cl.advance(want - cl.t); S.weather.feed(cl.at(camp.x, camp.y)); } }

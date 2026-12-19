@@ -115,6 +115,7 @@ public final class GfxMast {
         boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
         if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; poly(dr, s, rgb(sflat, k), 255, tf); }
       }
+      { double[][] rs0 = rest != null && si < rest.sails.size() ? rest.sails.get(si) : null; SailLight.shade(dr, s, rs0, wp == null || wp.isEmpty() ? Collections.singletonList(s) : wp, tf, t, wind, furled); }
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
       double tr = m.stear != null && si < m.stear.length ? m.stear[si] : 0; int lb = m.ccut != null && si < m.ccut.length ? m.ccut[si] : 0;
       boolean stud = si >= Sails.nBase(m); double ew = 0.5 + 0.8 * Sails.sailThick(m, si) + (stud ? 1.0 : 0), ek = stud ? 0.5 : 0.8;       // a studding sail has a heavier, darker edge (its boltrope): it reads as its own piece of cloth
@@ -124,6 +125,7 @@ public final class GfxMast {
     if (m.ml != 0) poleAndNest.run();
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
+    else if (!furled) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) {
       double L = Jx.hypot(b[2] - b[0], b[3] - b[1]); Art.Can A = Art.can("furl"); double[] fl = b[2] < b[0] ? new double[] { b[2], b[3], b[0], b[1] } : new double[] { b[0], b[1], b[2], b[3] };
