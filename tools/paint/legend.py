@@ -59,16 +59,73 @@ def swept_hair(im, pal, n=1100, seed=21, S=4):
     out = lay.astype(np.float32) * a_b + im[..., :3].astype(np.float32) * (1 - a_b)
     return np.dstack([np.clip(out, 0, 255).astype(np.uint8), (np.clip(a_b + a_h * (1 - a_b), 0, 1)[..., 0] * 255).astype(np.uint8)])
 LONG_HAIR = False
+def blind_eye2(im, S8=8):
+    """a clouded, blind eye with lids, brow and a stitched scar: painted at 8x on the existing face"""
+    big = cv2.resize(im, None, fx=S8, fy=S8, interpolation=cv2.INTER_CUBIC); rgb = big[..., :3].astype(np.float32); Hh, Ww = big.shape[:2]
+    X = lambda x: x * S8; r8 = np.random.RandomState(5)
+    def pts(lst): return np.array([(int(X(x)), int(X(y))) for x, y in lst], np.int32).reshape(-1, 1, 2)
+    yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32)
+    # 1. the opening of the eye (almond)
+    op = pts([(61.2, 31.8), (62.6, 30.3), (64.6, 29.4), (67, 29.1), (69.3, 29.5), (71.4, 30.4), (73.0, 31.5), (71.8, 32.5), (69.5, 33.2), (66.8, 33.3), (64.0, 33.0), (62.2, 32.5)])
+    m = np.zeros((Hh, Ww), np.float32); cv2.fillPoly(m, [op], 1.0, cv2.LINE_AA); m = cv2.GaussianBlur(m, (0, 0), S8 * 0.12)
+    cx, cy = X(67.3), X(31.3)
+    d = np.sqrt(((xx - cx) / X(6.2)) ** 2 + ((yy - cy) / X(2.3)) ** 2)
+    sclera = np.array([140, 152, 148], np.float32) + np.array([30, 26, 26], np.float32) * np.clip(1 - d, 0, 1)[..., None]       # milky, a little blue-grey, lit in the middle
+    # iris: a cloudy grey-blue disk with a darker ring and fine streaks
+    di = np.sqrt((xx - X(67.6)) ** 2 + (yy - X(31.2)) ** 2) / X(1.95); ang = np.arctan2(yy - X(31.2), xx - X(67.6))
+    streak = 0.5 + 0.5 * np.sin(ang * 23 + 3 * np.sin(ang * 5)); iris = np.clip(1 - (di - 0.9) * 10, 0, 1)
+    icol = np.array([112, 126, 126], np.float32) * (0.8 + 0.3 * streak[..., None]); ring = np.clip((di - 0.55) * 3.2, 0, 1) * iris
+    icol = icol * (1 - ring[..., None] * 0.5)
+    eye = sclera * (1 - iris[..., None] * 0.85) + icol * iris[..., None] * 0.85
+    dp = np.sqrt((xx - X(67.9)) ** 2 + (yy - X(31.3)) ** 2) / X(0.78); pup = np.clip(1 - (dp - 0.8) * 3, 0, 1) * 0.8
+    eye = eye * (1 - pup[..., None]) + np.array([48, 50, 56], np.float32) * pup[..., None]                                          # a dull, smeared pupil
+    haze = np.clip(1 - np.sqrt(((xx - X(66.9)) / X(3.8)) ** 2 + ((yy - X(30.6)) / X(1.3)) ** 2), 0, 1) * 0.22
+    eye = eye * (1 - haze[..., None]) + np.array([238, 240, 236], np.float32) * haze[..., None]                                     # the milky film over the cornea
+    spec = np.clip(1 - np.sqrt((xx - X(66.5)) ** 2 + (yy - X(30.4)) ** 2) / X(0.42), 0, 1) * 0.8; eye = eye * (1 - spec[..., None]) + 246 * spec[..., None]
+    # the upper lid throws a shadow on the ball; the lower lid is lit
+    t = np.clip((yy - X(29.0)) / X(2.8), 0, 1); lid = (1 - t) ** 1.4 * 0.78
+    eye = eye * (1 - lid[..., None]) + np.array([46, 60, 92], np.float32) * lid[..., None]
+    rgb = rgb * (1 - m[..., None]) + eye * m[..., None]
+    # veins in the corners
+    for (x0, y0, x1, y1) in [(61.6, 31.8, 63.6, 31.4), (61.8, 32.2, 63.4, 32.6), (72.6, 31.6, 71.0, 31.9), (72.4, 31.9, 70.9, 32.6)]:
+        v = np.zeros((Hh, Ww), np.float32); cv2.line(v, (int(X(x0)), int(X(y0))), (int(X(x1)), int(X(y1))), 1, max(1, int(S8 * 0.16)), cv2.LINE_AA); v = cv2.GaussianBlur(v, (0, 0), 1.2) * m * 0.55
+        rgb = rgb * (1 - v[..., None]) + np.array([70, 76, 170], np.float32) * v[..., None]
+    # lash line on top, a soft lower lid line below
+    ll = np.zeros((Hh, Ww), np.float32); cv2.polylines(ll, [op[:7]], False, 1, int(S8 * 0.5), cv2.LINE_AA); ll = cv2.GaussianBlur(ll, (0, 0), S8 * 0.12) * 0.85
+    rgb = rgb * (1 - ll[..., None]) + np.array([28, 36, 58], np.float32) * ll[..., None]
+    lo = np.zeros((Hh, Ww), np.float32); cv2.polylines(lo, [op[6:]], False, 1, int(S8 * 0.3), cv2.LINE_AA); lo = cv2.GaussianBlur(lo, (0, 0), S8 * 0.15) * 0.5
+    rgb = rgb * (1 - lo[..., None]) + np.array([60, 74, 120], np.float32) * lo[..., None]
+    # a puffy, drooping lid fold above and a bag below
+    fold = np.zeros((Hh, Ww), np.float32); cv2.polylines(fold, [pts([(61.6, 29.9), (64, 28.5), (67, 28.0), (70.5, 28.6), (72.8, 29.8)])], False, 1, int(S8 * 0.45), cv2.LINE_AA); fold = cv2.GaussianBlur(fold, (0, 0), S8 * 0.3) * 0.5
+    rgb = rgb * (1 - fold[..., None]) + np.array([40, 54, 88], np.float32) * fold[..., None]
+    # 2. the scar: through the brow, the lids and the cheek; a pale raised ridge with dark edges and stitch marks
+    path = [(60.3, 16.5), (62.3, 21.8), (63.8, 26.0), (65.4, 30.2), (67.0, 33.8), (69.0, 38.2), (71.0, 42.4), (72.6, 46.2)]
+    path = [(x + 0.55 * np.sin(i * 2.1 + 0.6), y) for i, (x, y) in enumerate(path)]
+    sp = np.array([(X(x), X(y)) for x, y in path], np.float32); pl = pts(path)
+    def ridge(w, blur): s = np.zeros((Hh, Ww), np.float32); cv2.polylines(s, [pl], False, 1, int(S8 * w), cv2.LINE_AA); return cv2.GaussianBlur(s, (0, 0), S8 * blur)
+    shadow = ridge(1.9, .35) - ridge(0.8, .2); shadow = np.clip(shadow, 0, 1) * 0.5
+    rgb = rgb * (1 - shadow[..., None]) + np.array([54, 66, 112], np.float32) * shadow[..., None]
+    core = np.clip(ridge(0.8, .14) * 1.3, 0, 1); rgb = rgb * (1 - core[..., None] * 0.6) + np.array([150, 158, 214], np.float32) * core[..., None] * 0.6
+    hl = np.zeros((Hh, Ww), np.float32); hp = pts([(x - 0.18, y) for x, y in path]); cv2.polylines(hl, [hp], False, 1, int(S8 * 0.28), cv2.LINE_AA); hl = cv2.GaussianBlur(hl, (0, 0), S8 * 0.1) * 0.4
+    rgb = rgb * (1 - hl[..., None]) + np.array([228, 230, 250], np.float32) * hl[..., None]
+    # stitch marks across the scar (not over the eye)
+    for (x, y, ang) in [(61.2, 19.2, 20), (62.6, 23.4, 18), (68.2, 36.6, 24), (70.0, 40.4, 24), (71.6, 44.2, 20)]:
+        a = np.deg2rad(ang); dx, dy = np.cos(a) * 1.15, -np.sin(a) * 1.15 + 0.0
+        tk = np.zeros((Hh, Ww), np.float32); cv2.line(tk, (int(X(x - dx)), int(X(y - dy))), (int(X(x + dx)), int(X(y + dy))), 1, max(1, int(S8 * 0.26)), cv2.LINE_AA); tk = cv2.GaussianBlur(tk, (0, 0), S8 * 0.08)
+        rgb = rgb * (1 - tk[..., None] * 0.85) + np.array([74, 84, 128], np.float32) * tk[..., None] * 0.85
+        tp = np.zeros((Hh, Ww), np.float32); cv2.circle(tp, (int(X(x - dx)), int(X(y - dy))), max(1, int(S8 * 0.2)), 1, -1, cv2.LINE_AA); cv2.circle(tp, (int(X(x + dx)), int(X(y + dy))), max(1, int(S8 * 0.2)), 1, -1, cv2.LINE_AA); tp = cv2.GaussianBlur(tp, (0, 0), S8 * 0.08)
+        rgb = rgb * (1 - tp[..., None] * 0.7) + np.array([50, 56, 96], np.float32) * tp[..., None] * 0.7
+    out = np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), big[..., 3]]); return cv2.resize(out, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_AREA)
 def legend_head():
     h = load('ch0'); h = fade_bottom(h, 10)
     h = tone(h, 'ch0', 16, 10); h = freckles(h, 'ch0'); h = hair_color(h, 'ch0', RED_BGR, 0.98)
-    h = blind_eye(h, 67.5, 31.0, scar_pts=[(61, 19), (63.8, 25.5), (65.6, 31), (68.6, 37.5), (71.4, 44.5)])
+    h = blind_eye2(h)
     # long red hair from the back of the skull, over the shoulders
     if LONG_HAIR: h = np.pad(h, ((0, 22), (0, 0), (0, 0))); h = swept_hair(h, RED); h = crop_bottom(h)
     # the beard: sideburns, cheek, jaw
     h, _ = long_beard(h, [(44, 36), (50, 42), (58, 48), (67, 51), (76, 51)], 62, L=26, taper=.3, lean=.16, belly=.22, pal=RED, seed=12, wave=1.4, ramp=7, clumps=8, canvas_L=40); h = crop_bottom(h)
     # moustache over the lip
-    h, _ = long_beard(h, [(67, 44.5), (76, 45.5)], 72, L=4.2, taper=.25, lean=.35, belly=0, pal=RED, seed=13, n=60, ramp=2, clumps=3, thick=(1.0, 1.6), canvas_L=8); h = crop_bottom(h)
+    h, _ = long_beard(h, [(67, 44.5), (76, 45.5)], 72, L=3.4, taper=.25, lean=.12, belly=0, pal=RED, seed=13, n=60, ramp=2, clumps=3, thick=(1.0, 1.6), canvas_L=8); h = crop_bottom(h)
     # the loose beard gathers into three plaits
     def extra(lay, al, P, rng):
         for x, ln, w, rg, sw, ln_ in [(54, 56, 4.8, [.22, .54, .86], 1.2, .0), (61, 70, 5.2, [.14, .4, .68, .95], -1.0, .03), (67.5, 50, 4.6, [.3, .66, .97], 1.0, .06)]:
