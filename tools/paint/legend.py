@@ -58,12 +58,13 @@ def swept_hair(im, pal, n=1100, seed=21, S=4):
     a_b = al[..., None].astype(np.float32) / 255; a_h = im[..., 3:4].astype(np.float32) / 255
     out = lay.astype(np.float32) * a_b + im[..., :3].astype(np.float32) * (1 - a_b)
     return np.dstack([np.clip(out, 0, 255).astype(np.uint8), (np.clip(a_b + a_h * (1 - a_b), 0, 1)[..., 0] * 255).astype(np.uint8)])
+LONG_HAIR = False
 def legend_head():
     h = load('ch0'); h = fade_bottom(h, 10)
     h = tone(h, 'ch0', 16, 10); h = freckles(h, 'ch0'); h = hair_color(h, 'ch0', RED_BGR, 0.98)
     h = blind_eye(h, 67.5, 31.0, scar_pts=[(61, 19), (63.8, 25.5), (65.6, 31), (68.6, 37.5), (71.4, 44.5)])
     # long red hair from the back of the skull, over the shoulders
-    h = np.pad(h, ((0, 22), (0, 0), (0, 0))); h = swept_hair(h, RED); h = crop_bottom(h)
+    if LONG_HAIR: h = np.pad(h, ((0, 22), (0, 0), (0, 0))); h = swept_hair(h, RED); h = crop_bottom(h)
     # the beard: sideburns, cheek, jaw
     h, _ = long_beard(h, [(44, 36), (50, 42), (58, 48), (67, 51), (76, 51)], 62, L=26, taper=.3, lean=.16, belly=.22, pal=RED, seed=12, wave=1.4, ramp=7, clumps=8, canvas_L=40); h = crop_bottom(h)
     # moustache over the lip
