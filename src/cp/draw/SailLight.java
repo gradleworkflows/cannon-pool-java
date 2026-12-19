@@ -36,7 +36,7 @@ public final class SailLight {
         if (pass == 0) { double a = (u - 0.5 - 0.2 * lx) / 0.36; lit = 0.5 * Math.exp(-a * a * 0.9) * full * 1.0 - 0.12;       // across: the belly is full of light where it faces the sun, and falls away to the luff and the leech
           if (ripple) lit += 0.07 * Math.min(1, wsp) * Math.sin(2 * Math.PI * (dir * u * nrip - ph)) * (0.4 + 0.6 * Math.min(1, bb + 0.25)); }       // the wind's ripples run from luff to leech
         else { double b = (u - 0.42 - 0.12 * ly) / 0.5; lit = 0.4 * Math.exp(-b * b * 0.9) * full - 0.1 - 0.22 * Math.max(0, u - 0.62) / 0.38; }       // down: the foot lies in the shadow of the sail below and of the deck
-        double[] col; int al; if (lit > 0) { col = sunCol; al = (int) (lit * 330 * bright * (0.6 + 0.4 * elev + 0.55 * low)); } else { col = SHADE; al = (int) (-lit * 300 * (0.55 + 0.45 * day)); }
+        double[] col; int al; if (lit > 0) { col = sunCol; al = (int) (lit * 200 * bright * (0.6 + 0.4 * elev + 0.55 * low)); } else { col = SHADE; al = (int) (-lit * 190 * (0.55 + 0.45 * day)); }
         if (al < 1) continue; double[][] r = pass == 0 ? new double[][] { { x0 + q * gw, y0 - 1 }, { x0 + (q + 1) * gw, y0 - 1 }, { x0 + (q + 1) * gw, y1 + 1 }, { x0 + q * gw, y1 + 1 } } : new double[][] { { x0 - 1, y0 + q * gh }, { x1 + 1, y0 + q * gh }, { x1 + 1, y0 + (q + 1) * gh }, { x0 - 1, y0 + (q + 1) * gh } };
         clipped(dr, r, pieces, col, al, tf); } }
   }
@@ -44,6 +44,6 @@ public final class SailLight {
   public static void fold(Painter dr, double[][] ln, Tf tf) {
     if (!ON || ln == null || ln.length < 2) return; double lx = sx, ly = -(0.35 + 0.8 * elev), ll = Math.hypot(lx, ly); lx /= ll; ly /= ll;
     ribbon(dr, ln, 1.9, SHADE, 120, tf);
-    if (bright > 0.06) { double[][] o = new double[ln.length][]; for (int i = 0; i < ln.length; i++) o[i] = new double[] { ln[i][0] + lx * 1.4, ln[i][1] + ly * 1.4 }; ribbon(dr, o, 1.1, SUNC, (int) (110 * bright), tf); }
+    if (bright > 0.06) { double[][] o = new double[ln.length][]; for (int i = 0; i < ln.length; i++) o[i] = new double[] { ln[i][0] + lx * 1.4, ln[i][1] + ly * 1.4 }; ribbon(dr, o, 1.1, SUNC, (int) (55 * bright), tf); }
   }
 }
