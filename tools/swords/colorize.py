@@ -6,7 +6,7 @@ import sys, os, json
 import numpy as np, cv2
 WORK = sys.argv[1]
 args = [a for a in sys.argv[2:] if not a.startswith("--")]
-style = "brass"
+style = "iron"
 for i, a in enumerate(sys.argv):
     if a == "--style": style = sys.argv[i + 1]; args = [x for x in args if x != style]
 os.makedirs(os.path.join(WORK, "colour"), exist_ok=True)
@@ -37,9 +37,19 @@ def colourise(im, g, hilt_style):
     blade = ramp(lum, "steel"); gd = ramp(lum, hilt_style); grip = ramp(lum, "leather"); pom = ramp(lum, hilt_style)
     band = max(3, int(h * 0.025))
     w_blade = np.clip((guard_y - band - rows) / band + .5, 0, 1)[..., None]       # 1 above the guard, 0 below
-    w_grip = ((rows > guard_y + band) & (rows < pommel_y))[..., None].astype(np.float32)
+    # grip: only the narrow central column below the guard (not the curved quillons / knuckle bow)
+    A = im[..., 3] > 12
+    seg = slice(guard_y + band, pommel_y)
+    wid = A[seg].sum(1); wid = wid[wid > 0]
+    cols = np.arange(im.shape[1])[None, :]
+    cxs = np.array([np.median(np.nonzero(r)[0]) for r in A[seg] if r.any()])
+    cx0 = float(np.median(cxs)) if len(cxs) else im.shape[1] / 2
+    gw = float(np.percentile(wid, 40)) if len(wid) else 10
+    near = (np.abs(cols - cx0) < gw * 0.75)
+    w_grip = (((rows > guard_y + band) & (rows < pommel_y)) & near)[..., None].astype(np.float32)
     w_pom = (rows >= pommel_y)[..., None].astype(np.float32)
     w_guard = np.clip(1 - w_blade - w_grip - w_pom, 0, 1)
+    w_grip = cv2.GaussianBlur(w_grip[..., 0], (5, 5), 0)[..., None]
     out = blade * w_blade + grip * w_grip + pom * w_pom + gd * w_guard
     # keep the photo's own micro-contrast: blend 75 % ramp colour with 25 % original grey
     orig = im[..., :3].astype(np.float32)
