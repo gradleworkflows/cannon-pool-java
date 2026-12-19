@@ -112,11 +112,14 @@ public final class Squad {
   public int alive() { int n = 0; for (Crew c : everyone()) if (!c.dead()) n++; return n; }
   /** everyone who can go over to the enemy ship takes the walk to the rail; returns how many */
   public int noBill, lastRaidClimb;       // how many were left behind for want of a boarding bill (last order), and whether it was a climb
-  public int raid(Body tb) {
+  public int raid(Body tb) { return raid(tb, 1); }
+  /** `share` of the crew goes over (the gunners stay at their guns when it is less than 1) */
+  public int raid(Body tb, double share) {
     noBill = 0; Squad es = tb.squad; if (es == null || body == null || es.top.isEmpty()) return 0; boolean climb = Raid.climb(body, tb); lastRaidClimb = climb ? 1 : 0; double dirS = tb.x >= body.x ? 1 : -1; int k = 0;
     double[] ref = null; int gn = -1; double bd = 1e18;
     for (Crew c : crew) {
       if (c.dead() || c.watch || c.mode == Crew.M_WATER || c.mode == Crew.M_RAID) continue; int h = c.here(); if (h < 0) continue;
+      if (share < 1 && (c.mode == Crew.M_GUN || (c.id * 7 + 3) % 100 >= share * 100)) continue;
       if (climb && !Raid.hasBill(c)) { noBill++; continue; }                  // the enemy deck is higher: only sailors with a boarding bill can climb up
       int ln = -1; double best = -1e18;                                      // the rail: the walkable top-deck spot nearest the enemy, on the piece of deck this sailor can reach
       for (int n : top) { if (comp[n] != comp[h]) continue; double[] p = nav.nodes.get(n); if (!solid(p[0], p[1]) || !solid(p[0] - 12, p[1]) || !solid(p[0] + 12, p[1])) continue; double v = dirS * body.worldOf(p[0], p[1])[0]; if (v > best) { best = v; ln = n; } }

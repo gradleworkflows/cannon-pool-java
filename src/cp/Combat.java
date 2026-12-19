@@ -854,6 +854,34 @@ public final class Combat {
     return v * v * Math.sin(2 * ee * RAD) / PXG;
   }
   static double aiGunWeight(Body.Gun c) { Cannon ct = CANNONS[c.type]; Ammo am = Data.shotFor(ct, aiAmmo(ct)); return ct.dmg * (1 + 8 * ct.mass) * (ct.cal != 0 ? ct.cal : 1) / Math.max(0.3, am.reload * ct.reload); }
+  /** how readily the people of each power board (1 = by the book): the free pirates and the clans like it, the merchants only take a helpless prey */
+  static final double[] BOLD = { 0.95, 1.1, 0.85, 1.0, 1.3, 1.15, 0.6 };
+  /** does this ship's captain board the target? He weighs the men (how many, how hurt), the guns (is he losing the duel?), the prey (crippled, dismasted) and his own temper; he does not board with a sinking
+   *  ship or too few hands, and once he has made up his mind he sticks to it unless the odds turn badly against him. */
+  public static void aiBoard(Body e, Body p) {
+    Body.Ai A = e.ai; if (e.fixed || e.squad == null || p == null || p.squad == null || p.captured || p.sunk || e.team == p.team || e.sunk || e.dead) { A.board = 0; return; }
+    if (Double.isNaN(A.bold)) A.bold = clamp((e.faction >= 0 && e.faction < BOLD.length ? BOLD[e.faction] : 1) * (0.85 + 0.3 * Rng.random()), 0.5, 1.5);
+    int em = e.squad.living(), pm = Math.max(1, p.squad.living()); double eh = e.squad.hpFrac(), ph = Math.max(0.05, p.squad.hpFrac());
+    int eg = 0, pg = 0; for (Body.Gun c : e.cannons) if (c.alive) eg++; for (Body.Gun c : p.cannons) if (c.alive) pg++;
+    double men = em * eh / (pm * ph), duel = (pg + 1.0) / (eg + 1.0), hullE = e.hullFrac(), hullP = p.hullFrac(); int mastsP = 0, mastsAll = 0; for (Mast k : p.masts) { mastsAll++; if (k.alive) mastsP++; }
+    boolean crippled = hullP < 0.45 || mastsAll > 0 && mastsP == 0, losing = duel > 1.5 && hullE < 0.85; double odds = men * A.bold;
+    String why = ""; boolean go = false;
+    if (em >= 5 && hullE > 0.3 && Math.abs(e.x - p.x) < 3000) {
+      if (odds >= 1.35) { go = true; why = "outnumbers"; }
+      else if (odds >= 0.95 && losing) { go = true; why = "losing the guns"; }
+      else if (odds >= 0.8 && crippled) { go = true; why = "crippled prey"; }
+    }
+    if (A.board > 0 && !go && em >= 4 && hullE > 0.25 && odds >= 0.6 && Math.abs(e.x - p.x) < 3500) { go = true; why = A.why; }       // he has decided: only bad odds stop him
+    if (go && A.board == 0 && p.player) W().say("The enemy ship turns toward you: she means to board!");
+    A.board = go ? 1 : 0; A.why = why; A.boardWhy = odds;
+  }
+  /** a ship that boards: it throws the hooks when it is near, and sends its men over when the rails are together */
+  public static void aiBoardAct(World S, Body e, Body p, double dt) {
+    Body.Ai A = e.ai; A.boardT -= dt; if (e.squad == null || p.squad == null || !Raid.can(e, p)) return;
+    double gap = Raid.gap(e, p);
+    if (gap > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = e; S.grapB = p; S.grapT = 50; S.grapCut = 20 + Rng.random() * 20; S.grapFade = 0; if (p.player) S.say("ENEMY GRAPPLING HOOKS!  She hauls herself alongside"); }
+    if (Raid.alongside(e, p) && A.boardT <= 0 && !e.squad.boardFailed) { int n = e.squad.raid(p, 0.75); A.boardT = 6; if (n > 0 && p.player) S.say("BOARDERS!  " + n + " enemy sailors come over the rail"); }
+  }
   public static void aiThink(Body e, Body p) {
     Body.Ai A = e.ai; ArrayList<Body.AiGun> mine = new ArrayList<>();
     for (Body.Gun c : e.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = aiReach(e, c) * 0.92; g.w = aiGunWeight(c); mine.add(g); }

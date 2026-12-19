@@ -283,10 +283,11 @@ public final class Game {
       if (tg != null) {
         double dx = tg.x - b.x; int ng = 0; for (Body.Gun c : b.cannons) if (c.alive) ng++;
         double band = ng > 2 ? Math.max(90, 0.04 * b.ai.hold) : 0, want = Math.abs(dx) - b.ai.hold; want = Math.abs(want) < band ? 0 : want - Math.signum(want) * band;
+        if (b.ai.board > 0 && tg.squad != null) { double gp = Raid.gap(b, tg); want = gp > Raid.ALONG * 0.6 ? gp - Raid.ALONG * 0.3 : 0; }       // a ship that means to board closes until the rails touch
         th = clamp(want * 1.2, -Combat.THRUST, Combat.THRUST) * Math.signum(dx);
         if (S.vsFoes != null) th = Combat.aiSpace(b, th);
         if (Math.abs(dx) < 500 && b.hullFrac() < Raid.MAXHP) th = 0;                                  // a crippled ship stops running: it lets the enemy come alongside (and the boarders)
-        Body.Ai A = b.ai; A.t = A.t - dt; if (A.t <= 0) { A.t = 0.5; Combat.aiThink(b, tg); }
+        Body.Ai A = b.ai; A.t = A.t - dt; if (A.t <= 0) { A.t = 0.5; Combat.aiBoard(b, tg); Combat.aiThink(b, tg); } if (A.board > 0) Combat.aiBoardAct(S, b, tg, dt);
         A.gap = A.gap - dt;
         for (Body.Gun c : b.cannons) if (c.alive) c.cd -= dt * S.catchUp;
         double dist = Math.abs(dx);
@@ -434,8 +435,9 @@ public final class Game {
     if (b == null || a.sunk || b.sunk || a.dead || b.dead || S.over || (S.grapT -= dt) <= 0) { S.grapA = S.grapB = null; return; }
     double gap = Raid.gap(a, b);
     if (gap > Raid.GRAPPLE * 1.15) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say("The grappling hooks snap: the ships drift apart"); return; }     // drifted too far: the lines part
-    Body foe = a.player ? b : a; int hands = 0; if (foe.squad != null && !foe.captured) for (Crew c : foe.squad.crew) if (!c.dead() && !c.inWater) hands++;
-    if (hands > 0) { S.grapCut -= dt * Math.min(1, hands / 6.0); if (S.grapCut <= 0) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say("The enemy cut the grappling hooks!"); return; } }       // the other crew hack at the lines: fewer hands, slower
+    Body foe = b; int hands = 0;       // the hooks are held by the ship that threw them (a); the boarded one (b) hacks at them
+     if (foe.squad != null && !foe.captured) for (Crew c : foe.squad.crew) if (!c.dead() && !c.inWater) hands++;
+    if (hands > 0) { S.grapCut -= dt * Math.min(1, hands / 6.0); if (S.grapCut <= 0) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say(a.player ? "The enemy cut the grappling hooks!" : "Your crew cut the enemy's grappling hooks!"); return; } }       // the other crew hack at the lines: fewer hands, slower
     double dir = Math.signum(b.x - a.x == 0 ? 1 : b.x - a.x), rel = (b.vx - a.vx) * dir;      // rel < 0: closing
     if (gap > Raid.ALONG * 0.55) { double vc = clamp(gap * 0.4, 40, 140), d = vc + rel; if (d > 0) { double ma = a.M, mb = b.M, k = clamp(3 * dt, 0, 1) * d / (ma + mb); a.vx += dir * k * mb; b.vx -= dir * k * ma; } }
     else if (rel < 0) { double k = clamp(4 * dt, 0, 1) * -rel / 2; a.vx -= dir * k; b.vx += dir * k; }       // touching: take the closing speed out so they lie together
