@@ -90,6 +90,7 @@ public final class ShipView {
       if (!Gfx.rope(dyn, sp[0], sp[1], sq[0], sq[1], (2.0 + 0.8 * g) * thin, c(255 * tar, Math.round((255 - 150 * f) * tar), Math.round((255 - 170 * f) * tar)), a, null, (ri * 0.37) % 1))
         line(dyn, sp[0], sp[1], sq[0], sq[1], (1.2 + 0.5 * g) * (sh ? 1.2 : 1) * thin, c(Math.round((168 + 80 * f) * tar), Math.round((140 - 90 * f) * tar), Math.round((96 - 56 * f) * tar)), a, null);
       }
+      if (mid == null && !sh) for (int sd = 0; sd < 2; sd++) { Body.End en = sd == 0 ? r.ea : r.eb; if (en != null && !en.h && "sail".equals(en.t)) SailEnds.fit(dyn, tfm, sails, e[sd], e[1 - sd], g, a); }
       if (mid == null && r.fe >= 3) { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.endFit(dyn, p, q, r.fe, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ea == null || r.ea.h, r.eb == null || r.eb.h); }
       if (mid == null && (sh || r.fe == 2)) { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.shroudFit(dyn, p, q, sh ? r.cn : 1, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ea == null || r.ea.h, r.eb == null || r.eb.h, r.fe == 2 || (sh && r.fe == 0), sh); }
     }

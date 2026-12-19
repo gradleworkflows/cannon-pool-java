@@ -45,14 +45,14 @@ public final class SailTrim {
     for (int i = 0; i <= nr; i++) { double u = (i + 0.5) / (nr + 1), px = y[0] + (y[2] - y[0]) * u, py = y[1] + (y[3] - y[1]) * u; if (px < x0 - 1 || px > x1 + 1) continue; double th = y[4] != 0 ? y[4] : 2.6;
       line(dr, px - 0.8, py - th * 0.55, px + 0.8, py + th * 0.55 + 1.8, 0.95, tint, 255, tf); circle(dr, px + 0.8, py + th * 0.55 + 1.8, 0.7, TAR, 255, tf, 6); }
     // the reef bands: a strip of doubled canvas across the sail, one or two, with the reef points hanging through it in pairs
-    if (z > 0.3) for (double d : H > 46 ? new double[] { 0.27, 0.52 } : new double[] { 0.34 }) {
+    if (false) for (double d : H > 46 ? new double[] { 0.27, 0.52 } : new double[] { 0.34 }) {
       double yy = top + d * H, bh = Math.max(2.2, H * 0.04); double[] a = slice(s, yy + 0.3), b = slice(s, yy + bh - 0.3); if (a == null || b == null) continue; double xl = Math.max(a[0], b[0]) + 1.2, xr = Math.min(a[1], b[1]) - 1.2; if (xr - xl < 8) continue;
       poly(dr, new double[][] { { xl, yy }, { xr, yy }, { xr, yy + bh }, { xl, yy + bh } }, new double[] { 255, 248, 230 }, 26, tf);
       line(dr, xl, yy, xr, yy, 0.5, STITCH, 120, tf); line(dr, xl, yy + bh, xr, yy + bh, 0.5, STITCH, 120, tf);
       for (double x = xl + 3; x < xr - 2; x += Math.max(6.5, W / 14)) { double[] pt = { tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8 }; line(dr, x, yy + 0.3, x - 0.2, yy + bh + 2.6, 0.7, pt, 235, tf); line(dr, x + 1.1, yy + bh - 0.2, x + 1.0, yy + bh + 2.2, 0.55, pt, 200, tf); }
     }
     // the buntlines: from the foot, over the face of the sail, up to the yard, which is how the sail is gathered up to be furled
-    if (z > 0.3 && H > 30) for (double u : new double[] { 0.3, 0.7 }) {
+    if (false) for (double u : new double[] { 0.3, 0.7 }) {
       double[] f = slice(s, bot - 1.2); if (f == null) continue; double fx = f[0] + (f[1] - f[0]) * u, hx = x0 + W * (0.38 + 0.24 * u), yy = top + 1.0, sag = 0.02 * W;
       double px = fx, py = bot - 0.8; int seg = 6; for (int i = 1; i <= seg; i++) { double t = i / (double) seg, nx = fx + (hx - fx) * t + Math.sin(t * Math.PI) * sag * (u < 0.5 ? -1 : 1), ny = bot - 0.8 + (yy - (bot - 0.8)) * t; if (!rope(dr, px, py, nx, ny, 0.95, tint, 255, tf, i * 0.31)) line(dr, px, py, nx, ny, 0.9, tint, 255, tf); px = nx; py = ny; }
       circle(dr, hx, yy, 1.1, TAR, 255, tf, 8);
