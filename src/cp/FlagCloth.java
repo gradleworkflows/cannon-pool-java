@@ -11,8 +11,8 @@ public final class FlagCloth {
   /** (ax, ay) is the top corner of the hoist side; W the length of the fly, H the height of the hoist; app the apparent wind (signed) */
   public FlagCloth(double ax, double ay, double W, double H, double app, double t, long seed) {
     this.ax = ax; this.ay = ay; this.W = W; this.H = H; this.t = t; this.seed = seed;
-    double a = Math.abs(app); s = Math.max(0.05, Math.min(1, a / 0.5)); d = app >= 0 ? 1 : -1;
-    th = (1 - s) * Math.toRadians(58); amp = H * (0.05 + 0.2 * s); om = 2.2 + 11 * s; droop = (1 - s) * 0.4 * H;
+    double a = Math.abs(app); s = Math.max(0.05, Math.min(1, a / 0.25)); d = app >= 0 ? 1 : -1;
+    th = (1 - s) * (1 - s) * Math.toRadians(62); amp = H * (0.05 + 0.2 * s); om = 2.2 + 11 * s; droop = (1 - s) * 0.4 * H;
   }
   public void rotate(double cx, double cy, double ang) { rx = cx; ry = cy; rb = ang; }
   /** the phase of the wave at (u, v) */
