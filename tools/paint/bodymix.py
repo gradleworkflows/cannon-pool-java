@@ -16,9 +16,10 @@ def overlay(im, keep=(), only=(), scale=4):
         if len(polys): k = lasso(im.shape, polys, 0)[..., None] * 0.45; f = f * (1 - k) + np.array(col, np.float32) * k
     return cv2.resize(f.astype(np.uint8), None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
 LASSO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lasso.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lasso.json')) else {}
-def recolor(im, hue, sat=1.0, val=1.0, zone=None, smin=0.0, vmax=None, piece=None, layer='vest', sth=None):
+def recolor(im, hue, sat=1.0, val=1.0, zone=None, smin=None, vmax=None, piece=None, layer='vest', sth=None):
+    if smin is None: smin = 0.32 if (piece in LASSO and layer == 'vest') else 0.0
     if vmax is None: vmax = 0.92 if layer == 'sash' else 0.66
-    if sth is None: sth = 0.08 if layer == 'sash' else 0.28
+    if sth is None: sth = 0.08 if (layer == 'sash' or piece in LASSO) else 0.28
     """Recolour coloured cloth (not the bright shirt, not metal) inside zone=(y0,y1) fractions."""
     h = hsv(im); a = im[..., 3]; H, W = a.shape
     s = h[..., 1] / 255; v = h[..., 2] / 255

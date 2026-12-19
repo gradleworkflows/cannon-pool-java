@@ -1,7 +1,7 @@
 import cv2, json, numpy as np, os
 from bodymix import *
 R = json.load(open('../../res/art/ragparts.json')); ART = '../../res/art/'
-HEAD_BASE = {'red_lad': 'ch3', 'dark_heavy': 'ch0', 'old_scar': 'ch4', 'brown_rag': 'ch6', 'blond_lad': 'ch7', 'black_beard': 'cap', 'red_rag_dirty': 'ch5', 'yellow_rag': 'ch2'}
+HEAD_BASE = {**{'b2_' + k: 'cap' for k in ['old','medium','long','fork','vlong','point','short','braid','fork2','vlong2']}, 'red_lad': 'ch3', 'dark_heavy': 'ch0', 'old_scar': 'ch4', 'brown_rag': 'ch6', 'blond_lad': 'ch7', 'black_beard': 'cap', 'red_rag_dirty': 'ch5', 'yellow_rag': 'ch2'}
 def part(rig, p): return cv2.imread(ART + R[rig]['parts'][p]['file'], -1), (R[rig]['parts'][p]['pvx'], R[rig]['parts'][p]['pvy'])
 def blit(c, im, x, y):
     H, W = c.shape[:2]; h, w = im.shape[:2]; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
@@ -12,8 +12,8 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
     L = R[body]['layout']; P = {}
     for p in ['head', 'torso', 'arm', 'thigh_a', 'boot_a', 'thigh_b', 'boot_b']: P[p] = part(body, p)
     t = P['torso'][0]
-    if vest: t = recolor(t, *vest, piece=body, layer='vest')
-    if sash: t = recolor(t, *sash, piece=body, layer='sash')
+    if vest: t = recolor(t, *vest[:3], smin=(vest[3] if len(vest) > 3 else None), piece=body, layer='vest')
+    if sash: t = recolor(t, *sash[:3], smin=(sash[3] if len(sash) > 3 else None), piece=body, layer='sash')
     if shirt: t = dye_shirt(t, *shirt)
     if wear_n: t = wear(t, wear_n, seed)
     P['torso'] = (t, P['torso'][1])
