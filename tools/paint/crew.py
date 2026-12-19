@@ -43,9 +43,11 @@ def thicken_arm(part, hand, k):
     w = np.clip((0.95 - u) / 0.15, 0, 1); r = k * w
     grow = np.clip(r - dist + 0.5, 0, 1) * (~solid)
     out = im.copy(); m = grow > 0; out[m, :3] = col[m]; out[..., 3] = np.maximum(a, (grow * 255).astype(np.uint8)); return out, (px, py)
-def defringe(im):
-    """the pale flecks between the fingers (and on the nails) become shadow"""
-    a = im[..., 3]; w = ((im[..., :3].min(2) > 165) & (a > 0)).astype(np.uint8)
+def defringe(im, pivot, hand):
+    """the pale flecks between the fingers (and on the nails) become shadow; only in the hand, so the cream sleeve keeps its highlights"""
+    a = im[..., 3]; H, W = a.shape; d = np.array([hand[0] - pivot[0], hand[1] - pivot[1]], np.float32); Ln = float(np.hypot(*d)); d /= Ln
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); u = ((xx - pivot[0]) * d[0] + (yy - pivot[1]) * d[1]) / Ln
+    w = ((im[..., :3].min(2) > 165) & (a > 0) & (u > 0.80)).astype(np.uint8)
     if not w.any(): return im
     w = cv2.dilate(w, np.ones((3, 3), np.uint8)); fixed = cv2.inpaint(np.ascontiguousarray(im[..., :3]), w, 2, cv2.INPAINT_TELEA)
     out = im.copy(); out[..., :3] = np.where(w[..., None] > 0, (fixed * 0.86).astype(np.uint8), im[..., :3]); return out
@@ -75,13 +77,15 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
         im = clean_islands(im); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
-    P['arm'] = (defringe(P['arm'][0]), P['arm'][1])
+    P['arm'] = (defringe(P['arm'][0], P['arm'][1], R[body]['hand']), P['arm'][1])
     if bulk != 1.0: P['arm'] = thicken_arm(P['arm'], R[body]['hand'], (bulk - 1) * 16)      # strong men: thicker arms, same length
     if arm: P['arm'] = shorten_arm(P['arm'], R[body]['hand'], arm)                              # the painted arms hang to the knee: shorter, not smaller
     if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
         P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); pass
         for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
         for k in ('boot_a', 'boot_b'): P[k] = scale_part(P[k], 1 + (bulk - 1) * .6, 1.0)
+        import copy; L = copy.deepcopy(L); sx, sy = bulk, 1 + (bulk - 1) * .35; tpv = L['torso']['pv']      # the shoulders and the neck sit on the scaled torso, so they move with it
+        for k in ('armN', 'armF', 'head'): pv = L[k]['pv']; L[k]['pv'] = [pv[0] + (pv[0] - tpv[0]) * (sx - 1), pv[1] + (pv[1] - tpv[1]) * (sy - 1)]
     return P, L
 def draw(P, L, c, ox, oy):
     def put(name, key, lay):
