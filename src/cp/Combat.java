@@ -275,6 +275,7 @@ public final class Combat {
   public static void mastCut(Body b, Mast k, double hx, double hy) {
     if (!k.alive) return; if (Sails.isRopeSail(k) || Sails.isFixed(k)) { mastBreak(b, k); return; }
     double[] l = b.localOf(hx, hy); double top = k.cutH > 0 ? k.cutH : k.h, cutH = k.y - l[1];
+    if (cutH < k.h - 2) Flags.shootAway(k);
     if (cutH < Math.max(14, k.h * 0.12)) { mastBreak(b, k); return; }
     if (cutH >= top - 3) cutH = top - 3; if (top < 17) { mastBreak(b, k); return; }
     World S = W(); java.util.function.Function<double[], double[]> L = p -> b.worldOf(p[0], p[1]);
@@ -643,6 +644,10 @@ public final class Combat {
             cornerHit(b, k, si, shp, lx, ly, ball.r, bx, by, ball.vx, ball.vy);
             if (k.alive && !k.sailGone && !Sails.goneAt(k, si) && (st[si] >= 1 || Sails.openFrac(k, si) >= 0.6)) sailBreakOne(b, k, si);
           }
+        }
+        if (shp.cloth != null && k.fl.shows() && (ball.torn == null || !ball.torn.contains(Arrays.asList(k, "flag"))) && pointInPolyAny(shp.flag, lx, ly)) {      // a flag is cloth too: the ball goes through it and leaves a hole; the cloth frays, and a flag hit often enough is gone
+          if (ball.torn == null) ball.torn = new HashSet<>(); ball.torn.add(Arrays.asList(k, "flag")); double[] uv = shp.cloth.uvOf(lx, ly);
+          Flags.strike(k, uv[0], uv[1], clamp(ball.r / (k.fl.ensign ? 15.0 : 4.2), 0.05, 0.35)); if (k.fl.tear >= 0.97) Flags.shootAway(k);
         }
         if (k.alive && !Sails.isRopeSail(k) && !Sails.isFixed(k)) for (double[] yd : shp.yards) {      // a yard (the spar a sail hangs from) is a thin stick across the mast: a ball that crosses it can break it, and the sail comes down with it
           int yi = (int) yd[5]; List<Object> yk = Arrays.asList(k, "yard" + yi); if (Sails.ybrAt(k, yi) || (ball.torn != null && ball.torn.contains(yk))) continue;

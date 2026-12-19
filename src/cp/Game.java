@@ -310,6 +310,7 @@ public final class Game {
       if (b.player && !b.fixed) for (Body.Gun c : b.cannons) c.cd -= dt * S.catchUp;
       if (!b.debris && !b.sunk) Inside.updateInside(b, dt);
       if (!b.debris && !b.sunk) { if (b.linkCheck) { b.linkCheck = false; Break.integrity(b); } Break.hangStep(b, dt); }
+      if (!b.debris && !b.sunk) Flags.update(S, b, dt);
       if (!b.debris && !b.sunk) Rig.rigStep(b, dt, W, S.furled, (bb, kk) -> Combat.hitMast(bb, kk, 1e9), (bb, rp, pt) -> { S.fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); if (bb.player) S.say("A stay snapped!"); });
       if (!b.debris && !b.sunk && !b.rigDirty) for (Mast k : new ArrayList<>(b.masts)) {
         if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }

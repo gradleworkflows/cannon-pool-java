@@ -18,8 +18,10 @@ public final class Factions {
     /* VOODOO   */ { -1, -1, -1, -1, 0, 2, -1 },
     /* MERCHANT */ { 1, -1, 2, 1, -2, -2, 1 } };
   /** the flag colours: base, and the mark on it */
-  public static final double[][] BASE = { { 36, 66, 140 }, { 158, 30, 34 }, { 28, 112, 88 }, { 30, 120, 172 }, { 22, 22, 26 }, { 96, 40, 120 }, { 188, 150, 50 } };
-  public static final double[][] MARK = { { 238, 192, 62 }, { 240, 238, 230 }, { 238, 192, 62 }, { 245, 245, 240 }, { 240, 238, 230 }, { 80, 220, 120 }, { 245, 245, 240 } };
+  public static final double[][] BASE = { { 36, 66, 140 }, { 158, 30, 34 }, { 28, 112, 88 }, { 30, 120, 172 }, { 22, 22, 26 }, { 96, 40, 120 }, { 188, 150, 50 }, { 240, 240, 236 } };
+  public static final double[][] MARK = { { 238, 192, 62 }, { 240, 238, 230 }, { 238, 192, 62 }, { 245, 245, 240 }, { 240, 238, 230 }, { 80, 220, 120 }, { 245, 245, 240 }, { 205, 205, 200 } };
+  /** the third colour of each flag */
+  public static final double[][] ACC = { { 245, 245, 240 }, { 24, 22, 24 }, { 245, 245, 240 }, { 24, 170, 170 }, { 176, 30, 30 }, { 20, 10, 28 }, { 30, 26, 24 }, { 160, 160, 156 } };
   /** what a ship that is not a sea power of the five (a fort, a wreck) flies: nothing */
   public static int rel(int a, int b) { return a < 0 || b < 0 ? 0 : REL[a][b]; }
   public static String name(int f) { return f < 0 ? "no colours" : NAME[f]; }

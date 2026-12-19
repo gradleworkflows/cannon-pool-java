@@ -29,6 +29,7 @@ public final class Mast {
   public double pw = 7, sw = 1; public double[] ss, ys, sx, sv, so, swh, stx; public int sty, ml; public boolean flip; public double rg = 1; public int wood = Integer.MIN_VALUE;
   public double phi, om, rust = 1, hin, ang; public Cust[] cs; /** studding (side) sails: per tier, bit 1 = a sail fore of the course, bit 2 = aft of it */ public int[] stud; public ArrayList<Xt> xt;
   // live state
+  /** the flag this mast flies (colours, hoist, tears) */ public Flag fl = new Flag();
   public boolean alive = true, sailGone; public double cutH, hp, maxHp, tear, sailF = Double.NaN, rigLoad, wload;
   public boolean[] sgone; public double[] stear; public int[] ccut; public boolean[] ybr; public double[] ydmg;     // ybr: the yard of that sail is broken and the sail has come down;     // ccut: per sail, a bit per corner torn loose;   // per sail (copy-on-write for sgone): a sail shot away on its own, the damage each sail has taken
   public double[] slackS; public ArrayList<double[]> pulls; public ArrayList<SailRt> sails;

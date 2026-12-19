@@ -161,7 +161,7 @@ public final class GfxMast {
         }
       }
     }
-    if (sh.flag != null) { int fl = Factions.SHOWN; if (fl < 0) poly(dr, sh.flag, rgb(FLAG, 1), 255, tf); else flagOf(dr, sh.flag, fl, tf); }
+    if (sh.cloth != null) FlagArt.draw(dr, sh.cloth, m.fl, tf);
   }
   /** a power's colours on the flag's own cloth: the shape (waved by the wind) is the base, the mark goes on it by the flag's own corners */
   static void flagOf(Painter dr, double[][] F, int fl, Gfx.Tf tf) {

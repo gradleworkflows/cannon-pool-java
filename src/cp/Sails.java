@@ -130,7 +130,7 @@ public final class Sails {
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
     public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
-    public double[][] flag; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
+    public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
   static double[][] cat(double[][]... parts) { ArrayList<double[]> r = new ArrayList<>(); boolean first = true; for (double[][] p : parts) { for (int i = first ? 0 : 1; i < p.length; i++) r.add(p[i]); first = false; } return r.toArray(new double[0][]); }
@@ -333,15 +333,16 @@ public final class Sails {
       }
       pullAll(out.sails);
       if (!isFixed(m)) {
-        double d = dir != 0 ? dir : 1; double[][] fl = new double[9][], fl2 = new double[9][];
-        for (int k = 0; k <= 8; k++) { double s = k / 8.0, y = by - h - 4 + 2.6 * s * Math.sin(6 * s - t * 7), x = bx + d * s * 24; fl[k] = new double[] { x, y - 3 * (1 - s) }; fl2[k] = new double[] { x, y + 3 * (1 - s) }; }
-        double[][] fg = new double[18][]; for (int k = 0; k < 9; k++) { fg[k] = fl[k]; fg[9 + k] = fl2[8 - k]; } out.flag = fg;
+        Flag F = m.fl; double app = Math.abs(F.app) > 1e-6 ? F.app : (dir != 0 ? dir : 1) * Math.max(0.05, sp);
+        double FH = F.ensign ? 15 : 4.2, FW = F.ensign ? FH * FlagArt0.AR : FH * FlagArt0.PAR;
+        double topFull = by - h - FH + 2, topNow = topFull + (1 - clamp(F.hoist, 0, 1)) * (h - 12 + FH);
+        FlagCloth cl = new FlagCloth(bx, topNow, FW, FH, app, t, F.seed); cl.hx = bx; cl.hy = topFull; out.cloth = cl; out.flag = cl.outline();
       }
       double rotA = m.phi + (leans(m) ? (BOW_LEAN + m.ang) * f : 0);       // a bowsprit: its angle is mirrored with the ship
       if (rotA != 0) {
         final double c = Math.cos(rotA), sn = Math.sin(rotA);
         java.util.function.UnaryOperator<double[]> R = (p) -> new double[] { bx + (p[0] - bx) * c - (p[1] - by) * sn, by + (p[0] - bx) * sn + (p[1] - by) * c };
-        out.pole = rot(out.pole, R); if (out.flag != null) out.flag = rot(out.flag, R);
+        out.pole = rot(out.pole, R); if (out.cloth != null) { out.cloth.rotate(bx, by, rotA); out.flag = out.cloth.outline(); double[] hh = R.apply(new double[] { out.cloth.hx, out.cloth.hy }); out.cloth.hx = hh[0]; out.cloth.hy = hh[1]; }
         for (int i = 0; i < out.sails.size(); i++) out.sails.set(i, rot(out.sails.get(i), R)); for (int i = 0; i < out.folds.size(); i++) out.folds.set(i, rot(out.folds.get(i), R));
         for (int i = 0; i < out.yards.size(); i++) { double[] y = out.yards.get(i); double[] p = R.apply(new double[] { y[0], y[1] }), q = R.apply(new double[] { y[2], y[3] }); out.yards.set(i, new double[] { p[0], p[1], q[0], q[1], y[4], y[5] }); }
         for (int i = 0; i < out.bundles.size(); i++) { double[] y = out.bundles.get(i); double[] p = R.apply(new double[] { y[0], y[1] }), q = R.apply(new double[] { y[2], y[3] }); out.bundles.set(i, new double[] { p[0], p[1], q[0], q[1], y[4] }); }
@@ -392,7 +393,7 @@ public final class Sails {
       }
       if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) {       // nothing of the cut-off top stays: the yards and the pennant above the cut are gone
         double rotB = m.phi + (leans(m) ? (BOW_LEAN + m.ang) * f : 0), ax = Math.sin(rotB), ay = -Math.cos(rotB);
-        out.yards.removeIf(y -> Math.min((y[0] - bx) * ax + (y[1] - by) * ay, (y[2] - bx) * ax + (y[3] - by) * ay) > m.cutH - 0.5); out.flag = null;
+        out.yards.removeIf(y -> Math.min((y[0] - bx) * ax + (y[1] - by) * ay, (y[2] - bx) * ax + (y[3] - by) * ay) > m.cutH - 0.5); out.flag = null; out.cloth = null;
       }
       return out;
     }
