@@ -7,3 +7,8 @@
 5. `normalize.py` stands them upright and measures length / guard position.
 6. `colorize.py` colours b&w swords by part (blade steel, guard/pommel brass/gilt/iron, grip leather).
 Then: `swords.json` (stats, family, grips, year, sources) -> atlas -> weapons.json, wiki pages, smith/shop entries.
+
+## Order the user chose (restore first)
+`intake.py` -> `restore_sheets.py` (autocut + upright + colour + numbered sheets on a flat green key) -> user removes the green
+-> `split.py` (cut/Sxxx.png, already coloured and upright) -> `normalize.py` (measure only; do NOT run colorize.py again).
+Photos autocut cannot handle (busy background) are listed in `manual.txt`.

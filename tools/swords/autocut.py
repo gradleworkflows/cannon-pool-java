@@ -4,7 +4,7 @@ Writes swords_work/cut/Sxxx.png (RGBA, one per sword, left to right).  Holes are
 only small holes (< HOLE_MAX px) are closed, so dark blade areas with low contrast do not get see-through spots."""
 import sys, os
 import numpy as np, cv2
-HOLE_MAX = 400          # px area (at full resolution) of the largest hole that is still filled
+HOLE_MAX = int(os.environ.get("HOLE_MAX", 60))   # px area of the largest hole that is still filled (small spots only; rings and loops stay open)
 THR = 22                # difference from the background that counts as sword
 src, work = sys.argv[1], sys.argv[2]
 first = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 1
@@ -28,4 +28,4 @@ for k, i in enumerate(comps, first):
         if hs[j, 4] < HOLE_MAX: sw[hl == j] = 255
     sw = cv2.GaussianBlur(sw, (3, 3), 0)
     cv2.imwrite(os.path.join(work, "cut", "S%03d.png" % k), np.dstack([im, sw])[y:y + h, x:x + w])
-print(len(comps), "swords cut")
+print(len(comps), "swords cut", flush=True)
