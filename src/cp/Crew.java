@@ -698,7 +698,7 @@ public final class Crew {
     Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;
     boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, x + face * 11 * K(), y - 14 * K(), face }); loaded = false; left = 0; return; }
     sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
-    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) sailor.xp += Roster.XP_HIT; }
+    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) { sailor.xp += Roster.XP_HIT; Quests.onHit(gun.id); } }
   }
   void resolve() {
     if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = Math.abs(tgt.y - y) / k;

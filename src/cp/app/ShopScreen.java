@@ -82,10 +82,12 @@ public final class ShopScreen {
     List<Shop.Item> L = visible(); double top = tab == Shop.CONSUMABLES ? 78 : tab == Shop.FIRE ? 44 : 0;
     if (tab == Shop.FIRE) {      // the port's gunsmith: his guns, or his shot and powder
       cp.Firearms.Shop f = Shop.gunsmith();
-      ui.text(LX + 26, LY + 10, 12, f == null ? "" : f.title + "  -  " + Seasons.dateText(Roster.R.day), DIM, false);
-      if (btn(LX + LW - 232, LY + 6, 100, 26, "GUNS", OAK, !Shop.shot, 12) && Shop.shot) { Shop.shot = false; sel = -1; off = 0; }
-      if (btn(LX + LW - 128, LY + 6, 100, 26, "SHOT", OAK, Shop.shot, 12) && !Shop.shot) { Shop.shot = true; sel = -1; off = 0; }
+      if (f != null) { ui.text(LX + 26, LY + 6, 13, f.title, Ui.CREAM, false); ui.text(LX + 26, LY + 23, 11, Seasons.dateText(Roster.R.day), DIM, false); }
+      if (btn(LX + LW - 336, LY + 6, 100, 26, "GUNS", OAK, !Shop.shot && !Shop.work, 12) && (Shop.shot || Shop.work)) { Shop.shot = false; Shop.work = false; sel = -1; off = 0; }
+      if (btn(LX + LW - 232, LY + 6, 100, 26, "SHOT", OAK, Shop.shot && !Shop.work, 12) && (!Shop.shot || Shop.work)) { Shop.shot = true; Shop.work = false; sel = -1; off = 0; }
+      if (btn(LX + LW - 128, LY + 6, 100, 26, "WORK", OAK, Shop.work, 12) && !Shop.work) { Shop.work = true; sel = -1; off = 0; }
       if (f == null) { ui.text(LX + LW / 2, LY + 190, 18, "No gunsmith works in this port.", new double[] { 255, 224, 150 }, true); ui.text(LX + LW / 2, LY + 220, 13, "Gunsmiths keep shop in about twenty ports.", DIM, true); return; }
+      if (Shop.work) { jobs(); return; }
       if (L.isEmpty()) { ui.text(LX + LW / 2, LY + 200, 18, Shop.shot ? "He sells no shot or powder." : "He has no guns on the shelves today.", new double[] { 255, 224, 150 }, true); if (!Shop.shot) ui.text(LX + LW / 2, LY + 228, 13, "Try the SHOT list, or another port.", DIM, true); return; }
     }
     if (tab == Shop.CONSUMABLES) for (int g = -1; g < Food.GROUPS.length; g++) {      // the kinds of food
@@ -107,6 +109,27 @@ public final class ShopScreen {
     scrollbar(L.size() * ROW, maxO, vis, top);
   }
   double wheelNow;
+  /** the gunsmith's jobs: the ones he offers, the ones you are doing (anywhere), rumours, and the finished ones */
+  void jobs() {
+    String port = Shop.portName; List<cp.Quests.Card> C = cp.Quests.cards(port); double H = 128, vis = LH - 66;
+    if (C.isEmpty()) { ui.text(LX + LW / 2, LY + 200, 17, "He has no work for you today.", new double[] { 255, 224, 150 }, true); ui.text(LX + LW / 2, LY + 228, 13, "New guns are made as the years go by: jobs and rumours will come.", DIM, true); return; }
+    double total = C.size() * H, maxO = Math.max(0, total - vis); if (over(LX, LY, LW, LH)) off += Math.signum(wheelNow) * H; off = Math.max(0, Math.min(maxO, off));
+    for (int i = 0; i < C.size(); i++) {
+      cp.Quests.Card c = C.get(i); double y = LY + 44 + i * H - off; if (y < LY + 38 || y + H - 6 > LY + LH - 18) continue; double x = LX + 22, w = LW - 60;
+      ui.plate(x, y, w, H - 8, OAK, c.active, false, false); cp.Firearms.Gun g = cp.Firearms.get(c.def.gun);
+      if (g != null) { double k = Math.min(110 / g.pw, 44 / g.ph); ui.image("arm_" + g.id, x + 12, y + 12, g.pw * k, g.ph * k, c.done || c.rumour ? 150 : 255); }
+      ui.text(x + 134, y + 10, 15, (c.rumour ? "RUMOUR  -  " : c.done ? "DONE  -  " : c.active ? "IN HAND  -  " : "OFFER  -  ") + (c.rumour ? "a new gun" : c.title), c.done || c.rumour ? DIM : GOLD, false);
+      String[] bl = lines(c.rumour ? "" : c.brief, 62); for (int k = 0; k < Math.min(3, bl.length); k++) ui.text(x + 134, y + 32 + k * 15, 11, bl[k], DIM, false);
+      String[] sl = lines(c.step, 56); for (int k = 0; k < Math.min(2, sl.length); k++) ui.text(x + 14, y + 66 + k * 15, 12, sl[k], Ui.CREAM, false);
+      if (c.progress != null) ui.text(x + 14, y + 98, 11, c.progress, new double[] { 255, 224, 150 }, false);
+      if (c.button != null) { double bx = x + w - 168;
+        if (c.enabled) { if (btn(bx, y + H - 52, 156, 34, c.button, GREEN, false, 12)) { say(cp.Quests.act(c)); changed.run(); break; } }
+        else { ui.plate(bx, y + H - 52, 156, 34, new double[] { 70, 60, 50 }, false, false, false); ui.text(bx + 78, y + H - 44, 11, c.hint == null ? c.button : c.hint, DIM, true); } }
+    }
+    scrollbar(total, maxO, vis, 22);
+  }
+  /** text broken into lines of about n letters */
+  static String[] lines(String t, int n) { ArrayList<String> l = new ArrayList<>(); if (t == null) return new String[0]; StringBuilder b = new StringBuilder(); for (String w : t.split(" ")) { if (b.length() + w.length() + 1 > n && b.length() > 0) { l.add(b.toString()); b.setLength(0); } if (b.length() > 0) b.append(' '); b.append(w); } if (b.length() > 0) l.add(b.toString()); return l.toArray(new String[0]); }
   /** a name in two lines, broken at a space near n letters */
   static String[] wrap(String t, int n) { if (t.length() <= n) return new String[] { t, "" }; int c = t.lastIndexOf(' ', n); if (c < 8) c = t.indexOf(' ', n); if (c < 0) return new String[] { t, "" }; String b = t.substring(c + 1); return new String[] { t.substring(0, c), b.length() > n + 6 ? b.substring(0, n + 3) + "..." : b }; }
   List<Shop.Item> visible() { List<Shop.Item> L = Shop.items(tab); if (tab != Shop.CONSUMABLES || grp == null) return L; ArrayList<Shop.Item> r = new ArrayList<>(); for (Shop.Item i : L) if (i.food != null && i.food.group.equals(grp)) r.add(i); return r; }

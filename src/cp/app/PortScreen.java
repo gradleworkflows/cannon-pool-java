@@ -21,7 +21,7 @@ public final class PortScreen {
   double lane(double wx) { return PortGen.ss((wx - def.townL) / 160) * PortGen.ss((def.townR - wx) / 160); }
   public PortLayout layout; public PortEditor editor;
   double dtLast; public PortScreen() { }
-  public void open(PortDef d) { def = d; gen = new PortGen(d); isl = new cp.port.Island(gen); capZ = isl.hz; layout = loadLayout(d.id); if (editor != null) editor.reset(); world = null; capX = d.seaRight ? d.dockX - 300 : Math.max(d.dockX + 60, gen.leftShore + 280); capH = isl.walk(capX, capZ); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
+  public void open(PortDef d) { cp.Quests.arrive(d.name != null ? d.name : d.id); def = d; gen = new PortGen(d); isl = new cp.port.Island(gen); capZ = isl.hz; layout = loadLayout(d.id); if (editor != null) editor.reset(); world = null; capX = d.seaRight ? d.dockX - 300 : Math.max(d.dockX + 60, gen.leftShore + 280); capH = isl.walk(capX, capZ); camX = clampCam(capX - W / 2); t = 0; lastNs = 0; }
   /** the saved layout of a port: the player's own file first, then the one shipped with the game; null = the procedural town */
   public static String layoutFile(String id) { return System.getProperty("user.home") + java.io.File.separator + "CannonPool_port_" + id + ".json"; }
   static PortLayout loadLayout(String id) {

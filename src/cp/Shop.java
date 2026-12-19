@@ -32,11 +32,13 @@ public final class Shop {
   /** the items of a part that the current market stocks */
   /** false: the guns of the port's gunsmith; true: its shot and powder */
   public static boolean shot = false;
+  /** the third page of the gunsmith: his jobs (see Quests) */
+  public static boolean work = false;
   /** the gunsmith of the port the shop is open in (null: this port has none) */
   public static Firearms.Shop gunsmith() { return Firearms.shop(portName); }
   /** what the port's gunsmith sells on this day: the guns of the year (never a quest gun), or the loads of the year, at his prices. A load is sold in packs of 10 rounds. */
   static List<Item> firearms() {
-    ArrayList<Item> l = new ArrayList<>(); Firearms.Shop f = gunsmith(); if (f == null) return l; double day = Roster.R.day; int y = Firearms.year(day);
+    ArrayList<Item> l = new ArrayList<>(); Firearms.Shop f = gunsmith(); if (f == null || work) return l; double day = Roster.R.day; int y = Firearms.year(day);
     if (!shot) for (Firearms.Gun g : f.stock(day)) {
       Item it = new Item(FIRE, g.id, g.name, g.base()); it.gun = g; it.fixed = Math.round(f.price(g, day)); Firearms.Shot s = Firearms.shot(g, Firearms.load("ball"));
       it.line1 = g.cls + "  -  " + g.lock + "  -  " + g.date + ", " + g.origin; it.line2 = String.format(Locale.ROOT, "range %.0f m   damage %.0f   aim %.0f/10   reload %.0f s   %d shot%s", s.range, g.dmg, g.acc, g.reloadS, g.shots, g.shots == 1 ? "" : "s");

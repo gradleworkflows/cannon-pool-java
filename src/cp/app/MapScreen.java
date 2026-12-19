@@ -308,7 +308,8 @@ public final class MapScreen {
     for (Sea s : seas) if (known(s.x, s.y)) label(ui, sx(s.x), sy(s.y), 14, s.name, new double[] { 36, 64, 92 });
     for (Port p : ports) { if (!shown(p)) continue; label(ui, sx(p.x), sy(p.y) + 9, 13, p.name, new double[] { 30, 16, 6 }); }
     // the date
-    { String dt = cp.Seasons.dateText(cp.Roster.R.day) + "  -  " + cp.Seasons.name(cp.Roster.R.day); double dw = Ui.textWidth(dt, 15) + 28; ui.panel(640 - dw / 2, 8, dw, 30, 235); ui.text(640, 14, 15, dt, GOLD, true); }
+    { String dt = cp.Seasons.dateText(cp.Roster.R.day) + "  -  " + cp.Seasons.name(cp.Roster.R.day); double dw = Ui.textWidth(dt, 15) + 28; ui.panel(640 - dw / 2, 8, dw, 30, 235); ui.text(640, 14, 15, dt, GOLD, true);
+      java.util.List<String> jobs = cp.Quests.lines(); for (int k = 0; k < Math.min(3, jobs.size()); k++) { String jl = jobs.get(k); double jw = Ui.textWidth(jl, 12) + 22; ui.panel(640 - jw / 2, 42 + k * 24, jw, 22, 215); ui.text(640, 46 + k * 24, 12, jl, Ui.CREAM, true); } }
     // side panel
     ui.panel(6, 240, 108, 330, 245);
     if (btn(ui, 12, 250, 96, 36, "Close", OAK, true, mx, my, down) && pressed) act = act != null ? act : "close";
