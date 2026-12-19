@@ -1,0 +1,8 @@
+# Sword sprite pipeline (photos -> game)
+1. `swords_v8.py` (user's PC) downloads CC0/PD photos from Wikimedia Commons into `cc0_swords/`.
+2. `intake.py` filters (size, duplicates, flat), keeps b&w.
+3. `sheet.py` makes 4 numbered sheets; the user removes the backgrounds and returns them.
+4. `split.py` cuts the sheets into `cut/Sxxx.png`.
+5. `normalize.py` stands them upright and measures length / guard position.
+6. `colorize.py` colours b&w swords by part (blade steel, guard/pommel brass/gilt/iron, grip leather).
+Then: `swords.json` (stats, family, grips, year, sources) -> atlas -> weapons.json, wiki pages, smith/shop entries.
