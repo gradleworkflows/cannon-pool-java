@@ -9,18 +9,18 @@ import static cp.draw.Gfx.*;
 public final class SailTrim {
   private SailTrim() {}
   public static boolean ON = true;
-  static final double[] ROPE = { 224, 196, 150 }, STITCH = { 52, 42, 32 }, TAR = { 60, 44, 30 };
+  static final double[] ROPE = { 224, 196, 150 }, THREAD = { 226, 208, 170 }, STITCH = { 52, 42, 32 }, TAR = { 60, 44, 30 };
   static double area(double[][] P) { double a = 0; for (int i = 0; i < P.length; i++) { double[] p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a; }
 
   /** the bolt-rope round the sail's edge, a row of stitches just inside it, and the cringles at the corners and up the sides */
   public static void border(Painter dr, double[][] s, double k, Tf tf) {
-    if (!ON || s == null || s.length < 3) return; double z = GfxCloth.VIEW.z; boolean fine = z > 0.45;
+    if (!ON || s == null || s.length < 3) return; double z = GfxCloth.VIEW.z; boolean fine = z > 0.3;
     double sg = area(s) >= 0 ? 1 : -1, th = 1.7, ph = 0; int n = s.length; double[] tint = { ROPE[0] * k, ROPE[1] * k, ROPE[2] * k };
     for (int i = 0; i < n; i++) { double[] a = s[i], b = s[(i + 1) % n]; double l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) continue;
       if (!rope(dr, a[0], a[1], b[0], b[1], th, tint, 255, tf, ph)) line(dr, a[0], a[1], b[0], b[1], th, tint, 255, tf);
       ph += l / (th * 3.2);
       if (fine && l > 3) { double ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, nx = -uy * sg, ny = ux * sg;       // the stitches that hold the bolt-rope to the canvas: a dash every few pixels, a little inside the rope
-        for (double t = 1.2; t + 0.8 < l; t += 1.3) { double x = a[0] + ux * t + nx * 1.3, y = a[1] + uy * t + ny * 1.3; line(dr, x, y, x + ux * 0.55 + nx * 0.2, y + uy * 0.55 + ny * 0.2, 0.36, STITCH, 190, tf); } } }
+        for (double t = 1.2; t + 0.8 < l; t += 2.0) { double x = a[0] + ux * t + nx * 1.5, y = a[1] + uy * t + ny * 1.5; line(dr, x, y, x + ux * 1.0 + nx * 0.2, y + uy * 1.0 + ny * 0.2, 0.55, THREAD, 215, tf); } } }
     // the corners (the clews and the earings) carry a big cringle; the sides carry smaller ones where the bowlines and leechlines are made fast
     double perim = 0; for (int i = 0; i < n; i++) perim += Math.hypot(s[(i + 1) % n][0] - s[i][0], s[(i + 1) % n][1] - s[i][1]); double step = Math.max(14, perim / 14), acc = step * 0.5;
     for (int i = 0; i < n; i++) { double[] p = s[(i + n - 1) % n], c = s[i], q = s[(i + 1) % n]; double a1 = Math.atan2(c[1] - p[1], c[0] - p[0]), a2 = Math.atan2(q[1] - c[1], q[0] - c[0]), d = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
