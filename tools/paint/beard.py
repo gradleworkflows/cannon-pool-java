@@ -3,14 +3,14 @@ import cv2, numpy as np
 S = 4
 def _rng(seed): return np.random.RandomState(seed)
 def shade(c, f): return tuple(int(np.clip(v * f, 0, 255)) for v in c)
-def path_pt(root_pt, cx, L, taper, lean, fork, t, wave, ph, fp=0.5):
+def path_pt(root_pt, cx, L, taper, lean, fork, t, wave, ph, fp=0.5, belly=0.0):
     """position of a strand at fraction t of the length, starting at root_pt"""
     x0, y0 = root_pt
-    k = 1 - taper * (t ** 1.2)                       # narrowing toward the tip
+    k = 1 + belly * np.sin(np.pi * min(1.0, t * 1.15)) - taper * (t ** 1.4)   # a beard bulges below the chin, then narrows
     x = cx + (x0 - cx) * k + lean * L * (t ** 1.6) + wave * np.sin(ph + t * 5.0) * t
     if fork and t > fp: x += np.sign(x0 - cx + 1e-6) * fork * (t - fp) / (1 - fp)
     return x, y0 + t * L * (1 - 0.18 * t * t)
-def long_beard(im, root, cx, L, taper=0.7, lean=0.15, fork=0, pal=None, n=190, seed=1, wave=1.2, thick=(1.1, 2.0), plaits=None, rings=0, ring_col=(40, 160, 220), tip_col=None, ramp=9, canvas_L=None, extra=None):
+def long_beard(im, root, cx, L, taper=0.7, lean=0.15, fork=0, pal=None, n=190, seed=1, wave=1.2, thick=(1.1, 2.0), plaits=None, rings=0, ring_col=(40, 160, 220), tip_col=None, ramp=9, canvas_L=None, extra=None, belly=0.18, clumps=7):
     H, W = im.shape[:2]; rng = _rng(seed); padR = 14; NH = H + int(canvas_L or L) + 14; NW = W + padR
     lay = np.zeros((NH * S, NW * S, 3), np.uint8); al = np.zeros((NH * S, NW * S), np.uint8)
     def P(x, y): return (int(round(x * S)), int(round(y * S)))
@@ -18,13 +18,14 @@ def long_beard(im, root, cx, L, taper=0.7, lean=0.15, fork=0, pal=None, n=190, s
     def rootpt(s):
         d = np.cumsum(np.r_[0, np.hypot(*np.diff(rp, axis=0).T)]); d /= d[-1]; return float(np.interp(s, d, rp[:, 0])), float(np.interp(s, d, rp[:, 1]))
     # silhouette first, so there are no gaps between strands
-    ts = np.linspace(0, 1, 30); le = [path_pt(rootpt(0), cx, L, taper, lean, fork, t, 0, 0) for t in ts]; ri = [path_pt(rootpt(1), cx, L, taper, lean, fork, t, 0, 0) for t in ts]
+    ts = np.linspace(0, 1, 30); le = [path_pt(rootpt(0), cx, L, taper, lean, fork, t, 0, 0, belly=belly) for t in ts]; ri = [path_pt(rootpt(1), cx, L, taper, lean, fork, t, 0, 0, belly=belly) for t in ts]
     sil = np.array([P(*p) for p in le + ri[::-1]], np.int32); base = pal[len(pal) // 2]
     cv2.fillPoly(lay, [sil], shade(base, 0.55)); cv2.fillPoly(al, [sil], 255)
     order = rng.permutation(n)
     for i in order:
-        s = rng.uniform(); r0 = rootpt(s); c = pal[rng.randint(len(pal))]; tmax = rng.uniform(0.86, 1.0); ph = rng.uniform(0, 6.28); th = rng.uniform(*thick)
-        edge = abs(s - 0.5) * 2; pts = [path_pt(r0, cx, L, taper, lean, fork, t, wave, ph) for t in np.linspace(0, tmax, 26)]
+        s = rng.uniform(); r0 = rootpt(s); c = pal[rng.randint(len(pal))]; ci = int(s * clumps); cr = _rng(seed * 100 + ci)   # strands hang in locks: a lock shares its sway and its length
+        tmax = np.clip(cr.uniform(0.72, 1.0) + rng.uniform(-0.05, 0.03), 0.6, 1.0); ph = cr.uniform(0, 6.28) + rng.uniform(-0.35, 0.35); th = rng.uniform(*thick)
+        edge = abs(s - 0.5) * 2; pts = [path_pt(r0, cx, L, taper, lean, fork, t, wave, ph, belly=belly) for t in np.linspace(0, tmax, 26)]
         for j in range(len(pts) - 1):
             t = j / 25; f = (0.62 + 0.55 * min(1, t / 0.35)) * (1.08 - 0.22 * edge) * rng.uniform(0.92, 1.08)
             if tip_col is not None and t > 0.8: c2 = tuple(int(a * (1 - (t - .8) * 4) + b * (t - .8) * 4) for a, b in zip(c, tip_col))

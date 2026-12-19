@@ -20,9 +20,14 @@ def hair2(im, poly, target, strength=0.95, lthr=128, lsoft=28):
     tgt = cv2.cvtColor(np.uint8([[target]]), cv2.COLOR_BGR2LAB).astype(np.float32)[0, 0]; mean = (L * m).sum() / max(1e-6, m.sum())
     lab[..., 0] = L + m * ((tgt[0] - mean) * 0.8); lab[..., 1] = lab[..., 1] * (1 - m) + tgt[1] * m; lab[..., 2] = lab[..., 2] * (1 - m) + tgt[2] * m
     return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), im[..., 3]])
-def make(base, name, rag, beard=None, hair=BLOND, grey_all=False, braid=None, tone_a=(10, 2), seed=1, pal_target=None, warp_b=None, **kw):
+def smooth_skin(im, amount, hid='cap'):
+    if amount <= 0: return im
+    sm = cv2.bilateralFilter(im[..., :3], 5, 28, 3); m = skin_mask(im, hid) * (1 - poly_mask(im.shape, BEARD[hid], 1.5)) * amount
+    out = im[..., :3] * (1 - m[..., None]) + sm * m[..., None]; return np.dstack([out.astype(np.uint8), im[..., 3]])
+def make(base, name, rag, beard=None, hair=BLOND, grey_all=False, braid=None, tone_a=(10, 2), seed=1, pal_target=None, warp_b=None, young=0.0, **kw):
     h = load(base)
     if warp_b: h = warp(h, warp_b)
+    h = smooth_skin(h, young)
     if base == 'cap':
         h = rag_color(h, RAG['cap'], *rag); h = hair_color(h, 'cap', hair, 0.95, HAIRSIDE['cap']); h = hair_color(h, 'cap', hair, 0.95, BEARD['cap'])
     else:
@@ -49,15 +54,15 @@ if __name__ == '__main__':
     out, _ = long_beard(h, ROOT['cap'][0], 52, L=40, taper=0.55, lean=0.05, pal=pal, seed=5, wave=1.5, canvas_L=62, extra=old_extra); cv2.imwrite('/tmp/paint/heads/b2_old.png', out)
     B = {}
     PL, DB, GO, AS = (150, 190, 215), (105, 158, 192), (100, 152, 180), (108, 150, 182)
-    B['b2_medium'] = make('cap', 'b2_medium', (5, .75, .55), dict(L=14, taper=.5, lean=.1), seed=2, hair=DB, tone_a=(10, 6), warp_b=[(66, 40, 7, 3, 1)])
-    B['b2_long'] = make('cap', 'b2_long', (45, .12, 1.0), dict(L=34, taper=.7), seed=3, hair=PL, tone_a=(16, 3))
-    B['b2_fork'] = make('cap', 'b2_fork', (190, .6, .8), dict(L=34, taper=.45, fork=7, lean=.05), seed=4, hair=GO, tone_a=(6, 8), warp_b=[(60, 56, 8, 1, 3)])
-    B['b2_vlong'] = make('cap', 'b2_vlong', (0, 0, .12), dict(L=70, taper=.8, lean=.2, wave=2), seed=5, hair=AS, tone_a=(-6, 4), warp_b=[(58, 30, 8, 2, -1)])
-    B['b2_point'] = make('cap', 'b2_point', (28, .6, .5), dict(L=22, taper=.8, lean=.12), seed=6, hair=DB, tone_a=(12, 2), warp_b=[(64, 52, 9, -2, 0)])
-    B['b2_short'] = make('cap', 'b2_short', (130, .6, .45), None, seed=7, hair=GO, tone_a=(4, 10))
-    B['b2_braid'] = make('cap', 'b2_braid', (215, .7, .7), dict(L=22, taper=.5, canvas_L=70, extra=plaits_fn([dict(x=53, y=66, length=34, w=5.2, rings=[.08, .5, .95], sway=.7, lean=.06)])), seed=8, hair=PL, tone_a=(8, 4))
-    B['b2_fork2'] = make('cap', 'b2_fork2', (22, .9, .85), dict(L=24, taper=.5, fork=5), seed=9, hair=GO, tone_a=(14, 8), warp_b=[(62, 62, 7, 2, 1)])
-    B['b2_vlong2'] = make('cap', 'b2_vlong2', (0, 0, .35), dict(L=56, taper=.75, lean=.15, wave=1.6), seed=10, hair=DB, tone_a=(2, 5))
+    B['b2_medium'] = make('cap', 'b2_medium', (5, .75, .55), dict(L=14, taper=.5, lean=.1), seed=2, hair=DB, tone_a=(10, 6), warp_b=[(66, 40, 8, 3, 1.5), (62, 34, 7, 1.5, -1)], young=.6)
+    B['b2_long'] = make('cap', 'b2_long', (45, .12, 1.0), dict(L=32, taper=.62, lean=.12, wave=2.2, belly=.28), seed=3, hair=PL, tone_a=(16, 3), warp_b=[(58, 29, 8, 2, -1.5), (50, 44, 10, -2.5, 0)], young=.3)
+    B['b2_fork'] = make('cap', 'b2_fork', (190, .6, .8), dict(L=34, taper=.45, fork=7, lean=.05), seed=4, hair=GO, tone_a=(6, 8), warp_b=[(48, 54, 10, -2, 1), (62, 58, 8, 1, 2)], young=.5)
+    B['b2_vlong'] = make('cap', 'b2_vlong', (0, 0, .12), dict(L=64, taper=.62, lean=.3, wave=3.2, belly=.32, clumps=9), seed=5, hair=AS, tone_a=(-6, 4), warp_b=[(66, 41, 7, -2.5, -1), (50, 44, 9, 2.5, 0)], young=.6)
+    B['b2_point'] = make('cap', 'b2_point', (28, .6, .5), dict(L=22, taper=.8, lean=.12), seed=6, hair=DB, tone_a=(12, 2), warp_b=[(66, 40, 8, 3.5, 2), (62, 60, 8, -2.5, 0)], young=.2)
+    B['b2_short'] = make('cap', 'b2_short', (130, .6, .45), None, seed=7, hair=GO, tone_a=(4, 10), warp_b=[(66, 41, 6, -1.5, 0)], young=.9)
+    B['b2_braid'] = make('cap', 'b2_braid', (215, .7, .7), dict(L=22, taper=.5, canvas_L=70, extra=plaits_fn([dict(x=53, y=66, length=34, w=5.2, rings=[.08, .5, .95], sway=.7, lean=.06)])), seed=8, hair=PL, tone_a=(8, 4), warp_b=[(58, 29, 8, 1.5, -1.5), (62, 60, 8, 1, 2.5)], young=.4)
+    B['b2_fork2'] = make('cap', 'b2_fork2', (22, .9, .85), dict(L=24, taper=.5, fork=5), seed=9, hair=GO, tone_a=(14, 8), warp_b=[(66, 36, 5, 1, 0), (64, 41, 6, 2, 1.5)], young=.5)
+    B['b2_vlong2'] = make('cap', 'b2_vlong2', (0, 0, .35), dict(L=52, taper=.6, lean=.28, wave=2.8, belly=.3, clumps=9), seed=10, hair=DB, tone_a=(2, 5), warp_b=[(56, 16, 9, 0, -2), (50, 46, 10, -2.5, 0)], young=.4)
     names = ['b2_old', 'b2_medium', 'b2_long', 'b2_fork', 'b2_vlong', 'b2_point', 'b2_short', 'b2_braid', 'b2_fork2', 'b2_vlong2']
     tiles = []
     for n in names:
