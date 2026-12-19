@@ -23,6 +23,7 @@ public final class FlagArt {
   static double[] curve(double x0, double y0, double x1, double y1, double amp, double cyc, int n) { double[] o = new double[2 * n]; for (int i = 0; i < n; i++) { double u = i / (double) (n - 1); o[2 * i] = x0 + (x1 - x0) * u; o[2 * i + 1] = y0 + (y1 - y0) * u + amp * Math.sin(u * cyc * 2 * Math.PI); } return o; }
   static double[][] wavy(double y, double amp, double th, double cyc) { int n = 16; double[] c = curve(0.0, y, AR, y, amp, cyc, n); return stroke(th, c); }
   static double[][] arc(double cx, double cy, double r, double a0, double a1, int n) { double[][] o = new double[n][]; for (int i = 0; i < n; i++) { double a = a0 + (a1 - a0) * i / (n - 1); o[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return o; }
+  static double[] arcXY(double cx, double cy, double r, double d0, double d1, int n) { double[] o = new double[2 * n]; for (int i = 0; i < n; i++) { double a = Math.toRadians(d0 + (d1 - d0) * i / (n - 1)); o[2 * i] = cx + r * Math.cos(a); o[2 * i + 1] = cy + r * Math.sin(a); } return o; }
   static double[][] join(double[][]... p) { ArrayList<double[]> o = new ArrayList<>(); for (double[][] q : p) o.addAll(Arrays.asList(q)); return o.toArray(new double[0][]); }
   static double[][] rev(double[][] p) { double[][] o = new double[p.length][]; for (int i = 0; i < p.length; i++) o[i] = p[p.length - 1 - i]; return o; }
   static double[][] seg(double x0, double y0, double x1, double y1, double w) { return stroke(w, x0, y0, x1, y1); }
@@ -34,26 +35,41 @@ public final class FlagArt {
   static List<Sh> makeEnsign(int f) {
     ArrayList<Sh> l = new ArrayList<>(); l.add(new Sh(rect(0, 0, AR, 1), 0));
     switch (f) {
-      case Factions.OSTRA: {       // the sunny kingdom: a golden sun with sixteen rays on azure, a gold line above and below
-        l.add(new Sh(rect(0, 0.05, AR, 0.10), 1)); l.add(new Sh(rect(0, 0.90, AR, 0.95), 1));
-        l.add(new Sh(star(0.75, 0.5, 0.40, 0.21, 16, -Math.PI / 2), 1)); l.add(new Sh(ell(0.75, 0.5, 0.17, 0.17), 0)); l.add(new Sh(ell(0.75, 0.5, 0.12, 0.12), 1)); break; }
-      case Factions.VARN: {        // the clans: the white Nordic cross edged black on red, a longship in the sky of the cross
-        l.add(new Sh(rect(0.37, 0, 0.67, 1), 2)); l.add(new Sh(rect(0, 0.37, AR, 0.63), 2)); l.add(new Sh(rect(0.41, 0, 0.63, 1), 1)); l.add(new Sh(rect(0, 0.41, AR, 0.59), 1));
-        l.add(new Sh(new double[][] { { 0.80, 0.25 }, { 1.42, 0.25 }, { 1.34, 0.335 }, { 0.90, 0.335 } }, 1));      // the hull, its prow curling up at the bow
-        l.add(new Sh(new double[][] { { 0.80, 0.25 }, { 0.76, 0.12 }, { 0.80, 0.10 }, { 0.84, 0.18 }, { 0.88, 0.25 } }, 1));
-        l.add(new Sh(new double[][] { { 0.96, 0.06 }, { 1.30, 0.06 }, { 1.26, 0.235 }, { 1.00, 0.235 } }, 1));         // the square sail with two red stripes
-        l.add(new Sh(rect(1.045, 0.06, 1.085, 0.235), 0)); l.add(new Sh(rect(1.175, 0.06, 1.215, 0.235), 0)); l.add(new Sh(rect(1.12, 0.03, 1.14, 0.25), 2));
-        l.add(new Sh(star(0.2, 0.78, 0.1, 0.045, 4, Math.PI / 4), 1)); l.add(new Sh(star(1.1, 0.78, 0.1, 0.045, 4, Math.PI / 4), 1)); break; }
-      case Factions.QADAR: {       // the desert coast: a gold crescent and an eight-point star on green, gold bars at the hoist and the fly
-        l.add(new Sh(rect(0.06, 0, 0.10, 1), 1)); l.add(new Sh(rect(1.40, 0, 1.44, 1), 1));
-        double[][] out = arc(0.68, 0.5, 0.31, Math.toRadians(55), Math.toRadians(305), 18), in = arc(0.76, 0.5, 0.25, Math.toRadians(305), Math.toRadians(55), 18);
-        // the inner arc is the same circle moved to the fly: run it back from end to start
-        double[][] inn = new double[18][]; for (int i = 0; i < 18; i++) inn[i] = arc(0.76, 0.5, 0.25, Math.toRadians(300), Math.toRadians(60), 18)[i];
-        l.add(new Sh(join(out, inn), 1)); l.add(new Sh(star(1.02, 0.5, 0.14, 0.055, 8, Math.PI / 8), 1)); l.add(new Sh(ell(1.02, 0.5, 0.04, 0.04), 2)); break; }
+      case Factions.OSTRA: {       // the kingdom: a gold crown over an anchor (the navy), in laurels, on azure with a gold frame
+        l.add(new Sh(rect(0.06, 0.06, AR - 0.06, 0.085), 1)); l.add(new Sh(rect(0.06, 0.915, AR - 0.06, 0.94), 1)); l.add(new Sh(rect(0.06, 0.06, 0.085, 0.94), 1)); l.add(new Sh(rect(AR - 0.085, 0.06, AR - 0.06, 0.94), 1));
+        for (int sd = -1; sd <= 1; sd += 2) { double a0 = sd < 0 ? 105 : 75, a1 = sd < 0 ? 255 : -75; int n = 12; double[] xy = new double[2 * n];
+          for (int k = 0; k < n; k++) { double a = Math.toRadians(a0 + (a1 - a0) * k / (n - 1)); xy[2 * k] = 0.75 + 0.36 * Math.cos(a); xy[2 * k + 1] = 0.52 + 0.36 * Math.sin(a); }
+          l.add(new Sh(stroke(0.014, xy), 1));
+          for (int k = 1; k < n; k++) { double a = Math.toRadians(a0 + (a1 - a0) * k / (n - 1)), lx = 0.75 + 0.36 * Math.cos(a), ly = 0.52 + 0.36 * Math.sin(a), tx = Math.cos(a + Math.PI / 2 * (a1 > a0 ? 1 : -1)), ty = Math.sin(a + Math.PI / 2 * (a1 > a0 ? 1 : -1));
+            l.add(new Sh(new double[][] { { lx, ly }, { lx + 0.05 * Math.cos(a) + 0.03 * tx, ly + 0.05 * Math.sin(a) + 0.03 * ty }, { lx + 0.07 * Math.cos(a) + 0.07 * tx, ly + 0.07 * Math.sin(a) + 0.07 * ty }, { lx + 0.02 * Math.cos(a) + 0.05 * tx, ly + 0.02 * Math.sin(a) + 0.05 * ty } }, 1));
+            l.add(new Sh(new double[][] { { lx, ly }, { lx - 0.05 * Math.cos(a) + 0.03 * tx, ly - 0.05 * Math.sin(a) + 0.03 * ty }, { lx - 0.07 * Math.cos(a) + 0.07 * tx, ly - 0.07 * Math.sin(a) + 0.07 * ty }, { lx - 0.02 * Math.cos(a) + 0.05 * tx, ly - 0.02 * Math.sin(a) + 0.05 * ty } }, 1)); } }
+        l.add(new Sh(new double[][] { { 0.62, 0.27 }, { 0.60, 0.11 }, { 0.67, 0.19 }, { 0.71, 0.08 }, { 0.75, 0.18 }, { 0.79, 0.08 }, { 0.83, 0.19 }, { 0.90, 0.11 }, { 0.88, 0.27 } }, 1));
+        l.add(new Sh(rect(0.62, 0.27, 0.88, 0.33), 1)); for (double cx : new double[] { 0.60, 0.71, 0.79, 0.90 }) l.add(new Sh(ell(cx, cx == 0.60 || cx == 0.90 ? 0.10 : 0.07, 0.022, 0.022), 2));
+        for (double cx : new double[] { 0.675, 0.75, 0.825 }) l.add(new Sh(ell(cx, 0.30, 0.017, 0.017), 0));
+        l.add(new Sh(stroke(0.03, 0.75, 0.43, 0.75, 0.86), 1)); l.add(new Sh(rect(0.66, 0.485, 0.84, 0.515), 1)); l.add(new Sh(ell(0.75, 0.40, 0.04, 0.04), 1)); l.add(new Sh(ell(0.75, 0.40, 0.022, 0.022), 0));
+        l.add(new Sh(stroke(0.035, arcXY(0.75, 0.62, 0.19, 15, 165, 12)), 1)); l.add(new Sh(new double[][] { { 0.54, 0.62 }, { 0.60, 0.69 }, { 0.5, 0.74 } }, 1)); l.add(new Sh(new double[][] { { 0.96, 0.62 }, { 0.90, 0.69 }, { 1.0, 0.74 } }, 1)); break; }
+      case Factions.VARN: {        // the clans: a red field edged with white wolf-teeth, the valknut (three interlocked triangles) between two round shields
+        for (int k = 0; k < 10; k++) { double x = k * 0.15; l.add(new Sh(new double[][] { { x, 0 }, { x + 0.15, 0 }, { x + 0.075, 0.12 } }, 1)); l.add(new Sh(new double[][] { { x + 0.04, 0 }, { x + 0.11, 0 }, { x + 0.075, 0.06 } }, 2));
+          l.add(new Sh(new double[][] { { x, 1 }, { x + 0.15, 1 }, { x + 0.075, 0.88 } }, 1)); l.add(new Sh(new double[][] { { x + 0.04, 1 }, { x + 0.11, 1 }, { x + 0.075, 0.94 } }, 2)); }
+        double[][] tc = { { 0.75, 0.42 }, { 0.62, 0.64 }, { 0.88, 0.64 } };
+        for (int pass = 0; pass < 2; pass++) for (double[] c : tc) { double r = 0.21; double[][] v = new double[3][]; for (int k = 0; k < 3; k++) { double a = -Math.PI / 2 + k * 2 * Math.PI / 3; v[k] = new double[] { c[0] + r * Math.cos(a), c[1] + r * Math.sin(a) }; }
+          for (int k = 0; k < 3; k++) l.add(new Sh(seg(v[k][0], v[k][1], v[(k + 1) % 3][0], v[(k + 1) % 3][1], pass == 0 ? 0.075 : 0.042), pass == 0 ? 2 : 1)); }
+        for (double cx : new double[] { 0.22, 1.28 }) { l.add(new Sh(ell(cx, 0.5, 0.115, 0.115), 2)); l.add(new Sh(ell(cx, 0.5, 0.10, 0.10), 1)); l.add(new Sh(ell(cx, 0.5, 0.07, 0.07), 0)); l.add(new Sh(ell(cx, 0.5, 0.035, 0.035), 1));
+          for (int k = 0; k < 8; k++) { double a = k * Math.PI / 4; l.add(new Sh(seg(cx + 0.04 * Math.cos(a), 0.5 + 0.04 * Math.sin(a), cx + 0.075 * Math.cos(a), 0.5 + 0.075 * Math.sin(a), 0.014), 1)); } } break; }
+      case Factions.QADAR: {       // the desert coast: an astrolabe, the eight-point star of the two squares inside a ring of degrees, on green with a gold lozenge frieze
+        for (int k = 0; k < 12; k++) { double x = 0.07 + 0.126 * k; l.add(new Sh(new double[][] { { x, 0.035 }, { x + 0.035, 0.07 }, { x, 0.105 }, { x - 0.035, 0.07 } }, 1)); l.add(new Sh(new double[][] { { x, 0.895 }, { x + 0.035, 0.93 }, { x, 0.965 }, { x - 0.035, 0.93 } }, 1)); }
+        l.add(new Sh(rect(0, 0.125, AR, 0.137), 1)); l.add(new Sh(rect(0, 0.863, AR, 0.875), 1));
+        for (int k = 0; k < 48; k++) { double a = k * Math.PI / 24, r0 = 0.335, r1 = k % 4 == 0 ? 0.395 : 0.365; l.add(new Sh(seg(0.75 + r0 * Math.cos(a), 0.5 + r0 * Math.sin(a), 0.75 + r1 * Math.cos(a), 0.5 + r1 * Math.sin(a), 0.012), 1)); }
+        l.add(new Sh(stroke(0.014, arcXY(0.75, 0.5, 0.325, 0, 360, 36)), 1));
+        for (int pass = 0; pass < 2; pass++) { double h = pass == 0 ? 0.225 : 0.185; int col = pass == 0 ? 1 : 0; for (int q = 0; q < 2; q++) { double rot = q * Math.PI / 4; double[][] sq = new double[4][]; for (int k = 0; k < 4; k++) { double a = rot + Math.PI / 4 + k * Math.PI / 2; sq[k] = new double[] { 0.75 + h * Math.sqrt(2) * Math.cos(a), 0.5 + h * Math.sqrt(2) * Math.sin(a) }; } l.add(new Sh(sq, col)); } }
+        for (int k = 0; k < 8; k++) { double a = k * Math.PI / 4; l.add(new Sh(seg(0.75, 0.5, 0.75 + 0.2 * Math.cos(a), 0.5 + 0.2 * Math.sin(a), 0.014), 1)); }
+        l.add(new Sh(ell(0.75, 0.5, 0.075, 0.075), 1)); l.add(new Sh(ell(0.75, 0.5, 0.055, 0.055), 0)); l.add(new Sh(ell(0.75, 0.5, 0.022, 0.022), 1));
+        for (double cx : new double[] { 0.24, 1.26 }) { l.add(new Sh(star(cx, 0.5, 0.09, 0.04, 8, Math.PI / 8), 1)); l.add(new Sh(ell(cx, 0.5, 0.025, 0.025), 0)); } break; }
       case Factions.HESHI: {       // the atoll sailors: the sea in white waves, the navigator's star and a crab-claw sail
         for (int i = 0; i < 3; i++) l.add(new Sh(wavy(0.66 + 0.13 * i, 0.03, 0.055, 2.5), 1));
         l.add(new Sh(star(0.38, 0.30, 0.24, 0.07, 8, Math.PI / 8), 1)); l.add(new Sh(ell(0.38, 0.30, 0.05, 0.05), 2));
-        l.add(new Sh(new double[][] { { 1.18, 0.52 }, { 1.06, 0.20 }, { 1.12, 0.08 }, { 1.24, 0.30 }, { 1.30, 0.04 }, { 1.44, 0.10 }, { 1.42, 0.52 } }, 1)); l.add(new Sh(new double[][] { { 1.0, 0.535 }, { 1.48, 0.535 }, { 1.40, 0.62 }, { 1.08, 0.62 } }, 2)); break; }
+        l.add(new Sh(new double[][] { { 1.18, 0.52 }, { 1.06, 0.20 }, { 1.12, 0.08 }, { 1.24, 0.30 }, { 1.30, 0.04 }, { 1.44, 0.10 }, { 1.42, 0.52 } }, 1)); for (double[] k : new double[][] { { 0.80, 0.14 }, { 0.92, 0.30 }, { 0.70, 0.34 }, { 1.0, 0.12 } }) l.add(new Sh(star(k[0], k[1], 0.04, 0.012, 4, 0), 1));
+        l.add(new Sh(new double[][] { { 1.0, 0.535 }, { 1.48, 0.535 }, { 1.40, 0.62 }, { 1.08, 0.62 } }, 2)); break; }
       case Factions.PIRATES: {     // the Free Brotherhood: a white skull over crossed cutlasses on black, a red edge
         l.add(new Sh(rect(0, 0, AR, 0.035), 2)); l.add(new Sh(rect(0, 0.965, AR, 1), 2));
         l.add(new Sh(seg(0.42, 0.58, 1.08, 0.92, 0.075), 1)); l.add(new Sh(seg(0.42, 0.92, 1.08, 0.58, 0.075), 1));
@@ -74,6 +90,7 @@ public final class FlagArt {
         l.add(new Sh(star(0.2, 0.5, 0.09, 0.04, 8, Math.PI / 8), 2)); l.add(new Sh(star(1.3, 0.5, 0.09, 0.04, 8, Math.PI / 8), 2)); break; }
       case Flag.WHITE: default: break;
     }
+    if (f != Flag.WHITE) { l.add(new Sh(rect(0, 0, 0.045, 1), 3)); l.add(new Sh(ell(0.022, 0.1, 0.014, 0.014), 4)); l.add(new Sh(ell(0.022, 0.9, 0.014, 0.014), 4)); }
     return l;
   }
 
@@ -102,7 +119,7 @@ public final class FlagArt {
     if (c == null || f == null || !f.shows()) return;
     if (c.hy < c.ay - 1.5 || c.hy > c.ay + 1.5) { double[] a = { c.hx, c.hy }, b = { c.ax, c.ay }; Gfx.poly(dr, new double[][] { { a[0] - 0.35, a[1] }, { a[0] + 0.35, a[1] }, { b[0] + 0.35, b[1] }, { b[0] - 0.35, b[1] } }, new double[] { 120, 100, 70 }, 255, tf); }
     int col = f.col; List<Sh> shapes = f.ensign ? ensign(col) : pennant(col); double ar = f.ensign ? AR : PAR;
-    double[][] pal = { Factions.BASE[col], Factions.MARK[col], Factions.ACC[col] };
+    double[] bs = Factions.BASE[col]; double[][] pal = { bs, Factions.MARK[col], Factions.ACC[col], { bs[0] * 0.7, bs[1] * 0.7, bs[2] * 0.7 }, { 40, 34, 28 } };
     ArrayList<double[][]> regions = new ArrayList<>();
     if (f.tear > 0.02) { for (int r = 0; r < ROWS; r++) { double L = rowLen(f, r); if (L <= 0.05) continue; regions.add(new double[][] { { 0, r / (double) ROWS }, { L, r / (double) ROWS }, { L, (r + 1) / (double) ROWS + 0.004 }, { 0, (r + 1) / (double) ROWS + 0.004 } }); } }
     else regions.add(new double[][] { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } });

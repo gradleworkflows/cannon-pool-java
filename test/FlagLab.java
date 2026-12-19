@@ -9,7 +9,7 @@ public class FlagLab {
     for (int row = 0; row < 3; row++) for (int f = 0; f < 8; f++) {
       Flag fl = new Flag(); fl.col = f; fl.hoist = 1; double app = apps[row];
       if (row == 2 && f % 2 == 1) { fl.tear = 0.6; fl.holes.add(new double[] { 0.4, 0.4, 0.2 }); fl.holes.add(new double[] { 0.7, 0.6, 0.12 }); }
-      double ox = 60 + f * 150, oy = 40 + row * 190; double Hh = 80;
+      double ox = 60 + f * 155, oy = 40 + row * 190; double Hh = 110;
       FlagCloth c = new FlagCloth(ox, oy, Hh * 1.5, Hh, app, 0.3 + f * 0.1, fl.seed); c.hx = ox; c.hy = oy;
       Gfx.poly(batch, new double[][] { { ox - 3, oy - 10 }, { ox + 3, oy - 10 }, { ox + 3, oy + 170 }, { ox - 3, oy + 170 } }, new double[] { 110, 80, 50 }, 255, id);
       FlagArt.draw(batch, c, fl, id);
