@@ -32,12 +32,38 @@ def freckles(im, hid, n=90, seed=3, region=((52, 22), (76, 50))):
         x, y = r.randint(region[0][0], region[1][0]), r.randint(region[0][1], region[1][1]); layer[y, x] = r.uniform(.25, .6)
     layer = cv2.GaussianBlur(layer, (0, 0), 0.55) * 3.2 * sm
     out = out * (1 - layer[..., None] * .5) + np.array([60, 105, 160], np.float32) * layer[..., None] * .5; return np.dstack([np.clip(out, 0, 255).astype(np.uint8), im[..., 3]])
+def swept_hair(im, pal, n=1100, seed=21, S=4):
+    """long hair combed back from the hairline, over the skull, falling behind the ear to the shoulders"""
+    H, W = im.shape[:2]; r = np.random.RandomState(seed); lay = np.zeros((H * S, W * S, 3), np.uint8); al = np.zeros((H * S, W * S), np.uint8)
+    P = lambda x, y: (int(round(x * S)), int(round(y * S)))
+    def bez(p0, p1, p2, p3, t): return tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3))
+    # a dark base so no gaps show between strands
+    sil = np.array([P(61, 13), P(55, 6), P(45, 2.5), P(35, 5), P(28.5, 14), P(28, 34), P(30, 48), P(36, 44), P(37, 28), P(46, 22), P(58, 18)], np.int32)
+    cv2.fillPoly(lay, [sil], shade(pal[len(pal) // 2], 0.42)); cv2.fillPoly(al, [sil], 255)
+    for i in r.permutation(n):
+        u = r.uniform(); lock = int(u * 9); lr = np.random.RandomState(900 + lock)
+        p0 = (62 - 24 * u + r.uniform(-1.5, 1.5), 12.5 - 9 * u + r.uniform(-.8, .8))
+        w = float(np.clip(u * 0.8 + r.uniform(-.25, .45), 0, 1))                          # where on the back of the skull this strand ends up: the strands fan over the whole skull
+        p2 = (28.6 + r.uniform(-1.0, 1.2) + 1.2 * w, 12 + 25 * w + r.uniform(-1.5, 1.5))
+        p1 = ((p0[0] + p2[0]) / 2 + 2, (p0[1] + p2[1]) / 2 - 3.5 + r.uniform(-1, 1))
+        p3 = (26 + lr.uniform(-3, 9) + r.uniform(-1.2, 1.2), 54 + lr.uniform(0, 24) + r.uniform(-2, 2))
+        c = pal[r.randint(len(pal))]; th = r.uniform(1.2, 2.1); wv = lr.uniform(0, 6.28)
+        pts = []
+        for t in np.linspace(0, 1, 34):
+            x, y = bez(p0, p1, p2, p3, t); x += 1.3 * np.sin(wv + t * 9) * t * t; pts.append((x, y))
+        for j in range(len(pts) - 1):
+            t = j / 33; f = (0.7 + 0.55 * np.sin(np.pi * min(1, t * 1.2)) * 0.5 + 0.3 * u) * r.uniform(0.9, 1.1)
+            cv2.line(lay, P(*pts[j]), P(*pts[j + 1]), shade(c, f), max(1, int(th * S * 0.5)), cv2.LINE_AA); cv2.line(al, P(*pts[j]), P(*pts[j + 1]), 255, max(1, int(th * S * 0.5)), cv2.LINE_AA)
+    lay = cv2.resize(lay, (W, H), interpolation=cv2.INTER_AREA); al = cv2.resize(al, (W, H), interpolation=cv2.INTER_AREA)
+    a_b = al[..., None].astype(np.float32) / 255; a_h = im[..., 3:4].astype(np.float32) / 255
+    out = lay.astype(np.float32) * a_b + im[..., :3].astype(np.float32) * (1 - a_b)
+    return np.dstack([np.clip(out, 0, 255).astype(np.uint8), (np.clip(a_b + a_h * (1 - a_b), 0, 1)[..., 0] * 255).astype(np.uint8)])
 def legend_head():
     h = load('ch0'); h = fade_bottom(h, 10)
     h = tone(h, 'ch0', 16, 10); h = freckles(h, 'ch0'); h = hair_color(h, 'ch0', RED_BGR, 0.98)
     h = blind_eye(h, 67.5, 31.0, scar_pts=[(61, 19), (63.8, 25.5), (65.6, 31), (68.6, 37.5), (71.4, 44.5)])
     # long red hair from the back of the skull, over the shoulders
-    h, _ = long_beard(h, [(31, 16), (28, 28), (29, 40), (35, 48)], 34, L=34, taper=.35, lean=-.22, belly=.1, pal=RED, seed=11, wave=1.6, ramp=9, clumps=6, canvas_L=40); h = crop_bottom(h)
+    h = np.pad(h, ((0, 22), (0, 0), (0, 0))); h = swept_hair(h, RED); h = crop_bottom(h)
     # the beard: sideburns, cheek, jaw
     h, _ = long_beard(h, [(44, 36), (50, 42), (58, 48), (67, 51), (76, 51)], 62, L=26, taper=.3, lean=.16, belly=.22, pal=RED, seed=12, wave=1.4, ramp=7, clumps=8, canvas_L=40); h = crop_bottom(h)
     # moustache over the lip

@@ -33,9 +33,17 @@ def match_neck(torso, head, y0):
     m = cv2.GaussianBlur(reg, (0, 0), 2) * skin_px(torso).astype(np.float32); lab = cv2.cvtColor(torso[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)
     lab += (hc - tc)[None, None, :] * m[..., None]
     return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), torso[..., 3]])
+def shorten_arm(part, hand, cut=12.0, a=0.30, b=0.80):
+    """make the arm shorter, not smaller: a stretch of the upper arm/forearm is squeezed out along the arm's own axis; the shoulder, the hand and the thickness stay as painted"""
+    im, (px, py) = part; d = np.array([hand[0] - px, hand[1] - py], np.float32); Ln = float(np.hypot(*d)); d /= Ln; n = np.array([-d[1], d[0]], np.float32)
+    H, W = im.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); rx, ry = xx - px, yy - py
+    u = rx * d[0] + ry * d[1]; v = rx * n[0] + ry * n[1]; A, B = a * Ln, b * Ln
+    us = np.where(u < A, u, np.where(u < B - cut, A + (u - A) * (B - A) / (B - A - cut), u + cut))
+    mx = px + us * d[0] + v * n[0]; my = py + us * d[1] + v * n[1]
+    out = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0)); return out, (px, py)
 def scale_part(p, sx, sy):
     im, (px, py) = p; return cv2.resize(im, (max(1, int(round(im.shape[1] * sx))), max(1, int(round(im.shape[0] * sy)))), interpolation=cv2.INTER_CUBIC), (px * sx, py * sy)
-def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None, bulk=1.0, arm=0.9):
+def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None, bulk=1.0, arm=12.0):
     """body: rig id for limbs/torso/layout. head_file: png in /tmp/paint/heads (None: body's own head)."""
     L = R[body]['layout']; P = {}
     for p in ['head', 'torso', 'arm', 'thigh_a', 'boot_a', 'thigh_b', 'boot_b']: P[p] = part(body, p); P[p] = (clean_islands(P[p][0]), P[p][1])
@@ -51,7 +59,7 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
         im = clean_islands(im); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
-    if arm != 1.0: P['arm'] = scale_part(P['arm'], arm, arm)        # the painted arms hang to the knee; shoulder stays put
+    if arm: P['arm'] = shorten_arm(P['arm'], R[body]['hand'], arm)      # the painted arms hang to the knee: shorter, not smaller
     if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
         P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); pass
         for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
