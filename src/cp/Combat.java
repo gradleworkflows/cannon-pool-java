@@ -647,7 +647,7 @@ public final class Combat {
         }
         if (shp.cloth != null && k.fl.shows() && (ball.torn == null || !ball.torn.contains(Arrays.asList(k, "flag"))) && pointInPolyAny(shp.flag, lx, ly)) {      // a flag is cloth too: the ball goes through it and leaves a hole; the cloth frays, and a flag hit often enough is gone
           if (ball.torn == null) ball.torn = new HashSet<>(); ball.torn.add(Arrays.asList(k, "flag")); double[] uv = shp.cloth.uvOf(lx, ly);
-          Flags.strike(k, uv[0], uv[1], clamp(ball.r / (k.fl.ensign ? 15.0 : 4.2), 0.05, 0.35)); if (k.fl.tear >= 0.97) Flags.shootAway(k);
+          Flags.strike(k, uv[0], uv[1], clamp(ball.r / (k.fl.ensign ? 15.0 : 4.2), 0.05, 0.35)); if (k.fl.tear >= 0.9) Flags.shootAway(k);
         }
         if (k.alive && !Sails.isRopeSail(k) && !Sails.isFixed(k)) for (double[] yd : shp.yards) {      // a yard (the spar a sail hangs from) is a thin stick across the mast: a ball that crosses it can break it, and the sail comes down with it
           int yi = (int) yd[5]; List<Object> yk = Arrays.asList(k, "yard" + yi); if (Sails.ybrAt(k, yi) || (ball.torn != null && ball.torn.contains(yk))) continue;

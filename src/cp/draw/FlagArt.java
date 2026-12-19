@@ -120,12 +120,12 @@ public final class FlagArt {
   /** the flag: the field and its marks on the waving cloth, the shot holes, and the halyard when it is not at the top */
   public static void draw(Painter dr, FlagCloth c, Flag f, Gfx.Tf tf) {
     if (c == null || f == null || !f.shows()) return;
-    if (c.hy < c.ay - 1.5 || c.hy > c.ay + 1.5) { double[] a = { c.hx, c.hy }, b = { c.ax, c.ay }; Gfx.poly(dr, new double[][] { { a[0] - 0.35, a[1] }, { a[0] + 0.35, a[1] }, { b[0] + 0.35, b[1] }, { b[0] - 0.35, b[1] } }, new double[] { 120, 100, 70 }, 255, tf); }
+    { double[] tp = c.at(0, 0); if (tp[1] > c.hy + 1.5) { double[] a = { c.hx, c.hy }; Gfx.poly(dr, new double[][] { { a[0] - 0.35, a[1] }, { a[0] + 0.35, a[1] }, { tp[0] + 0.35, tp[1] }, { tp[0] - 0.35, tp[1] } }, new double[] { 120, 100, 70 }, 255, tf); } }
     int col = f.col; List<Sh> shapes = f.ensign ? ensign(col) : pennant(col); double ar = f.ensign ? AR : PAR;
     double[] bs = Factions.BASE[col]; double[][] pal = { bs, Factions.MARK[col], Factions.ACC[col], { bs[0] * 0.7, bs[1] * 0.7, bs[2] * 0.7 }, { 40, 34, 28 } };
-    ArrayList<double[][]> regions = new ArrayList<>();
-    if (f.tear > 0.02) { for (int r = 0; r < ROWS; r++) { double L = rowLen(f, r); if (L <= 0.05) continue; regions.add(new double[][] { { 0, r / (double) ROWS }, { L, r / (double) ROWS }, { L, (r + 1) / (double) ROWS + 0.004 }, { 0, (r + 1) / (double) ROWS + 0.004 } }); } }
-    else regions.add(new double[][] { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } });
+    ArrayList<double[][]> regions = new ArrayList<>(c.regions());
+
+
     double lod = c.H * (PX > 0 ? PX : Math.max(0.5, GfxCloth.VIEW.z));
     double[][] taper = f.ensign ? null : new double[][] { { 0, 0 }, { 1, 0.43 }, { 1, 0.57 }, { 0, 1 } };
     for (Sh s : shapes) {
@@ -143,8 +143,8 @@ public final class FlagArt {
       }
     }
     finish(dr, c, f, tf, pal, lod, ar);
-    for (double[] h : f.holes) { double r = h[2] * 0.5, hu = h[0], hv = h[1]; if (hu > rowLen(f, Math.min(ROWS - 1, (int) (hv * ROWS)))) continue; int n = 8; double[][] P = new double[n][]; for (int i = 0; i < n; i++) { double a = i * 2 * Math.PI / n, rr = r * (0.7 + 0.5 * (((i * 7 + (int) (h[0] * 100)) % 5) / 5.0)); P[i] = c.at(hu + rr / (f.ensign ? ar : ar) * Math.cos(a) * 0.9, hv + rr * Math.sin(a)); }
-      Gfx.poly(dr, P, new double[] { 30, 24, 20 }, 235, tf); }
+
+
   }
 
   /** a dotted line of stitches just inside a sewn-on mark's edge */
@@ -160,32 +160,39 @@ public final class FlagArt {
     return o;
   }
   /** what makes it cloth and not a drawing: the folds lit and in shadow, the slubs of the thread, the weave when it is large enough to see, the hem and its stitching, and the loose threads of the fly */
+  /** a piece of the finishing, dropped if it reaches across a tear (its corners would be on different bits of the cloth) */
+  static void fpoly(Painter dr, FlagCloth c, double[][] P, double[] rgb, int a, Gfx.Tf tf) {
+    double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (double[] q : P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    if (c.anyDead() && Math.max(x1 - x0, y1 - y0) > 1.35 * Math.max(c.W, c.H) * 0.6 + 6) return; Gfx.poly(dr, P, rgb, a, tf);
+  }
   static void finish(Painter dr, FlagCloth c, Flag f, Gfx.Tf tf, double[][] pal, double lod, double ar) {
     int nu = (int) Math.max(16, Math.min(80, lod * ar * 0.5)), nv = lod >= 40 ? 12 : 6; double du = 1.0 / nu, dv = 1.0 / nv;
-    for (int j = 0; j < nv; j++) { int row = Math.min(ROWS - 1, (int) ((j + 0.5) * dv * ROWS)); double L = f.tear > 0.02 ? rowLen(f, row) : 1;
+    for (int j = 0; j < nv; j++) { int row = Math.min(ROWS - 1, (int) ((j + 0.5) * dv * ROWS)); double L = 1;
       for (int i = 0; i < nu; i++) { double u0 = i * du, u1 = Math.min(L, u0 + du * 1.15); if (u0 >= L) break;
-        double um = (u0 + u1) / 2, vm = (j + 0.5) * dv, t = c.shade(um, vm) - 1;            // + facing the light, - turned from it
+        double um = (u0 + u1) / 2, vm = (j + 0.5) * dv; double ue = Math.max(u0 + 1e-4, u1 - 1e-4); if (!c.aliveAt(um, vm) || !c.aliveAt(u0 + 1e-4, j * dv + 1e-4) || !c.aliveAt(ue, j * dv + 1e-4) || !c.aliveAt(u0 + 1e-4, (j + 1) * dv - 1e-4) || !c.aliveAt(ue, (j + 1) * dv - 1e-4)) continue; double t = c.shade(um, vm) - 1;            // + facing the light, - turned from it
         double slub = (hsh(f, i * 31 + j * 7) - 0.5) * 0.018; double a = Math.abs(t) * 1.7 + Math.abs(slub);
         double up = t + slub; if (a < 0.01) continue; double[] col = up > 0 ? new double[] { 255, 250, 235 } : new double[] { 20, 16, 30 };
         double va = j * dv, vb = (j + 1) * dv + 0.004; if (!f.ensign) { va = Math.max(va, 0.43 * u1); vb = Math.min(vb, 1 - 0.43 * u1); if (vb <= va + 0.003) continue; }
-        Gfx.poly(dr, band(c, u0, u1, va, vb, 2, true), col, (int) Math.min(120, a * 255 * (up > 0 ? 0.7 : 1.0)), tf); } }
+        fpoly(dr, c, band(c, u0, u1, va, vb, 2, true), col, (int) Math.min(85, a * 255 * (up > 0 ? 0.7 : 0.9)), tf); } }
     if (!f.ensign) return;
-    Gfx.poly(dr, band(c, 0, 1, 0, 0.018, 12, true), new double[] { 255, 250, 235 }, 40, tf);                  // the top edge catches the light
-    Gfx.poly(dr, band(c, 0, 1, 0.982, 1, 12, true), new double[] { 10, 8, 14 }, 60, tf);                      // and the bottom edge turns from it
-    if (lod >= 30) {
-      Gfx.poly(dr, band(c, 0, 1, 0.022, 0.03, 12, true), new double[] { 10, 8, 14 }, 36, tf); Gfx.poly(dr, band(c, 0, 1, 0.97, 0.978, 12, true), new double[] { 10, 8, 14 }, 36, tf);       // the hem seams
-      for (int k = 0; k < 2; k++) { double v = k == 0 ? 0.026 : 0.974; for (double u = 0.03; u < 0.97; u += 0.022) Gfx.poly(dr, band(c, u, u + 0.011, v - 0.003, v + 0.003, 1, true), new double[] { 235, 225, 200 }, 110, tf); }
+    for (double[][] r : c.regions()) { double u0 = r[0][0], u1 = r[1][0]; boolean top = r[0][1] < 1e-9, bot = r[2][1] > 1 - 1e-9; int n = Math.max(2, (int) (12 * (u1 - u0)));
+      if (top) fpoly(dr, c, band(c, u0, u1, 0, 0.018, n, true), new double[] { 255, 250, 235 }, 40, tf);                 // the top edge catches the light
+      if (bot) fpoly(dr, c, band(c, u0, u1, 0.982, 1, n, true), new double[] { 10, 8, 14 }, 60, tf);                    // and the bottom edge turns from it
+      if (lod >= 30) {
+        if (top) fpoly(dr, c, band(c, u0, u1, 0.022, 0.03, n, true), new double[] { 10, 8, 14 }, 36, tf); if (bot) fpoly(dr, c, band(c, u0, u1, 0.97, 0.978, n, true), new double[] { 10, 8, 14 }, 36, tf);       // the hem seams
+        for (int k = 0; k < 2; k++) { if (k == 0 ? !top : !bot) continue; double v = k == 0 ? 0.026 : 0.974; for (double u = Math.max(0.03, u0); u < Math.min(0.97, u1); u += 0.022) fpoly(dr, c, band(c, u, u + 0.011, v - 0.003, v + 0.003, 1, true), new double[] { 235, 225, 200 }, 110, tf); }
+      }
     }
-    if (lod >= 40) {      // the weave: warp and weft threads, a little lighter and darker in turn
+    if (lod >= 40 && !c.anyDead()) {      // the weave: warp and weft threads, a little lighter and darker in turn
       int n = (int) Math.max(8, Math.min(70, lod / 2.0));
-      for (int k = 1; k < n; k++) { double v = k / (double) n, d = 0.28 / n; if (f.tear > 0.02) { int row = Math.min(ROWS - 1, (int) (v * ROWS)); double L = rowLen(f, row); Gfx.poly(dr, band(c, 0, L, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); } else Gfx.poly(dr, band(c, 0, 1, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); }
+      for (int k = 1; k < n; k++) { double v = k / (double) n, d = 0.28 / n; if (f.tear > 0.02) { int row = Math.min(ROWS - 1, (int) (v * ROWS)); double L = rowLen(f, row); fpoly(dr, c, band(c, 0, L, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); } else fpoly(dr, c, band(c, 0, 1, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); }
       int m = (int) (n * ar);
-      for (int k = 1; k < m; k++) { double u = k / (double) m, d = 0.28 / m; double v1 = 1; if (f.tear > 0.02 && u > rowLen(f, 0)) { } Gfx.poly(dr, band(c, u, u + d, 0, v1, 8, false), new double[] { 255, 255, 255 }, k % 2 == 0 ? 14 : 7, tf); }
+      for (int k = 1; k < m; k++) { double u = k / (double) m, d = 0.28 / m; double v1 = 1; if (f.tear > 0.02 && u > rowLen(f, 0)) { } fpoly(dr, c, band(c, u, u + d, 0, v1, 8, false), new double[] { 255, 255, 255 }, k % 2 == 0 ? 14 : 7, tf); }
     }
-    if (lod >= 28) {      // loose threads at the fly (and along a tear)
+    if (lod >= 28 && !c.anyDead()) {      // loose threads at the fly (and along a tear)
       int nr = (int) Math.min(60, lod / 1.6); double[] fc = { pal[0][0] * 0.85, pal[0][1] * 0.85, pal[0][2] * 0.85 };
       for (int k = 0; k < nr; k++) { double v = (k + 0.5) / nr; int row = Math.min(ROWS - 1, (int) (v * ROWS)); double L = f.tear > 0.02 ? rowLen(f, row) : 1; double len = 0.012 + 0.03 * hsh(f, k + 200), wob = (hsh(f, k + 300) - 0.5) * 0.02;
-        Gfx.poly(dr, new double[][] { c.at(L - 0.004, v - 0.004), c.at(L + len, v + wob), c.at(L - 0.004, v + 0.004) }, fc, 200, tf); }
+        fpoly(dr, c, new double[][] { c.at(L - 0.004, v - 0.004), c.at(L + len, v + wob), c.at(L - 0.004, v + 0.004) }, fc, 200, tf); }
     }
   }
 }

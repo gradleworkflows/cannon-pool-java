@@ -14,6 +14,8 @@ public final class Flag {
   /** the apparent wind along the ship (signed, the wind's own units): the flag streams downwind of it */
   public double app;
   public boolean gone, ensign = true;
+  /** the cloth, simulated (made when the flag first flies); the count of changes to it (a hit, a tear) for the ship's drawing cache */
+  public FlagSim sim; public int ver;
   public final long seed = (long) (Math.random() * 1e9);
   /** shot holes in cloth coordinates {u, v, radius in cloth heights} */
   public final ArrayList<double[]> holes = new ArrayList<>();

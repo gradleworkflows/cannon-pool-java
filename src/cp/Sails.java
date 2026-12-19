@@ -336,7 +336,7 @@ public final class Sails {
         Flag F = m.fl; double app = Math.abs(F.app) > 1e-6 ? F.app : (dir != 0 ? dir : 1) * Math.max(0.05, sp);
         double FH = F.ensign ? 15 : 4.2, FW = F.ensign ? FH * FlagArt0.AR : FH * FlagArt0.PAR;
         double topFull = by - h - FH + 2, topNow = topFull + (1 - clamp(F.hoist, 0, 1)) * (h - 12 + FH);
-        FlagCloth cl = new FlagCloth(bx, topNow, FW, FH, app, t, F.seed); cl.hx = bx; cl.hy = topFull; out.cloth = cl; out.flag = cl.outline();
+        FlagCloth cl = F.sim != null ? new FlagCloth(F.sim, bx, topFull, t) : new FlagCloth(bx, topNow, FW, FH, app, t, F.seed); cl.hx = bx; cl.hy = topFull; out.cloth = cl; out.flag = cl.outline();
       }
       double rotA = m.phi + (leans(m) ? (BOW_LEAN + m.ang) * f : 0);       // a bowsprit: its angle is mirrored with the ship
       if (rotA != 0) {
