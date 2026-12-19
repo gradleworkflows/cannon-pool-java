@@ -44,9 +44,9 @@ def legend_head():
     h, _ = long_beard(h, [(67, 44.5), (76, 45.5)], 72, L=4.2, taper=.25, lean=.35, belly=0, pal=RED, seed=13, n=60, ramp=2, clumps=3, thick=(1.0, 1.6), canvas_L=8); h = crop_bottom(h)
     # the loose beard gathers into three plaits
     def extra(lay, al, P, rng):
-        for x, ln, w, rg, sw, ln_ in [(52.5, 52, 4.8, [.2, .52, .84], 1.2, .0), (61, 66, 5.2, [.12, .4, .68, .95], -1.0, .04), (69.5, 46, 4.6, [.3, .65, .97], 1.0, .08)]:
-            plait(lay, al, P, rng, x, 83, ln, w, RED, rg, sway=sw, lean=ln_, style='obsidian')
-    h, _ = long_beard(h, [(44, 58), (52, 62), (62, 63), (72, 58)], 61, L=24, taper=.45, lean=.08, belly=.1, pal=RED, seed=14, wave=1.4, ramp=8, clumps=7, canvas_L=90, extra=extra); h = crop_bottom(h)
+        for x, ln, w, rg, sw, ln_ in [(54, 56, 4.8, [.22, .54, .86], 1.2, .0), (61, 70, 5.2, [.14, .4, .68, .95], -1.0, .03), (67.5, 50, 4.6, [.3, .66, .97], 1.0, .06)]:
+            plait(lay, al, P, rng, x, 76, ln, w, RED, rg, sway=sw, lean=ln_, style='obsidian')
+    h, _ = long_beard(h, [(44, 58), (52, 62), (62, 63), (72, 58)], 61, L=26, taper=.22, lean=.04, belly=.12, pal=RED, seed=14, wave=1.4, ramp=8, clumps=7, canvas_L=90, extra=extra); h = crop_bottom(h)
     return h
 if __name__ == '__main__':
     h = legend_head(); cv2.imwrite('/tmp/paint/heads/b2_legend.png', h); print(h.shape)

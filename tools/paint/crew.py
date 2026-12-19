@@ -8,6 +8,12 @@ def blit(c, im, x, y):
     H, W = c.shape[:2]; h, w = im.shape[:2]; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
     if x1 <= x0 or y1 <= y0: return
     s = im[y0 - y:y1 - y, x0 - x:x1 - x]; a = s[..., 3:] / 255.; c[y0:y1, x0:x1] = (s[..., :3] * a + c[y0:y1, x0:x1] * (1 - a)).astype(np.uint8)
+def clean_islands(im, min_px=60):
+    """drop little detached specks of alpha (stray pixels from cutting or from hanging hair)"""
+    n, lab, st, _ = cv2.connectedComponentsWithStats((im[..., 3] > 12).astype(np.uint8), connectivity=8); out = im.copy()
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < min_px: out[lab == i, 3] = 0
+    return out
 def fade_bottom(h, rows=10, y0=None):
     """the head's own collar is cut off softly, so the body's collar and neck show through (no hard seam)"""
     h = h.copy(); H = y0 or h.shape[0]; a = h[..., 3].astype(np.float32)
@@ -29,10 +35,10 @@ def match_neck(torso, head, y0):
     return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), torso[..., 3]])
 def scale_part(p, sx, sy):
     im, (px, py) = p; return cv2.resize(im, (max(1, int(round(im.shape[1] * sx))), max(1, int(round(im.shape[0] * sy)))), interpolation=cv2.INTER_CUBIC), (px * sx, py * sy)
-def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None, bulk=1.0):
+def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None, bulk=1.0, arm=0.9):
     """body: rig id for limbs/torso/layout. head_file: png in /tmp/paint/heads (None: body's own head)."""
     L = R[body]['layout']; P = {}
-    for p in ['head', 'torso', 'arm', 'thigh_a', 'boot_a', 'thigh_b', 'boot_b']: P[p] = part(body, p)
+    for p in ['head', 'torso', 'arm', 'thigh_a', 'boot_a', 'thigh_b', 'boot_b']: P[p] = part(body, p); P[p] = (clean_islands(P[p][0]), P[p][1])
     t = P['torso'][0]
     if vest: t = recolor(t, *vest[:3], smin=(vest[3] if len(vest) > 3 else None), piece=body, layer='vest')
     if sash: t = recolor(t, *sash[:3], smin=(sash[3] if len(sash) > 3 else None), piece=body, layer='sash')
@@ -44,9 +50,10 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
     if head_file:
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
-        P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
+        im = clean_islands(im); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
+    if arm != 1.0: P['arm'] = scale_part(P['arm'], arm, arm)        # the painted arms hang to the knee; shoulder stays put
     if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
-        P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); P['arm'] = scale_part(P['arm'], bulk, bulk * 1.02)
+        P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); pass
         for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
         for k in ('boot_a', 'boot_b'): P[k] = scale_part(P[k], 1 + (bulk - 1) * .6, 1.0)
     return P, L
