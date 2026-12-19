@@ -119,7 +119,7 @@ public final class GfxMast {
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
       double tr = m.stear != null && si < m.stear.length ? m.stear[si] : 0; int lb = m.ccut != null && si < m.ccut.length ? m.ccut[si] : 0;
       boolean stud = si >= Sails.nBase(m); double ew = 0.5 + 0.8 * Sails.sailThick(m, si) + (stud ? 1.0 : 0), ek = stud ? 0.5 : 0.8;       // a studding sail has a heavier, darker edge (its boltrope): it reads as its own piece of cloth
-      if (hs.isEmpty() && tr < 0.12 && lb == 0) ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf);
+      if (hs.isEmpty() && tr < 0.12 && lb == 0) { if (SailTrim.ON && !Sails.isRopeSail(m) && !stud) SailTrim.border(dr, s, k, tf); else ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf); }
       else edgeWithHoles(dr, s, hs, ew, rgb(FOLD, ek), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
     }
     if (m.ml != 0) poleAndNest.run();
@@ -133,6 +133,7 @@ public final class GfxMast {
       line(dr, b[0], b[1], b[2], b[3], b[4], rgb(SAIL, 0.85), 255, tf);
     }
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
+    if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
     if (m.rig.equals("sprittop")) {
       double py = m.y - m.h * 0.2, w = m.h * 0.2, X0 = m.x - w, X1 = m.x + w;
