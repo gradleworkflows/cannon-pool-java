@@ -12,8 +12,8 @@ public final class CrewDraw {
     return new double[] { c, s, -s, c, b.x - b.cx * c + b.cy * s, b.y - b.cx * s - b.cy * c };
   }
   public static void drawSquad(Painter dr, Squad sq, double alpha) {
-    if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null) all.add(sq.captain);
-    { final Crew cap = sq.captain; all.sort(java.util.Comparator.comparingInt(c -> c == cap ? 1 << 20 : c.fig)); }      // sailors of one kind are drawn together (their pictures share atlas pages, so they become one draw call); the captain stays on top
+    if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null && sq.captain.sq == sq && sq.captain.raid < 2) all.add(sq.captain);
+    { all.sort(java.util.Comparator.comparingInt(c -> c.isCap() ? 1 << 20 : c.fig)); }      // sailors of one kind are drawn together (their pictures share atlas pages, so they become one draw call); the captain stays on top
     for (int pass = 0; pass < 2; pass++) for (Crew c : all) {
       if ((c.dead() ? 0 : 1) != pass || !c.rig.init) continue;
       { long nw = System.nanoTime(); double dtf = c.fadeT == 0 ? 0.016 : Math.min(0.1, (nw - c.fadeT) * 1e-9); if (pass == 0 || c.fadeT != nw) { c.fadeT = nw; c.fadeA = Math.max(0, Math.min(1, c.fadeA + (c.visible() ? 1 : -1) * dtf * 2.2)); } if (c.dead() && c.visible()) c.fadeA = 1; }
@@ -23,7 +23,7 @@ public final class CrewDraw {
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
-      if (c == sq.captain ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;
+      if (c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;
       CrewRig.draw(dr, W, c.rig.cur, lk); carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);

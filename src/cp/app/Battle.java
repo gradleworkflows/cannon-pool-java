@@ -312,7 +312,7 @@ public final class Battle {
   Squad capSquad(World S) { Body p = S.player; return p != null && p.squad != null && p.squad.captain != null && !p.squad.captain.dead() ? p.squad : null; }
   /** the wheel on the screen, or null */
   double[] wheelScreen(World S, Squad sq) { if (sq == null || sq.wheelNode < 0) return null; double[] n = sq.nav.nodes.get(sq.wheelNode), w = S.player.worldOf(n[0], n[1] - 40); return new double[] { 640 + (w[0] - cam.cx) * cam.z, 360 + (w[1] - cam.cy) * cam.z }; }
-  public boolean nearWheel(Squad sq) { Crew c = sq.captain; double[] n = sq.nav.nodes.get(sq.wheelNode); return Math.abs(c.x - n[0]) < 46 && Math.abs(c.y - n[1]) < 20; }
+  public boolean nearWheel(Squad sq) { Crew c = sq.captain; if (c.sq != sq) return false; double[] n = sq.nav.nodes.get(sq.wheelNode); return Math.abs(c.x - n[0]) < 46 && Math.abs(c.y - n[1]) < 20; }
   void toggleHelm(World S, Squad sq) {
     if (S.over) return;
     if (sq.helm) { sq.helm = false; S.charging = false; S.charge = 0; if (S.player != null) for (Body.Gun qg : S.player.cannons) qg.queued = -1;      // leaving the helm cancels any volley still waiting for its guns to be aimed
@@ -325,6 +325,7 @@ public final class Battle {
     boolean edge = in.helm && !prevHelmKey; prevHelmKey = in.helm; if (edge && !holdOpen && !crewOpen) toggleHelm(S, sq);
     if (press && !hover && !sq.helm && !holdOpen && !crewOpen) { double[] w = wheelScreen(S, sq); if (w != null && Math.hypot(in.cx - w[0], in.cy - w[1]) < 26 * Math.max(0.7, cam.z) + 12) { toggleHelm(S, sq); press = false; } }
     sq.wheelTurn = gi.dirIn;
+    if (in.use && !holdOpen && !crewOpen && !S.over && !sq.helm && sq.captain != null && !sq.captain.dead()) { if (sq.captain.sq != sq) { if (sq.captainBack()) in.use = false; } else if (raidOn() && sq.captainRaid(Raid.target(S, S.player))) in.use = false; }      // E at the rail: over to the enemy deck, and back
     if (campaign && in.use && !holdOpen && !crewOpen && !S.over) { if (inCarto(sq)) action = "map"; else if (cartoRoom() != null) S.say("The chart table is in the cartography room: leave the helm and walk there"); }
     if (in.use && !holdOpen && !crewOpen && !S.over && nearRack(sq) != null) rackCycle(sq);
     if (sq.helm) return;
@@ -353,7 +354,7 @@ public final class Battle {
     if (ordersOpen && Ui.in(x, y, OP_X, OP_Y, OP_W, OP_H)) { ordersTap(x, y); return; }
     if (!campaign && Ui.in(x, y, SE_X, AB_Y, AB_W, AB_H)) { seaOpen = !seaOpen; seaDrag = null; return; }
     if (Ui.in(x, y, HB_X, AB_Y, AB_W, AB_H)) { holdOpen = !holdOpen; return; }
-    if (raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) { Game.raid(); return; }
+    if (raidOn() && Ui.in(x, y, RD_X, AB_Y, AB_W, AB_H)) { Squad rs = capSquad(World.S); if (rs != null && rs.boarders() > 0) Game.retreat(); else Game.raid(); return; }
     if (Ui.in(x, y, CR_X, AB_Y, AB_W, AB_H)) { crewOpen = true; openedNow = true; crewScr.atSea = true; crewScr.tab = 0; crewScr.sel = -1; Body pl = S.player; crewScr.cap = pl != null && pl.squad != null ? pl.squad.everyone().size() : 0; crewScr.changed = this::rearm; return; }
     if (hbOpen && Ui.in(x, y, BAR_X, BAR_Y, BAR_W, SL_H + 10)) { int i = slotAt(x, y); if (i >= 0 && avail(i)) dragSlot = i; else if (i >= 0) dragSlot = -1; return; }
     if (Ui.in(x, y, GP_X, GP_Y, GP_W, gpH())) {
@@ -417,7 +418,7 @@ public final class Battle {
       ui.text(lx + LP_W / 2, ly + 129, 14, Ui.clip("NO AMMO: " + AMMO_ITEMS[S.ammo].name, 14, LP_W - 28), Ui.CREAM, true);
     }
     // right of the inventory: everything else
-    ArrayList<String> L = new ArrayList<>(); L.add("DATE  " + Seasons.dateTime(Roster.R.day, scene.hour) + "  (" + Seasons.name(Roster.R.day) + ")"); { Squad hs = capSquad(S); Crew hg = hs == null ? null : hs.captain; if (hg != null && hg.gun != null) L.add("HAND GUN  " + hg.gun.name + "  -  " + (hg.gunReloading() ? "loading" : hg.gunLoaded() ? "loaded" : hg.roundsLeft() > 0 ? "empty: click to load" : "empty, no rounds") + "  -  " + hg.roundsLeft() + " rounds"); } L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
+    ArrayList<String> L = new ArrayList<>(); L.add("DATE  " + Seasons.dateTime(Roster.R.day, scene.hour) + "  (" + Seasons.name(Roster.R.day) + ")"); { Squad hs = capSquad(S); Crew hg = hs == null ? null : hs.captain; if (hg != null && hg.gun != null) L.add("HAND GUN  " + hg.gun.name + "  -  " + (hg.gunReloading() ? "loading" : hg.gunLoaded() ? "loaded" : hg.roundsLeft() > 0 ? "empty: click to load" : "empty, no rounds") + "  -  " + hg.roundsLeft() + " rounds"); } { Squad bs = capSquad(S); if (bs != null && !S.over) { Crew bc = bs.captain; Body bt2 = Raid.target(S, S.player); if (bc.sq != bs) L.add("ON THE ENEMY DECK  -  E at the rail to jump back" + (bs.boarders() > 0 ? "  -  " + bs.boarders() + " boarders with you" : "")); else if (bt2 != null && bs.captainAtRail(bt2)) L.add("AT THE RAIL  -  E to board the enemy ship"); else if (bs.boarders() > 0) L.add("BOARDERS  " + bs.boarders() + " on the enemy deck" + (bs.boardFailed ? "  (falling back)" : "")); } } L.add("GUNS  " + ready + " ready of " + on + " on" + (on != guns ? "  (" + guns + " alive)" : ""));
     L.add("AMMO  " + AMMO_ITEMS[S.ammo].name + "  x" + S.inv[S.ammo]);
     if (S.vsEnemy != null || vs) { Body e = S.vsEnemy; int eg = 0; if (e != null) for (Body.Gun c : e.cannons) if (c.alive) eg++; L.add("ENEMY  hull " + Math.round(100 * (e != null ? Combat.hullFrac(e) : 0)) + "%   guns " + eg); }
     else L.add("SCORE " + S.score + "   WAVE " + S.wave + "   GOLD " + S.gold);
@@ -490,7 +491,7 @@ public final class Battle {
     if (!campaign) { ui.plate(SE_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, seaOpen, false, false); ui.text(SE_X + AB_W / 2, AB_Y + 3, 13, "SEA", Ui.CREAM, true); }
     drawOrders(S, p); drawCrewNames(S, p);
     { Squad cs = capSquad(S); if (cs != null) { ui.plate(HM_X, AB_Y, AB_W, AB_H, cs.helm ? new double[] { 47, 122, 76 } : new double[] { 190, 120, 30 }, false, false, false); ui.text(HM_X + AB_W / 2, AB_Y + 3, 13, cs.helm ? "AT THE HELM" : "CAPTAIN", Ui.CREAM, true); } }
-    if (raidOn()) { boolean pulse = Math.sin(S.t * 6) > 0; ui.plate(RD_X, AB_Y, AB_W, AB_H, pulse ? new double[] { 190, 52, 40 } : new double[] { 138, 58, 47 }, false, false, false); ui.text(RD_X + AB_W / 2, AB_Y + 3, 13, "BOARD", Ui.CREAM, true); }
+    if (raidOn()) { boolean pulse = Math.sin(S.t * 6) > 0; ui.plate(RD_X, AB_Y, AB_W, AB_H, pulse ? new double[] { 190, 52, 40 } : new double[] { 138, 58, 47 }, false, false, false); Squad rs = capSquad(S); ui.text(RD_X + AB_W / 2, AB_Y + 3, 13, rs != null && rs.boarders() > 0 ? "RETREAT" : "BOARD", Ui.CREAM, true); }
     if (hbOpen) {
       ui.panel(BAR_X, BAR_Y, BAR_W, SL_H + 10, 245);
       for (int k = 0; k < 10; k++) {

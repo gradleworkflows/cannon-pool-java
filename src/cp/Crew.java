@@ -391,8 +391,8 @@ public final class Crew {
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);
-    if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
     if (raid >= 2) { raidFly(dt); return; }
+    if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
     if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
     if (seatI >= 0 && mode != M_SEAT && mode != M_SIT) leaveSeat();
     supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { tumble(); return; } }
@@ -654,7 +654,7 @@ public final class Crew {
 
   // ------------------------------------------------------------------ fighting
   /** whoever this sailor fights: the other squad in a rehearsal; the boarders on his own ship; the defenders on the ship he boarded */
-  List<Crew> foes() { if (sq.foe != null) return sq.foe.crew; return home == sq ? sq.guests : sq.defenders(); }
+  public List<Crew> foes() { if (sq.foe != null) return sq.foe.crew; return home == sq ? sq.guests : sq.defenders(); }
   Crew nearestFoe(double range) {
     List<Crew> fl = foes(); if (fl.isEmpty()) return null; Crew best = null; double bd = range;
     for (Crew c : fl) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double d = Math.abs(c.x - x) + Math.abs(c.y - y) * 2; if (d < bd) { bd = d; best = c; } }
@@ -854,12 +854,24 @@ public final class Crew {
     idle(); face = tb.x >= sq.body.x ? 1 : -1; launchWait -= dt;
     if (launchWait <= 0 && Raid.alongside(sq.body, tb)) launch();
   }
+  public boolean isCap() { return home != null && home.captain == this; }
+  /** the captain (or anyone) leaps now from where he stands, no walk to the rail */
+  public void jumpOver(Body tb, int goal, boolean climb, double climbH) {
+    rTarget = tb; goalNode = goal; rClimb = climb; rH = climbH; launchWait = 0; atk = null; tgt = null; ea = eb = -1; pm = 0; helmLock = false; launch();
+  }
+  /** a boarder on the enemy deck falls back: to the rail on the side of his own ship, then the jump home */
+  void sendBack() {
+    Squad es = sq, hs = home; if (es == hs || hs == null || hs.body == null || es.body == null || raid != 0 || dead() || rTarget != null && raid != 0) return;
+    Body tb = hs.body; int h = here(); if (h < 0) return; int ln = es.railToward(tb, h); if (ln < 0) return;
+    double[] lp = es.nav.nodes.get(ln); int gn = hs.landing(es.body, es.body.worldOf(lp[0], lp[1])); if (gn < 0) return; boolean climb = Raid.climb(es.body, tb);
+    rTarget = tb; launchNode = ln; goalNode = gn; rClimb = climb; rH = climb ? Math.max(20, Raid.deckY(es.body) - Raid.deckY(tb)) : 0; launchWait = sq.rnd.nextDouble() * 1.2; raid = 1; mode = M_RAID; tgt = null; atk = null; blockT = 0; hitT = 0; goTo(ln); runs = true;
+  }
   void launch() {
     Body me = sq.body, tb = rTarget; double[] gp = tb.squad.nav.nodes.get(goalNode);
     rLx = gp[0] + (sq.rnd.nextDouble() - 0.5) * 22 * K(); rLy = rClimb ? gp[1] + rH : gp[1];
     double[] w = me.worldOf(x, y); wx = w[0]; wy = w[1]; double[] tw = tb.worldOf(rLx, rLy);
     rDur = Math.max(0.55, Math.min(1.4, Math.hypot(tw[0] - wx, tw[1] - wy) / 170)); rT = 0; raid = 2; jumping = true; climbing = false; onTop = false; path = new int[0]; act = CrewAnim.A_JUMP; actT = 0; u = 0;
-    sq.crew.remove(this); home.raiders.add(this); World.S.flyers.add(this);
+    if (sq != home) sq.guests.remove(this); else sq.crew.remove(this); if (!home.raiders.contains(this)) home.raiders.add(this); World.S.flyers.add(this);
   }
   /** in the air (a ballistic arc that re-aims at the moving enemy every frame, so the landing is true) or climbing the enemy hull */
   void raidFly(double dt) {
@@ -878,8 +890,9 @@ public final class Crew {
   }
   /** feet on the enemy deck: from now on the sailor belongs to that ship's frame and fights its defenders */
   void board(int node) {
-    Squad es = rTarget.squad; double[] p = es.nav.nodes.get(node); raid = 0; jumping = false; climbing = false; World.S.flyers.remove(this);
-    sq = es; es.guests.add(this); x = p[0]; y = p[1]; mode = M_STAND; dest = node; path = new int[0]; wait = 0.2; idle(); onTop = true; tgt = null; actT = 0; nudge((sq.rnd.nextDouble() - 0.5) * 24 * K()); pose(0.01);
+    Squad es = rTarget.squad; double[] p = es.nav.nodes.get(node); raid = 0; jumping = false; climbing = false; World.S.flyers.remove(this); boolean back = es == home;
+    if (back) { home.raiders.remove(this); if (!isCap()) home.crew.add(this); sq = home; } else { sq = es; es.guests.add(this); }
+    x = p[0]; y = p[1]; mode = isCap() ? M_PLAYER : M_STAND; if (isCap()) { pn = node; ea = eb = -1; pm = 0; } dest = node; path = new int[0]; wait = 0.2; idle(); onTop = true; tgt = null; actT = 0; if (!isCap()) nudge((sq.rnd.nextDouble() - 0.5) * 24 * K()); pose(0.01);
   }
   /** the ship we were jumping to is gone, or a cannonball got us: into the sea from where we are */
   void splashDown() {

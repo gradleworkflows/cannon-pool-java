@@ -64,6 +64,7 @@ public final class Squad {
     wheelAng = wheelAng + (helm ? wheelTurn : 0) * 2.2 * dt;
     c.helmLock = helm; if (helm) { c.pn = wheelNode; c.ea = c.eb = -1; }
     c.jumpReq = !helm && capJump; capJump = false;
+    if (c.raid >= 2) return;       // in the air over to the other ship: the flight is stepped above
     c.aimAt(!helm && capAimOn, capAimX, capAimY); c.playerUpdate(dt, helm ? 0 : capDx, helm ? 0 : capDy, capRun, helm ? -1 : capAtk); capAtk = -1;
     showInside = body != null && body.player && !helm && ((c.pm == 0 || c.pm == 3 || c.pm == 4) && c.covered());
   }
@@ -127,6 +128,51 @@ public final class Squad {
       c.sendRaid(tb, ln, gn, climb, h2, k * 0.14); k++;
     }
     return k;
+  }
+  // ------------------------------------------------------------------ going over, and coming back
+  /** the rail: the weather-deck spot (on the piece of deck `from` belongs to) nearest the other ship */
+  public int railToward(Body tb, int from) {
+    if (body == null || from < 0) return -1; double dirS = tb.x >= body.x ? 1 : -1, best = -1e18; int ln = -1;
+    for (int n : top) { if (comp[n] != comp[from]) continue; double[] p = nav.nodes.get(n); if (!solid(p[0], p[1]) || !solid(p[0] - 12, p[1]) || !solid(p[0] + 12, p[1])) continue; double v = dirS * body.worldOf(p[0], p[1])[0]; if (v > best) { best = v; ln = n; } }
+    return ln;
+  }
+  /** where a man jumping from the world point `ref` lands on THIS ship's deck: the node of its main deck nearest the point */
+  public int landing(Body tb, double[] ref) {
+    int main = mainComp(), gn = -1; double bd = 1e18;
+    for (int n : top) { if (comp[n] != main) continue; double[] p = nav.nodes.get(n); if (!solid(p[0], p[1]) || !solid(p[0] - 14, p[1]) || !solid(p[0] + 14, p[1])) continue; double[] w = tb.worldOf(p[0], p[1]); double d = Math.hypot(w[0] - ref[0], w[1] - ref[1]); if (d < bd) { bd = d; gn = n; } }
+    return gn;
+  }
+  /** is the captain close enough to the rail to jump (toward ship tb)? */
+  public boolean captainAtRail(Body tb) {
+    Crew c = captain; if (c == null || c.dead() || body == null || c.sq != this || !c.onTop || c.pm != 0 || c.helmLock) return false;
+    int h = c.pn >= 0 ? c.pn : c.here(); int ln = railToward(tb, h); if (ln < 0) return false; double[] lp = nav.nodes.get(ln); return Math.abs(lp[0] - c.x) < 60 * c.K();
+  }
+  /** the captain goes over to the enemy ship (he fights there, in its frame) */
+  public boolean captainRaid(Body tb) {
+    Crew c = captain; if (tb == null || tb.squad == null || !captainAtRail(tb) || !Raid.alongside(body, tb)) return false;
+    boolean climb = Raid.climb(body, tb); if (climb && !Raid.hasBill(c)) { World.S.say("The enemy deck is too high: you need a boarding bill in your hand"); return false; }
+    int gn = tb.squad.landing(tb, body.worldOf(c.x, c.y)); if (gn < 0) return false;
+    c.jumpOver(tb, gn, climb, climb ? Math.max(20, Raid.deckY(body) - Raid.deckY(tb)) : 0); World.S.say("You leap over to the enemy deck!"); return true;
+  }
+  /** the captain, standing on the enemy deck, goes back to his own ship */
+  public boolean captainBack() {
+    Crew c = captain; if (c == null || c.dead() || c.sq == this || c.sq == null || c.sq.body == null || body == null || c.raid != 0 || c.pm != 0 || !c.onTop) return false;
+    Squad es = c.sq; if (!Raid.alongside(es.body, body)) return false; int h = c.pn >= 0 ? c.pn : c.here(); int ln = es.railToward(body, h); if (ln < 0 || Math.abs(es.nav.nodes.get(ln)[0] - c.x) >= 60 * c.K()) { World.S.say("Go to the rail on your own ship's side to jump back"); return false; }
+    int gn = landing(es.body, es.body.worldOf(c.x, c.y)); if (gn < 0) return false; boolean climb = Raid.climb(es.body, body);
+    c.jumpOver(body, gn, climb, climb ? Math.max(20, Raid.deckY(es.body) - Raid.deckY(body)) : 0); World.S.say("You jump back to your ship"); return true;
+  }
+  /** this ship's sailors who stand on the enemy deck now */
+  public int boarders() { int n = 0; for (Crew c : raiders) if (c != captain && c.sq != this && c.raid == 0 && !c.dead()) n++; return n; }
+  /** the boarders fall back: each walks to the rail and jumps home; returns how many */
+  public int retreat() { int n = 0; for (Crew c : new ArrayList<>(raiders)) if (c != captain && c.sq != this && c.raid == 0 && !c.dead() && c.mode != Crew.M_WATER) { int before = c.raid; c.sendBack(); if (c.raid != before) n++; } return n; }
+  public int boardMax; public boolean boardFailed; double watchT;
+  /** a boarding that is going badly ends by itself: the boarders are few, or hurt and outnumbered, and fall back */
+  void boardWatch(double dt) {
+    watchT -= dt; if (watchT > 0) return; watchT = 0.5; int n = boarders(); if (n == 0) { boardMax = 0; boardFailed = false; return; } boardMax = Math.max(boardMax, n);
+    double mine = 0, mineMax = 0; for (Crew c : raiders) if (c != captain && c.sq != this && c.raid == 0 && !c.dead()) { mine += Math.max(0, c.hp); mineMax += c.maxHp; }
+    Squad es = null; for (Crew c : raiders) if (c.sq != this && c.raid == 0) { es = c.sq; break; } double theirs = 0; if (es != null) for (Crew c : es.crew) if (!c.dead() && c.mode != Crew.M_SLEEP) theirs += Math.max(0, c.hp);
+    boolean failing = boardMax >= 3 && (n <= Math.max(1, 0.4 * boardMax) || mine < 0.45 * theirs && mine < 0.5 * mineMax);
+    if (failing && !boardFailed) { boardFailed = true; int r = retreat(); if (body != null && body.player && r > 0) World.S.say("THE BOARDING FAILS: the boarders fall back to the ship!"); }
   }
   /** the walkable piece (of the weather deck) most of the crew belongs to */
   public int mainComp() { HashMap<Integer, Integer> m = new HashMap<>(); int best = -1, bc = 0; for (Crew c : crew) { int h = c.here(); if (h < 0) continue; int k = m.merge(comp[h], 1, Integer::sum); if (k > bc) { bc = k; best = comp[h]; } } if (best >= 0) return best; for (int n : top) { int k = m.merge(comp[n], 1, Integer::sum); if (k > bc) { bc = k; best = comp[n]; } } return best; }
@@ -330,7 +376,7 @@ public final class Squad {
   public void update(double dt) {
     refreshHoles(dt);
     looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
-    captainStep(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if (c.sq == this) c.update(dt); flush();
+    captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     for (Crew c : crew) c.slide(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)
     int n = crew.size(); for (int i = 0; i < n; i++) {

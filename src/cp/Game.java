@@ -448,6 +448,11 @@ public final class Game {
     else if (p.squad.lastRaidClimb == 1 && p.squad.noBill > 0) S.say("The enemy deck is too high: nobody has a boarding bill (equip them in the CREW screen)");
     return n;
   }
+  /** the boarders fall back to the ship (the captain jumps back himself, with E at the rail) */
+  public static int retreat() {
+    World S = W(); Body p = S.player; if (p == null || p.squad == null || S.over) return 0; int n = p.squad.retreat(); p.squad.boardFailed = true;
+    S.say(n > 0 ? "RETREAT!  " + n + " boarders fall back to the ship" : "Nobody is on the enemy deck"); return n;
+  }
   /** a ship whose crew was beaten and boarded is a prize: it waits in the port to be kept, stripped or sold (SHOP > PRIZES) */
   static void takePrizes(World S) {
     ArrayList<Body> foes = new ArrayList<>(); if (S.vsFoes != null) foes.addAll(S.vsFoes); if (S.vsEnemy != null && !foes.contains(S.vsEnemy)) foes.add(S.vsEnemy);
