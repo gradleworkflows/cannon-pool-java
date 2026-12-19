@@ -20,7 +20,7 @@ public final class SailTrim {
       if (!rope(dr, a[0], a[1], b[0], b[1], th, tint, 255, tf, ph)) line(dr, a[0], a[1], b[0], b[1], th, tint, 255, tf);
       ph += l / (th * 3.2);
       if (fine && l > 3) { double ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, nx = -uy * sg, ny = ux * sg;       // the stitches that hold the bolt-rope to the canvas: a dash every few pixels, a little inside the rope
-        for (double t = 1.2; t + 0.8 < l; t += 2.0) { double x = a[0] + ux * t + nx * 1.5, y = a[1] + uy * t + ny * 1.5; line(dr, x, y, x + ux * 1.0 + nx * 0.2, y + uy * 1.0 + ny * 0.2, 0.55, THREAD, 215, tf); } } }
+        for (double t = 1.2; t + 1.8 < l; t += 3.2) { double x = a[0] + ux * t + nx * 2.1, y = a[1] + uy * t + ny * 2.1; line(dr, x, y, x + ux * 1.8 + nx * 0.3, y + uy * 1.8 + ny * 0.3, 0.95, THREAD, 255, tf); } } }
     // the corners (the clews and the earings) carry a big cringle; the sides carry smaller ones where the bowlines and leechlines are made fast
     double perim = 0; for (int i = 0; i < n; i++) perim += Math.hypot(s[(i + 1) % n][0] - s[i][0], s[(i + 1) % n][1] - s[i][1]); double step = Math.max(14, perim / 14), acc = step * 0.5;
     for (int i = 0; i < n; i++) { double[] p = s[(i + n - 1) % n], c = s[i], q = s[(i + 1) % n]; double a1 = Math.atan2(c[1] - p[1], c[0] - p[0]), a2 = Math.atan2(q[1] - c[1], q[0] - c[0]), d = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
