@@ -44,7 +44,7 @@ public final class Factions {
   public static int[] owners(String port) { int[] o = PORTS.get(port); return o == null ? new int[0] : o; }
   public static boolean portDisputed(String port) { return owners(port).length >= 2; }
   public static boolean neutralPort(String port) { return PORTS.containsKey(port) && owners(port).length == 0; }
-  public static int shown(World S, Body b) { return b.player ? S.flagUp : b.faction; }
+  public static int shown(World S, Body b) { return b.player ? S.flagUp : b.flag != -2 ? b.flag : b.faction; }
 
   /** a hostile enemy ship given to a faction by its name, so a battle has the five powers (the voodoo designs fly the voodoo flag) */
   public static void assign(World S) {

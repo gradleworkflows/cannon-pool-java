@@ -295,7 +295,7 @@ public final class Game {
         if (A.guns != null && A.n > 2) list = new ArrayList<>(A.guns); else { list = new ArrayList<>(); for (Body.Gun c : b.cannons) if (c.alive) { Body.AiGun g = new Body.AiGun(); g.c = c; g.r = Combat.aiReach(b, c) * 0.92; list.add(g); } }
         for (Body.AiGun gi : list) {
           Body.Gun c = gi.c;
-          if (!c.alive || c.cd > 0 || A.gap > 0) continue;
+          if (!c.alive || c.cd > 0 || A.gap > 0 || A.ruse) continue;       // a ship under false colours holds her fire
           if (!Combat.bears(b, CANNONS[c.type], c, tg.x - b.cannonPos(c)[0])) continue;                        // outside the gun's arc
           if (Math.abs(tg.x - b.cannonPos(c)[0]) > gi.r) continue;                    // the range is the gun's own distance to the target, not the distance between the two ship centres (a long ship holds off by its length, and its bow guns are much nearer)
           if (Double.isNaN(A.sigma)) A.sigma = 5;

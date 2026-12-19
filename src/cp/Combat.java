@@ -872,12 +872,20 @@ public final class Combat {
       else if (odds >= 0.8 && crippled) { go = true; why = "crippled prey"; }
     }
     if (A.board > 0 && !go && em >= 4 && hullE > 0.25 && odds >= 0.6 && Math.abs(e.x - p.x) < 3500) { go = true; why = A.why; }       // he has decided: only bad odds stop him
+    if (go && A.board == 0 && !A.ruse && !e.engaged && (e.faction == Factions.PIRATES || e.faction == Factions.VOODOO || Rng.random() < 0.1)) {      // a sly captain comes in under the colours of a power the target trusts
+      World S = W(); int pf = p.player ? S.trueFaction : p.faction, best = Factions.MERCHANT, br = -9;
+      for (int f = 0; f < Factions.N; f++) { if (f == e.faction) continue; int r = pf >= 0 ? Factions.rel(f, pf) : 0; if (r > br) { br = r; best = f; } }
+      e.flag = best; A.ruse = true; }
+    if (!go && A.ruse) aiReveal(e);       // he gave it up: the true colours go up again
     A.board = go ? 1 : 0; A.why = why; A.boardWhy = odds;
   }
+  /** the false colours come down and the true ones go up (no message: the player sees it or he does not) */
+  public static void aiReveal(Body e) { e.ai.ruse = false; e.flag = -2; }
   /** a ship that boards: it throws the hooks when it is near, and sends its men over when the rails are together */
   public static void aiBoardAct(World S, Body e, Body p, double dt) {
-    Body.Ai A = e.ai; A.boardT -= dt; if (e.squad == null || p.squad == null || !Raid.can(e, p)) return;
+    Body.Ai A = e.ai; A.boardT -= dt; if (A.ruse && (e.engaged || e.hitByPlayer)) aiReveal(e); if (e.squad == null || p.squad == null || !Raid.can(e, p)) return;
     double gap = Raid.gap(e, p);
+    if (A.ruse) { if (gap > Raid.ALONG * 4) return; aiReveal(e); }       // under false colours he comes right up to you before the hooks fly
     if (gap > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = e; S.grapB = p; S.grapT = 50; S.grapCut = 20 + Rng.random() * 20; S.grapFade = 0; }       // no message: the player sees the hooks fly and the ship come in
     if (Raid.alongside(e, p) && A.boardT <= 0 && !e.squad.boardFailed) { int n = e.squad.raid(p, 0.75); A.boardT = 6; }
   }
