@@ -1,6 +1,7 @@
 import cv2, numpy as np, os
 from headmix import *
 from beard import *
+from crew import fade_bottom
 RAG = {'cap': [(12, 10), (22, 2), (40, 0), (58, 6), (62, 18), (50, 20), (40, 25), (28, 29), (18, 32), (6, 40), (2, 34), (8, 22)]}
 HAIRSIDE = {'cap': [(12, 34), (28, 36), (30, 58), (18, 64), (8, 54)]}
 ROOT = {'cap': ([(38, 50), (46, 55), (56, 57), (62, 54)], 51), 'ch5': ([(40, 54), (48, 60), (58, 62), (66, 57)], 54)}
@@ -25,7 +26,7 @@ def smooth_skin(im, amount, hid='cap'):
     sm = cv2.bilateralFilter(im[..., :3], 5, 28, 3); m = skin_mask(im, hid) * (1 - poly_mask(im.shape, BEARD[hid], 1.5)) * amount
     out = im[..., :3] * (1 - m[..., None]) + sm * m[..., None]; return np.dstack([out.astype(np.uint8), im[..., 3]])
 def make(base, name, rag, beard=None, hair=BLOND, grey_all=False, braid=None, tone_a=(10, 2), seed=1, pal_target=None, warp_b=None, young=0.0, **kw):
-    h = load(base)
+    h = load(base); h = fade_bottom(h, 10)
     if warp_b: h = warp(h, warp_b)
     h = smooth_skin(h, young)
     if base == 'cap':
@@ -47,7 +48,7 @@ def plaits_fn(specs):
 if __name__ == '__main__':
     HEADS = []
     # old man: grey, very long, two plaits with gold rings
-    h = load('cap'); h = tone(h, 'cap', -2, 0)
+    h = load('cap'); h = fade_bottom(h, 10); h = tone(h, 'cap', -2, 0)
     pal = sample_pal(h, BEARD['cap'], 12, 2, smax=0.25)
     def old_extra(lay, al, P, rng):
         plait(lay, al, P, rng, 49.5, 86, 50, 6.4, pal, [0.03, 0.34, 0.66, 0.97], sway=1.0, lean=0.08); plait(lay, al, P, rng, 57.5, 84, 38, 5.6, pal, [0.04, 0.48, 0.93], sway=-0.8, lean=0.1)

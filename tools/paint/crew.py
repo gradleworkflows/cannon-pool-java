@@ -2,11 +2,31 @@ import cv2, json, numpy as np, os
 from bodymix import *
 R = json.load(open('../../res/art/ragparts.json')); ART = '../../res/art/'
 HEAD_BASE = {**{'b2_' + k: 'cap' for k in ['old','medium','long','fork','vlong','point','short','braid','fork2','vlong2']}, 'red_lad': 'ch3', 'dark_heavy': 'ch0', 'old_scar': 'ch4', 'brown_rag': 'ch6', 'blond_lad': 'ch7', 'black_beard': 'cap', 'red_rag_dirty': 'ch5', 'yellow_rag': 'ch2'}
+BASE_H = {'cap': 77, 'ch4': 78, 'ch7': 72, 'ch2': 73, 'ch6': 74, 'ch3': 70, 'ch0': 70, 'ch5': 77}
 def part(rig, p): return cv2.imread(ART + R[rig]['parts'][p]['file'], -1), (R[rig]['parts'][p]['pvx'], R[rig]['parts'][p]['pvy'])
 def blit(c, im, x, y):
     H, W = c.shape[:2]; h, w = im.shape[:2]; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
     if x1 <= x0 or y1 <= y0: return
     s = im[y0 - y:y1 - y, x0 - x:x1 - x]; a = s[..., 3:] / 255.; c[y0:y1, x0:x1] = (s[..., :3] * a + c[y0:y1, x0:x1] * (1 - a)).astype(np.uint8)
+def fade_bottom(h, rows=10, y0=None):
+    """the head's own collar is cut off softly, so the body's collar and neck show through (no hard seam)"""
+    h = h.copy(); H = y0 or h.shape[0]; a = h[..., 3].astype(np.float32)
+    for y in range(max(0, H - rows), H): a[y] *= (H - 1 - y) / rows
+    h[..., 3] = a.astype(np.uint8); return h
+def skin_px(im):
+    hh = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32); return (im[..., 3] > 200) & (hh[..., 0] < 22) & (hh[..., 1] > 70) & (hh[..., 2] > 70)
+def match_neck(torso, head, y0):
+    """move the skin of the torso's neck/chest toward the head's neck colour"""
+    ph = head[y0 - 22:y0 - 8, 36:62]; sm = skin_px(ph)
+    if sm.sum() < 20: return torso
+    hc = cv2.cvtColor(ph[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)[sm].mean(0)
+    H, W = torso.shape[:2]; reg = np.zeros((H, W), np.float32); cv2.fillPoly(reg, [(np.array([(.40, 0), (.82, 0), (.82, .24), (.66, .52), (.54, .30), (.42, .14)]) * [W, H]).astype(np.int32)], 1)
+    top = torso[:int(H * .3)]; ts = skin_px(top)
+    if ts.sum() < 20: return torso
+    tc = cv2.cvtColor(top[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)[ts].mean(0)
+    m = cv2.GaussianBlur(reg, (0, 0), 2) * skin_px(torso).astype(np.float32); lab = cv2.cvtColor(torso[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab += (hc - tc)[None, None, :] * m[..., None]
+    return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), torso[..., 3]])
 def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None):
     """body: rig id for limbs/torso/layout. head_file: png in /tmp/paint/heads (None: body's own head)."""
     L = R[body]['layout']; P = {}
@@ -20,7 +40,9 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
     if pants:
         for k in ('thigh_a', 'thigh_b'): P[k] = (recolor(P[k][0], *pants), P[k][1])
     if head_file:
-        im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1])
+        im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
+        if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
+        P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
     return P, L
 def draw(P, L, c, ox, oy):
     def put(name, key, lay):
