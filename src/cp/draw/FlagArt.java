@@ -12,7 +12,7 @@ public final class FlagArt {
 
   // ------------------------------------------------------------------ shape helpers
   static double[][] rect(double x0, double y0, double x1, double y1) { return new double[][] { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } }; }
-  static double[][] ell(double cx, double cy, double rx, double ry) { int n = 20; double[][] o = new double[n][]; for (int i = 0; i < n; i++) o[i] = new double[] { cx + rx * Math.cos(i * 2 * Math.PI / n), cy + ry * Math.sin(i * 2 * Math.PI / n) }; return o; }
+  static double[][] ell(double cx, double cy, double rx, double ry) { int n = 32; double[][] o = new double[n][]; for (int i = 0; i < n; i++) o[i] = new double[] { cx + rx * Math.cos(i * 2 * Math.PI / n), cy + ry * Math.sin(i * 2 * Math.PI / n) }; return o; }
   static double[][] star(double cx, double cy, double r1, double r0, int n, double rot) { double[][] o = new double[2 * n][]; for (int i = 0; i < 2 * n; i++) { double r = i % 2 == 0 ? r1 : r0, a = rot + i * Math.PI / n; o[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return o; }
   /** a stroke of the given width through points */
   static double[][] stroke(double w, double... xy) {
@@ -111,9 +111,12 @@ public final class FlagArt {
     ArrayList<double[]> o = new ArrayList<>(); int n = p.length; for (int i = 0; i < n; i++) { double[] a = p[i], b = p[(i + 1) % n]; int k = Math.max(1, (int) Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (int j = 0; j < k; j++) o.add(new double[] { a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k }); }
     return o.toArray(new double[0][]);
   }
-  static final int ROWS = 8;
+  static final int ROWS = 20;
   /** per-row length of the cloth that is left: the tear takes ragged strips off the fly end */
-  static double rowLen(Flag f, int r) { double h = ((f.seed * 31 + r * 17) % 997) / 997.0; return 1 - f.tear * (0.12 + 0.8 * h); }
+  static double hsh(Flag f, int r) { return ((Math.abs(f.seed * 31 + r * 7919L) * 2654435761L) % 997) / 997.0; }
+  static double rowLen(Flag f, int r) { double h = 0.5 * hsh(f, r / 2) + 0.3 * hsh(f, r / 2 + 40) + 0.2 * hsh(f, r + 90); return 1 - f.tear * (0.1 + 0.85 * h); }
+  /** pixels per model unit the cloth is shown at (set by a viewer that knows; 0 = the ship view's zoom) */
+  public static double PX = 0;
   /** the flag: the field and its marks on the waving cloth, the shot holes, and the halyard when it is not at the top */
   public static void draw(Painter dr, FlagCloth c, Flag f, Gfx.Tf tf) {
     if (c == null || f == null || !f.shows()) return;
@@ -123,17 +126,66 @@ public final class FlagArt {
     ArrayList<double[][]> regions = new ArrayList<>();
     if (f.tear > 0.02) { for (int r = 0; r < ROWS; r++) { double L = rowLen(f, r); if (L <= 0.05) continue; regions.add(new double[][] { { 0, r / (double) ROWS }, { L, r / (double) ROWS }, { L, (r + 1) / (double) ROWS + 0.004 }, { 0, (r + 1) / (double) ROWS + 0.004 } }); } }
     else regions.add(new double[][] { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } });
+    double lod = c.H * (PX > 0 ? PX : Math.max(0.5, GfxCloth.VIEW.z));
     double[][] taper = f.ensign ? null : new double[][] { { 0, 0 }, { 1, 0.43 }, { 1, 0.57 }, { 0, 1 } };
     for (Sh s : shapes) {
       double[][] uv = new double[s.p.length][]; for (int i = 0; i < uv.length; i++) uv[i] = new double[] { s.p[i][0] / ar, f.ensign ? s.p[i][1] : s.p[i][1] };
       for (double[][] reg : regions) {
         double[][] q = clip(uv, reg); if (q != null && taper != null) q = clip(q, taper); if (q == null) continue;
-        q = subdivide(q, 0.09); double[][] P = new double[q.length][]; double cu = 0, cv = 0; for (int i = 0; i < q.length; i++) { P[i] = c.at(q[i][0], q[i][1]); cu += q[i][0]; cv += q[i][1]; } cu /= q.length; cv /= q.length;
+        q = subdivide(q, lod >= 40 ? 0.03 : 0.06); double[][] P = new double[q.length][]; double cu = 0, cv = 0; for (int i = 0; i < q.length; i++) { P[i] = c.at(q[i][0], q[i][1]); cu += q[i][0]; cv += q[i][1]; } cu /= q.length; cv /= q.length;
         double sh = c.shade(cu, cv); double[] base = pal[s.c]; double[] rgb = { Math.min(255, base[0] * sh), Math.min(255, base[1] * sh), Math.min(255, base[2] * sh) };
+        if (s.c != 0 && s.c < 3) {        // sewn on: the mark stands a little off the cloth and throws a soft shadow down the hang of it
+          double[][] sd = new double[uv.length][]; for (int i = 0; i < uv.length; i++) sd[i] = new double[] { uv[i][0] + 0.004, uv[i][1] + 0.011 };
+          double[][] qs = clip(sd, reg); if (qs != null) { if (taper != null) qs = clip(qs, taper); if (qs != null) { qs = subdivide(qs, 0.06); double[][] PS = new double[qs.length][]; for (int i = 0; i < qs.length; i++) PS[i] = c.at(qs[i][0], qs[i][1]); Gfx.poly(dr, PS, new double[] { 10, 8, 6 }, 70, tf); } }
+        }
         Gfx.poly(dr, P, rgb, 255, tf);
+        if (s.c != 0 && s.c < 3 && lod >= 40) stitch(dr, P, rgb, tf);
       }
     }
+    finish(dr, c, f, tf, pal, lod, ar);
     for (double[] h : f.holes) { double r = h[2] * 0.5, hu = h[0], hv = h[1]; if (hu > rowLen(f, Math.min(ROWS - 1, (int) (hv * ROWS)))) continue; int n = 8; double[][] P = new double[n][]; for (int i = 0; i < n; i++) { double a = i * 2 * Math.PI / n, rr = r * (0.7 + 0.5 * (((i * 7 + (int) (h[0] * 100)) % 5) / 5.0)); P[i] = c.at(hu + rr / (f.ensign ? ar : ar) * Math.cos(a) * 0.9, hv + rr * Math.sin(a)); }
       Gfx.poly(dr, P, new double[] { 30, 24, 20 }, 235, tf); }
+  }
+
+  /** a dotted line of stitches just inside a sewn-on mark's edge */
+  static void stitch(Painter dr, double[][] P, double[] rgb, Gfx.Tf tf) {
+    double[] dk = { rgb[0] * 0.55, rgb[1] * 0.55, rgb[2] * 0.55 }; int n = P.length;
+    for (int i = 0; i < n; i++) { double[] a = P[i], b = P[(i + 1) % n]; double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 2.2) continue; dx /= len; dy /= len;
+      for (double t = 0.8; t + 1.0 < len; t += 2.6) { double x = a[0] + dx * t, y = a[1] + dy * t; Gfx.poly(dr, new double[][] { { x - dy * 0.22, y + dx * 0.22 }, { x + dx * 1.2 - dy * 0.22, y + dy * 1.2 + dx * 0.22 }, { x + dx * 1.2 + dy * 0.22, y + dy * 1.2 - dx * 0.22 }, { x + dy * 0.22, y - dx * 0.22 } }, dk, 120, tf); } }
+  }
+  /** a band of the cloth between two curves of it: u0..u1 at v0..v1 (as many steps as asked) */
+  static double[][] band(FlagCloth c, double u0, double u1, double v0, double v1, int n, boolean along) {
+    double[][] o = new double[2 * (n + 1)][];
+    for (int i = 0; i <= n; i++) { double t = i / (double) n; o[i] = along ? c.at(u0 + (u1 - u0) * t, v0) : c.at(u0, v0 + (v1 - v0) * t); o[2 * n + 1 - i] = along ? c.at(u0 + (u1 - u0) * t, v1) : c.at(u1, v0 + (v1 - v0) * t); }
+    return o;
+  }
+  /** what makes it cloth and not a drawing: the folds lit and in shadow, the slubs of the thread, the weave when it is large enough to see, the hem and its stitching, and the loose threads of the fly */
+  static void finish(Painter dr, FlagCloth c, Flag f, Gfx.Tf tf, double[][] pal, double lod, double ar) {
+    int nu = (int) Math.max(16, Math.min(80, lod * ar * 0.5)), nv = lod >= 40 ? 12 : 6; double du = 1.0 / nu, dv = 1.0 / nv;
+    for (int j = 0; j < nv; j++) { int row = Math.min(ROWS - 1, (int) ((j + 0.5) * dv * ROWS)); double L = f.tear > 0.02 ? rowLen(f, row) : 1;
+      for (int i = 0; i < nu; i++) { double u0 = i * du, u1 = Math.min(L, u0 + du * 1.15); if (u0 >= L) break;
+        double um = (u0 + u1) / 2, vm = (j + 0.5) * dv, t = c.shade(um, vm) - 1;            // + facing the light, - turned from it
+        double slub = (hsh(f, i * 31 + j * 7) - 0.5) * 0.018; double a = Math.abs(t) * 1.7 + Math.abs(slub);
+        double up = t + slub; if (a < 0.01) continue; double[] col = up > 0 ? new double[] { 255, 250, 235 } : new double[] { 20, 16, 30 };
+        double va = j * dv, vb = (j + 1) * dv + 0.004; if (!f.ensign) { va = Math.max(va, 0.43 * u1); vb = Math.min(vb, 1 - 0.43 * u1); if (vb <= va + 0.003) continue; }
+        Gfx.poly(dr, band(c, u0, u1, va, vb, 2, true), col, (int) Math.min(120, a * 255 * (up > 0 ? 0.7 : 1.0)), tf); } }
+    if (!f.ensign) return;
+    Gfx.poly(dr, band(c, 0, 1, 0, 0.018, 12, true), new double[] { 255, 250, 235 }, 40, tf);                  // the top edge catches the light
+    Gfx.poly(dr, band(c, 0, 1, 0.982, 1, 12, true), new double[] { 10, 8, 14 }, 60, tf);                      // and the bottom edge turns from it
+    if (lod >= 30) {
+      Gfx.poly(dr, band(c, 0, 1, 0.022, 0.03, 12, true), new double[] { 10, 8, 14 }, 36, tf); Gfx.poly(dr, band(c, 0, 1, 0.97, 0.978, 12, true), new double[] { 10, 8, 14 }, 36, tf);       // the hem seams
+      for (int k = 0; k < 2; k++) { double v = k == 0 ? 0.026 : 0.974; for (double u = 0.03; u < 0.97; u += 0.022) Gfx.poly(dr, band(c, u, u + 0.011, v - 0.003, v + 0.003, 1, true), new double[] { 235, 225, 200 }, 110, tf); }
+    }
+    if (lod >= 40) {      // the weave: warp and weft threads, a little lighter and darker in turn
+      int n = (int) Math.max(8, Math.min(70, lod / 2.0));
+      for (int k = 1; k < n; k++) { double v = k / (double) n, d = 0.28 / n; if (f.tear > 0.02) { int row = Math.min(ROWS - 1, (int) (v * ROWS)); double L = rowLen(f, row); Gfx.poly(dr, band(c, 0, L, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); } else Gfx.poly(dr, band(c, 0, 1, v, v + d, 12, true), new double[] { 0, 0, 0 }, k % 2 == 0 ? 22 : 12, tf); }
+      int m = (int) (n * ar);
+      for (int k = 1; k < m; k++) { double u = k / (double) m, d = 0.28 / m; double v1 = 1; if (f.tear > 0.02 && u > rowLen(f, 0)) { } Gfx.poly(dr, band(c, u, u + d, 0, v1, 8, false), new double[] { 255, 255, 255 }, k % 2 == 0 ? 14 : 7, tf); }
+    }
+    if (lod >= 28) {      // loose threads at the fly (and along a tear)
+      int nr = (int) Math.min(60, lod / 1.6); double[] fc = { pal[0][0] * 0.85, pal[0][1] * 0.85, pal[0][2] * 0.85 };
+      for (int k = 0; k < nr; k++) { double v = (k + 0.5) / nr; int row = Math.min(ROWS - 1, (int) (v * ROWS)); double L = f.tear > 0.02 ? rowLen(f, row) : 1; double len = 0.012 + 0.03 * hsh(f, k + 200), wob = (hsh(f, k + 300) - 0.5) * 0.02;
+        Gfx.poly(dr, new double[][] { c.at(L - 0.004, v - 0.004), c.at(L + len, v + wob), c.at(L - 0.004, v + 0.004) }, fc, 200, tf); }
+    }
   }
 }
