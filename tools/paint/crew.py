@@ -33,6 +33,22 @@ def match_neck(torso, head, y0):
     m = cv2.GaussianBlur(reg, (0, 0), 2) * skin_px(torso).astype(np.float32); lab = cv2.cvtColor(torso[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)
     lab += (hc - tc)[None, None, :] * m[..., None]
     return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), torso[..., 3]])
+def thicken_arm(part, hand, k):
+    """thicker arm, same length: the silhouette grows outward by up to k px along the sleeve and forearm (nothing at the hand), the edge colours carry on"""
+    im, (px, py) = part; a = im[..., 3]; solid = a >= 200; H, W = a.shape
+    dist, lab = cv2.distanceTransformWithLabels((~solid).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    idx = np.argwhere(solid); near = idx[np.clip(lab - 1, 0, len(idx) - 1)]; col = im[near[..., 0], near[..., 1], :3]
+    d = np.array([hand[0] - px, hand[1] - py], np.float32); Ln = float(np.hypot(*d)); d /= Ln
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); u = ((xx - px) * d[0] + (yy - py) * d[1]) / Ln
+    w = np.clip((0.95 - u) / 0.15, 0, 1); r = k * w
+    grow = np.clip(r - dist + 0.5, 0, 1) * (~solid)
+    out = im.copy(); m = grow > 0; out[m, :3] = col[m]; out[..., 3] = np.maximum(a, (grow * 255).astype(np.uint8)); return out, (px, py)
+def defringe(im):
+    """the pale flecks between the fingers (and on the nails) become shadow"""
+    a = im[..., 3]; w = ((im[..., :3].min(2) > 165) & (a > 0)).astype(np.uint8)
+    if not w.any(): return im
+    w = cv2.dilate(w, np.ones((3, 3), np.uint8)); fixed = cv2.inpaint(np.ascontiguousarray(im[..., :3]), w, 2, cv2.INPAINT_TELEA)
+    out = im.copy(); out[..., :3] = np.where(w[..., None] > 0, (fixed * 0.86).astype(np.uint8), im[..., :3]); return out
 def shorten_arm(part, hand, cut=12.0, a=0.30, b=0.80):
     """make the arm shorter, not smaller: a stretch of the upper arm/forearm is squeezed out along the arm's own axis; the shoulder, the hand and the thickness stay as painted"""
     im, (px, py) = part; d = np.array([hand[0] - px, hand[1] - py], np.float32); Ln = float(np.hypot(*d)); d /= Ln; n = np.array([-d[1], d[0]], np.float32)
@@ -59,11 +75,9 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
         im = clean_islands(im); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
-    if arm:                                                              # the painted arms hang to the knee: shorter, not smaller
-        hand = R[body]['hand']; px, py = P['arm'][1]; Ln = float(np.hypot(hand[0] - px, hand[1] - py)); cut = arm
-        if bulk != 1.0:                                                  # strong men: thicker arms (and a bigger fist), then the extra length is cut out again
-            s = 1 + (bulk - 1) * 1.2; P['arm'] = scale_part(P['arm'], s, s); hand = (hand[0] * s, hand[1] * s); cut = arm + (s - 1) * Ln
-        P['arm'] = shorten_arm(P['arm'], hand, cut)
+    P['arm'] = (defringe(P['arm'][0]), P['arm'][1])
+    if bulk != 1.0: P['arm'] = thicken_arm(P['arm'], R[body]['hand'], (bulk - 1) * 16)      # strong men: thicker arms, same length
+    if arm: P['arm'] = shorten_arm(P['arm'], R[body]['hand'], arm)                              # the painted arms hang to the knee: shorter, not smaller
     if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
         P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); pass
         for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
