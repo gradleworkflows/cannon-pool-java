@@ -195,6 +195,7 @@ public final class Crew {
     if (blockT > 0) { act = CrewAnim.A_BLOCK; pose(dt); return; }
     if (hitT > 0) { act = CrewAnim.A_HIT; pose(dt); return; }
     if (helmLock) { x = nav.nodes.get(pn)[0]; y = Math.min(nav.nodes.get(pn)[1], sq.helmY); act = CrewAnim.A_IDLE; ea = eb = -1; pm = 0; jumpReq = false; pose(dt); return; }
+    if (gun != null && !loaded && reloadT > 0 && pm == 0 && ea < 0) { act = CrewAnim.A_RELOAD; pose(dt); return; }                 // the captain loads his gun: he stands and does it
     if (pm == 3) { jumpReq = false; airStep(dt, dx, dy, run); return; }
     if (pm == 1) { ladderStep(dt, dx, dy, run); return; }
     if (pm == 2) { wallStep(dt, dx, dy); return; }
@@ -204,7 +205,8 @@ public final class Crew {
       if (dy > 0) { if (tryLadder(true)) { ladderStep(dt, 0, 0, run); return; } if (onTop && ea < 0 && tryWall()) { wallStep(dt, 0, 0); return; } }
       if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
-    if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
+    if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
+    else if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
     double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); boolean moved = false, onStair = false;
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
@@ -273,6 +275,11 @@ public final class Crew {
   /** the gun he carries (null: the old fixed pistol), the load in it, the rounds left in his pouch, the shots left in the gun */
   public Firearms.Gun gun; public Firearms.Load fload; public int pouch, left;
   static boolean hasPistol(Weapon w) { return w != null && w.family.equals("pistol"); }
+  /** the player's side: the captain, or a sailor of the roster */
+  boolean playerSide() { return mode == M_PLAYER || sailor != null && sailor.id >= 0; }
+  /** rounds he can still load: a sailor's pouch; the captain takes his straight from the ship's stores */
+  public int roundsLeft() { return mode == M_PLAYER && fload != null && Roster.R != null ? Roster.R.rounds.getOrDefault(fload.id, 0) : pouch; }
+  public boolean gunLoaded() { return loaded; } public boolean gunReloading() { return reloadT > 0 && !loaded; }
   /** the gun in his hands: a catalogue gun he was handed from the stock (its own id), else (a generic pistol) a pistol or revolver of the year, the same one every time (from his number),
    *  the guns the captain bought first. Quest guns are never issued. The load is the best the gun takes: a sailor of the player's takes it from the ship's rounds, an enemy has his own. */
   void issueGun() {
@@ -282,12 +289,13 @@ public final class Crew {
     if (main != null && main.gunId != null) g = Firearms.get(main.gunId); else if (off != null && off.gunId != null) g = Firearms.get(off.gunId);
     if (g == null && (hasPistol(main) || hasPistol(off))) {
       ArrayList<Firearms.Gun> pool = new ArrayList<>(); for (Firearms.Gun q : Firearms.all()) if ((q.cls.equals("pistol") || q.cls.equals("revolver")) && q.from <= year && !q.quest()) pool.add(q);
-      if (sailor != null && sailor.id >= 0) { List<Firearms.Gun> mine = Firearms.ownedGuns(); mine.removeIf(q -> !(q.cls.equals("pistol") || q.cls.equals("revolver"))); if (!mine.isEmpty()) { pool.clear(); pool.addAll(mine); } }
+      if (playerSide()) { List<Firearms.Gun> mine = Firearms.ownedGuns(); mine.removeIf(q -> !(q.cls.equals("pistol") || q.cls.equals("revolver"))); if (!mine.isEmpty()) { pool.clear(); pool.addAll(mine); } }
       if (!pool.isEmpty()) g = pool.get(Math.floorMod(n * 7919 + 13, pool.size()));
     }
     if (g == null) return; gun = g; fload = chooseLoad(g, year); if (fload == null) { gun = null; return; }
     int want = 6 + (int) (6 * skill) + (g.cls.equals("pistol") || g.cls.equals("revolver") ? 0 : 6);
-    if (sailor != null && sailor.id >= 0 && Roster.R != null) {        // the player's men carry the ship's rounds
+    if (mode == M_PLAYER && Roster.R != null) pouch = roundsLeft();      // the captain has no pouch: he loads from the stores
+    else if (sailor != null && sailor.id >= 0 && Roster.R != null) {        // the player's men carry the ship's rounds
       if (sailor.rload != null && !sailor.rload.equals(fload.id) && sailor.rounds > 0) { Roster.R.rounds.merge(sailor.rload, sailor.rounds, Integer::sum); sailor.rounds = 0; }
       sailor.rload = fload.id; int take = Math.min(want - sailor.rounds, Roster.R.rounds.getOrDefault(fload.id, 0)); if (take > 0) { Roster.R.rounds.merge(fload.id, -take, Integer::sum); sailor.rounds += take; } pouch = sailor.rounds;
     } else pouch = want;
@@ -296,7 +304,7 @@ public final class Crew {
   /** the load he prefers for this gun: what suits its class, and for the player's men one the ship has rounds of */
   Firearms.Load chooseLoad(Firearms.Gun g, int year) {
     String[] pref = g.cls.equals("rifle") ? new String[] { "minie", "patched", "cartridge", "ball" } : g.cls.equals("blunderbuss") || g.cls.equals("fowling") ? new String[] { "scatter", "cartridge", "ball" } : new String[] { "minie", "cartridge", "ball" };
-    Firearms.Load first = null; for (String id : pref) { Firearms.Load l = Firearms.load(id); if (l == null || !Firearms.fits(g, l, year)) continue; if (first == null) first = l; if (sailor == null || sailor.id < 0 || Roster.R == null || Roster.R.rounds.getOrDefault(id, 0) + (id.equals(sailor.rload) ? sailor.rounds : 0) > 0) return l; }
+    Firearms.Load first = null; for (String id : pref) { Firearms.Load l = Firearms.load(id); if (l == null || !Firearms.fits(g, l, year)) continue; if (first == null) first = l; if (!playerSide() || Roster.R == null || Roster.R.rounds.getOrDefault(id, 0) + (sailor != null && id.equals(sailor.rload) ? sailor.rounds : 0) > 0) return l; }
     return first;
   }
   Firearms.Shot shotNow() { return Firearms.shot(gun, fload); }
@@ -379,7 +387,7 @@ public final class Crew {
   }
   public void update(double dt) {
     actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
-    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } }
+    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); if (mode == M_PLAYER && Roster.R != null) { Roster.R.rounds.merge(fload.id, -1, Integer::sum); pouch = roundsLeft(); } else { pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } } }
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);
@@ -710,14 +718,29 @@ public final class Crew {
     if (!hitDone && u >= atk.hit) { hitDone = true; resolve(); }
     if (u >= 1) { atk = null; coolT = (0.15 + sq.rnd.nextDouble() * 0.5) * (1.5 - skill); act = CrewAnim.A_GUARD; }
   }
+  /** the captain's shot that finds nobody: a flash and a puff, the ball is gone */
+  void shootAir() { Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false; boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { loaded = false; left = 0; } sq.events.add(new double[] { fizz ? 0 : 1, x + face * 11 * K(), y - 14 * K(), face }); }
+  /** a foe within this many px ahead or behind on his level */
+  boolean foeWithin(double d) { for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; if (Math.abs(c.x - x) <= d && Math.abs(c.y - y) <= 22 * K()) return true; } return false; }
+  /** the captain's attack button with a gun in the hand: a shot toward where he faces at the nearest foe on his level (or into the air), or, with the gun empty, the reload from the ship's rounds.
+   *  False when it is not for the gun (a foe in arm's reach, or no shooting attack): the melee swing follows. */
+  boolean playerGun() {
+    if (gun == null || !style.gun || reloadT > 0 && !loaded) return false; CrewAnim.Atk shoot = null; for (CrewAnim.Atk a : style.atk) if (a.kind == 1) { shoot = a; break; } if (shoot == null) return false;
+    if (foeWithin(28 * K())) return false;
+    if (!loaded) { if (roundsLeft() > 0) reloadT = reloadTime(); return reloadT > 0; }
+    atk = shoot; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; tgt = null; double best = gunReach() * K(), k = K();
+    for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double dxx = c.x - x; if (dxx * face < -4 * k || Math.abs(c.y - y) > 24 * k) continue; double d = Math.abs(dxx); if (d < best) { best = d; tgt = c; } }
+    return true;
+  }
   /** one pull of the trigger with the real gun: a misfire is a flash in the pan; otherwise the hit chance, then the load's damage (a charge of shot counts half its pellets) */
   void shootReal(double ad, double dy) {
     Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;
     boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, x + face * 11 * K(), y - 14 * K(), face }); loaded = false; left = 0; return; }
     sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
-    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) { sailor.xp += Roster.XP_HIT; Quests.onHit(gun.id); } }
+    if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) sailor.xp += Roster.XP_HIT; if (playerSide()) Quests.onHit(gun.id); }
   }
   void resolve() {
+    if ((tgt == null || tgt.dead()) && atk != null && atk.kind == 1 && gun != null && mode == M_PLAYER) { shootAir(); return; }      // the captain fired with nobody in front: the shot is spent
     if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = Math.abs(tgt.y - y) / k;
     double dmg = preDmg > 0 ? preDmg : atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble(); preDmg = 0;
     if (atk.kind == 1) {                                                   // a shot: a puff at the muzzle, the chance falls with distance

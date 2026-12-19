@@ -43,6 +43,17 @@ public class CrewGunT {
     System.out.println("   150 s brawl: " + shots + " shots, " + fizz + " misfires/other, " + spent + " rounds taken from pouches, " + dead + " dead");
     ck("the gunners fired", shots > 20); ck("rounds were taken from the pouches (they reloaded)", spent > 0); ck("no pouch below zero, no NaN positions", negative == 0 && nan == 0);
     ck("somebody was hit by a real gun", dead > 0 || A2.crew.stream().anyMatch(c -> c.hp < c.maxHp) || B2.crew.stream().anyMatch(c -> c.hp < c.maxHp));
+    // the captain's own hand: fire by the button, reload from the ship's rounds, the sword when a foe is in reach
+    { Squad A4 = Squad.of(d, null, 0, 1), B4 = Squad.of(d, null, 1, 2); A4.foe = B4; B4.foe = A4; A4.makeCaptain(); Crew cap = A4.captain; ck("the squad has a captain", cap != null); cap.helmLock = false; Roster.R.rounds.clear(); Roster.R.rounds.put("ball", 20);
+      cap.arm(mw, null); ck("the captain's gun is his, and he has no pouch: he draws on the stores (" + cap.roundsLeft() + ")", cap.gun != null && cap.roundsLeft() == 20);
+      Crew foe4 = B4.crew.get(0); foe4.mode = Crew.M_STAND; foe4.x = cap.x + cap.face * 90; foe4.y = cap.y; foe4.hp = foe4.maxHp = 1000;
+      int ev0 = A4.events.size(); cap.playerUpdate(dt, 0, 0, false, 0); for (int i = 0; i < 90; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); }
+      ck("one press: one shot (a flash, the gun empty)", !cap.gunLoaded() && A4.events.stream().anyMatch(e -> e[0] == 1 || e[0] == 0)); A4.events.clear();
+      double cx = cap.x; cap.playerUpdate(dt, 0, 0, false, 0); ck("the next press starts the reload", cap.gunReloading()); for (int i = 0; i < 20; i++) { cap.update(dt); cap.playerUpdate(dt, 1, 0, false, -1); } ck("he stands still while he loads", Math.abs(cap.x - cx) < 0.5);
+      int frames = (int) (cap.reloadTime() * 60) + 30; for (int i = 0; i < frames; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); }
+      ck("the gun is loaded again and one round left the stores", cap.gunLoaded() && Roster.R.rounds.get("ball") == 19);
+      cap.playerUpdate(dt, 0, 0, false, 0); for (int i = 0; i < 90; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); } Roster.R.rounds.put("ball", 0); cap.playerUpdate(dt, 0, 0, false, 0); ck("no rounds in the stores: no reload", !cap.gunReloading() && !cap.gunLoaded());
+      Roster.R.rounds.put("ball", 5); cap.arm(mw, null); foe4.x = cap.x + cap.face * 14; cap.playerUpdate(dt, 0, 0, false, 0); ck("a foe in arm's reach: the butt, not the shot", cap.atk != null && cap.atk.kind == 0); Roster.R.rounds.clear(); }
     // a brawl of long guns
     Squad A3 = Squad.of(d, null, 0, 1), B3 = Squad.of(d, null, 1, 2); A3.foe = B3; B3.foe = A3; for (Crew c : A3.crew) c.arm(mw, null); for (Crew c : B3.crew) c.arm(mw, null);
     for (Crew c : B3.crew) { int n = B3.top.get(B3.rnd.nextInt(B3.top.size())); c.stationTop(n); } A3.alarm(true); B3.alarm(true); int sh3 = 0, butt = 0, bad3 = 0;
