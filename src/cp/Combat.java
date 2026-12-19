@@ -872,15 +872,14 @@ public final class Combat {
       else if (odds >= 0.8 && crippled) { go = true; why = "crippled prey"; }
     }
     if (A.board > 0 && !go && em >= 4 && hullE > 0.25 && odds >= 0.6 && Math.abs(e.x - p.x) < 3500) { go = true; why = A.why; }       // he has decided: only bad odds stop him
-    if (go && A.board == 0 && p.player) W().say("The enemy ship turns toward you: she means to board!");
     A.board = go ? 1 : 0; A.why = why; A.boardWhy = odds;
   }
   /** a ship that boards: it throws the hooks when it is near, and sends its men over when the rails are together */
   public static void aiBoardAct(World S, Body e, Body p, double dt) {
     Body.Ai A = e.ai; A.boardT -= dt; if (e.squad == null || p.squad == null || !Raid.can(e, p)) return;
     double gap = Raid.gap(e, p);
-    if (gap > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = e; S.grapB = p; S.grapT = 50; S.grapCut = 20 + Rng.random() * 20; S.grapFade = 0; if (p.player) S.say("ENEMY GRAPPLING HOOKS!  She hauls herself alongside"); }
-    if (Raid.alongside(e, p) && A.boardT <= 0 && !e.squad.boardFailed) { int n = e.squad.raid(p, 0.75); A.boardT = 6; if (n > 0 && p.player) S.say("BOARDERS!  " + n + " enemy sailors come over the rail"); }
+    if (gap > Raid.ALONG * 0.9 && S.grapA == null) { S.grapA = e; S.grapB = p; S.grapT = 50; S.grapCut = 20 + Rng.random() * 20; S.grapFade = 0; }       // no message: the player sees the hooks fly and the ship come in
+    if (Raid.alongside(e, p) && A.boardT <= 0 && !e.squad.boardFailed) { int n = e.squad.raid(p, 0.75); A.boardT = 6; }
   }
   public static void aiThink(Body e, Body p) {
     Body.Ai A = e.ai; ArrayList<Body.AiGun> mine = new ArrayList<>();

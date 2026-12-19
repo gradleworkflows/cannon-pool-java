@@ -437,7 +437,7 @@ public final class Game {
     if (gap > Raid.GRAPPLE * 1.15) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say("The grappling hooks snap: the ships drift apart"); return; }     // drifted too far: the lines part
     Body foe = b; int hands = 0;       // the hooks are held by the ship that threw them (a); the boarded one (b) hacks at them
      if (foe.squad != null && !foe.captured) for (Crew c : foe.squad.crew) if (!c.dead() && !c.inWater) hands++;
-    if (hands > 0) { S.grapCut -= dt * Math.min(1, hands / 6.0); if (S.grapCut <= 0) { S.grapA = S.grapB = null; S.grapFade = 1.5; S.say(a.player ? "The enemy cut the grappling hooks!" : "Your crew cut the enemy's grappling hooks!"); return; } }       // the other crew hack at the lines: fewer hands, slower
+    if (hands > 0) { S.grapCut -= dt * Math.min(1, hands / 6.0); if (S.grapCut <= 0) { S.grapA = S.grapB = null; S.grapFade = 1.5; if (a.player) S.say("The enemy cut the grappling hooks!"); return; } }       // the other crew hack at the lines: fewer hands, slower
     double dir = Math.signum(b.x - a.x == 0 ? 1 : b.x - a.x), rel = (b.vx - a.vx) * dir;      // rel < 0: closing
     if (gap > Raid.ALONG * 0.55) { double vc = clamp(gap * 0.4, 40, 140), d = vc + rel; if (d > 0) { double ma = a.M, mb = b.M, k = clamp(3 * dt, 0, 1) * d / (ma + mb); a.vx += dir * k * mb; b.vx -= dir * k * ma; } }
     else if (rel < 0) { double k = clamp(4 * dt, 0, 1) * -rel / 2; a.vx -= dir * k; b.vx += dir * k; }       // touching: take the closing speed out so they lie together
