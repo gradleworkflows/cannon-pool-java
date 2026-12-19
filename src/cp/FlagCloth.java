@@ -12,16 +12,20 @@ public final class FlagCloth {
   public FlagCloth(double ax, double ay, double W, double H, double app, double t, long seed) {
     this.ax = ax; this.ay = ay; this.W = W; this.H = H; this.t = t; this.seed = seed;
     double a = Math.abs(app); s = Math.max(0.05, Math.min(1, a / 0.25)); d = app >= 0 ? 1 : -1;
-    th = (1 - s) * (1 - s) * Math.toRadians(62); amp = H * (0.05 + 0.2 * s); om = 2.2 + 11 * s; droop = (1 - s) * 0.4 * H;
+    th = 0; amp = H * (0.05 + 0.2 * s); om = 2.2 + 11 * s; droop = 0;
   }
   public void rotate(double cx, double cy, double ang) { rx = cx; ry = cy; rb = ang; }
   /** the phase of the wave at (u, v) */
   public double phase(double u, double v) { return 2 * Math.PI * (1.1 * u) - om * t + 1.2 * v + (seed % 628) / 100.0; }
+  /** the hoist edge is bent on at two points (the toggles at its top and bottom corners) and stays on the mast, upright, whatever the wind does. The wind only decides what the rest of the cloth does:
+   *  in a gale it streams straight out, rippling; in a breeze it flies a little lower; with none the cloth gathers in pleats and hangs against the mast, the fly end sagging below the lower toggle. */
   public double[] at(double u, double v) {
-    double cth = Math.cos(th), sth = Math.sin(th), axx = d * cth, axy = sth, px = -d * sth, py = cth;
-    double w = amp * Math.pow(u, 1.1) * (0.8 + 0.2 * Math.sin(v * 3 + 1)) * Math.sin(phase(u, v));
-    double fl = 0.09 * s * u * Math.sin(phase(u, v) * 0.5) * W;           // the wave takes up cloth: the fly end draws in a little
-    double x = ax + axx * (u * W - fl) + px * (v * H + w), y = ay + axy * (u * W - fl) + py * (v * H + w) + droop * u * u;
+    double k = 0.16 + 0.84 * Math.pow(s, 0.7), ph = phase(u, v);
+    double w = amp * Math.pow(u, 1.1) * (0.8 + 0.2 * Math.sin(v * 3 + 1)) * Math.sin(ph);
+    double fl = 0.09 * s * u * Math.sin(ph * 0.5) * W;                       // the wave takes up cloth: the fly end draws in a little
+    double pleat = (1 - s) * (1 - s) * 0.07 * W * u * Math.sin(ph * 1.3 + 2);   // slack cloth folds toward and away from the viewer, which shows as it bunching
+    double sag = Math.pow(1 - s, 1.6) * 0.65 * H * Math.pow(u, 1.4);
+    double x = ax + d * (u * W * k - fl + pleat), y = ay + v * H + w + sag;
     if (rb != 0) { double dx = x - rx, dy = y - ry, c = Math.cos(rb), sn = Math.sin(rb); x = rx + dx * c - dy * sn; y = ry + dx * sn + dy * c; }
     return new double[] { x, y };
   }

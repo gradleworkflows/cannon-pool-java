@@ -3,7 +3,7 @@ import cp.*; import cp.draw.*; import java.awt.image.BufferedImage; import javax
 public class FlagLab {
   public static void main(String[] a) throws Exception {
     String out = a.length > 0 ? a[0] : "/tmp/flags"; new File(out).mkdirs();
-    int cols = 8, W = 1280, H = 960; double[] apps = { 0.04, 0.12, 0.6 };
+    int cols = 8, W = 1280, H = 960; double[] apps = { 0.03, 0.12, 0.6 };
     SoftRaster sr = new SoftRaster(W, H); sr.clear(150, 190, 225); sr.view(W / 2.0, H / 2.0, 1); FlagArt.PX = 1;
     Batch2 batch = new Batch2(); Gfx.Tf id = (x, y) -> new double[] { x, y };
     for (int row = 0; row < 3; row++) for (int f = 0; f < 8; f++) {
