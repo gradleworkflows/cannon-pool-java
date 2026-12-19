@@ -1,7 +1,7 @@
 import cv2, json, numpy as np, os
 from bodymix import *
 R = json.load(open('../../res/art/ragparts.json')); ART = '../../res/art/'
-HEAD_BASE = {**{'b2_' + k: 'cap' for k in ['old','medium','long','fork','vlong','point','short','braid','fork2','vlong2']}, 'red_lad': 'ch3', 'dark_heavy': 'ch0', 'old_scar': 'ch4', 'brown_rag': 'ch6', 'blond_lad': 'ch7', 'black_beard': 'cap', 'red_rag_dirty': 'ch5', 'yellow_rag': 'ch2'}
+HEAD_BASE = {'b2_legend': 'ch0', **{'lc_%d' % i: b for i, b in enumerate(['ch0', 'ch4', 'cap', 'ch5', 'ch2', 'ch3', 'ch7', 'ch6'], 1)}, **{'b2_' + k: 'cap' for k in ['old','medium','long','fork','vlong','point','short','braid','fork2','vlong2']}, 'red_lad': 'ch3', 'dark_heavy': 'ch0', 'old_scar': 'ch4', 'brown_rag': 'ch6', 'blond_lad': 'ch7', 'black_beard': 'cap', 'red_rag_dirty': 'ch5', 'yellow_rag': 'ch2'}
 BASE_H = {'cap': 77, 'ch4': 78, 'ch7': 72, 'ch2': 73, 'ch6': 74, 'ch3': 70, 'ch0': 70, 'ch5': 77}
 def part(rig, p): return cv2.imread(ART + R[rig]['parts'][p]['file'], -1), (R[rig]['parts'][p]['pvx'], R[rig]['parts'][p]['pvy'])
 def blit(c, im, x, y):
@@ -27,7 +27,9 @@ def match_neck(torso, head, y0):
     m = cv2.GaussianBlur(reg, (0, 0), 2) * skin_px(torso).astype(np.float32); lab = cv2.cvtColor(torso[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)
     lab += (hc - tc)[None, None, :] * m[..., None]
     return np.dstack([cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR), torso[..., 3]])
-def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None):
+def scale_part(p, sx, sy):
+    im, (px, py) = p; return cv2.resize(im, (max(1, int(round(im.shape[1] * sx))), max(1, int(round(im.shape[0] * sy)))), interpolation=cv2.INTER_CUBIC), (px * sx, py * sy)
+def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed=1, shirt=None, bulk=1.0):
     """body: rig id for limbs/torso/layout. head_file: png in /tmp/paint/heads (None: body's own head)."""
     L = R[body]['layout']; P = {}
     for p in ['head', 'torso', 'arm', 'thigh_a', 'boot_a', 'thigh_b', 'boot_b']: P[p] = part(body, p)
@@ -43,6 +45,10 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
         P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
+    if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
+        P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); P['arm'] = scale_part(P['arm'], bulk, bulk * 1.02)
+        for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
+        for k in ('boot_a', 'boot_b'): P[k] = scale_part(P[k], 1 + (bulk - 1) * .6, 1.0)
     return P, L
 def draw(P, L, c, ox, oy):
     def put(name, key, lay):

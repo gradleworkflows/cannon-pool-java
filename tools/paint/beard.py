@@ -36,8 +36,9 @@ def long_beard(im, root, cx, L, taper=0.7, lean=0.15, fork=0, pal=None, n=190, s
     head = np.zeros((NH, NW, 4), np.uint8); head[:H, :W] = im
     a_h = head[..., 3:4].astype(np.float32) / 255; a_b = al[..., None].astype(np.float32) / 255
     # beard layer over the head only below the old beard's lower edge (the roots hide in the old beard), head on top above it
-    ytop = min(r[1] for r in root); yy = np.arange(NH, dtype=np.float32)[:, None, None]
-    a_b = a_b * np.clip((yy - ytop) / ramp, 0, 1)      # the roots fade into the old beard, no seam
+    rs = sorted(root); rx = np.array([p[0] for p in rs], np.float32); ry = np.array([p[1] for p in rs], np.float32)
+    rooty = np.interp(np.arange(NW), rx, ry)[None, :, None]; yy = np.arange(NH, dtype=np.float32)[:, None, None]
+    a_b = a_b * np.clip((yy - rooty) / ramp, 0, 1)      # the roots fade into the old beard along the root line, no seam
     out_rgb = lay.astype(np.float32) * a_b + head[..., :3].astype(np.float32) * (1 - a_b)
     out_a = np.clip(a_b + a_h * (1 - a_b), 0, 1)
     return np.dstack([np.clip(out_rgb, 0, 255).astype(np.uint8), (out_a[..., 0] * 255).astype(np.uint8)]), (lay, al)
@@ -48,7 +49,7 @@ def sample_pal(im, poly, n=9, seed=0, smax=None):
     ys, xs = np.nonzero(m); r = _rng(seed); idx = r.choice(len(ys), n, replace=False); out = [tuple(int(v) for v in im[ys[i], xs[i], :3]) for i in idx]
     return sorted(out, key=lambda c: sum(c))
 GOLD = [(30, 105, 170), (45, 160, 225), (90, 205, 250), (20, 70, 120)]   # dark, base, highlight, deep shadow (BGR)
-def plait(lay, al, P, rng, x, y, length, w, pal, rings, sway=1.2, lean=0.0, step=None, tuft=7):
+def plait(lay, al, P, rng, x, y, length, w, pal, rings, sway=1.2, lean=0.0, step=None, tuft=7, style='gold'):
     """a braid hanging from (x,y): a solid body, diagonal bars alternating over it, gold rings at the given fractions, a loose tuft at the end"""
     step = step or 2.0; m = int(length / step)
     def cen(t): return x + lean * length * t * t + sway * np.sin(t * 4.0) * t, y + t * length
@@ -67,9 +68,20 @@ def plait(lay, al, P, rng, x, y, length, w, pal, rings, sway=1.2, lean=0.0, step
         c = pal[rng.randint(len(pal))]; dx = rng.uniform(-w * .5, w * .5); ln = rng.uniform(tuft * 0.5, tuft)
         cv2.line(lay, P(ex + dx * .4, ey - 1), P(ex + dx * 1.3, ey + ln), shade(c, rng.uniform(.8, 1.15)), max(1, int(S * 0.55)), cv2.LINE_AA); cv2.line(al, P(ex + dx * .4, ey - 1), P(ex + dx * 1.3, ey + ln), 255, max(1, int(S * 0.55)), cv2.LINE_AA)
     for f in rings:
-        cx, cy = cen(f); rw = half(f) + 1.0; hh = 1.7
+        cx, cy = cen(f); rw = half(f) + 0.8; hh = 1.45
+        if style == 'gold': base, hi, lo, deep = GOLD[1], GOLD[2], GOLD[0], GOLD[3]
+        else: base, hi, lo, deep = SILVER                                              # silver band
         box = np.array([P(cx - rw, cy - hh), P(cx + rw, cy - hh + 0.4), P(cx + rw, cy + hh + 0.4), P(cx - rw, cy + hh)], np.int32)
-        cv2.fillPoly(lay, [box], GOLD[3]); cv2.fillPoly(al, [box], 255)
-        inner = np.array([P(cx - rw + .25, cy - hh + .3), P(cx + rw - .25, cy - hh + .65), P(cx + rw - .25, cy + hh), P(cx - rw + .25, cy + hh - .3)], np.int32); cv2.fillPoly(lay, [inner], GOLD[1])
-        cv2.line(lay, P(cx - rw + .6, cy - hh + .7), P(cx + rw - .6, cy - hh + 1.0), GOLD[2], max(1, int(S * 0.4)), cv2.LINE_AA)       # highlight
-        cv2.line(lay, P(cx - rw + .4, cy + hh - .3), P(cx + rw - .4, cy + hh), GOLD[0], max(1, int(S * 0.35)), cv2.LINE_AA)               # shade
+        cv2.fillPoly(lay, [box], deep); cv2.fillPoly(al, [box], 255)
+        inner = np.array([P(cx - rw + .25, cy - hh + .3), P(cx + rw - .25, cy - hh + .65), P(cx + rw - .25, cy + hh), P(cx - rw + .25, cy + hh - .3)], np.int32); cv2.fillPoly(lay, [inner], base)
+        cv2.line(lay, P(cx - rw + .6, cy - hh + .7), P(cx + rw - .6, cy - hh + 1.0), hi, max(1, int(S * 0.4)), cv2.LINE_AA)
+        cv2.line(lay, P(cx - rw + .4, cy + hh - .3), P(cx + rw - .4, cy + hh), lo, max(1, int(S * 0.35)), cv2.LINE_AA)
+        if style == 'obsidian':                                                         # a polished black crystal set in the band
+            gx, gy = cx + 0.2, cy + 0.15; g = np.array([P(gx, gy - 2.3), P(gx + 1.7, gy), P(gx, gy + 2.3), P(gx - 1.7, gy)], np.int32)
+            cv2.fillPoly(al, [np.array([P(gx, gy - 2.5), P(gx + 1.9, gy), P(gx, gy + 2.5), P(gx - 1.9, gy)], np.int32)], 255)
+            cv2.fillPoly(lay, [np.array([P(gx, gy - 2.5), P(gx + 1.9, gy), P(gx, gy + 2.5), P(gx - 1.9, gy)], np.int32)], (150, 150, 158))   # silver bezel
+            cv2.fillPoly(lay, [g], (26, 20, 24))
+            cv2.fillPoly(lay, [np.array([P(gx, gy - 2.1), P(gx + 1.0, gy - .2), P(gx, gy + .3), P(gx - .9, gy - .3)], np.int32)], (70, 52, 66))   # the facet that catches light
+            cv2.circle(lay, P(gx - .35, gy - .9), max(1, int(S * 0.32)), (238, 236, 244), -1, cv2.LINE_AA)                                        # the glint
+SILVER = [(158, 160, 168), (226, 228, 236), (96, 98, 108), (58, 58, 68)]   # base, highlight, shade, deep
+SILVER = (SILVER[0], SILVER[1], SILVER[2], SILVER[3])
