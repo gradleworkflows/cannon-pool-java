@@ -53,7 +53,15 @@ public class CrewGunT {
       int frames = (int) (cap.reloadTime() * 60) + 30; for (int i = 0; i < frames; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); }
       ck("the gun is loaded again and one round left the stores", cap.gunLoaded() && Roster.R.rounds.get("ball") == 19);
       cap.playerUpdate(dt, 0, 0, false, 0); for (int i = 0; i < 90; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); } Roster.R.rounds.put("ball", 0); cap.playerUpdate(dt, 0, 0, false, 0); ck("no rounds in the stores: no reload", !cap.gunReloading() && !cap.gunLoaded());
-      Roster.R.rounds.put("ball", 5); cap.arm(mw, null); foe4.x = cap.x + cap.face * 14; cap.playerUpdate(dt, 0, 0, false, 0); ck("a foe in arm's reach: the butt, not the shot", cap.atk != null && cap.atk.kind == 0); Roster.R.rounds.clear(); }
+      // aiming: the mouse above the foe lifts the arm and the line, a foe 70 px higher is hit only when aimed at
+      Roster.R.rounds.put("ball", 30); cap.arm(mw, null); foe4.x = cap.x + cap.face * 100; foe4.y = cap.y - 70; foe4.hp = foe4.maxHp = 1000;
+      cap.aimAt(true, cap.x + cap.face * 100, cap.y - 14 - 0); for (int i = 0; i < 40; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); } ck("mouse level: the arm stays flat (" + Math.toDegrees(cap.aimA) + ")", Math.abs(cap.aimA) < 0.1);
+      cap.playerUpdate(dt, 0, 0, false, 0); ck("level aim does not pick a foe 70 px up", cap.tgt == null); for (int i = 0; i < 90; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); }
+      for (int i = 0; i < 1500 && !cap.gunLoaded(); i++) { if (!cap.gunReloading()) cap.playerUpdate(dt, 0, 0, false, 0); cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); }
+      cap.aimAt(true, foe4.x, foe4.y - 14); for (int i = 0; i < 60; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); } ck("mouse up at the foe: the arm lifts (" + Math.toDegrees(cap.aimA) + ")", cap.aimA > 0.3);
+      cap.playerUpdate(dt, 0, 0, false, 0); ck("aimed up: the foe is the target", cap.tgt == foe4);
+      cap.aimAt(true, cap.x - 100, cap.y - 14); cap.playerUpdate(dt, 0, 0, false, -1); ck("mouse on the other side: he turns to it", cap.aimFace == -1);
+      Roster.R.rounds.put("ball", 5); cap.arm(mw, null); cap.aimAt(false, 0, 0); for (int i = 0; i < 240; i++) { cap.update(dt); cap.playerUpdate(dt, 0, 0, false, -1); } foe4.y = cap.y; foe4.x = cap.x + cap.face * 14; cap.playerUpdate(dt, 0, 0, false, 0); ck("a foe in arm's reach: the butt, not the shot", cap.atk != null && cap.atk.kind == 0); Roster.R.rounds.clear(); }
     // a brawl of long guns
     Squad A3 = Squad.of(d, null, 0, 1), B3 = Squad.of(d, null, 1, 2); A3.foe = B3; B3.foe = A3; for (Crew c : A3.crew) c.arm(mw, null); for (Crew c : B3.crew) c.arm(mw, null);
     for (Crew c : B3.crew) { int n = B3.top.get(B3.rnd.nextInt(B3.top.size())); c.stationTop(n); } A3.alarm(true); B3.alarm(true); int sh3 = 0, butt = 0, bad3 = 0;

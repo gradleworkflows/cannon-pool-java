@@ -719,7 +719,18 @@ public final class Crew {
     if (u >= 1) { atk = null; coolT = (0.15 + sq.rnd.nextDouble() * 0.5) * (1.5 - skill); act = CrewAnim.A_GUARD; }
   }
   /** the captain's shot that finds nobody: a flash and a puff, the ball is gone */
-  void shootAir() { Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false; boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { loaded = false; left = 0; } sq.events.add(new double[] { fizz ? 0 : 1, x + face * 11 * K(), y - 14 * K(), face }); }
+  void shootAir() { Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false; boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { loaded = false; left = 0; } double[] mz = muzzle(); sq.events.add(new double[] { fizz ? 0 : 1, mz[0], mz[1], face }); }
+  /** the captain's gun follows the crosshair: aimA is the elevation (rad, up positive) toward the mouse, aimFace the side the mouse is on */
+  public double aimA, aimTo; public int aimFace = 1; boolean aimLive;
+  public void aimAt(boolean on, double lx, double ly) {
+    aimLive = on && gun != null && style != null && style.gun && mode == M_PLAYER;
+    if (!aimLive) { aimTo = 0; return; }
+    double k = K(), dxm = lx - x, dym = ly - (y - 14 * k); aimFace = dxm >= 0 ? 1 : -1;
+    aimTo = Math.max(-Math.toRadians(50), Math.min(Math.toRadians(70), Math.atan2(-dym, Math.max(Math.abs(dxm), 10 * k))));
+  }
+  /** the height of the aim line over a given x (ship coordinates) */
+  double aimLineY(double px) { return y - 14 * K() - Math.tan(aimA) * Math.abs(px - x); }
+  double[] muzzle() { double k = K(), a = mode == M_PLAYER ? aimA : 0; return new double[] { x + face * Math.cos(a) * 12 * k, y - 14 * k - Math.sin(a) * 12 * k }; }
   /** a foe within this many px ahead or behind on his level */
   boolean foeWithin(double d) { for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; if (Math.abs(c.x - x) <= d && Math.abs(c.y - y) <= 22 * K()) return true; } return false; }
   /** the captain's attack button with a gun in the hand: a shot toward where he faces at the nearest foe on his level (or into the air), or, with the gun empty, the reload from the ship's rounds.
@@ -728,20 +739,21 @@ public final class Crew {
     if (gun == null || !style.gun || reloadT > 0 && !loaded) return false; CrewAnim.Atk shoot = null; for (CrewAnim.Atk a : style.atk) if (a.kind == 1) { shoot = a; break; } if (shoot == null) return false;
     if (foeWithin(28 * K())) return false;
     if (!loaded) { if (roundsLeft() > 0) reloadT = reloadTime(); return reloadT > 0; }
+    if (aimLive) { face = aimFace; aimA = aimTo; }
     atk = shoot; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; tgt = null; double best = gunReach() * K(), k = K();
-    for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double dxx = c.x - x; if (dxx * face < -4 * k || Math.abs(c.y - y) > 24 * k) continue; double d = Math.abs(dxx); if (d < best) { best = d; tgt = c; } }
+    for (Crew c : foes()) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double dxx = c.x - x; if (dxx * face < -4 * k || Math.abs(c.y - 14 * k - aimLineY(c.x)) > 24 * k) continue; double d = Math.abs(dxx); if (d < best) { best = d; tgt = c; } }
     return true;
   }
   /** one pull of the trigger with the real gun: a misfire is a flash in the pan; otherwise the hit chance, then the load's damage (a charge of shot counts half its pellets) */
   void shootReal(double ad, double dy) {
     Firearms.Shot sh = shotNow(); left--; if (left <= 0) loaded = false;
-    boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, x + face * 11 * K(), y - 14 * K(), face }); loaded = false; left = 0; return; }
-    sq.events.add(new double[] { 1, x + face * 11 * K(), y - 14 * K(), face });
+    double[] mz = muzzle(); boolean fizz = sq.rnd.nextDouble() * 100 < sh.misfire; if (fizz) { sq.events.add(new double[] { 0, mz[0], mz[1], face }); loaded = false; left = 0; return; }
+    sq.events.add(new double[] { 1, mz[0], mz[1], face });
     if (dy < 24 && sq.rnd.nextDouble() < hitChance(ad) * (1 - tgt.sq.coverBetween(x, tgt.x, tgt.y))) { tgt.hurt(sh.damage * Math.max(1, sh.pellets * 0.5) * (0.8 + 0.4 * sq.rnd.nextDouble()), this); if (sailor != null) sailor.xp += Roster.XP_HIT; if (playerSide()) Quests.onHit(gun.id); }
   }
   void resolve() {
     if ((tgt == null || tgt.dead()) && atk != null && atk.kind == 1 && gun != null && mode == M_PLAYER) { shootAir(); return; }      // the captain fired with nobody in front: the shot is spent
-    if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = Math.abs(tgt.y - y) / k;
+    if (tgt == null || tgt.dead()) return; double k = K(), ad = Math.abs(tgt.x - x) / k, dy = (mode == M_PLAYER && gun != null ? Math.abs(tgt.y - 14 * k - aimLineY(tgt.x)) : Math.abs(tgt.y - y)) / k;
     double dmg = preDmg > 0 ? preDmg : atk.dmin + (atk.dmax - atk.dmin) * sq.rnd.nextDouble(); preDmg = 0;
     if (atk.kind == 1) {                                                   // a shot: a puff at the muzzle, the chance falls with distance
       if (gun != null) { shootReal(ad, dy); return; }
@@ -914,6 +926,7 @@ public final class Crew {
     int a = act; double run = runs ? 1 : 0.5;
     if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
     CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
+    if (mode == M_PLAYER && gun != null) { aimA += (aimTo - aimA) * Math.min(1, dt * 14); if (a != CrewAnim.A_RELOAD && Math.abs(aimA) > 0.01 && (a == CrewAnim.A_IDLE || a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_ATTACK || a == CrewAnim.A_GUARD)) { J[6] += aimA; if (style.main != null && style.main.hands == 2) J[4] += aimA; } }
     double rate = a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
     CrewAnim.step(rig, J, dt, rate);
   }

@@ -44,7 +44,7 @@ public final class Squad {
   }
   /** y of the weather deck at x (the nearest top node) */
   public double topY(double x) { double bd = 1e18, y = 0; for (int n : top) { double[] p = nav.nodes.get(n); double d = Math.abs(p[0] - x); if (d < bd) { bd = d; y = p[1]; } } return y; }
-  public Crew captain; public double wheelAng; public int wheelNode = -1; public boolean helm = true; public double wheelTurn, capDx, capDy; public boolean capRun; public int capAtk = -1;
+  public Crew captain; public double wheelAng; public int wheelNode = -1; public boolean helm = true; public double wheelTurn, capDx, capDy; public boolean capRun; public int capAtk = -1; /** where the mouse points, in the ship's own coordinates (the captain's gun follows it) */ public double capAimX, capAimY; public boolean capAimOn;
   /** who the boarders fight on this ship: the crew and the captain */
   public List<Crew> defenders() { if (captain == null || captain.dead()) return crew; ArrayList<Crew> l = new ArrayList<>(crew); l.add(captain); return l; }
   /** puts the captain on the weather deck at the wheel (the stern end of the top deck; the shipyard will set it later) */
@@ -64,7 +64,7 @@ public final class Squad {
     wheelAng = wheelAng + (helm ? wheelTurn : 0) * 2.2 * dt;
     c.helmLock = helm; if (helm) { c.pn = wheelNode; c.ea = c.eb = -1; }
     c.jumpReq = !helm && capJump; capJump = false;
-    c.playerUpdate(dt, helm ? 0 : capDx, helm ? 0 : capDy, capRun, helm ? -1 : capAtk); capAtk = -1;
+    c.aimAt(!helm && capAimOn, capAimX, capAimY); c.playerUpdate(dt, helm ? 0 : capDx, helm ? 0 : capDy, capRun, helm ? -1 : capAtk); capAtk = -1;
     showInside = body != null && body.player && !helm && ((c.pm == 0 || c.pm == 3 || c.pm == 4) && c.covered());
   }
   public ArrayList<Integer> top = new ArrayList<>(), low = new ArrayList<>();   // reachable weather-deck nodes; reachable nodes on the lower decks

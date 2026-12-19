@@ -329,6 +329,7 @@ public final class Battle {
     if (in.use && !holdOpen && !crewOpen && !S.over && nearRack(sq) != null) rackCycle(sq);
     if (sq.helm) return;
     gi.dirIn = 0; gi.furlEdge = false; gi.mouseDown = false; sq.wheelTurn = 0;
+    { Body pb = S.player; boolean ok = pb != null && !(in.cx == 0 && in.cy == 0); sq.capAimOn = ok; if (ok) { double[] l = pb.localOf(cam.worldX(in.cx), cam.worldY(in.cy)); sq.capAimX = l[0]; sq.capAimY = l[1]; } }
     sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run;
     if (in.jump && !holdOpen && !crewOpen) sq.capJump = true;
     if (!holdOpen && !crewOpen) { for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = ATK_VARIANT[i]; if (sq.capAtk < 0 && press && !hover) sq.capAtk = in.up ? 1 : in.down ? 2 : 0; }
