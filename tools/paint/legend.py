@@ -99,8 +99,8 @@ def blind_eye2(im, S8=8):
     fold = np.zeros((Hh, Ww), np.float32); cv2.polylines(fold, [pts([(61.6, 29.9), (64, 28.5), (67, 28.0), (70.5, 28.6), (72.8, 29.8)])], False, 1, int(S8 * 0.45), cv2.LINE_AA); fold = cv2.GaussianBlur(fold, (0, 0), S8 * 0.3) * 0.5
     rgb = rgb * (1 - fold[..., None]) + np.array([40, 54, 88], np.float32) * fold[..., None]
     # 2. the scar: through the brow, the lids and the cheek; a pale raised ridge with dark edges and stitch marks
-    path = [(60.3, 16.5), (62.3, 21.8), (63.8, 26.0), (65.4, 30.2), (67.0, 33.8), (69.0, 38.2), (71.0, 42.4), (72.6, 46.2)]
-    path = [(x + 0.55 * np.sin(i * 2.1 + 0.6), y) for i, (x, y) in enumerate(path)]
+    path = [(63.0, 23.2), (64.2, 26.2), (65.4, 29.4), (66.6, 32.4), (67.9, 35.4), (69.2, 38.2)]
+    path = [(x + 0.4 * np.sin(i * 2.1 + 0.6), y) for i, (x, y) in enumerate(path)]
     sp = np.array([(X(x), X(y)) for x, y in path], np.float32); pl = pts(path)
     def ridge(w, blur): s = np.zeros((Hh, Ww), np.float32); cv2.polylines(s, [pl], False, 1, int(S8 * w), cv2.LINE_AA); return cv2.GaussianBlur(s, (0, 0), S8 * blur)
     shadow = ridge(1.9, .35) - ridge(0.8, .2); shadow = np.clip(shadow, 0, 1) * 0.5
@@ -109,7 +109,7 @@ def blind_eye2(im, S8=8):
     hl = np.zeros((Hh, Ww), np.float32); hp = pts([(x - 0.18, y) for x, y in path]); cv2.polylines(hl, [hp], False, 1, int(S8 * 0.28), cv2.LINE_AA); hl = cv2.GaussianBlur(hl, (0, 0), S8 * 0.1) * 0.4
     rgb = rgb * (1 - hl[..., None]) + np.array([228, 230, 250], np.float32) * hl[..., None]
     # stitch marks across the scar (not over the eye)
-    for (x, y, ang) in [(61.2, 19.2, 20), (62.6, 23.4, 18), (68.2, 36.6, 24), (70.0, 40.4, 24), (71.6, 44.2, 20)]:
+    for (x, y, ang) in [(63.5, 24.6, 20), (68.2, 36.6, 22), (68.9, 37.9, 22)]:
         a = np.deg2rad(ang); dx, dy = np.cos(a) * 1.15, -np.sin(a) * 1.15 + 0.0
         tk = np.zeros((Hh, Ww), np.float32); cv2.line(tk, (int(X(x - dx)), int(X(y - dy))), (int(X(x + dx)), int(X(y + dy))), 1, max(1, int(S8 * 0.26)), cv2.LINE_AA); tk = cv2.GaussianBlur(tk, (0, 0), S8 * 0.08)
         rgb = rgb * (1 - tk[..., None] * 0.85) + np.array([74, 84, 128], np.float32) * tk[..., None] * 0.85
