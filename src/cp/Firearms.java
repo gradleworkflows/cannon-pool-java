@@ -17,7 +17,7 @@ public final class Firearms {
 
   /** one museum gun, with the year it first existed and the region it was made in */
   public static final class Gun {
-    public String id, name, lock, cls, set, date, origin, region; public int from; public double lenCm, barrelCm, bore, kg; public double rangeM, dmg, acc, reloadS, gapS, misfire; public int shots;
+    public String id, name, lock, cls, set, date, origin, region; public int from; public double lenCm, barrelCm, bore, kg; public double rangeM, dmg, acc, reloadS, gapS, misfire, pw = 100, ph = 40; public int shots;
     /** the price in an ordinary market with no markup, before year and shop: weight of iron and wood, the bore, the range, and a big sum for a gun that fires several times */
     /** a gun that is never sold: an invention or a royal piece, got only by a quest (see QUESTS) */
     public boolean quest() { return QUEST_BY.containsKey(id); }
@@ -58,7 +58,7 @@ public final class Firearms {
     ArrayList<Gun> r = new ArrayList<>(); JsonValue j = new JsonReader().parse(Art.text("arms.json")).get("items").child;
     for (; j != null; j = j.next) {
       Gun g = new Gun(); g.id = j.getString("id"); g.name = j.getString("name"); g.lock = j.getString("lock"); g.cls = j.getString("cls"); g.set = j.getString("set"); g.date = j.getString("date"); g.origin = j.getString("origin"); g.region = regionOf(g.origin); g.from = yearOf(g.date);
-      g.lenCm = j.getDouble("lenCm"); g.barrelCm = j.getDouble("barrelCm"); g.bore = j.getDouble("bore"); g.kg = j.getDouble("kg"); g.rangeM = j.getDouble("rangeM"); g.dmg = j.getDouble("dmg"); g.acc = j.getDouble("acc"); g.reloadS = j.getDouble("reloadS"); g.gapS = j.getDouble("gapS"); g.misfire = j.getDouble("misfire"); g.shots = j.getInt("shots");
+      g.lenCm = j.getDouble("lenCm"); g.barrelCm = j.getDouble("barrelCm"); g.bore = j.getDouble("bore"); g.kg = j.getDouble("kg"); g.rangeM = j.getDouble("rangeM"); g.dmg = j.getDouble("dmg"); g.acc = j.getDouble("acc"); g.reloadS = j.getDouble("reloadS"); g.gapS = j.getDouble("gapS"); g.misfire = j.getDouble("misfire"); g.shots = j.getInt("shots"); g.pw = j.getDouble("pw", 100); g.ph = j.getDouble("ph", 40);
       r.add(g); BY.put(g.id, g);
     }
     ALL = r; return r;
@@ -104,6 +104,8 @@ public final class Firearms {
   /** the quest guns the player has earned (saved with the inventory) */
   static final Set<String> OWNED = new HashSet<>();
   public static boolean owned(String id) { return OWNED.contains(id); }
+  /** every gun the player has: bought ones in the ship's stores and quest guns won, sorted by id */
+  public static List<Gun> ownedGuns() { TreeSet<String> ids = new TreeSet<>(OWNED); for (Map.Entry<String, Integer> e : Roster.R.arms.entrySet()) if (e.getValue() > 0) ids.add(e.getKey()); ArrayList<Gun> r = new ArrayList<>(); for (String i : ids) { Gun g = get(i); if (g != null && (g.cls.equals("pistol") || g.cls.equals("revolver"))) r.add(g); } return r; }
   /** the quest is done: this gun is the player's (not before its year) */
   public static boolean grant(String id, double day) { Quest q = QUEST_BY.get(id); if (q == null || q.state(day) < 2) return false; OWNED.add(id); return true; }
   public static String ownedJson() { StringBuilder b = new StringBuilder(); for (String s : OWNED) b.append(s).append(';'); return b.toString(); }
@@ -144,7 +146,7 @@ public final class Firearms {
     new Shop("Valdemar Quay", "Quayside Gunmakers", "BRITAIN", null, 0.7, 1.1, 0.25, null),
     new Shop("Marisol", "Sea-Pistols of Marisol", "IBERIA", "pistol", 0.95, 1.0, 0.25, "ball,buckball,scatter"),
     new Shop("Hollmgard", "Hollmgard Long Guns", "NORTH", "musket,fowling,carbine", 0.9, 0.95, 0.15, "ball,cartridge,minie"),
-    new Shop("Dar Safina", "The Snaplock House", "OTTOMAN", "pistol,carbine", 0.95, 0.95, 0.1, "ball,scatter"),
+    new Shop("Dar Safina", "The Snaplock House", "OTTOMAN", "pistol,carbine,musket,rifle", 0.95, 0.95, 0.1, "ball,scatter,cartridge"),
     new Shop("Qasr Nahr", "Fort Armoury of Qasr Nahr", "OTTOMAN", "musket,rifle,fowling", 0.8, 1.0, 0.15, "ball,cartridge,patched"),
     new Shop("Cutlass Port", "No Questions Asked", "EUROPE", null, 0.45, 0.8, 0.9, null),
     new Shop("Skarholt", "Skarholt Powder and Shot", "NORTH", "none", 0, 0.9, 0, "ball,buckball,scatter,cartridge,patched,minie"),

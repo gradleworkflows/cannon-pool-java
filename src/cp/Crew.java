@@ -278,6 +278,7 @@ public final class Crew {
     gun = null; fload = null; pouch = 0; left = 0; if (!Variants.ON || !(hasPistol(main) || hasPistol(off))) return;
     int year = Firearms.year(Roster.R.day), n = sailor != null ? sailor.id : fig; ArrayList<Firearms.Gun> pool = new ArrayList<>();
     for (Firearms.Gun g : Firearms.all()) if ((g.cls.equals("pistol") || g.cls.equals("revolver")) && g.from <= year && !g.quest()) pool.add(g);
+    if (sailor != null && sailor.id >= 0) { List<Firearms.Gun> mine = Firearms.ownedGuns(); if (!mine.isEmpty()) { pool.clear(); pool.addAll(mine); } }      // the guns the captain bought go to his own sailors first
     if (pool.isEmpty()) return; gun = pool.get(Math.floorMod(n * 7919 + 13, pool.size())); fload = Firearms.load(gun.cls.equals("revolver") ? "ball" : "cartridge");
     if (fload == null || !Firearms.fits(gun, fload, year)) fload = Firearms.load("ball"); pouch = 6 + (int) (6 * skill); left = Math.max(1, gun.shots);
   }

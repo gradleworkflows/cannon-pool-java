@@ -7,22 +7,22 @@ import java.util.*;
  *  Gold is unlimited while testing (INFINITE); the purse is Roster.gold so loot can fill it later. */
 public final class Shop {
   private Shop() {}
-  public static final String[] TABS = { "AMMUNITION", "HANDHELD ARMS", "HEAVY ARMAMENT", "CREW", "GOODS", "CONSUMABLES", "EXPERIMENTAL", "EXOTIC", "PRIZES" };
-  public static final String[] NOTES = { "", "", "", "", "Trade goods and cargo will be sold here.", "Food, spices and every other consumable will be sold here.", "Experimental devices will be sold here.", "Exotic wares will be sold here." };
+  public static final String[] TABS = { "AMMUNITION", "HANDHELD ARMS", "HEAVY ARMAMENT", "CREW", "GOODS", "CONSUMABLES", "EXPERIMENTAL", "EXOTIC", "FIREARMS", "PRIZES" };
+  public static final String[] NOTES = { "", "", "", "", "Trade goods and cargo will be sold here.", "Food, spices and every other consumable will be sold here.", "Experimental devices will be sold here.", "Exotic wares will be sold here.", "" };
   public static boolean INFINITE = true;
   public static Market market = Market.PORT;
   /** the port the shop is open in (its name, as in res/art/yards.json): only a few dangerous ones sell the rarest woods by the kilo */
   public static String portName = "";
-  public static final int PRIZES = 8, AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
+  public static final int PRIZES = 9, FIRE = 8, AMMO = 0, ARMS = 1, HEAVY = 2, CREW = 3, GOODS = 4, CONSUMABLES = 5;
   public static final String[] AMMO_NAMES_PUB = names();
   static String[] names() { String[] n = new String[Data.AMMO_ITEMS.length]; String[] f = { "Round shot", "Heavy shot", "Chain shot", "Powder keg", "Mortar bomb", "Carcass", "Bar shot", "Rodman shell", "Jaivana shell", "Mallet shell" }; for (int i = 0; i < n.length; i++) n[i] = i < f.length ? f[i] : Data.AMMO_ITEMS[i].name; return n; }
   static final String[] AMMO_NAMES = AMMO_NAMES_PUB;
 
   /** one line of the shop */
   public static final class Item {
-    public final int tab; public final String id, name; public final double base; public String line1, line2, line3, line4, rare; public Weapon weapon; public Food food; public int type = -1;
+    public final int tab; public final String id, name; public final double base; public long fixed = -1; public Firearms.Gun gun; public Firearms.Load load; public String line1, line2, line3, line4, rare; public Weapon weapon; public Food food; public int type = -1;
     Item(int tab, String id, String name, double base) { this.tab = tab; this.id = id; this.name = name; this.base = base; }
-    public long price() { return Math.max(1, Math.round(base * market.priceMult(tab))); }
+    public long price() { return fixed >= 0 ? fixed : Math.max(1, Math.round(base * market.priceMult(tab))); }
     public long sellPrice() { return Math.max(0, (long) Math.floor(price() * market.sell)); }
   }
   /** a sailor looking for work */
@@ -30,7 +30,25 @@ public final class Shop {
 
   static final HashMap<Integer, List<Item>> CACHE = new HashMap<>();
   /** the items of a part that the current market stocks */
+  /** false: the guns of the port's gunsmith; true: its shot and powder */
+  public static boolean shot = false;
+  /** the gunsmith of the port the shop is open in (null: this port has none) */
+  public static Firearms.Shop gunsmith() { return Firearms.shop(portName); }
+  /** what the port's gunsmith sells on this day: the guns of the year (never a quest gun), or the loads of the year, at his prices. A load is sold in packs of 10 rounds. */
+  static List<Item> firearms() {
+    ArrayList<Item> l = new ArrayList<>(); Firearms.Shop f = gunsmith(); if (f == null) return l; double day = Roster.R.day; int y = Firearms.year(day);
+    if (!shot) for (Firearms.Gun g : f.stock(day)) {
+      Item it = new Item(FIRE, g.id, g.name, g.base()); it.gun = g; it.fixed = Math.round(f.price(g, day)); Firearms.Shot s = Firearms.shot(g, Firearms.load("ball"));
+      it.line1 = g.cls + "  -  " + g.lock + "  -  " + g.date + ", " + g.origin; it.line2 = String.format(Locale.ROOT, "range %.0f m   damage %.0f   aim %.0f/10   reload %.0f s   %d shot%s", s.range, g.dmg, g.acc, g.reloadS, g.shots, g.shots == 1 ? "" : "s");
+      it.line3 = String.format(Locale.ROOT, "%.0f cm long   barrel %.0f cm   %.1f kg   misfires %.0f%%", g.lenCm, g.barrelCm, g.kg, g.misfire); it.line4 = g.region.equals(f.region) || g.region.equals("EUROPE") ? "Made in this region." : "An import from " + g.origin + ": dearer here."; l.add(it);
+    } else for (Firearms.Load ld : f.loads(day)) {
+      Item it = new Item(FIRE, "ld:" + ld.id, ld.name + " (10 rounds)", ld.price); it.load = ld; it.fixed = Math.round(f.ammoPrice(ld, day));
+      it.line1 = ld.note; it.line2 = String.format(Locale.ROOT, "damage x%.2f   pellets %.0f   reload x%.2f   range x%.2f   misfire x%.2f", ld.dmg, ld.pellets, ld.reload, ld.range, ld.misfire); it.line3 = "fits: " + String.join(", ", new TreeSet<>(ld.classes)); l.add(it);
+    }
+    return l;
+  }
   public static List<Item> items(int tab) {
+    if (tab == FIRE) return firearms();
     List<Item> all = CACHE.computeIfAbsent(tab, Shop::build); ArrayList<Item> l = new ArrayList<>(); for (Item i : all) if (market.offers(TABS[tab], i.id) && discovered(i) && (i.rare == null || YardProfile.sellsRareWood(portName, i.rare))) l.add(i); return l;
   }
   /** shot and guns are not on sale until a blacksmith has made one for the player (Smiths, Known) */
@@ -90,7 +108,7 @@ public final class Shop {
   // ---- what the player has
   static double rareWoodPrice(Timbers.Timber t) { return Math.round(120 + t.janka / 10.0 * (t.name.startsWith("Agarwood") ? 5 : 1)); }
   public static int owned(Item it, Inventory inv) {
-    if (it.tab == AMMO) return inv.warehouse[it.type]; if (it.tab == ARMS) return Roster.R.stock(it.id); if (it.tab == HEAVY) return inv.cannons[it.type]; if (it.tab == GOODS) return (int) Math.floor(Roster.R.metalOf(it.id.substring(2))); if (it.tab == CONSUMABLES) return (int) Math.floor(Food.isJuice(it.id) ? Roster.R.citrus : it.food != null ? Roster.R.stored(it.id) : Roster.R.food); return 0;
+    if (it.tab == FIRE) return it.load != null ? Roster.R.rounds.getOrDefault(it.id.substring(3), 0) / 10 : Roster.R.arms.getOrDefault(it.id, 0); if (it.tab == AMMO) return inv.warehouse[it.type]; if (it.tab == ARMS) return Roster.R.stock(it.id); if (it.tab == HEAVY) return inv.cannons[it.type]; if (it.tab == GOODS) return (int) Math.floor(Roster.R.metalOf(it.id.substring(2))); if (it.tab == CONSUMABLES) return (int) Math.floor(Food.isJuice(it.id) ? Roster.R.citrus : it.food != null ? Roster.R.stored(it.id) : Roster.R.food); return 0;
   }
   public static String gold() { return INFINITE ? "unlimited" : String.valueOf((long) Roster.R.gold); }
   static boolean pay(long c) { if (INFINITE) return true; if (Roster.R.gold < c) return false; Roster.R.gold -= c; return true; }
@@ -99,13 +117,13 @@ public final class Shop {
   /** buy n of an item into the stores; returns a message */
   public static String buy(Item it, int n, Inventory inv) {
     long cost = it.price() * n; if (!pay(cost)) return "Not enough gold (" + cost + " needed).";
-    if (it.tab == AMMO) inv.warehouse[it.type] = Math.min(1000000, inv.warehouse[it.type] + n); else if (it.tab == ARMS) Roster.R.stock.merge(it.id, n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] += n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus += n * 1.0; else if (it.food != null) Roster.R.store(it.id, n); else Roster.R.food += n; } else return "Not for sale.";
+    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), 10 * n, Integer::sum); else Roster.R.arms.merge(it.id, n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] = Math.min(1000000, inv.warehouse[it.type] + n); else if (it.tab == ARMS) Roster.R.stock.merge(it.id, n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] += n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus += n * 1.0; else if (it.food != null) Roster.R.store(it.id, n); else Roster.R.food += n; } else return "Not for sale.";
     Roster.R.dirty = true; return "Bought " + n + " x " + it.name + " for " + cost + " gold" + (INFINITE ? " (free while testing)" : "") + ".";
   }
   /** sell n back (only what is in the stores: weapons in a sailor's hand are not for sale) */
   public static String sell(Item it, int n, Inventory inv) {
     int have = owned(it, inv); if (have <= 0) return "You have none to sell."; n = Math.min(n, have); long got = it.sellPrice() * n;
-    if (it.tab == AMMO) inv.warehouse[it.type] -= n; else if (it.tab == ARMS) Roster.R.stock.merge(it.id, -n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] -= n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), -n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus -= n; else if (it.food != null) Roster.R.store(it.id, -n); else Roster.R.food -= n; } else return "Not for sale.";
+    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), -10 * n, Integer::sum); else Roster.R.arms.merge(it.id, -n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] -= n; else if (it.tab == ARMS) Roster.R.stock.merge(it.id, -n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] -= n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), -n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus -= n; else if (it.food != null) Roster.R.store(it.id, -n); else Roster.R.food -= n; } else return "Not for sale.";
     earn(got); Roster.R.dirty = true; return "Sold " + n + " x " + it.name + " for " + got + " gold" + (INFINITE ? " (no gold kept while testing)" : "") + ".";
   }
 

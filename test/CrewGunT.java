@@ -16,6 +16,8 @@ public class CrewGunT {
     Crew c0 = A.crew.get(0); ck("the hit chance falls with the range", c0.hitChance(20) > c0.hitChance(120) && c0.hitChance(120) >= c0.hitChance(300));
     String g0 = c0.gun.id; c0.arm(c0.main, c0.off); ck("arming again keeps the gun", g0.equals(c0.gun.id));
     A.alarm(true); B.alarm(true); for (int i = 0; i < 30; i++) { A.update(1 / 60.0); B.update(1 / 60.0); }
+    Firearms.Gun bought = Firearms.get("pistol_03"); Roster.R.arms.put("pistol_03", 1); Crew pc = A.crew.get(2); Roster.Sailor keep = pc.sailor; pc.sailor = Roster.R.sailors.get(0); pc.arm(pc.main, pc.off); ck("a bought gun goes to the player's own sailors", pc.gun == bought);
+    Crew ec = A.crew.get(3); ec.arm(ec.main, ec.off); ck("an enemy sailor ignores it", ec.gun != null && ec.gun != bought || ec.sailor.id >= 0); Roster.R.arms.clear(); pc.sailor = keep; pc.arm(pc.main, pc.off);
     // a mate in the line of fire
     Crew sh = A.crew.get(0), mate = A.crew.get(1), foe = B.crew.get(0); sh.x = 100; sh.y = 200; mate.x = 160; mate.y = 200; foe.x = 260; foe.y = 200; sh.tgt = foe; mate.mode = Crew.M_STAND;
     ck("a mate between him and the target stops the shot", sh.mateInLine()); mate.y = 120; ck("a mate on another deck does not", !sh.mateInLine()); mate.x = 400; mate.y = 200; ck("a mate behind the target does not", !sh.mateInLine());
