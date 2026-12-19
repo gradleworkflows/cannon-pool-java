@@ -59,7 +59,11 @@ def build(body, head_file=None, vest=None, sash=None, pants=None, wear_n=0, seed
         im = cv2.imread('/tmp/paint/heads/%s.png' % head_file, -1); y0 = BASE_H.get(HEAD_BASE[head_file], im.shape[0])
         if not head_file.startswith('b2_'): im = fade_bottom(im)           # b2 heads are faded before their beard is hung
         im = clean_islands(im); P['head'] = (im, part(HEAD_BASE[head_file], 'head')[1]); P['torso'] = (match_neck(P['torso'][0], im, y0), P['torso'][1])
-    if arm: P['arm'] = shorten_arm(P['arm'], R[body]['hand'], arm)      # the painted arms hang to the knee: shorter, not smaller
+    if arm:                                                              # the painted arms hang to the knee: shorter, not smaller
+        hand = R[body]['hand']; px, py = P['arm'][1]; Ln = float(np.hypot(hand[0] - px, hand[1] - py)); cut = arm
+        if bulk != 1.0:                                                  # strong men: thicker arms (and a bigger fist), then the extra length is cut out again
+            s = 1 + (bulk - 1) * 1.2; P['arm'] = scale_part(P['arm'], s, s); hand = (hand[0] * s, hand[1] * s); cut = arm + (s - 1) * Ln
+        P['arm'] = shorten_arm(P['arm'], hand, cut)
     if bulk != 1.0:                                  # strong men: deeper chest, thicker arms and legs, same height
         P['torso'] = scale_part(P['torso'], bulk, 1 + (bulk - 1) * .35); pass
         for k in ('thigh_a', 'thigh_b'): P[k] = scale_part(P[k], bulk, 1.0)
