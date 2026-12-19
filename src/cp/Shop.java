@@ -20,7 +20,7 @@ public final class Shop {
 
   /** one line of the shop */
   public static final class Item {
-    public final int tab; public final String id, name; public final double base; public long fixed = -1; public Firearms.Gun gun; public Firearms.Load load; public String line1, line2, line3, line4, rare; public Weapon weapon; public Food food; public int type = -1;
+    public final int tab; public final String id, name; public final double base; public long fixed = -1; public boolean imported; public long localPrice; public Firearms.Gun gun; public Firearms.Load load; public String line1, line2, line3, line4, rare; public Weapon weapon; public Food food; public int type = -1;
     Item(int tab, String id, String name, double base) { this.tab = tab; this.id = id; this.name = name; this.base = base; }
     public long price() { return fixed >= 0 ? fixed : Math.max(1, Math.round(base * market.priceMult(tab))); }
     public long sellPrice() { return Math.max(0, (long) Math.floor(price() * market.sell)); }
@@ -40,7 +40,8 @@ public final class Shop {
     if (!shot) for (Firearms.Gun g : f.stock(day)) {
       Item it = new Item(FIRE, g.id, g.name, g.base()); it.gun = g; it.fixed = Math.round(f.price(g, day)); Firearms.Shot s = Firearms.shot(g, Firearms.load("ball"));
       it.line1 = g.cls + "  -  " + g.lock + "  -  " + g.date + ", " + g.origin; it.line2 = String.format(Locale.ROOT, "range %.0f m   damage %.0f   aim %.0f/10   reload %.0f s   %d shot%s", s.range, g.dmg, g.acc, g.reloadS, g.shots, g.shots == 1 ? "" : "s");
-      it.line3 = String.format(Locale.ROOT, "%.0f cm long   barrel %.0f cm   %.1f kg   misfires %.0f%%", g.lenCm, g.barrelCm, g.kg, g.misfire); it.line4 = g.region.equals(f.region) || g.region.equals("EUROPE") ? "Made in this region." : "An import from " + g.origin + ": dearer here."; l.add(it);
+      it.line3 = String.format(Locale.ROOT, "%.0f cm long   barrel %.0f cm   %.1f kg   misfires %.0f%%", g.lenCm, g.barrelCm, g.kg, g.misfire); it.imported = !f.home(g); it.localPrice = it.imported ? Math.round(it.fixed / Firearms.Shop.IMPORT_MULT) : it.fixed;
+      it.line4 = it.imported ? "IMPORT from " + g.origin + ": shipping and duty add " + Math.round((Firearms.Shop.IMPORT_MULT - 1) * 100) + "%. A gun made here would cost about " + it.localPrice + " gold." : "Made in this region: no import duty."; l.add(it);
     } else for (Firearms.Load ld : f.loads(day)) {
       Item it = new Item(FIRE, "ld:" + ld.id, ld.name + " (10 rounds)", ld.price); it.load = ld; it.fixed = Math.round(f.ammoPrice(ld, day));
       it.line1 = ld.note; it.line2 = String.format(Locale.ROOT, "damage x%.2f   pellets %.0f   reload x%.2f   range x%.2f   misfire x%.2f", ld.dmg, ld.pellets, ld.reload, ld.range, ld.misfire); it.line3 = "fits: " + String.join(", ", new TreeSet<>(ld.classes)); l.add(it);

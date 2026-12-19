@@ -125,9 +125,12 @@ public final class Firearms {
       return unit(salt, g.id.hashCode(), year / 5) < chance;   // the stock turns over every five years
     }
     /** a gun's price here on a given day: list price x year x the shop's markup x 1.35 for an import x a slow drift of +-8%, which changes every ~12 days */
+    /** made in the shop's own region (or a general European piece): not an import */
+    public boolean home(Gun g) { return g.region.equals(region) || g.region.equals("EUROPE"); }
+    public static final double IMPORT_MULT = 1.35;
     public double price(Gun g, double day) {
-      boolean home = g.region.equals(region) || g.region.equals("EUROPE"); double drift = 1 + 0.16 * (noise(salt ^ g.id.hashCode(), day / 12) - 0.5);
-      return Math.max(1, Math.round(g.base() * g.yearFactor(year(day)) * markup * (home ? 1 : 1.35) * drift));
+      boolean home = home(g); double drift = 1 + 0.16 * (noise(salt ^ g.id.hashCode(), day / 12) - 0.5);
+      return Math.max(1, Math.round(g.base() * g.yearFactor(year(day)) * markup * (home ? 1 : IMPORT_MULT) * drift));
     }
     public double ammoPrice(Load l, double day) { return Math.max(1, Math.round(l.price * markup * (1 + 0.2 * (noise(salt ^ l.id.hashCode(), day / 12) - 0.5)) * (year(day) - l.from < 15 ? 1.2 : 1))); }
     public List<Gun> stock(double day) { int y = year(day); ArrayList<Gun> r = new ArrayList<>(); for (Gun g : all()) if (has(g, y)) r.add(g); return r; }

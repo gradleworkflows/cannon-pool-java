@@ -22,9 +22,11 @@ public class ShopFire {
     int r0 = Roster.R.rounds.getOrDefault("ball", 0); Shop.buy(ball, 3, inv); ok(Roster.R.rounds.get("ball") == r0 + 30, "3 packs are 30 rounds"); Shop.sell(ball, 1, inv); ok(Roster.R.rounds.get("ball") == r0 + 20, "selling a pack takes 10 rounds");
     String js = Roster.R.toJson(); Roster R2 = new Roster(); R2.fromJson(js); ok(R2.rounds.getOrDefault("ball", 0) == r0 + 20 && R2.arms.getOrDefault(id, 0) == 0, "rounds and guns are saved and loaded"); Roster.R.arms.put(id, 3); R2 = new Roster(); R2.fromJson(Roster.R.toJson()); ok(R2.arms.get(id) == 3, "owned guns survive a save");
     Shop.portName = "Last Anchor"; Shop.shot = false; ok(Shop.gunsmith() == null && Shop.items(Shop.FIRE).isEmpty(), "a port without a gunsmith sells nothing"); Shop.INFINITE = true;
+    Shop.portName = "Port Aurelia"; Shop.shot = false; Roster.R.day = 365 * 150; int imp = 0, home = 0; boolean consistent = true; for (Shop.Item it : Shop.items(Shop.FIRE)) { Firearms.Shop f2 = Shop.gunsmith(); if (it.imported != !f2.home(it.gun)) consistent = false; if (it.imported) { imp++; if (Math.abs(it.localPrice * Firearms.Shop.IMPORT_MULT - it.price()) > 1.5 || !it.line4.startsWith("IMPORT")) consistent = false; } else home++; }
+    ok(imp > 0 && home > 0 && consistent, "imports are flagged, carry the 35% on top, and say what a local gun would cost (" + imp + " imports, " + home + " local)");
     // the screen
-    ShopScreen sc = new ShopScreen(); sc.tab = Shop.FIRE; Shop.portName = "Marisol"; Shop.shot = false; Roster.R.day = 365 * 60; shot(sc, inv, p + "_guns.png", 0, 0, false, false);
-    sc.sel = 1; shot(sc, inv, p + "_guns_sel.png", 0, 0, false, false); Shop.shot = true; sc.sel = 0; shot(sc, inv, p + "_shot.png", 0, 0, false, false); Shop.portName = "Last Anchor"; shot(sc, inv, p + "_none.png", 0, 0, false, false);
+    ShopScreen sc = new ShopScreen(); sc.tab = Shop.FIRE; Shop.portName = "Port Aurelia"; Shop.shot = false; Roster.R.day = 365 * 150; shot(sc, inv, p + "_guns.png", 0, 0, false, false);
+    { List<Shop.Item> Li = Shop.items(Shop.FIRE); for (int i = 0; i < Li.size(); i++) if (Li.get(i).imported) { sc.sel = i; break; } } shot(sc, inv, p + "_imp.png", 0, 0, false, false); sc.sel = 1; shot(sc, inv, p + "_guns_sel.png", 0, 0, false, false); Shop.shot = true; sc.sel = 0; shot(sc, inv, p + "_shot.png", 0, 0, false, false); Shop.portName = "Last Anchor"; shot(sc, inv, p + "_none.png", 0, 0, false, false);
     System.out.println("fails " + fails);
   }
 }
