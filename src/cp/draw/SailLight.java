@@ -43,7 +43,7 @@ public final class SailLight {
   /** a fold of the cloth: a thin shade, with a thin light beside it on the side toward the sun */
   public static void fold(Painter dr, double[][] ln, Tf tf) {
     if (!ON || ln == null || ln.length < 2) return; double lx = sx, ly = -(0.35 + 0.8 * elev), ll = Math.hypot(lx, ly); lx /= ll; ly /= ll;
-    ribbon(dr, ln, 1.9, SHADE, 120, tf);
-    if (bright > 0.06) { double[][] o = new double[ln.length][]; for (int i = 0; i < ln.length; i++) o[i] = new double[] { ln[i][0] + lx * 1.4, ln[i][1] + ly * 1.4 }; ribbon(dr, o, 1.1, SUNC, (int) (55 * bright), tf); }
+    ribbon(dr, ln, 3.4, SHADE, 26, tf); ribbon(dr, ln, 1.6, SHADE, 46, tf);       // a soft crease in the cloth, shade only: no white line
+    if (bright > 0.06) { double[][] o = new double[ln.length][]; for (int i = 0; i < ln.length; i++) o[i] = new double[] { ln[i][0] + lx * 1.8, ln[i][1] + ly * 1.8 }; ribbon(dr, o, 2.6, SUNC, (int) (16 * bright), tf); }      // and the faintest light on the side toward the sun
   }
 }

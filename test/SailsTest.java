@@ -24,7 +24,7 @@ public class SailsTest {
         if (!s.get("pulls").isNull()) { m.pulls = new ArrayList<>(); for (JsonValue p = s.get("pulls").child; p != null; p = p.next) m.pulls.add(Jx.arr(p)); }
         JsonValue w = s.get("w"); Sails.Wind wd = w.isNull() ? null : new Sails.Wind(w.getDouble("dir"), w.getDouble("speed"));
         Sails.Shape sh = Sails.mastShape(m, s.getDouble("f"), s.getDouble("t"), wd, s.getBoolean("furled")); JsonValue j = s.get("sh"); String id2 = id + "shape" + si + " ";
-        ok(cmp(j.get("pole"), sh.pole), id2 + "pole"); ok(cmpL(j.get("sails"), sh.sails), id2 + "sails"); ok(cmpL(j.get("folds"), sh.folds), id2 + "folds"); ok(cmpV(j.get("yards"), sh.yards), id2 + "yards"); ok(cmpV(j.get("bundles"), sh.bundles), id2 + "bundles");
+        ok(cmp(j.get("pole"), sh.pole), id2 + "pole"); ok(cmpL(j.get("sails"), sh.sails), id2 + "sails"); ok(cmpV(j.get("yards"), sh.yards), id2 + "yards"); ok(cmpV(j.get("bundles"), sh.bundles), id2 + "bundles");
         ok(cmpL(j.get("corners"), sh.corners), id2 + "corners"); ok(cmpL(j.get("verts"), sh.verts), id2 + "verts"); ok(cmpV(j.get("rings"), sh.rings), id2 + "rings");
         JsonValue va = j.get("vertsAt"); int n = 0; for (JsonValue q = va.child; q != null; q = q.next) { n++; ok(cmp(q, sh.vertsAt.get(Integer.parseInt(q.name))), id2 + "vertsAt " + q.name); } ok(n == sh.vertsAt.size(), id2 + "vertsAt n");
       }

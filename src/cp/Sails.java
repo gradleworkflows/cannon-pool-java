@@ -139,9 +139,9 @@ public final class Sails {
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { return new ShapeMaker(m, facing, t, wind, furled).make(); }
 
   static final class ShapeMaker {
-    final Mast m; final double f, bx, by, h, dir, sp, pw, t, gu; final boolean furled; double sl = 0, bm = 1; final Shape out = new Shape();
+    final Mast m; final double f, bx, by, h, dir, sp, pw, t, gu; final boolean furled; double sl = 0, bm = 1, foldK = 1; final Shape out = new Shape();
     ShapeMaker(Mast m, double facing, double t, Wind wind, boolean furled) {
-      this.m = m; this.f = facing != 0 ? facing : 1; this.t = t; this.furled = furled; bx = m.x; by = m.y; h = m.h; dir = wind != null ? wind.dir : 0; sp = wind != null ? clamp(wind.speed, 0, 1.2) : 0; gu = wind != null ? clamp(wind.gust, 0, 1) : 0.5; pw = (m.pw != 0 ? m.pw : 7) / 2;
+      this.m = m; this.f = facing != 0 ? facing : 1; this.t = t; this.furled = furled; bx = m.x; by = m.y; h = m.h; dir = wind != null ? wind.dir : 0; sp = wind != null ? clamp(wind.speed, 0, 1.2) : 0; gu = wind != null ? clamp(wind.gust, 0, 1) : 0.5; if (wind != null) foldK = (0.08 + 0.92 * Math.min(1, sp / 0.9)) / (0.3 + 0.7 * sp); /* the lines that show how the sail is curved follow the wind: nearly straight in a calm, curving the harder it blows, up to a gale's belly */  pw = (m.pw != 0 ? m.pw : 7) / 2;
     }
     double X(double fwd) { return bx + fwd * f; }
     void setS(int n) { sl = m.slackS != null && n < m.slackS.length && m.slackS[n] != 0 ? m.slackS[n] : 0; bm = 1 - 0.45 * sl; }
@@ -314,7 +314,7 @@ public final class Sails {
           double[][] leech = bez2(peak, new double[] { mid(peak, clew)[0] + bw, mid(peak, clew)[1] + flutter(1, 2) }, clew, 10);
           double[][] foot = bez2(clew, new double[] { mid(clew, tack)[0] + bw * 0.4, mid(clew, tack)[1] + 0.1 * L + flutter(2, 2) }, tack, 10);
           out.sails.add(droop(0, cat(luff, leech, foot)));
-          for (double s : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(s * 8)], b = foot[(int) Math.round((1 - s) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.5, (a[1] + b[1]) / 2 }, b, 6)); }
+          for (double s : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(s * 8)], b = foot[(int) Math.round((1 - s) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * foldK * 0.5, (a[1] + b[1]) / 2 }, b, 6)); }
         }
       } else if (rig.equals("gaff")) {
         double Lg = h * 0.62 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.86, false);
@@ -328,7 +328,7 @@ public final class Sails {
           double[][] leech = bez2(B, new double[] { mid(B, G)[0] + bw, mid(B, G)[1] + flutter(1.3, 2) }, G, 10);
           double[][] head = bez2(G, new double[] { mid(G, M2)[0] + bw * 0.3, mid(G, M2)[1] - 3 }, M2, 8);
           out.sails.add(droop(0, cat(foot, leech, head)));
-          for (double s : new double[] { 0.3, 0.6 }) { double[] a = foot[(int) Math.round(s * 10)], b = head[(int) Math.round((1 - s) * 8)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.6, (a[1] + b[1]) / 2 }, b, 6)); }
+          for (double s : new double[] { 0.3, 0.6 }) { double[] a = foot[(int) Math.round(s * 10)], b = head[(int) Math.round((1 - s) * 8)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * foldK * 0.6, (a[1] + b[1]) / 2 }, b, 6)); }
         }
       }
       pullAll(out.sails);
@@ -375,7 +375,7 @@ public final class Sails {
           double[][] leech = bez2(Hd, new double[] { mid(Hd, C)[0] + bw, mid(Hd, C)[1] + flutter(1, 2) }, C, 10);
           double[][] foot = bez2(C, new double[] { mid(C, T)[0] + bw * 0.3, mid(C, T)[1] + 0.06 * h + flutter(2, 2) }, T, 10);
           double[][] pts = droop(0, cat(luff, leech, foot)); out.sails.add(pts); pullAll(Arrays.asList(new double[][][] { pts }));
-          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = foot[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.4, (a[1] + b[1]) / 2 }, b, 6)); }
+          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = foot[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * foldK * 0.4, (a[1] + b[1]) / 2 }, b, 6)); }
         }
       }
       if (rig.equals("jibsail")) {
@@ -388,7 +388,7 @@ public final class Sails {
           double[][] leech = bez2(H, new double[] { mid(H, C)[0] + bw, mid(H, C)[1] + flutter(1, 2) }, C, 10);
           double[][] foot = bez2(C, new double[] { mid(C, T)[0], mid(C, T)[1] + 0.03 * m.h + flutter(2, 1.5) }, T, 6);
           double[][] pts = droop(0, cat(luff, leech, foot)); out.sails.add(pts); pullAll(Arrays.asList(new double[][][] { pts }));
-          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = leech[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * 0.3, (a[1] + b[1]) / 2 }, b, 6)); }
+          for (double q : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(q * 8)], b = leech[(int) Math.round((1 - q) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * foldK * 0.3, (a[1] + b[1]) / 2 }, b, 6)); }
         }
       }
       if (m.cutH > 0 && m.cutH < h && !isRopeSail(m) && !isFixed(m)) {       // nothing of the cut-off top stays: the yards and the pennant above the cut are gone
