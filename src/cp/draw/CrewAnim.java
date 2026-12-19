@@ -48,7 +48,9 @@ public final class CrewAnim {
   static double[] at(double t, double[] k) { double[] r = k.clone(); r[0] = t; return r; }
   static double[] row(double t, double... v) { double[] r = new double[v.length + 1]; r[0] = t; System.arraycopy(v, 0, r, 1, v.length); return r; }
 
-  static final Atk[] BARE_ATK, PISTOL_ATK; static final Atk SHOOT_OFF;
+  static final Atk[] BARE_ATK, PISTOL_ATK, LONG_ATK; static final Atk SHOOT_OFF;
+  /** a long gun held across the body, muzzle up and forward */
+  static final double[] G_LONG = { 0, 0, .02, 6, -2, 40, 50, 62, 60, -22, 18, 28, 22, 0 };
   static {
     Atk jab = atk("jab", .38, .5, 0, 0, 13, 5, 9, new double[][] { at(0, G_BARE),
       { .22, -.01, .03, 4, -3, 72, 120, 80, 132, -24, 22, 20, 36 }, { .45, .05, .02, 22, -8, 55, 120, 92, 4, -40, 20, 42, 6 }, { .62, .04, .02, 18, -6, 62, 118, 96, 20, -34, 20, 38, 12 }, at(1, G_BARE) });
@@ -66,6 +68,13 @@ public final class CrewAnim {
     Atk whip = atk("pistol whip", .5, .5, 0, 0, 12, 8, 14, new double[][] { at(0, G_PISTOL),
       { .28, -.02, .02, -6, 3, 68, 62, 172, 22, -22, 18, 28, 22 }, { .5, .05, .02, 22, -8, 66, 62, 70, -22, -34, 20, 44, 14 }, { .72, .04, .02, 18, -6, 66, 62, 56, -10, -30, 20, 40, 18 }, at(1, G_PISTOL) });
     PISTOL_ATK = new Atk[] { shoot, whip };
+    // the long gun: brought up to the shoulder, aimed along the arm, fired, brought down; and the butt swung when someone is too close
+    Atk aimL = atk("shoot", 1.0, .5, 1, 30, 400, 30, 40, new double[][] { at(0, G_LONG),
+      { .25, 0, .02, 5, -3, 70, 30, 84, 14, -22, 18, 28, 22 }, { .5, 0, .02, 5, -3, 70, 30, 84, 14, -22, 18, 28, 22 }, { .58, -.015, .02, 1, -6, 76, 30, 90, 14, -22, 18, 28, 22 }, { .85, 0, .02, 5, -3, 60, 40, 70, 40, -22, 18, 28, 22 }, at(1, G_LONG) });
+    aimL.flashAt = .5; aimL.acc = .8;
+    Atk butt = atk("butt stroke", .7, .5, 0, 0, 26, 8, 16, new double[][] { at(0, G_LONG),
+      { .3, -.02, .02, -4, 3, 60, 30, 50, 120, -22, 18, 28, 22 }, { .5, .05, .02, 20, -8, 70, 30, 100, 10, -34, 20, 44, 14 }, { .72, .04, .02, 16, -6, 66, 30, 90, 30, -30, 20, 40, 18 }, at(1, G_LONG) });
+    LONG_ATK = new Atk[] { aimL, butt };
   }
 
   // ------------------------------------------------------------------ the weapon techniques (historical: Fiore / Liechtenauer longsword, Capo Ferro and Fabris rapier, Talhoffer dagger, medieval polearms)
@@ -161,6 +170,7 @@ public final class CrewAnim {
     Style s = new Style(); s.main = m; s.off = o;
     boolean pOff = o != null && o.family.equals("pistol"), dOff = o != null && !pOff, pMain = m != null && m.family.equals("pistol"); s.gun = pOff || pMain; s.gunOnly = pMain;
     if (m == null) { s.atk = BARE_ATK; s.guard = G_BARE; s.want = 10; s.name = "bare hands"; return s; }
+    if (m != null && m.family.equals("longgun")) { s.gun = true; s.gunOnly = true; s.atk = LONG_ATK; s.guard = G_LONG; s.want = 150; s.name = m.name; return s; }
     if (pMain) { s.atk = PISTOL_ATK; s.guard = G_PISTOL; s.want = 60; s.name = "pistol only"; return s; }
     String f = m.family; double[] g; List<Atk> L;
     switch (f) {
@@ -232,7 +242,7 @@ public final class CrewAnim {
         break; }
       case A_ATTACK: sample(atk.keys, u, o); break;
       case A_RELOAD: {
-        double w = Math.sin(clock * 9); deg(o, 0, .02, 10, 18, 40, 82, 36 + 4 * w, 86 - 6 * w, -18, 14, 22, 20); break; }
+        double w = Math.sin(clock * 9); if (st != null && st.main != null && st.main.family.equals("longgun")) { deg(o, 0, .02, 8, 12, 40, 50, 60 + 5 * w, 50 - 4 * w, -16, 14, 22, 20); o[12] = (70 - 3 * w) * D; } else deg(o, 0, .02, 10, 18, 40, 82, 36 + 4 * w, 86 - 6 * w, -18, 14, 22, 20); break; }
       case A_HOLD: case A_LIFT: case A_GRAB: {   // stoop to a rack or the floor and lift: u is not used, the clock rocks the body (placeholder, to be tuned)
         double w = Math.sin(clock * 3); deg(o, .02, .05, 52 + 4 * w, 8, 55, 14, 55, 14, 44, 70, 36, 64); break; }
       case A_WORM: case A_SWAB: case A_VENT: case A_POWDER: case A_RAM: case A_WAD: case A_PRICK: case A_PRIME: case A_COVER: case A_AIM: case A_LOAD: {   // ram the shot home: both arms push along the bore

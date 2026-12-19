@@ -116,6 +116,7 @@ public final class CrewRig {
   static void weapon(Painter dr, double[] W, double[] hand, double ang, int slot, Look lk) {
     if (slot == 0 && lk.prop != null && Carriage.has(lk.prop)) { prop(dr, W, hand, ang, lk); return; }      // a gun-service tool instead of the sword
     Weapon w = slot == 0 ? lk.main : lk.off; if (w == null) return;
+    if (w.family.equals("longgun")) { longGun(dr, W, hand, ang, w, lk); return; }
     if (!w.family.equals("pistol")) { sprite(dr, W, hand, ang, w, lk); return; }
     double[] u = dir(ang), v = { u[1], -u[0] }; double al = lk.alpha; wk = Nav.CREW_PX / 27.0;
     {
@@ -123,6 +124,16 @@ public final class CrewRig {
       poly(dr, W, hand, u, v, new double[][] { { -0.8, 0.4 }, { 1.2, 0.4 }, { 0.5, 2.6 }, { -1.3, 2.4 } }, 96, 62, 34, al);                              // grip
       if (lk.flash > 0.02) { double k = lk.flash; poly(dr, W, hand, u, v, new double[][] { { 5.6, -0.2 }, { 6.5 + 3 * k, -2.2 * k }, { 7 + 6 * k, -0.2 }, { 6.5 + 3 * k, 1.8 * k } }, 255, 214, 110, al * Math.min(1, k * 1.4)); }
     }
+  }
+  /** a long gun drawn from shapes: the stock behind the hand, the barrel in front, at its real length (the hand sits gripA of the way back from the muzzle). A blunderbuss has a flared mouth. */
+  static void longGun(Painter dr, double[] W, double[] hand, double ang, Weapon w, Look lk) {
+    double[] u = dir(ang), v = { u[1], -u[0] }; double al = lk.alpha; wk = Nav.CREW_PX / 27.0; double L = w.lenPx() / wk, mz = w.gripA * L, bt = -(1 - w.gripA) * L; boolean flare = w.name.toLowerCase().contains("blunder") || w.gunId != null && w.gunId.startsWith("blunderbuss") || w.id.equals("long_gun_34");
+    poly(dr, W, hand, u, v, new double[][] { { bt, -0.9 }, { bt, 2.1 }, { bt + 0.14 * L, 1.3 }, { 0, 1.0 }, { 0, -0.5 }, { bt + 0.14 * L, -0.8 } }, 96, 62, 34, al);                                  // the stock
+    poly(dr, W, hand, u, v, new double[][] { { -0.2, -0.5 }, { mz * 0.62, -0.5 }, { mz * 0.62, 0.85 }, { -0.2, 0.9 } }, 122, 82, 48, al);                                                              // the fore-end
+    poly(dr, W, hand, u, v, flare ? new double[][] { { -0.2, -0.45 }, { mz * 0.78, -0.45 }, { mz, -1.5 }, { mz, 1.4 }, { mz * 0.78, 0.4 }, { -0.2, 0.45 } } : new double[][] { { -0.2, -0.55 }, { mz, -0.55 }, { mz, 0.4 }, { -0.2, 0.4 } }, 52, 54, 62, al);   // the barrel
+    poly(dr, W, hand, u, v, new double[][] { { -0.4, -1.0 }, { 1.6, -1.0 }, { 1.2, -0.45 }, { -0.4, -0.45 } }, 170, 140, 70, al);                                                                        // the lock
+    poly(dr, W, hand, u, v, new double[][] { { 0.4, -1.0 }, { 1.0, -1.9 }, { 1.5, -1.0 } }, 40, 40, 46, al);                                                                                                // the cock
+    if (lk.flash > 0.02) { double k = lk.flash; poly(dr, W, hand, u, v, new double[][] { { mz - 0.3, -0.1 }, { mz + 0.5, -1.8 * k }, { mz + 1.5 + 5 * k, -0.1 }, { mz + 0.5, 1.6 * k } }, 255, 214, 110, al * Math.min(1, k * 1.4)); }
   }
   /** a hand tool made of maths shapes (Carriage): grip in the fist, the business end along the baked weapon direction. Crew space is about 24.6 px to the metre. */
   static void prop(Painter dr, double[] W, double[] hand, double ang, Look lk) {

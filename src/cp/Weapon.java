@@ -8,7 +8,7 @@ import java.util.*;
 /** A hand weapon. The pictures come from res/art/WEAPON_atlas.png (+ weapons.json), cut from the melee sheet and the zweihander, each drawn at its real length on the ship's scale
  *  (about 26 px per metre: a 1.5 m zweihander is 39 px long). Its family decides how it is wielded (the animation set): sabre, rapier, dagger, twohand, polearm, axe, blunt. */
 public final class Weapon {
-  public String id, name, family; public int hands; public double lenM, gripA, gripB = -1, dmin, dmax, speed, cx; public boolean tipUp; public double x, y, w, h;   // atlas rectangle
+  public String id, name, family, gunId; public int hands; public double lenM, gripA, gripB = -1, dmin, dmax, speed, cx; public boolean tipUp; public double x, y, w, h;   // atlas rectangle
   public boolean prop, risky;   // risky: a chain, a whip of iron: dangerous to the men around the wielder (and to himself) unless he is experienced
   public static final String ATLAS = "gui:weapon_atlas"; public static final double ATLAS_PXM = 130;   // atlas pixels per metre
   static final ArrayList<Weapon> ALL = new ArrayList<>(); static final HashMap<String, Weapon> BY = new HashMap<>();
@@ -24,7 +24,13 @@ public final class Weapon {
       w.gripA = j.getDouble("gripA"); w.gripB = j.has("gripB") && !j.get("gripB").isNull() ? j.getDouble("gripB") : -1; w.dmin = j.getDouble("dmin"); w.dmax = j.getDouble("dmax"); w.speed = j.getDouble("speed"); w.cx = j.getDouble("cx");
       w.x = j.getDouble("x"); w.y = j.getDouble("y"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); w.prop = w.family.equals("prop"); w.risky = j.getBoolean("risky", false); ALL.add(w); BY.put(w.id, w);
     }
-    ALL.add(PISTOL); BY.put("pistol", PISTOL);
+    ALL.add(PISTOL); BY.put("pistol", PISTOL); addGuns();
+  }
+  /** every catalogue firearm is a weapon under its own id (a sailor holds it, the crew screen hands it out); the shop's melee list leaves them out, the gunsmith sells them */
+  static void addGuns() {
+    try { for (Firearms.Gun g : Firearms.all()) { boolean pistol = g.cls.equals("pistol") || g.cls.equals("revolver"); double len = Math.max(0.2, g.lenCm / 100);
+      Weapon w = make(g.id, g.name, pistol ? "pistol" : "longgun", pistol ? 1 : 2, len, pistol ? 8 : 10, pistol ? 14 : 18, 1.0); w.gunId = g.id; if (!pistol) { boolean short_ = g.cls.equals("blunderbuss") || g.cls.equals("carbine"); w.gripA = short_ ? 0.55 : 0.60; w.gripB = short_ ? 0.30 : 0.28; } ALL.add(w); BY.put(w.id, w); }
+    } catch (RuntimeException e) { }
   }
   public static Weapon get(String id) { load(); return BY.get(id); }
   public static List<Weapon> all() { load(); return ALL; }

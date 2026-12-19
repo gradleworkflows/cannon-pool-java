@@ -273,14 +273,31 @@ public final class Crew {
   /** the gun he carries (null: the old fixed pistol), the load in it, the rounds left in his pouch, the shots left in the gun */
   public Firearms.Gun gun; public Firearms.Load fload; public int pouch, left;
   static boolean hasPistol(Weapon w) { return w != null && w.family.equals("pistol"); }
-  /** a sailor with a pistol in his hand is given a real gun of the year, the same one every time (from his number); quest guns are never issued */
+  /** the gun in his hands: a catalogue gun he was handed from the stock (its own id), else (a generic pistol) a pistol or revolver of the year, the same one every time (from his number),
+   *  the guns the captain bought first. Quest guns are never issued. The load is the best the gun takes: a sailor of the player's takes it from the ship's rounds, an enemy has his own. */
   void issueGun() {
-    gun = null; fload = null; pouch = 0; left = 0; if (!Variants.ON || !(hasPistol(main) || hasPistol(off))) return;
-    int year = Firearms.year(Roster.R.day), n = sailor != null ? sailor.id : fig; ArrayList<Firearms.Gun> pool = new ArrayList<>();
-    for (Firearms.Gun g : Firearms.all()) if ((g.cls.equals("pistol") || g.cls.equals("revolver")) && g.from <= year && !g.quest()) pool.add(g);
-    if (sailor != null && sailor.id >= 0) { List<Firearms.Gun> mine = Firearms.ownedGuns(); if (!mine.isEmpty()) { pool.clear(); pool.addAll(mine); } }      // the guns the captain bought go to his own sailors first
-    if (pool.isEmpty()) return; gun = pool.get(Math.floorMod(n * 7919 + 13, pool.size())); fload = Firearms.load(gun.cls.equals("revolver") ? "ball" : "cartridge");
-    if (fload == null || !Firearms.fits(gun, fload, year)) fload = Firearms.load("ball"); pouch = 6 + (int) (6 * skill); left = Math.max(1, gun.shots);
+    if (gun != null && sailor != null && sailor.id >= 0 && fload != null && Roster.R != null) { Roster.R.rounds.merge(fload.id, pouch, Integer::sum); sailor.rounds = 0; }   // handing back what he carried before the change
+    gun = null; fload = null; pouch = 0; left = 0; if (!Variants.ON) return;
+    int year = Firearms.year(Roster.R.day), n = sailor != null ? sailor.id : fig; Firearms.Gun g = null;
+    if (main != null && main.gunId != null) g = Firearms.get(main.gunId); else if (off != null && off.gunId != null) g = Firearms.get(off.gunId);
+    if (g == null && (hasPistol(main) || hasPistol(off))) {
+      ArrayList<Firearms.Gun> pool = new ArrayList<>(); for (Firearms.Gun q : Firearms.all()) if ((q.cls.equals("pistol") || q.cls.equals("revolver")) && q.from <= year && !q.quest()) pool.add(q);
+      if (sailor != null && sailor.id >= 0) { List<Firearms.Gun> mine = Firearms.ownedGuns(); mine.removeIf(q -> !(q.cls.equals("pistol") || q.cls.equals("revolver"))); if (!mine.isEmpty()) { pool.clear(); pool.addAll(mine); } }
+      if (!pool.isEmpty()) g = pool.get(Math.floorMod(n * 7919 + 13, pool.size()));
+    }
+    if (g == null) return; gun = g; fload = chooseLoad(g, year); if (fload == null) { gun = null; return; }
+    int want = 6 + (int) (6 * skill) + (g.cls.equals("pistol") || g.cls.equals("revolver") ? 0 : 6);
+    if (sailor != null && sailor.id >= 0 && Roster.R != null) {        // the player's men carry the ship's rounds
+      if (sailor.rload != null && !sailor.rload.equals(fload.id) && sailor.rounds > 0) { Roster.R.rounds.merge(sailor.rload, sailor.rounds, Integer::sum); sailor.rounds = 0; }
+      sailor.rload = fload.id; int take = Math.min(want - sailor.rounds, Roster.R.rounds.getOrDefault(fload.id, 0)); if (take > 0) { Roster.R.rounds.merge(fload.id, -take, Integer::sum); sailor.rounds += take; } pouch = sailor.rounds;
+    } else pouch = want;
+    left = Math.max(1, g.shots);
+  }
+  /** the load he prefers for this gun: what suits its class, and for the player's men one the ship has rounds of */
+  Firearms.Load chooseLoad(Firearms.Gun g, int year) {
+    String[] pref = g.cls.equals("rifle") ? new String[] { "minie", "patched", "cartridge", "ball" } : g.cls.equals("blunderbuss") || g.cls.equals("fowling") ? new String[] { "scatter", "cartridge", "ball" } : new String[] { "minie", "cartridge", "ball" };
+    Firearms.Load first = null; for (String id : pref) { Firearms.Load l = Firearms.load(id); if (l == null || !Firearms.fits(g, l, year)) continue; if (first == null) first = l; if (sailor == null || sailor.id < 0 || Roster.R == null || Roster.R.rounds.getOrDefault(id, 0) + (id.equals(sailor.rload) ? sailor.rounds : 0) > 0) return l; }
+    return first;
   }
   Firearms.Shot shotNow() { return Firearms.shot(gun, fload); }
   /** the reach of the gun in the fight's units: 130 for the old pistol's 29 m */
@@ -362,7 +379,7 @@ public final class Crew {
   }
   public void update(double dt) {
     actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
-    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); pouch--; } } }
+    if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } }
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);

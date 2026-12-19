@@ -105,9 +105,9 @@ public final class Firearms {
   static final Set<String> OWNED = new HashSet<>();
   public static boolean owned(String id) { return OWNED.contains(id); }
   /** every gun the player has: bought ones in the ship's stores and quest guns won, sorted by id */
-  public static List<Gun> ownedGuns() { TreeSet<String> ids = new TreeSet<>(OWNED); for (Map.Entry<String, Integer> e : Roster.R.arms.entrySet()) if (e.getValue() > 0) ids.add(e.getKey()); for (Gun l : Quests.loans()) ids.add(l.id); ArrayList<Gun> r = new ArrayList<>(); for (String i : ids) { Gun g = get(i); if (g != null && (g.cls.equals("pistol") || g.cls.equals("revolver"))) r.add(g); } return r; }
+  public static List<Gun> ownedGuns() { TreeSet<String> ids = new TreeSet<>(OWNED); for (Map.Entry<String, Integer> e : Roster.R.stock.entrySet()) if (e.getValue() > 0) ids.add(e.getKey()); for (Gun l : Quests.loans()) ids.add(l.id); ArrayList<Gun> r = new ArrayList<>(); for (String i : ids) { Gun g = get(i); if (g != null && (g.cls.equals("pistol") || g.cls.equals("revolver"))) r.add(g); } return r; }
   /** the quest is done: this gun is the player's (not before its year) */
-  public static boolean grant(String id, double day) { Quest q = QUEST_BY.get(id); if (q == null || q.state(day) < 2) return false; OWNED.add(id); return true; }
+  public static boolean grant(String id, double day) { Quest q = QUEST_BY.get(id); if (q == null || q.state(day) < 2) return false; OWNED.add(id); if (Roster.R != null && !Roster.R.owns(id)) Roster.R.stock.merge(id, 1, Integer::sum); return true; }
   public static String ownedJson() { StringBuilder b = new StringBuilder(); for (String s : OWNED) b.append(s).append(';'); return b.toString(); }
   public static void loadOwned(String t) { OWNED.clear(); if (t != null) for (String p : t.split(";")) if (!p.isEmpty()) OWNED.add(p); }
 

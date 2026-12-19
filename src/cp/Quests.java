@@ -63,7 +63,7 @@ public final class Quests {
   }
   /** a step begins: a count starts from zero; a step that needs nothing from the player (a port already reached) is settled by the next check */
   static void begin(Def d, Run r) { r.since = day(); r.prog = 0; }
-  static void next(Def d, Run r) { r.step++; if (r.step >= d.steps.length) { r.done = true; r.step = d.steps.length - 1; return; } begin(d, r); }
+  static void next(Def d, Run r) { r.step++; if (r.step >= d.steps.length) { r.done = true; r.step = d.steps.length - 1; return; } begin(d, r); if (r.step == d.loanFrom && Roster.R != null && !Roster.R.owns(d.gun)) Roster.R.stock.merge(d.gun, 1, Integer::sum); }      // the loan: the gun goes into the stock to be handed out
 
   /** days pass: a wait ends. Called whenever the log is looked at, in a port or on the chart. */
   public static void refresh() { double day = day(); for (Def d : DEFS) { Run r = RUN.get(d.gun); if (r == null || r.done) continue; Step s = d.steps[r.step]; if (s.kind == WAIT && day >= r.since + s.n) next(d, r); } }
@@ -104,14 +104,14 @@ public final class Quests {
     else c.hint = s.kind == GOTO ? "sail to " + s.port : s.kind == WAIT ? "wait" : "in battle";
   }
   /** a bought gun of this kind is in the stores */
-  static String giveId(Step s) { for (Map.Entry<String, Integer> e : Roster.R.arms.entrySet()) { if (e.getValue() <= 0) continue; Firearms.Gun g = Firearms.get(e.getKey()); if (g != null && g.cls.equals(s.cls) && g.lock.toLowerCase().contains(s.lock)) return e.getKey(); } return null; }
+  static String giveId(Step s) { for (Map.Entry<String, Integer> e : Roster.R.stock.entrySet()) { if (e.getValue() <= 0) continue; Firearms.Gun g = Firearms.get(e.getKey()); if (g != null && g.cls.equals(s.cls) && g.lock.toLowerCase().contains(s.lock)) return e.getKey(); } return null; }
   static boolean haveGive(Step s) { return giveId(s) != null; }
 
   /** press the card's button */
   public static String act(Card c) {
     Def d = c.def; if (c.run == null) return accept(d.gun); Run r = c.run; Step s = d.steps[r.step]; Firearms.Gun g = Firearms.get(d.gun);
     if (s.kind == PAY) { if (!spend(s.n)) return "Not enough gold (" + s.n + " needed)."; next(d, r); return "Paid " + s.n + " gold."; }
-    if (s.kind == GIVE) { String id = giveId(s); if (id == null) return "You have no such gun."; Roster.R.arms.merge(id, -1, Integer::sum); next(d, r); return "He takes the " + Firearms.get(id).name + "."; }
+    if (s.kind == GIVE) { String id = giveId(s); if (id == null) return "You have no such gun."; Roster.R.stock.merge(id, -1, Integer::sum); next(d, r); return "He takes the " + Firearms.get(id).name + "."; }
     if (s.kind == COLLECT) { if (s.n > 0 && !spend(s.n)) return "Not enough gold (" + s.n + " needed)."; if (!Firearms.grant(d.gun, day())) return "It is not ready."; r.done = true; Roster.R.dirty = true; return "The " + g.name + " is yours."; }
     return "";
   }

@@ -69,7 +69,7 @@ public final class Shop {
       it.line1 = String.format(Locale.ROOT, "damage %.0f   speed x%.2f   reload x%.1f", a.dmg, a.spd, a.reload); it.line2 = String.format(Locale.ROOT, "hull x%.1f   against cannons x%.1f   takes %.1f hold units", a.hull, a.can, Data.AMMO_META[i][0]);
       it.line3 = (a.blast != null ? "explodes (radius " + (int) a.blast[0] + ")   " : "") + (a.fire != null ? "sets fires   " : "") + (a.pellets > 0 ? a.pellets + " pellets" + (a.fuse > 0 ? ", bursts in the air" : "") + "   " : "") + (a.smoke > 0 ? (a.smoke == 2 || a.smoke == 2.5 ? "gas cloud   " : "smoke   ") : "") + (a.light > 0 ? "flare" : ""); l.add(it);
     }
-    if (tab == ARMS) for (Weapon w : Weapon.all()) {
+    if (tab == ARMS) for (Weapon w : Weapon.all()) { if (w.gunId != null) continue;
       if (w.prop) continue; double avg = (w.dmin + w.dmax) / 2; double base = w.family.equals("pistol") ? 90 : Math.round(10 + 2.4 * avg * w.speed * (1 + 0.25 * w.lenM) + (w.hands == 2 ? 14 : 0));
       Item it = new Item(tab, w.id, w.name, base); it.weapon = w;
       it.line1 = String.format(Locale.ROOT, "%s   -   %.2f m   -   %s", w.family, w.lenM, w.hands == 2 ? "two hands" : "one hand"); it.line2 = String.format(Locale.ROOT, "damage %.0f-%.0f   speed x%.2f", w.dmin, w.dmax, w.speed); it.line3 = "fits the crew screen's hands"; l.add(it);
@@ -111,7 +111,7 @@ public final class Shop {
   // ---- what the player has
   static double rareWoodPrice(Timbers.Timber t) { return Math.round(120 + t.janka / 10.0 * (t.name.startsWith("Agarwood") ? 5 : 1)); }
   public static int owned(Item it, Inventory inv) {
-    if (it.tab == FIRE) return it.load != null ? Roster.R.rounds.getOrDefault(it.id.substring(3), 0) / 10 : Roster.R.arms.getOrDefault(it.id, 0); if (it.tab == AMMO) return inv.warehouse[it.type]; if (it.tab == ARMS) return Roster.R.stock(it.id); if (it.tab == HEAVY) return inv.cannons[it.type]; if (it.tab == GOODS) return (int) Math.floor(Roster.R.metalOf(it.id.substring(2))); if (it.tab == CONSUMABLES) return (int) Math.floor(Food.isJuice(it.id) ? Roster.R.citrus : it.food != null ? Roster.R.stored(it.id) : Roster.R.food); return 0;
+    if (it.tab == FIRE) return it.load != null ? Roster.R.rounds.getOrDefault(it.id.substring(3), 0) / 10 : Roster.R.stock.getOrDefault(it.id, 0); if (it.tab == AMMO) return inv.warehouse[it.type]; if (it.tab == ARMS) return Roster.R.stock(it.id); if (it.tab == HEAVY) return inv.cannons[it.type]; if (it.tab == GOODS) return (int) Math.floor(Roster.R.metalOf(it.id.substring(2))); if (it.tab == CONSUMABLES) return (int) Math.floor(Food.isJuice(it.id) ? Roster.R.citrus : it.food != null ? Roster.R.stored(it.id) : Roster.R.food); return 0;
   }
   public static String gold() { return INFINITE ? "unlimited" : String.valueOf((long) Roster.R.gold); }
   static boolean pay(long c) { if (INFINITE) return true; if (Roster.R.gold < c) return false; Roster.R.gold -= c; return true; }
@@ -120,13 +120,13 @@ public final class Shop {
   /** buy n of an item into the stores; returns a message */
   public static String buy(Item it, int n, Inventory inv) {
     long cost = it.price() * n; if (!pay(cost)) return "Not enough gold (" + cost + " needed).";
-    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), 10 * n, Integer::sum); else Roster.R.arms.merge(it.id, n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] = Math.min(1000000, inv.warehouse[it.type] + n); else if (it.tab == ARMS) Roster.R.stock.merge(it.id, n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] += n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus += n * 1.0; else if (it.food != null) Roster.R.store(it.id, n); else Roster.R.food += n; } else return "Not for sale.";
+    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), 10 * n, Integer::sum); else Roster.R.stock.merge(it.id, n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] = Math.min(1000000, inv.warehouse[it.type] + n); else if (it.tab == ARMS) Roster.R.stock.merge(it.id, n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] += n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus += n * 1.0; else if (it.food != null) Roster.R.store(it.id, n); else Roster.R.food += n; } else return "Not for sale.";
     Roster.R.dirty = true; return "Bought " + n + " x " + it.name + " for " + cost + " gold" + (INFINITE ? " (free while testing)" : "") + ".";
   }
   /** sell n back (only what is in the stores: weapons in a sailor's hand are not for sale) */
   public static String sell(Item it, int n, Inventory inv) {
     int have = owned(it, inv); if (have <= 0) return "You have none to sell."; n = Math.min(n, have); long got = it.sellPrice() * n;
-    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), -10 * n, Integer::sum); else Roster.R.arms.merge(it.id, -n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] -= n; else if (it.tab == ARMS) Roster.R.stock.merge(it.id, -n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] -= n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), -n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus -= n; else if (it.food != null) Roster.R.store(it.id, -n); else Roster.R.food -= n; } else return "Not for sale.";
+    if (it.tab == FIRE) { if (it.load != null) Roster.R.rounds.merge(it.id.substring(3), -10 * n, Integer::sum); else Roster.R.stock.merge(it.id, -n, Integer::sum); } else if (it.tab == AMMO) inv.warehouse[it.type] -= n; else if (it.tab == ARMS) Roster.R.stock.merge(it.id, -n, Integer::sum); else if (it.tab == HEAVY) inv.cannons[it.type] -= n; else if (it.tab == GOODS) Roster.R.addMetal(it.id.substring(2), -n); else if (it.tab == CONSUMABLES) { if (Food.isJuice(it.id)) Roster.R.citrus -= n; else if (it.food != null) Roster.R.store(it.id, -n); else Roster.R.food -= n; } else return "Not for sale.";
     earn(got); Roster.R.dirty = true; return "Sold " + n + " x " + it.name + " for " + got + " gold" + (INFINITE ? " (no gold kept while testing)" : "") + ".";
   }
 

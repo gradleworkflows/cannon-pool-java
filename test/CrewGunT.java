@@ -16,8 +16,15 @@ public class CrewGunT {
     Crew c0 = A.crew.get(0); ck("the hit chance falls with the range", c0.hitChance(20) > c0.hitChance(120) && c0.hitChance(120) >= c0.hitChance(300));
     String g0 = c0.gun.id; c0.arm(c0.main, c0.off); ck("arming again keeps the gun", g0.equals(c0.gun.id));
     A.alarm(true); B.alarm(true); for (int i = 0; i < 30; i++) { A.update(1 / 60.0); B.update(1 / 60.0); }
-    Firearms.Gun bought = Firearms.get("pistol_03"); Roster.R.arms.put("pistol_03", 1); Crew pc = A.crew.get(2); Roster.Sailor keep = pc.sailor; pc.sailor = Roster.R.sailors.get(0); pc.arm(pc.main, pc.off); ck("a bought gun goes to the player's own sailors", pc.gun == bought);
-    Crew ec = A.crew.get(3); ec.arm(ec.main, ec.off); ck("an enemy sailor ignores it", ec.gun != null && ec.gun != bought || ec.sailor.id >= 0); Roster.R.arms.clear(); pc.sailor = keep; pc.arm(pc.main, pc.off);
+    Firearms.Gun bought = Firearms.get("pistol_03"); Roster.R.stock.put("pistol_03", 1); Crew pc = A.crew.get(2); Roster.Sailor keep = pc.sailor; pc.sailor = Roster.R.sailors.get(0); pc.arm(pc.main, pc.off); ck("a bought gun goes to the player's own sailors", pc.gun == bought);
+    Crew ec = A.crew.get(3); ec.arm(ec.main, ec.off); ck("an enemy sailor ignores it", ec.gun != null && ec.gun != bought || ec.sailor.id >= 0); Roster.R.stock.clear(); pc.sailor = keep; pc.arm(pc.main, pc.off);
+    // a catalogue gun in the hand, rounds from the ship's stock
+    String mid = null; for (Firearms.Gun g : Firearms.all()) if (g.cls.equals("musket") && !g.quest() && g.from <= 1700) { mid = g.id; break; } Weapon mw = Weapon.get(mid); ck("every catalogue gun is a weapon (" + mid + ", " + mw.family + ", two hands)", mw != null && mw.family.equals("longgun") && mw.hands == 2 && mw.gunId.equals(mid));
+    Roster.R.rounds.clear(); Crew lc = A.crew.get(4); lc.arm(null, null); Roster.Sailor lkeep = lc.sailor; lc.sailor = Roster.R.sailors.get(1); lc.sailor.rounds = 0; lc.sailor.rload = null; lc.arm(mw, null);
+    ck("the sailor holds that very gun", lc.gun != null && lc.gun.id.equals(mid)); ck("no rounds in the stores, no rounds in the pouch", lc.pouch == 0 && lc.sailor.rounds == 0);
+    Roster.R.rounds.put("ball", 30); lc.arm(mw, null); ck("with rounds in the stores he takes them (" + lc.pouch + ")", lc.pouch > 0 && lc.sailor.rounds == lc.pouch && Roster.R.rounds.get("ball") == 30 - lc.pouch);
+    int took = lc.pouch; lc.arm(null, null); ck("laying the gun down gives the rounds back to the stores", Roster.R.rounds.get("ball") == 30 && lc.gun == null);
+    lc.sailor = lkeep; Roster.R.rounds.clear();
     // a mate in the line of fire
     Crew sh = A.crew.get(0), mate = A.crew.get(1), foe = B.crew.get(0); sh.x = 100; sh.y = 200; mate.x = 160; mate.y = 200; foe.x = 260; foe.y = 200; sh.tgt = foe; mate.mode = Crew.M_STAND;
     ck("a mate between him and the target stops the shot", sh.mateInLine()); mate.y = 120; ck("a mate on another deck does not", !sh.mateInLine()); mate.x = 400; mate.y = 200; ck("a mate behind the target does not", !sh.mateInLine());
@@ -36,6 +43,12 @@ public class CrewGunT {
     System.out.println("   150 s brawl: " + shots + " shots, " + fizz + " misfires/other, " + spent + " rounds taken from pouches, " + dead + " dead");
     ck("the gunners fired", shots > 20); ck("rounds were taken from the pouches (they reloaded)", spent > 0); ck("no pouch below zero, no NaN positions", negative == 0 && nan == 0);
     ck("somebody was hit by a real gun", dead > 0 || A2.crew.stream().anyMatch(c -> c.hp < c.maxHp) || B2.crew.stream().anyMatch(c -> c.hp < c.maxHp));
+    // a brawl of long guns
+    Squad A3 = Squad.of(d, null, 0, 1), B3 = Squad.of(d, null, 1, 2); A3.foe = B3; B3.foe = A3; for (Crew c : A3.crew) c.arm(mw, null); for (Crew c : B3.crew) c.arm(mw, null);
+    for (Crew c : B3.crew) { int n = B3.top.get(B3.rnd.nextInt(B3.top.size())); c.stationTop(n); } A3.alarm(true); B3.alarm(true); int sh3 = 0, butt = 0, bad3 = 0;
+    for (int f = 0; f < 60 * 120; f++) { A3.update(dt); B3.update(dt); for (Squad s3 : new Squad[] { A3, B3 }) { for (double[] e : s3.events) if (e[0] == 1) sh3++; s3.events.clear(); for (Crew c : s3.crew) if (Double.isNaN(c.x + c.y) || c.pouch < 0) bad3++; } }
+    int dead3 = 0; for (Crew c : A3.crew) if (c.dead()) dead3++; for (Crew c : B3.crew) if (c.dead()) dead3++; System.out.println("   120 s brawl of muskets: " + sh3 + " shots, " + dead3 + " dead");
+    ck("the musketeers fired", sh3 > 10); ck("no NaN, no negative pouch with long guns", bad3 == 0);
     System.out.println("fails " + fail);
   }
 }
