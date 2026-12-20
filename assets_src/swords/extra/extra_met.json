@@ -179,5 +179,133 @@
     "mass": 4
    }
   ]
+ },
+ {
+  "id": "met_star",
+  "name": "weight",
+  "family": "prop",
+  "hands": 1,
+  "lenM": 0.119,
+  "gripA": 0.06,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 27.0,
+  "w": 54,
+  "h": 50,
+  "pxm": 420
+ },
+ {
+  "id": "met_rope_link",
+  "name": "link",
+  "family": "prop",
+  "hands": 1,
+  "lenM": 0.317,
+  "gripA": 0.5,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 59.0,
+  "w": 118,
+  "h": 133,
+  "pxm": 420
+ },
+ {
+  "id": "flail_met_star",
+  "name": "Star-spiked flail (Met 58752556)",
+  "family": "blunt",
+  "hands": 1,
+  "lenM": 0.95,
+  "gripA": 0.2,
+  "gripB": null,
+  "dmin": 24,
+  "dmax": 38,
+  "speed": 0.85,
+  "cx": 7.5,
+  "risky": true,
+  "w": 19,
+  "h": 193,
+  "pxm": 420,
+  "chainLen": 0.32,
+  "ballR": 0.06,
+  "chains": [
+   {
+    "len": 0.32,
+    "pitch": 0.08,
+    "ballR": 0.06,
+    "ballItem": "met_star",
+    "ballK": 1.5,
+    "linkItem": "met_rope_link",
+    "sub": 1,
+    "lenK": 1.25,
+    "mass": 5
+   }
+  ]
+ },
+ {
+  "id": "met_bell",
+  "name": "weight",
+  "family": "prop",
+  "hands": 1,
+  "lenM": 0.071,
+  "gripA": 0.08,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 14.0,
+  "w": 28,
+  "h": 30,
+  "pxm": 420
+ },
+ {
+  "id": "met_disc_link",
+  "name": "link",
+  "family": "prop",
+  "hands": 1,
+  "lenM": 0.295,
+  "gripA": 0.5,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 32.0,
+  "w": 64,
+  "h": 124,
+  "pxm": 420
+ },
+ {
+  "id": "flail_met_disc",
+  "name": "Disc-chain flail (Met 58747991)",
+  "family": "blunt",
+  "hands": 1,
+  "lenM": 1.0,
+  "gripA": 0.2,
+  "gripB": null,
+  "dmin": 22,
+  "dmax": 36,
+  "speed": 0.85,
+  "cx": 3.0,
+  "risky": true,
+  "w": 15,
+  "h": 210,
+  "pxm": 420,
+  "chainLen": 0.4,
+  "ballR": 0.04,
+  "chains": [
+   {
+    "len": 0.4,
+    "pitch": 0.06,
+    "ballR": 0.04,
+    "ballItem": "met_bell",
+    "ballK": 1.8,
+    "linkItem": "met_disc_link",
+    "sub": 1,
+    "lenK": 1.15,
+    "mass": 5
+   }
+  ]
  }
 ]
