@@ -69,6 +69,11 @@ public final class Chain {
     for (int k = 0; k < N; k++) { double a = 2 * Math.PI * (k + .5) / N, nx = ux * Math.cos(a) * hw + vx * Math.sin(a) * hl, ny = uy * Math.cos(a) * hw + vy * Math.sin(a) * hl, L = lit(nx, ny);
       shaded(dr, new double[][] { o[k], o[k + 1], in[k + 1], in[k] }, base * (.38 + .95 * L) + (L > .88 ? 55 * (L - .88) / .12 : 0), r, g, b, al); }
   }
+  /** the dark gap and contact shadow a link throws on the neighbours it hangs through: a slightly larger dark shape under it, which gives the chain weight */
+  static void ringShadow(Painter dr, double cx, double cy, double ux, double uy, double hl, double hw, double r, double g, double b, double al) {
+    double vx = -uy, vy = ux; double[][] o = new double[14][]; for (int k = 0; k < 14; k++) { double a = 2 * Math.PI * k / 14; o[k] = new double[] { cx + ux * Math.cos(a) * (hl + hw * .22) + vx * Math.sin(a) * hw * 1.22 + .5 * hw * .25, cy + uy * Math.cos(a) * (hl + hw * .22) + vy * Math.sin(a) * hw * 1.22 + .5 * hw * .25 }; }
+    dr.fill(o, 8 * r / 255, 8 * g / 255, 10 * b / 255, al * .55);
+  }
   /** a link seen edge-on: a thin round bar, dark on the shadow side and bright on the lit side */
   static void bar(Painter dr, double cx, double cy, double ux, double uy, double hl, double hw, double r, double g, double b, double al, double base) {
     double vx = -uy, vy = ux; double[] w = { -1, -.34, .34, 1 }; double[] sh = { .42, .8, 1.0, .55 };
@@ -118,11 +123,12 @@ public final class Chain {
     dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
   }
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_) {
-    texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.009 : 0.014) * mpx);
+    texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
       double mx = s.x[i] + ux * len / 2, my = s.y[i] + uy * len / 2;
-      if (i % 2 == 0) ring(dr, mx, my, ux, uy, len * .62, lw * 1.9, lw * .85, r, g, b, al, 150); else bar(dr, mx, my, ux, uy, len * .52, lw * .85, r, g, b, al, 128);
+      if (i % 2 == 0) { ringShadow(dr, mx, my, ux, uy, len * .66, lw * 1.55, r, g, b, al); ring(dr, mx, my, ux, uy, len * .66, lw * 1.55, lw * .98, r, g, b, al, 150); }
+      else { ringShadow(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al); bar(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al, 128); }
     }
     double cx = s.x[n], cy = s.y[n], rb = ballR * mpx, ang = Math.atan2(s.y[n] - s.y[n - 1], s.x[n] - s.x[n - 1]);
     double vx = s.bvx * mpx / 60, vy = s.bvy * mpx / 60, sp = Math.hypot(vx, vy);                                         // where the ball was a sixtieth of a second ago, at most three radii back
