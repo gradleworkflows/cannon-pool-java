@@ -5,7 +5,10 @@ Writes met_swords/<objectID>.jpg (max 1800 px, JPEG q80) and met_swords/met_swor
 title, objectName, date, culture, medium, dimensions (the length is in here), classification, accession number, page URL.
 Only public-domain objects that have a photo, made up to the year 1900 (set MAX_YEAR)."""
 import os, re, io, json, time, requests
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:      # no Pillow: save the museum's smaller web image as it is (no resize needed)
+    Image = None
 
 OUT = "met_swords"; os.makedirs(OUT, exist_ok=True)
 MAX_YEAR = 1900
@@ -84,13 +87,17 @@ if __name__ == "__main__":
         is_euro = euro(o); n_non += 0 if is_euro else 1
         path = os.path.join(OUT, f"{oid}.jpg")
         if not os.path.exists(path):
-            ir = get(o["primaryImage"])
+            ir = get(o["primaryImage"] if Image else (o.get("primaryImageSmall") or o["primaryImage"]))
             if ir is None: continue
             try:
-                im = Image.open(io.BytesIO(ir.content)).convert("RGB")
-                k = MAXSIDE / max(im.size)
-                if k < 1: im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
-                im.save(path + ".tmp", "JPEG", quality=80); os.replace(path + ".tmp", path)
+                if Image:
+                    im = Image.open(io.BytesIO(ir.content)).convert("RGB")
+                    k = MAXSIDE / max(im.size)
+                    if k < 1: im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+                    im.save(path + ".tmp", "JPEG", quality=80)
+                else:
+                    open(path + ".tmp", "wb").write(ir.content)
+                os.replace(path + ".tmp", path)
             except Exception as e:
                 print("image problem", oid, e); continue
         meta[str(oid)] = {k: o.get(k, "") for k in ("objectID", "title", "objectName", "objectDate", "objectBeginDate", "objectEndDate", "culture", "period",

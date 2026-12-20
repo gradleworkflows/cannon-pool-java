@@ -4,7 +4,10 @@
 Writes cleveland_swords/<id>.jpg (max 1800 px) and cleveland_swords.json (title, date, culture, measurements, accession, url).
 European/American swords up to the year 1900; a few non-European swords."""
 import os, re, io, json, time, requests
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:      # no Pillow: save the museum's smaller web image as it is (no resize needed)
+    Image = None
 OUT = "cleveland_swords"; os.makedirs(OUT, exist_ok=True)
 MAX_YEAR, MAX_TOTAL, NONEURO_MAX, MAXSIDE = 1900, 800, 80, 1800
 API = "https://openaccess-api.clevelandart.org/api/artworks/"
@@ -57,9 +60,14 @@ if __name__ == "__main__":
                 ir = get(url)
                 if ir is None: continue
                 try:
-                    im = Image.open(io.BytesIO(ir.content)).convert("RGB"); k = MAXSIDE / max(im.size)
-                    if k < 1: im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
-                    p = os.path.join(OUT, oid + ".jpg"); im.save(p + ".tmp", "JPEG", quality=80); os.replace(p + ".tmp", p)
+                    p = os.path.join(OUT, oid + ".jpg")
+                    if Image:
+                        im = Image.open(io.BytesIO(ir.content)).convert("RGB"); k = MAXSIDE / max(im.size)
+                        if k < 1: im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+                        im.save(p + ".tmp", "JPEG", quality=80)
+                    else:
+                        open(p + ".tmp", "wb").write(ir.content)
+                    os.replace(p + ".tmp", p)
                 except Exception as e:
                     print("image problem", oid, e); continue
                 n_non += 0 if eu else 1
