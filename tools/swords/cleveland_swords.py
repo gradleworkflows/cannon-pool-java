@@ -18,15 +18,18 @@ GOOD = re.compile(r"(sword|sabre|saber|rapier|cutlass|dagger|dirk|stiletto|scimi
 BAD = re.compile(r"(scabbard|sheath|chape|locket|guard only|tsuba|fragment|fitting|model|miniature|toy|print|drawing|painting|photograph|textile)", re.I)
 EURO = re.compile(r"(german|italian|french|english|british|spanish|dutch|netherlandish|flemish|swiss|austrian|scottish|swedish|danish|russian|polish|hungarian|american|portuguese|belgian|european|saxon|bohemian)", re.I)
 
+FAILS = [0]                                   # requests that failed for good, in a row: the server is not answering, stop instead of looping
 def get(url, **kw):
-    for i in range(6):
+    if FAILS[0] >= 5: raise SystemExit("The server keeps refusing (5 failed requests in a row). Stopped. Nothing is wrong with your computer; try again later, or skip this script.")
+    for i in range(3):
         try:
             r = S.get(url, timeout=60, **kw)
-            if r.status_code == 200: return r
-            if r.status_code in (403, 404): return None
+            if r.status_code == 200: FAILS[0] = 0; return r
+            if r.status_code in (403, 404, 410): FAILS[0] += 1; return None
             print("HTTP", r.status_code); time.sleep(3 * (i + 1))
         except Exception as e:
             print("network:", type(e).__name__); time.sleep(5 * (i + 1))
+    FAILS[0] += 1
     return None
 
 def year(o, k):
