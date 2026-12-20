@@ -6,6 +6,6 @@ public class SwordAtlasT { public static void main(String[] a) { Art.load("res/a
     if (w.x < 0 || w.y < 0 || w.x + w.w > 1024 || w.y + w.h > ah) { System.out.println("FAIL outside atlas " + w.id); bad++; }
     if (w.lenM < 0.2 || w.lenM > 4.5 || w.dmax < w.dmin) { System.out.println("FAIL stats " + w.id); bad++; }
     if (w.cx < 0 || w.cx > w.w || w.gripA < 0 || w.gripA > 1) { System.out.println("FAIL grip " + w.id); bad++; }
-    if (sw && Math.abs(w.h / Weapon.ATLAS_PXM - w.lenM) > 0.01) { System.out.println("FAIL scale " + w.id); bad++; }
+    if (sw && Math.abs(w.h / w.pxm - w.lenM) > 0.01) { System.out.println("FAIL scale " + w.id); bad++; }
     for (Weapon o : l) if (o != w && o.gunId == null && !o.prop && o.w > 0 && o.id.compareTo(w.id) > 0 && w.x < o.x + o.w && o.x < w.x + w.w && w.y < o.y + o.h && o.y < w.y + w.h) { System.out.println("FAIL overlap " + w.id + " " + o.id); bad++; } }
   System.out.println(n + " melee weapons, atlas height " + ah + ", " + (bad == 0 ? "all fine" : bad + " problems")); } }

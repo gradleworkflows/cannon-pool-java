@@ -5,6 +5,10 @@ import sys, os, json, math, string
 import numpy as np, cv2
 R = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SRC = os.path.join(R, "assets_src", "swords"); WJ = os.path.join(R, "res", "art", "weapons.json"); AT = os.path.join(R, "res", "art", "WEAPON_atlas.png")
+def hires(H, L):
+    """atlas pixels per metre for a picture whose source is H pixels tall and L metres long: 130, or up to 260 when the source really has that detail (small weapons)"""
+    ppm = H / L
+    return 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm))
 PXM = 130; ORIG_AH = 277; PAD = 2
 # class: (name, family, hands, length m, dmin, dmax, speed)   -- all guesses, tuned by class; one price formula (Shop) turns them into prices
 CLASSES = {
@@ -53,13 +57,14 @@ for k in sorted(meta):
     A = im[..., 3] > 40; H, W = A.shape
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
     if tip < hx - 0.01 * W and m["sag"] > 0.02: im = im[:, ::-1].copy(); A = im[..., 3] > 40       # curved blades bend to the right, like the ones already in the atlas
-    hp = int(round(L * PXM)); s = hp / H; sw_ = max(4, int(round(W * s)))
+    pxm = hires(H, L); hp = int(round(L * pxm)); s = hp / H; sw_ = max(4, int(round(W * s)))
     sp = cv2.resize(im, (sw_, hp), interpolation=cv2.INTER_AREA)
     Gr = np.nonzero(sp[:int(hp * m["hf"]) + 1, :, 3] > 40)[1]; cx = float(np.mean(np.nonzero(sp[:max(2, int(hp * m["hf"])), :, 3] > 40)[1])) if Gr.size else sw_ / 2
     hf = m["hf"]; gA = round(0.45 * hf, 3) if hands == 2 else round(0.5 * hf, 3); gB = round(0.95 * hf, 3) if hands == 2 else None
     dm = (m["body"] - 0.04) * 80                                           # a broader blade cuts a little deeper
     d = dict(id="sw_" + k.lower(), name="%s, %s (%s)" % (name, hilt_tag(m), k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
              speed=spd, cx=round(cx, 1), cls=cl)
+    if pxm != PXM: d["pxm"] = pxm
     items.append(d); sprites.append(sp)
 # the weapons made by extra_weapons.py (katana family, pike, hammer, mace, flails): already at 130 px/m
 EXD = os.path.join(SRC, "extra"); extra_ids = set()
@@ -67,6 +72,7 @@ for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.ends
     for e in json.load(open(os.path.join(EXD, EXF))):
         extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(EXD, e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
         d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
+        if e.get("pxm", PXM) != PXM: d["pxm"] = e["pxm"]
         if e.get("risky"): d["risky"] = True
         if e.get("chainLen"): d["chainLen"] = e["chainLen"]; d["ballR"] = e["ballR"]
         items.append(d); sprites.append(sp)

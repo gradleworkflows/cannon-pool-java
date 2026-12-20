@@ -184,7 +184,7 @@ public final class CrewRig {
   }
   /** the weapon picture: tip down in the atlas; the grip point sits on the hand and the tip points along the weapon direction */
   static void sprite(Painter dr, double[] W, double[] hand, double ang, Weapon w, Look lk) {
-    double k = Weapon.pxPerM() / Weapon.ATLAS_PXM, gy = (lk.anchor >= 0 ? lk.anchor : w.gripA) * w.h;
+    double k = Weapon.pxPerM() / w.pxm, gy = (lk.anchor >= 0 ? lk.anchor : w.gripA) * w.h;
     double[] M = mul(W, mul(T(hand[0], hand[1]), mul(R(-ang), mul(S(k, k), T(-(w.x + w.cx), -(w.y + gy))))));
     double[][] c = { { w.x, w.y }, { w.x + w.w, w.y }, { w.x + w.w, w.y + w.h }, { w.x, w.y + w.h } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = ap(M, c[i][0], c[i][1]);

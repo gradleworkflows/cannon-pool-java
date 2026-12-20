@@ -37,7 +37,7 @@ G = {t[1] for t in json.load(open("/tmp/cc0/groups.json"))["G"]}
 GRAFT_IDS = "KA030 KA031 KA225 KA227 KA006".split()
 ALLOW = set(GRAFT_IDS) | set("KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
 FORCE_SWORD = {"KA258", "KA030", "KA031", "KA225", "KA227", "KA006"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
-HEAD_AS_IS = {"KB083"}                                                                            # head is the narrow end here (flanged mace, the wide end is the hand guard)
+EXTMACE = {"KB083"}                                                                               # crystal mace: the photo ends in the middle of the shaft, a real handle is joined on
 FLIP = set("KB046 KA242".split())                                                                 # normalize.py stood these upside down
 FORCE = set(GRAFT_IDS) | set(sum([v.split() for v in KIND.values()], []))
 os.makedirs(os.path.join(SRC, "swords"), exist_ok=True); os.makedirs(EX, exist_ok=True)
@@ -182,10 +182,11 @@ def pole_donors():
     if _PD is not None: return _PD
     _PD = []
     for w in (WA, WB):
-        for k in KIND["polearm"].split():
+        for k in (KIND["polearm"] + " " + KIND["mace"]).split():
             f = os.path.join(w, "colour", k + ".png")
             if not k.startswith("KA" if w == WA else "KB"): continue
             if not os.path.exists(f): f = os.path.join(w, "upright", k + ".png")
+            if os.path.exists(os.path.join(SRC, "_work", "hires", k + ".png")): f = os.path.join(SRC, "_work", "hires", k + ".png")
             if not os.path.exists(f): continue
             im = cv2.imread(f, cv2.IMREAD_UNCHANGED); a = im[..., 3] > 40
             if not a.any(): continue
@@ -217,7 +218,7 @@ def donor_pole_extend(im, k, n):
     if seg.shape[0] > n + 20: o = (seg.shape[0] - int(n)) // 2; seg = seg[o:o + int(n)]
     sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[:8]))); out = join(im, seg, max(12, int(H * .03)), ct, cl)
     print("  pole %s: shaft of %s (score %.2f, scale %.2f, +%d px)" % (k, dk, score, sc, seg.shape[0])); return out
-EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038".split())
+EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
     def b64(a): return "data:image/png;base64," + base64.b64encode(cv2.imencode(".png", a)[1].tobytes()).decode()
@@ -240,6 +241,8 @@ for w, tag in ((WA, "A"), (WB, "B")):
         if k in DROP or (k not in G and k not in FORCE): continue
         p = os.path.join(w, "colour", k + ".png")
         if not os.path.exists(p): p = os.path.join(w, "upright", k + ".png")
+        hp_ = os.path.join(SRC, "_work", "hires", k + ".png")
+        if os.path.exists(hp_): p = hp_                                                                       # re-cut from the full-size photo (hires_recut.py)
         if v["junk"] and k not in FORCE and k not in ALLOW: continue
         pieces.append((k, p, v, src.get(k, {})))
 swords, extras, seen, review, dup = {}, [], [], [], []
@@ -261,13 +264,14 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
-        if k not in HEAD_AS_IS and wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
-    if k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
+        if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
+    if k in EXTMACE: im = donor_pole_extend(im, k, im.shape[0] * 0.9)
+    elif k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
-    hp = int(round(L * PXM)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
+    ppm = H / L; pxm = 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm)); hp = int(round(L * pxm)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2
     eid = "cc_" + k.lower(); cv2.imwrite(os.path.join(EX, eid + ".png"), sp, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    extras.append(dict(id=eid, name="%s (%s)" % (name, k), family=fam, hands=hands, lenM=L, gripA=gA, gripB=gB, dmin=dmin, dmax=dmax, speed=spd, cx=round(cx, 1), risky=False, w=w_, h=hp, kind=kind))
+    extras.append(dict(id=eid, name="%s (%s)" % (name, k), family=fam, hands=hands, lenM=L, gripA=gA, gripB=gB, dmin=dmin, dmax=dmax, speed=spd, cx=round(cx, 1), risky=False, w=w_, h=hp, kind=kind, pxm=pxm))
 meta = json.load(open(os.path.join(SRC, "swords.json")))
 meta["swords"] = {k: v for k, v in meta["swords"].items() if not k.startswith(("KA", "KB"))}; meta["swords"].update(swords)
 json.dump(meta, open(os.path.join(SRC, "swords.json"), "w"), indent=1)

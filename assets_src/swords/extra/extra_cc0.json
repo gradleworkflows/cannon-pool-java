@@ -10,11 +10,12 @@
   "dmin": 20,
   "dmax": 32,
   "speed": 0.9,
-  "cx": 18.4,
+  "cx": 37.8,
   "risky": false,
-  "w": 34,
-  "h": 104,
-  "kind": "hammer"
+  "w": 69,
+  "h": 208,
+  "kind": "hammer",
+  "pxm": 260
  },
  {
   "id": "cc_ka228",
@@ -27,11 +28,12 @@
   "dmin": 20,
   "dmax": 32,
   "speed": 0.9,
-  "cx": 17.4,
+  "cx": 35.3,
   "risky": false,
-  "w": 30,
-  "h": 110,
-  "kind": "pick"
+  "w": 60,
+  "h": 221,
+  "kind": "pick",
+  "pxm": 260
  },
  {
   "id": "cc_ka229",
@@ -44,11 +46,12 @@
   "dmin": 20,
   "dmax": 32,
   "speed": 0.9,
-  "cx": 11.2,
+  "cx": 22.9,
   "risky": false,
-  "w": 29,
-  "h": 110,
-  "kind": "pick"
+  "w": 58,
+  "h": 221,
+  "kind": "pick",
+  "pxm": 260
  },
  {
   "id": "cc_ka070",
@@ -61,11 +64,12 @@
   "dmin": 20,
   "dmax": 32,
   "speed": 0.9,
-  "cx": 17.0,
+  "cx": 34.8,
   "risky": false,
-  "w": 30,
-  "h": 110,
-  "kind": "pick"
+  "w": 60,
+  "h": 221,
+  "kind": "pick",
+  "pxm": 260
  },
  {
   "id": "cc_ka139",
@@ -78,11 +82,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 7.7,
+  "cx": 15.9,
   "risky": false,
-  "w": 18,
-  "h": 52,
-  "kind": "dagger"
+  "w": 36,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb086",
@@ -95,11 +100,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.3,
+  "cx": 13.3,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 27,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka238",
@@ -112,11 +118,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.9,
+  "cx": 12.0,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 25,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka127",
@@ -129,11 +136,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 41.0,
+  "cx": 40.2,
   "risky": false,
-  "w": 67,
+  "w": 66,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_kb087",
@@ -146,11 +154,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.7,
+  "cx": 12.5,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 27,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka056",
@@ -167,7 +176,8 @@
   "risky": false,
   "w": 54,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka220",
@@ -180,11 +190,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.5,
+  "cx": 7.7,
   "risky": false,
-  "w": 8,
-  "h": 52,
-  "kind": "dagger"
+  "w": 16,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka222",
@@ -197,11 +208,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.6,
+  "cx": 7.5,
   "risky": false,
-  "w": 8,
-  "h": 52,
-  "kind": "dagger"
+  "w": 16,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb095",
@@ -214,11 +226,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.9,
+  "cx": 8.0,
   "risky": false,
-  "w": 9,
-  "h": 52,
-  "kind": "dagger"
+  "w": 18,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb084",
@@ -231,11 +244,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.3,
+  "cx": 12.9,
   "risky": false,
-  "w": 14,
-  "h": 52,
-  "kind": "dagger"
+  "w": 28,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb085",
@@ -248,11 +262,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.7,
+  "cx": 14.1,
   "risky": false,
-  "w": 14,
-  "h": 52,
-  "kind": "dagger"
+  "w": 28,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka055",
@@ -265,11 +280,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 40.0,
+  "cx": 32.3,
   "risky": false,
-  "w": 63,
+  "w": 54,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka122",
@@ -282,11 +298,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 24.1,
+  "cx": 23.5,
   "risky": false,
-  "w": 46,
+  "w": 45,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka126",
@@ -303,7 +320,8 @@
   "risky": false,
   "w": 49,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka221",
@@ -316,11 +334,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 4.2,
+  "cx": 8.7,
   "risky": false,
-  "w": 9,
-  "h": 52,
-  "kind": "dagger"
+  "w": 18,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka193",
@@ -333,11 +352,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.4,
+  "cx": 11.6,
   "risky": false,
-  "w": 12,
-  "h": 52,
-  "kind": "dagger"
+  "w": 24,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka057",
@@ -354,7 +374,8 @@
   "risky": false,
   "w": 71,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka188",
@@ -367,11 +388,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 13.5,
+  "cx": 27.6,
   "risky": false,
-  "w": 28,
-  "h": 91,
-  "kind": "mace"
+  "w": 56,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka194",
@@ -384,11 +406,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.1,
+  "cx": 12.5,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 26,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka241",
@@ -401,11 +424,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.3,
+  "cx": 12.3,
   "risky": false,
-  "w": 14,
-  "h": 52,
-  "kind": "dagger"
+  "w": 27,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka125",
@@ -422,7 +446,8 @@
   "risky": false,
   "w": 67,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka257",
@@ -435,11 +460,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 7.3,
+  "cx": 15.3,
   "risky": false,
-  "w": 18,
-  "h": 91,
-  "kind": "mace"
+  "w": 37,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka124",
@@ -452,11 +478,12 @@
   "dmin": 20,
   "dmax": 32,
   "speed": 0.9,
-  "cx": 24.2,
+  "cx": 48.9,
   "risky": false,
-  "w": 40,
-  "h": 110,
-  "kind": "pick"
+  "w": 80,
+  "h": 221,
+  "kind": "pick",
+  "pxm": 260
  },
  {
   "id": "cc_ka092",
@@ -469,11 +496,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 42.9,
+  "cx": 41.0,
   "risky": false,
   "w": 71,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka111",
@@ -490,7 +518,8 @@
   "risky": false,
   "w": 67,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka263",
@@ -503,11 +532,12 @@
   "dmin": 9,
   "dmax": 15,
   "speed": 1.4,
-  "cx": 7.4,
+  "cx": 13.1,
   "risky": false,
-  "w": 14,
-  "h": 55,
-  "kind": "katar"
+  "w": 27,
+  "h": 109,
+  "kind": "katar",
+  "pxm": 260
  },
  {
   "id": "cc_ka240",
@@ -520,11 +550,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.7,
+  "cx": 13.9,
   "risky": false,
-  "w": 14,
-  "h": 52,
-  "kind": "dagger"
+  "w": 28,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb008",
@@ -537,11 +568,12 @@
   "dmin": 19,
   "dmax": 31,
   "speed": 0.95,
-  "cx": 11.2,
+  "cx": 22.4,
   "risky": false,
-  "w": 24,
-  "h": 110,
-  "kind": "axe"
+  "w": 47,
+  "h": 221,
+  "kind": "axe",
+  "pxm": 260
  },
  {
   "id": "cc_ka186",
@@ -554,11 +586,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 2.5,
+  "cx": 6.1,
   "risky": false,
-  "w": 10,
-  "h": 52,
-  "kind": "dagger"
+  "w": 21,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb077",
@@ -571,11 +604,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 4.2,
+  "cx": 8.2,
   "risky": false,
-  "w": 10,
-  "h": 52,
-  "kind": "dagger"
+  "w": 19,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka025",
@@ -588,11 +622,12 @@
   "dmin": 9,
   "dmax": 15,
   "speed": 1.4,
-  "cx": 5.8,
+  "cx": 11.5,
   "risky": false,
-  "w": 13,
-  "h": 55,
-  "kind": "katar"
+  "w": 25,
+  "h": 109,
+  "kind": "katar",
+  "pxm": 260
  },
  {
   "id": "cc_ka209",
@@ -605,11 +640,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 7.5,
+  "cx": 15.6,
   "risky": false,
-  "w": 16,
-  "h": 91,
-  "kind": "mace"
+  "w": 32,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka110",
@@ -622,11 +658,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 40.1,
+  "cx": 29.6,
   "risky": false,
-  "w": 63,
+  "w": 51,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka026",
@@ -643,7 +680,8 @@
   "risky": false,
   "w": 42,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_kb127",
@@ -656,11 +694,12 @@
   "dmin": 9,
   "dmax": 15,
   "speed": 1.4,
-  "cx": 5.0,
+  "cx": 10.5,
   "risky": false,
-  "w": 11,
-  "h": 55,
-  "kind": "katar"
+  "w": 22,
+  "h": 109,
+  "kind": "katar",
+  "pxm": 260
  },
  {
   "id": "cc_kb047",
@@ -673,11 +712,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.0,
+  "cx": 12.6,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 26,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka202",
@@ -690,11 +730,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 13.0,
+  "cx": 26.9,
   "risky": false,
-  "w": 27,
-  "h": 91,
-  "kind": "mace"
+  "w": 54,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka066",
@@ -707,11 +748,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 8.9,
+  "cx": 17.7,
   "risky": false,
-  "w": 18,
-  "h": 52,
-  "kind": "dagger"
+  "w": 35,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb021",
@@ -724,11 +766,12 @@
   "dmin": 9,
   "dmax": 15,
   "speed": 1.4,
-  "cx": 5.7,
+  "cx": 12.8,
   "risky": false,
-  "w": 14,
-  "h": 55,
-  "kind": "katar"
+  "w": 29,
+  "h": 109,
+  "kind": "katar",
+  "pxm": 260
  },
  {
   "id": "cc_ka129",
@@ -741,11 +784,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 49.0,
+  "cx": 49.6,
   "risky": false,
-  "w": 77,
+  "w": 87,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka184",
@@ -758,11 +802,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.5,
+  "cx": 7.2,
   "risky": false,
-  "w": 9,
-  "h": 52,
-  "kind": "dagger"
+  "w": 17,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka203",
@@ -775,11 +820,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 10.0,
+  "cx": 20.5,
   "risky": false,
-  "w": 21,
-  "h": 91,
-  "kind": "mace"
+  "w": 42,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka130",
@@ -792,11 +838,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 5.0,
+  "cx": 9.5,
   "risky": false,
-  "w": 11,
-  "h": 91,
-  "kind": "mace"
+  "w": 21,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka133",
@@ -809,11 +856,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.9,
+  "cx": 11.5,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 25,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb022",
@@ -826,11 +874,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 5.8,
+  "cx": 12.1,
   "risky": false,
-  "w": 13,
-  "h": 91,
-  "kind": "mace"
+  "w": 26,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka137",
@@ -843,11 +892,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.4,
+  "cx": 11.1,
   "risky": false,
-  "w": 12,
-  "h": 52,
-  "kind": "dagger"
+  "w": 23,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb083",
@@ -860,11 +910,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 9.5,
+  "cx": 11.9,
   "risky": false,
-  "w": 20,
-  "h": 91,
-  "kind": "mace"
+  "w": 24,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_kb074",
@@ -877,11 +928,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 9.5,
+  "cx": 20.0,
   "risky": false,
-  "w": 20,
-  "h": 91,
-  "kind": "mace"
+  "w": 41,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_kb075",
@@ -894,11 +946,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 10.5,
+  "cx": 21.6,
   "risky": false,
-  "w": 22,
-  "h": 91,
-  "kind": "mace"
+  "w": 44,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka262",
@@ -911,11 +964,12 @@
   "dmin": 12,
   "dmax": 20,
   "speed": 1.15,
-  "cx": 10.8,
+  "cx": 21.7,
   "risky": false,
-  "w": 19,
-  "h": 81,
-  "kind": "machete"
+  "w": 38,
+  "h": 161,
+  "kind": "machete",
+  "pxm": 260
  },
  {
   "id": "cc_ka159",
@@ -928,11 +982,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 9.4,
+  "cx": 19.4,
   "risky": false,
-  "w": 20,
-  "h": 91,
-  "kind": "mace"
+  "w": 40,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka046",
@@ -945,11 +1000,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.5,
+  "cx": 10.9,
   "risky": false,
-  "w": 12,
-  "h": 52,
-  "kind": "dagger"
+  "w": 23,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb017",
@@ -962,11 +1018,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 7.0,
+  "cx": 14.7,
   "risky": false,
-  "w": 16,
-  "h": 91,
-  "kind": "mace"
+  "w": 33,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka158",
@@ -979,11 +1036,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 6.5,
+  "cx": 13.6,
   "risky": false,
-  "w": 14,
-  "h": 91,
-  "kind": "mace"
+  "w": 28,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka136",
@@ -996,11 +1054,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.6,
+  "cx": 13.9,
   "risky": false,
-  "w": 14,
-  "h": 52,
-  "kind": "dagger"
+  "w": 29,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka138",
@@ -1013,11 +1072,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.5,
+  "cx": 11.7,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 26,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka164",
@@ -1030,11 +1090,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 3.5,
+  "cx": 7.7,
   "risky": false,
-  "w": 8,
-  "h": 91,
-  "kind": "mace"
+  "w": 16,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka157",
@@ -1047,11 +1108,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 7.0,
+  "cx": 14.5,
   "risky": false,
-  "w": 15,
-  "h": 91,
-  "kind": "mace"
+  "w": 30,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka156",
@@ -1064,11 +1126,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 6.0,
+  "cx": 12.0,
   "risky": false,
-  "w": 13,
-  "h": 91,
-  "kind": "mace"
+  "w": 25,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_kb098",
@@ -1081,11 +1144,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.5,
+  "cx": 7.4,
   "risky": false,
-  "w": 8,
-  "h": 52,
-  "kind": "dagger"
+  "w": 16,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka160",
@@ -1098,11 +1162,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 5.0,
+  "cx": 11.1,
   "risky": false,
-  "w": 11,
-  "h": 91,
-  "kind": "mace"
+  "w": 23,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_ka242",
@@ -1115,11 +1180,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 2.3,
+  "cx": 5.2,
   "risky": false,
-  "w": 6,
-  "h": 52,
-  "kind": "dagger"
+  "w": 12,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka161",
@@ -1132,11 +1198,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 9.0,
+  "cx": 18.5,
   "risky": false,
-  "w": 19,
-  "h": 91,
-  "kind": "mace"
+  "w": 38,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_kb046",
@@ -1149,11 +1216,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 8.7,
+  "cx": 17.1,
   "risky": false,
-  "w": 18,
-  "h": 52,
-  "kind": "dagger"
+  "w": 35,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka047",
@@ -1166,11 +1234,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.3,
+  "cx": 11.2,
   "risky": false,
-  "w": 12,
-  "h": 52,
-  "kind": "dagger"
+  "w": 24,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka050",
@@ -1183,11 +1252,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 6.8,
+  "cx": 13.7,
   "risky": false,
-  "w": 13,
-  "h": 52,
-  "kind": "dagger"
+  "w": 26,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka201",
@@ -1200,11 +1270,12 @@
   "dmin": 16,
   "dmax": 28,
   "speed": 0.95,
-  "cx": 4.0,
+  "cx": 8.2,
   "risky": false,
-  "w": 9,
-  "h": 91,
-  "kind": "mace"
+  "w": 18,
+  "h": 182,
+  "kind": "mace",
+  "pxm": 260
  },
  {
   "id": "cc_kb099",
@@ -1217,11 +1288,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 1.9,
+  "cx": 4.4,
   "risky": false,
-  "w": 5,
-  "h": 52,
-  "kind": "dagger"
+  "w": 10,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka168",
@@ -1234,11 +1306,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 5.5,
+  "cx": 11.6,
   "risky": false,
-  "w": 10,
-  "h": 52,
-  "kind": "dagger"
+  "w": 20,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb038",
@@ -1251,11 +1324,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 15.2,
+  "cx": 16.9,
   "risky": false,
-  "w": 34,
+  "w": 35,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka049",
@@ -1268,11 +1342,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 4.2,
+  "cx": 8.4,
   "risky": false,
-  "w": 9,
-  "h": 52,
-  "kind": "dagger"
+  "w": 17,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka048",
@@ -1285,11 +1360,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.5,
+  "cx": 7.0,
   "risky": false,
-  "w": 8,
-  "h": 52,
-  "kind": "dagger"
+  "w": 16,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka051",
@@ -1302,11 +1378,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 4.3,
+  "cx": 8.5,
   "risky": false,
-  "w": 9,
-  "h": 52,
-  "kind": "dagger"
+  "w": 17,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb035",
@@ -1319,11 +1396,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 18.5,
+  "cx": 17.5,
   "risky": false,
-  "w": 37,
+  "w": 34,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_kb037",
@@ -1336,11 +1414,12 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 12.6,
+  "cx": 13.9,
   "risky": false,
-  "w": 24,
+  "w": 34,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  },
  {
   "id": "cc_ka169",
@@ -1353,11 +1432,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 3.6,
+  "cx": 7.9,
   "risky": false,
-  "w": 8,
-  "h": 52,
-  "kind": "dagger"
+  "w": 16,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_ka172",
@@ -1370,11 +1450,12 @@
   "dmin": 7,
   "dmax": 13,
   "speed": 1.5,
-  "cx": 4.5,
+  "cx": 10.3,
   "risky": false,
-  "w": 10,
-  "h": 52,
-  "kind": "dagger"
+  "w": 21,
+  "h": 104,
+  "kind": "dagger",
+  "pxm": 260
  },
  {
   "id": "cc_kb036",
@@ -1387,10 +1468,11 @@
   "dmin": 26,
   "dmax": 40,
   "speed": 0.7,
-  "cx": 12.0,
+  "cx": 12.4,
   "risky": false,
-  "w": 28,
+  "w": 25,
   "h": 273,
-  "kind": "polearm"
+  "kind": "polearm",
+  "pxm": 130
  }
 ]

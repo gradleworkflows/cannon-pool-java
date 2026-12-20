@@ -64,7 +64,7 @@ public final class Chain {
   /** the game's entry point: called from the weapon picture with its matrix M (atlas pixels to painter pixels); the chain hangs from the bottom of the picture */
   static void draw(Painter dr, double[] M, Weapon w, CrewRig.Look lk) {
     double[] A = CrewRig.ap(M, w.x + w.cx, w.y + w.h), B = CrewRig.ap(M, w.x + w.cx, w.y + w.h + 10);
-    double mpx = Weapon.ATLAS_PXM * Math.hypot(M[0], M[1]); long now = System.nanoTime();
+    double mpx = w.pxm * Math.hypot(M[0], M[1]); long now = System.nanoTime();
     State s = state(lk.chainKey, w.id); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
     step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, w.chainLen, dt);
     paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha);
