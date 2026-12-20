@@ -43,15 +43,15 @@
   "name": "Chain link",
   "family": "prop",
   "hands": 0,
-  "lenM": 0.057,
-  "gripA": 0.0,
+  "lenM": 0.058,
+  "gripA": 0.1522,
   "gripB": null,
   "dmin": 0,
   "dmax": 0,
   "speed": 1,
-  "cx": 12.5,
-  "w": 25,
-  "h": 32,
+  "cx": 18.0,
+  "w": 36,
+  "h": 46,
   "pxm": 560
  }
 ]
