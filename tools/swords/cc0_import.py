@@ -125,7 +125,7 @@ def alpha_mean(im, r0, r1):
 def row_cx(a): return np.array([np.mean(np.nonzero(r)[0]) if r.any() else np.nan for r in a])
 def join(up, lo, ov, cu, cl, gain=True):
     """real part below a real part: the lower piece slides under the upper one by ov rows, colours of the lower one are matched to the upper one at the seam, then a soft crossfade"""
-    lo = lo.copy()
+    ov = max(1, min(ov, up.shape[0] // 2, lo.shape[0] // 2)); lo = lo.copy()
     if gain:
         g = alpha_mean(up, up.shape[0] - 2 * ov, up.shape[0]) / np.maximum(alpha_mean(lo, 0, 2 * ov), 1); g = np.clip(g, .6, 1.6)
         lo[..., :3] = np.clip(lo[..., :3].astype(np.float32) * g, 0, 255).astype(np.uint8)
@@ -273,6 +273,35 @@ def donor_grip_extend(im, k):
     score, dk, seg, sc = best; seg = cv2.resize(seg, (max(2, int(seg.shape[1] * sc)), max(2, int(seg.shape[0] * sc))), interpolation=cv2.INTER_AREA)
     sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[:8]))); out = join(im, seg, max(8, int(H * .03)), ct, cl)
     print("  handle %s: grip and pommel of %s (score %.2f, scale %.2f)" % (k, dk, score, sc)); return out, True
+def has_pommel(im):
+    """the handle end (bottom) already swells into a knob or carries a guard"""
+    a = im[..., 3] > 40; H = a.shape[0]; wd = box(a.sum(1).astype(float), 3); body = float(np.median(wd[int(H * .6):int(H * .9)]))
+    if H <= 20: return True
+    mx = float(wd[int(H * .88):H - 1].max()); return mx > 1.25 * max(body, 3) and float(np.mean(wd[H - 4:H - 1])) < 0.8 * mx            # swells and then rounds off: a real knob; a wide flat end is only the cut
+def donor_pommel_add(im, k):
+    """a mace or pole ends flat: only a real pommel (round knob), cut from the end of a complete sword's grip, is put on the end of the shaft (handle end = bottom)"""
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = a.shape[0]
+    m = max(8, int(H * .06)); wt = float(np.median(a.sum(1)[H - m:])); ct = float(np.nanmean(row_cx(a[H - m:]))); col = alpha_mean(im, H - m, H); best = None
+    for dk, seg, grip, dcol in grip_donors():
+        n = seg.shape[0]; sw = box((seg[..., 3] > 40).sum(1).astype(float)); tail = int(n * .55)
+        big = np.nonzero(sw[tail:] > grip * 1.15)[0]
+        if len(big) == 0: continue
+        ps = max(0, tail + int(big[0]) - max(3, int(grip * .5))); pom = seg[ps:]
+        pw = float(sw[tail:].max()); sc = wt / grip
+        if not .35 < sc < 2.6 or pom.shape[0] * sc < 6 or pw / grip > 2.4: continue
+        score = np.linalg.norm(dcol - col) / 90.0 + abs(np.log(sc)) * .8 + abs(pw / grip - 1.6) * .6
+        if best is None or score < best[0]: best = (score, dk, pom, sc)
+    if best is None: print("  pommel %s: no donor knob fits (shaft width %.0f)" % (k, wt)); return im, False
+    score, dk, pom, sc = best; pom = cv2.resize(pom, (max(2, int(pom.shape[1] * sc)), max(2, int(pom.shape[0] * sc))), interpolation=cv2.INTER_AREA)
+    pa = pom[..., 3] > 40; cl = float(np.nanmean(row_cx(pa[:6]))); out = join(im, pom, max(4, int(pom.shape[0] * .12)), ct, cl)
+    print("  pommel %s: knob of %s (score %.2f, scale %.2f)" % (k, dk, score, sc)); return out, True
+def handle_fraction(im):
+    """share of the picture that is handle: from the first row (head end = top) where the shaft really begins, i.e. the next stretch is no wider than the shaft"""
+    a = im[..., 3] > 40; H = a.shape[0]; wd = box(a.sum(1).astype(float), 5); sw = max(3.0, float(np.median(wd[int(H * .7):]))); win = max(6, int(H * .06))
+    for r in range(0, int(H * .7)):
+        if (wd[r:r + win] <= 1.4 * sw).all(): return 1.0 - r / H
+    return 0.3
+POMMEL_KINDS = {"mace": .62, "long_mace": .70, "long_hammer": .86, "long_pick": .86, "polearm": .88, "hammer": .70, "pick": .66}      # kind: how much of the picture should be handle
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
@@ -322,11 +351,17 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
         if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
-    if kind in ("mace", "pick", "hammer", "axe", "dagger", "machete") and k not in EXTMACE and k not in EXTPOLE and cut_handle_end(im):
+    if kind in ("axe", "dagger", "machete") and cut_handle_end(im):
         im, ok = donor_grip_extend(im, k)
         if not ok: NOGRIP.append(k); continue                                                                  # a cut handle and no real grip that fits: the piece is dropped
     if k in EXTMACE: im = donor_pole_extend(im, k, im.shape[0] * 0.9)
     elif k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
+    if kind in POMMEL_KINDS:                                                                                  # maces and polearms: a proper long handle if short, then a real pommel on the end
+        a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H0 = im.shape[0]; hf = handle_fraction(im)
+        if hf < POMMEL_KINDS[kind] and k not in EXTMACE and kind != "polearm":
+            n = min(0.8 * H0, (POMMEL_KINDS[kind] * H0 - hf * H0) / (1 - POMMEL_KINDS[kind])); im = donor_pole_extend(im, k, n); L *= im.shape[0] / H0; L = round(min(L, 1.5 if kind in ("mace", "hammer", "pick") else 2.4), 2)
+            print("  short handle %s: +%d px, now %.2f m" % (k, int(n), L))
+        if not has_pommel(im): im, _ok = donor_pommel_add(im, k)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
     ppm = H / L; pxm = 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm)); hp = int(round(L * pxm)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2
