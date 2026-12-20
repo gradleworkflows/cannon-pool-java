@@ -39,6 +39,23 @@ FORCE_SWORD = {"KA258"}                                                         
 FLIP = set("KB046 KA242".split())                                                                 # normalize.py stood these upside down
 FORCE = set(sum([v.split() for v in KIND.values()], []))
 os.makedirs(os.path.join(SRC, "swords"), exist_ok=True); os.makedirs(EX, exist_ok=True)
+EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KA220 KA221 KA222 KB095 KB093 KB083".split())     # gauntlet / fist swords (pata): the photo cut the blade off
+def extend_cut_top(im, grow=0.9):
+    """Piece stands tip up. If the blade is cut flat at the top (the photo ended), grow it: the blade's own steel texture is repeated upwards and the last 18 % taper to a point."""
+    a = im[..., 3] > 40; H, W = a.shape; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
+    wd = a.sum(1); top = float(np.mean(wd[:3]));
+    if top < 0.45 * wd[:max(4, int(H * .3))].max(): return im, False       # already ends in a point
+    r0 = 4; cols = np.nonzero(a[r0])[0]; cx, hw = (cols.min() + cols.max()) / 2.0, max(2.0, (cols.max() - cols.min()) / 2.0)
+    n = int(H * grow); tex = im[r0:r0 + max(8, int(H * .12))]; th = tex.shape[0]
+    new = np.zeros((n, W, 4), np.uint8); c0 = int(round(cx - hw)); wdt = int(round(2 * hw)) + 1
+    base = im[r0, c0:c0 + wdt].copy()
+    for i in range(n):                                                      # i = 0 is the row nearest to the old top
+        t = i / max(1, n - 1); k = i % (2 * th); k = k if k < th else 2 * th - 1 - k; row = tex[k, c0:c0 + wdt].copy()
+        fr = max(0.0, (t - 0.82) / 0.18); half = hw * (1 - fr) if fr > 0 else hw
+        xx = np.arange(wdt) - hw; m = np.abs(xx) <= max(0.6, half)
+        row[~m] = 0; row[m, 3] = np.maximum(row[m, 3], 255) if True else 0
+        new[n - 1 - i, c0:c0 + wdt] = row
+    return np.vstack([new, im]), True
 def sil(a):
     ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = 192.0 / a.shape[0]; a = cv2.resize(a.astype(np.uint8) * 255, (max(1, int(a.shape[1] * s)), 192)) > 127
@@ -63,9 +80,10 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if any(max(iou(s_, t), iou(s_[:, ::-1], t)) > 0.94 for t in seen): dup.append(k); continue
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
+    if k in EXT: im, grown = extend_cut_top(im); a = im[..., 3] > 40
     if kind is None:
         if not v["has_hilt"] and k not in FORCE_SWORD: review.append(k); continue
-        swords[k] = {**v, "photo": src.get("file", ""), "plate": src.get("plate", "")}; cv2.imwrite(os.path.join(SRC, "swords", k + ".png"), im); continue
+        swords[k] = {**v, "photo": src.get("file", ""), "plate": src.get("plate", "")}; v["len_px"] = im.shape[0]; cv2.imwrite(os.path.join(SRC, "swords", k + ".png"), im); continue
     name, fam, hands, L, dmin, dmax, spd, gA, gB, head = KINDS[kind]
     ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
