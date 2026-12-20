@@ -13,7 +13,7 @@ CLASSES = {
   "small":     ("Smallsword",          "rapier", 1, 0.92, 9, 16, 1.25),
   "basket":    ("Basket-hilt broadsword", "sabre", 1, 0.98, 17, 25, 0.95),
   "arming":    ("Arming sword",        "sabre", 1, 0.85, 15, 23, 1.00),
-  "hanger":    ("Hanger",              "sabre", 1, 0.72, 13, 21, 1.10),
+  "hanger":    ("Hanger or cutlass",              "sabre", 1, 0.72, 13, 21, 1.10),
   "cavalry":   ("Cavalry sabre",       "sabre", 1, 1.00, 16, 25, 1.00),
   "scimitar":  ("Curved sabre",        "sabre", 1, 0.90, 15, 24, 1.10),
   "long":      ("Longsword",           "twohand", 2, 1.25, 20, 32, 0.90),
