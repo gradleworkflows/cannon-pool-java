@@ -116,10 +116,10 @@ public final class Chain {
   /** draws the chain and ball of the state: links (alternately flat and edge-on, each lit), then the spiked ball; a fast ball leaves a motion-blur trail */
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) { paint(dr, s, mpx, ballR, r, g, b, al, null, 1, null); }
   /** one photographed link, centred on (cx, cy), long axis along (ux, uy), len long; wscale narrows it (a link turned edge-on to us) */
-  static void photoLink(Painter dr, Weapon lw, double cx, double cy, double ux, double uy, double len, double wscale, double r, double g, double b, double al) {
+  static void photoLink(Painter dr, Weapon lw, double cx, double cy, double ux, double uy, double len, double wscale, double fu0, double fu1, double fv0, double fv1, double r, double g, double b, double al) {
     double k = len / lw.h, kw = k * wscale, th = Math.atan2(uy, ux) - Math.PI / 2, ca = Math.cos(th), sa = Math.sin(th), u0 = lw.x + lw.w / 2, v0 = lw.y + lw.h / 2;
     double[] M = { ca * kw, sa * kw, -sa * k, ca * k, 0, 0 }; M[4] = cx - (M[0] * u0 + M[2] * v0); M[5] = cy - (M[1] * u0 + M[3] * v0);
-    double[][] c = { { lw.x, lw.y }, { lw.x + lw.w, lw.y }, { lw.x + lw.w, lw.y + lw.h }, { lw.x, lw.y + lw.h } }, P = new double[4][];
+    double xa = lw.x + lw.w * fu0, xb = lw.x + lw.w * fu1, ya = lw.y + lw.h * fv0, yb = lw.y + lw.h * fv1; double[][] c = { { xa, ya }, { xb, ya }, { xb, yb }, { xa, yb } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
     dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
   }
@@ -132,13 +132,11 @@ public final class Chain {
   }
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_, Weapon linkW) {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
-    Weapon edgeW = linkW == null ? null : Weapon.get(linkW.id + "_edge");
     if (linkW != null) {                                                                                                       // photographed links: those turned edge-on first, then the face-on ones over them, so each edge-on link passes through the hole of its neighbours
-      int sub = 2, m = n * sub;                                                                                              // two links to every simulated segment, so the links are the size of real ones
-      for (int pass = 1; pass >= 0; pass--) for (int q = pass; q < m; q += 2) {
-        int i = q / sub; double f0 = (q % sub) / (double) sub, f1 = (q % sub + 1) / (double) sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey) / sub; if (d < 1e-6) continue; double ux = ex / (d * sub), uy = ey / (d * sub);
-        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex * (f0 + f1) / 2, s.y[i] + ey * (f0 + f1) / 2, ux, uy, d * 2.5, pass == 1 ? .52 : 1.3, r, g, b, al);
-      }
+      int sub = 2, m = n * sub; double[] cxs = new double[m], cys = new double[m], uxs = new double[m], uys = new double[m], lens = new double[m];
+      for (int q = 0; q < m; q++) { int i = q / sub; double f = ((q % sub) + .5) / sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], dd = Math.hypot(ex, ey); cxs[q] = s.x[i] + ex * f; cys[q] = s.y[i] + ey * f; uxs[q] = dd < 1e-6 ? 0 : ex / dd; uys[q] = dd < 1e-6 ? 1 : ey / dd; lens[q] = dd / sub * 2.25; }
+      for (int q = 0; q < m; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.05 : -1.05, 0, 1, 0, 1, r, g, b, al);     // every second link mirrored, each lying over the one before it...
+      for (int q = 0; q < m - 1; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.05 : -1.05, q % 2 == 0 ? .5 : 0, q % 2 == 0 ? 1 : .5, .52, 1, r, g, b, al);   // ...then the lower end of each link, on one side only, is put back on top of the next: it passes through
     } else
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
