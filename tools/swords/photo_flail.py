@@ -42,6 +42,25 @@ meta = [dict(id="flail", name="Flail", family="blunt", hands=1, lenM=round(hl + 
         dict(id="flail_ball", name="Flail ball", family="prop", hands=0, lenM=round(ballp.shape[0] / PXM_B, 3), gripA=0.985, gripB=None, dmin=0, dmax=0, speed=1, cx=round(stem_x, 1), w=ballp.shape[1], h=ballp.shape[0], pxm=PXM_B, ballUp=True),
         dict(id="chain_link", name="Chain link", family="prop", hands=0, lenM=LINK_M, gripA=0.5, gripB=None, dmin=0, dmax=0, speed=1, cx=round(link.shape[1] / 2.0, 1), w=link.shape[1], h=link.shape[0], pxm=PXM_L),
         dict(id="chain_link_edge", name="Chain link, edge-on", family="prop", hands=0, lenM=LINK_M, gripA=0.5, gripB=None, dmin=0, dmax=0, speed=1, cx=round(edgep_s.shape[1] / 2.0, 1), w=edgep_s.shape[1], h=edgep_s.shape[0], pxm=PXM_L)]
+
+# ---- the two-handed flail: the engraved dark shaft of the two-handed mace KB135 (its flanged head cut off), the same real ball and chain
+k135 = cv2.imread(os.path.join(R, "assets_src", "swords", "_work", "hires", "KB135.png"), cv2.IMREAD_UNCHANGED); PXM_2 = 260; sh2 = tight(k135[:640]); NAT2 = k135.shape[0] / 1.40
+h2 = cv2.resize(sh2, (int(round(sh2.shape[1] * PXM_2 / NAT2)), int(round(sh2.shape[0] * PXM_2 / NAT2))), interpolation=cv2.INTER_AREA); cv2.imwrite(os.path.join(OUT, "flail2.png"), h2)
+hl2 = round(h2.shape[0] / PXM_2, 3); cx2 = float(np.mean(np.nonzero(h2[h2.shape[0] // 2, :, 3] > 40)[0]))
+meta.append(dict(id="flail2", name="Two-handed flail", family="twohand", hands=2, lenM=round(hl2 + 0.5 + 0.07, 2), gripA=0.16, gripB=0.55, dmin=30, dmax=48, speed=0.60, cx=round(cx2, 1), risky=True, w=h2.shape[1], h=h2.shape[0], pxm=PXM_2, chainLen=0.5, ballR=0.07, ballItem="flail_ball", ballK=1.5, linkItem="chain_link"))
+# ---- the chain whip: the same haft, a long live chain (light end, many links), a small weight of the real ball at the tip
+cv2.imwrite(os.path.join(OUT, "chain.png"), hand)
+meta.append(dict(id="chain", name="Chain whip", family="blunt", hands=1, lenM=round(hl + 1.3 + 0.03, 2), gripA=0.40, gripB=None, dmin=14, dmax=26, speed=1.0, cx=round(cxh, 1), risky=True, w=hand.shape[1], h=hand.shape[0], pxm=PXM_H, chainLen=1.3, ballR=0.03, ballItem="flail_ball", ballK=0.32, linkItem="chain_link", chainMass=1.0))
+# ---- the double flail: two of the haft joined at their caps into a staff with the chain and ball at both ends
+top = cv2.rotate(hand, cv2.ROTATE_180); bot = hand; ov = 3
+def cxrow(p, y): xs = np.nonzero(p[y, :, 3] > 40)[0]; return float(xs.mean()) if len(xs) else p.shape[1] / 2.0
+dx = int(round(cxrow(top, top.shape[0] - 3) - cxrow(bot, 2))); Wd = max(top.shape[1], bot.shape[1]) + abs(dx) + 4; Hd = top.shape[0] + bot.shape[0] - ov
+stf = np.zeros((Hd, Wd, 4), np.uint8); xo_t = 2 + max(0, -dx); xo_b = 2 + max(0, dx)
+stf[:top.shape[0], xo_t:xo_t + top.shape[1]] = top
+a_ = bot[..., 3:].astype(np.float32) / 255.; reg = stf[top.shape[0] - ov:, xo_b:xo_b + bot.shape[1]]; reg_f = reg.astype(np.float32); bf = bot.astype(np.float32)
+mix = np.where(a_ > 0.5, bf, reg_f); stf[top.shape[0] - ov:, xo_b:xo_b + bot.shape[1]] = mix.astype(np.uint8); stf = tight(stf); cv2.imwrite(os.path.join(OUT, "double_flail.png"), stf)
+cxd = float(np.mean(np.nonzero(stf[stf.shape[0] // 2, :, 3] > 40)[0])); hld = round(stf.shape[0] / PXM_H, 3)
+meta.append(dict(id="double_flail", name="Double flail", family="twohand", hands=2, lenM=round(hld / 2 + 0.32 + 0.075, 2), gripA=0.5, gripB=0.30, dmin=24, dmax=40, speed=0.80, cx=round(cxd, 1), risky=True, w=stf.shape[1], h=stf.shape[0], pxm=PXM_H, chainLen=0.32, ballR=0.075, ballItem="flail_ball", ballK=1.0, linkItem="chain_link", chain2=True))
 json.dump(meta, open(os.path.join(OUT, "extra_photo.json"), "w"), indent=1)
-rj = os.path.join(OUT, "extra_real.json"); e = [t for t in json.load(open(rj)) if t["id"] != "flail"]; json.dump(e, open(rj, "w"), indent=1)
+rj = os.path.join(OUT, "extra_real.json"); e = [t for t in json.load(open(rj)) if t["id"] not in ("flail", "flail2", "chain")]; json.dump(e, open(rj, "w"), indent=1)
 print("stick", hand.shape, "ball", ballp.shape, "link", link.shape)

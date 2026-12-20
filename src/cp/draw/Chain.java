@@ -20,7 +20,8 @@ public final class Chain {
     for (int i = 0; i <= n; i++) { s.x[i] = s.px[i] = ax + dx * seg * i; s.y[i] = s.py[i] = ay + dy * seg * i; } s.init = true; s.bvx = s.bvy = 0;
   }
   /** one physics step of dt seconds with the anchor (the handle's end) at (ax, ay) */
-  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt) {
+  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt) { step(s, ax, ay, dx, dy, mpx, chainLen, dt, BALL_MASS); }
+  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt, double ballMass) {
     int n = Math.max(4, (int) Math.round(chainLen / 0.055)); double seg = chainLen * mpx / n;
     if (!s.init || s.x.length != n + 1 || Math.hypot(ax - s.x[0], ay - s.y[0]) > mpx * 1.5) reset(s, n, ax, ay, dx, dy, seg);       // a jump of more than a metre and a half is not a swing
     int sub = Math.max(1, (int) Math.ceil(dt / (1.0 / 150))); double h = dt / sub, g = G * mpx;
@@ -36,7 +37,7 @@ public final class Chain {
       for (int it = 0; it < 24; it++)
         for (int i = 0; i < n; i++) {
           double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-9) continue; double diff = (d - seg) / d;
-          double wi = i == 0 ? 0 : 1, wj = i + 1 == n ? 1.0 / BALL_MASS : 1, sw = wi + wj;
+          double wi = i == 0 ? 0 : 1, wj = i + 1 == n ? 1.0 / ballMass : 1, sw = wi + wj;
           s.x[i] += ex * diff * wi / sw; s.y[i] += ey * diff * wi / sw; s.x[i + 1] -= ex * diff * wj / sw; s.y[i + 1] -= ey * diff * wj / sw;
         }
     }
@@ -158,8 +159,13 @@ public final class Chain {
     double[] A = CrewRig.ap(M, w.x + w.cx, w.y + w.h), B = CrewRig.ap(M, w.x + w.cx, w.y + w.h + 10);
     double mpx = w.pxm * Math.hypot(M[0], M[1]); long now = System.nanoTime();
     State s = state(lk.chainKey, w.id); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
-    step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, w.chainLen, dt);
-    paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, w.ballItem == null ? null : Weapon.get(w.ballItem), w.ballK, w.linkItem == null ? null : Weapon.get(w.linkItem));
+    step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, w.chainLen, dt, w.chainMass);
+    Weapon bi = w.ballItem == null ? null : Weapon.get(w.ballItem), li = w.linkItem == null ? null : Weapon.get(w.linkItem);
+    paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, bi, w.ballK, li);
+    if (w.chain2) {                                                                                                  // a double flail: a second chain from the top end of the staff
+      double[] A2 = CrewRig.ap(M, w.x + w.cx, w.y), B2 = CrewRig.ap(M, w.x + w.cx, w.y - 10); State s2 = state(lk.chainKey, w.id + "#2");
+      step(s2, A2[0], A2[1], B2[0] - A2[0], B2[1] - A2[1], mpx, w.chainLen, dt, w.chainMass);
+      paint(dr, s2, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, bi, w.ballK, li); }
   }
   static State state(Object key, String id) {
     if (key == null) return new State();                                  // no wielder given: a throwaway chain that hangs straight
