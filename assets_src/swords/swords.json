@@ -1672,17 +1672,6 @@
    "photo": "65049846.jpg",
    "plate": "P173"
   },
-  "KA165": {
-   "len_px": 307,
-   "width_px": 89,
-   "guard_frac": 0.156,
-   "guard_ratio": 5.52,
-   "grip_rows": 20,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "44889073.jpg",
-   "plate": "P106"
-  },
   "KB131": {
    "len_px": 280,
    "width_px": 94,
@@ -1715,17 +1704,6 @@
    "junk": false,
    "photo": "28912601.jpg",
    "plate": "Q077"
-  },
-  "KB090": {
-   "len_px": 316,
-   "width_px": 75,
-   "guard_frac": 0.278,
-   "guard_ratio": 5.36,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "58746994.jpg",
-   "plate": "Q121"
   },
   "KB110": {
    "len_px": 336,
@@ -1782,17 +1760,6 @@
    "photo": "29001984.jpg",
    "plate": "Q082"
   },
-  "KA269": {
-   "len_px": 353,
-   "width_px": 63,
-   "guard_frac": 0.088,
-   "guard_ratio": 3.73,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "8818441.jpg",
-   "plate": "P186"
-  },
   "KA067": {
    "len_px": 311,
    "width_px": 71,
@@ -1837,17 +1804,6 @@
    "photo": "28911608.jpg",
    "plate": "Q076"
   },
-  "KA061": {
-   "len_px": 337,
-   "width_px": 61,
-   "guard_frac": 0.285,
-   "guard_ratio": 3.25,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "29010815.jpg",
-   "plate": "P043"
-  },
   "KA081": {
    "len_px": 316,
    "width_px": 65,
@@ -1880,17 +1836,6 @@
    "junk": false,
    "photo": "29059487.jpg",
    "plate": "P076"
-  },
-  "KB134": {
-   "len_px": 312,
-   "width_px": 63,
-   "guard_frac": 0.189,
-   "guard_ratio": 3.19,
-   "grip_rows": 40,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "77636486.jpg",
-   "plate": "Q185"
   },
   "KA107": {
    "len_px": 317,
@@ -2068,17 +2013,6 @@
    "photo": "29013808.jpg",
    "plate": "Q085"
   },
-  "KA180": {
-   "len_px": 286,
-   "width_px": 55,
-   "guard_frac": 0.112,
-   "guard_ratio": 5.58,
-   "grip_rows": 13,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "49055263.jpg",
-   "plate": "P110"
-  },
   "KA103": {
    "len_px": 295,
    "width_px": 53,
@@ -2101,17 +2035,6 @@
    "photo": "77636369.jpg",
    "plate": "Q184"
   },
-  "KB135": {
-   "len_px": 296,
-   "width_px": 51,
-   "guard_frac": 0.142,
-   "guard_ratio": 3.92,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "77636489.jpg",
-   "plate": "Q186"
-  },
   "KA104": {
    "len_px": 274,
    "width_px": 55,
@@ -2122,17 +2045,6 @@
    "junk": false,
    "photo": "29046484.jpg",
    "plate": "P071"
-  },
-  "KA032": {
-   "len_px": 312,
-   "width_px": 48,
-   "guard_frac": 0.032,
-   "guard_ratio": 6.03,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "28896431.jpg",
-   "plate": "P032"
   },
   "KB066": {
    "len_px": 276,
@@ -2166,17 +2078,6 @@
    "junk": false,
    "photo": "32808528.jpg",
    "plate": "P086"
-  },
-  "KA181": {
-   "len_px": 237,
-   "width_px": 60,
-   "guard_frac": 0.059,
-   "guard_ratio": 5.0,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "49055263.jpg",
-   "plate": "P110"
   },
   "KA178": {
    "len_px": 271,
@@ -2233,17 +2134,6 @@
    "photo": "29011034.jpg",
    "plate": "P044"
   },
-  "KA035": {
-   "len_px": 278,
-   "width_px": 43,
-   "guard_frac": 0.122,
-   "guard_ratio": 3.09,
-   "grip_rows": 16,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "28896431.jpg",
-   "plate": "P032"
-  },
   "KA117": {
    "len_px": 286,
    "width_px": 41,
@@ -2265,17 +2155,6 @@
    "junk": false,
    "photo": "29030969.jpg",
    "plate": "P057"
-  },
-  "KA179": {
-   "len_px": 269,
-   "width_px": 42,
-   "guard_frac": 0.041,
-   "guard_ratio": 4.28,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "49055263.jpg",
-   "plate": "P110"
   },
   "KA268": {
    "len_px": 293,
@@ -2354,28 +2233,6 @@
    "photo": "29046432.jpg",
    "plate": "P067"
   },
-  "KA182": {
-   "len_px": 244,
-   "width_px": 39,
-   "guard_frac": 0.287,
-   "guard_ratio": 3.32,
-   "grip_rows": 37,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "49055263.jpg",
-   "plate": "P110"
-  },
-  "KA243": {
-   "len_px": 316,
-   "width_px": 30,
-   "guard_frac": 0.123,
-   "guard_ratio": 2.76,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "60297672.jpg",
-   "plate": "P165"
-  },
   "KA053": {
    "len_px": 209,
    "width_px": 43,
@@ -2420,28 +2277,6 @@
    "photo": "18786768.jpg",
    "plate": "Q051"
   },
-  "KA234": {
-   "len_px": 320,
-   "width_px": 25,
-   "guard_frac": 0.2,
-   "guard_ratio": 3.2,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "58755240.jpg",
-   "plate": "P156"
-  },
-  "KA034": {
-   "len_px": 308,
-   "width_px": 24,
-   "guard_frac": 0.276,
-   "guard_ratio": 2.79,
-   "grip_rows": 65,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "28896431.jpg",
-   "plate": "P032"
-  },
   "KA121": {
    "len_px": 244,
    "width_px": 30,
@@ -2452,17 +2287,6 @@
    "junk": false,
    "photo": "29062113.jpg",
    "plate": "P078"
-  },
-  "KA235": {
-   "len_px": 320,
-   "width_px": 22,
-   "guard_frac": 0.197,
-   "guard_ratio": 2.83,
-   "grip_rows": 0,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "58755241.jpg",
-   "plate": "P157"
   },
   "KA038": {
    "len_px": 217,

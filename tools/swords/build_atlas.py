@@ -74,6 +74,7 @@ if any(v > 1.15 for _, v in UPS): sys.exit("RULE BROKEN: a weapon picture is blo
 EXD = os.path.join(SRC, "extra"); extra_ids = set()
 for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.endswith(".json")):
     for e in json.load(open(os.path.join(EXD, EXF))):
+        if e["id"] in json.load(open(os.path.join(SRC, "aliases.json")))["remove"]: continue
         extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(EXD, e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
         d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
         if e.get("pxm", PXM) != PXM: d["pxm"] = e["pxm"]
@@ -92,10 +93,17 @@ new = np.zeros((AH, 1024, 4), np.uint8); new[:ORIG_AH, :atlas.shape[1]] = atlas
 for i, (px, py) in place.items():
     h, w = sprites[i].shape[:2]; new[py:py + h, px:px + w] = sprites[i]; items[i].update(x=px, y=py, w=w, h=h)
 cv2.imwrite(AT, new, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-j = json.load(open(WJ)); j["items"] = [t for t in j["items"] if not t["id"].startswith("sw_") and t["id"] not in extra_ids]; j["ah"] = AH
+j = json.load(open(WJ)); j["items"] = [t for t in j["items"] if not t["id"].startswith(("sw_", "cc_")) and t["id"] not in extra_ids]; j["ah"] = AH
 cat = {}
 for d in items:
     c = d.pop("cls"); cat[d["id"]] = c; j["items"].append(d)
+AL = json.load(open(os.path.join(SRC, "aliases.json")))                                   # old drawn or blurry weapons: keep id, name and stats, show a real photographed weapon instead
+by = {t["id"]: t for t in j["items"]}
+for old, new in AL["alias"].items():
+    o, n = by[old], by[new]
+    for f in ("x", "y", "w", "h", "cx", "gripA", "gripB"): o[f] = n[f]
+    o["pxm"] = round(n["h"] / o["lenM"], 1)
+j["items"] = [t for t in j["items"] if t["id"] not in AL["remove"]]
 json.dump(j, open(WJ, "w"), separators=(",", ":"))
 json.dump(cat, open(os.path.join(SRC, "classes.json"), "w"), indent=1)
 from collections import Counter

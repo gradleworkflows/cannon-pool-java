@@ -20,16 +20,16 @@ KINDS = {
   "machete": ("Machete",            "sabre",   1, 0.62, 12, 20, 1.15, 0.22, None, False),
 }
 KIND = {
- "mace": "KB083 KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
- "pick": "KA124 KA228 KA229 KA070",
- "hammer": "KA255",
+ "mace": "KA269 KB135 KB083 KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
+ "pick": "KA032 KA165 KA179 KA124 KA228 KA229 KA070",
+ "hammer": "KA255 KA180 KA181",
  "axe": "KB008",
- "polearm": "KA026 KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038",
+ "polearm": "KA034 KA026 KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038",
  "dagger": "KA046 KA047 KA048 KA049 KA050 KA051 KA066 KA133 KA136 KA137 KA138 KA139 KA168 KA169 KA172 KA184 KA186 KA193 KA194 KA220 KA221 KA222 KA238 KA239 KA240 KA241 KA242 KB047 KB077 KB084 KB085 KB086 KB087 KB095 KB098 KB099",
  "katar": "KA025 KA263 KB021 KB127",
  "machete": "KA262",
 }
-DROP = set("""KA136 KA138 KB046 KA204 KB102 KB103 KA037 KA036 KA039 KA042 KA043 KA044 KA045 KA052 KA058 KA060 KA063 KA114 KA115 KA131 KA132 KA140 KA143 KA145 KA146 KA147 KA148 KA149 KA150 KA154 KA166 KA170 KA171 KA174 KA175 KA176 KA177
+DROP = set("""KA234 KA235 KA157 KA202 KA203 KA035 KA061 KA182 KB134 KB090 KA243 KA168 KA169 KA172 KA184 KA136 KA138 KB046 KA204 KB102 KB103 KA037 KA036 KA039 KA042 KA043 KA044 KA045 KA052 KA058 KA060 KA063 KA114 KA115 KA131 KA132 KA140 KA143 KA145 KA146 KA147 KA148 KA149 KA150 KA154 KA166 KA170 KA171 KA174 KA175 KA176 KA177
 KA183 KA185 KA187 KA189 KA190 KA191 KA192 KA195 KA196 KA197 KA198 KA199 KA200 KA205 KA206 KA208 KA211 KA212 KA213 KA214 KA217 KA218 KA226 KA230 KA231 KA232 KA233 KA246 KA247 KA248 KA249 KA250 KA251 KA252 KA253 KA256
 KA259 KA260 KA264 KA270 KA271 KA272 KA273 KA274 KA276 KA277 KA278 KA279 KB018 KB019 KB020 KB024 KB025 KB026 KB027 KB028 KB039 KB040 KB042 KB043 KB044 KB045 KB050 KB052 KB057 KB058 KB059 KB076 KB078 KB080 KB081 KB082
 KB091 KB092 KB094 KB097 KB107 KB108 KB109 KB111 KB112 KB113 KB115 KB116 KB117 KB118 KB119 KB125 KB126 KB128 KB137 KB138 KB139""".split())
@@ -219,6 +219,50 @@ def donor_pole_extend(im, k, n):
     if seg.shape[0] > n + 20: o = (seg.shape[0] - int(n)) // 2; seg = seg[o:o + int(n)]
     sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[:8]))); out = join(im, seg, max(12, int(H * .03)), ct, cl)
     print("  pole %s: shaft of %s (score %.2f, scale %.2f, +%d px)" % (k, dk, score, sc, seg.shape[0])); return out
+_GD = None
+def grip_donors():
+    """real grips with their pommel (from the guard down), cut from complete swords"""
+    global _GD
+    if _GD is not None: return _GD
+    _GD = []
+    for f in sorted(glob.glob(os.path.join(SRC, "swords", "*.png"))):
+        k = os.path.basename(f)[:-4]
+        if k in GRAFT or k in EXT: continue
+        im = cv2.imread(f, cv2.IMREAD_UNCHANGED)
+        if im is None or im.ndim < 3 or im.shape[2] < 4: continue
+        a = im[..., 3] > 40
+        if not a.any(): continue
+        ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = im.shape[0]
+        if H < 160: continue
+        wd = box(a.sum(1).astype(float)); g = int(H * .5) + int(np.argmax(wd[int(H * .5):int(H * .97)]))                 # the guard: widest row in the lower half
+        seg = im[g + max(3, int(H * .012)):]; sa = seg[..., 3] > 40
+        if seg.shape[0] < 40 or seg.shape[0] > H * .35: continue
+        sw = box(sa.sum(1).astype(float)); n = len(sw); grip = float(np.median(sw[int(n * .15):int(n * .7)]))
+        if grip < 6 or sw[int(n * .75):].max() < grip * 1.2 or sw[int(n * .75):].max() > grip * 2.6: continue           # must end in a real pommel, and no basket
+        if (sw[int(n * .1):int(n * .8)] > grip * 1.6).any(): continue
+        runs = (np.diff(sa.astype(np.int8), axis=1) == 1).sum(1) + sa[:, 0]
+        if (runs > 1).mean() > .02: continue
+        _GD.append((k, seg, grip, alpha_mean(seg, 0, n)))
+    return _GD
+def cut_handle_end(im):
+    """True when the handle end (bottom of the stored piece) is a flat cut: the last rows are as wide as the shaft above and nothing swells into a pommel"""
+    a = im[..., 3] > 40; H = a.shape[0]; wd = a.sum(1).astype(float); body = wd[int(H * .72):int(H * .96)]
+    if len(body) < 5 or body.max() < 6: return False
+    return float(np.mean(wd[H - 3:])) > 0.8 * float(np.median(body)) and wd[int(H * .8):].max() < 1.35 * float(np.median(body))
+def donor_grip_extend(im, k):
+    """the handle of a mace, axe or knife is cut flat by the photo: a real grip with its pommel, cut from a complete sword, is joined on (handle end = bottom)"""
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = a.shape[0]
+    m = max(8, int(H * .12)); wt = float(np.median(a.sum(1)[H - m:])); ct = float(np.nanmean(row_cx(a[H - m:]))); col = alpha_mean(im, H - m, H); best = None
+    for dk, seg, grip, dcol in grip_donors():
+        sc = wt / grip
+        if not .5 < sc < 2.4: continue
+        score = np.linalg.norm(dcol - col) / 90.0 + abs(np.log(sc)) * 1.0
+        if best is None or score < best[0]: best = (score, dk, seg, sc)
+    if best is None: return im, False
+    if best[0] > 1.5: print("  handle %s: no donor grip matches (best %.2f)" % (k, best[0])); return im, False
+    score, dk, seg, sc = best; seg = cv2.resize(seg, (max(2, int(seg.shape[1] * sc)), max(2, int(seg.shape[0] * sc))), interpolation=cv2.INTER_AREA)
+    sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[:8]))); out = join(im, seg, max(8, int(H * .03)), ct, cl)
+    print("  handle %s: grip and pommel of %s (score %.2f, scale %.2f)" % (k, dk, score, sc)); return out, True
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
@@ -268,6 +312,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
         if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
+    if kind in ("mace", "pick", "hammer", "axe", "dagger", "machete") and k not in EXTMACE and k not in EXTPOLE and cut_handle_end(im): im, _ = donor_grip_extend(im, k)
     if k in EXTMACE: im = donor_pole_extend(im, k, im.shape[0] * 0.9)
     elif k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
