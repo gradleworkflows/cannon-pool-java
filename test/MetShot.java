@@ -10,7 +10,7 @@ public class MetShot { public static void main(String[] a) throws Exception {
       List<Weapon.ChainSpec> specs = w.chains; Chain.State[] st = new Chain.State[specs.size()];
       for (int c2 = 0; c2 < st.length; c2++) st[c2] = new Chain.State();
       for (int f = 0; f < 100; f++) for (int c2 = 0; c2 < st.length; c2++) { Weapon.ChainSpec sp = specs.get(c2); double sw = f < 80 ? Math.sin(f / 90.0 * 1.6 * 2.4) * 0.25 * mpx : 0;
-        Chain.step(st[c2], ox + sp.dx * mpx + sw, oy + hh, 0, 1, mpx, sp.len, 1.0 / 60, sp.mass, sp.pitch); }
+        Chain.step(st[c2], ox + sp.dx * mpx + sw, oy + hh - 4 * k, 0, 1, mpx, sp.len, 1.0 / 60, sp.mass, sp.pitch); Chain.splay(st[c2], sp.fan * mpx); }
       for (int c2 = 0; c2 < st.length; c2++) { Weapon.ChainSpec sp = specs.get(c2); Chain.linkSub = specs.get(c2).sub; Chain.linkLenK = specs.get(c2).lenK; Chain.paint(b, st[c2], mpx, sp.ballR, 255, 255, 255, 255, Weapon.get(sp.ballItem), sp.ballK, Weapon.get(sp.linkItem)); }
     }
     SoftRaster sr = new SoftRaster(400 * nW + 20, 760); sr.clear(150, 200, 235); sr.view((400 * nW + 20) / 2.0, 380, 1); sr.draw(b, null);

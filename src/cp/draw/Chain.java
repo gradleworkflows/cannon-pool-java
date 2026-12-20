@@ -164,15 +164,17 @@ public final class Chain {
     if (specs == null) { specs = new java.util.ArrayList<>(); Weapon.ChainSpec a = new Weapon.ChainSpec(); a.len = w.chainLen; a.mass = w.chainMass; a.ballR = w.ballR; a.ballK = w.ballK; a.ballItem = w.ballItem; a.linkItem = w.linkItem; specs.add(a);
       if (w.chain2) { Weapon.ChainSpec b2 = new Weapon.ChainSpec(); b2.len = a.len; b2.mass = a.mass; b2.ballR = a.ballR; b2.ballK = a.ballK; b2.ballItem = a.ballItem; b2.linkItem = a.linkItem; b2.top = true; specs.add(b2); } }
     int ns = specs.size(); State[] st = new State[ns];
-    for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); double yy = sp.top ? w.y : w.y + w.h, dir = sp.top ? -10 : 10, xx = w.x + w.cx + sp.dx * w.pxm;
+    for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); double yy = sp.top ? w.y + 4 : w.y + w.h - 4, dir = sp.top ? -10 : 10, xx = w.x + w.cx + sp.dx * w.pxm;
       double[] A = CrewRig.ap(M, xx, yy), B = CrewRig.ap(M, xx, yy + dir); State s = st[c] = state(lk.chainKey, w.id + (c == 0 ? "" : "#" + (c + 1))); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
       step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, sp.len, dt, sp.mass, sp.pitch); }
+    for (int c = 0; c < ns; c++) { splay(st[c], specs.get(c).fan * mpx); }       // a splay: the chains of one handle lean apart
     for (int a = 0; a < ns; a++) for (int b = a + 1; b < ns; b++) {                                                      // chains from the same end do not pass through each other: their nodes keep apart
-      if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD = 0.045 * mpx;
+      if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD = 0.065 * mpx;
       for (int it = 0; it < 2; it++) for (int i = 1; i < p.x.length; i++) { int j = Math.min(q.x.length - 1, i); double ex = q.x[j] - p.x[i], ey = q.y[j] - p.y[i], d = Math.hypot(ex, ey); if (d >= minD) continue;
         if (d < 1e-6) { ex = 1; ey = 0; d = 1; } double push = (minD - d) / d * .5; p.x[i] -= ex * push; p.y[i] -= ey * push; q.x[j] += ex * push; q.y[j] += ey * push; } }
     for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); linkSub = sp.sub; linkLenK = sp.lenK; paint(dr, st[c], mpx, sp.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, sp.ballItem == null ? null : Weapon.get(sp.ballItem), sp.ballK, sp.linkItem == null ? null : Weapon.get(sp.linkItem)); linkSub = 2; linkLenK = 1.75; }
   }
+  public static void splay(State q, double f) { if (f == 0) return; int nn = q.x.length - 1; for (int i = 1; i <= nn; i++) { double o = f * i / nn; q.x[i] += o; q.px[i] += o; } }
   static State state(Object key, String id) {
     if (key == null) return new State();                                  // no wielder given: a throwaway chain that hangs straight
     synchronized (STH) { return STH.computeIfAbsent(key, k -> new java.util.HashMap<String, State>()).computeIfAbsent(id, k -> new State()); }

@@ -72,7 +72,8 @@
     "ballItem": "met_pear_a",
     "ballK": 1.4,
     "linkItem": "met_twist_link",
-    "dx": -0.012,
+    "dx": 0,
+    "fan": -0.012,
     "mass": 4,
     "sub": 1,
     "lenK": 1.5
@@ -83,7 +84,8 @@
     "ballItem": "met_pear_b",
     "ballK": 1.4,
     "linkItem": "met_twist_link",
-    "dx": 0.012,
+    "dx": 0,
+    "fan": 0.012,
     "mass": 5,
     "sub": 1,
     "lenK": 1.5
@@ -149,7 +151,8 @@
     "ballR": 0.04,
     "ballItem": "met_facet",
     "linkItem": "met_oval_link",
-    "dx": -0.07,
+    "dx": 0,
+    "fan": -0.03,
     "mass": 4
    },
    {
@@ -171,7 +174,8 @@
     "ballR": 0.04,
     "ballItem": "met_facet",
     "linkItem": "met_oval_link",
-    "dx": 0.07,
+    "dx": 0,
+    "fan": 0,
     "mass": 4
    }
   ]

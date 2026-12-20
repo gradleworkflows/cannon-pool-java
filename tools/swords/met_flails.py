@@ -39,11 +39,11 @@ b1 = L("p_ball1"); b2 = L("p_ball2"); kb = k * 1.0; b1 = sc(b1, kb); b2 = sc(b2,
 lk = L("p_link"); lk = sc(lk, 1.0)
 prop("met_pear_a", b1, 0.06, "weight"); prop("met_pear_b", b2, 0.06, "weight"); prop("met_twist_link", lk, 0.5, "link")
 meta.append(dict(id="flail_met2", name="Two-chain flail (Met 36.25.2890)", family="blunt", hands=1, lenM=1.15, gripA=0.12, gripB=None, dmin=20, dmax=34, speed=0.80, cx=round(centre(h), 1), risky=True, w=h.shape[1], h=h.shape[0], pxm=PXM, chainLen=0.55, ballR=0.04,
-  chains=[dict(len=0.55, ballR=0.04, ballItem="met_pear_a", ballK=1.4, linkItem="met_twist_link", dx=-0.012, mass=4, sub=1, lenK=1.5), dict(len=0.70, ballR=0.045, ballItem="met_pear_b", ballK=1.4, linkItem="met_twist_link", dx=0.012, mass=5, sub=1, lenK=1.5)])); put("flail_met2", h, 0)
+  chains=[dict(len=0.55, ballR=0.04, ballItem="met_pear_a", ballK=1.4, linkItem="met_twist_link", dx=0, fan=-0.012, mass=4, sub=1, lenK=1.5), dict(len=0.70, ballR=0.045, ballItem="met_pear_b", ballK=1.4, linkItem="met_twist_link", dx=0, fan=0.012, mass=5, sub=1, lenK=1.5)])); put("flail_met2", h, 0)
 # ---- 14.25.1366: short iron tube handle with three long-linked chains ending in faceted weights
 h3 = cv2.rotate(L("q_handle"), cv2.ROTATE_180); k3 = PXM * 0.34 / h3.shape[0]; h3 = sc(h3, k3)
 bq = L("q_ball"); bq = sc(bq, k3 * 1.15); lq = sc(L("q_link"), 0.5)
 prop("met_facet", bq, 0.05, "weight"); prop("met_oval_link", lq, 0.5, "link")
 meta.append(dict(id="flail_met3", name="Three-chain flail (Met 14.25.1366)", family="blunt", hands=1, lenM=0.70, gripA=0.15, gripB=None, dmin=22, dmax=36, speed=0.85, cx=round(centre(h3), 1), risky=True, w=h3.shape[1], h=h3.shape[0], pxm=PXM, chainLen=0.34, ballR=0.04,
-  chains=[dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=-0.07, mass=4), dict(len=0.20, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0.0, mass=4), dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0.07, mass=4)])); put("flail_met3", h3, 0)
+  chains=[dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=-0.03, mass=4), dict(len=0.20, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0.0, mass=4), dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=0, mass=4)])); put("flail_met3", h3, 0)
 json.dump(meta, open(os.path.join(OUT, "extra_met.json"), "w"), indent=1); print([(m["id"], m["w"], m["h"]) for m in meta])
