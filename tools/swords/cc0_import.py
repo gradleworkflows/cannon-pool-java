@@ -68,22 +68,39 @@ def donor_hilt(path):
     tw = float(np.median(wd[g + max(3, int(H * .06)):H - 2])); top = g
     while top > 0 and wd[top - 1] > (wd[g] + tw) / 2: top -= 1
     hilt = im[max(0, top - 1):]; return hilt, tw, max(2, g - top + 1)
-def graft_hilt(im, tang, donor):
-    """Japanese blade without handle: cut the tang off and put a real tsuka and tsuba (copied from a complete katana) on it.  Blade stands tip up, the hilt goes below."""
+MANUAL = {}
+_mp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets_src", "swords", "_work", "graft_manual.json")
+if os.path.exists(_mp): MANUAL = json.load(open(_mp))
+def graft_parts(im, tang, donor):
+    """blade (tip up, tang trimmed) and real handle (scaled to the blade) as two pieces + the automatic placement (x0, y0 of the handle, in blade pixels)"""
     if tang == "top": im = np.rot90(im, 2).copy()
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H, W = im.shape[:2]
     a = im[..., 3] > 40; bw = max(6.0, float(np.median(a[int(H * .4):int(H * .85)].sum(1)))); wd = a.sum(1)
     cut = H
     while cut > int(H * .7) and wd[cut - 1] < 0.8 * bw: cut -= 1                                                            # the tang (narrow, with its hole) goes
-    im = im[:max(cut - 2, int(H * .7))]; H = im.shape[0]; a = im[..., 3] > 40
+    im = im[:max(cut - 2, int(H * .7))]; H = im.shape[0]; a = im[..., 3] > 40; W = im.shape[1]
     cols = np.nonzero(a[H - 6:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0
     hilt, tw, tt = donor_hilt(donor); k = 1.15 * bw / tw
     hilt = cv2.resize(hilt, (max(2, int(hilt.shape[1] * k)), max(2, int(hilt.shape[0] * k))), interpolation=cv2.INTER_AREA); hh, hw = hilt.shape[:2]
     ha = hilt[..., 3] > 40; hc = np.mean(np.nonzero(ha[int(hh * .5):].any(0))[0]) if ha[int(hh * .5):].any() else hw / 2          # the tsuka axis
-    pad = hw; out = np.zeros((H + hh, W + 2 * pad, 4), np.uint8); out[:H, pad:pad + W] = im
-    x0 = int(round(cx + pad - hc)); y0 = H - max(1, int(tt * k * .5)); reg = out[y0:y0 + hh, x0:x0 + hw]; hh2, hw2 = reg.shape[:2]; h2 = hilt[:hh2, :hw2]; ov = h2[..., 3:] / 255.0
-    reg[...] = (h2 * ov + reg * (1 - ov)).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], h2[..., 3])
-    return out
+    return im, hilt, cx - hc, H - max(1, int(tt * k * .5))
+def compose(blade, hilt, x0, y0):
+    H, W = blade.shape[:2]; hh, hw = hilt.shape[:2]; x0 = int(round(x0)); y0 = int(round(y0))
+    lx, ly = min(0, x0), min(0, y0); out = np.zeros((max(H, y0 + hh) - ly, max(W, x0 + hw) - lx, 4), np.uint8)
+    out[-ly:-ly + H, -lx:-lx + W] = blade
+    reg = out[y0 - ly:y0 - ly + hh, x0 - lx:x0 - lx + hw]; ov = hilt[..., 3:] / 255.0
+    reg[...] = (hilt * ov + reg * (1 - ov)).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], hilt[..., 3]); return out
+def graft_hilt(im, tang, donor, key=None):
+    """Japanese blade without handle: cut the tang off and put a real tsuka and tsuba (copied from a complete katana) on it.  Blade stands tip up, the hilt goes below.
+    graft_manual.json (from the placement tool) overrides the automatic placement: {id: {x, y, s, fh, fb}}"""
+    blade, hilt, x0, y0 = graft_parts(im, tang, donor); m = MANUAL.get(key)
+    if m:
+        H = blade.shape[0]
+        if m.get("fb"): blade = blade[:, ::-1].copy()
+        if m.get("fh"): hilt = hilt[:, ::-1].copy()
+        if m.get("s", 1) != 1: hilt = cv2.resize(hilt, (max(2, int(hilt.shape[1] * m["s"])), max(2, int(hilt.shape[0] * m["s"]))), interpolation=cv2.INTER_AREA)
+        x0, y0 = m["x"] * H, m["y"] * H
+    return compose(blade, hilt, x0, y0)
 def extend_bottom(im, grow=0.5):
     """pole of a polearm cut off at the butt (bottom here): repeat the pole's own texture"""
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
@@ -94,6 +111,16 @@ def extend_bottom(im, grow=0.5):
         k = i % (2 * th); k = k if k < th else 2 * th - 1 - k; new[i, c0:c1] = tex[th - 1 - k]
     return np.vstack([im, new])
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038".split())
+if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
+    import base64
+    def b64(a): return "data:image/png;base64," + base64.b64encode(cv2.imencode(".png", a)[1].tobytes()).decode()
+    data = {}
+    for k, (tang, dn) in GRAFT.items():
+        im = cv2.imread(os.path.join(WA, "colour", k + ".png"), cv2.IMREAD_UNCHANGED); blade, hilt, x0, y0 = graft_parts(im, tang, os.path.join(WA, "colour", dn + ".png"))
+        H = blade.shape[0]; f = 300.0 / H; rs = lambda a: cv2.resize(a, (max(2, int(a.shape[1] * f)), max(2, int(a.shape[0] * f))), interpolation=cv2.INTER_AREA)
+        m = MANUAL.get(k, {}); data[k] = {"blade": b64(rs(blade)), "hilt": b64(rs(hilt)), "x": m.get("x", x0 / H), "y": m.get("y", y0 / H), "s": m.get("s", 1), "fh": bool(m.get("fh")), "fb": bool(m.get("fb"))}
+    html = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "graft_tool.html")).read().replace("__DATA__", json.dumps(data))
+    open(os.environ["GRAFT_TOOL"], "w").write(html); print("tool written", os.environ["GRAFT_TOOL"], len(html) // 1024, "KB"); sys.exit(0)
 def sil(a):
     ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = 192.0 / a.shape[0]; a = cv2.resize(a.astype(np.uint8) * 255, (max(1, int(a.shape[1] * s)), 192)) > 127
@@ -119,7 +146,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
     if k in EXT: im, grown = extend_cut_top(im); a = im[..., 3] > 40
-    if k in GRAFT: im = graft_hilt(im, GRAFT[k][0], os.path.join(WA, "colour", GRAFT[k][1] + ".png")); a = im[..., 3] > 40
+    if k in GRAFT: im = graft_hilt(im, GRAFT[k][0], os.path.join(WA, "colour", GRAFT[k][1] + ".png"), k); a = im[..., 3] > 40
     if kind is None:
         if not v["has_hilt"] and k not in FORCE_SWORD: review.append(k); continue
         swords[k] = {**v, "photo": src.get("file", ""), "plate": src.get("plate", "")}; v["len_px"] = im.shape[0]; cv2.imwrite(os.path.join(SRC, "swords", k + ".png"), im); continue

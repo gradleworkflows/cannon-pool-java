@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Katana handle placement</title>
+<style>
+body{font:14px sans-serif;margin:8px;background:#2b2b2b;color:#eee}
+#tabs button{margin:0 4px 6px 0;padding:6px 10px}#tabs button.on{background:#c60;color:#fff}
+canvas{background:#d7d7d7;touch-action:none;border:1px solid #777;display:block}
+button{padding:7px 12px;margin:3px 3px 3px 0;font-size:14px}
+#out{width:100%;height:90px;font:12px monospace}
+</style></head><body>
+<div id="tabs"></div>
+<canvas id="c" width="520" height="640"></canvas>
+<div>
+<button id="fh">Flip HANDLE (left/right)</button><button id="fb">Flip BLADE (left/right)</button>
+<button id="rs">Reset this one</button><br>
+Handle size <input type="range" id="sz" min="40" max="200" value="100" style="width:200px"> <span id="szv">100%</span><br>
+Nudge handle: <button id="l">◀</button><button id="u">▲</button><button id="d">▼</button><button id="r">▶</button>
+<span> (or just drag the handle with finger or mouse)</span>
+</div>
+<p>When all five look right, press Copy and paste the text into the chat:</p>
+<button id="cp">Copy result</button><textarea id="out" readonly></textarea>
+<script>
+const D=__DATA__,ids=Object.keys(D),C=document.getElementById('c'),g=C.getContext('2d'),I={};
+const S={};ids.forEach(k=>{S[k]=Object.assign({},D[k]);delete S[k].blade;delete S[k].hilt;S[k].d={x:D[k].x,y:D[k].y,s:D[k].s,fh:D[k].fh,fb:D[k].fb}});
+try{const t=JSON.parse(localStorage.getItem('graft')||'null');if(t)ids.forEach(k=>{if(t[k]){Object.assign(S[k],t[k])}})}catch(e){}
+let cur=ids[0],loaded=0;
+ids.forEach(k=>{['blade','hilt'].forEach(w=>{const im=new Image();im.onload=()=>{if(++loaded==ids.length*2)draw()};im.src=D[k][w];I[k+w]=im})});
+const tabs=document.getElementById('tabs');
+ids.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{cur=k;draw()};tabs.appendChild(b)});
+const OX=190,OY=30;
+function draw(){
+ [...tabs.children].forEach(b=>b.className=b.textContent==cur?'on':'');
+ const s=S[cur],B=I[cur+'blade'],Hh=I[cur+'hilt'];g.clearRect(0,0,C.width,C.height);
+ g.save();if(s.fb){g.translate(OX*2+B.width,0);g.scale(-1,1)}g.drawImage(B,OX,OY);g.restore();
+ const hw=Hh.width*s.s,hh=Hh.height*s.s,hx=OX+s.x*300,hy=OY+s.y*300;
+ g.save();if(s.fh){g.translate(hx*2+hw,0);g.scale(-1,1)}g.drawImage(Hh,hx,hy,hw,hh);g.restore();
+ document.getElementById('sz').value=Math.round(s.s*100);document.getElementById('szv').textContent=Math.round(s.s*100)+'%';
+ const o={};ids.forEach(k=>o[k]={x:+S[k].x.toFixed(4),y:+S[k].y.toFixed(4),s:+S[k].s.toFixed(3),fh:S[k].fh,fb:S[k].fb});
+ document.getElementById('out').value=JSON.stringify(o);try{localStorage.setItem('graft',JSON.stringify(S))}catch(e){}
+}
+let drag=null;
+C.onpointerdown=e=>{const r=C.getBoundingClientRect(),f=C.width/r.width,s=S[cur];drag={px:e.clientX*f,py:e.clientY*f,x:s.x,y:s.y};C.setPointerCapture(e.pointerId)};
+C.onpointermove=e=>{if(!drag)return;const r=C.getBoundingClientRect(),f=C.width/r.width,s=S[cur];s.x=drag.x+(e.clientX*f-drag.px)/300;s.y=drag.y+(e.clientY*f-drag.py)/300;draw()};
+C.onpointerup=()=>drag=null;
+const $=id=>document.getElementById(id);
+$('fh').onclick=()=>{S[cur].fh=!S[cur].fh;draw()};
+$('fb').onclick=()=>{S[cur].fb=!S[cur].fb;draw()};
+$('rs').onclick=()=>{Object.assign(S[cur],S[cur].d);draw()};
+$('sz').oninput=e=>{const s=S[cur],B=I[cur+'hilt'],o=s.s;s.s=e.target.value/100;s.x+=(B.width*o-B.width*s.s)/2/300;draw()};
+const n=(dx,dy)=>{S[cur].x+=dx/300;S[cur].y+=dy/300;draw()};
+$('l').onclick=()=>n(-2,0);$('r').onclick=()=>n(2,0);$('u').onclick=()=>n(0,-2);$('d').onclick=()=>n(0,2);
+$('cp').onclick=()=>{const t=$('out');t.select();try{document.execCommand('copy')}catch(e){}};
+</script></body></html>
