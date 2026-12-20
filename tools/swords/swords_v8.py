@@ -133,24 +133,35 @@ def take(p, source):
     name = "".join(c if c.isalnum() or c in "._-" else "_" for c in p["title"].replace("File:", ""))[:80]
     path = os.path.join(OUT, f"{pid}_{name}")
     if not os.path.exists(path):
-        r = None
-        for wait in (0, 3, 10, 30):
-            time.sleep(wait); r = S.get(url, timeout=120)
-            if r.status_code == 200: break
+        ok = False
+        for wait in (0, 3, 10, 30, 60):
+            time.sleep(wait)
+            try:
+                r = S.get(url, timeout=120)
+            except Exception as e:                      # dropped connection, timeout, reset...
+                print("download error, retrying:", type(e).__name__, url[-50:]); continue
+            if r.status_code == 200 and r.content: ok = True; break
             print("download", r.status_code, url[-60:])
             if r.status_code not in (429, 503): break
-        if r.status_code != 200:
-            REJ["download " + str(r.status_code)] += 1; SAMPLE.setdefault("download " + str(r.status_code), url); return 0
-        open(path, "wb").write(r.content); time.sleep(1.0)
+        if not ok:
+            REJ["download failed"] += 1; SAMPLE.setdefault("download failed", url); return 0
+        tmp = path + ".part"; open(tmp, "wb").write(r.content); os.replace(tmp, path); time.sleep(1.0)
     done.add(pid)
     rows.append({"pageID": pid, "filename": os.path.basename(path), "source": source, "license": lic,
                  "licenseURL": meta.get("LicenseUrl", {}).get("value", ""),
                  "artist": meta.get("Artist", {}).get("value", "")[:120],
                  "sourcePage": info.get("descriptionurl"), "imageURL": info.get("url")})
     print(f"[{lic}] {name}")
+    if len(rows) % 25 == 0: save_log()
     return 1
 
+def save_log():
+    if rows:
+        with open(os.path.join(OUT, "LICENSE_AUDIT_LOG.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
 EMPTY = []
+import atexit; atexit.register(save_log)
 for top in CATEGORIES:
     if len(done) >= MAX_TOTAL: break
     got = 0
@@ -169,9 +180,7 @@ for term in SEARCHES:
         got += take(p, "search:" + term)
     print(f"== search '{term}': {got} kept (seen {NSEEN}) REJECTED: {dict(REJ)}")
 
-if rows:
-    with open(os.path.join(OUT, "LICENSE_AUDIT_LOG.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+save_log()
 print("CATEGORIES WITH NOTHING KEPT (wrong name or no CC0/PD files):", EMPTY)
 print("REJECTED:", dict(REJ), SAMPLE)
 print(f"Done: {len(rows)} files. Files seen: {NSEEN}. Licenses seen: {LIC.most_common(12)}")
