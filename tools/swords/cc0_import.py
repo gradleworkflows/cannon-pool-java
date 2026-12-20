@@ -20,7 +20,7 @@ KINDS = {
   "machete": ("Machete",            "sabre",   1, 0.62, 12, 20, 1.15, 0.22, None, False),
 }
 KIND = {
- "mace": "KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
+ "mace": "KB083 KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
  "pick": "KA124 KA228 KA229 KA070",
  "hammer": "KA255",
  "axe": "KB008",
@@ -37,10 +37,11 @@ G = {t[1] for t in json.load(open("/tmp/cc0/groups.json"))["G"]}
 GRAFT_IDS = "KA030 KA031 KA225 KA227 KA006".split()
 ALLOW = set(GRAFT_IDS) | set("KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
 FORCE_SWORD = {"KA258", "KA030", "KA031", "KA225", "KA227", "KA006"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
+HEAD_AS_IS = {"KB083"}                                                                            # head is the narrow end here (flanged mace, the wide end is the hand guard)
 FLIP = set("KB046 KA242".split())                                                                 # normalize.py stood these upside down
 FORCE = set(GRAFT_IDS) | set(sum([v.split() for v in KIND.values()], []))
 os.makedirs(os.path.join(SRC, "swords"), exist_ok=True); os.makedirs(EX, exist_ok=True)
-EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KA220 KA221 KA222 KB095 KB093 KB083".split())     # gauntlet / fist swords (pata): the photo cut the blade off
+EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KA220 KA221 KA222 KB095".split())     # gauntlet / fist swords (pata): the photo cut the blade off
 def extend_cut_top(im, grow=0.9):
     """Piece stands tip up. If the blade is cut flat at the top (the photo ended), grow it: the blade's own steel texture is repeated upwards and the last 18 % taper to a point."""
     a = im[..., 3] > 40; H, W = a.shape; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
@@ -110,6 +111,112 @@ def extend_bottom(im, grow=0.5):
     for i in range(n):
         k = i % (2 * th); k = k if k < th else 2 * th - 1 - k; new[i, c0:c1] = tex[th - 1 - k]
     return np.vstack([im, new])
+import glob
+def box(x, n=5): return np.convolve(x, np.ones(n) / n, "same")
+def alpha_mean(im, r0, r1):
+    a = im[r0:r1, :, 3] > 40
+    return im[r0:r1, :, :3][a].mean(0) if a.any() else np.array([128., 128, 128])
+def row_cx(a): return np.array([np.mean(np.nonzero(r)[0]) if r.any() else np.nan for r in a])
+def join(up, lo, ov, cu, cl, gain=True):
+    """real part below a real part: the lower piece slides under the upper one by ov rows, colours of the lower one are matched to the upper one at the seam, then a soft crossfade"""
+    lo = lo.copy()
+    if gain:
+        g = alpha_mean(up, up.shape[0] - 2 * ov, up.shape[0]) / np.maximum(alpha_mean(lo, 0, 2 * ov), 1); g = np.clip(g, .6, 1.6)
+        lo[..., :3] = np.clip(lo[..., :3].astype(np.float32) * g, 0, 255).astype(np.uint8)
+    dx = int(round(cu - cl)); Hu, Wu = up.shape[:2]; Hl, Wl = lo.shape[:2]; left = min(0, dx); Wc = max(Wu, dx + Wl) - left; Hc = Hu + Hl - ov
+    U = np.zeros((Hc, Wc, 4), np.float32); U[:Hu, -left:-left + Wu] = up
+    L = np.zeros((Hc, Wc, 4), np.float32); L[Hu - ov:Hu - ov + Hl, dx - left:dx - left + Wl] = lo
+    t = np.zeros(Hc); t[Hu - ov:Hu] = (np.arange(ov) + .5) / ov; t[Hu:] = 1.0
+    wl = L[..., 3] / 255. * t[:, None]; wu = U[..., 3] / 255. * (1 - t)[:, None]; tot = wu + wl + 1e-6
+    out = np.zeros((Hc, Wc, 4), np.uint8); out[..., :3] = ((U[..., :3] * wu[..., None] + L[..., :3] * wl[..., None]) / tot[..., None]).astype(np.uint8)
+    out[..., 3] = np.maximum(U[..., 3], L[..., 3]).astype(np.uint8); return out
+_BD = None
+def blade_donors():
+    """complete real blades (point at the top, guard below) from the sword set"""
+    global _BD
+    if _BD is not None: return _BD
+    _BD = []
+    for f in sorted(glob.glob(os.path.join(SRC, "swords", "*.png"))):
+        k = os.path.basename(f)[:-4]
+        if k in EXT or k in GRAFT or k in FORCE_SWORD: continue
+        im = cv2.imread(f, cv2.IMREAD_UNCHANGED)
+        if im is None or im.ndim < 3 or im.shape[2] < 4: continue
+        a = im[..., 3] > 40
+        if not a.any(): continue
+        ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = im.shape[0]
+        if H < 140: continue
+        wd = box(a.sum(1).astype(float)); med = np.median(wd[int(H * .2):int(H * .5)])
+        if med < 6 or wd[:3].max() > .45 * med: continue                                         # not a clean point
+        g = int(H * .4) + int(np.argmax(wd[int(H * .4):]))
+        runs = (np.diff(a[:g].astype(np.int8), axis=1) == 1).sum(1) + a[:g, 0]                    # blade pieces per row: more than one = fork, double blade, gap
+        if (runs > 1).mean() > .01: continue
+        gray = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(float); tex = float(np.std(gray[:int(g * .8)][a[:int(g * .8)]])); _BD.append((k, im, wd, row_cx(a), g, tex))
+    return _BD
+def donor_blade_extend(im, k, grow=0.9):
+    """blade of a fist or gauntlet sword cut off by the photo: a real tip, cut out of a complete sword, is put on the cut end (tip up)"""
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
+    wd = a.sum(1); m = max(6, int(H * .05))
+    if float(np.mean(wd[:3])) < 0.45 * wd[:max(4, int(H * .3))].max(): return im, False       # already ends in a point
+    wt = float(np.median(wd[2:m + 2])); ct = float(np.nanmean(row_cx(a[2:m + 2]))); col = alpha_mean(im, 0, m * 2); L = H * grow; best = None
+    gr = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(float); ttex = float(np.std(gr[:int(H * .6)][a[:int(H * .6)]]))
+    for dk, dim, dwd, dcx, g, dtex in blade_donors():
+        d = max(4, int(g * .04))
+        for r1 in range(max(d + 2, int(g * .12)), int(g * .85), 3):
+            w1 = float(np.median(dwd[r1 - d:r1 + d]))
+            if w1 < 4: continue
+            sc = wt / w1
+            if not .45 < sc < 2.6: continue
+            stab = float(np.std(dwd[r1 - d:r1 + d]) / w1); tilt = abs(dcx[r1] - np.nanmean(dcx[3:13])) / w1
+            if stab > .1: continue
+            dc = np.linalg.norm(alpha_mean(dim, r1 - d, r1 + d) - col); score = abs(r1 * sc - L) / L + dc / 70.0 + abs(np.log((dtex + 4) / (ttex + 4))) * 1.2 + stab * 6 + tilt * .2
+            if best is None or score < best[0]: best = (score, dk, dim, r1, sc, dcx[r1], d)
+    if best is None: return extend_cut_top(im, grow)
+    score, dk, dim, r1, sc, dcx1, d = best; ov = max(6, int(H * .04)); seg = dim[:r1 + ov // max(sc, .3) .__int__() + 4] if False else dim[:int(r1 + ov / sc) + 2]
+    seg = cv2.resize(seg, (max(2, int(seg.shape[1] * sc)), max(2, int(seg.shape[0] * sc))), interpolation=cv2.INTER_AREA)
+    sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[-ov:]))); out = join(seg, im, ov, cl, ct)
+    print("  blade %s: tip of %s (score %.2f, scale %.2f)" % (k, dk, score, sc)); return out, True
+_PD = None
+def pole_donors():
+    """long real shafts of the other polearms: (id, shaft piece, width, colour)"""
+    global _PD
+    if _PD is not None: return _PD
+    _PD = []
+    for w in (WA, WB):
+        for k in KIND["polearm"].split():
+            f = os.path.join(w, "colour", k + ".png")
+            if not k.startswith("KA" if w == WA else "KB"): continue
+            if not os.path.exists(f): f = os.path.join(w, "upright", k + ".png")
+            if not os.path.exists(f): continue
+            im = cv2.imread(f, cv2.IMREAD_UNCHANGED); a = im[..., 3] > 40
+            if not a.any(): continue
+            ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = im.shape[0]; n = max(2, int(H * .3)); wd0 = a.sum(1)
+            if wd0[H - n:].max() > wd0[:n].max() * 1.05: im = im[::-1].copy(); a = im[..., 3] > 40; wd0 = a.sum(1)       # head up
+            wd = box(wd0.astype(float), 7); mw = float(np.median(wd[int(H * .6):])); ok = (wd > .7 * mw) & (wd < 1.35 * mw); ok[:int(H * .15)] = False
+            best = (0, 0); st = None
+            for i, v in enumerate(ok):                                                         # the longest even stretch of shaft
+                if v and st is None: st = i
+                if (not v or i == len(ok) - 1) and st is not None:
+                    if i - st > best[1] - best[0]: best = (st, i)
+                    st = None
+            r0, r1 = best; mg = int((r1 - r0) * .06); r0 += mg; r1 -= mg
+            if r1 - r0 < 80: continue
+            _PD.append((k, im[r0:r1], mw, alpha_mean(im, r0, r1)))
+    return _PD
+def donor_pole_extend(im, k, n):
+    """pole cut off at the butt (bottom): a real piece of shaft from another polearm (width and colour matched) is joined on"""
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape; wd = a.sum(1)
+    m = max(8, int(H * .15)); wt = float(np.median(wd[H - m:])); ct = float(np.nanmean(row_cx(a[H - m:]))); col = alpha_mean(im, H - m, H); best = None
+    for dk, seg, mw, dcol in pole_donors():
+        if dk == k: continue
+        sc = wt / mw
+        if not .25 < sc < 3: continue
+        score = np.linalg.norm(dcol - col) / 100.0 + max(0.0, n - seg.shape[0] * sc) / n * 2.0
+        if best is None or score < best[0]: best = (score, dk, seg, sc)
+    if best is None: return extend_bottom(im, n / H)
+    score, dk, seg, sc = best; seg = cv2.resize(seg, (max(2, int(seg.shape[1] * sc)), max(2, int(seg.shape[0] * sc))), interpolation=cv2.INTER_AREA)
+    if seg.shape[0] > n + 20: o = (seg.shape[0] - int(n)) // 2; seg = seg[o:o + int(n)]
+    sa = seg[..., 3] > 40; cl = float(np.nanmean(row_cx(sa[:8]))); out = join(im, seg, max(12, int(H * .03)), ct, cl)
+    print("  pole %s: shaft of %s (score %.2f, scale %.2f, +%d px)" % (k, dk, score, sc, seg.shape[0])); return out
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
@@ -145,7 +252,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if any(max(iou(s_, t), iou(s_[:, ::-1], t)) > 0.94 for t in seen): dup.append(k); continue
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
-    if k in EXT: im, grown = extend_cut_top(im); a = im[..., 3] > 40
+    if k in EXT: im, grown = donor_blade_extend(im, k); a = im[..., 3] > 40
     if k in GRAFT: im = graft_hilt(im, GRAFT[k][0], os.path.join(WA, "colour", GRAFT[k][1] + ".png"), k); a = im[..., 3] > 40
     if kind is None:
         if not v["has_hilt"] and k not in FORCE_SWORD: review.append(k); continue
@@ -154,8 +261,8 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
-        if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
-    if k in EXTPOLE: im = extend_bottom(im, 0.5 if im.shape[0] / max(1, im.shape[1]) < 25 else 0.0)
+        if k not in HEAD_AS_IS and wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
+    if k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
     hp = int(round(L * PXM)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2

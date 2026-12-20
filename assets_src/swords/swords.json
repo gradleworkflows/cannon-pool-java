@@ -2233,17 +2233,6 @@
    "photo": "29011034.jpg",
    "plate": "P044"
   },
-  "KB083": {
-   "len_px": 272,
-   "width_px": 45,
-   "guard_frac": 0.088,
-   "guard_ratio": 1.81,
-   "grip_rows": 1,
-   "has_hilt": true,
-   "junk": false,
-   "photo": "58742821.jpg",
-   "plate": "Q113"
-  },
   "KA035": {
    "len_px": 278,
    "width_px": 43,
