@@ -134,9 +134,9 @@ public final class Chain {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
     if (linkW != null) {                                                                                                       // photographed links: those turned edge-on first, then the face-on ones over them, so each edge-on link passes through the hole of its neighbours
       int sub = 2, m = n * sub; double[] cxs = new double[m], cys = new double[m], uxs = new double[m], uys = new double[m], lens = new double[m];
-      for (int q = 0; q < m; q++) { int i = q / sub; double f = ((q % sub) + .5) / sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], dd = Math.hypot(ex, ey); cxs[q] = s.x[i] + ex * f; cys[q] = s.y[i] + ey * f; uxs[q] = dd < 1e-6 ? 0 : ex / dd; uys[q] = dd < 1e-6 ? 1 : ey / dd; lens[q] = dd / sub * 2.25; }
-      for (int q = 0; q < m; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.05 : -1.05, 0, 1, 0, 1, r, g, b, al);     // every second link mirrored, each lying over the one before it...
-      for (int q = 0; q < m - 1; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.05 : -1.05, q % 2 == 0 ? .5 : 0, q % 2 == 0 ? 1 : .5, .52, 1, r, g, b, al);   // ...then the lower end of each link, on one side only, is put back on top of the next: it passes through
+      for (int q = 0; q < m; q++) { int i = q / sub; double f = ((q % sub) + .5) / sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], dd = Math.hypot(ex, ey); cxs[q] = s.x[i] + ex * f; cys[q] = s.y[i] + ey * f; uxs[q] = dd < 1e-6 ? 0 : ex / dd; uys[q] = dd < 1e-6 ? 1 : ey / dd; lens[q] = dd / sub * 1.75; }
+      for (int q = 0; q < m; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.15 : -1.15, 0, 1, 0, 1, r, g, b, al);     // every second link mirrored, each lying over the one before it...
+      for (int q = 0; q < m - 1; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.15 : -1.15, q % 2 == 0 ? .5 : 0, q % 2 == 0 ? 1 : .5, .6, 1, r, g, b, al);   // ...then the lower end of each link, on one side only, is put back on top of the next: it passes through
     } else
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
