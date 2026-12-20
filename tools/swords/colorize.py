@@ -46,7 +46,13 @@ def colourise(im, g, hilt_style):
     cx0 = float(np.median(cxs)) if len(cxs) else im.shape[1] / 2
     gw = float(np.percentile(wid, 40)) if len(wid) else 10
     near = (np.abs(cols - cx0) < gw * 0.75)
-    w_grip = (((rows > guard_y + band) & (rows < pommel_y)) & near)[..., None].astype(np.float32)
+    rowW = A.sum(1).astype(np.float32)
+    thin = (rowW <= gw * 1.7)[:, None]                          # cage / basket rows are much wider than the grip itself: leave those metal
+    thin = cv2.erode(thin.astype(np.uint8), np.ones((9, 1), np.uint8)).astype(bool)
+    bw = float(np.median(A[:max(1, int(guard_y * 0.8))].sum(1))) if guard_y > 10 else gw     # blade width
+    basket = len(wid) > 0 and float(np.percentile(wid, 60)) > 3.0 * max(bw, 1)                 # basket / cage hilt: all metal, no leather
+    w_grip = (((rows > guard_y + band) & (rows < pommel_y)) & near & thin)[..., None].astype(np.float32)
+    if basket: w_grip[:] = 0
     w_pom = (rows >= pommel_y)[..., None].astype(np.float32)
     w_guard = np.clip(1 - w_blade - w_grip - w_pom, 0, 1)
     w_grip = cv2.GaussianBlur(w_grip[..., 0], (5, 5), 0)[..., None]
