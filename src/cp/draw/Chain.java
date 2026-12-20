@@ -169,8 +169,8 @@ public final class Chain {
       step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, sp.len, dt, sp.mass, sp.pitch); }
     for (int c = 0; c < ns; c++) { splay(st[c], specs.get(c).fan * mpx); }       // a splay: the chains of one handle lean apart
     for (int a = 0; a < ns; a++) for (int b = a + 1; b < ns; b++) {                                                      // chains from the same end do not pass through each other: their nodes keep apart
-      if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD = 0.065 * mpx;
-      for (int it = 0; it < 2; it++) for (int i = 1; i < p.x.length; i++) { int j = Math.min(q.x.length - 1, i); double ex = q.x[j] - p.x[i], ey = q.y[j] - p.y[i], d = Math.hypot(ex, ey); if (d >= minD) continue;
+      if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD0 = 0.065 * mpx;
+      for (int it = 0; it < 2; it++) for (int i = 1; i < p.x.length; i++) { int j = Math.min(q.x.length - 1, i); double minD = minD0 * Math.min(1.0, (i - 0.5) / 4.0); double ex = q.x[j] - p.x[i], ey = q.y[j] - p.y[i], d = Math.hypot(ex, ey); if (d >= minD) continue;
         if (d < 1e-6) { ex = 1; ey = 0; d = 1; } double push = (minD - d) / d * .5; p.x[i] -= ex * push; p.y[i] -= ey * push; q.x[j] += ex * push; q.y[j] += ey * push; } }
     for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); linkSub = sp.sub; linkLenK = sp.lenK; paint(dr, st[c], mpx, sp.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, sp.ballItem == null ? null : Weapon.get(sp.ballItem), sp.ballK, sp.linkItem == null ? null : Weapon.get(sp.linkItem)); linkSub = 2; linkLenK = 1.75; }
   }

@@ -32,17 +32,30 @@ sc = lambda p, k: cv2.resize(p, (max(3, int(round(p.shape[1] * k))), max(3, int(
 PXM = 420; meta = []
 def prop(id_, img, gripA, name):
     meta.append(dict(id=id_, name=name, family="prop", hands=1, lenM=round(img.shape[0] / PXM, 3), gripA=gripA, gripB=None, dmin=0, dmax=0, speed=1, cx=round(img.shape[1] / 2.0, 1), w=img.shape[1], h=img.shape[0], pxm=PXM)); put(id_, img, 0)
-def centre(p): xs = np.nonzero(p[p.shape[0] // 2, :, 3] > 40)[0]; return float(xs.mean())
+def centred(p):
+    """pad a link window on one side so the chain's own centre line is the middle of the picture (the game centres the picture on the line between two chain nodes)"""
+    a = p[..., 3].astype(np.float64); cx = (a.sum(0) * np.arange(p.shape[1])).sum() / max(a.sum(), 1); d = int(round(2 * cx - (p.shape[1] - 1)))
+    return cv2.copyMakeBorder(p, 0, 0, max(0, -d), max(0, d), cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+def deskew(p):
+    """straighten a handle photographed slightly tilted: fit a line through the centres of its rows and rotate it upright"""
+    ys = []; xs = []
+    for y in range(0, p.shape[0], 3):
+        r = np.nonzero(p[y, :, 3] > 100)[0]
+        if len(r) > 3: ys.append(y); xs.append(r.mean())
+    sl = np.polyfit(ys, xs, 1)[0]; ang = np.degrees(np.arctan(sl)); H, Wd = p.shape[:2]; pad = int(abs(sl) * H) + 4
+    q = cv2.copyMakeBorder(p, 0, 0, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); M = cv2.getRotationMatrix2D((q.shape[1] / 2, H / 2), -ang, 1.0)
+    return tight(cv2.warpAffine(q, M, (q.shape[1], H), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0)))
+def centre(p): xs = np.nonzero(p[-6, :, 3] > 40)[0]; return float(xs.mean())
 # ---- 36.25.2890: iron handle with two chains of fine twisted links, each with a pear-shaped weight
-h = cv2.rotate(L("p_handle"), cv2.ROTATE_180); k = PXM * 0.62 / h.shape[0]; h = sc(h, k)                # 0.50 m long, butt up
+h = cv2.rotate(deskew(L("p_handle")), cv2.ROTATE_180); k = PXM * 0.62 / h.shape[0]; h = sc(h, k)                # 0.50 m long, butt up
 b1 = L("p_ball1"); b2 = L("p_ball2"); kb = k * 1.0; b1 = sc(b1, kb); b2 = sc(b2, kb)
-lk = L("p_link"); lk = sc(lk, 1.0)
+lk = centred(L("p_link")); lk = sc(lk, 1.0)
 prop("met_pear_a", b1, 0.06, "weight"); prop("met_pear_b", b2, 0.06, "weight"); prop("met_twist_link", lk, 0.5, "link")
 meta.append(dict(id="flail_met2", name="Two-chain flail (Met 36.25.2890)", family="blunt", hands=1, lenM=1.15, gripA=0.12, gripB=None, dmin=20, dmax=34, speed=0.80, cx=round(centre(h), 1), risky=True, w=h.shape[1], h=h.shape[0], pxm=PXM, chainLen=0.55, ballR=0.04,
   chains=[dict(len=0.55, ballR=0.04, ballItem="met_pear_a", ballK=1.4, linkItem="met_twist_link", dx=0, fan=-0.012, mass=4, sub=1, lenK=1.5), dict(len=0.70, ballR=0.045, ballItem="met_pear_b", ballK=1.4, linkItem="met_twist_link", dx=0, fan=0.012, mass=5, sub=1, lenK=1.5)])); put("flail_met2", h, 0)
 # ---- 14.25.1366: short iron tube handle with three long-linked chains ending in faceted weights
-h3 = cv2.rotate(L("q_handle"), cv2.ROTATE_180); k3 = PXM * 0.34 / h3.shape[0]; h3 = sc(h3, k3)
-bq = L("q_ball"); bq = sc(bq, k3 * 1.15); lq = sc(L("q_link"), 0.5)
+h3 = cv2.rotate(deskew(L("q_handle")), cv2.ROTATE_180); k3 = PXM * 0.34 / h3.shape[0]; h3 = sc(h3, k3)
+bq = L("q_ball"); bq = sc(bq, k3 * 1.15); lq = sc(centred(L("q_link")), 0.5)
 prop("met_facet", bq, 0.05, "weight"); prop("met_oval_link", lq, 0.5, "link")
 meta.append(dict(id="flail_met3", name="Three-chain flail (Met 14.25.1366)", family="blunt", hands=1, lenM=0.70, gripA=0.15, gripB=None, dmin=22, dmax=36, speed=0.85, cx=round(centre(h3), 1), risky=True, w=h3.shape[1], h=h3.shape[0], pxm=PXM, chainLen=0.34, ballR=0.04,
   chains=[dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=-0.03, mass=4), dict(len=0.20, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0.0, mass=4), dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=0, mass=4)])); put("flail_met3", h3, 0)
