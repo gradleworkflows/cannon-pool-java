@@ -2,18 +2,25 @@
    python3 tools/swords/met_flails.py .   (reads /tmp/cc0/photos*/70756217.jpg and 58752587.jpg once, then works from assets_src/swords/_work/met/*.png)"""
 import cv2, numpy as np, os, sys, json, glob
 R = sys.argv[1] if len(sys.argv) > 1 else "."; W = os.path.join(R, "assets_src", "swords", "_work", "met"); OUT = os.path.join(R, "assets_src", "swords", "extra"); os.makedirs(W, exist_ok=True)
-def rgba(im, th=110, fill=True):
+def rgba(im, th=150, fill=True):
+    """cut-out without the backdrop: solid pieces get a filled, slightly eroded matte with colours pulled from inside the edge (no grey fringe, no shadow); thin chains get a soft matte with the backdrop colour taken back out"""
     H, Wd = im.shape[:2]; sm = cv2.resize(im, (Wd // 8, H // 8), interpolation=cv2.INTER_AREA); bg = cv2.resize(cv2.medianBlur(sm, 41), (Wd, H), interpolation=cv2.INTER_CUBIC)
-    d = np.abs(im.astype(int) - bg.astype(int)).sum(2); m = (d > th).astype(np.uint8) * 255; m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-    ff = m.copy()
-    if fill: cv2.floodFill(ff, np.zeros((H + 2, Wd + 2), np.uint8), (0, 0), 128); m = np.where(ff == 128, 0, 255).astype(np.uint8)       # holes inside a shape (the hole of a link) stay open only if they reach the border: fill the rest
-    m = cv2.erode(m, np.ones((3, 3), np.uint8)); m = cv2.GaussianBlur(m, (0, 0), 0.8); return np.dstack([im, m])
+    d = np.abs(im.astype(int) - bg.astype(int)).sum(2).astype(np.float32)
+    if fill:
+        m = (d > th).astype(np.uint8) * 255; m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        ff = m.copy(); cv2.floodFill(ff, np.zeros((H + 2, Wd + 2), np.uint8), (0, 0), 128); m = np.where(ff == 128, 0, 255).astype(np.uint8)
+        core = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))); ring = cv2.dilate(core, np.ones((9, 9), np.uint8)) & ~cv2.erode(core, np.ones((9, 9), np.uint8))
+        rgb = cv2.inpaint(im, ring, 4, cv2.INPAINT_TELEA); al = cv2.GaussianBlur(core, (0, 0), 0.9); return np.dstack([rgb, al])
+    a = np.clip((d - 120) / 80.0, 0, 1); a = cv2.GaussianBlur(a, (0, 0), 0.6); af = np.maximum(a, 0.12)[..., None]
+    rgb = np.clip((im.astype(np.float32) - (1 - af) * bg.astype(np.float32)) / af, 0, 255).astype(np.uint8)
+    low = ((a < 0.25) * 255).astype(np.uint8); rgb = cv2.inpaint(rgb, cv2.dilate(low, np.ones((3, 3), np.uint8)), 3, cv2.INPAINT_TELEA)
+    return np.dstack([rgb, (a * 255).astype(np.uint8)])
 def tight(p):
     ys, xs = np.nonzero(p[..., 3] > 40); return p[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 def biggest(p, x0=None, x1=None):
     m = (p[..., 3] > 40).astype(np.uint8); k, lab, st, _ = cv2.connectedComponentsWithStats(m); i = 1 + int(np.argmax(st[1:, 4])); q = p.copy(); q[lab != i, 3] = 0; return q
 if not os.path.exists(os.path.join(W, "p_handle.png")):
-    ia = cv2.imread(glob.glob("/tmp/cc0/photos*/70756217.jpg")[0]); ib = cv2.imread(glob.glob("/tmp/cc0/photos*/58752587.jpg")[0]); a = rgba(ia); b = rgba(ib); a2 = rgba(ia, 70, False); b2 = rgba(ib, 70, False)
+    ia = cv2.imread(glob.glob("/tmp/cc0/photos*/70756217.jpg")[0]); ib = cv2.imread(glob.glob("/tmp/cc0/photos*/58752587.jpg")[0]); a = rgba(ia); b = rgba(ib); a2 = rgba(ia, 0, False); b2 = rgba(ib, 0, False)
     cv2.imwrite(os.path.join(W, "p_handle.png"), biggest(tight(a[500:1548, 400:570])))        # 2890: the flared-butt tube and its neck
     cv2.imwrite(os.path.join(W, "p_ball1.png"), tight(biggest(a[1512:1700, 640:780]))); cv2.imwrite(os.path.join(W, "p_ball2.png"), tight(biggest(a[1205:1340, 770:900])))
     cv2.imwrite(os.path.join(W, "p_link.png"), a2[740:806, 665:700])
