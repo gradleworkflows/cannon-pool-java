@@ -312,7 +312,7 @@ def handle_fraction(im):
         if (wd[r:r + win] <= 1.4 * sw).all(): return 1.0 - r / H
     return 0.3
 POMMEL_KINDS = {"mace": .62, "long_mace": .70, "long_hammer": .86, "long_pick": .86, "polearm": .88, "hammer": .70, "pick": .66}      # kind: how much of the picture should be handle
-KNIFE_POMMEL = {"KA186", "KA242", "KB077"}
+KNIFE_POMMEL = set()
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
