@@ -80,6 +80,6 @@ def flail_handle(id_, name, hands, hl, chain_m, ball_m, gA, gB, dmin, dmax, spee
     cv2.ellipse(im, (int(cx * SS), int((H - 3) * SS)), (int(2.2 * SS), int(2.2 * SS)), 0, 0, 360, (150, 148, 145, 255), int(1.2 * SS))      # the ring the chain hangs from
     total = round(hl + chain_m + ball_m, 2)
     put(id_, name, "twohand" if hands == 2 else "blunt", hands, total, gA, gB, dmin, dmax, speed, cx, finish(im), risky=True); meta[-1].update(chainLen=chain_m, ballR=ball_m)
-flail_handle("flail", "Flail", 1, 0.50, 0.32, 0.075, 0.40, None, 18, 34, 0.90)
-flail_handle("flail2", "Two-handed flail", 2, 1.25, 0.50, 0.095, 0.16, 0.55, 30, 48, 0.60, w_px=6.2)
+# (drawn with real lighting now: realistic_flails.py)  flail_handle("flail", "Flail", 1, 0.50, 0.32, 0.075, 0.40, None, 18, 34, 0.90)
+# flail_handle("flail2", "Two-handed flail", 2, 1.25, 0.50, 0.095, 0.16, 0.55, 30, 48, 0.60, w_px=6.2)
 json.dump(meta, open(os.path.join(OUT, "extra.json"), "w"), indent=1); print(len(meta), "extra weapons")

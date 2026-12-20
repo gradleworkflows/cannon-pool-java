@@ -230,8 +230,6 @@
  "pike": "extra",
  "warhammer": "extra",
  "mace": "extra",
- "flail": "extra",
- "flail2": "extra",
  "cc_ka255": "extra",
  "cc_ka228": "extra",
  "cc_ka229": "extra",
@@ -311,5 +309,8 @@
  "cc_ka051": "extra",
  "cc_kb035": "extra",
  "cc_kb037": "extra",
- "cc_kb036": "extra"
+ "cc_kb036": "extra",
+ "flail": "extra",
+ "flail2": "extra",
+ "chain": "extra"
 }

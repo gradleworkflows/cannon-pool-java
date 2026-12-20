@@ -42,24 +42,59 @@ public final class Chain {
     }
     s.bvx = (s.x[n] - bx0) / dt / mpx; s.bvy = (s.y[n] - by0) / dt / mpx;
   }
-  /** draws the chain and ball of the state (links, then the spiked ball) */
+  static final double LX = -0.62, LY = -0.78;                                              // light from the upper left, in the picture's plane
+  static double lit(double nx, double ny) { double l = Math.hypot(nx, ny); if (l < 1e-9) return .5; return Math.max(0, Math.min(1, .5 + .5 * (nx * LX + ny * LY) / l)); }
+  /** one tint-multiplied, shaded grey: v = brightness 0..255 of untinted steel */
+  static void shaded(Painter dr, double[][] P, double v, double r, double g, double b, double al) { dr.fill(P, v * r / 255, v * g / 255, v * b / 255, al); }
+  /** a flat link seen face-on: a long ring built from lit quads (inner and outer ellipse), so it has a real hole and a bright side toward the light */
+  static void ring(Painter dr, double cx, double cy, double ux, double uy, double hl, double hw, double tube, double r, double g, double b, double al, double base) {
+    int N = 14; double vx = -uy, vy = ux; double[][] o = new double[N + 1][], in = new double[N + 1][];
+    for (int k = 0; k <= N; k++) { double a = 2 * Math.PI * k / N, ca = Math.cos(a), sa = Math.sin(a);
+      o[k] = new double[] { cx + ux * ca * hl + vx * sa * hw, cy + uy * ca * hl + vy * sa * hw }; in[k] = new double[] { cx + ux * ca * (hl - tube) + vx * sa * (hw - tube), cy + uy * ca * (hl - tube) + vy * sa * (hw - tube) }; }
+    for (int k = 0; k < N; k++) { double a = 2 * Math.PI * (k + .5) / N, nx = ux * Math.cos(a) * hw + vx * Math.sin(a) * hl, ny = uy * Math.cos(a) * hw + vy * Math.sin(a) * hl, L = lit(nx, ny);
+      shaded(dr, new double[][] { o[k], o[k + 1], in[k + 1], in[k] }, base * (.38 + .95 * L) + (L > .88 ? 55 * (L - .88) / .12 : 0), r, g, b, al); }
+  }
+  /** a link seen edge-on: a thin round bar, dark on the shadow side and bright on the lit side */
+  static void bar(Painter dr, double cx, double cy, double ux, double uy, double hl, double hw, double r, double g, double b, double al, double base) {
+    double vx = -uy, vy = ux; double[] w = { -1, -.34, .34, 1 }; double[] sh = { .42, .8, 1.0, .55 };
+    for (int k = 0; k < 3; k++) { double a0 = w[k] * hw, a1 = w[k + 1] * hw, m = (a0 + a1) / 2; double L = lit(vx * m, vy * m); double br = base * (.45 + .75 * L) * (k == 1 ? 1.0 : .82);
+      shaded(dr, new double[][] { { cx - ux * hl + vx * a0, cy - uy * hl + vy * a0 }, { cx + ux * hl + vx * a0, cy + uy * hl + vy * a0 }, { cx + ux * hl + vx * a1, cy + uy * hl + vy * a1 }, { cx - ux * hl + vx * a1, cy - uy * hl + vy * a1 } }, br, r, g, b, al); }
+  }
+  /** the spiked ball, lit from the upper left: a sphere of stacked discs moving toward the light, cone spikes with a bright and a dark flank, spikes facing us as little domes, a hot highlight */
+  static void ball(Painter dr, double cx, double cy, double rb, double ang, double r, double g, double b, double al, boolean spikes) {
+    int sp = 10;
+    if (spikes) for (int k = 0; k < sp; k++) {
+      double a = ang + 2 * Math.PI * k / sp, w = 0.21, ca = Math.cos(a), sa = Math.sin(a), tx = cx + ca * rb * 1.62, ty = cy + sa * rb * 1.62;
+      double[] p1 = { cx + Math.cos(a - w) * rb * .92, cy + Math.sin(a - w) * rb * .92 }, p2 = { cx + Math.cos(a + w) * rb * .92, cy + Math.sin(a + w) * rb * .92 }, pm = { cx + ca * rb * .85, cy + sa * rb * .85 };
+      double l1 = lit(-sa - ca * .35, ca - sa * .35), l2 = lit(sa - ca * .35, -ca - sa * .35);                          // the two flanks face slightly different ways
+      shaded(dr, new double[][] { p1, { tx, ty }, pm }, 55 + 125 * l1, r, g, b, al); shaded(dr, new double[][] { pm, { tx, ty }, p2 }, 55 + 125 * l2, r, g, b, al);
+    }
+    int disc = 9; double[][] c;
+    for (int d = 0; d < disc; d++) {                                                                                        // dark rim to bright core, the core drifting toward the light
+      double f = 1.0 - d / (double) disc, rr = rb * f, sh = (1 - f) * .42 * rb, mx = cx + LX * sh, my = cy + LY * sh, v = 34 + 112 * Math.pow(1 - f, 1.35);
+      c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { mx + Math.cos(2 * Math.PI * k / 16) * rr, my + Math.sin(2 * Math.PI * k / 16) * rr * 1.0 };
+      shaded(dr, c, v, r, g, b, al);
+    }
+    if (spikes) for (int k = 0; k < 5; k++) {                                                                               // spikes pointing at us, drawn as little domes with their own highlight
+      double a = ang + 2 * Math.PI * (k + .37) / 5 + .6, rad = rb * (k % 2 == 0 ? .5 : .66), sx = cx + Math.cos(a) * rad, sy = cy + Math.sin(a) * rad * .8, q = rb * .2;
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + Math.cos(2 * Math.PI * m / 10) * q, sy + Math.sin(2 * Math.PI * m / 10) * q }; shaded(dr, c, 30, r, g, b, al);
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + LX * q * .3 + Math.cos(2 * Math.PI * m / 10) * q * .72, sy + LY * q * .3 + Math.sin(2 * Math.PI * m / 10) * q * .72 }; shaded(dr, c, 112, r, g, b, al);
+    }
+    c = new double[10][]; for (int k = 0; k < 10; k++) c[k] = new double[] { cx + LX * rb * .46 + Math.cos(2 * Math.PI * k / 10) * rb * .16, cy + LY * rb * .46 + Math.sin(2 * Math.PI * k / 10) * rb * .12 }; shaded(dr, c, 238, r, g, b, al * .9);   // specular
+  }
+  /** draws the chain and ball of the state: links (alternately flat and edge-on, each lit), then the spiked ball; a fast ball leaves a motion-blur trail */
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) {
     int n = s.x.length - 1; double lw = Math.max(1.1, 0.014 * mpx);
     for (int i = 0; i < n; i++) {
-      double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double nx = -ey / d * lw, ny = ex / d * lw, sh = i % 2 == 0 ? 1.0 : 0.72;
-      if (i == n - 1) { ex *= 0.8; ey *= 0.8; }
-      dr.fill(new double[][] { { s.x[i] + nx, s.y[i] + ny }, { s.x[i] + ex + nx, s.y[i] + ey + ny }, { s.x[i] + ex - nx, s.y[i] + ey - ny }, { s.x[i] - nx, s.y[i] - ny } }, 150 * sh * r / 255, 148 * sh * g / 255, 145 * sh * b / 255, al);
+      double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
+      double mx = s.x[i] + ux * len / 2, my = s.y[i] + uy * len / 2;
+      if (i % 2 == 0) ring(dr, mx, my, ux, uy, len * .62, lw * 1.9, lw * .85, r, g, b, al, 150); else bar(dr, mx, my, ux, uy, len * .52, lw * .85, r, g, b, al, 128);
     }
     double cx = s.x[n], cy = s.y[n], rb = ballR * mpx, ang = Math.atan2(s.y[n] - s.y[n - 1], s.x[n] - s.x[n - 1]);
-    int sp = 10;
-    for (int k = 0; k < sp; k++) {
-      double a = ang + 2 * Math.PI * k / sp, w = 0.2;
-      dr.fill(new double[][] { { cx + Math.cos(a - w) * rb * .9, cy + Math.sin(a - w) * rb * .9 }, { cx + Math.cos(a) * rb * 1.6, cy + Math.sin(a) * rb * 1.6 }, { cx + Math.cos(a + w) * rb * .9, cy + Math.sin(a + w) * rb * .9 } }, 70 * r / 255, 70 * g / 255, 72 * b / 255, al);
-    }
-    double[][] c = new double[14][]; for (int k = 0; k < 14; k++) c[k] = new double[] { cx + Math.cos(2 * Math.PI * k / 14) * rb, cy + Math.sin(2 * Math.PI * k / 14) * rb };
-    dr.fill(c, 58 * r / 255, 58 * g / 255, 60 * b / 255, al);
-    double[][] hi = new double[10][]; for (int k = 0; k < 10; k++) hi[k] = new double[] { cx - rb * .25 + Math.cos(2 * Math.PI * k / 10) * rb * .38, cy - rb * .3 + Math.sin(2 * Math.PI * k / 10) * rb * .38 };
-    dr.fill(hi, 120 * r / 255, 118 * g / 255, 116 * b / 255, al * .8);
+    double vx = s.bvx * mpx / 60, vy = s.bvy * mpx / 60, sp = Math.hypot(vx, vy);                                         // where the ball was a sixtieth of a second ago, at most three radii back
+    if (sp > 3.2 * rb) { vx *= 3.2 * rb / sp; vy *= 3.2 * rb / sp; sp = 3.2 * rb; }
+    if (sp > rb * .35) { int gh = 6; for (int k = gh; k >= 1; k--) { double f = k / (double) gh; ball(dr, cx - vx * f, cy - vy * f, rb, ang - f * .25, r, g, b, al * .16 * (1 - f * .7), false); } }
+    ball(dr, cx, cy, rb, ang, r, g, b, al, true);
   }
   /** the game's entry point: called from the weapon picture with its matrix M (atlas pixels to painter pixels); the chain hangs from the bottom of the picture */
   static void draw(Painter dr, double[] M, Weapon w, CrewRig.Look lk) {
