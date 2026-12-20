@@ -51,7 +51,7 @@ def hilt_tag(m):
     Rr = m["R"]
     return "swept hilt" if Rr >= 7 else "basket hilt" if Rr >= 5 else "knuckle-bow hilt" if Rr >= 3.6 else "cross hilt"
 meta = json.load(open(os.path.join(SRC, "swords.json")))["swords"]
-items, sprites = [], []
+items, sprites = [], []; UPS = []
 for k in sorted(meta):
     im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl = classify(m); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]
     im = np.rot90(im, 2).copy()                                           # the game draws hilt up, tip down
@@ -59,6 +59,7 @@ for k in sorted(meta):
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
     if tip < hx - 0.01 * W and m["sag"] > 0.02: im = im[:, ::-1].copy(); A = im[..., 3] > 40       # curved blades bend to the right, like the ones already in the atlas
     pxm = hires(H, L) if k not in HIRES_SWORDS else min(HIRES_SWORDS[k], int(H / L)); hp = int(round(L * pxm)); s = hp / H; sw_ = max(4, int(round(W * s)))
+    if s > 1.02: UPS.append((k, round(s, 2)))
     sp = cv2.resize(im, (sw_, hp), interpolation=cv2.INTER_AREA)
     Gr = np.nonzero(sp[:int(hp * m["hf"]) + 1, :, 3] > 40)[1]; cx = float(np.mean(np.nonzero(sp[:max(2, int(hp * m["hf"])), :, 3] > 40)[1])) if Gr.size else sw_ / 2
     hf = m["hf"]; gA = round(0.45 * hf, 3) if hands == 2 else round(0.5 * hf, 3); gB = round(0.95 * hf, 3) if hands == 2 else None
@@ -67,6 +68,8 @@ for k in sorted(meta):
              speed=spd, cx=round(cx, 1), cls=cl)
     if pxm != PXM: d["pxm"] = pxm
     items.append(d); sprites.append(sp)
+print("pictures stretched larger than their source (pixel risk):", UPS)
+if any(v > 1.15 for _, v in UPS): sys.exit("RULE BROKEN: a weapon picture is blown up past its source (it would look like pixel art): %s" % UPS)
 # the weapons made by extra_weapons.py (katana family, pike, hammer, mace, flails): already at 130 px/m
 EXD = os.path.join(SRC, "extra"); extra_ids = set()
 for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.endswith(".json")):

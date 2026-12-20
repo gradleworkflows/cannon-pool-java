@@ -247,6 +247,7 @@ for w, tag in ((WA, "A"), (WB, "B")):
         if v["junk"] and k not in FORCE and k not in ALLOW: continue
         pieces.append((k, p, v, src.get(k, {})))
 swords, extras, seen, review, dup = {}, [], [], [], []
+UP = []
 for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_px"]):
     im = cv2.imread(p, cv2.IMREAD_UNCHANGED)
     if k in FLIP: im = np.rot90(im, 2).copy()
@@ -272,11 +273,12 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
     ppm = H / L; pxm = 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm)); hp = int(round(L * pxm)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2
+    if s > 1.02: UP.append((k, round(s, 2)))
     eid = "cc_" + k.lower(); cv2.imwrite(os.path.join(EX, eid + ".png"), sp, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     extras.append(dict(id=eid, name="%s (%s)" % (name, k), family=fam, hands=hands, lenM=L, gripA=gA, gripB=gB, dmin=dmin, dmax=dmax, speed=spd, cx=round(cx, 1), risky=False, w=w_, h=hp, kind=kind, pxm=pxm))
 meta = json.load(open(os.path.join(SRC, "swords.json")))
 meta["swords"] = {k: v for k, v in meta["swords"].items() if not k.startswith(("KA", "KB"))}; meta["swords"].update(swords)
 json.dump(meta, open(os.path.join(SRC, "swords.json"), "w"), indent=1)
 json.dump(extras, open(os.path.join(EX, "extra_cc0.json"), "w"), indent=1)
-json.dump({"review": review, "dup": dup}, open("/tmp/cc0/import_report.json", "w"))
+json.dump({"review": review, "dup": dup, "upscaled": UP}, open("/tmp/cc0/import_report.json", "w"))
 print(len(swords), "swords,", len(extras), "other weapons;", len(review), "without hilt (review),", len(dup), "duplicates")

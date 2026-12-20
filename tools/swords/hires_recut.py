@@ -17,7 +17,7 @@ for k in ids:
     res = cv2.matchTemplate(small, t, cv2.TM_SQDIFF, mask=cv2.merge([m, m, m]))
     _, _, loc, _ = cv2.minMaxLoc(res); x, y = loc; h, w = cut.shape[:2]
     X0, Y0, X1, Y1 = [int(round(v / s)) for v in (x, y, x + w, y + h)]; crop = ph[Y0:Y1, X0:X1]
-    alpha = cv2.resize(cut[..., 3], (crop.shape[1], crop.shape[0]), interpolation=cv2.INTER_CUBIC); alpha = cv2.erode(alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))); alpha = cv2.GaussianBlur(alpha, (0, 0), 0.8)      # one pixel in: no halo of the wall
+    alpha = cv2.resize(cut[..., 3], (crop.shape[1], crop.shape[0]), interpolation=cv2.INTER_CUBIC); alpha = cv2.erode(alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))) if os.environ.get("ERODE", "1") == "1" else alpha; alpha = cv2.GaussianBlur(alpha, (0, 0), 0.8)      # one pixel in: no halo of the wall
     hi = np.dstack([crop, alpha]); r, _ = upright(hi)
     if r.shape[0] > 900: q = 900.0 / r.shape[0]; r = cv2.resize(r, None, fx=q, fy=q, interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(R, "assets_src", "swords", "_work", "hires", k + ".png"), r); print(k, "photo", ph.shape[:2], "piece was", cut.shape[:2], "now", r.shape[:2], "match", round(float(cv2.minMaxLoc(res)[0]) / max(1, m.sum() / 255 * 3 * 255 * 255) , 4))
