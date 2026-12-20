@@ -95,7 +95,7 @@ ids = args or sorted(info)
 for i in ids:
     im = cv2.imread(os.path.join(WORK, "upright", i + ".png"), cv2.IMREAD_UNCHANGED)
     if im is None: continue
-    if info[i].get("junk"): continue
+    if info[i].get("junk") and not args: continue          # small pieces are coloured only when asked for by id
     out = colourise(im, info[i]["guard_frac"], style) if info[i].get("has_hilt", True) else steel_only(im)
     cv2.imwrite(os.path.join(WORK, "colour", i + ".png"), out)
 print(len(ids), "coloured with", style, "hilt")
