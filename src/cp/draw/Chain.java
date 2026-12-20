@@ -115,10 +115,11 @@ public final class Chain {
   }
   /** draws the chain and ball of the state: links (alternately flat and edge-on, each lit), then the spiked ball; a fast ball leaves a motion-blur trail */
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) { paint(dr, s, mpx, ballR, r, g, b, al, null, 1, null); }
-  /** one pitch of a photographed chain, stretched to the length of the segment it sits on (its top at the segment's start, so successive pictures stack into a chain) */
-  static void photoLink(Painter dr, Weapon lw, double x0, double y0, double ux, double uy, double len, double r, double g, double b, double al) {
-    double k = len / (lw.lenM * lw.pxm), th = Math.atan2(uy, ux) - Math.PI / 2, ca = Math.cos(th) * k, sa = Math.sin(th) * k, u0 = lw.x + lw.cx, v0 = lw.y + lw.gripA * lw.h;
-    double[] M = { ca, sa, -sa, ca, x0 - (ca * u0 - sa * v0), y0 - (sa * u0 + ca * v0) }; double[][] c = { { lw.x, lw.y }, { lw.x + lw.w, lw.y }, { lw.x + lw.w, lw.y + lw.h }, { lw.x, lw.y + lw.h } }, P = new double[4][];
+  /** one photographed link, centred on (cx, cy), long axis along (ux, uy), len long; wscale narrows it (a link turned edge-on to us) */
+  static void photoLink(Painter dr, Weapon lw, double cx, double cy, double ux, double uy, double len, double wscale, double r, double g, double b, double al) {
+    double k = len / lw.h, kw = k * wscale, th = Math.atan2(uy, ux) - Math.PI / 2, ca = Math.cos(th), sa = Math.sin(th), u0 = lw.x + lw.w / 2, v0 = lw.y + lw.h / 2;
+    double[] M = { ca * kw, sa * kw, -sa * k, ca * k, 0, 0 }; M[4] = cx - (M[0] * u0 + M[2] * v0); M[5] = cy - (M[1] * u0 + M[3] * v0);
+    double[][] c = { { lw.x, lw.y }, { lw.x + lw.w, lw.y }, { lw.x + lw.w, lw.y + lw.h }, { lw.x, lw.y + lw.h } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
     dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
   }
@@ -131,10 +132,16 @@ public final class Chain {
   }
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_, Weapon linkW) {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
+    Weapon edgeW = linkW == null ? null : Weapon.get(linkW.id + "_edge");
+    if (linkW != null) {                                                                                                       // photographed links: those turned edge-on first, then the face-on ones over them, so each edge-on link passes through the hole of its neighbours
+      for (int pass = 1; pass >= 0; pass--) for (int i = pass; i < n; i += 2) {
+        double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d;
+        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex / 2, s.y[i] + ey / 2, ux, uy, d * 2.3, pass == 1 ? .40 : .82, r, g, b, al);
+      }
+    } else
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
       double mx = s.x[i] + ux * len / 2, my = s.y[i] + uy * len / 2;
-      if (linkW != null) { photoLink(dr, linkW, s.x[i], s.y[i], ux, uy, d, r, g, b, al); continue; }
       if (i % 2 == 0) { ringShadow(dr, mx, my, ux, uy, len * .66, lw * 1.55, r, g, b, al); ring(dr, mx, my, ux, uy, len * .66, lw * 1.55, lw * .98, r, g, b, al, 150); }
       else { ringShadow(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al); bar(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al, 128); }
     }

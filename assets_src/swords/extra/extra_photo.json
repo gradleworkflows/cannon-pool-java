@@ -43,15 +43,31 @@
   "name": "Chain link",
   "family": "prop",
   "hands": 0,
-  "lenM": 0.058,
-  "gripA": 0.1522,
+  "lenM": 0.1,
+  "gripA": 0.5,
   "gripB": null,
   "dmin": 0,
   "dmax": 0,
   "speed": 1,
   "cx": 18.0,
   "w": 36,
-  "h": 46,
-  "pxm": 560
+  "h": 85,
+  "pxm": 847.6
+ },
+ {
+  "id": "chain_link_edge",
+  "name": "Chain link, edge-on",
+  "family": "prop",
+  "hands": 0,
+  "lenM": 0.1,
+  "gripA": 0.5,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 18.0,
+  "w": 36,
+  "h": 85,
+  "pxm": 847.6
  }
 ]
