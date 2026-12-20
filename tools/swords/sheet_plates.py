@@ -58,7 +58,8 @@ for f in files:
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
     k = 900 / max(g.shape); gs = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else g
     x, y, w, h = plate_bbox(gs)
-    n = count_swords(gs[y:y + h, x:x + w])
+    n = 1 if os.environ.get('FORCE') == '1' else count_swords(gs[y:y + h, x:x + w])      # FORCE: hand-picked photos, no automatic filter (busy backgrounds are cut out by the user)
+    if os.environ.get('FORCE') == '1': x, y, w, h = 0, 0, gs.shape[1], gs.shape[0]
     if 1 <= n <= 8: use.append((f, int(x / k), int(y / k), int(w / k), int(h / k), n))
 print(len(use), "of", len(files), "photos used;", sum(u[5] for u in use), "swords expected")
 
@@ -74,7 +75,7 @@ for s in range(math.ceil(len(use) / PER)):
         sheet[y0:y0 + CH, x0:x0 + CW] = 128
         ox, oy = x0 + (CW - im.shape[1]) // 2, y0 + (CH - im.shape[0]) // 2
         sheet[oy:oy + im.shape[0], ox:ox + im.shape[1]] = im
-        pid = "P%03d" % (s * PER + i + 1)
+        pid = os.environ.get("PFX", "P") + "%03d" % (s * PER + i + 1)
         cv2.putText(sheet, pid, (x0 + 4, y0 + CH + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
         cells.append({"id": pid, "file": f, "x": x0, "y": y0, "w": CW, "h": CH, "img": [ox, oy, im.shape[1], im.shape[0]], "swords": n})
     name = f"plates_{s + 1}.jpg"; cv2.imwrite(os.path.join(WORK, name), sheet, [cv2.IMWRITE_JPEG_QUALITY, 88])
