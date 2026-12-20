@@ -188,7 +188,7 @@
   "name": "weight",
   "family": "prop",
   "hands": 1,
-  "lenM": 0.1,
+  "lenM": 0.095,
   "gripA": 0.06,
   "gripB": null,
   "dmin": 0,
@@ -196,7 +196,7 @@
   "speed": 1,
   "cx": 47.0,
   "w": 94,
-  "h": 84,
+  "h": 80,
   "pxm": 840
  },
  {

@@ -2,12 +2,12 @@
    python3 tools/swords/met_flails.py .   (reads /tmp/cc0/photos*/70756217.jpg and 58752587.jpg once, then works from assets_src/swords/_work/met/*.png)"""
 import cv2, numpy as np, os, sys, json, glob
 R = sys.argv[1] if len(sys.argv) > 1 else "."; W = os.path.join(R, "assets_src", "swords", "_work", "met"); OUT = os.path.join(R, "assets_src", "swords", "extra"); os.makedirs(W, exist_ok=True)
-def rgba(im, th=150, fill=True, hold=None):
+def rgba(im, th=150, fill=True, close=5):
     """cut-out without the backdrop: solid pieces get a filled, slightly eroded matte with colours pulled from inside the edge (no grey fringe, no shadow); thin chains get a soft matte with the backdrop colour taken back out"""
     H, Wd = im.shape[:2]; sm = cv2.resize(im, (Wd // 8, H // 8), interpolation=cv2.INTER_AREA); bg = cv2.resize(cv2.medianBlur(sm, 41), (Wd, H), interpolation=cv2.INTER_CUBIC)
     d = np.abs(im.astype(int) - bg.astype(int)).sum(2).astype(np.float32)
     if fill:
-        m = (d > th).astype(np.uint8) * 255; m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        m = (d > th).astype(np.uint8) * 255; m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close, close)))
         ff = m.copy(); cv2.floodFill(ff, np.zeros((H + 2, Wd + 2), np.uint8), (0, 0), 128); m = np.where(ff == 128, 0, 255).astype(np.uint8)
         core = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))); ring = cv2.dilate(core, np.ones((9, 9), np.uint8)) & ~cv2.erode(core, np.ones((9, 9), np.uint8))
         rgb = cv2.inpaint(im, ring, 4, cv2.INPAINT_TELEA); al = cv2.GaussianBlur(core, (0, 0), 0.9); return np.dstack([rgb, al])
@@ -99,7 +99,8 @@ if not os.path.exists(os.path.join(W, "s_handle.png")):
     ia = cv2.imread(glob.glob("/tmp/cc0/photos*/58752556.jpg")[0]); ib = cv2.imread(glob.glob("/tmp/cc0/photos*/58747991.jpg")[0]); a = rgba(ia, 60); b = rgba(ib, 60); a2 = rgba_dark(ia, 45, 40); b2 = rgba_dark(ib, 30, 40); S = 1 / 0.35
     hs0 = a[int(70 * S):int(570 * S), int(222 * S):int(274 * S)].copy(); hs0[:int(40 * S), :int(15 * S), 3] = 0                  # the top ring stays, the chain passing through it on the left does not
     cv2.imwrite(os.path.join(W, "s_handle.png"), tight(biggest(hs0)))
-    cv2.imwrite(os.path.join(W, "s_ball.png"), tight(biggest(a[int(15 * S):int(170 * S), int(20 * S):int(138 * S)])))
+    a3 = rgba(ia, 110, True, 29); sb = a3[int(15 * S):int(170 * S), int(20 * S):int(134 * S)].copy()          # a stricter matte for the ball: the soft shadow beside its spikes is not part of it
+    cv2.imwrite(os.path.join(W, "s_ball.png"), tight(biggest(sb)))
     cv2.imwrite(os.path.join(W, "s_link.png"), a2[int(66 * S):int(122 * S), int(158 * S):int(232 * S)])
     chain = b.copy(); chain[:, :int(478 * S), 3] = chain[:, :int(478 * S), 3]; hb = b.copy(); hb[int(76 * S):int(400 * S), int(55 * S):int(114 * S), 3] = 0          # the handle is everything outside the box around the chain and weight
     cv2.imwrite(os.path.join(W, "t_handle.png"), tight(biggest(hb[int(40 * S):int(600 * S), int(98 * S):int(385 * S)])))
