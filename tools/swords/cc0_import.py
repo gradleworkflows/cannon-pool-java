@@ -57,32 +57,29 @@ def extend_cut_top(im, grow=0.9):
         row[~m] = 0; row[m, 3] = np.maximum(row[m, 3], 255) if True else 0
         new[n - 1 - i, c0:c0 + wdt] = row
     return np.vstack([new, im]), True
-GRAFT = {"KA030": "top", "KA031": "bottom", "KA225": "top", "KA227": "bottom", "KA006": "bottom"}      # bare Japanese blades: which end holds the tang
-def graft_hilt(im, tang):
-    """Japanese blade without handle: cut the tang off, add habaki, tsuba and a wrapped tsuka (drawn, 4x supersampled).  Blade stands tip up, so the hilt goes below."""
+GRAFT = {"KA030": ("top", "KA009"), "KA031": ("bottom", "KA204"), "KA225": ("top", "KA275"), "KA227": ("bottom", "KA267"), "KA006": ("bottom", "KA015")}   # bare Japanese blade: (tang end, donor katana)
+def donor_hilt(path):
+    """real photographed handle: from the tsuba down to the pommel, cut out of a complete katana (it stands tip up, hilt at the bottom).  returns (image, tsuka width, tsuba rows)"""
+    im = cv2.imread(path, cv2.IMREAD_UNCHANGED); a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = im.shape[0]
+    wd = np.convolve(a.sum(1).astype(float), np.ones(3) / 3, "same")
+    flipped = os.path.basename(path).startswith("KA267")                                                                                         # this close-up stands with the handle at the top
+    if flipped: im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; wd = np.convolve(a.sum(1).astype(float), np.ones(3) / 3, "same")
+    lo = int(H * .04) if flipped else int(H * .4); g = lo + int(np.argmax(wd[lo:H - int(H * .08)]))                                                 # the widest row is the tsuba
+    tw = float(np.median(wd[g + max(3, int(H * .06)):H - 2])); top = g
+    while top > 0 and wd[top - 1] > (wd[g] + tw) / 2: top -= 1
+    hilt = im[max(0, top - 1):]; return hilt, tw, max(2, g - top + 1)
+def graft_hilt(im, tang, donor):
+    """Japanese blade without handle: cut the tang off and put a real tsuka and tsuba (copied from a complete katana) on it.  Blade stands tip up, the hilt goes below."""
     if tang == "top": im = np.rot90(im, 2).copy()
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H, W = im.shape[:2]
     im = im[:int(H * .94)]; H = im.shape[0]; a = im[..., 3] > 40
-    rows = np.nonzero(a[-6:].any(1))[0]; cols = np.nonzero(a[H - 8:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0; bw = float(np.median(a[int(H * .5):int(H * .9)].sum(1))); bw = max(bw, 6.0)
-    SS = 4; pad = int(bw * 4); CW = W + 2 * pad; hl = int(bw * 8.5); ch = int(bw * 3) + hl
-    can = np.zeros((ch * SS, CW * SS, 4), np.uint8); X = int((cx + pad) * SS); S = SS
-    def rect(x0, y0, x1, y1, col): cv2.rectangle(can, (int(x0 * S), int(y0 * S)), (int(x1 * S), int(y1 * S)), (*col, 255), -1)
-    y = 0.0
-    rect(X / S - bw * .62, y, X / S + bw * .62, y + bw * 1.1, (60, 140, 190)); y += bw * 1.1                       # habaki (gilt copper), BGR
-    rect(X / S - bw * 1.55, y, X / S + bw * 1.55, y + bw * .42, (46, 44, 44)); rect(X / S - bw * 1.55, y + bw * .38, X / S + bw * 1.55, y + bw * .46, (70, 120, 160)); y += bw * .46     # tsuba
-    t0 = y; tw = bw * 0.62
-    cv2.ellipse(can, (X, int((t0 + hl * .5 / S * S) * S)), (int(tw * S), int(hl * .5 * S)), 0, 0, 360, (190, 205, 215, 255), -1)       # ray skin under the wrap
-    rect(X / S - tw, t0 + bw * .2, X / S + tw, t0 + hl - bw * .6, (190, 205, 215))
-    step = bw * .95; n = int((hl - bw * 1.0) / step)
-    for i in range(n):                                                                                       # ito: dark braid, crossing diamonds
-        y0 = t0 + bw * .3 + i * step
-        cv2.line(can, (int((X / S - tw) * S), int(y0 * S)), (int((X / S + tw) * S), int((y0 + step) * S)), (38, 30, 30, 255), int(bw * .34 * S))
-        cv2.line(can, (int((X / S + tw) * S), int(y0 * S)), (int((X / S - tw) * S), int((y0 + step) * S)), (38, 30, 30, 255), int(bw * .34 * S))
-    rect(X / S - tw * .98, t0 + hl - bw * .8, X / S + tw * .98, t0 + hl - bw * .3, (60, 140, 190))                       # kashira
-    cv2.circle(can, (X, int((t0 + bw * 3.2) * S)), int(bw * .28 * S), (70, 150, 200, 255), -1)                         # menuki
-    can = cv2.resize(can, (CW, ch), interpolation=cv2.INTER_AREA)
-    out = np.zeros((H + ch, CW, 4), np.uint8); out[:H, pad:pad + W] = im
-    ov = can[..., 3:] / 255.0; reg = out[H - int(bw * .2):H - int(bw * .2) + ch]; n_ = reg.shape[0]; reg[...] = (can[:n_] * ov[:n_] + reg * (1 - ov[:n_])).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], can[:n_, :, 3])
+    cols = np.nonzero(a[H - 8:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0; bw = max(6.0, float(np.median(a[int(H * .5):int(H * .9)].sum(1))))
+    hilt, tw, tt = donor_hilt(donor); k = 1.15 * bw / tw
+    hilt = cv2.resize(hilt, (max(2, int(hilt.shape[1] * k)), max(2, int(hilt.shape[0] * k))), interpolation=cv2.INTER_AREA); hh, hw = hilt.shape[:2]
+    ha = hilt[..., 3] > 40; hc = np.mean(np.nonzero(ha[int(hh * .5):].any(0))[0]) if ha[int(hh * .5):].any() else hw / 2          # the tsuka axis
+    pad = hw; out = np.zeros((H + hh, W + 2 * pad, 4), np.uint8); out[:H, pad:pad + W] = im
+    x0 = int(round(cx + pad - hc)); y0 = H - max(1, int(tt * k * .35)); reg = out[y0:y0 + hh, x0:x0 + hw]; hh2, hw2 = reg.shape[:2]; h2 = hilt[:hh2, :hw2]; ov = h2[..., 3:] / 255.0
+    reg[...] = (h2 * ov + reg * (1 - ov)).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], h2[..., 3])
     return out
 def extend_bottom(im, grow=0.5):
     """pole of a polearm cut off at the butt (bottom here): repeat the pole's own texture"""
@@ -119,7 +116,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
     if k in EXT: im, grown = extend_cut_top(im); a = im[..., 3] > 40
-    if k in GRAFT: im = graft_hilt(im, GRAFT[k]); a = im[..., 3] > 40
+    if k in GRAFT: im = graft_hilt(im, GRAFT[k][0], os.path.join(WA, "colour", GRAFT[k][1] + ".png")); a = im[..., 3] > 40
     if kind is None:
         if not v["has_hilt"] and k not in FORCE_SWORD: review.append(k); continue
         swords[k] = {**v, "photo": src.get("file", ""), "plate": src.get("plate", "")}; v["len_px"] = im.shape[0]; cv2.imwrite(os.path.join(SRC, "swords", k + ".png"), im); continue
