@@ -62,10 +62,10 @@ for k in sorted(meta):
              speed=spd, cx=round(cx, 1), cls=cl)
     items.append(d); sprites.append(sp)
 # the weapons made by extra_weapons.py (katana family, pike, hammer, mace, flails): already at 130 px/m
-EX = os.path.join(SRC, "extra", "extra.json"); extra_ids = set()
-if os.path.exists(EX):
-    for e in json.load(open(EX)):
-        extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(SRC, "extra", e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
+EXD = os.path.join(SRC, "extra"); extra_ids = set()
+for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.endswith(".json")):
+    for e in json.load(open(os.path.join(EXD, EXF))):
+        extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(EXD, e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
         d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
         if e.get("risky"): d["risky"] = True
         if e.get("chainLen"): d["chainLen"] = e["chainLen"]; d["ballR"] = e["ballR"]
