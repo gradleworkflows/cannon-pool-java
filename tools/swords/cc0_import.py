@@ -312,6 +312,7 @@ def handle_fraction(im):
         if (wd[r:r + win] <= 1.4 * sw).all(): return 1.0 - r / H
     return 0.3
 POMMEL_KINDS = {"mace": .62, "long_mace": .70, "long_hammer": .86, "long_pick": .86, "polearm": .88, "hammer": .70, "pick": .66}      # kind: how much of the picture should be handle
+KNIFE_POMMEL = {"KA186", "KA242", "KB077"}
 EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA092 KB035 KB036 KB037 KB038".split())
 if os.environ.get("GRAFT_TOOL"):                                                                                                                  # GRAFT_TOOL=out.html: write the hand-placement page and stop
     import base64
@@ -372,6 +373,8 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
             n = min(0.8 * H0, (POMMEL_KINDS[kind] * H0 - hf * H0) / (1 - POMMEL_KINDS[kind])); im = donor_pole_extend(im, k, n); L *= im.shape[0] / H0; L = round(min(L, 1.5 if kind in ("mace", "hammer", "pick") else 2.4), 2)
             print("  short handle %s: +%d px, now %.2f m" % (k, int(n), L))
         if not has_pommel(im): im, _ok = donor_pommel_add(im, k)
+    if k in KNIFE_POMMEL:                                                                                      # knives whose handle is cut flat at the top: a real knob from a complete grip
+        a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H0 = im.shape[0]; im, _ok = donor_pommel_add(im, k); L = round(L * im.shape[0] / H0, 2)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
     ppm = H / L; pxm = 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm)); hp = int(round(L * pxm)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2
