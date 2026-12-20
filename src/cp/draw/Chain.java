@@ -134,9 +134,10 @@ public final class Chain {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
     Weapon edgeW = linkW == null ? null : Weapon.get(linkW.id + "_edge");
     if (linkW != null) {                                                                                                       // photographed links: those turned edge-on first, then the face-on ones over them, so each edge-on link passes through the hole of its neighbours
-      for (int pass = 1; pass >= 0; pass--) for (int i = pass; i < n; i += 2) {
-        double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d;
-        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex / 2, s.y[i] + ey / 2, ux, uy, d * 2.3, pass == 1 ? .40 : .82, r, g, b, al);
+      int sub = 2, m = n * sub;                                                                                              // two links to every simulated segment, so the links are the size of real ones
+      for (int pass = 1; pass >= 0; pass--) for (int q = pass; q < m; q += 2) {
+        int i = q / sub; double f0 = (q % sub) / (double) sub, f1 = (q % sub + 1) / (double) sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey) / sub; if (d < 1e-6) continue; double ux = ex / (d * sub), uy = ey / (d * sub);
+        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex * (f0 + f1) / 2, s.y[i] + ey * (f0 + f1) / 2, ux, uy, d * 2.1, pass == 1 ? .40 : .85, r, g, b, al);
       }
     } else
     for (int i = 0; i < n; i++) {
