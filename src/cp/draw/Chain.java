@@ -152,7 +152,7 @@ public final class Chain {
     double vx = s.bvx * mpx / 60, vy = s.bvy * mpx / 60, sp = Math.hypot(vx, vy);                                         // where the ball was a sixtieth of a second ago, at most three radii back
     if (sp > 3.2 * rb) { vx *= 3.2 * rb / sp; vy *= 3.2 * rb / sp; sp = 3.2 * rb; }
     if (bw != null) {                                                                                                         // a photographed head
-      if (sp > rb * .35) for (int k = 4; k >= 1; k--) { double f = k / 4.0; photoBall(dr, bw, K_, cx - vx * f, cy - vy * f, mpx, ang - f * .25, r, g, b, al * .17 * (1 - f * .7)); }
+      if (sp > rb * .9) for (int k = 3; k >= 1; k--) { double f = k / 3.0; photoBall(dr, bw, K_, cx - vx * f, cy - vy * f, mpx, ang - f * .25, r, g, b, al * .09 * (1 - f * .7)); }
       photoBall(dr, bw, K_, cx, cy, mpx, ang, r, g, b, al); return; }
     if (sp > rb * .35) { int gh = 6; for (int k = gh; k >= 1; k--) { double f = k / (double) gh; ball(dr, cx - vx * f, cy - vy * f, rb, ang - f * .25, r, g, b, al * .16 * (1 - f * .7), false); } }
     ball(dr, cx, cy, rb, ang, r, g, b, al, true);
