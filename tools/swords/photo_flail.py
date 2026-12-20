@@ -1,27 +1,35 @@
-"""The one-handed flail, assembled from one real photographed weapon (KB022, a wooden-hafted spiked-ball mace, re-cut from the full photo): its haft cut off at the brass band above the head,
-and its spiked head as the flail's ball (a picture that turns with the chain). The chain between them is the game's live chain.
-python3 photo_flail.py repo_root   (after realistic_flails.py)  -> extra/flail.png, extra/flail_ball.png, extra_photo.json"""
+"""The one-handed flail made of real photographed parts: the slim haft of the mace KB022, and from the morning star KB012 its round spiked iron ball and heavy forged iron links (both re-cut from the full photos):
+  flail.png        the haft (handle)             flail_ball.png   the spiked ball with its eye-bolt (a picture that turns with the chain)
+  chain_link.png   one real forged link, cut out of the photo and straightened (the game draws it along the live chain, narrowed on every second link so they look interlocked)
+python3 photo_flail.py repo_root    (after realistic_flails.py; first: hires_recut.py repo /tmp/cc0/wkB /tmp/cc0/wkB/plates_layout.json KB012)"""
 import sys, os, json
 import numpy as np, cv2
 R = sys.argv[1] if len(sys.argv) > 1 else "."
-OUT = os.path.join(R, "assets_src", "swords", "extra"); SRCP = os.path.join(R, "assets_src", "swords", "_work", "hires", "KB022.png")
-im = cv2.imread(SRCP, cv2.IMREAD_UNCHANGED); H = im.shape[0]; NAT = H / 0.70                       # the mace is 0.70 m long in the game
-a = im[..., 3] > 40; w = a.sum(1)
-head0 = int(np.nonzero(w > 60)[0][0]) - 40                                                        # a little above where the head's spikes begin
-band = 592                                                                                         # just below the lower brass band
-PXM_H, PXM_B = 260, 340                                                                            # atlas pixels per metre of the handle and of the ball
-def crop(piece):
-    ys, xs = np.nonzero(piece[..., 3] > 40); return piece[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-hand = crop(im[:band]); hs = PXM_H / NAT; hand = cv2.resize(hand, (max(4, int(hand.shape[1] * hs)), int(hand.shape[0] * hs)), interpolation=cv2.INTER_AREA)
-if os.environ.get("BALL", "KA130:232") != "KB022":                                                                          # another photographed head: BALL=<id>:<first row of the head>, from the 0.70 m mace pieces
-    bid, brow = os.environ.get("BALL", "KA130:232").split(":"); bim = cv2.imread(os.path.join("/tmp/cc0", "wkA" if bid.startswith("KA") else "wkB", "colour", bid + ".png"), cv2.IMREAD_UNCHANGED); im = bim; NAT = bim.shape[0] / 0.70; head0 = int(brow)
-ball = im[head0:]; ys, xs = np.nonzero(ball[..., 3] > 40); ball = ball[ys.min():, xs.min():xs.max() + 1]; ball = cv2.resize(ball, (max(4, int(ball.shape[1] * PXM_B / NAT)), int(ball.shape[0] * PXM_B / NAT)), interpolation=cv2.INTER_AREA)
-bw = (ball[..., 3] > 40).sum(1); cy = int(np.argmax(bw)) if os.environ.get("BALL", "KA130:232") == "KB022" else int(ball.shape[0] * .12); cx_b = float(np.mean(np.nonzero(ball[cy, :, 3] > 40)[0]))                 # the centre of the ball body: its widest row
-cv2.imwrite(os.path.join(OUT, "flail.png"), hand); cv2.imwrite(os.path.join(OUT, "flail_ball.png"), ball)
-cxh = float(np.mean(np.nonzero(hand[2, :, 3] > 40)[0])) if (hand[2, :, 3] > 40).any() else hand.shape[1] / 2
-hl = round(hand.shape[0] / PXM_H, 3); chain, ballr = 0.32, 0.075
-meta = [dict(id="flail", name="Flail", family="blunt", hands=1, lenM=round(hl + chain + ballr, 2), gripA=0.40, gripB=None, dmin=18, dmax=34, speed=0.90, cx=round(cxh, 1), risky=True, w=hand.shape[1], h=hand.shape[0], pxm=PXM_H, chainLen=chain, ballR=ballr, ballItem="flail_ball", ballK=1.0),
-        dict(id="flail_ball", name="Flail ball", family="prop", hands=0, lenM=round(ball.shape[0] / PXM_B, 3), gripA=round(cy / ball.shape[0], 3), gripB=None, dmin=0, dmax=0, speed=1, cx=round(cx_b, 1), w=ball.shape[1], h=ball.shape[0], pxm=PXM_B)]
+OUT = os.path.join(R, "assets_src", "swords", "extra"); im = cv2.imread(os.path.join(R, "assets_src", "swords", "_work", "hires", "KB012.png"), cv2.IMREAD_UNCHANGED)
+NAT = 1120.0                                                                      # photo pixels per metre: the stick is about 0.6 m long, the ball about 11 cm across
+rgb = im[..., :3].astype(np.float32); lum = rgb.mean(2); alpha = (im[..., 3] > 40)
+def smooth(x, lo, hi): return np.clip((x - lo) / (hi - lo), 0, 1)
+def tight(p):
+    ys, xs = np.nonzero(p[..., 3] > 40); return p[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+def scaled(p, pxm): s = pxm / NAT; return cv2.resize(p, (max(3, int(round(p.shape[1] * s))), max(3, int(round(p.shape[0] * s)))), interpolation=cv2.INTER_AREA)
+# the handle: KB022's slim wooden haft with its brass bands (a second photographed mace, 0.70 m long), cut just below the lower band; KB012's own stick is a stubby, thick branch
+h22 = cv2.imread(os.path.join(R, "assets_src", "swords", "_work", "hires", "KB022.png"), cv2.IMREAD_UNCHANGED); stick = tight(h22[:592]); NAT_H = h22.shape[0] / 0.70
+# the ball and its eye-bolt: dark iron, rows 322..472, left of the stick
+bl = im.copy(); bl[..., 3] = (alpha & (np.arange(im.shape[1])[None, :] < 135) & (lum < 150)).astype(np.uint8) * 255; bl = bl[322:474]; bl[..., 3] = cv2.GaussianBlur(bl[..., 3], (0, 0), .8)
+ball = tight(bl)
+# one link: turn the photo so the first link stands upright, then cut it with its hole open (iron is dark, the background pale)
+cx, cy, ang = 82.0, 518.0, 30.0
+M = cv2.getRotationMatrix2D((cx, cy), -ang, 1.0); rot = cv2.warpAffine(im, M, (im.shape[1], im.shape[0]), flags=cv2.INTER_CUBIC)
+lk = rot[476:541, 50:125].copy(); l2 = lk[..., :3].astype(np.float32).mean(2)                  # one pitch of the chain (the chain is the same every link), x one link wide
+lk[..., 3] = (smooth(138 - l2, 0, 40) * 255 * (lk[..., 3] > 30)).astype(np.uint8); lk = tight(lk)
+PXM_H, PXM_B, PXM_L = 260, 300, 560
+hand = cv2.resize(stick, (max(3, int(round(stick.shape[1] * PXM_H / NAT_H))), int(round(stick.shape[0] * PXM_H / NAT_H))), interpolation=cv2.INTER_AREA); ballp = scaled(ball, PXM_B); link = scaled(lk, PXM_L)
+cv2.imwrite(os.path.join(OUT, "flail.png"), hand); cv2.imwrite(os.path.join(OUT, "flail_ball.png"), ballp); cv2.imwrite(os.path.join(OUT, "chain_link.png"), link)
+bys, bxs = np.nonzero(ball[..., 3] > 40); stem_x = float(np.mean(np.nonzero(ball[-6:, :, 3] > 40)[1])) * PXM_B / NAT           # where the eye-bolt ends: the chain hangs from here
+cxh = float(np.mean(np.nonzero(hand[3, :, 3] > 40)[0])); hl = round(hand.shape[0] / PXM_H, 3); chain, ballr = 0.30, 0.06
+meta = [dict(id="flail", name="Flail", family="blunt", hands=1, lenM=round(hl + chain + ballr, 2), gripA=0.40, gripB=None, dmin=18, dmax=34, speed=0.90, cx=round(cxh, 1), risky=True, w=hand.shape[1], h=hand.shape[0], pxm=PXM_H, chainLen=chain, ballR=ballr, ballItem="flail_ball", ballK=1.0, linkItem="chain_link"),
+        dict(id="flail_ball", name="Flail ball", family="prop", hands=0, lenM=round(ballp.shape[0] / PXM_B, 3), gripA=0.985, gripB=None, dmin=0, dmax=0, speed=1, cx=round(stem_x, 1), w=ballp.shape[1], h=ballp.shape[0], pxm=PXM_B, ballUp=True),
+        dict(id="chain_link", name="Chain link", family="prop", hands=0, lenM=round(link.shape[0] / PXM_L, 3), gripA=0.0, gripB=None, dmin=0, dmax=0, speed=1, cx=round(link.shape[1] / 2.0, 1), w=link.shape[1], h=link.shape[0], pxm=PXM_L)]
 json.dump(meta, open(os.path.join(OUT, "extra_photo.json"), "w"), indent=1)
 rj = os.path.join(OUT, "extra_real.json"); e = [t for t in json.load(open(rj)) if t["id"] != "flail"]; json.dump(e, open(rj, "w"), indent=1)
-print("handle", hand.shape, "ball", ball.shape, "centre", round(cx_b, 1), cy, "handle %.2f m" % hl)
+print("stick", hand.shape, "ball", ballp.shape, "link", link.shape)

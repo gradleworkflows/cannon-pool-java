@@ -81,6 +81,8 @@ for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.ends
         if e.get("risky"): d["risky"] = True
         if e.get("chainLen"): d["chainLen"] = e["chainLen"]; d["ballR"] = e["ballR"]
         if e.get("ballItem"): d["ballItem"] = e["ballItem"]; d["ballK"] = e.get("ballK", 1.0)
+        if e.get("linkItem"): d["linkItem"] = e["linkItem"]
+        if e.get("ballUp"): d["ballUp"] = True
         items.append(d); sprites.append(sp)
 # shelf-pack under the existing atlas
 order = sorted(range(len(items)), key=lambda i: -sprites[i].shape[0]); x = y = PAD; rowh = 0; y = ORIG_AH + PAD; place = {}

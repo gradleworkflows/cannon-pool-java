@@ -114,19 +114,27 @@ public final class Chain {
     c = new double[10][]; for (int k = 0; k < 10; k++) c[k] = new double[] { cx + LX * rb * .46 + Math.cos(2 * Math.PI * k / 10) * rb * .16, cy + LY * rb * .46 + Math.sin(2 * Math.PI * k / 10) * rb * .12 }; shaded(dr, c, 238, r, g, b, al * .9);   // specular
   }
   /** draws the chain and ball of the state: links (alternately flat and edge-on, each lit), then the spiked ball; a fast ball leaves a motion-blur trail */
-  public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) { paint(dr, s, mpx, ballR, r, g, b, al, null, 1); }
+  public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) { paint(dr, s, mpx, ballR, r, g, b, al, null, 1, null); }
+  /** one pitch of a photographed chain, stretched to the length of the segment it sits on (its top at the segment's start, so successive pictures stack into a chain) */
+  static void photoLink(Painter dr, Weapon lw, double x0, double y0, double ux, double uy, double len, double r, double g, double b, double al) {
+    double k = len / lw.h, th = Math.atan2(uy, ux) - Math.PI / 2, ca = Math.cos(th) * k, sa = Math.sin(th) * k, u0 = lw.x + lw.cx, v0 = lw.y;
+    double[] M = { ca, sa, -sa, ca, x0 - (ca * u0 - sa * v0), y0 - (sa * u0 + ca * v0) }; double[][] c = { { lw.x, lw.y }, { lw.x + lw.w, lw.y }, { lw.x + lw.w, lw.y + lw.h }, { lw.x, lw.y + lw.h } }, P = new double[4][];
+    for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
+    dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
+  }
   /** the ball as a photographed spiked head (an atlas picture whose stem points at the chain), turning with the chain's last link; centre = its widest row */
   static void photoBall(Painter dr, Weapon bw, double K, double cx, double cy, double mpx, double ang, double r, double g, double b, double al) {
-    double k = mpx / bw.pxm * K, th = ang - Math.PI / 2, ca = Math.cos(th) * k, sa = Math.sin(th) * k, u0 = bw.x + bw.cx, v0 = bw.y + bw.gripA * bw.h;
+    double k = mpx / bw.pxm * K, th = ang + (bw.ballUp ? Math.PI / 2 : -Math.PI / 2), ca = Math.cos(th) * k, sa = Math.sin(th) * k, u0 = bw.x + bw.cx, v0 = bw.y + bw.gripA * bw.h;
     double[] M = { ca, sa, -sa, ca, cx - (ca * u0 - sa * v0), cy - (sa * u0 + ca * v0) }; double[][] c = { { bw.x, bw.y }, { bw.x + bw.w, bw.y }, { bw.x + bw.w, bw.y + bw.h }, { bw.x, bw.y + bw.h } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
     dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
   }
-  public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_) {
+  public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_, Weapon linkW) {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
       double mx = s.x[i] + ux * len / 2, my = s.y[i] + uy * len / 2;
+      if (linkW != null) { photoLink(dr, linkW, s.x[i], s.y[i], ux, uy, d * 1.06, r, g, b, al); continue; }
       if (i % 2 == 0) { ringShadow(dr, mx, my, ux, uy, len * .66, lw * 1.55, r, g, b, al); ring(dr, mx, my, ux, uy, len * .66, lw * 1.55, lw * .98, r, g, b, al, 150); }
       else { ringShadow(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al); bar(dr, mx, my, ux, uy, len * .58, lw * .95, r, g, b, al, 128); }
     }
@@ -145,7 +153,7 @@ public final class Chain {
     double mpx = w.pxm * Math.hypot(M[0], M[1]); long now = System.nanoTime();
     State s = state(lk.chainKey, w.id); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
     step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, w.chainLen, dt);
-    paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, w.ballItem == null ? null : Weapon.get(w.ballItem), w.ballK);
+    paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, w.ballItem == null ? null : Weapon.get(w.ballItem), w.ballK, w.linkItem == null ? null : Weapon.get(w.linkItem));
   }
   static State state(Object key, String id) {
     if (key == null) return new State();                                  // no wielder given: a throwaway chain that hangs straight

@@ -9,7 +9,7 @@ public class FlailShot { public static void main(String[] a) throws Exception {
       b.tex(P, Weapon.ATLAS, 255, 255, 255, 255, M);
       Chain.State s = new Chain.State(); int n = Math.max(4, (int) Math.round(w.chainLen / 0.055)); double seg = w.chainLen * mpx / n; s.x = new double[n + 1]; s.y = new double[n + 1];
       for (int i = 0; i <= n; i++) { double t = i / (double) n; s.x[i] = ox + (v == 0 ? Math.sin(t * 0.5) : t * 1.2) * w.chainLen * mpx * 0.6; s.y[i] = oy + hh + (v == 0 ? Math.cos(t * .5) : 1 - t * .35) * w.chainLen * mpx * t; }
-      s.bvx = v == 1 ? 22 : 0; s.bvy = v == 1 ? 6 : 0; Chain.paint(b, s, mpx, w.ballR, 255, 255, 255, 255, bw, w.ballK);
+      s.bvx = v == 1 ? 22 : 0; s.bvy = v == 1 ? 6 : 0; Chain.paint(b, s, mpx, w.ballR, 255, 255, 255, 255, bw, w.ballK, Weapon.get(w.linkItem));
     }
     SoftRaster sr = new SoftRaster(760, 560); sr.clear(150, 200, 235); sr.view(380, 280, 1); sr.draw(b, null);
     javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0])); System.out.println("ok"); } }
