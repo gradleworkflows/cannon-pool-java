@@ -42,6 +42,10 @@ public final class Chain {
     }
     s.bvx = (s.x[n] - bx0) / dt / mpx; s.bvy = (s.y[n] - by0) / dt / mpx;
   }
+  /** surface of the cast iron ball, fixed on the ball and turning with it: {u, v (-1..1 across the ball), size (of the radius), kind, random}; kind 0 pit, 1 glint, 2 rust patch, 3 scratch */
+  static final double[][] TEX = new double[150][];
+  static { java.util.Random q = new java.util.Random(77); for (int i = 0; i < TEX.length; i++) { double a = q.nextDouble() * 2 * Math.PI, d = Math.sqrt(q.nextDouble()) * .93; int kind = i < 70 ? 0 : i < 105 ? 1 : i < 113 ? 2 : 3;
+    TEX[i] = new double[] { Math.cos(a) * d, Math.sin(a) * d, kind == 2 ? .16 + q.nextDouble() * .12 : kind == 3 ? .16 + q.nextDouble() * .14 : .025 + q.nextDouble() * .045, kind, q.nextDouble() }; } }
   static final double LX = -0.62, LY = -0.78;                                              // light from the upper left, in the picture's plane
   static double lit(double nx, double ny) { double l = Math.hypot(nx, ny); if (l < 1e-9) return .5; return Math.max(0, Math.min(1, .5 + .5 * (nx * LX + ny * LY) / l)); }
   /** one tint-multiplied, shaded grey: v = brightness 0..255 of untinted steel */
@@ -70,15 +74,36 @@ public final class Chain {
       shaded(dr, new double[][] { p1, { tx, ty }, pm }, 55 + 125 * l1, r, g, b, al); shaded(dr, new double[][] { pm, { tx, ty }, p2 }, 55 + 125 * l2, r, g, b, al);
     }
     int disc = 9; double[][] c;
+    if (spikes) for (int k = 0; k < sp; k++) { double a = ang + 2 * Math.PI * k / sp, ca = Math.cos(a), sa = Math.sin(a), w = .17;       // a collar where each spike is forged into the ball
+      shaded(dr, new double[][] { { cx + Math.cos(a - w) * rb * .98, cy + Math.sin(a - w) * rb * .98 }, { cx + Math.cos(a - w * .8) * rb * 1.12, cy + Math.sin(a - w * .8) * rb * 1.12 }, { cx + Math.cos(a + w * .8) * rb * 1.12, cy + Math.sin(a + w * .8) * rb * 1.12 }, { cx + Math.cos(a + w) * rb * .98, cy + Math.sin(a + w) * rb * .98 } }, 34 + 70 * lit(sa * .5 - ca, -ca * .5 - sa), r, g, b, al); }
     for (int d = 0; d < disc; d++) {                                                                                        // dark rim to bright core, the core drifting toward the light
       double f = 1.0 - d / (double) disc, rr = rb * f, sh = (1 - f) * .42 * rb, mx = cx + LX * sh, my = cy + LY * sh, v = 34 + 112 * Math.pow(1 - f, 1.35);
       c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { mx + Math.cos(2 * Math.PI * k / 16) * rr, my + Math.sin(2 * Math.PI * k / 16) * rr * 1.0 };
       shaded(dr, c, v, r, g, b, al);
     }
+    {                                                                                                                       // cast-iron skin: pits with a bright lip, glints, rust, scratches and a forging seam, all turning with the ball
+      double ca = Math.cos(ang), sa = Math.sin(ang);
+      for (double[] t : TEX) {
+        double u = t[0] * ca - t[1] * sa, v = t[0] * sa + t[1] * ca, f2 = u * u + v * v, nz = Math.sqrt(Math.max(0, 1 - f2)), Lt = Math.max(0, u * LX + v * LY) * .55 + nz * .5, x = cx + u * rb, y = cy + v * rb, z = t[2] * rb;
+        int m = t[3] == 2 ? 11 : 10; double[][] pc = new double[m][];
+        if (t[3] == 3) { double a2 = ang + t[4] * 6.28, lx = Math.cos(a2) * z, ly = Math.sin(a2) * z; shaded(dr, new double[][] { { x - lx, y - ly }, { x + lx, y + ly }, { x + lx + .6, y + ly + .6 }, { x - lx + .6, y - ly + .6 } }, 40 + 150 * Lt, r, g, b, al * .7); continue; }
+        for (int k = 0; k < m; k++) { double a = 2 * Math.PI * k / m, wob = 1 + (t[3] == 2 ? .35 : .12) * Math.sin(a * 3 + t[4] * 9); pc[k] = new double[] { x + Math.cos(a) * z * wob, y + Math.sin(a) * z * wob * .9 }; }
+        if (t[3] == 0) { shaded(dr, pc, 22 + 50 * Lt, r, g, b, al * .6); shaded(dr, new double[][] { { x - z * .9 + 0, y - z * .2 }, { x - z * .2, y - z * .95 }, { x - z * .1, y - z * .7 }, { x - z * .65, y - z * .15 } }, 60 + 130 * Lt, r, g, b, al * .6); }
+        else if (t[3] == 1) shaded(dr, pc, 90 + 150 * Lt * (.5 + t[4]), r, g, b, al * .75);
+        else dr.fill(pc, 118 * r / 255 * (.4 + Lt * .8), 68 * g / 255 * (.4 + Lt * .8), 38 * b / 255 * (.4 + Lt * .8), al * .34);          // rust bloom
+      }
+      for (int k = 0; k < 2; k++) {                                                                                          // the seam where the two halves of the mould met, and a faint ridge beside it
+        double sa2 = ang + Math.PI / 2 + k * .0, ex = Math.cos(sa2), ey = Math.sin(sa2); double[][] seam = new double[2 * 13][];
+        for (int i = 0; i <= 12; i++) { double th = -Math.PI / 2 + Math.PI * i / 12, px_ = Math.sin(th) * .985, bow = Math.cos(th) * .22; seam[i] = new double[] { cx + (ex * Math.cos(th) * .985 + -ey * bow * .55) * rb, cy + (ey * Math.cos(th) * .985 + ex * bow * .55) * rb }; seam[25 - i] = new double[] { seam[i][0] + .018 * rb, seam[i][1] + .018 * rb }; }
+        shaded(dr, seam, 22, r, g, b, al * .8);
+      }
+    }
     if (spikes) for (int k = 0; k < 5; k++) {                                                                               // spikes pointing at us, drawn as little domes with their own highlight
       double a = ang + 2 * Math.PI * (k + .37) / 5 + .6, rad = rb * (k % 2 == 0 ? .5 : .66), sx = cx + Math.cos(a) * rad, sy = cy + Math.sin(a) * rad * .8, q = rb * .2;
-      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + Math.cos(2 * Math.PI * m / 10) * q, sy + Math.sin(2 * Math.PI * m / 10) * q }; shaded(dr, c, 30, r, g, b, al);
-      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + LX * q * .3 + Math.cos(2 * Math.PI * m / 10) * q * .72, sy + LY * q * .3 + Math.sin(2 * Math.PI * m / 10) * q * .72 }; shaded(dr, c, 112, r, g, b, al);
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + Math.cos(2 * Math.PI * m / 10) * q, sy + Math.sin(2 * Math.PI * m / 10) * q }; shaded(dr, c, 46, r, g, b, al);
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + LX * q * .3 + Math.cos(2 * Math.PI * m / 10) * q * .8, sy + LY * q * .3 + Math.sin(2 * Math.PI * m / 10) * q * .8 }; shaded(dr, c, 100, r, g, b, al);
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + LX * q * .42 + Math.cos(2 * Math.PI * m / 10) * q * .55, sy + LY * q * .42 + Math.sin(2 * Math.PI * m / 10) * q * .55 }; shaded(dr, c, 150, r, g, b, al);
+      c = new double[10][]; for (int m = 0; m < 10; m++) c[m] = new double[] { sx + LX * q * .55 + Math.cos(2 * Math.PI * m / 10) * q * .3, sy + LY * q * .55 + Math.sin(2 * Math.PI * m / 10) * q * .3 }; shaded(dr, c, 215, r, g, b, al);
     }
     c = new double[10][]; for (int k = 0; k < 10; k++) c[k] = new double[] { cx + LX * rb * .46 + Math.cos(2 * Math.PI * k / 10) * rb * .16, cy + LY * rb * .46 + Math.sin(2 * Math.PI * k / 10) * rb * .12 }; shaded(dr, c, 238, r, g, b, al * .9);   // specular
   }
