@@ -49,7 +49,18 @@ public final class Chain {
   static final double LX = -0.62, LY = -0.78;                                              // light from the upper left, in the picture's plane
   static double lit(double nx, double ny) { double l = Math.hypot(nx, ny); if (l < 1e-9) return .5; return Math.max(0, Math.min(1, .5 + .5 * (nx * LX + ny * LY) / l)); }
   /** one tint-multiplied, shaded grey: v = brightness 0..255 of untinted steel */
-  static void shaded(Painter dr, double[][] P, double v, double r, double g, double b, double al) { dr.fill(P, v * r / 255, v * g / 255, v * b / 255, al); }
+  static double texScale = 0.1;                                                              // painter pixels per texture pixel, set from the weapon's size in paint()
+  static void shaded(Painter dr, double[][] P, double v, double r, double g, double b, double al) {
+    if (Art.has("metal:steel")) { double t = Math.min(255, v * 1.75); dr.tex(P, "metal:steel", t * r / 255, t * g / 255, t * b / 255, al, new double[] { texScale, 0, 0, texScale, 0, 0 }); }     // real steel, lit by the tint
+    else dr.fill(P, v * r / 255, v * g / 255, v * b / 255, al); }
+  /** a disc of real wrought iron that turns with the ball */
+  static void ironDisc(Painter dr, double cx, double cy, double rb, double ang, double r, double g, double b, double al) {
+    double[][] c = new double[24][]; for (int k = 0; k < 24; k++) c[k] = new double[] { cx + Math.cos(2 * Math.PI * k / 24) * rb, cy + Math.sin(2 * Math.PI * k / 24) * rb };
+    if (!Art.has("metal:wrought")) { dr.fill(c, 70 * r / 255, 70 * g / 255, 74 * b / 255, al); return; }
+    for (int pass = 0; pass < 2; pass++) {                                                                                  // wrought iron, and a second coarser layer of cast iron turned another way over it, so the surface is not one repeated patch
+      double ts = rb * (pass == 0 ? 1.5 : 2.6) / 256, an = ang + pass * 1.1, ca = Math.cos(an) * ts, sa = Math.sin(an) * ts; String key = pass == 0 ? "metal:wrought" : "metal:iron";
+      dr.tex(c, key, 255 * r / 255 * (pass == 0 ? 1.0 : 1.0), 255 * g / 255, 255 * b / 255, al * (pass == 0 ? 1 : .55), new double[] { ca, sa, -sa, ca, cx - (ca * 128 - sa * 128), cy - (sa * 128 + ca * 128) }); }
+  }
   /** a flat link seen face-on: a long ring built from lit quads (inner and outer ellipse), so it has a real hole and a bright side toward the light */
   static void ring(Painter dr, double cx, double cy, double ux, double uy, double hl, double hw, double tube, double r, double g, double b, double al, double base) {
     int N = 14; double vx = -uy, vy = ux; double[][] o = new double[N + 1][], in = new double[N + 1][];
@@ -76,22 +87,12 @@ public final class Chain {
     int disc = 9; double[][] c;
     if (spikes) for (int k = 0; k < sp; k++) { double a = ang + 2 * Math.PI * k / sp, ca = Math.cos(a), sa = Math.sin(a), w = .17;       // a collar where each spike is forged into the ball
       shaded(dr, new double[][] { { cx + Math.cos(a - w) * rb * .98, cy + Math.sin(a - w) * rb * .98 }, { cx + Math.cos(a - w * .8) * rb * 1.12, cy + Math.sin(a - w * .8) * rb * 1.12 }, { cx + Math.cos(a + w * .8) * rb * 1.12, cy + Math.sin(a + w * .8) * rb * 1.12 }, { cx + Math.cos(a + w) * rb * .98, cy + Math.sin(a + w) * rb * .98 } }, 34 + 70 * lit(sa * .5 - ca, -ca * .5 - sa), r, g, b, al); }
-    for (int d = 0; d < disc; d++) {                                                                                        // dark rim to bright core, the core drifting toward the light
-      double f = 1.0 - d / (double) disc, rr = rb * f, sh = (1 - f) * .42 * rb, mx = cx + LX * sh, my = cy + LY * sh, v = 34 + 112 * Math.pow(1 - f, 1.35);
-      c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { mx + Math.cos(2 * Math.PI * k / 16) * rr, my + Math.sin(2 * Math.PI * k / 16) * rr * 1.0 };
-      shaded(dr, c, v, r, g, b, al);
-    }
+    c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { cx + Math.cos(2 * Math.PI * k / 16) * rb * 1.04, cy + Math.sin(2 * Math.PI * k / 16) * rb * 1.04 }; dr.fill(c, 10 * r / 255, 10 * g / 255, 12 * b / 255, al);       // dark rim line
+    ironDisc(dr, cx, cy, rb, ang, r * 1.0, g * 1.0, b * 1.0, al);
+    c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { cx + Math.cos(2 * Math.PI * k / 16) * rb, cy + Math.sin(2 * Math.PI * k / 16) * rb }; dr.fill(c, 0, 0, 0, al * .38);        // shade the whole ball, then bring the light back toward the upper left
+    for (int d = 0; d < disc; d++) { double f = 1.0 - d / (double) disc * .92, rr = rb * f * .98, sh = (1 - f) * .5 * rb, mx = cx + LX * sh, my = cy + LY * sh;
+      c = new double[16][]; for (int k = 0; k < 16; k++) c[k] = new double[] { mx + Math.cos(2 * Math.PI * k / 16) * rr, my + Math.sin(2 * Math.PI * k / 16) * rr }; dr.fill(c, 235, 235, 240, al * .07); }
     {                                                                                                                       // cast-iron skin: pits with a bright lip, glints, rust, scratches and a forging seam, all turning with the ball
-      double ca = Math.cos(ang), sa = Math.sin(ang);
-      for (double[] t : TEX) {
-        double u = t[0] * ca - t[1] * sa, v = t[0] * sa + t[1] * ca, f2 = u * u + v * v, nz = Math.sqrt(Math.max(0, 1 - f2)), Lt = Math.max(0, u * LX + v * LY) * .55 + nz * .5, x = cx + u * rb, y = cy + v * rb, z = t[2] * rb;
-        int m = t[3] == 2 ? 11 : 10; double[][] pc = new double[m][];
-        if (t[3] == 3) { double a2 = ang + t[4] * 6.28, lx = Math.cos(a2) * z, ly = Math.sin(a2) * z; shaded(dr, new double[][] { { x - lx, y - ly }, { x + lx, y + ly }, { x + lx + .6, y + ly + .6 }, { x - lx + .6, y - ly + .6 } }, 40 + 150 * Lt, r, g, b, al * .7); continue; }
-        for (int k = 0; k < m; k++) { double a = 2 * Math.PI * k / m, wob = 1 + (t[3] == 2 ? .35 : .12) * Math.sin(a * 3 + t[4] * 9); pc[k] = new double[] { x + Math.cos(a) * z * wob, y + Math.sin(a) * z * wob * .9 }; }
-        if (t[3] == 0) { shaded(dr, pc, 22 + 50 * Lt, r, g, b, al * .6); shaded(dr, new double[][] { { x - z * .9 + 0, y - z * .2 }, { x - z * .2, y - z * .95 }, { x - z * .1, y - z * .7 }, { x - z * .65, y - z * .15 } }, 60 + 130 * Lt, r, g, b, al * .6); }
-        else if (t[3] == 1) shaded(dr, pc, 90 + 150 * Lt * (.5 + t[4]), r, g, b, al * .75);
-        else dr.fill(pc, 118 * r / 255 * (.4 + Lt * .8), 68 * g / 255 * (.4 + Lt * .8), 38 * b / 255 * (.4 + Lt * .8), al * .34);          // rust bloom
-      }
       for (int k = 0; k < 2; k++) {                                                                                          // the seam where the two halves of the mould met, and a faint ridge beside it
         double sa2 = ang + Math.PI / 2 + k * .0, ex = Math.cos(sa2), ey = Math.sin(sa2); double[][] seam = new double[2 * 13][];
         for (int i = 0; i <= 12; i++) { double th = -Math.PI / 2 + Math.PI * i / 12, px_ = Math.sin(th) * .985, bow = Math.cos(th) * .22; seam[i] = new double[] { cx + (ex * Math.cos(th) * .985 + -ey * bow * .55) * rb, cy + (ey * Math.cos(th) * .985 + ex * bow * .55) * rb }; seam[25 - i] = new double[] { seam[i][0] + .018 * rb, seam[i][1] + .018 * rb }; }
@@ -109,7 +110,7 @@ public final class Chain {
   }
   /** draws the chain and ball of the state: links (alternately flat and edge-on, each lit), then the spiked ball; a fast ball leaves a motion-blur trail */
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al) {
-    int n = s.x.length - 1; double lw = Math.max(1.1, 0.014 * mpx);
+    texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, 0.014 * mpx);
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
       double mx = s.x[i] + ux * len / 2, my = s.y[i] + uy * len / 2;

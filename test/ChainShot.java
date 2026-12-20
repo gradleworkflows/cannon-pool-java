@@ -1,7 +1,7 @@
 import cp.draw.*;
 /** close-up of the flail chain and ball, still and in a fast swing (motion blur): ChainShot out.png */
 public class ChainShot { public static void main(String[] a) throws Exception {
-    double mpx = 800, len = 0.32, ballR = 0.075; Batch2 b = new Batch2();
+    Art.load("res/art"); double mpx = 800, len = 0.32, ballR = 0.075; Batch2 b = new Batch2();
     for (int v = 0; v < 2; v++) {
       Chain.State s = new Chain.State(); int n = Math.max(4, (int) Math.round(len / 0.055)); double seg = len * mpx / n; s.x = new double[n + 1]; s.y = new double[n + 1];
       for (int i = 0; i <= n; i++) { double t = i / (double) n; s.x[i] = 100 + v * 380 + (t - 1) * len * mpx * 0.35 - 50; s.y[i] = 150 + (t - 1) * len * mpx * 0.9; }
