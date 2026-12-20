@@ -278,6 +278,16 @@ def has_pommel(im):
     a = im[..., 3] > 40; H = a.shape[0]; wd = box(a.sum(1).astype(float), 3); body = float(np.median(wd[int(H * .6):int(H * .9)]))
     if H <= 20: return True
     mx = float(wd[int(H * .88):H - 1].max()); return mx > 1.25 * max(body, 3) and float(np.mean(wd[H - 4:H - 1])) < 0.8 * mx            # swells and then rounds off: a real knob; a wide flat end is only the cut
+def recolor_to(pom, ref):
+    """move the colours of the knob (Lab mean and spread) onto those of the shaft it is joined to, keeping its own shading"""
+    pa = pom[..., 3] > 40; ra = ref[..., 3] > 40
+    if pa.sum() < 20 or ra.sum() < 20: return pom
+    lp = cv2.cvtColor(pom[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32); lr = cv2.cvtColor(ref[..., :3], cv2.COLOR_BGR2LAB).astype(np.float32)
+    for c in range(3):
+        mp, sp = float(lp[..., c][pa].mean()), float(lp[..., c][pa].std()) + 1e-3; mr, sr = float(lr[..., c][ra].mean()), float(lr[..., c][ra].std()) + 1e-3
+        g = float(np.clip(sr / sp, .6, 1.6)) if c == 0 else float(np.clip(sr / sp, .3, 2.0))
+        lp[..., c] = (lp[..., c] - mp) * g + mr
+    out = pom.copy(); out[..., :3] = cv2.cvtColor(np.clip(lp, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR); return out
 def donor_pommel_add(im, k):
     """a mace or pole ends flat: only a real pommel (round knob), cut from the end of a complete sword's grip, is put on the end of the shaft (handle end = bottom)"""
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = a.shape[0]
@@ -293,7 +303,7 @@ def donor_pommel_add(im, k):
         if best is None or score < best[0]: best = (score, dk, pom, sc)
     if best is None: print("  pommel %s: no donor knob fits (shaft width %.0f)" % (k, wt)); return im, False
     score, dk, pom, sc = best; pom = cv2.resize(pom, (max(2, int(pom.shape[1] * sc)), max(2, int(pom.shape[0] * sc))), interpolation=cv2.INTER_AREA)
-    pa = pom[..., 3] > 40; cl = float(np.nanmean(row_cx(pa[:6]))); out = join(im, pom, max(4, int(pom.shape[0] * .12)), ct, cl)
+    pom = recolor_to(pom, im[int(H * .65):]); pa = pom[..., 3] > 40; cl = float(np.nanmean(row_cx(pa[:6]))); out = join(im, pom, max(4, int(pom.shape[0] * .12)), ct, cl)
     print("  pommel %s: knob of %s (score %.2f, scale %.2f)" % (k, dk, score, sc)); return out, True
 def handle_fraction(im):
     """share of the picture that is handle: from the first row (head end = top) where the shaft really begins, i.e. the next stretch is no wider than the shaft"""
