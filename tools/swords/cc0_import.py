@@ -24,7 +24,7 @@ KIND = {
  "pick": "KA124 KA228 KA229 KA070",
  "hammer": "KA255",
  "axe": "KB008",
- "polearm": "KA026",
+ "polearm": "KA026 KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038",
  "dagger": "KA046 KA047 KA048 KA049 KA050 KA051 KA066 KA133 KA136 KA137 KA138 KA139 KA168 KA169 KA172 KA184 KA186 KA193 KA194 KA220 KA221 KA222 KA238 KA239 KA240 KA241 KA242 KB046 KB047 KB077 KB084 KB085 KB086 KB087 KB095 KB098 KB099",
  "katar": "KA025 KA263 KB021 KB127",
  "machete": "KA262",
@@ -34,10 +34,11 @@ KA183 KA185 KA187 KA189 KA190 KA191 KA192 KA195 KA196 KA197 KA198 KA199 KA200 KA
 KA259 KA260 KA264 KA270 KA271 KA272 KA273 KA274 KA276 KA277 KA278 KA279 KB018 KB019 KB020 KB024 KB025 KB026 KB027 KB028 KB039 KB040 KB042 KB043 KB044 KB045 KB050 KB052 KB057 KB058 KB059 KB076 KB078 KB080 KB081 KB082
 KB091 KB092 KB094 KB097 KB107 KB108 KB109 KB111 KB112 KB113 KB115 KB116 KB117 KB118 KB119 KB125 KB126 KB128 KB137 KB138 KB139""".split())
 G = {t[1] for t in json.load(open("/tmp/cc0/groups.json"))["G"]}
-ALLOW = set("KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
-FORCE_SWORD = {"KA258"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
+GRAFT_IDS = "KA030 KA031 KA225 KA227 KA006".split()
+ALLOW = set(GRAFT_IDS) | set("KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
+FORCE_SWORD = {"KA258", "KA030", "KA031", "KA225", "KA227", "KA006"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
 FLIP = set("KB046 KA242".split())                                                                 # normalize.py stood these upside down
-FORCE = set(sum([v.split() for v in KIND.values()], []))
+FORCE = set(GRAFT_IDS) | set(sum([v.split() for v in KIND.values()], []))
 os.makedirs(os.path.join(SRC, "swords"), exist_ok=True); os.makedirs(EX, exist_ok=True)
 EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KA220 KA221 KA222 KB095 KB093 KB083".split())     # gauntlet / fist swords (pata): the photo cut the blade off
 def extend_cut_top(im, grow=0.9):
@@ -56,6 +57,43 @@ def extend_cut_top(im, grow=0.9):
         row[~m] = 0; row[m, 3] = np.maximum(row[m, 3], 255) if True else 0
         new[n - 1 - i, c0:c0 + wdt] = row
     return np.vstack([new, im]), True
+GRAFT = {"KA030": "top", "KA031": "bottom", "KA225": "top", "KA227": "bottom", "KA006": "bottom"}      # bare Japanese blades: which end holds the tang
+def graft_hilt(im, tang):
+    """Japanese blade without handle: cut the tang off, add habaki, tsuba and a wrapped tsuka (drawn, 4x supersampled).  Blade stands tip up, so the hilt goes below."""
+    if tang == "top": im = np.rot90(im, 2).copy()
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H, W = im.shape[:2]
+    im = im[:int(H * .94)]; H = im.shape[0]; a = im[..., 3] > 40
+    rows = np.nonzero(a[-6:].any(1))[0]; cols = np.nonzero(a[H - 8:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0; bw = float(np.median(a[int(H * .5):int(H * .9)].sum(1))); bw = max(bw, 6.0)
+    SS = 4; pad = int(bw * 4); CW = W + 2 * pad; hl = int(bw * 8.5); ch = int(bw * 3) + hl
+    can = np.zeros((ch * SS, CW * SS, 4), np.uint8); X = int((cx + pad) * SS); S = SS
+    def rect(x0, y0, x1, y1, col): cv2.rectangle(can, (int(x0 * S), int(y0 * S)), (int(x1 * S), int(y1 * S)), (*col, 255), -1)
+    y = 0.0
+    rect(X / S - bw * .62, y, X / S + bw * .62, y + bw * 1.1, (60, 140, 190)); y += bw * 1.1                       # habaki (gilt copper), BGR
+    rect(X / S - bw * 1.55, y, X / S + bw * 1.55, y + bw * .42, (46, 44, 44)); rect(X / S - bw * 1.55, y + bw * .38, X / S + bw * 1.55, y + bw * .46, (70, 120, 160)); y += bw * .46     # tsuba
+    t0 = y; tw = bw * 0.62
+    cv2.ellipse(can, (X, int((t0 + hl * .5 / S * S) * S)), (int(tw * S), int(hl * .5 * S)), 0, 0, 360, (190, 205, 215, 255), -1)       # ray skin under the wrap
+    rect(X / S - tw, t0 + bw * .2, X / S + tw, t0 + hl - bw * .6, (190, 205, 215))
+    step = bw * .95; n = int((hl - bw * 1.0) / step)
+    for i in range(n):                                                                                       # ito: dark braid, crossing diamonds
+        y0 = t0 + bw * .3 + i * step
+        cv2.line(can, (int((X / S - tw) * S), int(y0 * S)), (int((X / S + tw) * S), int((y0 + step) * S)), (38, 30, 30, 255), int(bw * .34 * S))
+        cv2.line(can, (int((X / S + tw) * S), int(y0 * S)), (int((X / S - tw) * S), int((y0 + step) * S)), (38, 30, 30, 255), int(bw * .34 * S))
+    rect(X / S - tw * .98, t0 + hl - bw * .8, X / S + tw * .98, t0 + hl - bw * .3, (60, 140, 190))                       # kashira
+    cv2.circle(can, (X, int((t0 + bw * 3.2) * S)), int(bw * .28 * S), (70, 150, 200, 255), -1)                         # menuki
+    can = cv2.resize(can, (CW, ch), interpolation=cv2.INTER_AREA)
+    out = np.zeros((H + ch, CW, 4), np.uint8); out[:H, pad:pad + W] = im
+    ov = can[..., 3:] / 255.0; reg = out[H - int(bw * .2):H - int(bw * .2) + ch]; n_ = reg.shape[0]; reg[...] = (can[:n_] * ov[:n_] + reg * (1 - ov[:n_])).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], can[:n_, :, 3])
+    return out
+def extend_bottom(im, grow=0.5):
+    """pole of a polearm cut off at the butt (bottom here): repeat the pole's own texture"""
+    a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
+    r1 = H - 3; cols = np.nonzero(a[r1])[0]
+    if len(cols) == 0: return im
+    c0, c1 = cols.min(), cols.max() + 1; th = max(8, int(H * .12)); tex = im[H - 3 - th:H - 3, c0:c1]; n = int(H * grow); new = np.zeros((n, W, 4), np.uint8)
+    for i in range(n):
+        k = i % (2 * th); k = k if k < th else 2 * th - 1 - k; new[i, c0:c1] = tex[th - 1 - k]
+    return np.vstack([im, new])
+EXTPOLE = set("KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038".split())
 def sil(a):
     ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = 192.0 / a.shape[0]; a = cv2.resize(a.astype(np.uint8) * 255, (max(1, int(a.shape[1] * s)), 192)) > 127
@@ -81,6 +119,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
     if k in EXT: im, grown = extend_cut_top(im); a = im[..., 3] > 40
+    if k in GRAFT: im = graft_hilt(im, GRAFT[k]); a = im[..., 3] > 40
     if kind is None:
         if not v["has_hilt"] and k not in FORCE_SWORD: review.append(k); continue
         swords[k] = {**v, "photo": src.get("file", ""), "plate": src.get("plate", "")}; v["len_px"] = im.shape[0]; cv2.imwrite(os.path.join(SRC, "swords", k + ".png"), im); continue
@@ -89,6 +128,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
         if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
+    if k in EXTPOLE: im = extend_bottom(im, 0.5 if im.shape[0] / max(1, im.shape[1]) < 25 else 0.0)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
     hp = int(round(L * PXM)); s = hp / H; w_ = max(4, int(round(W * s))); sp = cv2.resize(im, (w_, hp), interpolation=cv2.INTER_AREA)
     top = sp[:max(3, int(hp * .12)), :, 3] > 40; cx = float(np.mean(np.nonzero(top)[1])) if top.any() else w_ / 2
