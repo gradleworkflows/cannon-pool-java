@@ -7,6 +7,7 @@ os.makedirs(OUT, exist_ok=True)
 
 # ---- 1) Commons categories (subcategories followed automatically, SUB_DEPTH levels) ----
 CATEGORIES = [
+    "Category:Main-gauche_daggers", "Category:Parrying_daggers", "Category:Left-hand_daggers", "Category:Rondel_daggers", "Category:Cinquedeas", "Category:Sword_breakers", "Category:Pata_(weapon)", "Category:Katar_(dagger)",
     "Category:Katanas", "Category:Tachi", "Category:Tantōs", "Category:Wakizashi", "Category:Nodachi", "Category:Ōdachi", "Category:Japanese_swords", "Category:Nihontō",
     "Category:Dao_(sword)", "Category:Chinese_swords", "Category:Jian",
     "Category:Montantes", "Category:Spadone", "Category:Two-handed_swords", "Category:Zweihänders", "Category:Claymores", "Category:Executioner's_swords",
@@ -16,6 +17,7 @@ CATEGORIES = [
 
 # ---- 2) Free-text file searches (catch what the categories miss) ----
 SEARCHES = [
+    "main gauche", "main-gauche dagger", "parrying dagger", "left-hand dagger", "left hand dagger bell guard", "cup-hilted dagger", "shell guard dagger", "Spanish left-hand dagger", "Italian left-hand dagger", "dague", "linkhanddolch", "Linkhanddolch", "parrying sword", "sword breaker", "swordbreaker dagger", "triple blade dagger", "gauntlet sword", "pata sword", "katar", "rondel dagger", "cinquedea", "ear dagger", "baselard", "swept hilt dagger", "knuckle guard dagger", "trench knife", "dirk",
     "katana", "katana museum", "tachi sword", "wakizashi", "tanto dagger", "nodachi", "odachi", "dao sabre", "Chinese dao sword", "liuyedao",
     "montante", "montante sword", "espadon", "espadón", "spadone", "spada a due mani", "zweihänder", "two-handed sword", "claymore", "executioner's sword", "Richtschwert",
     "machete", "cutlass", "naval cutlass", "boarding cutlass", "pirate cutlass",
@@ -24,7 +26,7 @@ SEARCHES = [
 ]
 SEARCH_PER = 40
 
-MAX_TOTAL = 700
+MAX_TOTAL = 900
 SUB_DEPTH = 1
 MAX_PER_CAT = 40
 THUMB_WIDTH = 1280    # allowed: 250, 330, 500, 960, 1280, 1920 (use 1280 if slow or many errors)
