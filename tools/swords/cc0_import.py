@@ -72,13 +72,16 @@ def graft_hilt(im, tang, donor):
     """Japanese blade without handle: cut the tang off and put a real tsuka and tsuba (copied from a complete katana) on it.  Blade stands tip up, the hilt goes below."""
     if tang == "top": im = np.rot90(im, 2).copy()
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; H, W = im.shape[:2]
-    im = im[:int(H * .94)]; H = im.shape[0]; a = im[..., 3] > 40
-    cols = np.nonzero(a[H - 8:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0; bw = max(6.0, float(np.median(a[int(H * .5):int(H * .9)].sum(1))))
+    a = im[..., 3] > 40; bw = max(6.0, float(np.median(a[int(H * .4):int(H * .85)].sum(1)))); wd = a.sum(1)
+    cut = H
+    while cut > int(H * .7) and wd[cut - 1] < 0.8 * bw: cut -= 1                                                            # the tang (narrow, with its hole) goes
+    im = im[:max(cut - 2, int(H * .7))]; H = im.shape[0]; a = im[..., 3] > 40
+    cols = np.nonzero(a[H - 6:].any(0))[0]; cx = (cols.min() + cols.max()) / 2.0
     hilt, tw, tt = donor_hilt(donor); k = 1.15 * bw / tw
     hilt = cv2.resize(hilt, (max(2, int(hilt.shape[1] * k)), max(2, int(hilt.shape[0] * k))), interpolation=cv2.INTER_AREA); hh, hw = hilt.shape[:2]
     ha = hilt[..., 3] > 40; hc = np.mean(np.nonzero(ha[int(hh * .5):].any(0))[0]) if ha[int(hh * .5):].any() else hw / 2          # the tsuka axis
     pad = hw; out = np.zeros((H + hh, W + 2 * pad, 4), np.uint8); out[:H, pad:pad + W] = im
-    x0 = int(round(cx + pad - hc)); y0 = H - max(1, int(tt * k * .35)); reg = out[y0:y0 + hh, x0:x0 + hw]; hh2, hw2 = reg.shape[:2]; h2 = hilt[:hh2, :hw2]; ov = h2[..., 3:] / 255.0
+    x0 = int(round(cx + pad - hc)); y0 = H - max(1, int(tt * k * .5)); reg = out[y0:y0 + hh, x0:x0 + hw]; hh2, hw2 = reg.shape[:2]; h2 = hilt[:hh2, :hw2]; ov = h2[..., 3:] / 255.0
     reg[...] = (h2 * ov + reg * (1 - ov)).astype(np.uint8); reg[..., 3] = np.maximum(reg[..., 3], h2[..., 3])
     return out
 def extend_bottom(im, grow=0.5):
