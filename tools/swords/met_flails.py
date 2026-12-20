@@ -15,6 +15,12 @@ def rgba(im, th=150, fill=True, hold=None):
     rgb = np.clip((im.astype(np.float32) - (1 - af) * bg.astype(np.float32)) / af, 0, 255).astype(np.uint8)
     low = ((a < 0.25) * 255).astype(np.uint8); rgb = cv2.inpaint(rgb, cv2.dilate(low, np.ones((3, 3), np.uint8)), 3, cv2.INPAINT_TELEA)
     return np.dstack([rgb, (a * 255).astype(np.uint8)])
+def rgba_dark(im, lo, span):
+    """matte for chains that are darker than the backdrop: alpha from how much darker each pixel is, backdrop colour taken back out of the edge"""
+    H, Wd = im.shape[:2]; sm = cv2.resize(im, (Wd // 8, H // 8), interpolation=cv2.INTER_AREA); bg = cv2.resize(cv2.medianBlur(sm, 41), (Wd, H), interpolation=cv2.INTER_CUBIC)
+    g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); gb = cv2.cvtColor(bg, cv2.COLOR_BGR2GRAY).astype(np.float32); a = np.clip((gb - g - lo) / span, 0, 1); a = cv2.GaussianBlur(a, (0, 0), 0.7)
+    af = np.maximum(a, 0.15)[..., None]; rgb = np.clip((im.astype(np.float32) - (1 - af) * bg.astype(np.float32)) / af, 0, 255).astype(np.uint8)
+    rgb = cv2.inpaint(rgb, cv2.dilate(((a < 0.3) * 255).astype(np.uint8), np.ones((3, 3), np.uint8)), 3, cv2.INPAINT_TELEA); return np.dstack([rgb, (a * 255).astype(np.uint8)])
 def tight(p):
     ys, xs = np.nonzero(p[..., 3] > 40); return p[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 def body(p, lo, top_lo=None):
@@ -34,7 +40,7 @@ def put(name, img, pxm_k):
     cv2.imwrite(os.path.join(OUT, name + ".png"), img)
 sc = lambda p, k: cv2.resize(p, (max(3, int(round(p.shape[1] * k))), max(3, int(round(p.shape[0] * k)))), interpolation=cv2.INTER_AREA)
 PXM = 420; meta = []
-def prop(id_, img, gripA, name):
+def prop(id_, img, gripA, name, PXM=PXM):
     img = cv2.copyMakeBorder(img, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))              # a transparent margin, so the picture is never cut at its bounds
     meta.append(dict(id=id_, name=name, family="prop", hands=1, lenM=round(img.shape[0] / PXM, 3), gripA=gripA, gripB=None, dmin=0, dmax=0, speed=1, cx=round(img.shape[1] / 2.0, 1), w=img.shape[1], h=img.shape[0], pxm=PXM)); put(id_, img, 0)
 def centred(p):
@@ -71,17 +77,17 @@ def deskew(p):
 def centre(p): xs = np.nonzero(p[-6, :, 3] > 40)[0]; return float(xs.mean())
 # ---- 36.25.2890: iron handle with two chains of fine twisted links, each with a pear-shaped weight
 h = cv2.rotate(tight(one_run(deskew(L("p_handle")))), cv2.ROTATE_180); k = PXM * 0.62 / h.shape[0]; h = sc(h, k)                # 0.50 m long, butt up
-b1 = L("p_ball1"); b2 = L("p_ball2"); kb = k * 1.0; b1 = sc(b1, kb); b2 = sc(b2, kb)
+b1 = L("p_ball1"); b2 = L("p_ball2"); kb = k * 1.0; b1 = sc(L("p_ball1"), kb * 2); b2 = sc(L("p_ball2"), kb * 2)
 lk = centred(L("p_link")); lk = sc(lk, 1.0)
-prop("met_pear_a", b1, 0.06, "weight"); prop("met_pear_b", b2, 0.06, "weight"); prop("met_twist_link", lk, 0.5, "link")
+prop("met_pear_a", b1, 0.06, "weight", 840); prop("met_pear_b", b2, 0.06, "weight", 840); prop("met_twist_link", lk, 0.5, "link")
 meta.append(dict(id="flail_met2", name="Two-chain flail (Met 36.25.2890)", family="blunt", hands=1, lenM=1.15, gripA=0.12, gripB=None, dmin=20, dmax=34, speed=0.80, cx=round(centre(h), 1), risky=True, w=h.shape[1], h=h.shape[0], pxm=PXM, chainLen=0.55, ballR=0.04,
   chains=[dict(len=0.55, ballR=0.04, ballItem="met_pear_a", ballK=1.4, linkItem="met_twist_link", dx=0, fan=-0.012, mass=4, sub=1, lenK=1.5), dict(len=0.70, ballR=0.045, ballItem="met_pear_b", ballK=1.4, linkItem="met_twist_link", dx=0, fan=0.012, mass=5, sub=1, lenK=1.5)])); put("flail_met2", h, 0)
 # ---- 14.25.1366: short iron tube handle with three long-linked chains ending in faceted weights
 h3 = cv2.rotate(tight(one_run(deskew(L("q_handle")))), cv2.ROTATE_180); k3 = PXM * 0.34 / h3.shape[0]; h3 = sc(h3, k3)
-bq = cv2.rotate(L("q_ball"), cv2.ROTATE_180); bq = sc(bq, k3 * 1.15); lq = sc(centred(L("q_link")), 0.5)
-prop("met_facet", bq, 0.05, "weight"); prop("met_oval_link", lq, 0.5, "link")
+bq = cv2.rotate(L("q_ball"), cv2.ROTATE_180); bq = sc(bq, k3 * 2.3); lq = sc(centred(L("q_link")), 0.5)
+prop("met_facet", bq, 0.05, "weight", 840); prop("met_oval_link", lq, 0.5, "link")
 meta.append(dict(id="flail_met3", name="Three-chain flail (Met 14.25.1366)", family="blunt", hands=1, lenM=0.70, gripA=0.15, gripB=None, dmin=22, dmax=36, speed=0.85, cx=round(centre(h3), 1), risky=True, w=h3.shape[1], h=h3.shape[0], pxm=PXM, chainLen=0.34, ballR=0.04,
-  chains=[dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=-0.03, mass=4), dict(len=0.20, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0.0, mass=4), dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", linkItem="met_oval_link", dx=0, fan=0, mass=4)])); put("flail_met3", h3, 0)
+  chains=[dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", ballK=1.0, linkItem="met_oval_link", dx=0, fan=-0.03, mass=4), dict(len=0.20, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", ballK=1.0, linkItem="met_oval_link", dx=0.0, mass=4), dict(len=0.30, pitch=0.10, sub=1, lenK=1.17, ballR=0.04, ballItem="met_facet", ballK=1.0, linkItem="met_oval_link", dx=0, fan=0, mass=4)])); put("flail_met3", h3, 0)
 # ---- 58752556: tube handle, twisted rope chain, star-spiked ball;   58747991: fluted handle, chain of pierced discs, bell weight
 def upright_axis(p):
     """rotate so the long axis of the piece is vertical (handles photographed on a slant)"""
@@ -90,22 +96,23 @@ def upright_axis(p):
     pad = int(max(p.shape[:2]) * 0.5); q = cv2.copyMakeBorder(p, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); M = cv2.getRotationMatrix2D((cx + pad, cy + pad), ang, 1.0)
     return tight(cv2.warpAffine(q, M, (q.shape[1], q.shape[0]), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0)))
 if not os.path.exists(os.path.join(W, "s_handle.png")):
-    ia = cv2.imread(glob.glob("/tmp/cc0/photos*/58752556.jpg")[0]); ib = cv2.imread(glob.glob("/tmp/cc0/photos*/58747991.jpg")[0]); a = rgba(ia, 60); b = rgba(ib, 60); a2 = rgba(ia, 0, False); b2 = rgba(ib, 0, False); S = 1 / 0.35
-    cv2.imwrite(os.path.join(W, "s_handle.png"), tight(biggest(a[int(120 * S):int(570 * S), int(222 * S):int(272 * S)])))
-    cv2.imwrite(os.path.join(W, "s_ball.png"), tight(biggest(a[int(20 * S):int(165 * S), int(20 * S):int(140 * S)])))
+    ia = cv2.imread(glob.glob("/tmp/cc0/photos*/58752556.jpg")[0]); ib = cv2.imread(glob.glob("/tmp/cc0/photos*/58747991.jpg")[0]); a = rgba(ia, 60); b = rgba(ib, 60); a2 = rgba_dark(ia, 45, 40); b2 = rgba_dark(ib, 30, 40); S = 1 / 0.35
+    hs0 = a[int(70 * S):int(570 * S), int(222 * S):int(274 * S)].copy(); hs0[:int(40 * S), :int(15 * S), 3] = 0                  # the top ring stays, the chain passing through it on the left does not
+    cv2.imwrite(os.path.join(W, "s_handle.png"), tight(biggest(hs0)))
+    cv2.imwrite(os.path.join(W, "s_ball.png"), tight(biggest(a[int(15 * S):int(170 * S), int(20 * S):int(138 * S)])))
     cv2.imwrite(os.path.join(W, "s_link.png"), a2[int(66 * S):int(122 * S), int(158 * S):int(232 * S)])
-    chain = b.copy(); chain[:, :int(478 * S), 3] = chain[:, :int(478 * S), 3]; hb = b.copy(); hb[int(60 * S):int(400 * S), int(55 * S):int(128 * S), 3] = 0          # the handle is everything outside the box around the chain and weight
+    chain = b.copy(); chain[:, :int(478 * S), 3] = chain[:, :int(478 * S), 3]; hb = b.copy(); hb[int(76 * S):int(400 * S), int(55 * S):int(114 * S), 3] = 0          # the handle is everything outside the box around the chain and weight
     cv2.imwrite(os.path.join(W, "t_handle.png"), tight(biggest(hb[int(40 * S):int(600 * S), int(98 * S):int(385 * S)])))
     cv2.imwrite(os.path.join(W, "t_ball.png"), tight(biggest(b[int(325 * S):int(396 * S), int(56 * S):int(132 * S)])))
     cv2.imwrite(os.path.join(W, "t_link.png"), b2[int(92 * S):int(330 * S), int(71 * S):int(111 * S)])
 hs = cv2.rotate(upright_axis(L("s_handle")), cv2.ROTATE_180); ks = PXM * 0.46 / hs.shape[0]; hs = sc(hs, ks)
-bs = cv2.rotate(L("s_ball"), cv2.ROTATE_90_COUNTERCLOCKWISE); bs = sc(bs, ks * 1.0); ls = cv2.rotate(centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE)), cv2.ROTATE_180) if False else centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE))
-prop("met_star", bs, 0.06, "weight"); prop("met_rope_link", sc(ls, 0.6), 0.5, "link")
+bs = cv2.rotate(L("s_ball"), cv2.ROTATE_90_COUNTERCLOCKWISE); bs = sc(bs, ks * 2.0); ls = cv2.rotate(centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE)), cv2.ROTATE_180) if False else centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE))
+prop("met_star", bs, 0.06, "weight", 840); prop("met_rope_link", sc(ls, 0.6), 0.5, "link")
 meta.append(dict(id="flail_met_star", name="Star-spiked flail (Met 58752556)", family="blunt", hands=1, lenM=0.95, gripA=0.2, gripB=None, dmin=24, dmax=38, speed=0.85, cx=round(centre(hs), 1), risky=True, w=hs.shape[1], h=hs.shape[0], pxm=PXM, chainLen=0.32, ballR=0.06,
-  chains=[dict(len=0.32, pitch=0.08, ballR=0.06, ballItem="met_star", ballK=1.5, linkItem="met_rope_link", sub=1, lenK=1.25, mass=5)])); put("flail_met_star", hs, 0)
+  chains=[dict(len=0.32, pitch=0.08, ballR=0.06, ballItem="met_star", ballK=2.3, linkItem="met_rope_link", sub=1, lenK=1.25, mass=5)])); put("flail_met_star", hs, 0)
 ht = cv2.rotate(upright_axis(L("t_handle")), cv2.ROTATE_180); kt = PXM * 0.5 / ht.shape[0]; ht = sc(ht, kt)
-bt = sc(L("t_ball"), kt); lt = sc(centred(L("t_link")[:235]), 0.5)
-prop("met_bell", bt, 0.08, "weight"); prop("met_disc_link", lt, 0.5, "link")
+bt = sc(L("t_ball"), kt * 2); lt = sc(centred(L("t_link")[:235]), 0.5)
+prop("met_bell", bt, 0.08, "weight", 840); prop("met_disc_link", lt, 0.5, "link")
 meta.append(dict(id="flail_met_disc", name="Disc-chain flail (Met 58747991)", family="blunt", hands=1, lenM=1.0, gripA=0.2, gripB=None, dmin=22, dmax=36, speed=0.85, cx=round(centre(ht), 1), risky=True, w=ht.shape[1], h=ht.shape[0], pxm=PXM, chainLen=0.4, ballR=0.04,
-  chains=[dict(len=0.4, pitch=0.06, ballR=0.04, ballItem="met_bell", ballK=1.8, linkItem="met_disc_link", sub=1, lenK=1.15, mass=5)])); put("flail_met_disc", ht, 0)
+  chains=[dict(len=0.4, pitch=0.06, ballR=0.04, ballItem="met_bell", ballK=2.6, linkItem="met_disc_link", sub=1, lenK=1.15, mass=5)])); put("flail_met_disc", ht, 0)
 json.dump(meta, open(os.path.join(OUT, "extra_met.json"), "w"), indent=1); print([(m["id"], m["w"], m["h"]) for m in meta])
