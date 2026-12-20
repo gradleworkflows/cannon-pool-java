@@ -21,8 +21,9 @@ public final class Chain {
   }
   /** one physics step of dt seconds with the anchor (the handle's end) at (ax, ay) */
   public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt) { step(s, ax, ay, dx, dy, mpx, chainLen, dt, BALL_MASS); }
-  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt, double ballMass) {
-    int n = Math.max(4, (int) Math.round(chainLen / 0.055)); double seg = chainLen * mpx / n;
+  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt, double ballMass) { step(s, ax, ay, dx, dy, mpx, chainLen, dt, ballMass, 0.055); }
+  public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt, double ballMass, double pitch) {
+    int n = Math.max(3, (int) Math.round(chainLen / pitch)); double seg = chainLen * mpx / n;
     if (!s.init || s.x.length != n + 1 || Math.hypot(ax - s.x[0], ay - s.y[0]) > mpx * 1.5) reset(s, n, ax, ay, dx, dy, seg);       // a jump of more than a metre and a half is not a swing
     int sub = Math.max(1, (int) Math.ceil(dt / (1.0 / 150))); double h = dt / sub, g = G * mpx;
     double bx0 = s.x[n], by0 = s.y[n];
@@ -131,13 +132,15 @@ public final class Chain {
     for (int i = 0; i < 4; i++) P[i] = new double[] { M[0] * c[i][0] + M[2] * c[i][1] + M[4], M[1] * c[i][0] + M[3] * c[i][1] + M[5] };
     dr.tex(P, Weapon.ATLAS, r, g, b, al, M);
   }
+  /** link drawing: sub windows per segment, each len = pitch/sub * lenK long (sub 1 and lenK ~1.1: a window that is one whole period of a photographed chain; 2 and 1.75: single links passing through each other) */
+  public static int linkSub = 2; public static double linkLenK = 1.75;
   public static void paint(Painter dr, State s, double mpx, double ballR, double r, double g, double b, double al, Weapon bw, double K_, Weapon linkW) {
     texScale = Math.max(0.05, mpx * 0.0009); int n = s.x.length - 1; double lw = Math.max(1.1, (bw != null ? 0.0125 : 0.014) * mpx);
     if (linkW != null) {                                                                                                       // photographed links: those turned edge-on first, then the face-on ones over them, so each edge-on link passes through the hole of its neighbours
-      int sub = 2, m = n * sub; double[] cxs = new double[m], cys = new double[m], uxs = new double[m], uys = new double[m], lens = new double[m];
-      for (int q = 0; q < m; q++) { int i = q / sub; double f = ((q % sub) + .5) / sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], dd = Math.hypot(ex, ey); cxs[q] = s.x[i] + ex * f; cys[q] = s.y[i] + ey * f; uxs[q] = dd < 1e-6 ? 0 : ex / dd; uys[q] = dd < 1e-6 ? 1 : ey / dd; lens[q] = dd / sub * 1.75; }
-      for (int q = 0; q < m; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.15 : -1.15, 0, 1, 0, 1, r, g, b, al);     // every second link mirrored, each lying over the one before it...
-      for (int q = 0; q < m - 1; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.15 : -1.15, q % 2 == 0 ? .5 : 0, q % 2 == 0 ? 1 : .5, .6, 1, r, g, b, al);   // ...then the lower end of each link, on one side only, is put back on top of the next: it passes through
+      int sub = linkSub, m = n * sub; double[] cxs = new double[m], cys = new double[m], uxs = new double[m], uys = new double[m], lens = new double[m];
+      for (int q = 0; q < m; q++) { int i = q / sub; double f = ((q % sub) + .5) / sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], dd = Math.hypot(ex, ey); cxs[q] = s.x[i] + ex * f; cys[q] = s.y[i] + ey * f; uxs[q] = dd < 1e-6 ? 0 : ex / dd; uys[q] = dd < 1e-6 ? 1 : ey / dd; lens[q] = dd / sub * linkLenK; }
+      for (int q = 0; q < m; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], linkSub == 1 ? 1.0 : q % 2 == 0 ? 1.15 : -1.15, 0, 1, 0, 1, r, g, b, al);     // every second link mirrored, each lying over the one before it...
+      if (linkSub > 1) for (int q = 0; q < m - 1; q++) photoLink(dr, linkW, cxs[q], cys[q], uxs[q], uys[q], lens[q], q % 2 == 0 ? 1.15 : -1.15, q % 2 == 0 ? .5 : 0, q % 2 == 0 ? 1 : .5, .6, 1, r, g, b, al);   // ...then the lower end of each link, on one side only, is put back on top of the next: it passes through
     } else
     for (int i = 0; i < n; i++) {
       double ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey); if (d < 1e-6) continue; double ux = ex / d, uy = ey / d, len = d * (i == n - 1 ? .8 : 1.0);
@@ -156,16 +159,19 @@ public final class Chain {
   }
   /** the game's entry point: called from the weapon picture with its matrix M (atlas pixels to painter pixels); the chain hangs from the bottom of the picture */
   static void draw(Painter dr, double[] M, Weapon w, CrewRig.Look lk) {
-    double[] A = CrewRig.ap(M, w.x + w.cx, w.y + w.h), B = CrewRig.ap(M, w.x + w.cx, w.y + w.h + 10);
     double mpx = w.pxm * Math.hypot(M[0], M[1]); long now = System.nanoTime();
-    State s = state(lk.chainKey, w.id); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
-    step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, w.chainLen, dt, w.chainMass);
-    Weapon bi = w.ballItem == null ? null : Weapon.get(w.ballItem), li = w.linkItem == null ? null : Weapon.get(w.linkItem);
-    paint(dr, s, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, bi, w.ballK, li);
-    if (w.chain2) {                                                                                                  // a double flail: a second chain from the top end of the staff
-      double[] A2 = CrewRig.ap(M, w.x + w.cx, w.y), B2 = CrewRig.ap(M, w.x + w.cx, w.y - 10); State s2 = state(lk.chainKey, w.id + "#2");
-      step(s2, A2[0], A2[1], B2[0] - A2[0], B2[1] - A2[1], mpx, w.chainLen, dt, w.chainMass);
-      paint(dr, s2, mpx, w.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, bi, w.ballK, li); }
+    java.util.List<Weapon.ChainSpec> specs = w.chains;
+    if (specs == null) { specs = new java.util.ArrayList<>(); Weapon.ChainSpec a = new Weapon.ChainSpec(); a.len = w.chainLen; a.mass = w.chainMass; a.ballR = w.ballR; a.ballK = w.ballK; a.ballItem = w.ballItem; a.linkItem = w.linkItem; specs.add(a);
+      if (w.chain2) { Weapon.ChainSpec b2 = new Weapon.ChainSpec(); b2.len = a.len; b2.mass = a.mass; b2.ballR = a.ballR; b2.ballK = a.ballK; b2.ballItem = a.ballItem; b2.linkItem = a.linkItem; b2.top = true; specs.add(b2); } }
+    int ns = specs.size(); State[] st = new State[ns];
+    for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); double yy = sp.top ? w.y : w.y + w.h, dir = sp.top ? -10 : 10, xx = w.x + w.cx + sp.dx * w.pxm;
+      double[] A = CrewRig.ap(M, xx, yy), B = CrewRig.ap(M, xx, yy + dir); State s = st[c] = state(lk.chainKey, w.id + (c == 0 ? "" : "#" + (c + 1))); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
+      step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, sp.len, dt, sp.mass, sp.pitch); }
+    for (int a = 0; a < ns; a++) for (int b = a + 1; b < ns; b++) {                                                      // chains from the same end do not pass through each other: their nodes keep apart
+      if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD = 0.045 * mpx;
+      for (int it = 0; it < 2; it++) for (int i = 1; i < p.x.length; i++) { int j = Math.min(q.x.length - 1, i); double ex = q.x[j] - p.x[i], ey = q.y[j] - p.y[i], d = Math.hypot(ex, ey); if (d >= minD) continue;
+        if (d < 1e-6) { ex = 1; ey = 0; d = 1; } double push = (minD - d) / d * .5; p.x[i] -= ex * push; p.y[i] -= ey * push; q.x[j] += ex * push; q.y[j] += ey * push; } }
+    for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); linkSub = sp.sub; linkLenK = sp.lenK; paint(dr, st[c], mpx, sp.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, sp.ballItem == null ? null : Weapon.get(sp.ballItem), sp.ballK, sp.linkItem == null ? null : Weapon.get(sp.linkItem)); linkSub = 2; linkLenK = 1.75; }
   }
   static State state(Object key, String id) {
     if (key == null) return new State();                                  // no wielder given: a throwaway chain that hangs straight
