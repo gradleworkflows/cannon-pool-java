@@ -1,24 +1,5 @@
 [
  {
-  "id": "flail",
-  "name": "Flail",
-  "family": "blunt",
-  "hands": 1,
-  "lenM": 0.9,
-  "gripA": 0.4,
-  "gripB": null,
-  "dmin": 18,
-  "dmax": 34,
-  "speed": 0.9,
-  "cx": 21.0,
-  "risky": true,
-  "w": 42,
-  "h": 140,
-  "pxm": 260,
-  "chainLen": 0.32,
-  "ballR": 0.075
- },
- {
   "id": "flail2",
   "name": "Two-handed flail",
   "family": "twohand",

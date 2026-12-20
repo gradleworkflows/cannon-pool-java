@@ -1,0 +1,39 @@
+[
+ {
+  "id": "flail",
+  "name": "Flail",
+  "family": "blunt",
+  "hands": 1,
+  "lenM": 0.85,
+  "gripA": 0.4,
+  "gripB": null,
+  "dmin": 18,
+  "dmax": 34,
+  "speed": 0.9,
+  "cx": 5.0,
+  "risky": true,
+  "w": 10,
+  "h": 119,
+  "pxm": 260,
+  "chainLen": 0.32,
+  "ballR": 0.075,
+  "ballItem": "flail_ball",
+  "ballK": 1.0
+ },
+ {
+  "id": "flail_ball",
+  "name": "Flail ball",
+  "family": "prop",
+  "hands": 0,
+  "lenM": 0.235,
+  "gripA": 0.113,
+  "gripB": null,
+  "dmin": 0,
+  "dmax": 0,
+  "speed": 1,
+  "cx": 14.0,
+  "w": 27,
+  "h": 80,
+  "pxm": 340
+ }
+]

@@ -1,7 +1,7 @@
 """Step 8. Put the coloured swords into the game: classify each one by its shape, give it guessed (class) stats, pack it into the weapon atlas at 130 px/m
 and append it to res/art/weapons.json.   python3 build_atlas.py [repo_root]
 Idempotent: every item whose id starts with "sw_" is dropped first and the atlas is cut back to its original height (ORIG_AH)."""
-import sys, os, json, math, string
+import re, sys, os, json, math, string
 import numpy as np, cv2
 R = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SRC = os.path.join(R, "assets_src", "swords"); WJ = os.path.join(R, "res", "art", "weapons.json"); AT = os.path.join(R, "res", "art", "WEAPON_atlas.png")
@@ -80,6 +80,7 @@ for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.ends
         if e.get("pxm", PXM) != PXM: d["pxm"] = e["pxm"]
         if e.get("risky"): d["risky"] = True
         if e.get("chainLen"): d["chainLen"] = e["chainLen"]; d["ballR"] = e["ballR"]
+        if e.get("ballItem"): d["ballItem"] = e["ballItem"]; d["ballK"] = e.get("ballK", 1.0)
         items.append(d); sprites.append(sp)
 # shelf-pack under the existing atlas
 order = sorted(range(len(items)), key=lambda i: -sprites[i].shape[0]); x = y = PAD; rowh = 0; y = ORIG_AH + PAD; place = {}
@@ -105,6 +106,8 @@ for old, new in AL["alias"].items():
     o["pxm"] = round(n["h"] / o["lenM"], 1)
 j["items"] = [t for t in j["items"] if t["id"] not in AL["remove"]]
 json.dump(j, open(WJ, "w"), separators=(",", ":"))
+IDX = os.path.join(os.path.dirname(WJ), "index.json"); t = open(IDX).read()                           # the game cuts the atlas into pictures with the size written in index.json: it must be the real one
+t2 = re.sub(r'("weapon_atlas": \{\s*"w": )\d+(,\s*"h": )\d+', lambda m: m.group(1) + "1024" + m.group(2) + str(AH), t); open(IDX, "w").write(t2)
 json.dump(cat, open(os.path.join(SRC, "classes.json"), "w"), indent=1)
 from collections import Counter
 print(len(items), "swords added; atlas", 1024, "x", AH, "; classes:", dict(Counter(cat.values())))

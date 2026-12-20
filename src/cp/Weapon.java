@@ -9,7 +9,7 @@ import java.util.*;
  *  (about 26 px per metre: a 1.5 m zweihander is 39 px long). Its family decides how it is wielded (the animation set): sabre, rapier, dagger, twohand, polearm, axe, blunt. */
 public final class Weapon {
   public String id, name, family, gunId; public int hands; public double lenM, gripA, gripB = -1, dmin, dmax, speed, cx; public boolean tipUp; public double x, y, w, h, pxm = ATLAS_PXM;   // atlas rectangle; pxm = this picture's own atlas pixels per metre (a few small weapons are baked at up to 2x)
-  public double chainLen, ballR;   // a flail: the picture is the handle; the chain (metres) and the spiked ball (radius, metres) are simulated and drawn by cp.draw.Chain
+  public double chainLen, ballR, ballK = 1; public String ballItem;   // a flail: the picture is the handle; the chain (metres) and the spiked ball (radius, metres) are simulated and drawn by cp.draw.Chain
   public boolean prop, risky;   // risky: a chain, a whip of iron: dangerous to the men around the wielder (and to himself) unless he is experienced
   public static final String ATLAS = "gui:weapon_atlas"; public static final double ATLAS_PXM = 130;   // atlas pixels per metre
   static final ArrayList<Weapon> ALL = new ArrayList<>(); static final HashMap<String, Weapon> BY = new HashMap<>();
@@ -23,7 +23,7 @@ public final class Weapon {
     for (JsonValue j = r.get("items").child; j != null; j = j.next) {
       Weapon w = new Weapon(); w.id = j.getString("id"); w.name = j.getString("name"); w.family = j.getString("family"); w.hands = j.getInt("hands"); w.lenM = j.getDouble("lenM"); w.tipUp = j.getBoolean("tipUp");
       w.gripA = j.getDouble("gripA"); w.gripB = j.has("gripB") && !j.get("gripB").isNull() ? j.getDouble("gripB") : -1; w.dmin = j.getDouble("dmin"); w.dmax = j.getDouble("dmax"); w.speed = j.getDouble("speed"); w.cx = j.getDouble("cx");
-      w.x = j.getDouble("x"); w.y = j.getDouble("y"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); w.prop = w.family.equals("prop"); w.risky = j.getBoolean("risky", false); w.chainLen = j.getDouble("chainLen", 0); w.ballR = j.getDouble("ballR", 0); w.pxm = j.getDouble("pxm", ATLAS_PXM); ALL.add(w); BY.put(w.id, w);
+      w.x = j.getDouble("x"); w.y = j.getDouble("y"); w.w = j.getDouble("w"); w.h = j.getDouble("h"); w.prop = w.family.equals("prop"); w.risky = j.getBoolean("risky", false); w.chainLen = j.getDouble("chainLen", 0); w.ballR = j.getDouble("ballR", 0); w.ballItem = j.getString("ballItem", null); w.ballK = j.getDouble("ballK", 1); w.pxm = j.getDouble("pxm", ATLAS_PXM); ALL.add(w); BY.put(w.id, w);
     }
     ALL.add(PISTOL); BY.put("pistol", PISTOL); addGuns();
   }
