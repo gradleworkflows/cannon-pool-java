@@ -2431,17 +2431,6 @@
    "photo": "58755240.jpg",
    "plate": "P156"
   },
-  "KB046": {
-   "len_px": 188,
-   "width_px": 41,
-   "guard_frac": 0.441,
-   "guard_ratio": 2.46,
-   "grip_rows": 24,
-   "has_hilt": true,
-   "junk": true,
-   "photo": "21961997.jpg",
-   "plate": "Q063"
-  },
   "KB068": {
    "len_px": 209,
    "width_px": 36,
