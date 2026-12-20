@@ -18,54 +18,84 @@ RAMP = {
     "brass":   [(22, 52, 88), (52, 128, 196), (150, 220, 250)],
     "gilt":    [(20, 60, 110), (40, 150, 225), (140, 235, 255)],
     "iron":    [(26, 26, 28), (80, 78, 76), (170, 168, 165)],
-    "leather": [(14, 24, 40), (34, 58, 100), (90, 130, 180)],
-    "wood":    [(18, 30, 52), (46, 80, 128), (110, 160, 205)],
+    "leather": [(16, 20, 26), (36, 46, 62), (82, 98, 120)],
+    "wood":    [(18, 26, 40), (44, 60, 90), (100, 124, 152)],
 }
 def ramp(lum, name):
     s, m, l = [np.array(c, np.float32) for c in RAMP[name]]
     t = lum[..., None]
     return np.where(t < .5, s + (m - s) * (t / .5), m + (l - m) * ((t - .5) / .5))
 
-def colourise(im, g, hilt_style):
-    h = im.shape[0]
-    lum = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
-    lum = np.clip((lum - lum[im[..., 3] > 12].min()) / max(1e-3, np.ptp(lum[im[..., 3] > 12])), 0, 1)
-    rows = np.arange(h)[:, None] * np.ones((1, im.shape[1]))
-    guard_y = int((1 - g) * h)                                   # row of the guard (0 = top = tip)
-    pommel_y = int(h * 0.93)
-    out = np.zeros(im.shape[:2] + (3,), np.float32)
-    blade = ramp(lum, "steel"); gd = ramp(lum, hilt_style); grip = ramp(lum, "leather"); pom = ramp(lum, hilt_style)
-    band = max(3, int(h * 0.025))
-    w_blade = np.clip((guard_y - band - rows) / band + .5, 0, 1)[..., None]       # 1 above the guard, 0 below
-    # grip: only the narrow central column below the guard (not the curved quillons / knuckle bow)
+def prep(im):
+    """firm up the hilt (thin rings and bars come out of the background removal half transparent) and lift the contrast of dull plates"""
+    im = im.copy(); h = im.shape[0]
+    al = im[..., 3].astype(np.float32)
+    lowz = np.arange(h)[:, None] >= int(h * .62)                  # hilt zone
+    al = np.where(lowz & (al > 6), np.clip(al * 2.2 + 30, 0, 255), np.where(al > 6, np.clip(al * 1.15, 0, 255), 0))
+    im[..., 3] = al.astype(np.uint8)
     A = im[..., 3] > 12
-    seg = slice(guard_y + band, pommel_y)
-    wid = A[seg].sum(1); wid = wid[wid > 0]
-    cols = np.arange(im.shape[1])[None, :]
-    cxs = np.array([np.median(np.nonzero(r)[0]) for r in A[seg] if r.any()])
-    cx0 = float(np.median(cxs)) if len(cxs) else im.shape[1] / 2
-    gw = float(np.percentile(wid, 40)) if len(wid) else 10
-    near = (np.abs(cols - cx0) < gw * 0.75)
+    g = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY)
+    cl = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(2, 8)).apply(g)
+    g2 = np.where(A, cl, g)
+    return im, g2
+
+def longest_run(mask1d):
+    best, cur, bs, s = 0, 0, 0, 0
+    for i, v in enumerate(mask1d):
+        if v:
+            if cur == 0: s = i
+            cur += 1
+            if cur > best: best, bs = cur, s
+        else: cur = 0
+    return bs, bs + best
+
+def colourise(im, g, hilt_style):
+    im, gray = prep(im)
+    h, w = im.shape[:2]; A = im[..., 3] > 12
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV)
+    if A.any() and hsv[..., 1][A].mean() > 70:                      # a real colour photo (gilt, enamel...): keep its colours
+        return im
+    lum = gray.astype(np.float32) / 255
+    lo, hi = np.percentile(lum[A], 2), np.percentile(lum[A], 99)
+    lum = np.clip((lum - lo) / max(1e-3, hi - lo), 0, 1) ** 0.9
+    rows = np.arange(h)[:, None] * np.ones((1, w))
+    guard_y = int((1 - g) * h); pommel_y = int(h * 0.93); band = max(3, int(h * 0.02))
+    blade = ramp(lum, "steel"); gd = ramp(lum, hilt_style); grip = ramp(lum, "leather")
+    w_blade = np.clip((guard_y - band - rows) / band + .5, 0, 1)[..., None]
     rowW = A.sum(1).astype(np.float32)
-    thin = (rowW <= gw * 1.7)[:, None]                          # cage / basket rows are much wider than the grip itself: leave those metal
-    thin = cv2.erode(thin.astype(np.uint8), np.ones((9, 1), np.uint8)).astype(bool)
-    bw = float(np.median(A[:max(1, int(guard_y * 0.8))].sum(1))) if guard_y > 10 else gw     # blade width
-    basket = len(wid) > 0 and float(np.percentile(wid, 60)) > 3.0 * max(bw, 1)                 # basket / cage hilt: all metal, no leather
-    w_grip = (((rows > guard_y + band) & (rows < pommel_y)) & near & thin)[..., None].astype(np.float32)
-    if basket: w_grip[:] = 0
-    w_pom = (rows >= pommel_y)[..., None].astype(np.float32)
-    w_guard = np.clip(1 - w_blade - w_grip - w_pom, 0, 1)
-    w_grip = cv2.GaussianBlur(w_grip[..., 0], (5, 5), 0)[..., None]
-    out = blade * w_blade + grip * w_grip + pom * w_pom + gd * w_guard
-    # keep the photo's own micro-contrast: blend 75 % ramp colour with 25 % original grey
-    orig = im[..., :3].astype(np.float32)
-    out = out * .75 + orig * .25
+    bw = float(np.median(rowW[int(h * .12):int(h * .55)][rowW[int(h * .12):int(h * .55)] > 0] if (rowW[int(h * .12):int(h * .55)] > 0).any() else [10]))
+    basket = float(rowW[guard_y:pommel_y].max() if pommel_y > guard_y else 0) > 3.0 * bw and float(np.percentile(rowW[guard_y:pommel_y][rowW[guard_y:pommel_y] > 0], 60)) > 2.2 * bw
+    w_grip = np.zeros((h, w), np.float32)
+    if not basket and pommel_y > guard_y + band + 8:
+        seg = np.arange(guard_y + band, pommel_y)
+        thin = rowW[seg] <= max(bw, 6) * 1.15                       # a grip is no wider than the blade
+        thin = cv2.erode(thin.astype(np.uint8)[:, None], np.ones((5, 1), np.uint8))[:, 0].astype(bool)
+        if thin.any():
+            s0, s1 = longest_run(thin)
+            if s1 - s0 >= h * .035:
+                y0, y1 = seg[s0], seg[s1 - 1]
+                cx = np.median(np.nonzero(A[y0:y1 + 1].any(0))[0])
+                half = max(bw, 6) * .62
+                col = (np.abs(np.arange(w) - cx) <= half)[None, :]
+                w_grip[y0:y1 + 1] = col.astype(np.float32)
+    w_grip = cv2.GaussianBlur(w_grip, (5, 5), 0)[..., None]
+    w_hilt = np.clip(1 - w_blade - w_grip, 0, 1)
+    out = blade * w_blade + grip * w_grip + gd * w_hilt
+    out = out * .8 + im[..., :3].astype(np.float32) * .2
     res = im.copy(); res[..., :3] = np.clip(out, 0, 255).astype(np.uint8)
     return res
+
+def steel_only(im):
+    """no hilt in the picture (a scabbard, a bare blade): just a faint steel tint, no leather or brass"""
+    lum = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+    out = ramp(lum, "steel") * .6 + im[..., :3].astype(np.float32) * .4
+    res = im.copy(); res[..., :3] = np.clip(out, 0, 255).astype(np.uint8); return res
 
 ids = args or sorted(info)
 for i in ids:
     im = cv2.imread(os.path.join(WORK, "upright", i + ".png"), cv2.IMREAD_UNCHANGED)
     if im is None: continue
-    cv2.imwrite(os.path.join(WORK, "colour", i + ".png"), colourise(im, info[i]["guard_frac"], style))
+    if info[i].get("junk"): continue
+    out = colourise(im, info[i]["guard_frac"], style) if info[i].get("has_hilt", True) else steel_only(im)
+    cv2.imwrite(os.path.join(WORK, "colour", i + ".png"), out)
 print(len(ids), "coloured with", style, "hilt")

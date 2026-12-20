@@ -30,6 +30,15 @@ for f in sorted(os.listdir(os.path.join(WORK, "cut"))):
     r, k = upright(im)
     H = len(k); g = int(np.argmax(k))
     cv2.imwrite(os.path.join(WORK, "upright", f), r)
-    out[f[:-4]] = {"len_px": H, "width_px": int(k.max()), "guard_frac": round(1 - g / H, 3)}   # 0 = hilt end, 1 = tip
+    lo, hi = int(H * .12), int(H * .55)
+    seg = k[lo:hi][k[lo:hi] > 0]; body = float(np.median(seg)) if len(seg) else 1.0       # blade width (middle of the blade)
+    ratio = float(k.max() / max(body, 1))
+    after = k[g + max(3, int(H * .02)): int(H * .96)]                                       # rows between the guard and the pommel
+    grip_rows = int((after[after > 0] <= body * 1.0).sum()) if len(after) else 0           # a grip is no wider than the blade
+    basket = ratio >= 3.0 and len(after) > H * .06
+    has_hilt = bool(ratio >= 1.8 and g > H * .55)       # something much wider than the blade, low down (scabbards with fittings also pass: reviewed by eye, see overrides in export.py)
+    out[f[:-4]] = {"len_px": H, "width_px": int(k.max()), "guard_frac": round(1 - g / H, 3),     # 0 = hilt end, 1 = tip
+                   "guard_ratio": round(ratio, 2), "grip_rows": grip_rows, "has_hilt": has_hilt,
+                   "junk": bool(H < 220 or k.max() > 0.4 * H)}
 print(len(out), "upright")
 json.dump(out, open(os.path.join(WORK, "upright.json"), "w"), indent=1)
