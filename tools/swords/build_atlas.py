@@ -68,6 +68,7 @@ if os.path.exists(EX):
         extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(SRC, "extra", e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
         d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
         if e.get("risky"): d["risky"] = True
+        if e.get("chainLen"): d["chainLen"] = e["chainLen"]; d["ballR"] = e["ballR"]
         items.append(d); sprites.append(sp)
 # shelf-pack under the existing atlas
 order = sorted(range(len(items)), key=lambda i: -sprites[i].shape[0]); x = y = PAD; rowh = 0; y = ORIG_AH + PAD; place = {}

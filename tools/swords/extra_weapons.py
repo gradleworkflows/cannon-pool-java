@@ -73,12 +73,13 @@ poly(im, [(cx - 6, H - 24), (cx + 6, H - 24), (cx + 7, H - 6), (cx + 3, H - 2), 
 for dx, a in ((-1, 0), (1, 0)):
     for yy in (H - 22, H - 15, H - 8): poly(im, [(cx + dx * 5, yy), (cx + dx * 12.5, yy + 3.5), (cx + dx * 5, yy + 7)], STEEL, seed=int(yy), axis=0)      # the flanges
 put("mace", "Heavy mace", "blunt", 1, L, 0.12, None, 24, 38, 0.80, cx, finish(im))
-# flail: handle, chain, spiked ball
-L = 0.95; H = int(L * PXM); W = 40; cx = 20.0; im = canvas(W, H)
-handle(im, cx, 0, 62, w=5.0, grip=(0.05, 0.75)); chain(im, cx, 58, H - 22); spiked_ball(im, cx, H - 13, 7.5)
-put("flail", "Flail", "blunt", 1, L, 0.20, None, 18, 34, 0.90, cx, finish(im), risky=True)
-# two-handed flail: long staff, short heavy chain, a big spiked ball
-L = 1.75; H = int(L * PXM); W = 50; cx = 25.0; im = canvas(W, H)
-handle(im, cx, 0, 150, w=6.0, grip=(0.03, 0.45)); rect(im, cx - 3.6, 146, cx + 3.6, 152, IRON, seed=3, axis=0); chain(im, cx, 150, H - 34, link=5.2); spiked_ball(im, cx, H - 20, 11)
-put("flail2", "Two-handed flail", "twohand", 2, L, 0.06, 0.28, 30, 48, 0.60, cx, finish(im), risky=True)
+# flails: the sprite is the HANDLE only (with an iron ring at its end); the chain and the spiked ball are simulated and drawn by the game (cp.draw.Chain)
+def flail_handle(id_, name, hands, hl, chain_m, ball_m, gA, gB, dmin, dmax, speed, w_px=5.4):
+    H = int(hl * PXM); W = 24; cx = 12.0; im = canvas(W, H)
+    handle(im, cx, 0, H - 4, w=w_px, grip=(0.04, 0.62)); rect(im, cx - w_px * .75, H - 7, cx + w_px * .75, H - 2, IRON, seed=3, axis=0)
+    cv2.ellipse(im, (int(cx * SS), int((H - 3) * SS)), (int(2.2 * SS), int(2.2 * SS)), 0, 0, 360, (150, 148, 145, 255), int(1.2 * SS))      # the ring the chain hangs from
+    total = round(hl + chain_m + ball_m, 2)
+    put(id_, name, "twohand" if hands == 2 else "blunt", hands, total, gA, gB, dmin, dmax, speed, cx, finish(im), risky=True); meta[-1].update(chainLen=chain_m, ballR=ball_m)
+flail_handle("flail", "Flail", 1, 0.50, 0.32, 0.075, 0.40, None, 18, 34, 0.90)
+flail_handle("flail2", "Two-handed flail", 2, 1.25, 0.50, 0.095, 0.16, 0.55, 30, 48, 0.60, w_px=6.2)
 json.dump(meta, open(os.path.join(OUT, "extra.json"), "w"), indent=1); print(len(meta), "extra weapons")

@@ -37,7 +37,7 @@ public final class CrewRig {
   static double[] ap(double[] M, double x, double y) { return new double[] { M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] }; }
 
   /** how the figure is dressed this frame */
-  public static final class Look { public int fig; public Weapon main, off; /** a hand tool of the gun service (res/art/carriages.json), drawn in the fist instead of the weapon, and its length in metres */ public String prop; public double propLen = 1; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; /** villager dress: hat 0 none 1 straw 2 flat cap 3 kerchief 4 wide felt; beard 0 none 1 stubble 2 full 3 long; colours; shirt and trouser tints multiply the figure's own */ public int hat, beard, hatDeco; /** the head of another figure of the sheet on this body (-1: its own), and a tint for the skin of the head */ public int headFig = -1, charId = -1; public double bulk = 1; public double[] skinT = { 255, 255, 255 }; public double[] hatC = { 200, 170, 90 }, beardC = { 70, 50, 34 }, shirt = { 255, 255, 255 }, pants = { 255, 255, 255 }; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
+  public static final class Look { public int fig; public Weapon main, off; /** whose chain it is (the flail's simulated chain is kept per wielder) */ public Object chainKey; /** a hand tool of the gun service (res/art/carriages.json), drawn in the fist instead of the weapon, and its length in metres */ public String prop; public double propLen = 1; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; /** villager dress: hat 0 none 1 straw 2 flat cap 3 kerchief 4 wide felt; beard 0 none 1 stubble 2 full 3 long; colours; shirt and trouser tints multiply the figure's own */ public int hat, beard, hatDeco; /** the head of another figure of the sheet on this body (-1: its own), and a tint for the skin of the head */ public int headFig = -1, charId = -1; public double bulk = 1; public double[] skinT = { 255, 255, 255 }; public double[] hatC = { 200, 170, 90 }, beardC = { 70, 50, 34 }, shirt = { 255, 255, 255 }, pants = { 255, 255, 255 }; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
 
   /** direction on screen for an angle measured from straight down, positive toward the front */
   static double[] dir(double a) { return new double[] { Math.sin(a), Math.cos(a) }; }
@@ -189,6 +189,7 @@ public final class CrewRig {
     double[][] c = { { w.x, w.y }, { w.x + w.w, w.y }, { w.x + w.w, w.y + w.h }, { w.x, w.y + w.h } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = ap(M, c[i][0], c[i][1]);
     dr.tex(P, Weapon.ATLAS, lk.tr, lk.tg, lk.tb, lk.alpha, M);
+    if (w.chainLen > 0) Chain.draw(dr, M, w, lk);                     // a flail: the chain and ball hang from the end of the handle
   }
   static double wk = 1;
   /** debugging: how far the free hand is from the weapon's second grip in the last two-handed figure, and how much its arm stretched */
