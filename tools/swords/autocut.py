@@ -36,6 +36,8 @@ def swordlike(i):
     (cx, cy), (rw, rh), _ = cv2.minAreaRect(np.stack([xs, ys], 1).astype(np.float32))
     L, Wd = max(rw, rh), max(1.0, min(rw, rh))
     fill = len(xs) / (L * Wd)
+    hull = cv2.contourArea(cv2.convexHull(np.stack([xs, ys], 1).astype(np.int32)))
+    if hull < 1 or len(xs) / hull < 0.55: return False          # ragged / broken pieces (faint blades) are not usable
     return L >= 0.22 * max(H, W) and L / Wd >= 4.5 and fill < 0.75 or (L >= 0.22 * max(H, W) and L / Wd >= 9)
 comps = sorted([i for i in range(1, n) if swordlike(i)], key=lambda i: st[i, 0])
 for k, i in enumerate(comps, first):

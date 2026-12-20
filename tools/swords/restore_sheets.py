@@ -13,20 +13,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 items = json.load(open(os.path.join(WORK, "intake.json")))
 for d in ("cut", "upright", "colour"):
     os.makedirs(os.path.join(WORK, d), exist_ok=True)
-src_of, manual, nxt = {}, [], 1
-for it in items:
-    r = subprocess.run([sys.executable, os.path.join(HERE, "autocut.py"), os.path.join(SRC, it["file"]), WORK, str(nxt)], capture_output=True, text=True)
-    n = int(r.stdout.split()[0]) if r.stdout.strip() and r.stdout.split()[0].isdigit() else 0
-    if n == 0: manual.append(it["file"]); continue
-    for k in range(nxt, nxt + n): src_of["S%03d" % k] = it["file"]
-    nxt += n
-open(os.path.join(WORK, "manual.txt"), "w").write("\n".join(manual))
-subprocess.run([sys.executable, os.path.join(HERE, "normalize.py"), WORK], check=True)
-subprocess.run([sys.executable, os.path.join(HERE, "colorize.py"), WORK], check=True)
-json.dump(src_of, open(os.path.join(WORK, "restored_src.json"), "w"), indent=1)
-
+if "--sheets-only" in sys.argv:
+    src_of = json.load(open(os.path.join(WORK, "restored_src.json"))); manual = []
+else:
+    src_of, manual, nxt = {}, [], 1
+    for it in items:
+        r = subprocess.run([sys.executable, os.path.join(HERE, "autocut.py"), os.path.join(SRC, it["file"]), WORK, str(nxt)], capture_output=True, text=True)
+        n = int(r.stdout.split()[0]) if r.stdout.strip() and r.stdout.split()[0].isdigit() else 0
+        if n == 0: manual.append(it["file"]); continue
+        for k in range(nxt, nxt + n): src_of["S%03d" % k] = it["file"]
+        nxt += n
+    open(os.path.join(WORK, "manual.txt"), "w").write("\n".join(manual))
+    subprocess.run([sys.executable, os.path.join(HERE, "normalize.py"), WORK], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "colorize.py"), WORK], check=True)
+    json.dump(src_of, open(os.path.join(WORK, "restored_src.json"), "w"), indent=1)
 ids = sorted(src_of)
 CW, CH, GUT, LAB, COLS = 230, 640, 20, 34, 10
+if "--per" in sys.argv: N = math.ceil(len(ids) / int(sys.argv[sys.argv.index("--per") + 1]))
 per = math.ceil(len(ids) / N); rows = math.ceil(per / COLS)
 SW = COLS * (CW + GUT) + GUT; SH = rows * (CH + LAB + GUT) + GUT
 lay = {"sheets": [], "bg": BG}
