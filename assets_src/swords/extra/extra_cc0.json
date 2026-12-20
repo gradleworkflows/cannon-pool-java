@@ -1206,24 +1206,6 @@
   "pxm": 260
  },
  {
-  "id": "cc_kb046",
-  "name": "Dagger (KB046)",
-  "family": "dagger",
-  "hands": 1,
-  "lenM": 0.4,
-  "gripA": 0.18,
-  "gripB": null,
-  "dmin": 7,
-  "dmax": 13,
-  "speed": 1.5,
-  "cx": 17.1,
-  "risky": false,
-  "w": 35,
-  "h": 104,
-  "kind": "dagger",
-  "pxm": 260
- },
- {
   "id": "cc_ka047",
   "name": "Dagger (KA047)",
   "family": "dagger",

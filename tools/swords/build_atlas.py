@@ -9,6 +9,7 @@ def hires(H, L):
     """atlas pixels per metre for a picture whose source is H pixels tall and L metres long: 130, or up to 260 when the source really has that detail (small weapons)"""
     ppm = H / L
     return 130 if (ppm < 1.3 * 130 or L > 0.9) else int(min(260, ppm))
+HIRES_SWORDS = {"KB046": 260}                                  # swords whose photo was re-cut at full size (hires_recut.py) and that deserve the finer atlas picture
 PXM = 130; ORIG_AH = 277; PAD = 2
 # class: (name, family, hands, length m, dmin, dmax, speed)   -- all guesses, tuned by class; one price formula (Shop) turns them into prices
 CLASSES = {
@@ -57,7 +58,7 @@ for k in sorted(meta):
     A = im[..., 3] > 40; H, W = A.shape
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
     if tip < hx - 0.01 * W and m["sag"] > 0.02: im = im[:, ::-1].copy(); A = im[..., 3] > 40       # curved blades bend to the right, like the ones already in the atlas
-    pxm = hires(H, L); hp = int(round(L * pxm)); s = hp / H; sw_ = max(4, int(round(W * s)))
+    pxm = hires(H, L) if k not in HIRES_SWORDS else min(HIRES_SWORDS[k], int(H / L)); hp = int(round(L * pxm)); s = hp / H; sw_ = max(4, int(round(W * s)))
     sp = cv2.resize(im, (sw_, hp), interpolation=cv2.INTER_AREA)
     Gr = np.nonzero(sp[:int(hp * m["hf"]) + 1, :, 3] > 40)[1]; cx = float(np.mean(np.nonzero(sp[:max(2, int(hp * m["hf"])), :, 3] > 40)[1])) if Gr.size else sw_ / 2
     hf = m["hf"]; gA = round(0.45 * hf, 3) if hands == 2 else round(0.5 * hf, 3); gB = round(0.95 * hf, 3) if hands == 2 else None

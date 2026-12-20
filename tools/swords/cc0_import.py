@@ -25,7 +25,7 @@ KIND = {
  "hammer": "KA255",
  "axe": "KB008",
  "polearm": "KA026 KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038",
- "dagger": "KA046 KA047 KA048 KA049 KA050 KA051 KA066 KA133 KA136 KA137 KA138 KA139 KA168 KA169 KA172 KA184 KA186 KA193 KA194 KA220 KA221 KA222 KA238 KA239 KA240 KA241 KA242 KB046 KB047 KB077 KB084 KB085 KB086 KB087 KB095 KB098 KB099",
+ "dagger": "KA046 KA047 KA048 KA049 KA050 KA051 KA066 KA133 KA136 KA137 KA138 KA139 KA168 KA169 KA172 KA184 KA186 KA193 KA194 KA220 KA221 KA222 KA238 KA239 KA240 KA241 KA242 KB047 KB077 KB084 KB085 KB086 KB087 KB095 KB098 KB099",
  "katar": "KA025 KA263 KB021 KB127",
  "machete": "KA262",
 }
@@ -35,13 +35,13 @@ KA259 KA260 KA264 KA270 KA271 KA272 KA273 KA274 KA276 KA277 KA278 KA279 KB018 KB
 KB091 KB092 KB094 KB097 KB107 KB108 KB109 KB111 KB112 KB113 KB115 KB116 KB117 KB118 KB119 KB125 KB126 KB128 KB137 KB138 KB139""".split())
 G = {t[1] for t in json.load(open("/tmp/cc0/groups.json"))["G"]}
 GRAFT_IDS = "KA030 KA031 KA225 KA227 KA006".split()
-ALLOW = set(GRAFT_IDS) | set("KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
-FORCE_SWORD = {"KA258", "KA030", "KA031", "KA225", "KA227", "KA006"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
+ALLOW = set(GRAFT_IDS) | set("KB046 KA038 KA040 KA041 KA053 KA059 KA094 KA095 KA096 KA101 KA118 KB049 KB051 KB068 KB069".split())       # a little under the size limit of normalize.py, but real swords
+FORCE_SWORD = {"KB046", "KA258", "KA030", "KA031", "KA225", "KA227", "KA006"}                                                                         # gauntlet sword (pata): its hilt is a cup, which the width test does not see
 EXTMACE = {"KB083"}                                                                               # crystal mace: the photo ends in the middle of the shaft, a real handle is joined on
 FLIP = set("KB046 KA242".split())                                                                 # normalize.py stood these upside down
-FORCE = set(GRAFT_IDS) | set(sum([v.split() for v in KIND.values()], []))
+FORCE = {"KB046"} | set(GRAFT_IDS) | set(sum([v.split() for v in KIND.values()], []))
 os.makedirs(os.path.join(SRC, "swords"), exist_ok=True); os.makedirs(EX, exist_ok=True)
-EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KA220 KA221 KA222 KB095".split())     # gauntlet / fist swords (pata): the photo cut the blade off
+EXT = set("KA258 KB104 KB105 KB106 KB110 KB114 KB046 KA220 KA221 KA222 KB095".split())     # gauntlet / fist swords (pata): the photo cut the blade off
 def extend_cut_top(im, grow=0.9):
     """Piece stands tip up. If the blade is cut flat at the top (the photo ended), grow it: the blade's own steel texture is repeated upwards and the last 18 % taper to a point."""
     a = im[..., 3] > 40; H, W = a.shape; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
@@ -153,10 +153,11 @@ def blade_donors():
         gray = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(float); tex = float(np.std(gray[:int(g * .8)][a[:int(g * .8)]])); _BD.append((k, im, wd, row_cx(a), g, tex))
     return _BD
 def donor_blade_extend(im, k, grow=0.9):
+    force = k in ("KB046",)                                                                             # the tip is lost in glare: it looks rounded, not cut, so the test below must not skip it
     """blade of a fist or gauntlet sword cut off by the photo: a real tip, cut out of a complete sword, is put on the cut end (tip up)"""
     a = im[..., 3] > 40; ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H, W = a.shape
     wd = a.sum(1); m = max(6, int(H * .05))
-    if float(np.mean(wd[:3])) < 0.45 * wd[:max(4, int(H * .3))].max(): return im, False       # already ends in a point
+    if not force and float(np.mean(wd[:3])) < 0.45 * wd[:max(4, int(H * .3))].max(): return im, False       # already ends in a point
     wt = float(np.median(wd[2:m + 2])); ct = float(np.nanmean(row_cx(a[2:m + 2]))); col = alpha_mean(im, 0, m * 2); L = H * grow; best = None
     gr = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(float); ttex = float(np.std(gr[:int(H * .6)][a[:int(H * .6)]]))
     for dk, dim, dwd, dcx, g, dtex in blade_donors():
@@ -255,6 +256,7 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if any(max(iou(s_, t), iou(s_[:, ::-1], t)) > 0.94 for t in seen): dup.append(k); continue
     seen.append(s_)
     kind = next((c for c, ids in KIND.items() if k in ids.split()), None)
+    if k in EXT and im.shape[0] > 420: q = 420.0 / im.shape[0]; im = cv2.resize(im, None, fx=q, fy=q, interpolation=cv2.INTER_AREA)        # a re-cut from the full photo is much bigger than the donors
     if k in EXT: im, grown = donor_blade_extend(im, k); a = im[..., 3] > 40
     if k in GRAFT: im = graft_hilt(im, GRAFT[k][0], os.path.join(WA, "colour", GRAFT[k][1] + ".png"), k); a = im[..., 3] > 40
     if kind is None:
