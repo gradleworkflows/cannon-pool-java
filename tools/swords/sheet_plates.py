@@ -35,7 +35,10 @@ def count_swords(g):
         (cx, cy), (rw, rh), _ = cv2.minAreaRect(np.stack([xs, ys], 1).astype(np.float32))
         L, Wd = max(rw, rh), max(1.0, min(rw, rh))
         hull = cv2.contourArea(cv2.convexHull(np.stack([xs, ys], 1).astype(np.int32)))
-        if L >= 0.25 * max(H, W) and L / Wd >= 4.5 and Wd <= 0.22 * min(H, W) and len(xs) / max(hull, 1) >= 0.3: c += 1   # not a close-up of a blade
+        if L >= 0.25 * max(H, W) and L / Wd >= 4.5 and Wd <= 0.22 * min(H, W) and len(xs) / max(hull, 1) >= 0.3:   # not a close-up of a blade
+            e = 5
+            if xs.min() <= e or ys.min() <= e or xs.max() >= W - 1 - e or ys.max() >= H - 1 - e: return 0     # a sword runs off the picture: not a whole sword, skip the photo
+            c += 1
     return c
 
 files = sorted(f for f in os.listdir(SRC) if f.lower().endswith((".jpg", ".jpeg", ".png")))
