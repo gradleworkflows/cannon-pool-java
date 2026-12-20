@@ -61,6 +61,14 @@ for k in sorted(meta):
     d = dict(id="sw_" + k.lower(), name="%s, %s (%s)" % (name, hilt_tag(m), k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
              speed=spd, cx=round(cx, 1), cls=cl)
     items.append(d); sprites.append(sp)
+# the weapons made by extra_weapons.py (katana family, pike, hammer, mace, flails): already at 130 px/m
+EX = os.path.join(SRC, "extra", "extra.json"); extra_ids = set()
+if os.path.exists(EX):
+    for e in json.load(open(EX)):
+        extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(SRC, "extra", e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
+        d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
+        if e.get("risky"): d["risky"] = True
+        items.append(d); sprites.append(sp)
 # shelf-pack under the existing atlas
 order = sorted(range(len(items)), key=lambda i: -sprites[i].shape[0]); x = y = PAD; rowh = 0; y = ORIG_AH + PAD; place = {}
 for i in order:
@@ -73,7 +81,7 @@ new = np.zeros((AH, 1024, 4), np.uint8); new[:ORIG_AH, :atlas.shape[1]] = atlas
 for i, (px, py) in place.items():
     h, w = sprites[i].shape[:2]; new[py:py + h, px:px + w] = sprites[i]; items[i].update(x=px, y=py, w=w, h=h)
 cv2.imwrite(AT, new, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-j = json.load(open(WJ)); j["items"] = [t for t in j["items"] if not t["id"].startswith("sw_")]; j["ah"] = AH
+j = json.load(open(WJ)); j["items"] = [t for t in j["items"] if not t["id"].startswith("sw_") and t["id"] not in extra_ids]; j["ah"] = AH
 cat = {}
 for d in items:
     c = d.pop("cls"); cat[d["id"]] = c; j["items"].append(d)

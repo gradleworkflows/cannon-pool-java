@@ -140,5 +140,14 @@
  "sw_p140": "sidesword",
  "sw_p141": "cavalry",
  "sw_p143": "long",
- "sw_p144": "cavalry"
+ "sw_p144": "cavalry",
+ "wakizashi": "extra",
+ "tanto": "extra",
+ "nodachi": "extra",
+ "odachi": "extra",
+ "pike": "extra",
+ "warhammer": "extra",
+ "mace": "extra",
+ "flail": "extra",
+ "flail2": "extra"
 }
