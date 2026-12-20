@@ -22,7 +22,9 @@ def plate_bbox(g):
 def count_swords(g):
     H, W = g.shape
     b = np.concatenate([g[:6].ravel(), g[-6:].ravel(), g[:, :6].ravel(), g[:, -6:].ravel()]).astype(np.float32)
-    if (np.abs(b - np.median(b)) < 32).mean() < 0.60: return 0      # busy background (display case, room): skip
+    uni = (np.abs(b - np.median(b)) < 32).mean()
+    if uni < 0.60: return 0      # busy background (display case, room): skip
+    studio = uni >= 0.85 and os.environ.get('EDGE_OK') == '1'      # clean studio backdrop: a sword that fills the frame is still a whole sword
     bg = cv2.resize(cv2.medianBlur(cv2.resize(g, (max(8, W // 8), max(8, H // 8))), 31), (W, H))
     m = (cv2.absdiff(g, bg) > 16).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
@@ -37,8 +39,15 @@ def count_swords(g):
         hull = cv2.contourArea(cv2.convexHull(np.stack([xs, ys], 1).astype(np.int32)))
         if L >= 0.25 * max(H, W) and L / Wd >= 4.5 and Wd <= 0.22 * min(H, W) and len(xs) / max(hull, 1) >= 0.3:   # not a close-up of a blade
             e = 5
-            if xs.min() <= e or ys.min() <= e or xs.max() >= W - 1 - e or ys.max() >= H - 1 - e: return 0     # a sword runs off the picture: not a whole sword, skip the photo
+            if not studio and (xs.min() <= e or ys.min() <= e or xs.max() >= W - 1 - e or ys.max() >= H - 1 - e): return 0     # a sword runs off the picture: not a whole sword, skip the photo
             c += 1
+    if c == 0 and studio and os.environ.get('LENIENT') == '1':       # curved blades, scabbarded swords: looser shape rule, still on a clean backdrop and not a close-up
+        for i in range(1, n):
+            ys, xs = np.nonzero((lab == i) & (m > 0))
+            if len(xs) < 0.015 * H * W: continue
+            (cx, cy), (rw, rh), _ = cv2.minAreaRect(np.stack([xs, ys], 1).astype(np.float32)); L, Wd = max(rw, rh), max(1.0, min(rw, rh))
+            bx, by = xs.max() - xs.min(), ys.max() - ys.min()
+            if max(bx, by) >= 0.55 * max(H, W) and max(bx, by) / max(1, min(bx, by)) >= 1.8 and min(bx, by) <= 0.45 * min(H, W) and L / Wd >= 2.2: c += 1
     return c
 
 files = sorted(f for f in os.listdir(SRC) if f.lower().endswith((".jpg", ".jpeg", ".png")))
