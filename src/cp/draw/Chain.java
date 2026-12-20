@@ -137,7 +137,7 @@ public final class Chain {
       int sub = 2, m = n * sub;                                                                                              // two links to every simulated segment, so the links are the size of real ones
       for (int pass = 1; pass >= 0; pass--) for (int q = pass; q < m; q += 2) {
         int i = q / sub; double f0 = (q % sub) / (double) sub, f1 = (q % sub + 1) / (double) sub, ex = s.x[i + 1] - s.x[i], ey = s.y[i + 1] - s.y[i], d = Math.hypot(ex, ey) / sub; if (d < 1e-6) continue; double ux = ex / (d * sub), uy = ey / (d * sub);
-        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex * (f0 + f1) / 2, s.y[i] + ey * (f0 + f1) / 2, ux, uy, d * 2.1, pass == 1 ? .40 : .85, r, g, b, al);
+        photoLink(dr, pass == 1 && edgeW != null ? edgeW : linkW, s.x[i] + ex * (f0 + f1) / 2, s.y[i] + ey * (f0 + f1) / 2, ux, uy, d * 2.5, pass == 1 ? .52 : 1.3, r, g, b, al);
       }
     } else
     for (int i = 0; i < n; i++) {
