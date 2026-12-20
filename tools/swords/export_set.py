@@ -5,7 +5,8 @@ NOT_SWORD: pieces the width profile cannot tell from a sword, found by eye (scab
 import sys, os, json, shutil
 import numpy as np, cv2
 NOT_SWORD = {"C040", "C042", "C071", "C085", "C086", "C089", "C102", "C106", "P088", "P105"}
-BAD = {"P023"}                       # beige wall left on the blade
+BAD = set()
+FORCE_SWORD = {"P023"}            # excavated Viking-type sword: its guard is too low-contrast for the width test
 out = sys.argv[1]; works = sys.argv[2:]
 for d in ("swords", "scabbards"): os.makedirs(os.path.join(out, d), exist_ok=True)
 items = []
@@ -25,7 +26,7 @@ sw, sc, dup = [], [], []
 for k, w, v, src in items:
     p = os.path.join(w, "colour", k + ".png")
     if not os.path.exists(p): continue
-    (sc if (k in NOT_SWORD or not v["has_hilt"]) else sw).append((k, p, v, src))
+    (sc if (k in NOT_SWORD or (not v["has_hilt"] and k not in FORCE_SWORD)) else sw).append((k, p, v, src))
 sw.sort(key=lambda t: -t[2]["len_px"] * t[2]["width_px"]); kept = []; sils = []
 for k, p, v, src in sw:                                     # biggest (best resolved) first; a later look-alike is a duplicate
     s = sil(p)
