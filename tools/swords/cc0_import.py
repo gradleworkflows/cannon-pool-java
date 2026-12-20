@@ -15,14 +15,20 @@ KINDS = {
   "hammer":  ("Hammer",             "blunt",   1, 0.80, 20, 32, 0.90, 0.14, None, True),
   "axe":     ("Battle axe",         "blunt",   1, 0.85, 19, 31, 0.95, 0.14, None, True),
   "polearm": ("Halberd, long",      "polearm", 2, 2.10, 26, 40, 0.70, 0.30, 0.55, True),
+  "long_hammer": ("Long war hammer", "blunt", 2, 1.55, 28, 42, 0.78, 0.30, 0.55, True),
+  "long_pick":   ("Long war pick",   "blunt", 2, 1.55, 28, 42, 0.78, 0.30, 0.55, True),
+  "long_mace":   ("Two-handed mace", "blunt", 2, 1.25, 28, 42, 0.75, 0.30, 0.55, True),
   "dagger":  ("Dagger",             "dagger",  1, 0.40, 7, 13, 1.50, 0.18, None, False),
   "katar":   ("Katar",              "dagger",  1, 0.42, 9, 15, 1.40, 0.22, None, False),
   "machete": ("Machete",            "sabre",   1, 0.62, 12, 20, 1.15, 0.22, None, False),
 }
 KIND = {
- "mace": "KA269 KB135 KB083 KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
- "pick": "KA032 KA165 KA179 KA124 KA228 KA229 KA070",
- "hammer": "KA255 KA180 KA181",
+ "mace": "KB083 KA130 KA156 KA157 KA158 KA159 KA160 KA161 KA164 KA188 KA201 KA202 KA203 KA209 KA257 KB017 KB022 KB074 KB075",
+ "long_pick": "KA032 KA179",
+ "long_hammer": "KA180 KA181",
+ "long_mace": "KA269 KB135",
+ "pick": "KA165 KA124 KA228 KA229 KA070",
+ "hammer": "KA255",
  "axe": "KB008",
  "polearm": "KA034 KA026 KA055 KA056 KA057 KA110 KA111 KA122 KA125 KA126 KA127 KA129 KA092 KB035 KB036 KB037 KB038",
  "dagger": "KA046 KA047 KA048 KA049 KA050 KA051 KA066 KA133 KA136 KA137 KA138 KA139 KA168 KA169 KA172 KA184 KA186 KA193 KA194 KA220 KA221 KA222 KA238 KA239 KA240 KA241 KA242 KB047 KB077 KB084 KB085 KB086 KB087 KB095 KB098 KB099",
@@ -235,11 +241,15 @@ def grip_donors():
         ys, xs = np.nonzero(a); im = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; a = im[..., 3] > 40; H = im.shape[0]
         if H < 160: continue
         wd = box(a.sum(1).astype(float)); g = int(H * .5) + int(np.argmax(wd[int(H * .5):int(H * .97)]))                 # the guard: widest row in the lower half
-        seg = im[g + max(3, int(H * .012)):]; sa = seg[..., 3] > 40
+        gripw = float(np.median(wd[int(H * .8):int(H * .97)])); r0 = g + 2
+        while r0 < H - 40 and (wd[r0:r0 + 6] > gripw * 1.25).any(): r0 += 1                                          # walk down until the guard (and its quillons) are really over
+        seg = im[r0:]; sa = seg[..., 3] > 40
         if seg.shape[0] < 40 or seg.shape[0] > H * .35: continue
         sw = box(sa.sum(1).astype(float)); n = len(sw); grip = float(np.median(sw[int(n * .15):int(n * .7)]))
         if grip < 6 or sw[int(n * .75):].max() < grip * 1.2 or sw[int(n * .75):].max() > grip * 2.6: continue           # must end in a real pommel, and no basket
         if (sw[int(n * .1):int(n * .8)] > grip * 1.6).any(): continue
+        cxs = row_cx(sa); axis = float(np.nanmedian(cxs[int(n * .15):int(n * .7)]))
+        if np.nanmax(np.abs(cxs[int(n * .15):] - axis)) > grip * 0.22: continue                                      # a hooked or bent pommel (sabre, pistol grip) does not belong on a mace
         runs = (np.diff(sa.astype(np.int8), axis=1) == 1).sum(1) + sa[:, 0]
         if (runs > 1).mean() > .02: continue
         _GD.append((k, seg, grip, alpha_mean(seg, 0, n)))
@@ -291,7 +301,7 @@ for w, tag in ((WA, "A"), (WB, "B")):
         if v["junk"] and k not in FORCE and k not in ALLOW: continue
         pieces.append((k, p, v, src.get(k, {})))
 swords, extras, seen, review, dup = {}, [], [], [], []
-UP = []
+UP = []; NOGRIP = []
 for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_px"]):
     im = cv2.imread(p, cv2.IMREAD_UNCHANGED)
     if k in FLIP: im = np.rot90(im, 2).copy()
@@ -312,7 +322,9 @@ for k, p, v, src in sorted(pieces, key=lambda t: -t[2]["len_px"] * t[2]["width_p
     if head:                                           # the wider end strikes: make it the top here (the sprite is turned over below)
         wd = a.sum(1); n = max(2, int(H * .3))
         if wd[H - n:].max() > wd[:n].max() * 1.05: im = im[::-1].copy()
-    if kind in ("mace", "pick", "hammer", "axe", "dagger", "machete") and k not in EXTMACE and k not in EXTPOLE and cut_handle_end(im): im, _ = donor_grip_extend(im, k)
+    if kind in ("mace", "pick", "hammer", "axe", "dagger", "machete") and k not in EXTMACE and k not in EXTPOLE and cut_handle_end(im):
+        im, ok = donor_grip_extend(im, k)
+        if not ok: NOGRIP.append(k); continue                                                                  # a cut handle and no real grip that fits: the piece is dropped
     if k in EXTMACE: im = donor_pole_extend(im, k, im.shape[0] * 0.9)
     elif k in EXTPOLE and im.shape[0] / max(1, im.shape[1]) < 25: im = donor_pole_extend(im, k, im.shape[0] * 0.5)
     im = np.rot90(im, 2).copy(); a = im[..., 3] > 40; H, W = a.shape          # hilt (or butt) up, striking end down, like every weapon in the atlas
@@ -325,5 +337,5 @@ meta = json.load(open(os.path.join(SRC, "swords.json")))
 meta["swords"] = {k: v for k, v in meta["swords"].items() if not k.startswith(("KA", "KB"))}; meta["swords"].update(swords)
 json.dump(meta, open(os.path.join(SRC, "swords.json"), "w"), indent=1)
 json.dump(extras, open(os.path.join(EX, "extra_cc0.json"), "w"), indent=1)
-json.dump({"review": review, "dup": dup, "upscaled": UP}, open("/tmp/cc0/import_report.json", "w"))
+json.dump({"review": review, "dup": dup, "upscaled": UP, "dropped_cut_handle": NOGRIP}, open("/tmp/cc0/import_report.json", "w"))
 print(len(swords), "swords,", len(extras), "other weapons;", len(review), "without hilt (review),", len(dup), "duplicates")
