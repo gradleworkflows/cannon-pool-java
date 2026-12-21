@@ -104,7 +104,7 @@ if not os.path.exists(os.path.join(W, "s_handle.png")):
     cv2.imwrite(os.path.join(W, "s_link.png"), a2[int(66 * S):int(122 * S), int(158 * S):int(232 * S)])
     chain = b.copy(); chain[:, :int(478 * S), 3] = chain[:, :int(478 * S), 3]; hb = b.copy(); hb[int(76 * S):int(400 * S), int(55 * S):int(114 * S), 3] = 0          # the handle is everything outside the box around the chain and weight
     cv2.imwrite(os.path.join(W, "t_handle.png"), tight(biggest(hb[int(40 * S):int(600 * S), int(98 * S):int(385 * S)])))
-    cv2.imwrite(os.path.join(W, "t_ball.png"), tight(biggest(b[int(325 * S):int(396 * S), int(56 * S):int(132 * S)])))
+    cv2.imwrite(os.path.join(W, "t_ball.png"), tight(biggest(rgba(ib, 120, True, 21)[int(325 * S):int(396 * S), int(56 * S):int(132 * S)])))
     cv2.imwrite(os.path.join(W, "t_link.png"), b2[int(92 * S):int(330 * S), int(71 * S):int(111 * S)])
 hs = cv2.rotate(upright_axis(L("s_handle")), cv2.ROTATE_180); ks = PXM * 0.46 / hs.shape[0]; hs = sc(hs, ks)
 bs = cv2.rotate(L("s_ball"), cv2.ROTATE_90_COUNTERCLOCKWISE); bs = sc(bs, ks * 2.0); ls = cv2.rotate(centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE)), cv2.ROTATE_180) if False else centred(cv2.rotate(L("s_link"), cv2.ROTATE_90_CLOCKWISE))
