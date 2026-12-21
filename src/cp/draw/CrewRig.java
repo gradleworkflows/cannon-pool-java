@@ -37,7 +37,7 @@ public final class CrewRig {
   static double[] ap(double[] M, double x, double y) { return new double[] { M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] }; }
 
   /** how the figure is dressed this frame */
-  public static final class Look { public int fig; public Weapon main, off; /** whose chain it is (the flail's simulated chain is kept per wielder) */ public Object chainKey; /** a hand tool of the gun service (res/art/carriages.json), drawn in the fist instead of the weapon, and its length in metres */ public String prop; public double propLen = 1; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; /** villager dress: hat 0 none 1 straw 2 flat cap 3 kerchief 4 wide felt; beard 0 none 1 stubble 2 full 3 long; colours; shirt and trouser tints multiply the figure's own */ public int hat, beard, hatDeco; /** the head of another figure of the sheet on this body (-1: its own), and a tint for the skin of the head */ public int headFig = -1, charId = -1; public double bulk = 1; public double[] skinT = { 255, 255, 255 }; public double[] hatC = { 200, 170, 90 }, beardC = { 70, 50, 34 }, shirt = { 255, 255, 255 }, pants = { 255, 255, 255 }; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
+  public static final class Look { public int fig; public Weapon main, off; /** whose chain it is (the flail's simulated chain is kept per wielder) */ public Object chainKey; /** a hand tool of the gun service (res/art/carriages.json), drawn in the fist instead of the weapon, and its length in metres */ public String prop; public double propLen = 1; public boolean flip; public double wangDeg = Double.NaN; public double anchor = -1, alpha = 255, flash, tr = 255, tg = 255, tb = 255; public boolean pistolOut = true; /** villager dress: hat 0 none 1 straw 2 flat cap 3 kerchief 4 wide felt; beard 0 none 1 stubble 2 full 3 long; colours; shirt and trouser tints multiply the figure's own */ public int hat, beard, hatDeco; /** the head of another figure of the sheet on this body (-1: its own), and a tint for the skin of the head */ public int headFig = -1, charId = -1; public double bulk = 1; public double[] skinT = { 255, 255, 255 }; public double[] hatC = { 200, 170, 90 }, beardC = { 70, 50, 34 }, shirt = { 255, 255, 255 }, pants = { 255, 255, 255 }; public Look style(CrewAnim.Style s) { main = s.main; off = s.off; return this; } }
 
   /** direction on screen for an angle measured from straight down, positive toward the front */
   static double[] dir(double a) { return new double[] { Math.sin(a), Math.cos(a) }; }
@@ -57,15 +57,15 @@ public final class CrewRig {
     if (two) {
       // both hands on the haft: the front hand takes the grip toward the tip when the weapon points forward, the near one when it points back (blended, so the hands slide along the shaft instead of jumping);
       // the back shoulder turns toward the front one (the body is side-on), and the free arm stretches to wherever its grip is
-      double fa = phA + eA + J[12], t = clamp01((Math.sin(fa) + 0.35) / 0.7); t = t * t * (3 - 2 * t);
+      double fa = phA + eA + J[12], t = lk.flip ? 0 : clamp01((Math.sin(fa) + 0.35) / 0.7); t = t * t * (3 - 2 * t); double sg = lk.flip ? -1 : 1;
       double gA = wm.gripA + (wm.gripB - wm.gripA) * t, gB = wm.gripB + (wm.gripA - wm.gripB) * t; lk.anchor = gA;
       shB = add(shB, mulv(new double[] { shA[0] - shB[0], shA[1] - shB[1] }, 0.75));
-      double[] tg = add(handA, mulv(dir(fa), (gB - gA) * wm.lenPx())); double dd = Math.hypot(tg[0] - shB[0], tg[1] - shB[1]), L = (lenUB + lenLB) * 0.97;
+      double[] tg = add(handA, mulv(dir(fa), (gB - gA) * wm.lenPx() * sg)); double dd = Math.hypot(tg[0] - shB[0], tg[1] - shB[1]), L = (lenUB + lenLB) * 0.97;
       double l1 = lenUB, l2 = lenLB, lmin = Math.abs(l1 - l2) + 1.0; sB = dd > L ? Math.min(2.0, dd / L) : dd < lmin ? Math.max(0.5, dd / lmin) : 1; double[] q = ik(shB, tg, lenUB * sB, lenLB * sB); phB = q[0]; eB = q[1];
       if (DBG) System.out.printf("dd %.1f L %.1f%n", dd, L);
     }
     double[] elB = add(shB, mulv(dir(phB), lenUB * sB)), handB = add(elB, mulv(dir(phB + eB), hl(all, sB) * sc));
-    if (two) { double fa2 = phA + eA + J[12], t2 = clamp01((Math.sin(fa2) + 0.35) / 0.7); t2 = t2 * t2 * (3 - 2 * t2); double gA2 = wm.gripA + (wm.gripB - wm.gripA) * t2, gB2 = wm.gripB + (wm.gripA - wm.gripB) * t2; double[] tg2 = add(handA, mulv(dir(fa2), (gB2 - gA2) * wm.lenPx())); gap = Math.hypot(tg2[0] - handB[0], tg2[1] - handB[1]); stretch = sB; }
+    if (two) { double fa2 = phA + eA + J[12], t2 = lk.flip ? 0 : clamp01((Math.sin(fa2) + 0.35) / 0.7); t2 = t2 * t2 * (3 - 2 * t2); double gA2 = wm.gripA + (wm.gripB - wm.gripA) * t2, gB2 = wm.gripB + (wm.gripA - wm.gripB) * t2; double[] tg2 = add(handA, mulv(dir(fa2), (gB2 - gA2) * wm.lenPx() * (lk.flip ? -1 : 1))); gap = Math.hypot(tg2[0] - handB[0], tg2[1] - handB[1]); stretch = sB; }
     double thL = (sl.jy - tl.jy) * sc, thR = (sr.jy - tr.jy) * sc;                          // thigh lengths
     double[] hipB = { tl.jx * sc + hx, tl.jy * sc + hy }, hipA = { tr.jx * sc + hx, tr.jy * sc + hy };
     double[] knB = add(hipB, mulv(dir(J[8]), thL)), knA = add(hipA, mulv(dir(J[10]), thR));
@@ -80,7 +80,7 @@ public final class CrewRig {
     part(dr, W, fh, HEAD, neck, lean + J[3], sc, a, rr * lk.skinT[0] / 255, gg * lk.skinT[1] / 255, bb * lk.skinT[2] / 255);
     if (frontB) backArm(dr, W, f, shB, elB, handB, phB, eB, sc, sB, lk);
     part(dr, W, f, ARU, shA, Math.PI / 2 - phA, sc, a, sr_, sg_, sb_); part(dr, W, f, ARL, elA, Math.PI / 2 - (phA + eA) - ha(arl, 1), sc, a, sr_, sg_, sb_);
-    lastHandA = handA; weapon(dr, W, handA, phA + eA + J[12], 0, lk);
+    lastHandA = handA; weapon(dr, W, handA, phA + eA + J[12] + (lk.flip ? Math.PI : 0), 0, lk);
     if (two) part(dr, W, f, ALL, elB, Math.PI / 2 - (phB + eB) - ha(all, sB), sc, sB, a, sr_, sg_, sb_);       // the free forearm over the haft
   }
   // ------------------------------------------------------------------ the figure as points, for the ragdoll

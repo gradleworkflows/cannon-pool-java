@@ -11,6 +11,7 @@ public final class CrewDraw {
     double c = Math.cos(b.ang), s = Math.sin(b.ang);
     return new double[] { c, s, -s, c, b.x - b.cx * c + b.cy * s, b.y - b.cx * s - b.cy * c };
   }
+  public static boolean FORCE_RIG;   // test hook
   public static void drawSquad(Painter dr, Squad sq, double alpha) {
     if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null && sq.captain.sq == sq && sq.captain.raid < 2) all.add(sq.captain);
     { all.sort(java.util.Comparator.comparingInt(c -> c.isCap() ? 1 << 20 : c.fig)); }      // sailors of one kind are drawn together (their pictures share atlas pages, so they become one draw call); the captain stays on top
@@ -20,11 +21,12 @@ public final class CrewDraw {
       double hd = sq.showInside ? -1 : c.hatchDepth(), hf = 1; if (hd >= 0 && hd < Crew.HATCH_SHOW) { c.fadeA = 1; hf = 1 - Math.max(0, hd - 4) / (Crew.HATCH_SHOW - 4); }   // down a hatch: seen to the chest, then gone below the deck
       if (c.fadeA < 0.02) continue;
       if (c.rd != null) { Ragdoll rg = c.rd; double[] Wr = CrewRig.mul(F, CrewRig.mul(CrewRig.T(rg.px(), rg.py()), CrewRig.S(rg.face, 1))); CrewRig.Look lr = new CrewRig.Look(); lr.fig = c.fig; lr.main = c.main; lr.off = c.off; lr.alpha = alpha * c.fadeA * hf; if (c.team() == 1) { lr.tr = 255; lr.tg = 232; lr.tb = 232; } if (RagSprite.draw(dr, F, rg, rg.rig, lr)) continue; CrewRig.draw(dr, Wr, rg.pose(), lr); continue; }
-      double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX, c.y), CrewRig.S(c.face, 1)));
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.chainKey = c; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
+      double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.S(c.face, 1)));
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.wield(); lk.flip = c.grip == 2; lk.off = c.off; lk.chainKey = c; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
-      if (c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk)) continue;
+      if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
+      if (!FORCE_RIG && (c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) continue;     
       CrewRig.draw(dr, W, c.rig.cur, lk); carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);
@@ -93,7 +95,7 @@ public final class CrewDraw {
     if (list.isEmpty()) return; CrewRig.load();
     for (Crew c : list) {
       if (!c.rig.init) continue; double[] W = CrewRig.mul(CrewRig.T(c.wx, c.wy), CrewRig.S(c.face, 1));
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.main; lk.off = c.off; lk.alpha = alpha; if (c.team() == 1) { lk.tg = 232; lk.tb = 232; }
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.wield(); lk.flip = c.grip == 2; lk.off = c.off; lk.alpha = alpha; if (c.team() == 1) { lk.tg = 232; lk.tb = 232; }
       if (CaptainSprite.drawCrew(dr, W, c, lk)) continue;
       CrewRig.draw(dr, W, c.rig.cur, lk);
     }

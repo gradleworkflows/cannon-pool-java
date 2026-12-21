@@ -1,15 +1,17 @@
-import cp.*; import cp.draw.*; import java.awt.image.BufferedImage; import javax.imageio.ImageIO; import java.util.*;
-/** GripShot out.png : the hands close up for every weapon in its ready pose (and one attack frame) */
+import cp.*; import cp.draw.*; import com.badlogic.gdx.utils.*; import java.nio.file.*; import java.util.*; import cp.yard.*; import java.awt.Graphics2D; import java.awt.image.BufferedImage; import javax.imageio.ImageIO;
+/** GripShot out.png weaponId : one crewman holding the weapon in the three grips (normal, half-sword, reversed), side by side */
 public class GripShot {
   public static void main(String[] a) throws Exception {
-    Art.load("res/art"); CrewRig.load(); Weapon.load(); ArrayList<Weapon> L = new ArrayList<>(); for (Weapon w : Weapon.all()) if (w.hands > 0 && !w.prop && !w.id.equals("pistol")) L.add(w);
-    int W = 300, H = 260, cols = 6, rows = (L.size() * 2 + cols - 1) / cols; BufferedImage o = new BufferedImage(cols * W, rows * H, BufferedImage.TYPE_INT_RGB); java.awt.Graphics2D g = o.createGraphics(); int i = 0;
-    for (Weapon w : L) for (int v = 0; v < 2; v++) {
-      CrewAnim.Style st = CrewAnim.style(w, v == 1 && w.hands == 1 && !w.family.equals("dagger") ? Weapon.get("dirk") : null); double[] J = new double[CrewAnim.N];
-      if (v == 0) CrewAnim.target(CrewAnim.A_GUARD, st, null, 0, 0, 0.5, 1, J); else CrewAnim.target(CrewAnim.A_ATTACK, st, st.atk[0], st.atk[0].hit, 0, 0.5, 1, J);
-      Batch2 b = new Batch2(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = 5 + i; lk.style(st); CrewRig.draw(b, CrewRig.T(0, 0), J, lk);
-      double[] hh = CrewRig.lastHandA == null ? new double[] { 20, -30 } : CrewRig.lastHandA; SoftRaster sr = new SoftRaster(W, H); sr.clear(86, 110, 130); sr.view(hh[0] + 6, hh[1] - 4, 9.0); sr.draw(b, null); g.drawImage(sr.image(), (i % cols) * W, (i / cols) * H, null); g.setColor(java.awt.Color.WHITE); g.drawString(w.id + (v == 0 ? " guard" : " " + st.atk[0].name), (i % cols) * W + 4, (i / cols) * H + 12); i++;
+    Art.load("res/art"); Weapon.load(); CrewDraw.FORCE_RIG = a.length > 2; String id = a.length > 1 ? a[1] : "longsword";
+    JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json"))));
+    Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); Design d = Design.parse(Js.str(m));
+    Squad A = Squad.of(d, null, 0, 1); Crew c = A.crew.get(0); c.arm(Weapon.get(id), null); c.stationTop(A.top.get(0)); for (int i = 0; i < 400; i++) A.update(1 / 60.0);
+    BufferedImage out = new BufferedImage(1500, 500, BufferedImage.TYPE_INT_RGB); Graphics2D g = out.createGraphics(); g.setColor(new java.awt.Color(150, 200, 235)); g.fillRect(0, 0, 1500, 500);
+    for (int k = 0; k < 3; k++) {
+      c.grip = k; A.showInside = true; for (int i = 0; i < 40; i++) A.update(1 / 60.0);
+      System.out.println("before draw grip=" + c.grip + " flip? " + (c.grip == 2) + " main " + c.main.id); Batch2 b = new Batch2(); CrewDraw.drawSquad(b, A, 255); SoftRaster sr = new SoftRaster(500, 500); sr.clear(150, 200, 235); sr.view(c.x + 6, c.y - 24, 13); sr.draw(b, null); g.drawImage(sr.image(), k * 500, 0, null);
+      System.out.println("grip " + k + " " + c.gripName() + " wield hands " + c.wield().hands + " gripA " + c.wield().gripA + " gripB " + c.wield().gripB);
     }
-    ImageIO.write(o, "png", new java.io.File(a[0]));
+    ImageIO.write(out, "png", new java.io.File(a[0]));
   }
 }

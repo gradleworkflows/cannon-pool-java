@@ -9,7 +9,7 @@ public final class InputState {
   public int digit = -1;                 // 0..9 = ammo key 1-9, 0 held, -1 none (key 1 -> 0, ..., key 9 -> 8, key 0 -> 9)
   public boolean headL, headR;            // turn the compass heading (campaign at sea): , and .
   public boolean mouse, mid, rmouse;             // left button / touch held, middle button held
-  public boolean fight; public boolean warp; public double warpX, warpY;   // fight mode key (pressed this frame); the battle asks for the real cursor to be put back inside the hand's reach
+  public boolean fight, grip; public boolean warp; public double warpX, warpY;   // fight mode key (pressed this frame); the battle asks for the real cursor to be put back inside the hand's reach
   public double cx, cy;                  // cursor (virtual screen px)
   public double wheel;                   // wheel delta since the last frame (browser units: ~100 per notch)
   public boolean restart, hideGui;                // R

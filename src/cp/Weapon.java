@@ -7,7 +7,7 @@ import java.util.*;
 
 /** A hand weapon. The pictures come from res/art/WEAPON_atlas.png (+ weapons.json), cut from the melee sheet and the zweihander, each drawn at its real length on the ship's scale
  *  (about 26 px per metre: a 1.5 m zweihander is 39 px long). Its family decides how it is wielded (the animation set): sabre, rapier, dagger, twohand, polearm, axe, blunt. */
-public final class Weapon {
+public final class Weapon implements Cloneable {
   public String id, name, family, gunId; public int hands; public double lenM, gripA, gripB = -1, dmin, dmax, speed, cx; public boolean tipUp; public double x, y, w, h, pxm = ATLAS_PXM;   // atlas rectangle; pxm = this picture's own atlas pixels per metre (a few small weapons are baked at up to 2x)
   public double chainLen, ballR, ballK = 1; public String ballItem, linkItem; public boolean ballUp, chain2; public List<ChainSpec> chains;   // chains: several chains from one handle (null: the single chain above)
   /** one chain of a flail: where it hangs from (top end of the picture or the bottom, dx metres to the side), its length, link pitch, end weight and parts */
@@ -20,6 +20,13 @@ public final class Weapon {
   public static final Weapon PISTOL = make("pistol", "Pistol", "pistol", 1, 0.3, 30, 40, 1.0);
   static Weapon make(String id, String name, String fam, int hands, double lenM, double dmin, double dmax, double speed) { Weapon w = new Weapon(); w.id = id; w.name = name; w.family = fam; w.hands = hands; w.lenM = lenM; w.dmin = dmin; w.dmax = dmax; w.speed = speed; return w; }
 
+  public Weapon copy() { try { return (Weapon) clone(); } catch (CloneNotSupportedException e) { throw new RuntimeException(e); } }
+  /** where the blade begins along the picture (a fraction from the top): just past the grip(s) */
+  double bladeStart() { return Math.max(gripA, gripB > 0 ? gripB : gripA) + 0.06; }
+  /** the half-sword: the rear hand stays on the hilt, the front hand goes on the middle of the blade (a one-hander becomes a two-hander for the moment) */
+  public static Weapon halfSword(Weapon w) { Weapon c = w.copy(); c.hands = 2; c.gripB = Math.max(0.5, w.bladeStart() + 0.15); return c; }
+  /** the reversed grip (Mordschlag, the pommel strike): both hands on the blade, the hilt end leads. The picture is drawn turned round, hands at the fractions from the top */
+  public static Weapon reversed(Weapon w) { Weapon c = w.copy(); c.hands = 2; c.gripA = w.bladeStart() + 0.04; c.gripB = c.gripA + 0.20; c.dmin = w.dmin * 0.75; c.dmax = w.dmax * 0.75; return c; }
   public static synchronized void load() {
     if (!ALL.isEmpty()) return;
     JsonValue r = new JsonReader().parse(Art.text("weapons.json"));

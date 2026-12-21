@@ -57,7 +57,18 @@ public final class CaptainSprite {
   static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
   /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
   /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
+  static final String[] AIM1 = { "guard", "thrust", "slash", "overhead", "backhand", "rising", "pommel" }, AIM2 = { "t_guard", "t_guardO", "t_thrust", "t_slash", "t_rising", "t_backhand", "t_pommel", "t_finisher" };
+  /** a fighter whose arm follows the mouse: of all the painted attack and guard frames, the one whose hand and blade are nearest to where the arm wants them */
+  static String aimPick(Set s, Crew c) {
+    double[] d = c.aimDesired(); Weapon w = c.wield(); boolean two = w != null && w.hands == 2; double sc = Nav.CREW_PX / s.rigHeight, best = 1e18; String bn = null;
+    for (String fam : two ? AIM2 : AIM1) { if (!has(s, fam)) continue; int n = s.counts.get(fam);
+      for (int i = 0; i < n; i++) { String nm = fam + "_" + String.format("%02d", i); F f = s.frames.get(nm); if (f == null) continue;
+        double hx = (f.hx - f.ax) * sc, hy = (f.hy - f.ay) * sc, da = Math.toRadians(f.wang - d[2]); da = Math.atan2(Math.sin(da), Math.cos(da));
+        double e = (hx - d[0]) * (hx - d[0]) + (hy - d[1]) * (hy - d[1]) + 100 * da * da; if (e < best) { best = e; bn = nm; } } }
+    return bn;
+  }
   static String rigPick(Set s, Crew c) {
+    if (c.swordLiveNow()) { String n = aimPick(s, c); if (n != null) return n; }
     String r = rigPick1(s, c); if (r == null || c.main == null || !c.main.family.equals("twohand")) return r;
     boolean ochs = c.main.id.startsWith("longsword"); String t = (ochs && r.startsWith("guard_") ? "t_guardO_" + r.substring(6) : "t_" + r);
     return s.frames.containsKey(t) ? t : r;
@@ -186,7 +197,7 @@ public final class CaptainSprite {
   static boolean putB(Painter dr, double[] W, Blend b, double dt, CrewRig.Look lk, F f, double h, double big, Ground g) {
     double sc = Nav.CREW_PX * big / h;
     double fax = f.ax, fay = f.ay; if (f.grip) { fax = f.hx; fay = f.hy + Crew.HAND_UP / sc; }   // hanging / climbing: the hands are on the rope, the feet dangle below
-    double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; double wang = f.wang;
+    double[] hand = { (f.hx - fax) * sc, (f.hy - fay) * sc }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
     double u = 1;
     if (b != null) {
       String fm = fam(f.key);
