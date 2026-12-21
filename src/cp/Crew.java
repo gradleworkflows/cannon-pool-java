@@ -198,6 +198,7 @@ public final class Crew {
     act = CrewAnim.A_GUARD; return true;
   }
   // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
+  /** fight stamina 0..1: fast blows, the lunge and the guard drain it; a tired fighter's arm is slower and his lunge shorter */ public double fStam = 1; double capSk() { return mode == M_PLAYER && Roster.R != null ? Roster.R.capSkill() : 0; }
   public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh; public double swR, swLean; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
   public void fightMode(boolean on) { fightOn = on; }
   /** the guard (a button): the off hand comes up toward the nearest foe, and blows from the front are turned by it while it is up */
@@ -237,8 +238,8 @@ public final class Crew {
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty);
     double lean = Math.max(0, Math.min(1, (r - L) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
     if (!swInit) { swTh = th; swR = Math.min(L, r); swLean = 0; swInit = true; }
-    swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
-    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill, mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
+    lean *= 0.5 + 0.5 * fStam; swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
+    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = (mode == M_PLAYER ? FIGHT_SENS * (0.8 + 0.3 * capSk()) : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
     double rt = Math.max(0.3 * L, Math.min(L, r)); swR += Math.max(-10 * fs * L * dt, Math.min(10 * fs * L * dt, rt - swR));
     double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swTh) * swR, Math.cos(swTh) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the line from the shoulder to the mouse
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
@@ -246,11 +247,13 @@ public final class Crew {
   /** blows by the blade: its tip speed (in body heights per second) gives the harm; a thrust (along the blade) counts a little more; running adds the body's own speed */
   void swordHits(double dt) {
     for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = swCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
-    if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; } return; }
+    if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
     double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swTh) * swR, hy = sy + Math.cos(swTh) * swR;
     double bl = main.lenPx() * (1 - Math.max(0, main.gripA)), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
     double vx0 = (tx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = tx; swTipY = ty; if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
     swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
+    double uu = Math.hypot(swTipVx, swTipVy) / P, drain = (0.012 * Math.min(uu, 8) + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0)) * (mode == M_PLAYER ? 1.3 - 0.5 * capSk() : 1.3 - 0.5 * skill);
+    fStam = Math.max(0, Math.min(1, fStam + (drain > 0.045 ? -drain : 0.10 - drain * 2) * dt));
     double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6) return;
     double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0);
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
@@ -258,7 +261,7 @@ public final class Crew {
       if (hit) { double dmg = (main.dmin + (main.dmax - main.dmin) * sc) * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
   }
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
-  int fsPh; double fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
+  int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
   boolean fenceable() { return main != null && gun == null && !style.gunOnly && !flailWeapon() && mode != M_PLAYER && !"pistol".equals(main.family); }
   /** how far the blade tip can get from the shoulder, in px */
   public double fenceReach() { return armL() + main.lenPx() * (1 - Math.max(0, main.gripA)); }
@@ -270,21 +273,23 @@ public final class Crew {
     double sy = y - 0.70 * P, cy = tgt.y - hb[2], ux = tgt.x - x, uy = cy - sy, un = Math.max(1, Math.hypot(ux, uy));
     boolean threat = tgt.swordLive && (tgt.fsPh == 1 || tgt.fsPh == 2 || Math.hypot(tgt.swTipVx, tgt.swTipVy) > 2.0 * P) && gap < R + 16 * k;                 // his blade is coming
     if (threat) SW_THREAT++; fsThreat = threat ? fsThreat + dt : 0; double react = (0.34 - 0.24 * sk) * (0.6 + 0.8 * ((id * 37 % 10) / 10.0));
+    boolean opening = tgt.guardT < 0.3; boolean hold = !opening && sk > 0.55 && sq.rnd.nextDouble() < sk;         // a skilled fencer waits for the guard to drop
     if (fsPh == 0) {
       fMx = x + ux / un * 0.6 * L; fMy = sy + uy / un * 0.6 * L;                                  // on guard: the point toward him
       fsGuard -= dt; if (fsThreat > react && fsGuard <= 0 && oneHanded() && sq.rnd.nextDouble() < 0.5 + 0.5 * sk) fsGuard = 0.35; guardWant = fsGuard > 0; if (guardWant) SW_GUARD++;
-      if (fsRest <= 0 && !guardWant && gap <= R + 0.2 * P * k) { fsThrust = gap > 0.6 * R || sq.rnd.nextDouble() < 0.5; SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
+      if (fsRest <= 0 && !guardWant && !hold && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsThrust = gap > 0.6 * R || sq.rnd.nextDouble() < 0.5; SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
     } else if (fsPh == 1) {                                                                       // wind up: the thrust draws the hand back, the cut rises behind the head
       if (fsThrust) { fMx = x + ux / un * 0.3 * L; fMy = sy + uy / un * 0.3 * L; } else { fMx = x - face * 0.3 * L; fMy = sy - 0.95 * L; }
       if (fsT > fsDur) { fsPh = 2; fsT = 0; fsDur = fsThrust ? 0.24 : 0.30; }
     } else if (fsPh == 2) {                                                                       // the blow
-      if (fsThrust) { fMx = x + ux / un * (un + 6 * k); fMy = sy + uy / un * (un + 6 * k); }
-      else { double f = Math.min(1, fsT / fsDur); fMx = tgt.x + face * 4 * k; fMy = (cy - 0.5 * P) + (0.8 * P) * f; }
+      if (fsThrust) { fMx = x + ux / un * (un + 6 * k) + fsErrX; fMy = sy + uy / un * (un + 6 * k) + fsErrY; }
+      else { double f = Math.min(1, fsT / fsDur); fMx = tgt.x + face * 4 * k + fsErrX; fMy = (cy - 0.5 * P) + (0.8 * P) * f; }
       if (fsT > fsDur) { fsPh = 3; fsT = 0; }
     } else {                                                                                      // recover
       fMx = x + ux / un * 0.5 * L; fMy = sy + uy / un * 0.5 * L; guardWant = oneHanded() && sq.rnd.nextDouble() < 0.02 + 0.02 * sk;
       if (fsT > 0.18 + 0.4 * (1 - sk)) { fsPh = 0; fsRest = 0.1 + 0.5 * (1 - sk) + sq.rnd.nextDouble() * 0.35; }
     }
+    double tr = 0.10 * P * (1 - sk) * (1.5 - fStam), ph = sq.t * 8 + id * 1.9; fMx += Math.sin(ph) * tr; fMy += Math.cos(ph * 0.83) * tr;      // the hand of a green fencer shakes, more when he is tired
   }
   /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
   void flailArm(double dt) {
@@ -970,7 +975,7 @@ public final class Crew {
   void hurt(double dmg, Crew by) {
     if (dead()) return; { double gp = guardPass(by); if (gp < 1) { dmg *= gp; SW_BLOCKED++; } } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
-    if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
+    if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } else if (by != null && by.mode == M_PLAYER && Roster.R != null) Roster.R.capXp += Roster.XP_KILL; die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
   }
   /** a sailor of the player's ship (the jobs of the ship work on him) */
   boolean mine() { return home != null && home.body != null && home.body == World.S.player; }
