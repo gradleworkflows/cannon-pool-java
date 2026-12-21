@@ -225,22 +225,33 @@ public final class Crew {
   static final double LEAN_FWD = 0.30;                                                       // how far (in body heights) the body can push forward in a lunge
   /** the reach of the hand from the shoulder (px) */
   public double armL() { double[] dm = CrewRig.dims(fig); return (dm[2] + dm[3]) * 0.98; }
+  /** the hand distances (px from the shoulder) at which BOTH hands of a two-hander can stay on their grips while the blade points along th; one-handers just have their arm's reach */
+  public double[] reachBand(double th) {
+    double L = armL(), lo = 0.3 * L, hi = L;
+    if (main != null && main.hands == 2 && main.gripB > 0) {
+      double t = Math.max(0, Math.min(1, (Math.sin(th) + 0.35) / 0.7)); t = t * t * (3 - 2 * t);                           // the same blend the rig uses to swap the hands along the haft
+      double gA = main.gripA + (main.gripB - main.gripA) * t, gB = main.gripB + (main.gripA - main.gripB) * t, D = (gB - gA) * main.lenPx();   // where the other hand sits along the blade line, from the front hand
+      lo = Math.max(lo, -D - L); hi = Math.min(hi, -D + L);                                                                 // the rear hand must stay within the arm's reach of the shoulder
+      if (lo > hi) lo = hi = Math.max(0, Math.min(L, -D));
+    }
+    return new double[] { lo, hi };
+  }
   /** the mouse spot held inside the area the captain's hand can get to: a circle round the shoulder, bigger forward by the lunge. Returns { x, y, 1 if it was moved } in the ship's own coordinates */
   public double[] fightClamp(double lx, double ly) {
     if (flailWeapon()) return new double[] { lx, ly, 0 };
     double P = Nav.CREW_PX, L = armL(), sy = y - 0.70 * P, tx = lx - x, ty = ly - sy, r = Math.hypot(tx, ty); if (r < 1e-6) return new double[] { lx, ly, 0 };
-    double f = mode == M_PLAYER ? (lx >= x ? 1 : -1) : face, fw = Math.max(0, tx * f / r), lim = L + LEAN_FWD * P * fw;
-    if (r <= lim) return new double[] { lx, ly, 0 };
-    return new double[] { x + tx / r * lim, sy + ty / r * lim, 1 };
+    double f = mode == M_PLAYER ? (lx >= x ? 1 : -1) : face, fw = Math.max(0, tx * f / r); double[] bd = reachBand(Math.atan2(tx * f, ty)); double lim = bd[1] + LEAN_FWD * P * fw, low = bd[0];
+    if (r <= lim && r >= low) return new double[] { lx, ly, 0 };
+    double rr = r > lim ? lim : low; return new double[] { x + tx / r * rr, sy + ty / r * rr, 1 };
   }
   void swordArm(double dt) {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty);
-    double lean = Math.max(0, Math.min(1, (r - L) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
-    if (!swInit) { swTh = th; swR = Math.min(L, r); swLean = 0; swInit = true; }
+    double[] bd = reachBand(swInit ? swTh : th); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
+    if (!swInit) { swTh = th; swR = Math.max(bd[0], Math.min(bd[1], r)); swLean = 0; swInit = true; }
     lean *= 0.5 + 0.5 * fStam; swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
     double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
-    double rt = Math.max(0.3 * L, Math.min(L, r)); swR += Math.max(-10 * fs * L * dt, Math.min(10 * fs * L * dt, rt - swR));
+    double rt = Math.max(bd[0], Math.min(bd[1], r)); swR += Math.max(-10 * fs * L * dt, Math.min(10 * fs * L * dt, rt - swR));
     double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swTh) * swR, Math.cos(swTh) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the line from the shoulder to the mouse
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
   }
