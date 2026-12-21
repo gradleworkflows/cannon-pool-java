@@ -181,10 +181,25 @@ public final class Crew {
   // ------------------------------------------------------------------ a flail or chain whip in the captain's hand: the arm follows the mouse while the left button is held, the chain does the rest
   boolean fHold, fOn, flailLive, flInit; double fMx, fMy, flTh, flR, fSelfCool; final java.util.IdentityHashMap<Crew, Double> fCool = new java.util.IdentityHashMap<>();
   public void mouseAt(boolean hold, boolean on, double lx, double ly) { fHold = hold; fOn = on; fMx = lx; fMy = ly; }
-  public boolean flailWeapon() { return mode == M_PLAYER && main != null && main.chainLen > 0; }
+  public boolean flailWeapon() { return main != null && main.chainLen > 0; }
+  // ---- the crew learn the flail: no canned swing, they move an imaginary mouse (wind up behind, then smash through the foe) and the same arm and chain physics does the rest
+  int fPh; double fT, fRest; boolean fLow;
+  /** how far the ball can reach from the shoulder, in px */
+  double flailReach() { double[] dm = CrewRig.dims(fig); double L = dm[2] + dm[3], ch = main.chainLen; if (main.chains != null) for (Weapon.ChainSpec c : main.chains) ch = Math.max(ch, c.len); return L * 0.9 + ch * Nav.CREW_PX / 1.8; }
+  /** true when the flail has the fight this tick (the arm is driven, no swing is started) */
+  public boolean flailLiveNow() { return flailLive; }
+  boolean flailBrain(double dt, double ad, boolean sameDeck) {
+    double k = K(), P = Nav.CREW_PX, sy = y - 0.70 * P, R = flailReach(); double sk = Math.max(0.3, Math.min(1, skill));
+    if (fPh == 0) { fRest -= dt; if (fRest > 0 || !sameDeck || ad > R * 0.95 || coolT > 0) { flailLive = false; return false; } fPh = 1; fT = 0; fLow = sq.rnd.nextDouble() < 0.4; flInit = false; }
+    fT += dt; flailLive = true; fOn = true; fHold = true; double fx = tgt != null ? tgt.x : x + face * R, fy = tgt != null ? tgt.y - 14 * k : y - 14 * k;
+    if (fPh == 1) { double tx = -0.75 * R, ty = fLow ? -0.1 * R : -0.9 * R; fMx = x + face * tx; fMy = sy + ty; if (fT > 0.50 - 0.2 * sk) { fPh = 2; fT = 0; } }              // wind up: behind, high (an overhead smash) or low (a sweep)
+    else if (fPh == 2) { double aim = fLow ? fy - 6 * k : fy; fMx = x + face * Math.max(0.6 * R, Math.abs(fx - x) + 4 * k); fMy = aim; if (fT > 0.38) { fPh = 3; fT = 0; } }  // smash through the foe
+    else { fMx = x + face * 0.4 * R; fMy = sy + 0.5 * R; if (fT > 0.25) { fPh = 0; fRest = 0.15 + (1 - sk) * 0.7 + sq.rnd.nextDouble() * 0.3; flailLive = false; } }       // let it settle and swing again
+    act = CrewAnim.A_GUARD; return true;
+  }
   /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
   void flailArm(double dt) {
-    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; face = fMx >= x ? 1 : -1;
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), th = Math.atan2(tx, ty), r = Math.hypot(tx, ty);
     if (!flInit) { flTh = th; flR = Math.max(0.35 * L, Math.min(0.98 * L, r)); flInit = true; }
     double d = th - flTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double mx = 18 * dt; flTh += Math.max(-mx, Math.min(mx, d));
@@ -426,6 +441,7 @@ public final class Crew {
     coldStep(dt);
     if (raid >= 2) { raidFly(dt); return; }
     if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
+    if (mode != M_FIGHT) { flailLive = false; fPh = 0; } flailHits(dt);
     if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
     if (seatI >= 0 && mode != M_SEAT && mode != M_SIT) leaveSeat();
     supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { tumble(); return; } }
@@ -697,7 +713,7 @@ public final class Crew {
     if (foes().isEmpty()) return; Crew e = nearestFoe(watch ? 90 * K() : 260 * K()); if (e == null) return;
     if (hp < maxHp * 0.3 && cour() < 0.6) return; tgt = e; mode = M_FIGHT; path = new int[0]; repath = 0; coolT = Math.max(coolT, 0.2 + sq.rnd.nextDouble() * 0.4);
   }
-  double wantRange() { return style.want * K(); }
+  double wantRange() { return flailWeapon() && mode != M_PLAYER ? Math.max(style.want * K(), flailReach() * 0.7) : style.want * K(); }
   void fight(double dt) {
     if (atk != null) { attacking(dt); return; }
     if (blockT > 0) { act = CrewAnim.A_BLOCK; return; }
@@ -710,7 +726,9 @@ public final class Crew {
     boolean real = gun != null && style.gun;                                 // a real gun is reloaded by every gunner who is not in a melee, with rounds in his pouch
     if ((style.gunOnly || real) && !loaded && reloadT <= 0 && adk > (style.gunOnly ? 30 : 45) && (gun == null || pouch > 0)) { reloadT = reloadTime(); }
     if (reloadT > 0 && (style.gunOnly || real) && adk > (style.gunOnly ? 18 : 30)) { act = CrewAnim.A_RELOAD; return; }
-    if (coolT <= 0 && sameDeck) {
+    if (flailWeapon() && mode != M_PLAYER) { if (flailBrain(dt, ad, sameDeck)) return; }
+    else flailLive = false;
+    if (coolT <= 0 && sameDeck && !(flailWeapon() && mode != M_PLAYER)) {
       CrewAnim.Atk a = chooseAtk(adk); if (a != null) { atk = a; actT = 0; u = 0; hitDone = false; act = CrewAnim.A_ATTACK; lethalSwap(); return; }
     }
     // movement: close in, or keep away with a pistol
@@ -1047,7 +1065,7 @@ public final class Crew {
     int a = act; double run = runs ? 1 : 0.5;
     if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
     CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
-    if (flailLive && mode == M_PLAYER) flailArm(dt);
+    if (flailLive) flailArm(dt);
     if (mode == M_PLAYER && gun != null) { aimA += (aimTo - aimA) * Math.min(1, dt * 14); if (a != CrewAnim.A_RELOAD && Math.abs(aimA) > 0.01 && (a == CrewAnim.A_IDLE || a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_ATTACK || a == CrewAnim.A_GUARD)) { J[6] += aimA; if (style.main != null && style.main.hands == 2) J[4] += aimA; } }
     double rate = flailLive ? 40 : a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
     CrewAnim.step(rig, J, dt, rate);
