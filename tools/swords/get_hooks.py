@@ -42,7 +42,7 @@ for q in ["hook sword"]:
         seen.add(oid); o = get(f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{oid}")
         if not o or not o.get("isPublicDomain") or "Arms" not in (o.get("department") or ""): continue
         txt = " ".join(str(o.get(k) or "") for k in ("title", "objectName", "classification", "culture", "country"))
-        if not WORDS.search(txt) or re.search(r"sword|dagger|helmet|armor|shield|gun|pistol|crossbow|bow\b|spear|axe|knife", o.get("objectName") or "", re.I): continue
+        if not WORDS.search(txt) or re.search(r"dagger|helmet|armor|shield|gun|pistol|crossbow|bow\b|spear|axe|knife", o.get("objectName") or "", re.I): continue
         print("Met", oid, o.get("title"), "|", o.get("culture"))
         for i, u in enumerate([o.get("primaryImage")] + (o.get("additionalImages") or [])):
             if u: save(f"met_{oid}_{i}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('objectDate')} | {o.get('objectURL')} | public domain")
@@ -52,7 +52,7 @@ for q in ["hook sword", "chinese sword", "gou"]:
     for o in (r or {}).get("data", []):
         txt = " ".join(str(o.get(k) or "") for k in ("title", "type", "culture")); dept = str(o.get("department", ""))
         if "arms" not in dept.lower() and "weapon" not in str(o.get("type", "")).lower(): continue
-        if not WORDS.search(txt) or re.search(r"sword|dagger|helmet|armor|shield|gun|pistol|crossbow|spear|axe|knife|stirrup|saddle", txt, re.I): continue
+        if not WORDS.search(txt) or re.search(r"dagger|helmet|armor|shield|gun|pistol|crossbow|spear|axe|knife|stirrup|saddle", txt, re.I): continue
         im = o.get("images") or {}; u = (im.get("print") or im.get("web") or {}).get("url")
         if u: print("Cleveland", o.get("id"), o.get("title")); save(f"cma_{o['id']}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('creation_date')} | {o.get('url')} | CC0")
 # ---------------- Wikimedia Commons: the club categories first (their files are all on topic), then a text search
