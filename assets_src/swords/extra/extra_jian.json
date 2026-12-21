@@ -1,0 +1,19 @@
+[
+ {
+  "id": "jian_met_cloisonne",
+  "name": "Jian with cloisonne hilt (Met)",
+  "w": 32,
+  "h": 235,
+  "pxm": 260,
+  "cx": 16.0,
+  "lenM": 0.88,
+  "family": "sabre",
+  "hands": 1,
+  "gripA": 0.12,
+  "gripB": null,
+  "dmin": 14,
+  "dmax": 24,
+  "speed": 1.1,
+  "risky": false
+ }
+]
