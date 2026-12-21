@@ -124,7 +124,7 @@ public final class CrewRig {
   static double ang(double[] a, double[] b) { return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   static double[] sub(double[] a, double[] b) { return new double[] { a[0] - b[0], a[1] - b[1] }; }
   /** two-bone arm: shoulder, target for the hand, upper and lower lengths -> {direction of the upper arm, elbow bend}; the elbow is the lower of the two solutions */
-  static double[] ik(double[] sh, double[] tg, double l1, double l2) {
+  public static double[] ik(double[] sh, double[] tg, double l1, double l2) {
     double dx = tg[0] - sh[0], dy = tg[1] - sh[1], d = Math.hypot(dx, dy), dm = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(l1 + l2 - 0.2, d)), beta = Math.atan2(dx, dy);
     double c = (l1 * l1 + dm * dm - l2 * l2) / (2 * l1 * dm), al = Math.acos(Math.max(-1, Math.min(1, c))), bp = 0, bey = -1e9;
     for (int sg = -1; sg <= 1; sg += 2) { double p = beta + sg * al, ey = sh[1] + Math.cos(p) * l1; if (ey > bey) { bey = ey; bp = p; } }
@@ -189,7 +189,7 @@ public final class CrewRig {
     double[][] c = { { w.x, w.y }, { w.x + w.w, w.y }, { w.x + w.w, w.y + w.h }, { w.x, w.y + w.h } }, P = new double[4][];
     for (int i = 0; i < 4; i++) P[i] = ap(M, c[i][0], c[i][1]);
     dr.tex(P, Weapon.ATLAS, lk.tr, lk.tg, lk.tb, lk.alpha, M);
-    if (w.chainLen > 0) Chain.draw(dr, M, w, lk);                     // a flail: the chain and ball hang from the end of the handle
+    if (w.chainLen > 0) { Chain.curW = W; Chain.draw(dr, M, w, lk); }                     // a flail: the chain and ball hang from the end of the handle
   }
   static double wk = 1;
   /** debugging: how far the free hand is from the weapon's second grip in the last two-handed figure, and how much its arm stretched */

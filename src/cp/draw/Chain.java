@@ -9,7 +9,7 @@ import java.util.WeakHashMap;
 public final class Chain {
   private Chain() {}
   public static final class State {
-    public double[] x, y, px, py; public double lastNano; public boolean init; public double bvx, bvy;         // bvx, bvy: the ball's velocity in metres per second (for the game to judge a blow by)
+    public double[] x, y, px, py; public double lastNano; public boolean init; public double bvx, bvy; /** the ball in the wielder's character space (x forward, y down, px) with its velocity (px/s), radius (px), speed (m/s), and what it weighs (links), updated when drawn */ public double cx, cy, cvx, cvy, rad, spd, mass; public boolean live; public int idx;         // bvx, bvy: the ball's velocity in metres per second (for the game to judge a blow by)
     public double bx() { return x[x.length - 1]; } public double by() { return y[y.length - 1]; }
   }
   static final double G = 9.8, DAMP = 0.992, BALL_MASS = 5;                       // the ball weighs five links
@@ -167,6 +167,7 @@ public final class Chain {
     for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); double yy = sp.top ? w.y + 4 : w.y + w.h - 4, dir = sp.top ? -10 : 10, xx = w.x + w.cx + sp.dx * w.pxm;
       double[] A = CrewRig.ap(M, xx, yy), B = CrewRig.ap(M, xx, yy + dir); State s = st[c] = state(lk.chainKey, w.id + (c == 0 ? "" : "#" + (c + 1))); double dt = s.lastNano == 0 ? 1.0 / 60 : Math.min(0.05, (now - s.lastNano) * 1e-9); s.lastNano = now; if (dt < 1e-4) dt = 1e-4;
       step(s, A[0], A[1], B[0] - A[0], B[1] - A[1], mpx, sp.len, dt, sp.mass, sp.pitch); }
+    for (int c = 0; c < ns; c++) publish(st[c], curW, mpx, specs.get(c).ballR, specs.get(c).mass, c);
     for (int c = 0; c < ns; c++) { splay(st[c], specs.get(c).fan * mpx); }       // a splay: the chains of one handle lean apart
     for (int a = 0; a < ns; a++) for (int b = a + 1; b < ns; b++) {                                                      // chains from the same end do not pass through each other: their nodes keep apart
       if (specs.get(a).top != specs.get(b).top) continue; State p = st[a], q = st[b]; double minD0 = 0.065 * mpx;
@@ -175,6 +176,19 @@ public final class Chain {
     for (int c = 0; c < ns; c++) { Weapon.ChainSpec sp = specs.get(c); linkSub = sp.sub; linkLenK = sp.lenK; paint(dr, st[c], mpx, sp.ballR, lk.tr, lk.tg, lk.tb, lk.alpha, sp.ballItem == null ? null : Weapon.get(sp.ballItem), sp.ballK, sp.linkItem == null ? null : Weapon.get(sp.linkItem)); linkSub = 2; linkLenK = 1.75; }
   }
   public static void splay(State q, double f) { if (f == 0) return; int nn = q.x.length - 1; for (int i = 1; i <= nn; i++) { double o = f * i / nn; q.x[i] += o; q.px[i] += o; } }
+  /** the wielder\'s transform of the figure being drawn (set by the rig), to bring the balls back into character space */
+  public static double[] curW;
+  /** the balls of a wielder\'s weapon as last drawn (one per chain): for judging a blow */
+  public static java.util.List<State> balls(Object key, String id, int n) {
+    java.util.ArrayList<State> r = new java.util.ArrayList<>(); if (key == null) return r;
+    synchronized (STH) { java.util.HashMap<String, State> m = STH.get(key); if (m == null) return r; for (int i = 0; i < n; i++) { State s = m.get(id + (i == 0 ? "" : "#" + (i + 1))); if (s != null && s.live) r.add(s); } }
+    return r;
+  }
+  static void publish(State s, double[] W, double mpx, double ballR, double mass, int idx) {
+    if (W == null || s.x == null) return; double a = W[0], b = W[1], c = W[2], d = W[3], e = W[4], f = W[5], det = a * d - b * c; if (Math.abs(det) < 1e-9) return;
+    double X = s.bx() - e, Y = s.by() - f, sF = Math.sqrt(Math.abs(det)); s.cx = (d * X - c * Y) / det; s.cy = (-b * X + a * Y) / det;
+    double Vx = s.bvx * mpx, Vy = s.bvy * mpx; s.cvx = (d * Vx - c * Vy) / det; s.cvy = (-b * Vx + a * Vy) / det; s.rad = ballR * mpx / sF; s.spd = Math.hypot(s.bvx, s.bvy); s.mass = mass; s.idx = idx; s.live = true;
+  }
   static State state(Object key, String id) {
     if (key == null) return new State();                                  // no wielder given: a throwaway chain that hangs straight
     synchronized (STH) { return STH.computeIfAbsent(key, k -> new java.util.HashMap<String, State>()).computeIfAbsent(id, k -> new State()); }

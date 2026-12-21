@@ -178,7 +178,37 @@ public final class Crew {
   /** the walkable node under the captain (or the nearer end of the edge he is on) */
   public int captainNode() { return ea >= 0 ? (es < 0.5 ? ea : eb) : pn; }
   /** one step of the captain: dx = -1 / 0 / 1 along the deck, dy = -1 up / 1 down (stairs and ladders), run, and an attack asked for this frame (-1 none, 0 slash, 1 overhead, 2 thrust) */
+  // ------------------------------------------------------------------ a flail or chain whip in the captain's hand: the arm follows the mouse while the left button is held, the chain does the rest
+  boolean fHold, fOn, flailLive, flInit; double fMx, fMy, flTh, flR, fSelfCool; final java.util.IdentityHashMap<Crew, Double> fCool = new java.util.IdentityHashMap<>();
+  public void mouseAt(boolean hold, boolean on, double lx, double ly) { fHold = hold; fOn = on; fMx = lx; fMy = ly; }
+  public boolean flailWeapon() { return mode == M_PLAYER && main != null && main.chainLen > 0; }
+  /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
+  void flailArm(double dt) {
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; face = fMx >= x ? 1 : -1;
+    double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), th = Math.atan2(tx, ty), r = Math.hypot(tx, ty);
+    if (!flInit) { flTh = th; flR = Math.max(0.35 * L, Math.min(0.98 * L, r)); flInit = true; }
+    double d = th - flTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double mx = 18 * dt; flTh += Math.max(-mx, Math.min(mx, d));
+    double rt = Math.max(0.35 * L, Math.min(0.98 * L, r)); flR += Math.max(-3 * L * dt, Math.min(3 * L * dt, rt - flR));
+    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(flTh) * flR, Math.cos(flTh) * flR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = 0;
+  }
+  /** blows by the ball (or the whip's tip): the harm grows with the square of its speed and with what it weighs; a fast ball can come back on its own master */
+  void flailHits(double dt) {
+    for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = fCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
+    fSelfCool = Math.max(0, fSelfCool - dt); if (!flailWeapon() || dead()) return;
+    int n = main.chains != null ? main.chains.size() : main.chain2 ? 2 : 1; java.util.List<cp.draw.Chain.State> bl = cp.draw.Chain.balls(this, main.id, n); if (bl.isEmpty()) return;
+    for (cp.draw.Chain.State b : bl) {
+      if (b.spd < 3.0) continue; double bx = x + stX + face * b.cx, by = y + b.cy, vx = face * b.cvx, vy = b.cvy, sc = Math.min(1.6, (b.spd / 9) * (b.spd / 9) * (0.5 + 0.1 * b.mass));
+      for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || fCool.containsKey(f)) continue; double[] hb = f.hitBox();
+        if (Math.abs(bx - f.x) <= hb[0] + b.rad && Math.abs(by - (f.y - hb[2])) <= hb[1] + b.rad) {
+          double dmg = main.dmax * sc * (0.8 + 0.2 * sq.rnd.nextDouble()); fCool.put(f, 0.4); if (sailor != null) sailor.xp += Roster.XP_HIT; f.hurt(dmg, this); f.knock(vx * 0.35, vy * 0.35 - 40); } }
+      if (b.spd > 8 && fSelfCool <= 0) { double[] hb = hitBox(); if (Math.abs(bx - x) <= hb[0] && Math.abs(by - (y - hb[2])) <= hb[1]) { fSelfCool = 1.2; hurt(main.dmax * sc * 0.4, null); } }     // the ball comes back on him
+    }
+  }
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
+    flailLive = flailWeapon() && fHold && fOn && atk == null && pm == 0 && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!flailLive) flInit = false;
+    try { playerUpdate1(dt, dx, dy, run, flailLive ? -1 : attack); } finally { flailHits(dt); }
+  }
+  void playerUpdate1(double dt, double dx, double dy, boolean run, int attack) {
     double px = x, py = y, pvx = vx, pvy = vy, pes = es, pls = ladS, pld = ladD; int pea = ea, peb = eb, ppn = pn, ppm = pm; boolean pcl = climbing, pjm = jumping; Body.RopeRt pl = lad;
     boolean wasIn = behindHull(px, py);
     playerUpdate0(dt, dx, dy, run, attack);
@@ -1017,8 +1047,9 @@ public final class Crew {
     int a = act; double run = runs ? 1 : 0.5;
     if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
     CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
+    if (flailLive && mode == M_PLAYER) flailArm(dt);
     if (mode == M_PLAYER && gun != null) { aimA += (aimTo - aimA) * Math.min(1, dt * 14); if (a != CrewAnim.A_RELOAD && Math.abs(aimA) > 0.01 && (a == CrewAnim.A_IDLE || a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_ATTACK || a == CrewAnim.A_GUARD)) { J[6] += aimA; if (style.main != null && style.main.hands == 2) J[4] += aimA; } }
-    double rate = a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
+    double rate = flailLive ? 40 : a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
     CrewAnim.step(rig, J, dt, rate);
   }
 }
