@@ -1,0 +1,19 @@
+[
+ {
+  "id": "club_kanabo_ring",
+  "name": "Studded club with iron ring (kanabo type)",
+  "w": 52,
+  "h": 483,
+  "pxm": 420,
+  "cx": 26.0,
+  "lenM": 1.15,
+  "family": "blunt",
+  "hands": 2,
+  "gripA": 0.2,
+  "gripB": 0.5,
+  "dmin": 26,
+  "dmax": 42,
+  "speed": 0.75,
+  "risky": false
+ }
+]
