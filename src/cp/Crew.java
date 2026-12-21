@@ -200,6 +200,25 @@ public final class Crew {
   // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
   public boolean fightOn; boolean swordLive, swInit; double swTh; public double swR, swLean; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
   public void fightMode(boolean on) { fightOn = on; }
+  /** the guard (a button): the off hand comes up toward the nearest foe, and blows from the front are turned by it while it is up */
+  boolean guardWant; public double guardT;
+  public void guard(boolean on) { guardWant = on; }
+  boolean oneHanded() { return main != null && main.hands < 2; }
+  /** how much of a blow from `by` the guard lets through (1 = all): a dagger turns most of it, a buckler or shield nearly all, a bare hand little */
+  double guardPass(Crew by) {
+    if (guardT < 0.6 || by == null || by.dead() || !swordLive || !oneHanded()) return 1;
+    if ((by.x - x) * face < -6) return 1;                                                   // from behind: the guard does not cover
+    String n = off == null ? "" : (off.id + " " + off.name + " " + off.family).toLowerCase();
+    return off == null ? 0.7 : n.contains("shield") || n.contains("buckler") || n.contains("targe") || n.contains("rondache") ? 0.1 : 0.3;
+  }
+  void guardArm(double dt) {
+    double d = Math.max(-1, Math.min(1, (guardWant ? 1 : -1) * dt / 0.18)); guardT = Math.max(0, Math.min(1, guardT + d)); if (guardT <= 0 || !oneHanded()) return;
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), L = armL(), sy = y - 0.70 * P, th = 2.2; Crew near = null; double bd = 70 * K();
+    for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP) continue; double dd = Math.abs(f.x - x); if (dd < bd && Math.abs(f.y - y) < 30 * K()) { bd = dd; near = f; } }
+    if (near != null) { double tx = (near.x - x) * face, ty = (near.y - 0.55 * P) - sy; th = Math.atan2(Math.max(tx, 3), ty); }
+    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(th) * 0.8 * L, Math.cos(th) * 0.8 * L }, dm[2], dm[3]);
+    J[4] += (ik[0] - J[4]) * guardT; J[5] += (ik[1] - J[5]) * guardT;
+  }
   public boolean swordLiveNow() { return swordLive; }
   /** the fight-mode setting: how fast the arm follows the mouse (1 = middle of the slider) */ public static double FIGHT_SENS = 1;
   static final double LEAN_FWD = 0.30;                                                       // how far (in body heights) the body can push forward in a lunge
@@ -919,7 +938,7 @@ public final class Crew {
   /** a flying wood splinter hurts him: the harm grows with its size and the square of its speed (a heavy fast shard of oak cuts deep, a light slow chip only scratches) */
   public void splinterHit(double dmg) { hurt(dmg, null); }
   void hurt(double dmg, Crew by) {
-    if (dead()) return; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
+    if (dead()) return; { double gp = guardPass(by); if (gp < 1) dmg *= gp; } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
     if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
   }
@@ -1107,7 +1126,7 @@ public final class Crew {
     int a = act; double run = runs ? 1 : 0.5;
     if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
     CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
-    if (flailLive) flailArm(dt); else if (swordLive) swordArm(dt);
+    if (flailLive) flailArm(dt); else if (swordLive) { swordArm(dt); guardArm(dt); } else guardT = 0;
     if (mode == M_PLAYER && gun != null) { aimA += (aimTo - aimA) * Math.min(1, dt * 14); if (a != CrewAnim.A_RELOAD && Math.abs(aimA) > 0.01 && (a == CrewAnim.A_IDLE || a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_ATTACK || a == CrewAnim.A_GUARD)) { J[6] += aimA; if (style.main != null && style.main.hands == 2) J[4] += aimA; } }
     double rate = flailLive || swordLive ? 40 : a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
     CrewAnim.step(rig, J, dt, rate);
