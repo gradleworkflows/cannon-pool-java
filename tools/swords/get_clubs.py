@@ -1,21 +1,26 @@
 """Downloads photos of the missing studded clubs: Chinese long-tooth (wolf tooth) bat, Japanese kanabo / tetsubo, other studded clubs.
 Run on your PC:   python3 get_clubs.py
 Uses only the Python standard library (no pip). Puts the photos in the folder  club_photos/  and writes  club_photos/list.txt.
-Sources: The Met open-access API (public domain only) and Wikimedia Commons (free licences only; the licence is written in list.txt).
+Sources: The Met open-access API (if it still answers), Cleveland Museum of Art (CC0) and Wikimedia Commons (free licences only; the licence is written in list.txt).
 Safe to run again: files that are already there are skipped. It stops by itself if the server keeps refusing."""
-import os, re, json, time, urllib.request, urllib.parse
+import os, re, json, time, urllib.request, urllib.parse, urllib.error
 OUT = "club_photos"; os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "ClubPhotoFetcher/1.0 (personal game art reference)"}
-FAILS = [0]
+FAILS = {}                                   # failures in a row, per website: a website that keeps refusing is skipped, the others go on
 def get(url, binary=False):
-    if FAILS[0] >= 5: raise SystemExit("The server keeps refusing (5 failures in a row). Stopped. Try again later.")
+    host = urllib.parse.urlparse(url).netloc
+    if FAILS.get(host, 0) >= 3: return None
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                d = r.read(); FAILS[0] = 0; return d if binary else json.loads(d.decode("utf-8"))
+                d = r.read(); FAILS[host] = 0; return d if binary else json.loads(d.decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            err = e
+            if e.code in (404, 410): break                 # gone for good: do not retry
+            time.sleep(2 + 3 * i)
         except Exception as e:
             time.sleep(2 + 3 * i); err = e
-    FAILS[0] += 1; print("  failed:", url[:90], err); return None
+    FAILS[host] = FAILS.get(host, 0) + 1; print("  failed:", url[:90], err); return None
 LOG = open(os.path.join(OUT, "list.txt"), "a", encoding="utf-8")
 def save(name, url, note):
     ext = os.path.splitext(urllib.parse.urlparse(url).path)[1].lower() or ".jpg"; fn = os.path.join(OUT, re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:90] + ext)
@@ -37,6 +42,15 @@ for q in ["kanabo", "tetsubo", "studded club", "wolf tooth club", "lang ya bang"
         print("Met", oid, o.get("title"), "|", o.get("culture"))
         for i, u in enumerate([o.get("primaryImage")] + (o.get("additionalImages") or [])):
             if u: save(f"met_{oid}_{i}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('objectDate')} | {o.get('objectURL')} | public domain")
+# ---------------- Cleveland Museum of Art (CC0, Arms and Armor)
+for q in ["club", "mace", "kanabo", "tetsubo", "cudgel", "studded", "wolf tooth", "bludgeon"]:
+    r = get("https://openaccess-api.clevelandart.org/api/artworks/?has_image=1&cc0=1&limit=60&q=" + urllib.parse.quote(q))
+    for o in (r or {}).get("data", []):
+        txt = " ".join(str(o.get(k) or "") for k in ("title", "type", "culture")); dept = str(o.get("department", ""))
+        if "arms" not in dept.lower() and "weapon" not in str(o.get("type", "")).lower(): continue
+        if not WORDS.search(txt) or re.search(r"sword|dagger|helmet|armor|shield|gun|pistol|crossbow|spear|axe|knife|stirrup|saddle", txt, re.I): continue
+        im = o.get("images") or {}; u = (im.get("print") or im.get("web") or {}).get("url")
+        if u: print("Cleveland", o.get("id"), o.get("title")); save(f"cma_{o['id']}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('creation_date')} | {o.get('url')} | CC0")
 # ---------------- Wikimedia Commons (free licences)
 for q in ["kanabo", "tetsubo", "lang ya bang", "wolf tooth club", "Chinese spiked club", "Japanese iron club museum", "studded club weapon museum"]:
     r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|extmetadata|size&gsrsearch=" + urllib.parse.quote(q))
