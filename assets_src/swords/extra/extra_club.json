@@ -15,5 +15,22 @@
   "dmax": 42,
   "speed": 0.75,
   "risky": false
+ },
+ {
+  "id": "club_lang_ya_bang",
+  "name": "Wolf-tooth club (lang ya bang)",
+  "w": 52,
+  "h": 714,
+  "pxm": 420,
+  "cx": 24.5,
+  "lenM": 1.7,
+  "family": "blunt",
+  "hands": 2,
+  "gripA": 0.25,
+  "gripB": 0.65,
+  "dmin": 30,
+  "dmax": 48,
+  "speed": 0.62,
+  "risky": false
  }
 ]
