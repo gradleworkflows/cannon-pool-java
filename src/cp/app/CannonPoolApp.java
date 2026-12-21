@@ -57,7 +57,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   void readInput() {
     Input g = Gdx.input; in.left = g.isKeyPressed(st.key("sailL")) || g.isKeyPressed(Input.Keys.LEFT); in.right = g.isKeyPressed(st.key("sailR")) || g.isKeyPressed(Input.Keys.RIGHT);
     in.up = g.isKeyPressed(st.key("walkUp")); in.down = g.isKeyPressed(st.key("walkDown")); in.run = g.isKeyPressed(st.key("run")); in.helm = g.isKeyPressed(st.key("helm"));
-    in.use = g.isKeyJustPressed(st.key("use")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
+    in.use = g.isKeyJustPressed(st.key("use")); in.fight = g.isKeyJustPressed(st.key("fight")); in.jump = g.isKeyJustPressed(st.key("jump")); in.walkL = g.isKeyPressed(st.key("walkL")); in.walkR = g.isKeyPressed(st.key("walkR")); for (int i = 0; i < 6; i++) in.atk[i] = g.isKeyJustPressed(st.key("atk" + i));
     in.headL = g.isKeyPressed(Input.Keys.COMMA); in.headR = g.isKeyPressed(Input.Keys.PERIOD);
     in.furl = g.isKeyPressed(st.key("furl")); in.anchor = g.isKeyPressed(st.key("anchor")); in.salvage = g.isKeyPressed(st.key("salvage")); in.bell = g.isKeyPressed(st.key("bell")); in.bellFog = g.isKeyPressed(st.key("bellFog")); in.gunSel = g.isKeyPressed(st.key("gunSel")); in.flagKey = g.isKeyPressed(st.key("flag")); in.zoomIn = g.isKeyPressed(st.key("zoomIn")); in.zoomOut = g.isKeyPressed(st.key("zoomOut"));
     in.panL = g.isKeyPressed(st.key("panL")); in.panR = g.isKeyPressed(st.key("panR")); in.panU = g.isKeyPressed(st.key("panU")); in.panD = g.isKeyPressed(st.key("panD"));
@@ -282,7 +282,7 @@ public class CannonPoolApp extends ApplicationAdapter {
   /** push the options into the game: realism flags, sea shading, sensitivities, shipyard shortcut letters, window size; optionally save them */
   void applySettings(boolean save) {
     Break.REAL_PEN = st.realPen; Fracture.ON = st.fracture; cp.Game.AUTO_AIM = st.autoAim; WaterGfx.SMOOTH = st.smoothSea;
-    Battle.FIRE_MIN = st.fireMin; Cam.ZOOMK = st.seaZoom; Cam.PANK = st.seaPan; Yard.ZOOMK = st.yardZoom; Yard.PANK = st.yardPan;
+    Battle.FIRE_MIN = st.fireMin; Cam.ZOOMK = st.seaZoom; Cam.PANK = st.seaPan; Yard.ZOOMK = st.yardZoom; Yard.PANK = st.yardPan; Crew.FIGHT_SENS = st.fightSens;
     Yard.K_UNDO = st.yardChar("yUndo"); Yard.K_DUP = st.yardChar("yDup"); Yard.K_FIT = st.yardChar("yFit"); Yard.K_MULTI = st.yardChar("yMulti");
     if (st.res != appliedRes) { appliedRes = st.res; try { if (st.res == 3) Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode()); else Gdx.graphics.setWindowedMode(Settings.RES[st.res][0], Settings.RES[st.res][1]); } catch (RuntimeException e) { /* headless */ } }
     if (save) { try { Gdx.files.external(SET_FILE).writeString(st.toJson(), false, "UTF-8"); } catch (RuntimeException e) { /* best effort */ } saveInventory(); }
@@ -318,7 +318,8 @@ public class CannonPoolApp extends ApplicationAdapter {
     if (esc && !escLatch && battle.popT >= 0) { escLatch = true; battle.popT = -1; return; }
     if (esc && !escLatch) { escLatch = true; leaveToMenu(); return; } escLatch = esc;
     battle.useKey = st.key("use");
-    battle.frame(dt, in);
+    in.warp = false; battle.frame(dt, in);
+    if (in.warp) { double k = (double) Gdx.graphics.getBackBufferWidth() / Gdx.graphics.getWidth(), H = Gdx.graphics.getBackBufferHeight(); Gdx.input.setCursorPosition((int) Math.round((vx + in.warpX / 1280 * vw) / k), (int) Math.round((H - vy - vh + in.warpY / 720 * vh) / k)); }     // fight mode: the cursor may not leave the hand's reach
     if ("rematch".equals(battle.action)) { if (lastStart != null) lastStart.run(); return; }
     if ("map".equals(battle.action)) { battle.action = null; openMap(); return; }
     if ("exit".equals(battle.action)) { leaveToMenu(); return; }

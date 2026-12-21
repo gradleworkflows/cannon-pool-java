@@ -197,6 +197,47 @@ public final class Crew {
     else { fMx = x + face * 0.4 * R; fMy = sy + 0.5 * R; if (fT > 0.25) { fPh = 0; fRest = 0.15 + (1 - sk) * 0.7 + sq.rnd.nextDouble() * 0.3; flailLive = false; } }       // let it settle and swing again
     act = CrewAnim.A_GUARD; return true;
   }
+  // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
+  public boolean fightOn; boolean swordLive, swInit; double swTh; public double swR, swLean; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
+  public void fightMode(boolean on) { fightOn = on; }
+  public boolean swordLiveNow() { return swordLive; }
+  /** the fight-mode setting: how fast the arm follows the mouse (1 = middle of the slider) */ public static double FIGHT_SENS = 1;
+  static final double LEAN_FWD = 0.30;                                                       // how far (in body heights) the body can push forward in a lunge
+  /** the reach of the hand from the shoulder (px) */
+  public double armL() { double[] dm = CrewRig.dims(fig); return (dm[2] + dm[3]) * 0.98; }
+  /** the mouse spot held inside the area the captain's hand can get to: a circle round the shoulder, bigger forward by the lunge. Returns { x, y, 1 if it was moved } in the ship's own coordinates */
+  public double[] fightClamp(double lx, double ly) {
+    if (flailWeapon()) return new double[] { lx, ly, 0 };
+    double P = Nav.CREW_PX, L = armL(), sy = y - 0.70 * P, tx = lx - x, ty = ly - sy, r = Math.hypot(tx, ty); if (r < 1e-6) return new double[] { lx, ly, 0 };
+    double f = mode == M_PLAYER ? (lx >= x ? 1 : -1) : face, fw = Math.max(0, tx * f / r), lim = L + LEAN_FWD * P * fw;
+    if (r <= lim) return new double[] { lx, ly, 0 };
+    return new double[] { x + tx / r * lim, sy + ty / r * lim, 1 };
+  }
+  void swordArm(double dt) {
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
+    double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty);
+    double lean = Math.max(0, Math.min(1, (r - L) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
+    if (!swInit) { swTh = th; swR = Math.min(L, r); swLean = 0; swInit = true; }
+    swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
+    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double mx = 15 * FIGHT_SENS * dt; swTh += Math.max(-mx, Math.min(mx, d));
+    double rt = Math.max(0.3 * L, Math.min(L, r)); swR += Math.max(-10 * FIGHT_SENS * L * dt, Math.min(10 * FIGHT_SENS * L * dt, rt - swR));
+    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swTh) * swR, Math.cos(swTh) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the line from the shoulder to the mouse
+    J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
+  }
+  /** blows by the blade: its tip speed (in body heights per second) gives the harm; a thrust (along the blade) counts a little more; running adds the body's own speed */
+  void swordHits(double dt) {
+    for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = swCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
+    if (!swordLive || main == null || dead() || dt <= 0) { swInit = swordLive && swInit; return; }
+    double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swTh) * swR, hy = sy + Math.cos(swTh) * swR;
+    double bl = main.lenPx() * (1 - Math.max(0, main.gripA)), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
+    double vx0 = (tx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = tx; swTipY = ty; if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
+    swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
+    double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6) return;
+    double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0);
+    for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
+      for (int i = 0; i <= 6 && !hit; i++) { double px = hx + (tx - hx) * i / 6, py = hy + (ty - hy) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; }
+      if (hit) { double dmg = (main.dmin + (main.dmax - main.dmin) * sc) * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (sailor != null) sailor.xp += Roster.XP_HIT; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
+  }
   /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
   void flailArm(double dt) {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
@@ -221,7 +262,8 @@ public final class Crew {
   }
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
     flailLive = flailWeapon() && fHold && fOn && atk == null && pm == 0 && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!flailLive) flInit = false;
-    try { playerUpdate1(dt, dx, dy, run, flailLive ? -1 : attack); } finally { flailHits(dt); }
+    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
+    try { playerUpdate1(dt, dx, dy, run, flailLive || swordLive ? -1 : attack); } finally { flailHits(dt); swordHits(dt); }
   }
   void playerUpdate1(double dt, double dx, double dy, boolean run, int attack) {
     double px = x, py = y, pvx = vx, pvy = vy, pes = es, pls = ladS, pld = ladD; int pea = ea, peb = eb, ppn = pn, ppm = pm; boolean pcl = climbing, pjm = jumping; Body.RopeRt pl = lad;
@@ -1065,9 +1107,9 @@ public final class Crew {
     int a = act; double run = runs ? 1 : 0.5;
     if (a == CrewAnim.A_IDLE && tgt != null && mode == M_FIGHT) a = CrewAnim.A_GUARD;
     CrewAnim.target(a, style, atk, u, phase, run, sq.t + id * 0.37, J);
-    if (flailLive) flailArm(dt);
+    if (flailLive) flailArm(dt); else if (swordLive) swordArm(dt);
     if (mode == M_PLAYER && gun != null) { aimA += (aimTo - aimA) * Math.min(1, dt * 14); if (a != CrewAnim.A_RELOAD && Math.abs(aimA) > 0.01 && (a == CrewAnim.A_IDLE || a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_ATTACK || a == CrewAnim.A_GUARD)) { J[6] += aimA; if (style.main != null && style.main.hands == 2) J[4] += aimA; } }
-    double rate = flailLive ? 40 : a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
+    double rate = flailLive || swordLive ? 40 : a == CrewAnim.A_ATTACK ? 34 : a == CrewAnim.A_HIT || a == CrewAnim.A_BLOCK ? 30 : a == CrewAnim.A_DEAD ? 12 : a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR ? 18 : a == CrewAnim.A_CLIMB || a == CrewAnim.A_HANG ? 22 : 12;
     CrewAnim.step(rig, J, dt, rate);
   }
 }

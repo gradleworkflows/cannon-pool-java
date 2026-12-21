@@ -285,7 +285,7 @@ public final class Menus {
     double top = 120, bot = 590, x = 340, w = 600, rh = 46;
     ui.panel(290, top - 8, 700, bot - top + 16, 255);
     ArrayList<String[]> rows = new ArrayList<>();
-    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "wx" }, { "flow" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "auto" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" } };
+    String[][] def = { { "H", "VIDEO" }, { "res" }, { "smooth" }, { "sky" }, { "tod" }, { "wx" }, { "flow" }, { "H", "REALISM" }, { "pen" }, { "frac" }, { "H", "WAR" }, { "fmin" }, { "auto" }, { "H", "SENSITIVITY: SHIPYARD" }, { "yz" }, { "yp" }, { "H", "SENSITIVITY: AT SEA" }, { "sz" }, { "sp" }, { "fs" } };
     double total = 0; for (String[] r : def) total += r[0].equals("H") ? 34 : rh;
     double maxS = Math.max(0, total - (bot - top)); if (over(290, top, 700, bot - top)) scroll = Math.max(0, Math.min(maxS, scroll + Math.signum(wheel) * 40));
     double y = top - scroll; boolean changed = false;
@@ -307,6 +307,7 @@ public final class Menus {
           case "yz": if (slider("yz", x, y, w, h, "Zoom speed", st.yardZoom)) changed = true; break;
           case "yp": if (slider("yp", x, y, w, h, "Pan speed", st.yardPan)) changed = true; break;
           case "sz": if (slider("sz", x, y, w, h, "Zoom speed", st.seaZoom)) changed = true; break;
+          case "fs": if (slider("fs", x, y, w, h, "Fight mode: how fast the arm follows the mouse", st.fightSens)) changed = true; break;
           default: if (slider("sp", x, y, w, h, "Pan speed", st.seaPan)) changed = true;
         }
       }
@@ -370,6 +371,6 @@ public final class Menus {
     if (btn(250, 600, 230, 48, "Free restock (until the shop)", OAK, false, 14)) { inv.restock(); host.settingsChanged(); }
     if (btn(500, 600, 230, 48, "Done", GREEN, false, 20)) { host.settingsChanged(); go(home()); }
   }
-  double get(String id) { switch (id) { case "yz": return st.yardZoom; case "yp": return st.yardPan; case "sz": return st.seaZoom; default: return st.seaPan; } }
-  void set(String id, double v) { switch (id) { case "yz": st.yardZoom = v; break; case "yp": st.yardPan = v; break; case "sz": st.seaZoom = v; break; default: st.seaPan = v; } }
+  double get(String id) { switch (id) { case "yz": return st.yardZoom; case "yp": return st.yardPan; case "sz": return st.seaZoom; case "fs": return st.fightSens; default: return st.seaPan; } }
+  void set(String id, double v) { switch (id) { case "yz": st.yardZoom = v; break; case "yp": st.yardPan = v; break; case "sz": st.seaZoom = v; break; case "fs": st.fightSens = v; break; default: st.seaPan = v; } }
 }

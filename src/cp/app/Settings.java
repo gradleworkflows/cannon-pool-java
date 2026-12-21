@@ -26,7 +26,7 @@ public final class Settings {
   // ---- war
   public double fireMin = 0.10;                          // the power bar must reach this before a released shot fires (0..0.6)
   // ---- sensitivity (1 = as before)
-  public double yardZoom = 1, yardPan = 1, seaZoom = 1, seaPan = 1;
+  public double yardZoom = 1, yardPan = 1, seaZoom = 1, seaPan = 1, fightSens = 1;
 
   // ---- keys: action id -> libGDX key code
   public static final class Act { public final String id, label, group; public final int def; public final boolean letterOnly; Act(String id, String label, String group, int def, boolean letterOnly) { this.id = id; this.label = label; this.group = group; this.def = def; this.letterOnly = letterOnly; } }
@@ -34,6 +34,7 @@ public final class Settings {
     new Act("sailL", "Sail left", "SAILING", Input.Keys.A, false), new Act("sailR", "Sail right", "SAILING", Input.Keys.D, false), new Act("furl", "Furl / set sails", "SAILING", Input.Keys.F, false), new Act("anchor", "Drop / heave anchor", "SAILING", Input.Keys.X, false), new Act("salvage", "Send the boat for the picked barrel / crate; with none picked, for men in the water; again to call it back", "SAILING", Input.Keys.B, false), new Act("bell", "Ring the ship's bell (the hour)", "SAILING", Input.Keys.N, false), new Act("bellFog", "Ring the fog signal", "SAILING", Input.Keys.V, false),
     new Act("walkL", "Walk left", "MOVEMENT", Input.Keys.A, false), new Act("walkR", "Walk right", "MOVEMENT", Input.Keys.D, false), new Act("walkUp", "Climb stairs / hatch (W + click: overhead)", "MOVEMENT", Input.Keys.W, false), new Act("walkDown", "Go down (S + click: thrust)", "MOVEMENT", Input.Keys.S, false), new Act("run", "Run", "MOVEMENT", Input.Keys.SHIFT_LEFT, false), new Act("jump", "Jump / let go / haul up (S + jump: grab low, or over the rail)", "MOVEMENT", Input.Keys.SPACE, false), new Act("helm", "Take / leave the helm", "MOVEMENT", Input.Keys.H, false),
     new Act("use", "Use (the chart table...)", "MOVEMENT", Input.Keys.G, false),
+    new Act("fight", "Fight mode (the arm and blade follow the mouse)", "MOVEMENT", Input.Keys.Z, false),
     new Act("atk0", "Overhead cut", "ATTACKS", Input.Keys.Q, false), new Act("atk1", "Slash", "ATTACKS", Input.Keys.E, false), new Act("atk2", "Thrust", "ATTACKS", Input.Keys.R, false), new Act("atk3", "Backhand cut", "ATTACKS", Input.Keys.T, false), new Act("atk4", "Rising cut", "ATTACKS", Input.Keys.F, false), new Act("atk5", "Pommel strike", "ATTACKS", Input.Keys.C, false),
     new Act("zoomIn", "Zoom in", "CAMERA", Input.Keys.E, false), new Act("zoomOut", "Zoom out", "CAMERA", Input.Keys.Q, false),
     new Act("panL", "Pan left", "CAMERA", Input.Keys.J, false), new Act("panR", "Pan right", "CAMERA", Input.Keys.L, false), new Act("panU", "Pan up", "CAMERA", Input.Keys.I, false), new Act("panD", "Pan down", "CAMERA", Input.Keys.K, false),
@@ -63,7 +64,7 @@ public final class Settings {
 
   public String toJson() {
     Map<String, Object> m = new LinkedHashMap<>(); m.put("res", (double) res); m.put("smoothSea", smoothSea); m.put("sky", (double) sky); m.put("realPen", realPen); m.put("fracture", fracture); m.put("autoAim", autoAim);
-    m.put("yardZoom", yardZoom); m.put("yardPan", yardPan); m.put("seaZoom", seaZoom); m.put("seaPan", seaPan); m.put("fireMin", fireMin); m.put("tod", (double) tod); m.put("wx", (double) wx); m.put("timeFlows", timeFlows); m.put("dayLen", (double) dayLen);
+    m.put("yardZoom", yardZoom); m.put("yardPan", yardPan); m.put("seaZoom", seaZoom); m.put("seaPan", seaPan); m.put("fightSens", fightSens); m.put("fireMin", fireMin); m.put("tod", (double) tod); m.put("wx", (double) wx); m.put("timeFlows", timeFlows); m.put("dayLen", (double) dayLen);
     Map<String, Object> k = new LinkedHashMap<>(); for (Act a : ACTS) k.put(a.id, (double) key(a.id)); m.put("keys", k); return Js.str(m);
   }
   public void fromJson(String json) {
@@ -73,7 +74,7 @@ public final class Settings {
       realPen = m.get("realPen") == null ? realPen : Js.b(m, "realPen"); fracture = m.get("fracture") == null ? fracture : Js.b(m, "fracture"); autoAim = m.get("autoAim") == null ? autoAim : Js.b(m, "autoAim");
       tod = (int) Math.max(0, Math.min(5, Js.n(m, "tod", tod))); wx = (int) Math.max(0, Math.min(WX_NAMES.length - 1, Js.n(m, "wx", wx))); timeFlows = m.get("timeFlows") == null ? timeFlows : Js.b(m, "timeFlows"); dayLen = 2; /* fixed: the pace of time (and so of the seasons) is not an option, it would be a cheat */
       fireMin = Math.max(0, Math.min(0.6, Js.n(m, "fireMin", fireMin)));
-      yardZoom = clamp(Js.n(m, "yardZoom", yardZoom)); yardPan = clamp(Js.n(m, "yardPan", yardPan)); seaZoom = clamp(Js.n(m, "seaZoom", seaZoom)); seaPan = clamp(Js.n(m, "seaPan", seaPan));
+      yardZoom = clamp(Js.n(m, "yardZoom", yardZoom)); yardPan = clamp(Js.n(m, "yardPan", yardPan)); seaZoom = clamp(Js.n(m, "seaZoom", seaZoom)); seaPan = clamp(Js.n(m, "seaPan", seaPan)); fightSens = clamp(Js.n(m, "fightSens", fightSens));
       Map<String, Object> k = Js.O(m.get("keys")); if (k != null) for (Act a : ACTS) if (k.get(a.id) != null) keys.put(a.id, (int) Js.n(k, a.id, a.def));
     } catch (RuntimeException e) { /* a bad file keeps the defaults */ }
   }
