@@ -51,12 +51,20 @@ for q in ["club", "mace", "kanabo", "tetsubo", "cudgel", "studded", "wolf tooth"
         if not WORDS.search(txt) or re.search(r"sword|dagger|helmet|armor|shield|gun|pistol|crossbow|spear|axe|knife|stirrup|saddle", txt, re.I): continue
         im = o.get("images") or {}; u = (im.get("print") or im.get("web") or {}).get("url")
         if u: print("Cleveland", o.get("id"), o.get("title")); save(f"cma_{o['id']}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('creation_date')} | {o.get('url')} | CC0")
-# ---------------- Wikimedia Commons (free licences)
+# ---------------- Wikimedia Commons: the club categories first (their files are all on topic), then a text search
+def commons_files(titles):
+    n = 0
+    for i in range(0, len(titles), 40):
+        r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata|size&titles=" + urllib.parse.quote("|".join(titles[i:i + 40])))
+        for p in ((r or {}).get("query") or {}).get("pages", {}).values():
+            ii = (p.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata") or {}; lic = (md.get("LicenseShortName") or {}).get("value", "?")
+            if not ii.get("url") or not re.search(r"\.(jpe?g|png)$", ii["url"], re.I) or ii.get("width", 0) < 500: continue
+            print("Commons", p["title"], "|", lic, "|", ii.get("width"), "x", ii.get("height")); save("wc_" + p["title"].replace("File:", ""), ii["url"], f"{p['title']} | {lic} | https://commons.wikimedia.org/wiki/{urllib.parse.quote(p['title'].replace(' ', '_'))}"); n += 1
+    return n
+for cat in ["Kanabo", "Samurai clubs and truncheons", "Clubs (weapon)", "Maces", "Kanamuchi (kanemuchi)", "Aribo (gojo kirikobo)", "Lang ya bang", "Chinese maces", "Ming dynasty weapons"]:
+    r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=100&cmtitle=" + urllib.parse.quote("Category:" + cat))
+    t = [m["title"] for m in (r or {}).get("query", {}).get("categorymembers", [])]; print("Commons category", cat, ":", len(t), "files"); commons_files(t)
 for q in ["kanabo", "tetsubo", "lang ya bang", "wolf tooth club", "Chinese spiked club", "Japanese iron club museum", "studded club weapon museum"]:
-    r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|extmetadata|size&gsrsearch=" + urllib.parse.quote(q))
-    for p in ((r or {}).get("query") or {}).get("pages", {}).values():
-        ii = (p.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata") or {}; lic = (md.get("LicenseShortName") or {}).get("value", "?")
-        if not ii.get("url") or not re.search(r"public domain|cc0|cc by|pd", lic, re.I) or ii.get("width", 0) < 600: continue
-        if not re.search(r"\.(jpe?g|png)$", ii["url"], re.I): continue
-        print("Commons", p["title"], "|", lic); save("wc_" + p["title"].replace("File:", ""), ii["url"], f"{p['title']} | {lic}")
+    r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srnamespace=6&srlimit=30&srsearch=" + urllib.parse.quote(q))
+    t = [m["title"] for m in (r or {}).get("query", {}).get("search", [])]; print("Commons search", q, ":", len(t), "files"); commons_files(t)
 print("\nDone. Look through club_photos/, delete what is not a club, then send me the good ones (or push the folder to the GitHub repo).")
