@@ -5,11 +5,12 @@ Sources: The Met open-access API (if it still answers), Cleveland Museum of Art 
 Safe to run again: files that are already there are skipped. It stops by itself if the server keeps refusing."""
 import os, re, json, time, urllib.request, urllib.parse, urllib.error
 OUT = "club_photos"; os.makedirs(OUT, exist_ok=True)
-UA = {"User-Agent": "ClubPhotoFetcher/1.0 (personal game art reference)"}
+UA = {"User-Agent": "ClubPhotoFetcher/1.0 (personal game art reference; slow and polite)"}
 FAILS = {}                                   # failures in a row, per website: a website that keeps refusing is skipped, the others go on
 def get(url, binary=False):
     host = urllib.parse.urlparse(url).netloc
     if FAILS.get(host, 0) >= 3: return None
+    if not binary: time.sleep(2.5)                         # be slow and polite: one question every few seconds
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
@@ -17,6 +18,8 @@ def get(url, binary=False):
         except urllib.error.HTTPError as e:
             err = e
             if e.code in (404, 410): break                 # gone for good: do not retry
+            if e.code == 429:                              # too many requests: the site asks us to slow down, so wait (as long as it says, or 40 s, 80 s, 120 s)
+                w = int(e.headers.get("Retry-After") or 40 * (i + 1)); print("  the site says: too many requests, waiting", w, "seconds ..."); time.sleep(min(w, 180)); continue
             time.sleep(2 + 3 * i)
         except Exception as e:
             time.sleep(2 + 3 * i); err = e
@@ -27,11 +30,11 @@ def save(name, url, note):
     if os.path.exists(fn): return
     d = get(url, True)
     if d: open(fn, "wb").write(d); LOG.write(f"{fn}\t{note}\t{url}\n"); LOG.flush(); print("saved", fn, len(d) // 1024, "KB")
-    time.sleep(0.4)
+    time.sleep(1.5)
 # ---------------- The Met (public domain, Arms and Armor)
 WORDS = re.compile(r"club|mace|kanabo|tetsubo|bat\b|cudgel|wolf|tooth|studded|truncheon|bludgeon", re.I)
 seen = set()
-for q in ["kanabo", "tetsubo", "studded club", "wolf tooth club", "lang ya bang", "spiked club", "iron club", "Chinese mace", "Japanese club", "club Chinese arms armor", "cudgel"]:
+for q in ["kanabo"]:
     r = get("https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q=" + urllib.parse.quote(q))
     for oid in (r or {}).get("objectIDs") or []:
         if oid in seen: continue
@@ -43,7 +46,7 @@ for q in ["kanabo", "tetsubo", "studded club", "wolf tooth club", "lang ya bang"
         for i, u in enumerate([o.get("primaryImage")] + (o.get("additionalImages") or [])):
             if u: save(f"met_{oid}_{i}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('objectDate')} | {o.get('objectURL')} | public domain")
 # ---------------- Cleveland Museum of Art (CC0, Arms and Armor)
-for q in ["club", "mace", "kanabo", "tetsubo", "cudgel", "studded", "wolf tooth", "bludgeon"]:
+for q in ["club", "kanabo", "studded"]:
     r = get("https://openaccess-api.clevelandart.org/api/artworks/?has_image=1&cc0=1&limit=60&q=" + urllib.parse.quote(q))
     for o in (r or {}).get("data", []):
         txt = " ".join(str(o.get(k) or "") for k in ("title", "type", "culture")); dept = str(o.get("department", ""))
@@ -61,10 +64,10 @@ def commons_files(titles):
             if not ii.get("url") or not re.search(r"\.(jpe?g|png)$", ii["url"], re.I) or ii.get("width", 0) < 500: continue
             print("Commons", p["title"], "|", lic, "|", ii.get("width"), "x", ii.get("height")); save("wc_" + p["title"].replace("File:", ""), ii["url"], f"{p['title']} | {lic} | https://commons.wikimedia.org/wiki/{urllib.parse.quote(p['title'].replace(' ', '_'))}"); n += 1
     return n
-for cat in ["Kanabo", "Samurai clubs and truncheons", "Clubs (weapon)", "Maces", "Kanamuchi (kanemuchi)", "Aribo (gojo kirikobo)", "Lang ya bang", "Chinese maces", "Ming dynasty weapons"]:
+for cat in ["Kanabo", "Samurai clubs and truncheons", "Kanamuchi (kanemuchi)", "Aribo (gojo kirikobo)", "Clubs (weapon)"]:
     r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=100&cmtitle=" + urllib.parse.quote("Category:" + cat))
     t = [m["title"] for m in (r or {}).get("query", {}).get("categorymembers", [])]; print("Commons category", cat, ":", len(t), "files"); commons_files(t)
-for q in ["kanabo", "tetsubo", "lang ya bang", "wolf tooth club", "Chinese spiked club", "Japanese iron club museum", "studded club weapon museum"]:
+for q in ["kanabo", "lang ya bang", "studded club museum"]:
     r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srnamespace=6&srlimit=30&srsearch=" + urllib.parse.quote(q))
     t = [m["title"] for m in (r or {}).get("query", {}).get("search", [])]; print("Commons search", q, ":", len(t), "files"); commons_files(t)
 print("\nDone. Look through club_photos/, delete what is not a club, then send me the good ones (or push the folder to the GitHub repo).")
