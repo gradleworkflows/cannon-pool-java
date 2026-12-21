@@ -9,8 +9,6 @@ import java.util.*;
 public final class Roster {
   /** the game's roster (the application replaces it with the saved one) */
   public static Roster R;
-  /** the captain's own fight experience (training): it widens his arm-speed limit and stamina a little; his aim is always his own hand */
-  public double capXp; public double capSkill() { return 1 - Math.exp(-capXp / XP_SCALE); }
   public static final double XP_BATTLE = 10, XP_HIT = 1, XP_KILL = 6, XP_DODGE = 4, XP_SCALE = 80;
   public static final String[] RANKS = { "Landlubber", "Deckhand", "Able seaman", "Veteran", "Master-at-arms" };
   static final double[] RANK_AT = { 0, .15, .35, .55, .75 };
@@ -181,7 +179,7 @@ public final class Roster {
 
   // ---- saving
   public String toJson() {
-    Map<String, Object> m = new LinkedHashMap<>(); ArrayList<Object> l = new ArrayList<>(); m.put("capXp", capXp);
+    Map<String, Object> m = new LinkedHashMap<>(); ArrayList<Object> l = new ArrayList<>();
     for (Sailor s : sailors) { Map<String, Object> o = new LinkedHashMap<>(); o.put("id", (double) s.id); o.put("name", s.name); o.put("fig", (double) s.fig); o.put("main", s.main); o.put("off", s.off); o.put("xp", s.xp); o.put("battles", (double) s.battles); o.put("kills", (double) s.kills); o.put("rounds", (double) s.rounds); if (s.rload != null) o.put("rload", s.rload); if (s.job != null) o.put("job", s.job); o.put("hunger", s.hunger); o.put("scurvy", s.scurvy); if (s.cold > 0) o.put("cold", s.cold); if (s.frost > 0) o.put("frost", s.frost); if (s.maimed) o.put("maimed", true); o.put("starveAt", s.starveAt); o.put("aboard", s.aboard); l.add(o); }
     ArrayList<Object> pz = new ArrayList<>(); for (Prize z : prizes) { Map<String, Object> o = new LinkedHashMap<>(); o.put("name", z.name); o.put("json", z.json); o.put("cost", (double) z.cost); o.put("hull", z.hull); o.put("id", (double) z.id); ArrayList<Object> gt = new ArrayList<>(); for (int t : z.gunTypes) gt.add((double) t); o.put("guns", gt); pz.add(o); } m.put("prizes", pz);
     m.put("sailors", l); Map<String, Object> st = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : stock.entrySet()) st.put(e.getKey(), (double) e.getValue()); m.put("stock", st); Map<String, Object> rm = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : rounds.entrySet()) if (e.getValue() > 0) rm.put(e.getKey(), (double) e.getValue()); m.put("rounds", rm); m.put("next", (double) nextId); m.put("gold", gold); m.put("day", day); m.put("food", food); m.put("citrus", citrus); Map<String, Object> lm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : larder.entrySet()) lm.put(e.getKey(), e.getValue()); m.put("larder", lm); m.put("forge", Forge.toJson()); Map<String, Object> mm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : metal.entrySet()) mm.put(e.getKey(), e.getValue()); m.put("metal", mm);
@@ -190,7 +188,7 @@ public final class Roster {
   }
   public void fromJson(String json) {
     try {
-      Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return; capXp = Js.n(m, "capXp", 0); List<Object> l = Js.L(m.get("sailors")); if (l == null) return;
+      Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return; List<Object> l = Js.L(m.get("sailors")); if (l == null) return;
       ArrayList<Sailor> read = new ArrayList<>();
       for (Object o : l) { Map<String, Object> e = Js.O(o); if (e == null) continue; Sailor s = new Sailor(); s.id = (int) Js.n(e, "id", read.size() + 1); s.name = e.get("name") instanceof String ? (String) e.get("name") : "Sailor"; s.fig = (int) Js.n(e, "fig", 0);
         s.main = e.get("main") instanceof String ? (String) e.get("main") : null; s.off = e.get("off") instanceof String ? (String) e.get("off") : null; s.xp = Js.n(e, "xp", 0); s.battles = (int) Js.n(e, "battles", 0); s.kills = (int) Js.n(e, "kills", 0); s.rounds = (int) Js.n(e, "rounds", 0); s.rload = e.get("rload") instanceof String ? (String) e.get("rload") : null; s.job = e.get("job") instanceof String ? (String) e.get("job") : null; s.hunger = Js.n(e, "hunger", 0); s.scurvy = Js.n(e, "scurvy", 0); s.cold = Js.n(e, "cold", 0); s.frost = Js.n(e, "frost", 0); s.maimed = Boolean.TRUE.equals(e.get("maimed")); s.starveAt = Js.n(e, "starveAt", 14 + 14 * Math.random()); s.aboard = !Boolean.FALSE.equals(e.get("aboard")); read.add(s); }

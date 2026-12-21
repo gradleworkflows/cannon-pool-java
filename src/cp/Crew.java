@@ -198,7 +198,7 @@ public final class Crew {
     act = CrewAnim.A_GUARD; return true;
   }
   // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
-  /** fight stamina 0..1: fast blows, the lunge and the guard drain it; a tired fighter's arm is slower and his lunge shorter */ public double fStam = 1; double capSk() { return mode == M_PLAYER && Roster.R != null ? Roster.R.capSkill() : 0; }
+  /** fight stamina 0..1: fast blows, the lunge and the guard drain it; a tired fighter's arm is slower and his lunge shorter */ public double fStam = 1;
   public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh; public double swR, swLean; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
   public void fightMode(boolean on) { fightOn = on; }
   /** the guard (a button): the off hand comes up toward the nearest foe, and blows from the front are turned by it while it is up */
@@ -239,7 +239,7 @@ public final class Crew {
     double lean = Math.max(0, Math.min(1, (r - L) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
     if (!swInit) { swTh = th; swR = Math.min(L, r); swLean = 0; swInit = true; }
     lean *= 0.5 + 0.5 * fStam; swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
-    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = (mode == M_PLAYER ? FIGHT_SENS * (0.8 + 0.3 * capSk()) : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
+    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
     double rt = Math.max(0.3 * L, Math.min(L, r)); swR += Math.max(-10 * fs * L * dt, Math.min(10 * fs * L * dt, rt - swR));
     double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swTh) * swR, Math.cos(swTh) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the line from the shoulder to the mouse
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
@@ -252,7 +252,7 @@ public final class Crew {
     double bl = main.lenPx() * (1 - Math.max(0, main.gripA)), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
     double vx0 = (tx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = tx; swTipY = ty; if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
     swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
-    double uu = Math.hypot(swTipVx, swTipVy) / P, drain = (0.012 * Math.min(uu, 8) + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0)) * (mode == M_PLAYER ? 1.3 - 0.5 * capSk() : 1.3 - 0.5 * skill);
+    double uu = Math.hypot(swTipVx, swTipVy) / P, drain = (0.012 * Math.min(uu, 8) + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
     fStam = Math.max(0, Math.min(1, fStam + (drain > 0.045 ? -drain : 0.10 - drain * 2) * dt));
     double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6) return;
     double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0);
@@ -975,7 +975,7 @@ public final class Crew {
   void hurt(double dmg, Crew by) {
     if (dead()) return; { double gp = guardPass(by); if (gp < 1) { dmg *= gp; SW_BLOCKED++; } } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
-    if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } else if (by != null && by.mode == M_PLAYER && Roster.R != null) Roster.R.capXp += Roster.XP_KILL; die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
+    if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
   }
   /** a sailor of the player's ship (the jobs of the ship work on him) */
   boolean mine() { return home != null && home.body != null && home.body == World.S.player; }
