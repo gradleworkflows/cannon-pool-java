@@ -26,9 +26,10 @@ def get(url, binary=False):
     FAILS[host] = FAILS.get(host, 0) + 1; print("  failed:", url[:90], err); return None
 LOG = open(os.path.join(OUT, "list.txt"), "a", encoding="utf-8")
 def save(name, url, note):
-    ext = os.path.splitext(urllib.parse.urlparse(url).path)[1].lower() or ".jpg"; fn = os.path.join(OUT, re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:90] + ext)
+    name = re.sub(r"\.(jpe?g|png)$", "", name, flags=re.I); ext = ".png" if urllib.parse.urlparse(url).path.lower().endswith(".png") else ".jpg"; fn = os.path.join(OUT, re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:90] + ext)
     if os.path.exists(fn): return
     d = get(url, True)
+    if not d: print("  NOT saved:", fn)
     if d: open(fn, "wb").write(d); LOG.write(f"{fn}\t{note}\t{url}\n"); LOG.flush(); print("saved", fn, len(d) // 1024, "KB")
     time.sleep(1.5)
 # ---------------- The Met (public domain, Arms and Armor)
@@ -56,13 +57,13 @@ for q in ["club", "kanabo", "studded"]:
         if u: print("Cleveland", o.get("id"), o.get("title")); save(f"cma_{o['id']}", u, f"{o.get('title')} | {o.get('culture')} | {o.get('creation_date')} | {o.get('url')} | CC0")
 # ---------------- Wikimedia Commons: the club categories first (their files are all on topic), then a text search
 def commons_files(titles):
+    """no licence lookup (it was failing): each file is fetched through Special:FilePath, scaled down by the server to 1400 px wide (small download), and list.txt links its page so the licence can be read there"""
     n = 0
-    for i in range(0, len(titles), 40):
-        r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata|size&titles=" + urllib.parse.quote("|".join(titles[i:i + 40])))
-        for p in ((r or {}).get("query") or {}).get("pages", {}).values():
-            ii = (p.get("imageinfo") or [{}])[0]; md = ii.get("extmetadata") or {}; lic = (md.get("LicenseShortName") or {}).get("value", "?")
-            if not ii.get("url") or not re.search(r"\.(jpe?g|png)$", ii["url"], re.I) or ii.get("width", 0) < 500: continue
-            print("Commons", p["title"], "|", lic, "|", ii.get("width"), "x", ii.get("height")); save("wc_" + p["title"].replace("File:", ""), ii["url"], f"{p['title']} | {lic} | https://commons.wikimedia.org/wiki/{urllib.parse.quote(p['title'].replace(' ', '_'))}"); n += 1
+    for t in titles:
+        name = t.replace("File:", "")
+        if not re.search(r"\.(jpe?g|png)$", name, re.I): print("  skipped (not a jpg/png):", name); continue
+        page = "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(t.replace(" ", "_"))
+        print("Commons", name); save("wc_" + name, "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(name) + "?width=1400" + ("&x=.png" if name.lower().endswith(".png") else "&x=.jpg"), f"{t} | licence: see {page}"); n += 1
     return n
 for cat in ["Kanabo", "Samurai clubs and truncheons", "Kanamuchi (kanemuchi)", "Aribo (gojo kirikobo)", "Clubs (weapon)"]:
     r = get("https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers&cmtype=file&cmlimit=100&cmtitle=" + urllib.parse.quote("Category:" + cat))
