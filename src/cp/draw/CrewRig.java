@@ -9,7 +9,6 @@ import cp.Weapon;
  *  A pose is 12 numbers (see CrewAnim); the figure is drawn with its feet at (0,0) of "character space" (game px, y down, +x forward). */
 public final class CrewRig {
   private CrewRig() {}
-  public static final String ATLAS = "gui:crew_atlas";
   public static final int HEAD = 0, TORSO = 1, ALU = 2, ALL = 3, ARU = 4, ARL = 5, TLL = 6, SLL = 7, TRL = 8, SRL = 9;
   static final String[] NM = { "head", "torso", "armLu", "armLl", "armRu", "armRl", "thighL", "shinL", "thighR", "shinR" };
   public static final class Part { public double x, y, w, h, px, py, jx, jy, hx, hy; }
@@ -42,47 +41,6 @@ public final class CrewRig {
   /** direction on screen for an angle measured from straight down, positive toward the front */
   static double[] dir(double a) { return new double[] { Math.sin(a), Math.cos(a) }; }
 
-  /** draws the figure; W maps character space to the painter's space; J = pose joints (CrewAnim layout) */
-  public static void draw(Painter dr, double[] W, double[] J, Look lk) {
-    load(); Fig f = FIGS[Math.floorMod(lk.fig, FIGS.length)]; double sc = Nav.CREW_PX / H;
-    Fig fh = lk.headFig >= 0 ? FIGS[lk.headFig % FIGS.length] : f; Part hd = fh.p[HEAD], to = f.p[TORSO], alu = f.p[ALU], all = f.p[ALL], aru = f.p[ARU], arl = f.p[ARL], tl = f.p[TLL], sl = f.p[SLL], tr = f.p[TRL], sr = f.p[SRL];
-    double lean = J[2], hx = J[0] * Nav.CREW_PX, hy = J[1] * Nav.CREW_PX;
-    double[] pel = { to.jx * sc + hx, to.jy * sc + hy };                                   // the pelvis, where the torso turns
-    double[] Rl = R(lean);
-    double[] neck = add(pel, ap(Rl, (hd.jx - to.jx) * sc, (hd.jy - to.jy) * sc)), shB = add(pel, ap(Rl, (alu.jx - to.jx) * sc, (alu.jy - to.jy) * sc)), shA = add(pel, ap(Rl, (aru.jx - to.jx) * sc, (aru.jy - to.jy) * sc));
-    double lenUB = Math.abs(all.jx - alu.jx) * sc, lenUA = Math.abs(arl.jx - aru.jx) * sc, lenLA = hl(arl, 1) * sc, lenLB = hl(all, 1) * sc;
-    double phB = J[4], eB = J[5], phA = J[6], eA = J[7];
-    double[] elA = add(shA, mulv(dir(phA), lenUA)), handA = add(elA, mulv(dir(phA + eA), lenLA));
-    Weapon wm = lk.main; boolean two = wm != null && wm.hands == 2 && wm.gripB > 0; double sB = 1; lk.anchor = -1;
-    if (two) {
-      // both hands on the haft: the front hand takes the grip toward the tip when the weapon points forward, the near one when it points back (blended, so the hands slide along the shaft instead of jumping);
-      // the back shoulder turns toward the front one (the body is side-on), and the free arm stretches to wherever its grip is
-      double fa = phA + eA + J[12], t = lk.flip ? 0 : clamp01((Math.sin(fa) + 0.35) / 0.7); t = t * t * (3 - 2 * t); double sg = lk.flip ? -1 : 1;
-      double gA = wm.gripA + (wm.gripB - wm.gripA) * t, gB = wm.gripB + (wm.gripA - wm.gripB) * t; lk.anchor = gA;
-      shB = add(shB, mulv(new double[] { shA[0] - shB[0], shA[1] - shB[1] }, 0.75));
-      double[] tg = add(handA, mulv(dir(fa), (gB - gA) * wm.lenPx() * sg)); double dd = Math.hypot(tg[0] - shB[0], tg[1] - shB[1]), L = (lenUB + lenLB) * 0.97;
-      double l1 = lenUB, l2 = lenLB, lmin = Math.abs(l1 - l2) + 1.0; sB = dd > L ? Math.min(2.0, dd / L) : dd < lmin ? Math.max(0.5, dd / lmin) : 1; double[] q = ik(shB, tg, lenUB * sB, lenLB * sB); phB = q[0]; eB = q[1];
-      if (DBG) System.out.printf("dd %.1f L %.1f%n", dd, L);
-    }
-    double[] elB = add(shB, mulv(dir(phB), lenUB * sB)), handB = add(elB, mulv(dir(phB + eB), hl(all, sB) * sc));
-    if (two) { double fa2 = phA + eA + J[12], t2 = lk.flip ? 0 : clamp01((Math.sin(fa2) + 0.35) / 0.7); t2 = t2 * t2 * (3 - 2 * t2); double gA2 = wm.gripA + (wm.gripB - wm.gripA) * t2, gB2 = wm.gripB + (wm.gripA - wm.gripB) * t2; double[] tg2 = add(handA, mulv(dir(fa2), (gB2 - gA2) * wm.lenPx() * (lk.flip ? -1 : 1))); gap = Math.hypot(tg2[0] - handB[0], tg2[1] - handB[1]); stretch = sB; }
-    double thL = (sl.jy - tl.jy) * sc, thR = (sr.jy - tr.jy) * sc;                          // thigh lengths
-    double[] hipB = { tl.jx * sc + hx, tl.jy * sc + hy }, hipA = { tr.jx * sc + hx, tr.jy * sc + hy };
-    double[] knB = add(hipB, mulv(dir(J[8]), thL)), knA = add(hipA, mulv(dir(J[10]), thR));
-    double a = lk.alpha, rr = lk.tr, gg = lk.tg, bb = lk.tb;
-    // back arm (in front of the chest when it is raised), legs, torso, head, working arm
-    boolean frontB = phB > 55 * Math.PI / 180 && phB < 200 * Math.PI / 180;
-    if (!frontB) backArm(dr, W, f, shB, elB, handB, phB, eB, sc, sB, lk);
-    double pr = rr * lk.pants[0] / 255, pg = gg * lk.pants[1] / 255, pb = bb * lk.pants[2] / 255, sr_ = rr * lk.shirt[0] / 255, sg_ = gg * lk.shirt[1] / 255, sb_ = bb * lk.shirt[2] / 255;
-    part(dr, W, f, TLL, hipB, -J[8], sc, a, pr, pg, pb); part(dr, W, f, SLL, knB, -(J[8] - J[9]), sc, a, pr, pg, pb);
-    part(dr, W, f, TRL, hipA, -J[10], sc, a, pr, pg, pb); part(dr, W, f, SRL, knA, -(J[10] - J[11]), sc, a, pr, pg, pb);
-    part(dr, W, f, TORSO, pel, lean, sc, a, sr_, sg_, sb_);
-    part(dr, W, fh, HEAD, neck, lean + J[3], sc, a, rr * lk.skinT[0] / 255, gg * lk.skinT[1] / 255, bb * lk.skinT[2] / 255);
-    if (frontB) backArm(dr, W, f, shB, elB, handB, phB, eB, sc, sB, lk);
-    part(dr, W, f, ARU, shA, Math.PI / 2 - phA, sc, a, sr_, sg_, sb_); part(dr, W, f, ARL, elA, Math.PI / 2 - (phA + eA) - ha(arl, 1), sc, a, sr_, sg_, sb_);
-    lastHandA = handA; weapon(dr, W, handA, phA + eA + J[12] + (lk.flip ? Math.PI : 0), 0, lk);
-    if (two) part(dr, W, f, ALL, elB, Math.PI / 2 - (phB + eB) - ha(all, sB), sc, sB, a, sr_, sg_, sb_);       // the free forearm over the haft
-  }
   // ------------------------------------------------------------------ the figure as points, for the ragdoll
   /** the point indices of a ragdoll skeleton */
   public static final int P_HEAD = 0, P_NECK = 1, P_PEL = 2, P_ELA = 3, P_HNA = 4, P_ELB = 5, P_HNB = 6, P_KNA = 7, P_FTA = 8, P_KNB = 9, P_FTB = 10, NP = 11;
@@ -132,10 +90,6 @@ public final class CrewRig {
     while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
     return new double[] { bp, e };
   }
-  static void backArm(Painter dr, double[] W, Fig f, double[] sh, double[] el, double[] hand, double ph, double e, double sc, double sx, Look lk) {
-    part(dr, W, f, ALU, sh, -Math.PI / 2 - ph, sc, sx, lk.alpha, lk.tr * lk.shirt[0] / 255, lk.tg * lk.shirt[1] / 255, lk.tb * lk.shirt[2] / 255); part(dr, W, f, ALL, el, Math.PI / 2 - (ph + e) - ha(f.p[ALL], sx), sc, sx, lk.alpha, lk.tr * lk.shirt[0] / 255, lk.tg * lk.shirt[1] / 255, lk.tb * lk.shirt[2] / 255);
-    if (lk.off != null && (lk.pistolOut || !lk.off.family.equals("pistol"))) weapon(dr, W, hand, ph + e, 1, lk);
-  }
   /** the hand's centre in a forearm picture, from the pivot (the picture stretched sx along its length): its length and its angle in the picture */
   static double hl(Part q, double sx) { return Math.hypot((q.hx - q.px) * sx, q.hy - q.py); }
   static double ha(Part q, double sx) { return Math.atan2(q.hy - q.py, (q.hx - q.px) * sx); }
@@ -143,14 +97,6 @@ public final class CrewRig {
   static double[] add(double[] a, double[] b) { return new double[] { a[0] + b[0], a[1] + b[1] }; }
   static double[] mulv(double[] a, double k) { return new double[] { a[0] * k, a[1] * k }; }
 
-  static void part(Painter dr, double[] W, Fig f, int k, double[] joint, double rot, double sc, double a, double r, double g, double b) { part(dr, W, f, k, joint, rot, sc, 1, a, r, g, b); }
-  /** sx stretches the part along its length (arms: the image x axis) so a hand can reach a grip beyond the arm */
-  static void part(Painter dr, double[] W, Fig f, int k, double[] joint, double rot, double sc, double sx, double a, double r, double g, double b) {
-    Part q = f.p[k]; double[] M = mul(W, mul(T(joint[0], joint[1]), mul(R(rot), mul(S(sc * sx, sc), T(-(q.x + q.px), -(q.y + q.py))))));
-    double[][] P = new double[4][]; double[][] c = { { q.x, q.y }, { q.x + q.w, q.y }, { q.x + q.w, q.y + q.h }, { q.x, q.y + q.h } };
-    for (int i = 0; i < 4; i++) P[i] = ap(M, c[i][0], c[i][1]);
-    dr.tex(P, ATLAS, r, g, b, a, M);
-  }
 
   /** a weapon in a hand: slot 0 = the working hand, 1 = the other hand. Pistols are drawn by the rig, everything else from the weapon atlas, at its real length, the grip at the hand */
   static void weapon(Painter dr, double[] W, double[] hand, double ang, int slot, Look lk) {

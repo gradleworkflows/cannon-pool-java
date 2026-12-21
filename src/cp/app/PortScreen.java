@@ -841,7 +841,6 @@ public final class PortScreen {
     CrewRig.load(); CrewRig.Look lk = new CrewRig.Look(); lk.fig = Crew.CAPTAIN_FIG; lk.main = Weapon.get("arming"); lk.alpha = 255; if (hurtT > 0) lk.flash = 1;
     if (dpt() > -1.5) { final double fx = x, fy = y; castShadow(capX, capH, 66, 52, p -> CaptainSprite.walker(p, fx, fy, Z, face < 0, moving, run, phase, t, blend, 0, lk, null)); }
     if (CaptainSprite.walker(ui.rects, x, y, Z, face < 0, moving, run, phase, t, blend, Math.min(0.05, dtLast), lk, footGround(y))) return;
-    if (!rig.init) return; CrewRig.draw(ui.rects, CrewRig.mul(CrewRig.T(x, y - 0.12 * Nav.CREW_PX * Z), CrewRig.S(face * Z, Z)), rig.cur, lk);
   }
 
   // ---- a building: stone footing, wall, windows, door, roof (with a chimney and smoke), awning, sign and name board

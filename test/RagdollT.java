@@ -18,7 +18,7 @@ public class RagdollT {
   static Ragdoll mk(int fig, int face, double[] J, double x, double y, double vx, double vy) { String id = RagSprite.id(fig, false); return new Ragdoll(fig, face, J, x, y, vx, vy, id, id == null ? null : RagSprite.dims(id)); }
   static void stick(SoftRaster sr, Batch2 b, Ragdoll r, double ox, double oy, double[] col) {
     CrewRig.Look lk = new CrewRig.Look(); lk.fig = r.fig; if (col[0] > col[2] + 40) { lk.tg = 220; lk.tb = 220; }
-    double[] F = CrewRig.T(ox, oy); if (!RagSprite.draw(b, F, r, r.rig, lk)) CrewRig.draw(b, CrewRig.mul(CrewRig.T(ox + r.px(), oy + r.py()), CrewRig.S(r.face, 1)), r.pose(), lk);
+    double[] F = CrewRig.T(ox, oy); RagSprite.draw(b, F, r, r.rig, lk);
   }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); CrewRig.load(); new File("/tmp/rd").mkdirs();
