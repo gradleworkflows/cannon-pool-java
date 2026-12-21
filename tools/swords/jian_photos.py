@@ -47,6 +47,11 @@ def hook_cut(box, hook_poly, clamps, name):
                 else:
                     al[yy, xx] = 0
                     if keep and yy > bot and keep[0] <= xx < keep[1]: al[yy, xx] = r[yy, xx]
+    bar_ = np.zeros_like(al); bar_[765:850, 1575:1645] = 255; lit_ = ((cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) > 105) & (al > 0) & (bar_ > 0)).astype(np.uint8) * 255   # leftover light wall strip beside the hook clamp
+    lit_ = cv2.dilate(lit_, np.ones((5, 5), np.uint8)); img[:] = cv2.inpaint(img, lit_, 6, cv2.INPAINT_TELEA)
+    cl = cv2.morphologyEx(al, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))); new = (cl > 0) & (al == 0)   # close the small gaps/notches in the grip and at the clamps
+    if new.any(): img[:] = cv2.inpaint(img, (new * 255).astype(np.uint8), 5, cv2.INPAINT_TELEA)
+    al = cl
     x, y, ww, hh = cv2.boundingRect(al); crop = img[y:y + hh, x:x + ww]; a = cv2.GaussianBlur(al[y:y + hh, x:x + ww], (0, 0), 0.8)
     return np.dstack([crop, a]), (x, y)
 def level_and_turn(rgba, deg):
@@ -60,7 +65,7 @@ def add(id_, name, rgba, lenM, **kw):
     cv2.imwrite(os.path.join(OUT, id_ + ".png"), im); meta.append(dict(id=id_, name=name, w=im.shape[1], h=im.shape[0], pxm=PXM, cx=round(cx, 1), lenM=lenM, **kw))
 add("jian_met_cloisonne", "Jian with cloisonne hilt (Met)", met_jian(), 0.88, family="sabre", hands=1, gripA=0.12, gripB=None, dmin=14, dmax=24, speed=1.1, risky=False)
 HOOK_LO = [(1300, 761), (1560, 783), (1650, 795), (1683, 800), (1707, 812), (1718, 827), (1723, 850), (1723, 880), (1717, 900), (1703, 917), (1683, 925), (1650, 930), (1627, 937), (1592, 942), (1598, 917), (1613, 903), (1640, 895), (1670, 891), (1687, 880), (1678, 863), (1675, 830), (1650, 828), (1600, 832), (1560, 829), (1300, 812)]
-rg, _ = hook_cut((150, 600, 1740, 990), HOOK_LO, [(487, 622, 551, 746, 50, 5, "right", (484, 507)), (1583, 765, 1628, 850, -30, -3, "lerp", None)], "lo")
+rg, _ = hook_cut((150, 600, 1740, 990), HOOK_LO, [(487, 622, 551, 746, 50, 5, "right", (484, 507)), (1583, 765, 1634, 850, -34, -3, "lerp", None)], "lo")
 cv2.imwrite("/tmp/hook_lo_raw.png", rg)
 add("hook_sword_lower", "Hook sword with hand guard (Qing, Forbidden City)", level_and_turn(rg, 6.0), 1.0, family="sabre", hands=1, gripA=0.14, gripB=None, dmin=14, dmax=24, speed=1.1, risky=False)
 json.dump(meta, open(os.path.join(OUT, "extra_jian.json"), "w"), indent=1); print("jian:", [m["id"] for m in meta])
