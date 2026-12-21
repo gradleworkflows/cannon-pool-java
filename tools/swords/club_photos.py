@@ -60,9 +60,14 @@ def lang_ya_bang(b):
     def thick(p, col):
         r = np.nonzero(p[:, col, 3] > 127)[0]; return (r.max() - r.min() + 1) if len(r) else 1
     # the copy: scale it across so that its thick end meets the thin end of the first head, the shaft goes on with the same width
-    f = thick(A, A.shape[1] - 4) / float(thick(B, 4))
-    def ysc(p, f): q = cv2.resize(p, (p.shape[1], max(2, int(round(H * f)))), interpolation=cv2.INTER_CUBIC); out = np.zeros((H, p.shape[1], 4), np.uint8); d = q.shape[0] - H; out[:] = q[d // 2:d // 2 + H] if d >= 0 else 0; return out if d >= 0 else np.pad(q, ((-d // 2, -d - (-d // 2)), (0, 0), (0, 0)))
-    Bs = ysc(B, f); f2 = thick(Bs, Bs.shape[1] - 4) / float(thick(shaft, 4)); shaft_s = ysc(shaft, f2); cap_s = ysc(cap, f2)
+    def tsm(p):
+        t = np.array([thick(p, c) if (p[:, c, 3] > 127).any() else 0 for c in range(p.shape[1])], np.float32); k = 25
+        return np.array([np.median(t[max(0, c - k):c + k + 1]) for c in range(len(t))], np.float32)
+    Th = float(tsm(A)[A.shape[1] - 6])                                      # the thickness where the first head ends: every copy and the shaft keep it
+    def equal(p):
+        t = tsm(p); mapx = np.arange(p.shape[1], dtype=np.float32)[None, :].repeat(H, 0); mapy = (yc + (np.arange(H)[:, None] - yc) * (t[None, :] / Th)).astype(np.float32)
+        return cv2.remap(p, mapx, mapy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0)), t
+    Bs, tB = equal(B); shaft_s, _ = equal(shaft); cap_s, _ = equal(cap); f = 1.0
     # plates: iron texture under every stud (both heads); the stud itself is pasted back on top
     ip = iron_patch(b); ip = cv2.resize(ip, (200, 200), interpolation=cv2.INTER_CUBIC); ip = cv2.GaussianBlur(ip, (0, 0), 1.2)
     def plated(p, pts, fs):
@@ -81,12 +86,14 @@ def lang_ya_bang(b):
             mk = np.zeros((2 * Rd + 1, 2 * Rd + 1), np.uint8); cv2.circle(mk, (Rd, Rd), int(Rd * 0.93), 255, -1); mk = cv2.GaussianBlur(mk, (0, 0), 0.8)[..., None] / 255.0
             dst = out[cy - Rd:cy + Rd + 1, cx - Rd:cx + Rd + 1, :3]; dst[:] = (patch * mk + dst * (1 - mk)).astype(np.uint8)
         return out
-    pitch = 58; side = 27; rows = [(x, y, x, y, 1.0) for (x, y) in studs]
+    pitch = 58; side = 0; rows = [(x, y, x, y, 1.0) for (x, y) in studs]
     for i, (x, y) in enumerate(studs):                                     # the side rows: smaller copies of the same studs, half a pitch along, above and below the middle row
-        for j, dy in enumerate((-side, side)):
+        for j, dy in enumerate(() if side == 0 else (-side, side)):
             xx_ = x + pitch // 2 * (1 if j == 0 else -1)
             if 150 < xx_ < 470: rows.append((xx_, yc + dy, x, y, 0.78))
-    A2 = plated(A, rows, 1.0); B2 = plated(Bs, [(x - 140, y, x - 140, y, sc) if False else (x - 140, y, sx - 140, sy, sc) for (x, y, sx, sy, sc) in rows if x - 140 > 0 and sx - 140 > 0], f)
+    A2 = plated(A, rows, 1.0)
+    rowsB = [(x - 140, int(round(yc + (y - yc) * Th / tB[min(len(tB) - 1, x - 140)])), x - 140, int(round(yc + (sy - yc) * Th / tB[min(len(tB) - 1, sx - 140)])), sc) for (x, y, sx, sy, sc) in rows if x - 140 > 0 and sx - 140 > 0]
+    B2 = plated(Bs, rowsB, 1.0); B2 = np.concatenate([B2, B2], axis=1)
     # shaft: stretch along the grain to 1.7 m in all
     pxm_src = 1660.0; head_m = (A2.shape[1] + B2.shape[1]) / pxm_src; cap_m = cap_s.shape[1] / pxm_src; shaft_len = int(round((1.70 - head_m - cap_m) * pxm_src))
     shaft_l = cv2.resize(shaft_s, (shaft_len, H), interpolation=cv2.INTER_CUBIC)
