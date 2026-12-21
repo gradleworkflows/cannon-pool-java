@@ -13,10 +13,20 @@ def kanabo_ring():
     cv2.grabCut(cv2.cvtColor(g, cv2.COLOR_GRAY2BGR), gc, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK); m = ((gc == 1) | (gc == 3)).astype(np.uint8) * 255
     fringe = (m > 0) & (cv2.erode(m, np.ones((31, 31), np.uint8)) == 0) & (b > 125); m[fringe] = 0          # pale cloth shadow along the edge
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m); m = ((lab == 1 + np.argmax(st[1:, 4])) * 255).astype(np.uint8)
+    # the shaft is a straight bar: per column keep only the rows between the smoothed top and bottom edges (kills cloth specks stuck to it)
+    top = np.full(w, -1.0); bot = np.full(w, -1.0)
+    for x in range(520, 1722):
+        r = np.nonzero(m[:, x] > 0)[0]
+        if len(r): top[x] = r.min(); bot[x] = r.max()
+    for x in range(520, 1722):
+        lo, hi = max(520, x - 60), min(1722, x + 61); t_ = np.median(top[lo:hi][top[lo:hi] >= 0]); b_ = np.median(bot[lo:hi][bot[lo:hi] >= 0])
+        m[:int(t_) - 1, x] = 0; m[int(b_) + 2:, x] = 0
     # colour: wood, iron ring and collar, iron studs (the photo is black and white)
     f = g.astype(np.float32) / 255.0; wood = ramp((f / 0.55) ** 0.9, (16, 24, 40), (82, 120, 176)); iron = ramp(f / 0.5, (30, 30, 28), (150, 150, 146)); stud = ramp(f / 0.7, (36, 40, 46), (170, 178, 186))
     col = wood.copy(); X = np.arange(w)[None, :].repeat(h, 0); col[X >= 1722] = iron[X >= 1722]
-    local = cv2.GaussianBlur(g, (0, 0), 14).astype(np.float32); s = ((g.astype(np.float32) - local) > 14) & (X < 520) & (X > 120); s = cv2.dilate(cv2.morphologyEx(s.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)), np.ones((5, 5), np.uint8)) > 0
+    s = np.zeros((h, w), np.uint8)
+    for cx_, cy_, r_ in ((178, 156, 17), (230, 155, 18), (290, 153, 18), (348, 152, 18), (410, 152, 18)): cv2.circle(s, (cx_, cy_), int(r_ * 0.9), 1, -1)      # the five round studs (circle search on the photo)
+    s = (s > 0) & (m > 0)
     col[s] = stud[s]; col = np.clip(col, 0, 255).astype(np.uint8)
     rgba = np.dstack([col, cv2.GaussianBlur(m, (0, 0), 1.0)]); ys, xs = np.nonzero(m > 0); rgba = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     rgba = cv2.rotate(rgba, cv2.ROTATE_90_CLOCKWISE)                              # the studded head up, the ring at the grip
