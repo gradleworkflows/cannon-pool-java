@@ -50,13 +50,13 @@ def straighten(b, x0=0, x1=1722, win=150):
     return cv2.remap(b, mapx, mapy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0)), sh
 def iron_patch(b):
     """a piece of the real iron collar to use as plate texture"""
-    return b[100:170, 1732:1788, :3].copy()
+    return b[120:164, 1752:1808, :3].copy()
 def lang_ya_bang(b):
     """a 1.7 m wolf-tooth club from the same photo: the studded head twice (one copy joined below the other), an iron plate under each stud (real iron texture from the collar), the shaft stretched along its grain, the iron end cap"""
     st, sh = straighten(b); H = st.shape[0]; yc = H // 2
     studs = [(178, 156), (230, 155), (290, 153), (348, 152), (410, 152)]; studs = [(x, int(round(y - sh[x]))) for x, y in studs]
     def piece(x0, x1): return st[:, x0:x1].copy()
-    A = piece(0, 485); B = piece(140, 485); shaft = piece(485, 1722); cap = piece(1722, 1796)
+    A = piece(0, 470); B = piece(150, 470); shaft = piece(485, 1722); cap = piece(1722, 1796)
     def thick(p, col):
         r = np.nonzero(p[:, col, 3] > 127)[0]; return (r.max() - r.min() + 1) if len(r) else 1
     # the copy: scale it across so that its thick end meets the thin end of the first head, the shaft goes on with the same width
@@ -70,32 +70,28 @@ def lang_ya_bang(b):
     Bs, tB = equal(B); shaft_s, _ = equal(shaft); cap_s, _ = equal(cap); f = 1.0
     # plates: iron texture under every stud (both heads); the stud itself is pasted back on top
     ip = iron_patch(b); ip = cv2.resize(ip, (200, 200), interpolation=cv2.INTER_CUBIC); ip = cv2.GaussianBlur(ip, (0, 0), 1.2)
-    def plated(p, pts, fs):
-        """pts: (dest x, dest y, source x, source y, scale): a plate under each stud, then the real stud pixels (copied from the source stud, shrunk for the side rows) on top"""
-        out = p.copy()
-        for (cx, cy, sx, sy, sc) in pts:
-            cy = int(yc + (cy - yc) * fs); sy = int(yc + (sy - yc) * fs); r = 19.0 * fs * sc; S = int(r * 2.35); x0, y0 = cx - S // 2, cy - S // 2
-            if x0 < 0 or y0 < 0 or x0 + S > p.shape[1] or y0 + S > H: continue
-            yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); d = ((abs(xx - S / 2) / (S / 2)) ** 3.5 + (abs(yy - S / 2) / (S / 2)) ** 3.5) ** (1 / 3.5); inside = np.clip((1.0 - d) * S / 2.4, 0, 1)
-            tex = cv2.resize(ip, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32); bev = 1.0 + 0.22 * (np.clip(1 - np.minimum(xx, yy) / (S * 0.12), 0, 1) - np.clip(1 - np.minimum(S - xx, S - yy) / (S * 0.12), 0, 1))
-            tex = np.clip(tex * bev[..., None] * 1.05 + 4, 0, 255); sh_ = cv2.GaussianBlur((inside * 255).astype(np.uint8), (0, 0), 3); roi = out[y0:y0 + S, x0:x0 + S]
-            roi[..., :3] = (roi[..., :3] * (1 - 0.35 * sh_[..., None] / 255.0)).astype(np.uint8); k = inside[..., None]; roi[..., :3] = (roi[..., :3] * (1 - k) + tex * k).astype(np.uint8)
-            Rs = int(19.0 * fs * 0.9) + 1; Rd = max(3, int(round(Rs * sc)))
-            if sx - Rs < 0 or sy - Rs < 0 or sx + Rs >= p.shape[1] or sy + Rs >= H or cx - Rd < 0 or cy - Rd < 0 or cx + Rd >= p.shape[1] or cy + Rd >= H: continue
-            patch = cv2.resize(p[sy - Rs:sy + Rs + 1, sx - Rs:sx + Rs + 1, :3], (2 * Rd + 1, 2 * Rd + 1), interpolation=cv2.INTER_AREA)
-            mk = np.zeros((2 * Rd + 1, 2 * Rd + 1), np.uint8); cv2.circle(mk, (Rd, Rd), int(Rd * 0.93), 255, -1); mk = cv2.GaussianBlur(mk, (0, 0), 0.8)[..., None] / 255.0
-            dst = out[cy - Rd:cy + Rd + 1, cx - Rd:cx + Rd + 1, :3]; dst[:] = (patch * mk + dst * (1 - mk)).astype(np.uint8)
-        return out
-    pitch = 58; side = 0; rows = [(x, y, x, y, 1.0) for (x, y) in studs]
-    for i, (x, y) in enumerate(studs):                                     # the side rows: smaller copies of the same studs, half a pitch along, above and below the middle row
-        for j, dy in enumerate(() if side == 0 else (-side, side)):
-            xx_ = x + pitch // 2 * (1 if j == 0 else -1)
-            if 150 < xx_ < 470: rows.append((xx_, yc + dy, x, y, 0.78))
-    A2 = plated(A, rows, 1.0)
-    rowsB = [(x - 140, int(round(yc + (y - yc) * Th / tB[min(len(tB) - 1, x - 140)])), x - 140, int(round(yc + (sy - yc) * Th / tB[min(len(tB) - 1, sx - 140)])), sc) for (x, y, sx, sy, sc) in rows if x - 140 > 0 and sx - 140 > 0]
-    B2 = plated(Bs, rowsB, 1.0); B2 = np.concatenate([B2, B2], axis=1)
+    pitch = 58; rows = [(x, y) for (x, y) in studs]
+    rowsB = [(x - 150, int(round(yc + (y - yc) * Th / tB[min(len(tB) - 1, x - 150)]))) for (x, y) in rows if x - 150 > 0]
+    head0 = np.concatenate([A, Bs, Bs], axis=1); lenA, lenB = A.shape[1], Bs.shape[1]
+    cs = [(x, y) for (x, y) in rows] + [(lenA + x, y) for (x, y) in rowsB] + [(lenA + lenB + x, y) for (x, y) in rowsB]          # every stud in the head's own coordinates
+    # ONE long iron plate under all the studs, from the first to the last (the texture is the real iron of the collar, mirrored end to end; the bevel and the soft shadow on the wood are made)
+    r_ = 19.0; hh = int(r_ * 2.2); x_a = cs[0][0] - int(r_ * 1.45); x_b = cs[-1][0] + int(r_ * 1.45); yc2 = int(round(np.mean([y for _, y in cs]))); y_a = yc2 - hh // 2
+    L_ = x_b - x_a; tile = cv2.GaussianBlur(cv2.resize(iron_patch(b), (hh, hh), interpolation=cv2.INTER_CUBIC), (0, 0), 0.9); strip_t = np.zeros((hh, L_, 3), np.uint8); xx_ = 0; flip = False
+    while xx_ < L_: t_ = tile[:, ::-1] if flip else tile; w_ = min(hh, L_ - xx_); strip_t[:, xx_:xx_ + w_] = t_[:, :w_]; xx_ += hh; flip = not flip
+    yy, xg = np.mgrid[0:hh, 0:L_].astype(np.float32); dx = np.minimum(xg, L_ - 1 - xg); dy = np.minimum(yy, hh - 1 - yy); inside = np.clip(np.minimum(dx, dy * 2.2) / 3.0, 0, 1)
+    bev = 1.0 + 0.10 * (np.clip(1 - yy / (hh * 0.12), 0, 1) - np.clip(1 - (hh - 1 - yy) / (hh * 0.12), 0, 1)) - 0.25 * np.clip(1 - np.minimum(np.minimum(yy, hh - 1 - yy), np.minimum(xg, L_ - 1 - xg)) / 2.5, 0, 1)
+    rng = np.random.RandomState(5); grain = cv2.GaussianBlur(rng.randn(hh, L_).astype(np.float32), (0, 0), 1.1); grain = cv2.GaussianBlur(grain, (0, 0), 0.6) * 0.10; mott = cv2.GaussianBlur(rng.randn(hh, L_).astype(np.float32), (0, 0), 7.0) * 0.55          # forged-iron grain and uneven darkening
+    tex = np.clip(strip_t.astype(np.float32) * (bev + grain + mott)[..., None] * 0.92 + 2, 0, 255); tex[..., 0] *= 0.93; tex[..., 2] *= 1.04       # a touch warmer than the collar
+    pad = 7; shd = np.zeros((hh + 2 * pad, L_ + 2 * pad), np.uint8); shd[pad:pad + hh, pad:pad + L_] = (inside * 255).astype(np.uint8); shd = cv2.GaussianBlur(shd, (0, 0), 3)
+    head = head0.copy(); sy0 = max(0, y_a - pad); sy1 = min(H, y_a + hh + pad); sx0 = max(0, x_a - pad); sx1 = min(head.shape[1], x_b + pad)
+    sh_crop = shd[sy0 - (y_a - pad):sy1 - (y_a - pad), sx0 - (x_a - pad):sx1 - (x_a - pad)]; roi = head[sy0:sy1, sx0:sx1]; roi[..., :3] = (roi[..., :3] * (1 - 0.40 * sh_crop[..., None] / 255.0)).astype(np.uint8)
+    k = inside[..., None]; roi2 = head[y_a:y_a + hh, x_a:x_a + L_]; roi2[..., :3] = (roi2[..., :3] * (1 - k) + tex * k).astype(np.uint8)
+    for (cx, cy) in cs:                                                    # the real stud pixels back on top of the plate
+        R = int(r_ * 0.9); m_ = np.zeros((2 * R + 1, 2 * R + 1), np.uint8); cv2.circle(m_, (R, R), int(R * 0.96), 255, -1); m_ = cv2.GaussianBlur(m_, (0, 0), 0.8)[..., None] / 255.0
+        dst = head[cy - R:cy + R + 1, cx - R:cx + R + 1, :3]; srcp = head0[cy - R:cy + R + 1, cx - R:cx + R + 1, :3]; dst[:] = (srcp * m_ + dst * (1 - m_)).astype(np.uint8)
+    A2 = head[:, :]; B2 = np.zeros((H, 0, 4), np.uint8)
     # shaft: stretch along the grain to 1.7 m in all
-    pxm_src = 1660.0; head_m = (A2.shape[1] + B2.shape[1]) / pxm_src; cap_m = cap_s.shape[1] / pxm_src; shaft_len = int(round((1.70 - head_m - cap_m) * pxm_src))
+    pxm_src = 1660.0; head_m = A2.shape[1] / pxm_src; cap_m = cap_s.shape[1] / pxm_src; shaft_len = int(round((1.70 - head_m - cap_m) * pxm_src))
     shaft_l = cv2.resize(shaft_s, (shaft_len, H), interpolation=cv2.INTER_CUBIC)
     strip = np.concatenate([A2, B2, shaft_l, cap_s], axis=1); ys, xs = np.nonzero(strip[..., 3] > 127); strip = strip[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     rgba = cv2.rotate(strip, cv2.ROTATE_90_CLOCKWISE); return cv2.copyMakeBorder(rgba, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
