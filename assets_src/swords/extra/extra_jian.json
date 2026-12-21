@@ -15,5 +15,22 @@
   "dmax": 24,
   "speed": 1.1,
   "risky": false
+ },
+ {
+  "id": "hook_sword_lower",
+  "name": "Hook sword with hand guard (Qing, Forbidden City)",
+  "w": 53,
+  "h": 266,
+  "pxm": 260,
+  "cx": 30.8,
+  "lenM": 1.0,
+  "family": "sabre",
+  "hands": 1,
+  "gripA": 0.14,
+  "gripB": null,
+  "dmin": 14,
+  "dmax": 24,
+  "speed": 1.1,
+  "risky": false
  }
 ]
