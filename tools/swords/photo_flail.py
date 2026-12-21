@@ -61,6 +61,6 @@ a_ = bot[..., 3:].astype(np.float32) / 255.; reg = stf[top.shape[0] - ov:, xo_b:
 mix = np.where(a_ > 0.5, bf, reg_f); stf[top.shape[0] - ov:, xo_b:xo_b + bot.shape[1]] = mix.astype(np.uint8); stf = tight(stf); cv2.imwrite(os.path.join(OUT, "double_flail.png"), stf)
 cxd = float(np.mean(np.nonzero(stf[stf.shape[0] // 2, :, 3] > 40)[0])); hld = round(stf.shape[0] / PXM_H, 3)
 meta.append(dict(id="double_flail", name="Double flail", family="twohand", hands=2, lenM=round(hld / 2 + 0.32 + 0.075, 2), gripA=0.5, gripB=0.30, dmin=24, dmax=40, speed=0.80, cx=round(cxd, 1), risky=True, w=stf.shape[1], h=stf.shape[0], pxm=PXM_H, chainLen=0.32, ballR=0.075, ballItem="flail_ball", ballK=1.0, linkItem="chain_link", chain2=True))
-json.dump(meta, open(os.path.join(OUT, "extra_photo.json"), "w"), indent=1)
+meta = [m for m in meta if m["id"] not in ("chain", "double_flail")]; json.dump(meta, open(os.path.join(OUT, "extra_photo.json"), "w"), indent=1)
 rj = os.path.join(OUT, "extra_real.json"); e = [t for t in json.load(open(rj)) if t["id"] not in ("flail", "flail2", "chain")]; json.dump(e, open(rj, "w"), indent=1)
 print("stick", hand.shape, "ball", ballp.shape, "link", link.shape)

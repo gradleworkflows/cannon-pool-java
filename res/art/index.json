@@ -3839,7 +3839,7 @@
   },
   "weapon_atlas": {
    "w": 1024,
-   "h": 2531,
+   "h": 2528,
    "file": "WEAPON_atlas.png"
   },
   "food_atlas": {

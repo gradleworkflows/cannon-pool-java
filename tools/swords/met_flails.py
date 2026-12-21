@@ -116,4 +116,16 @@ bt = sc(L("t_ball"), kt * 2); lt = sc(centred(L("t_link")[:235]), 0.5)
 prop("met_bell", bt, 0.08, "weight", 840); prop("met_disc_link", lt, 0.5, "link")
 meta.append(dict(id="flail_met_disc", name="Disc-chain flail (Met 58747991)", family="blunt", hands=1, lenM=1.0, gripA=0.2, gripB=None, dmin=22, dmax=36, speed=0.85, cx=round(centre(ht), 1), risky=True, w=ht.shape[1], h=ht.shape[0], pxm=PXM, chainLen=0.4, ballR=0.04,
   chains=[dict(len=0.4, pitch=0.06, ballR=0.04, ballItem="met_bell", ballK=2.6, linkItem="met_disc_link", sub=1, lenK=1.15, mass=5)])); put("flail_met_disc", ht, 0)
+# ---- the chain whip and the double flail, from the same real iron handle (36.25.2890): a short grip with a long thin twisted-link chain, and two of the handle butt to butt (the flared butts make the middle of the staff), a chain at each end
+h0 = tight(one_run(deskew(L("p_handle")))); kw = PXM * 0.45 / h0.shape[0]; hw = cv2.rotate(sc(h0, kw), cv2.ROTATE_180)             # butt up, the neck (where the chain hangs) at the bottom
+bw = sc(L("p_ball1"), kb * 2 * 0.55); prop("met_whip_tip", bw, 0.06, "weight", 840)
+meta.append(dict(id="chain", name="Chain whip", family="blunt", hands=1, lenM=round(hw.shape[0] / PXM + 1.3 + 0.03, 2), gripA=0.20, gripB=None, dmin=14, dmax=26, speed=1.0, cx=round(centre(hw), 1), risky=True, w=hw.shape[1], h=hw.shape[0], pxm=PXM, chainLen=1.3, ballR=0.03, chainMass=1.0,
+  chains=[dict(len=1.3, ballR=0.03, ballItem="met_whip_tip", ballK=0.9, linkItem="met_twist_link", sub=1, lenK=1.5, mass=1.0)])); put("chain", hw, 0)
+top_ = sc(h0, kw); bot_ = cv2.rotate(top_, cv2.ROTATE_180); dxj = int(round(centre(cv2.rotate(top_, cv2.ROTATE_180)) - centre(top_)))
+def cxr(p, y): xs = np.nonzero(p[y, :, 3] > 40)[0]; return float(xs.mean()) if len(xs) else p.shape[1] / 2.0
+d_ = int(round(cxr(top_, top_.shape[0] - 3) - cxr(bot_, 2))); Wd = max(top_.shape[1], bot_.shape[1]) + abs(d_) + 4; ov = 2
+stf = np.zeros((top_.shape[0] + bot_.shape[0] - ov, Wd, 4), np.uint8); xt = 2 + max(0, -d_); xb = 2 + max(0, d_)
+stf[:top_.shape[0], xt:xt + top_.shape[1]] = top_; reg = stf[top_.shape[0] - ov:, xb:xb + bot_.shape[1]]; stf[top_.shape[0] - ov:, xb:xb + bot_.shape[1]] = np.where(bot_[..., 3:] > 127, bot_, reg); stf = tight(stf)
+meta.append(dict(id="double_flail", name="Double flail", family="twohand", hands=2, lenM=round(stf.shape[0] / PXM + 0.7, 2), gripA=0.5, gripB=0.30, dmin=24, dmax=40, speed=0.80, cx=round(float(np.mean(np.nonzero(stf[stf.shape[0] // 2, :, 3] > 40)[0])), 1), risky=True, w=stf.shape[1], h=stf.shape[0], pxm=PXM, chainLen=0.34, ballR=0.04,
+  chains=[dict(len=0.34, ballR=0.04, ballItem="met_pear_a", ballK=1.4, linkItem="met_twist_link", fan=-0.01, mass=4, sub=1, lenK=1.5), dict(len=0.34, ballR=0.04, ballItem="met_pear_b", ballK=1.4, linkItem="met_twist_link", top=True, fan=0.01, mass=4, sub=1, lenK=1.5)])); put("double_flail", stf, 0)
 json.dump(meta, open(os.path.join(OUT, "extra_met.json"), "w"), indent=1); print([(m["id"], m["w"], m["h"]) for m in meta])
