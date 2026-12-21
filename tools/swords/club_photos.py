@@ -33,7 +33,7 @@ def kanabo_base():
     return np.dstack([col, cv2.GaussianBlur(m, (0, 0), 1.0)])                  # the whole photo, coloured, with the cut-out as alpha
 def kanabo_ring():
     rgba = kanabo_base(); ys, xs = np.nonzero(rgba[..., 3] > 127); rgba = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    rgba = cv2.rotate(rgba, cv2.ROTATE_90_CLOCKWISE)                              # the studded head up, the ring at the grip
+    rgba = cv2.rotate(rgba, cv2.ROTATE_90_COUNTERCLOCKWISE)                              # the grip (ring) at the top, the studded head down: the game draws weapons hilt up
     rgba = cv2.copyMakeBorder(rgba, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); return rgba
 
 def straighten(b, x0=0, x1=1722, win=150):
@@ -67,7 +67,7 @@ def lang_ya_bang(b):
     def equal(p):
         t = tsm(p); mapx = np.arange(p.shape[1], dtype=np.float32)[None, :].repeat(H, 0); mapy = (yc + (np.arange(H)[:, None] - yc) * (t[None, :] / Th)).astype(np.float32)
         return cv2.remap(p, mapx, mapy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0)), t
-    Bs, tB = equal(B); shaft_s, _ = equal(shaft); cap_s, _ = equal(cap); f = 1.0
+    Bs, tB = equal(B); shaft_s, _ = equal(shaft); cap = cap.copy(); hb = int(Th // 2) + 2; cap[:max(0, yc - hb)] = 0; cap[yc + hb:] = 0; cap[..., 3] = cv2.morphologyEx(cap[..., 3], cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))); cap_s, _ = equal(cap); f = 1.0
     # plates: iron texture under every stud (both heads); the stud itself is pasted back on top
     ip = iron_patch(b); ip = cv2.resize(ip, (200, 200), interpolation=cv2.INTER_CUBIC); ip = cv2.GaussianBlur(ip, (0, 0), 1.2)
     pitch = 58; rows = [(x, y) for (x, y) in studs]
@@ -94,10 +94,10 @@ def lang_ya_bang(b):
     pxm_src = 1660.0; head_m = A2.shape[1] / pxm_src; cap_m = cap_s.shape[1] / pxm_src; shaft_len = int(round((1.70 - head_m - cap_m) * pxm_src))
     shaft_l = cv2.resize(shaft_s, (shaft_len, H), interpolation=cv2.INTER_CUBIC)
     strip = np.concatenate([A2, B2, shaft_l, cap_s], axis=1); ys, xs = np.nonzero(strip[..., 3] > 127); strip = strip[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    rgba = cv2.rotate(strip, cv2.ROTATE_90_CLOCKWISE); return cv2.copyMakeBorder(rgba, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+    rgba = cv2.rotate(strip, cv2.ROTATE_90_COUNTERCLOCKWISE); return cv2.copyMakeBorder(rgba, 3, 3, 3, 3, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
 def add(id_, name, rgba, lenM, **kw):
     k = PXM * lenM / rgba.shape[0]; im = cv2.resize(rgba, (max(3, int(round(rgba.shape[1] * k))), int(round(PXM * lenM))), interpolation=cv2.INTER_AREA)
-    xs = np.nonzero(im[im.shape[0] * 3 // 4, :, 3] > 40)[0]; cx = float(xs.mean()) if len(xs) else im.shape[1] / 2
+    xs = np.nonzero(im[im.shape[0] // 4, :, 3] > 40)[0]; cx = float(xs.mean()) if len(xs) else im.shape[1] / 2
     cv2.imwrite(os.path.join(OUT, id_ + ".png"), im); meta.append(dict(id=id_, name=name, w=im.shape[1], h=im.shape[0], pxm=PXM, cx=round(cx, 1), lenM=lenM, **kw))
 add("club_kanabo_ring", "Studded club with iron ring (kanabo type)", kanabo_ring(), 1.15, family="blunt", hands=2, gripA=0.2, gripB=0.5, dmin=26, dmax=42, speed=0.75, risky=False)
 add("club_lang_ya_bang", "Wolf-tooth club (lang ya bang)", lang_ya_bang(kanabo_base()), 1.70, family="blunt", hands=2, gripA=0.25, gripB=0.65, dmin=30, dmax=48, speed=0.62, risky=False)
