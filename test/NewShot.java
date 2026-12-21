@@ -1,7 +1,7 @@
 import cp.draw.*; import cp.*;
 /** flail2, chain whip and double flail, each after a simulated swing: NewShot out.png */
 public class NewShot { public static void main(String[] a) throws Exception {
-    Art.load("res/art"); Weapon.load(); String[] ids = { "flail2", "chain", "double_flail" }; double mpx = 300; Batch2 b = new Batch2();
+    Art.load("res/art"); Weapon.load(); String[] ids = { "flail2", "chain" }; double mpx = 300; Batch2 b = new Batch2();
     for (int v = 0; v < 3; v++) {
       Weapon w = Weapon.get(ids[v]), bw = Weapon.get(w.ballItem), lw = Weapon.get(w.linkItem); double k = mpx / w.pxm, ox = 220 + v * 420, oy = 150, hh = w.h * k;
       double[] M = { k, 0, 0, k, ox - (w.x + w.cx) * k, oy - w.y * k }; double[][] c = { { w.x, w.y }, { w.x + w.w, w.y }, { w.x + w.w, w.y + w.h }, { w.x, w.y + w.h } }, P = new double[4][];

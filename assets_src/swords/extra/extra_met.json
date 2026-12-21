@@ -358,49 +358,5 @@
     "mass": 1.0
    }
   ]
- },
- {
-  "id": "double_flail",
-  "name": "Double flail",
-  "family": "twohand",
-  "hands": 2,
-  "lenM": 1.6,
-  "gripA": 0.5,
-  "gripB": 0.3,
-  "dmin": 24,
-  "dmax": 40,
-  "speed": 0.8,
-  "cx": 6.5,
-  "risky": true,
-  "w": 15,
-  "h": 376,
-  "pxm": 420,
-  "chainLen": 0.34,
-  "ballR": 0.04,
-  "chains": [
-   {
-    "len": 0.34,
-    "ballR": 0.04,
-    "ballItem": "met_pear_a",
-    "ballK": 1.4,
-    "linkItem": "met_twist_link",
-    "fan": -0.01,
-    "mass": 4,
-    "sub": 1,
-    "lenK": 1.5
-   },
-   {
-    "len": 0.34,
-    "ballR": 0.04,
-    "ballItem": "met_pear_b",
-    "ballK": 1.4,
-    "linkItem": "met_twist_link",
-    "top": true,
-    "fan": 0.01,
-    "mass": 4,
-    "sub": 1,
-    "lenK": 1.5
-   }
-  ]
  }
 ]
