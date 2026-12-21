@@ -66,21 +66,27 @@ def lang_ya_bang(b):
     # plates: iron texture under every stud (both heads); the stud itself is pasted back on top
     ip = iron_patch(b); ip = cv2.resize(ip, (200, 200), interpolation=cv2.INTER_CUBIC); ip = cv2.GaussianBlur(ip, (0, 0), 1.2)
     def plated(p, pts, fs):
-        p = p.copy(); out = p.copy()
-        for (cx, cy) in pts:
-            cy = int(yc + (cy - yc) * fs); r = int(19 * fs); S = int(r * 2.35); x0, y0 = cx - S // 2, cy - S // 2
+        """pts: (dest x, dest y, source x, source y, scale): a plate under each stud, then the real stud pixels (copied from the source stud, shrunk for the side rows) on top"""
+        out = p.copy()
+        for (cx, cy, sx, sy, sc) in pts:
+            cy = int(yc + (cy - yc) * fs); sy = int(yc + (sy - yc) * fs); r = 19.0 * fs * sc; S = int(r * 2.35); x0, y0 = cx - S // 2, cy - S // 2
             if x0 < 0 or y0 < 0 or x0 + S > p.shape[1] or y0 + S > H: continue
-            yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); d = ((abs(xx - S / 2) / (S / 2)) ** 3.5 + (abs(yy - S / 2) / (S / 2)) ** 3.5) ** (1 / 3.5); inside = np.clip((1.0 - d) * S / 2.4, 0, 1)       # rounded-square plate, soft edge
+            yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); d = ((abs(xx - S / 2) / (S / 2)) ** 3.5 + (abs(yy - S / 2) / (S / 2)) ** 3.5) ** (1 / 3.5); inside = np.clip((1.0 - d) * S / 2.4, 0, 1)
             tex = cv2.resize(ip, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32); bev = 1.0 + 0.22 * (np.clip(1 - np.minimum(xx, yy) / (S * 0.12), 0, 1) - np.clip(1 - np.minimum(S - xx, S - yy) / (S * 0.12), 0, 1))
-            tex = np.clip(tex * bev[..., None] * 1.05 + 4, 0, 255)
-            sh_ = cv2.GaussianBlur((inside * 255).astype(np.uint8), (0, 0), 3); roi = out[y0:y0 + S, x0:x0 + S]
-            roi[..., :3] = (roi[..., :3] * (1 - 0.35 * sh_[..., None] / 255.0)).astype(np.uint8)                                 # a soft shadow round the plate on the wood
-            k = inside[..., None]; roi[..., :3] = (roi[..., :3] * (1 - k) + tex * k).astype(np.uint8)
-            # the real stud pixels back on top
-            m_ = np.zeros((H, p.shape[1]), np.uint8); cv2.circle(m_, (cx, cy), int(r * 0.9), 255, -1); m_ = cv2.GaussianBlur(m_, (0, 0), 1.0)
-            for c3 in range(3): out[..., c3] = np.where(m_ > 0, (p[..., c3] * (m_ / 255.0) + out[..., c3] * (1 - m_ / 255.0)).astype(np.uint8), out[..., c3])
+            tex = np.clip(tex * bev[..., None] * 1.05 + 4, 0, 255); sh_ = cv2.GaussianBlur((inside * 255).astype(np.uint8), (0, 0), 3); roi = out[y0:y0 + S, x0:x0 + S]
+            roi[..., :3] = (roi[..., :3] * (1 - 0.35 * sh_[..., None] / 255.0)).astype(np.uint8); k = inside[..., None]; roi[..., :3] = (roi[..., :3] * (1 - k) + tex * k).astype(np.uint8)
+            Rs = int(19.0 * fs * 0.9) + 1; Rd = max(3, int(round(Rs * sc)))
+            if sx - Rs < 0 or sy - Rs < 0 or sx + Rs >= p.shape[1] or sy + Rs >= H or cx - Rd < 0 or cy - Rd < 0 or cx + Rd >= p.shape[1] or cy + Rd >= H: continue
+            patch = cv2.resize(p[sy - Rs:sy + Rs + 1, sx - Rs:sx + Rs + 1, :3], (2 * Rd + 1, 2 * Rd + 1), interpolation=cv2.INTER_AREA)
+            mk = np.zeros((2 * Rd + 1, 2 * Rd + 1), np.uint8); cv2.circle(mk, (Rd, Rd), int(Rd * 0.93), 255, -1); mk = cv2.GaussianBlur(mk, (0, 0), 0.8)[..., None] / 255.0
+            dst = out[cy - Rd:cy + Rd + 1, cx - Rd:cx + Rd + 1, :3]; dst[:] = (patch * mk + dst * (1 - mk)).astype(np.uint8)
         return out
-    A2 = plated(A, studs, 1.0); B2 = plated(Bs, [(x - 140, y) for (x, y) in studs if x - 140 > 0], f)
+    pitch = 58; side = 27; rows = [(x, y, x, y, 1.0) for (x, y) in studs]
+    for i, (x, y) in enumerate(studs):                                     # the side rows: smaller copies of the same studs, half a pitch along, above and below the middle row
+        for j, dy in enumerate((-side, side)):
+            xx_ = x + pitch // 2 * (1 if j == 0 else -1)
+            if 150 < xx_ < 470: rows.append((xx_, yc + dy, x, y, 0.78))
+    A2 = plated(A, rows, 1.0); B2 = plated(Bs, [(x - 140, y, x - 140, y, sc) if False else (x - 140, y, sx - 140, sy, sc) for (x, y, sx, sy, sc) in rows if x - 140 > 0 and sx - 140 > 0], f)
     # shaft: stretch along the grain to 1.7 m in all
     pxm_src = 1660.0; head_m = (A2.shape[1] + B2.shape[1]) / pxm_src; cap_m = cap_s.shape[1] / pxm_src; shaft_len = int(round((1.70 - head_m - cap_m) * pxm_src))
     shaft_l = cv2.resize(shaft_s, (shaft_len, H), interpolation=cv2.INTER_CUBIC)
