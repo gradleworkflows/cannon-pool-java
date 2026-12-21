@@ -57,6 +57,10 @@ public final class CaptainSprite {
   static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
   /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
   /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
+  static Map<String, int[]> SKIN; static int[] skinOf(Crew c) {
+    if (SKIN == null) { SKIN = new HashMap<>(); try { for (com.badlogic.gdx.utils.JsonValue it = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("chars/skin.json")).child; it != null; it = it.next) SKIN.put(it.name, new int[] { it.getInt(0), it.getInt(1), it.getInt(2) }); } catch (RuntimeException e) { } }
+    int[] r = charIds.isEmpty() ? null : SKIN.get(charIds.get(Math.floorMod(c.fig, charIds.size()))); return r != null ? r : new int[] { 150, 108, 82 };
+  }
   static final String[] AIM1 = { "guard", "thrust", "slash", "overhead", "backhand", "rising", "pommel" }, AIM2 = { "t_guard", "t_guardO", "t_thrust", "t_slash", "t_rising", "t_backhand", "t_pommel", "t_finisher" };
   /** a fighter whose arm follows the mouse: of all the painted attack and guard frames, the one whose hand and blade are nearest to where the arm wants them */
   static String aimPick(Set s, Crew c) {

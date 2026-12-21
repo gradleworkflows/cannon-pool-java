@@ -216,7 +216,7 @@ public final class Crew {
   /** how far the blade's business end reaches from the hand (px): the point end, or in the reversed grip the hilt end */
   double leadLen() { Weapon w = wield(); return grip == 2 ? w.lenPx() * w.gripA : w.lenPx() * (1 - Math.max(0, w.gripA)); }
   /** the guard (a button): the off hand comes up toward the nearest foe, and blows from the front are turned by it while it is up */
-  boolean guardWant; public double guardT;
+  boolean guardWant; public double guardT, gTh = 2.2;
   public void guard(boolean on) { guardWant = on; }
   boolean oneHanded() { Weapon w = wield(); return w != null && w.hands < 2; }
   /** how much of a blow from `by` the guard lets through (1 = all): a dagger turns most of it, a buckler or shield nearly all, a bare hand little */
@@ -231,10 +231,19 @@ public final class Crew {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), L = armL(), sy = y - 0.70 * P, th = 2.2; Crew near = null; double bd = 70 * K();
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP) continue; double dd = Math.abs(f.x - x); if (dd < bd && Math.abs(f.y - y) < 30 * K()) { bd = dd; near = f; } }
     if (near != null) { double tx = (near.x - x) * face, ty = (near.y - 0.55 * P) - sy; th = Math.atan2(Math.max(tx, 3), ty); }
-    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(th) * 0.8 * L, Math.cos(th) * 0.8 * L }, dm[2], dm[3]);
+    gTh = th; double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(th) * 0.8 * L, Math.cos(th) * 0.8 * L }, dm[2], dm[3]);
     J[4] += (ik[0] - J[4]) * guardT; J[5] += (ik[1] - J[5]) * guardT;
   }
   public boolean swordLiveNow() { return swordLive; }
+  /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
+  /** off until the painted frames say where the free hand and forearm are: a fist alone, with no arm, floats */
+  public static boolean SHOW_FISTS = false;
+  public double[][] fists() {
+    if (!SHOW_FISTS || !swordLive || dead()) return new double[0][]; double P = Nav.CREW_PX, L = armL(); java.util.ArrayList<double[]> l = new java.util.ArrayList<>();
+    if (guardT > 0.3 && oneHanded()) l.add(new double[] { Math.sin(gTh) * 0.8 * L * guardT + 0.10 * swLean * P, -0.70 * P + Math.cos(gTh) * 0.8 * L * guardT + 0.10 * swLean * P });
+    Weapon w = wield(); if ((grip == 1 || grip == 2) && w != null && w.hands == 2 && w.gripB > 0) { double[] d = aimDesired(); double a = swTh + (grip == 2 ? Math.PI : 0), o = (w.gripB - w.gripA) * w.lenPx(); l.add(new double[] { d[0] + Math.sin(a) * o, d[1] + Math.cos(a) * o }); }
+    return l.toArray(new double[0][]);
+  }
   /** the painted body is drawn a little forward in a lunge */
   public double leanShiftX() { return swordLive ? face * swLean * 0.20 * Nav.CREW_PX : 0; }
   /** where the hand wants to be relative to the painted body's feet (forward px, up is negative), and the blade's angle in degrees (0 down, 90 forward, 180 up): the painted frame nearest to this is shown */

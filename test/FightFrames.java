@@ -1,6 +1,6 @@
 import cp.*; import cp.draw.*; import com.badlogic.gdx.utils.*; import java.nio.file.*; import java.util.*; import cp.yard.*; import java.awt.Graphics2D; import java.awt.image.BufferedImage; import javax.imageio.ImageIO;
 /** FightFrames out.png weaponA weaponB : a crew duel in the PAINTED style (the baked frames), a close-up of one fencer every 0.35 s */
-public class FightFrames {
+public class FightFrames { static { if (System.getProperty("fist") != null) Crew.SHOW_FISTS = true; }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); String idA = a.length > 1 ? a[1] : "arming", idB = a.length > 2 ? a[2] : idA;
     JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json"))));
@@ -13,7 +13,8 @@ public class FightFrames {
     Crew c = null; int shown = 0; double t = 0;
     for (int f = 0; f < 60 * 40 && shown < 6; f++) { A.update(1 / 60.0); B.update(1 / 60.0); t += 1 / 60.0; A.showInside = B.showInside = true;
       if (c == null) { for (Crew q : A.crew) if (q.swordLiveNow() && !q.dead()) { c = q; break; } }
-      if (c != null && f % 21 == 0) { Batch2 b = new Batch2(); CrewDraw.drawSquad(b, A, 255); CrewDraw.drawSquad(b, B, 255); SoftRaster sr = new SoftRaster(300, 300); sr.clear(150, 200, 235); sr.view(c.x + 8, c.y - 20, 8); sr.draw(b, null); g.drawImage(sr.image(), (shown % 6) * 300, 0, null);
+      if (c != null && System.getProperty("fist") != null) { c.guard(true); if (System.getProperty("fist").equals("half") && c.grip == 0) { c.cycleGrip(); } }
+      if (c != null && f % 21 == 0) { Batch2 b = new Batch2(); CrewDraw.drawSquad(b, A, 255); CrewDraw.drawSquad(b, B, 255); SoftRaster sr = new SoftRaster(300, 300); sr.clear(150, 200, 235); double[] ad = c.aimDesired(); if (c.fists().length > 0) ad = c.fists()[0]; sr.view(c.x + c.face * ad[0], c.y + ad[1], 12); sr.draw(b, null); g.drawImage(sr.image(), (shown % 6) * 300, 0, null);
         System.out.printf("t %.1f live %b th %.2f R %.1f lean %.2f grip %d stam %.2f%n", t, c.swordLiveNow(), c.aimDesired()[2], c.swR, c.swLean, c.grip, c.fStam); shown++; } }
     ImageIO.write(out.getSubimage(0, 0, 1800, 300), "png", new java.io.File(a[0]));
   }

@@ -11,6 +11,26 @@ public final class CrewDraw {
     double c = Math.cos(b.ang), s = Math.sin(b.ang);
     return new double[] { c, s, -s, c, b.x - b.cx * c + b.cy * s, b.y - b.cx * s - b.cy * c };
   }
+  /** a closed fist (a rounded knuckled shape, shaded) at each point the fighter's other hand should be */
+  static final double[][] FIST_BACK = { { -1.0, -0.2 }, { -0.7, -0.8 }, { 0.2, -0.92 }, { 0.9, -0.72 }, { 1.12, -0.2 }, { 1.06, 0.42 }, { 0.7, 0.84 }, { -0.1, 0.88 }, { -0.82, 0.52 } };
+  static final double[][][] FIST_FINGERS = { { { 0.15, -0.62 }, { 1.0, -0.6 }, { 1.05, -0.38 }, { 0.15, -0.4 } }, { { 0.15, -0.2 }, { 1.08, -0.18 }, { 1.1, 0.04 }, { 0.15, 0.02 } }, { { 0.15, 0.22 }, { 1.06, 0.24 }, { 1.04, 0.46 }, { 0.15, 0.44 } } };
+  static final double[][] FIST_THUMB = { { -0.2, 0.2 }, { 0.5, 0.12 }, { 0.98, 0.36 }, { 0.92, 0.7 }, { 0.3, 0.8 }, { -0.25, 0.62 } };
+  static final double[][] FIST_KNUCKLES = { { 0.1, -0.86 }, { 0.85, -0.68 }, { 1.0, -0.5 }, { 0.15, -0.66 } };
+  /** a closed fist (side view: back of the hand, three curled finger rows, the thumb across them) at each point the fighter's other hand should be */
+  static void fists(Painter dr, double[] W, Crew c, double alpha) {
+    double[][] fs = c.fists(); if (fs.length == 0) return; int[] sk = CaptainSprite.skinOf(c); double r = 0.06 * Nav.CREW_PX;
+    for (double[] f : fs) {
+      fistPoly(dr, W, f, r * 1.1, FIST_BACK, sk, 0.6, alpha);       // the darker rim all round
+      fistPoly(dr, W, f, r, FIST_BACK, sk, 1.0, alpha);              // back of the hand
+      for (double[][] fg : FIST_FINGERS) fistPoly(dr, W, f, r, fg, sk, 0.8, alpha);   // curled finger rows, a little in shadow
+      fistPoly(dr, W, f, r, FIST_THUMB, sk, 1.08, alpha);            // the thumb lies across, lit
+      fistPoly(dr, W, f, r, FIST_KNUCKLES, sk, 1.2, alpha * 0.9);     // the knuckles catch the light
+    }
+  }
+  static void fistPoly(Painter dr, double[] W, double[] f, double r, double[][] pts, int[] sk, double k, double alpha) {
+    double[][] q = new double[pts.length][]; for (int i = 0; i < pts.length; i++) q[i] = CrewRig.ap(W, f[0] + pts[i][0] * r, f[1] + pts[i][1] * r);
+    dr.fill(q, Math.min(255, sk[0] * k), Math.min(255, sk[1] * k), Math.min(255, sk[2] * k), alpha);
+  }
   public static boolean FORCE_RIG;   // test hook
   public static void drawSquad(Painter dr, Squad sq, double alpha) {
     if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null && sq.captain.sq == sq && sq.captain.raid < 2) all.add(sq.captain);
@@ -26,7 +46,7 @@ public final class CrewDraw {
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
-      if (!FORCE_RIG && (c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) continue;     
+      if (!FORCE_RIG && (c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { fists(dr, W, c, lk.alpha); continue; }     
       CrewRig.draw(dr, W, c.rig.cur, lk); carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);
