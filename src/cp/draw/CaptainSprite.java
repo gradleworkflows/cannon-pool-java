@@ -36,7 +36,9 @@ public final class CaptainSprite {
   static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; f.t = it.getDouble("t", -1); return f; }
 
   /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
-  static String cyc(Set s, String n, double q) { int k = s.counts.get(n); q -= Math.floor(q); return n + "_" + String.format("%02d", Math.min(k - 1, (int) (q * k))); }
+  /** tool jobs (ram, worm, swab, shovel, ...) were baked with both hands on the tool: baked as t_<name>; any sailor uses them */
+  static String al(Set s, String n) { return s.counts.containsKey(n) ? n : s.counts.containsKey("t_" + n) ? "t_" + n : n; }
+  static String cyc(Set s, String n, double q) { n = al(s, n); int k = s.counts.get(n); q -= Math.floor(q); return n + "_" + String.format("%02d", Math.min(k - 1, (int) (q * k))); }
   /** the frame times of an attack baked with uneven spacing (more frames where it moves fast), or null when they are evenly spaced */
   static double[] times(Set s, String n) {
     double[] a = s.tm.get(n); if (a != null) return a.length == 0 ? null : a; Integer k = s.counts.get(n); boolean ok = k != null && k > 1; a = new double[ok ? k : 0];
@@ -44,7 +46,7 @@ public final class CaptainSprite {
     if (!ok) a = new double[0]; s.tm.put(n, a); return ok ? a : null;
   }
   static String prog(Set s, String n, double u) {
-    int k = s.counts.get(n); double[] t = times(s, n);
+    n = al(s, n); int k = s.counts.get(n); double[] t = times(s, n);
     if (t == null) return n + "_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) (u * k))));
     int b = 0; for (int i = 1; i < k; i++) if (Math.abs(t[i] - u) < Math.abs(t[b] - u)) b = i;   // the frame nearest in time
     return n + "_" + String.format("%02d", b);
@@ -54,7 +56,7 @@ public final class CaptainSprite {
     String k = c.gunKey; if (k != null && has(s, k + "_" + stage)) return cyc(s, k + "_" + stage, clock / dur);
     if (has(s, stage)) return cyc(s, stage, clock / dur); return fallback != null && has(s, fallback) ? cyc(s, fallback, clock / dur) : null;
   }
-  static boolean has(Set s, String n) { return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
+  static boolean has(Set s, String n) { n = al(s, n); return s.counts.containsKey(n) && s.frames.containsKey(n + "_00"); }
   /** the pose for what he is doing, from the baked rig frames; null when this set has none for it (dead, ...) */
   /** two-handed swords have their own baked frames (t_ prefix: both hands on the grip, far hand on the second grip); anything without one falls back to the one-handed frame */
   static Map<String, int[]> SKIN; static int[] skinOf(Crew c) {
@@ -77,6 +79,8 @@ public final class CaptainSprite {
     boolean ochs = c.main.id.startsWith("longsword"); String t = (ochs && r.startsWith("guard_") ? "t_guardO_" + r.substring(6) : "t_" + r);
     return s.frames.containsKey(t) ? t : r;
   }
+  /** tests: the frame a sailor would be drawn with now (null: none, the fallback takes over) */
+  public static String debugPick(Crew c) { if (!ready() || charIds.isEmpty()) return null; return rigPick(chars.get(charIds.get(Math.floorMod(c.fig, charIds.size()))), c); }
   static String rigPick1(Set s, Crew c) {
     int a = c.sAct(); double ph = c.sPhase(), clock = System.nanoTime() * 1e-9;
     switch (a) {
@@ -88,8 +92,8 @@ public final class CaptainSprite {
       case CrewAnim.A_IDLE: return has(s, "idle") ? cyc(s, "idle", clock / 2.99) : null;
       case CrewAnim.A_SIT: return has(s, "sit") ? cyc(s, "sit", clock / 5.0) : (has(s, "idle") ? cyc(s, "idle", clock / 2.99) : null);
       case CrewAnim.A_GUARD: return has(s, "guard") ? cyc(s, "guard", clock / 3.7) : null;
-      case CrewAnim.A_BLOCK: return has(s, "block") ? "block_00" : null;
-      case CrewAnim.A_HIT: return has(s, "hit") ? "hit_00" : null;
+      case CrewAnim.A_BLOCK: return has(s, "block") ? prog(s, "block", Math.min(1, c.sBlockAge() / 0.35)) : null;
+      case CrewAnim.A_HIT: return has(s, "hit") ? prog(s, "hit", Math.min(1, c.sHitAge() / 0.45)) : null;
       case CrewAnim.A_JUMP: { if (!has(s, "air")) return null; double t = (Math.max(-Crew.JUMP_V, Math.min(450, c.sVy())) + Crew.JUMP_V) / (450 + Crew.JUMP_V); int k = s.counts.get("air"); return "air_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) Math.round(t * (k - 1))))); }
       case CrewAnim.A_CLIMB: return has(s, "climb") ? cyc(s, "climb", ph / (2 * Math.PI)) : null;
       case CrewAnim.A_HANG: return has(s, "hang") ? cyc(s, "hang", ph / (2 * Math.PI)) : null;
@@ -115,6 +119,9 @@ public final class CaptainSprite {
       case CrewAnim.A_COVER: return step(s, c, "cover", clock, 0.7, null);
       case CrewAnim.A_AIM: { String st = "aim" + Math.min(c.gunRole, 2), k = c.gunKey; if (k != null) { if (has(s, k + "_" + st)) return cyc(s, k + "_" + st, clock / 1.4); if (has(s, k + "_aim")) return cyc(s, k + "_aim", clock / 1.4); } return has(s, st) ? cyc(s, st, clock / 1.4) : step(s, c, "aim", clock, 1.4, null); }
       case CrewAnim.A_FIRE: return step(s, c, "fire", clock, 1.7, null);
+      case CrewAnim.A_GETUP: return has(s, "getup") ? prog(s, "getup", c.sU()) : null;
+      case CrewAnim.A_RELOAD: { String k = c.mode == Crew.M_PLUG ? "plug" : c.mode == Crew.M_KEG ? "carry" : c.mode == Crew.M_FIRE ? "shovel" : "reload";
+        if (!has(s, k)) return null; return k.equals("carry") ? cyc(s, k, clock / 0.9) : cyc(s, k, clock / (k.equals("plug") ? 0.7 : k.equals("shovel") ? 1.3 : 1.6)); }
       case CrewAnim.A_COOK: return has(s, "cook") ? cyc(s, "cook", clock / 1.6) : null;
       case CrewAnim.A_CHOP: return has(s, "chop") ? cyc(s, "chop", clock / 1.0) : null;
       case CrewAnim.A_ATTACK: {
@@ -148,12 +155,23 @@ public final class CaptainSprite {
   }
   /** the captain. W = the figure's matrix (feet at the origin, x forward, y down); false when he has no frame for this now (the puppet draws him) */
   public static boolean draw(Painter dr, double[] W, Crew c, CrewRig.Look lk) {
-    if (!ready()) return false; String n = pickCaptain(c); if (n == null) return false; F f = cap.frames.get(n); if (f == null) return false;
+    if (!ready()) return false; String n = pickCaptain(c); if (n == null) n = fallback(cap, c); if (n == null) return false; F f = cap.frames.get(n); if (f == null) return false;
     return put(dr, W, c, lk, f, n.indexOf('_') > 0 ? cap.rigHeight : height, 1.12);
   }
   /** a crew character: figure id -> one of the character rigs (the sailor keeps its own look from the sheet); false = the puppet draws it */
+  /** a job with no baked frames yet: the walking cycle while he moves, else the idle one (never invisible) */
+  static String fallback(Set s, Crew c) {
+    int a = c.sAct(); boolean mv = a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR || a == CrewAnim.A_CARRY || a == CrewAnim.A_HAUL;
+    if (mv && has(s, "walk")) return cyc(s, "walk", c.sPhase() / (2 * Math.PI)); return has(s, "idle") ? cyc(s, "idle", System.nanoTime() * 1e-9 / 2.99) : null;
+  }
+  /** a sailor in the water (only the head and chest show above the waves): the treading-water cycle */
+  public static boolean drawSwimmer(Painter dr, double[] W, CrewRig.Look lk, Crew c) {
+    if (!ready() || charIds.isEmpty()) return false; Set s = chars.get(charIds.get(Math.floorMod(c.fig, charIds.size())));
+    double clock = System.nanoTime() * 1e-9 + c.fig * 0.37; String n = has(s, "swim") ? cyc(s, "swim", clock / 1.6) : has(s, "idle") ? "idle_00" : null; if (n == null) return false;
+    F f = s.frames.get(n); return f != null && putB(dr, W, null, 0, lk, f, s.rigHeight, 1.0, null);
+  }
   public static boolean drawCrew(Painter dr, double[] W, Crew c, CrewRig.Look lk) {
-    if (!ready() || charIds.isEmpty()) return false; Set s = chars.get(charIds.get(Math.floorMod(c.fig, charIds.size()))); String n = rigPick(s, c); if (n == null) return false; F f = s.frames.get(n); if (f == null) return false;
+    if (!ready() || charIds.isEmpty()) return false; Set s = chars.get(charIds.get(Math.floorMod(c.fig, charIds.size()))); String n = rigPick(s, c); if (n == null) n = fallback(s, c); if (n == null) return false; F f = s.frames.get(n); if (f == null) return false;
     return put(dr, W, c, lk, f, s.rigHeight, 1.0);
   }
   /** test / tool hook: draw one named frame of a character (id null = the captain) with its feet at W's origin */

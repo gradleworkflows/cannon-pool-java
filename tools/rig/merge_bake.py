@@ -17,16 +17,16 @@ def trim(srcf, dst, f, ax0, gy):
     return e
 def purge(d, pre):
     for k in [k for k in d if k.startswith(pre + '_') and k[len(pre)+1:].isdigit()]: d.pop(k)
-cj = json.load(open('captain/captain.json')); fr = cj['frames']; cnt = cj['rig']['counts']; cc = json.load(open('chars/chars.json')); n = 0
+BW = float(os.environ.get('BAKE_W', 300)); cj = json.load(open('captain/captain.json')); fr = cj['frames']; cnt = cj['rig']['counts']; cc = json.load(open('chars/chars.json')); n = 0
 for a in lib:
     import re; nm = re.sub(r'[^A-Za-z0-9]+', '_', a['name']); act = target(a)
     mc = json.load(open(f'{bake}/cap/meta.json'))
     key = nm
     cnt[act] = len(mc[key]); cc['counts'][act] = len(mc[key]); purge(fr, act)
     for i, f in enumerate(mc[key]):
-        k = f'{act}_{i:02d}'; e = trim(f'{bake}/cap/{key}_{i:02d}.png', f'captain/rig/{k}.png', f, 150, 377); e['file'] = f'captain/rig/{k}.png'; fr[k] = e; n += 1
+        k = f'{act}_{i:02d}'; e = trim(f'{bake}/cap/{key}_{i:02d}.png', f'captain/rig/{k}.png', f, BW / 2, 377); e['file'] = f'captain/rig/{k}.png'; fr[k] = e; n += 1
     for cid, v in cc['chars'].items():
         m = json.load(open(f'{bake}/{cid}/meta.json'))[key]; purge(v['frames'], act)
         for i, f in enumerate(m):
-            k = f'{act}_{i:02d}'; e = trim(f'{bake}/{cid}/{key}_{i:02d}.png', f'chars/{cid}/{k}.png', f, 75, 188); e['file'] = f'chars/{cid}/{k}.png'; v['frames'][k] = e; n += 1
+            k = f'{act}_{i:02d}'; e = trim(f'{bake}/{cid}/{key}_{i:02d}.png', f'chars/{cid}/{k}.png', f, BW / 4, 188); e['file'] = f'chars/{cid}/{k}.png'; v['frames'][k] = e; n += 1
 json.dump(cj, open('captain/captain.json', 'w')); json.dump(cc, open('chars/chars.json', 'w')); print(n, 'frames merged')

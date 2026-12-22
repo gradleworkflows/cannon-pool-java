@@ -42,7 +42,7 @@ public final class Crew {
   /** tests: stand him on a node */
   public void settleForTest(int node) { settle(node); }
   /** what the captain's painted poses need (CaptainSprite) */
-  public int sAct() { return act; } public double sU() { return u; } public double sPhase() { return phase; } public double sVy() { return vy; } public int sPm() { return pm; } public boolean sRun() { return runs; }
+  public double getT, hitAge = 9, blockAge = 9, hitPrev, blockPrev; public double sHitAge() { return hitAge; } public double sBlockAge() { return blockAge; } public int sAct() { return getT > 0 ? CrewAnim.A_GETUP : act; } public double sU() { return getT > 0 ? 1 - getT : u; } public double sPhase() { return phase; } public double sVy() { return vy; } public int sPm() { return pm; } public boolean sRun() { return runs; }
   public String sAtk() { return atk == null || atk.name == null ? "" : atk.name; }
   public void settle(int node) { double[] p = sq.nav.nodes.get(node); pn = node; x = p[0]; y = p[1]; ea = eb = -1; pm = 0; climbing = false; jumping = false; lad = null; act = CrewAnim.A_IDLE; }
   // ---------------------------------------------------------------- jumping, ledges and ratlines (the captain; the crew can use the same later)
@@ -568,7 +568,7 @@ public final class Crew {
     if (pre < 0.5 && chill >= 0.5 && mine() && S.t - S.coldMsgAt > 40) { S.coldMsgAt = S.t; S.say("The cold is biting the crew: get them below deck or give them something hot"); }
   }
   public void update(double dt) {
-    actT += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
+    actT += dt; getT = Math.max(0, getT - dt); if (hitT > hitPrev + 1e-9) hitAge = 0; else hitAge += dt; if (blockT > blockPrev + 1e-9) blockAge = 0; else blockAge += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); hitPrev = hitT; blockPrev = blockT; coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
     if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); if (mode == M_PLAYER && Roster.R != null) { Roster.R.rounds.merge(fload.id, -1, Integer::sum); pouch = roundsLeft(); } else { pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } } }
     if (rd != null) { if (mode == M_DEAD) deadT += dt; else { act = CrewAnim.A_HIT; atk = null; } x = rd.px(); y = rd.lowest() - 2; return; }       // the ragdoll moves him (Squad.ragStep)
     if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
@@ -1141,7 +1141,7 @@ public final class Crew {
     if (rdAlive && !dead()) {
       if (rdT > 1.1 && rdSlow > 0.3 || rdT > 5) {
         int n = sq.nav.nearest(rd.px(), rd.lowest(), 60 * K()); if (n < 0) n = sq.nav.nearest(rd.px(), rd.lowest(), 220 * K());
-        if (n >= 0) { rd = null; settle(n); hitT = 0.8; act = CrewAnim.A_HIT; wait = 0.3; if (dest == pn) path = new int[0]; } else if (rdT > 12) { rd = null; die(); }
+        if (n >= 0) { rd = null; settle(n); hitT = 0; getT = 1.0; act = CrewAnim.A_IDLE; wait = 1.0; if (dest == pn) path = new int[0]; } else if (rdT > 12) { rd = null; die(); }
       }
     }
   }

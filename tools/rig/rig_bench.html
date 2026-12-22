@@ -538,7 +538,7 @@ window.bakeAnim = (idx, bs) => {
   try { return bakeAnim0(A, bs, idx); } finally { ORDER = ORD0; }
 };
 function bakeAnim0(A, bs, idx) {
-  SWO = [0, 0]; const wasOn = ED.on; ED.on = false; TWOH = A.two; TWN = null; BS = bs || 1; BAKE = true; const old = [cv.width, cv.height]; cv.width = Math.round(300 * BS); cv.height = Math.round(400 * BS); $('mir').checked = false; $('dots').checked = false; setMode('hold');
+  SWO = [0, 0]; const wasOn = ED.on; ED.on = false; TWOH = A.two; TWN = null; BS = bs || 1; BAKE = true; const old = [cv.width, cv.height]; cv.width = Math.round((window.BW || 300) * BS); cv.height = Math.round(400 * BS); $('mir').checked = false; $('dots').checked = false; setMode('hold');
   const N = A.n, sub = 6, dtF = 1 / 30 / sub, ap = f => { applyPose(evalAnim(A, N > 1 ? f / (N - 1) : 0)); if (A.two) twoHand(); };
   Object.keys(PA).forEach(k => PA[k] = 0); ap(0); Object.keys(LAG).forEach(k => LAG[k] = ANG[k]);
   for (let i = 0; i < 15 * sub; i++) pose(dtF);

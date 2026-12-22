@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const [src, out] = process.argv.slice(2); const txt = fs.readFileSync(src, 'utf8');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 1000 } });
   await p.goto('file://' + require('path').resolve(__dirname, 'rig_bench.html')); await p.waitForTimeout(500);
-  await p.evaluate(t => importLib(t), txt); const names = await p.evaluate(() => LIBRARY().map(a => a.name));
+  await p.evaluate(() => { window.BW = 600; }); await p.evaluate(t => importLib(t), txt); const names = await p.evaluate(() => LIBRARY().map(a => a.name));
   const ids = await p.evaluate(() => Object.keys(CHARS));
   for (const id of [null, ...ids]) { const BS = id ? 0.5 : 1, dir = `${out}/${id || 'cap'}`; fs.mkdirSync(dir, { recursive: true }); if (id) await p.evaluate(id => new Promise(r => window.loadChar(id, r)), id); const meta = {};
     for (let i = 0; i < names.length; i++) { const r = await p.evaluate(([i, bs]) => window.bakeAnim(i, bs), [i, BS]); const nm = names[i].replace(/[^A-Za-z0-9]+/g, '_'); meta[nm] = r.map(f => ({ hx: f.hx, hy: f.hy, wang: f.wang, t: f.t }));

@@ -124,7 +124,7 @@ public final class CrewDraw {
     for (Crew c : list) {
       if (!c.rig.init) continue; double[] W = CrewRig.mul(CrewRig.T(c.wx, c.wy + 0.78 * Nav.CREW_PX + c.depth), CrewRig.S(c.face, 1));
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.alpha = alpha * (c.dead() ? Math.max(0.2, 1 - c.depth / 40) : 1); if (c.team() == 1) { lk.tg = 232; lk.tb = 232; }
-      java.util.List<String> ids = CaptainSprite.charIds(); if (!ids.isEmpty()) CaptainSprite.drawFrame(dr, W, lk, ids.get(Math.floorMod(c.fig, ids.size())), "idle_00");
+      CaptainSprite.drawSwimmer(dr, W, lk, c);
     }
   }
 }
