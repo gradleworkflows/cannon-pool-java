@@ -5,9 +5,9 @@
 <button onclick="save()">Save positions</button></div><canvas id=c width=900 height=760></canvas><textarea id=out></textarea>
 <script>
 const D=__DATA__;const sel=document.getElementById('sel'),cv=document.getElementById('c'),g=cv.getContext('2d');let Z=3,cur=null,st={},imgs={};
-for(const k in D){const o=document.createElement('option');o.value=k;o.textContent=D[k].name;sel.appendChild(o);const a=new Image(),b=new Image();a.onload=draw;b.onload=draw;a.src='data:image/png;base64,'+D[k].blade;b.src='data:image/png;base64,'+D[k].handle;imgs[k]={a,b};st[k]={x:0,y:0,r:0,fh:false,fb:false,tb:false}}
+for(const k in D){const o=document.createElement('option');o.value=k;o.textContent=D[k].name;sel.appendChild(o);const a=new Image(),b=new Image();a.onload=draw;b.onload=draw;a.src='data:image/png;base64,'+D[k].blade;b.src='data:image/png;base64,'+D[k].handle;imgs[k]={a,b};st[k]={x:D[k].init[0],y:D[k].init[1],r:D[k].init[2],fh:false,fb:false,tb:false}}
 sel.onchange=()=>{cur=sel.value;draw()};cur=sel.value=Object.keys(D)[0];
-function reset(){st[cur]={x:0,y:0,r:0,fh:false,fb:false,tb:false};draw()}
+function reset(){const i=D[cur].init;st[cur]={x:i[0],y:i[1],r:i[2],fh:false,fb:false,tb:false};draw()}
 function draw(){g.fillStyle='#808080';g.fillRect(0,0,cv.width,cv.height);const d=D[cur],s=st[cur],im=imgs[cur];g.imageSmoothingEnabled=false;const bx=cv.width/2,by=330;
 g.save();g.translate(bx,by+d.bh*Z/2);if(s.tb)g.rotate(Math.PI);if(s.fb)g.scale(-1,1);g.drawImage(im.a,-d.bw*Z/2,-d.bh*Z/2,d.bw*Z,d.bh*Z);g.restore();
 g.save();g.translate(bx+s.x*Z,by+s.y*Z);g.rotate(s.r*Math.PI/180);if(s.fh)g.scale(-1,1);g.drawImage(im.b,-d.hw*Z/2,-d.hh*Z,d.hw*Z,d.hh*Z);g.restore();
