@@ -19,7 +19,7 @@ def axis(img, r0, r1):
     a = np.asarray(img)[..., 3] > 40; pts = [(r, np.nonzero(a[r])[0].mean()) for r in range(r0, r1) if a[r].any()]
     r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
 # positions the user set by hand in tools/hd/place/handle_placer.html (handle pivot = the bottom centre of the handle, measured from the blade's top centre, in pixels; turn in degrees, clockwise)
-PLACE = {"sw_ka225": (0, 1.3, 0), "sw_ka227": (-0.3, 2.7, -4), "sw_ka030": (1.4, 2.4, 0), "sw_ka030b": (2, 3.3, 0), "sw_ka006": (0.7, 60, -2), "sw_ka031": (-0.8, 3.3, 0)}
+PLACE = {"sw_ka225": (0, 1.3, 0), "sw_ka227": (-0.3, 2.7, -4), "sw_ka030": (-0.3, 2.1, 0), "sw_ka030b": (-1, 2, 0), "sw_ka006": (-1.6, 60.3, -2), "sw_ka031": (-1.5, 3.3, 0)}
 WAKI = ["sw_ka030"]   # O-wakizashi: blade ~0.58 m, handle ~0.19 m, one hand (or a tight two); its full-size twin is the new Katana KA030B
 if "sw_ka030b" not in by:
     c = dict(by["sw_ka030"]); c.update(id="sw_ka030b", name="Katana (KA030B)"); J["items"].append(c); by["sw_ka030b"] = c
