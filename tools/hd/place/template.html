@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf8><title>Handle placer</title><style>body{margin:0;background:#808080;font:14px sans-serif;color:#fff}#bar{padding:8px;background:#333}button,select{margin:2px;padding:4px 8px}canvas{display:block;margin:auto;background:#808080;cursor:move}textarea{width:98%;height:90px}</style>
+<div id=bar><select id=sel></select> <button onclick="nudge(-1,0)">&larr;</button><button onclick="nudge(1,0)">&rarr;</button><button onclick="nudge(0,-1)">&uarr;</button><button onclick="nudge(0,1)">&darr;</button>
+<button onclick="rot(-1)">turn left</button><button onclick="rot(1)">turn right</button> <button onclick="flipH()">mirror handle</button> <button onclick="flipB()">mirror BLADE</button> <button onclick="turnB()">BLADE upside down</button> <button onclick="zoom(1.25)">zoom +</button><button onclick="zoom(0.8)">zoom -</button> <button onclick="reset()">reset</button>
+<br>Drag the handle with the mouse (it turns around its bottom end). Mouse wheel = turn. When it looks right press <b>Save positions</b> and send me the text below.
+<button onclick="save()">Save positions</button></div><canvas id=c width=900 height=760></canvas><textarea id=out></textarea>
+<script>
+const D=__DATA__;const sel=document.getElementById('sel'),cv=document.getElementById('c'),g=cv.getContext('2d');let Z=3,cur=null,st={},imgs={};
+for(const k in D){const o=document.createElement('option');o.value=k;o.textContent=D[k].name;sel.appendChild(o);const a=new Image(),b=new Image();a.onload=draw;b.onload=draw;a.src='data:image/png;base64,'+D[k].blade;b.src='data:image/png;base64,'+D[k].handle;imgs[k]={a,b};st[k]={x:0,y:0,r:0,fh:false,fb:false,tb:false}}
+sel.onchange=()=>{cur=sel.value;draw()};cur=sel.value=Object.keys(D)[0];
+function reset(){st[cur]={x:0,y:0,r:0,fh:false,fb:false,tb:false};draw()}
+function draw(){g.fillStyle='#808080';g.fillRect(0,0,cv.width,cv.height);const d=D[cur],s=st[cur],im=imgs[cur];g.imageSmoothingEnabled=false;const bx=cv.width/2,by=330;
+g.save();g.translate(bx,by+d.bh*Z/2);if(s.tb)g.rotate(Math.PI);if(s.fb)g.scale(-1,1);g.drawImage(im.a,-d.bw*Z/2,-d.bh*Z/2,d.bw*Z,d.bh*Z);g.restore();
+g.save();g.translate(bx+s.x*Z,by+s.y*Z);g.rotate(s.r*Math.PI/180);if(s.fh)g.scale(-1,1);g.drawImage(im.b,-d.hw*Z/2,-d.hh*Z,d.hw*Z,d.hh*Z);g.restore();
+g.fillStyle='#fff';g.fillText(d.name+'   handle offset '+s.x.toFixed(1)+', '+s.y.toFixed(1)+'   turn '+s.r.toFixed(1)+' deg',10,20)}
+function nudge(a,b){st[cur].x+=a*0.5;st[cur].y+=b*0.5;draw()}function rot(a){st[cur].r+=a;draw()}function flipH(){st[cur].fh=!st[cur].fh;draw()}function flipB(){st[cur].fb=!st[cur].fb;draw()}function turnB(){st[cur].tb=!st[cur].tb;draw()}function zoom(f){Z*=f;draw()}
+let drag=false,lx=0,ly=0;cv.onmousedown=e=>{drag=true;lx=e.offsetX;ly=e.offsetY};window.onmouseup=()=>drag=false;cv.onmousemove=e=>{if(!drag)return;st[cur].x+=(e.offsetX-lx)/Z*(cv.width/cv.clientWidth);st[cur].y+=(e.offsetY-ly)/Z*(cv.width/cv.clientWidth);lx=e.offsetX;ly=e.offsetY;draw()};
+cv.onwheel=e=>{e.preventDefault();st[cur].r+=e.deltaY>0?1:-1;draw()};
+function save(){const r={};for(const k in st)r[k]={handle_dx_px:+st[k].x.toFixed(1),handle_dy_px:+st[k].y.toFixed(1),handle_turn_deg:+st[k].r.toFixed(1),handle_mirrored:st[k].fh,blade_mirrored:st[k].fb,blade_upside_down:st[k].tb};document.getElementById('out').value=JSON.stringify(r)}
+</script>
