@@ -6,7 +6,7 @@ import java.util.*;
 /** All the crew of one ship, in the ship's own (design) coordinates: spawned in the bunks, walking by the Nav graph, fighting by Crew's brain. */
 public final class Squad {
   public final Nav nav; public final Body body; public final int team; public final ArrayList<Crew> crew = new ArrayList<>();
-  public final ArrayList<double[]> events = new ArrayList<>();         // {kind (0 hit, 1 shot, 2 death), x, y, facing} in design coordinates; the game turns them into puffs and sounds
+  public final ArrayList<double[]> events = new ArrayList<>();         // {kind (0 hit, 1 shot, 2 death, 3 blades clang), x, y, facing} in design coordinates; the game turns them into puffs and sounds
   public final ArrayList<Crew> raiders = new ArrayList<>();             // this ship's sailors who left it to board the enemy (in the air, on the hull or on the enemy deck)
   public final ArrayList<Crew> guests = new ArrayList<>();              // the enemy's sailors who stand on THIS ship's decks (in this ship's coordinates)
   public final ArrayList<Crew> out = new ArrayList<>();                 // crew that went over the side (they swim on in the world, but still belong here)
@@ -50,6 +50,12 @@ public final class Squad {
   /** puts the captain on the weather deck at the wheel (the stern end of the top deck; the shipyard will set it later) */
   /** the duel ring: the other side fights the walking captain as well as the crew */
   public static boolean DUEL;
+  /** fight mode: the foes near the captain are solid, nobody walks through anybody (the one who is pushed is moved a little each step, the other keeps his place) */
+  void solidFoes() {
+    Crew me = captain; double k = me.K(), minD = 15 * k;
+    for (Crew f : me.foes()) { if (f.dead() || f.mode == Crew.M_SLEEP || f.mode == Crew.M_WATER || Math.abs(f.y - me.y) > 26 * k) continue; double d = f.x - me.x, ad = Math.abs(d);
+      if (ad < minD) { double s = d != 0 ? Math.signum(d) : -me.face, o = minD - ad; f.x += s * o * 0.6; me.x -= s * o * 0.4; } }
+  }
   public static boolean CAPTAIN = !Boolean.getBoolean("nocaptain");
   public void makeCaptain() {
     if (!CAPTAIN || top.isEmpty()) return; int facing = body != null ? body.facing : 1; double lo = 1e18, hi = -1e18; for (int n : top) { double x = nav.nodes.get(n)[0]; lo = Math.min(lo, x); hi = Math.max(hi, x); }
@@ -383,6 +389,7 @@ public final class Squad {
     refreshHoles(dt);
     looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
     captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
+    if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);
     ragStep(dt);
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)

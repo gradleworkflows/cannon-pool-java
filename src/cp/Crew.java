@@ -163,7 +163,7 @@ public final class Crew {
   boolean tryWall() {
     if (!onTop || sq.body == null) return false; pm = 2; ea = eb = -1; y += 3; climbing = true; atk = null; act = CrewAnim.A_CLIMB; return true;
   }
-  double waterLocalY() { Body b = sq.body; double[] w = b.worldOf(x, y); return y + (Data.SEA - w[1]) / Math.max(0.3, Math.cos(b.ang)); }
+  double waterLocalY() { Body b = sq.body; if (b == null) return 1e9; double[] w = b.worldOf(x, y); return y + (Data.SEA - w[1]) / Math.max(0.3, Math.cos(b.ang)); }
   void wallStep(double dt, double dx, double dy) {
     Body b = sq.body; if (b == null) { pm = 0; return; }
     if (jumpReq) { jumpReq = false; pm = 0; climbing = false; World.S.say("You let go"); fall(World.S, b, 0); return; }
@@ -283,6 +283,24 @@ public final class Crew {
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
   }
   /** blows by the blade: its tip speed (in body heights per second) gives the harm; a thrust (along the blade) counts a little more; running adds the body's own speed */
+  /** the blade as a segment {hand x, y, tip x, y} in the ship's own space, when a sword is in the hand and live */
+  double[] bladeSeg() {
+    if (!swordLive || main == null) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swTh) * swR, hy = sy + Math.cos(swTh) * swR, bl = leadLen();
+    return new double[] { hx, hy, hx + face * Math.sin(swTh) * bl, hy + Math.cos(swTh) * bl };
+  }
+  static double segDist(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
+    double d1x = bx - ax, d1y = by - ay, d2x = dx - cx, d2y = dy - cy, den = d1x * d2y - d1y * d2x;
+    if (Math.abs(den) > 1e-9) { double t = ((cx - ax) * d2y - (cy - ay) * d2x) / den, u = ((cx - ax) * d1y - (cy - ay) * d1x) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return 0; }
+    return Math.min(Math.min(ptSeg(ax, ay, cx, cy, dx, dy), ptSeg(bx, by, cx, cy, dx, dy)), Math.min(ptSeg(cx, cy, ax, ay, bx, by), ptSeg(dx, dy, ax, ay, bx, by)));
+  }
+  static double ptSeg(double px, double py, double ax, double ay, double bx, double by) { double vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)); return Math.hypot(px - ax - vx * t, py - ay - vy * t); }
+  public static int SW_CLANGS;
+  /** two live blades cross: both blows are stopped, the blades ring, each fighter is pushed back and tires a little */
+  void clang(Crew f, double px, double py) {
+    SW_CLANGS++; swCool.put(f, 0.4); f.swCool.put(this, 0.4); swTipVx *= -0.15; swTipVy *= -0.15; f.swTipVx *= -0.15; f.swTipVy *= -0.15;
+    fStam = Math.max(0, fStam - 0.05); f.fStam = Math.max(0, f.fStam - 0.05); knock(-face * 38, -6); f.knock(-f.face * 38, -6); sq.events.add(new double[] { 3, px, py, face });
+    try { cp.audio.Sfx.play("clash", 0.7, 0, 0.9 + 0.3 * sq.rnd.nextDouble()); } catch (Throwable e) { /* no sound device */ }
+  }
   void swordHits(double dt) {
     for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = swCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
     if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
@@ -296,6 +314,7 @@ public final class Crew {
     double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6 && !pushOn) return;
     double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0);
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
+      if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); continue; } }   // the blades meet: they ring and the blows are stopped
       for (int i = 0; i <= 6 && !hit; i++) { double px = hx + (tx - hx) * i / 6, py = hy + (ty - hy) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; }
       if (hit && pushOn) { swCool.put(f, 0.12); f.knock(face * 70, -15); f.hitT = Math.max(f.hitT, 0.25); continue; }                 // the shove: no cut, the foe is driven back and off balance
       if (hit) { Weapon wm = wield(); double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }

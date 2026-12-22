@@ -10,9 +10,9 @@ import java.util.*;
  *  The same captain code as the battle (walk, crouch, jump, fight mode, guard, grip, attack keys) and the same crew fencing brain for the enemy. */
 public final class DuelRing {
   public final SceneView scene = new SceneView(); public final Ui ui = new Ui();
-  Design design; Squad P, E; Crew me, foe; double t, cx = 0, cy = -50, z = 3.2, endT; int wi = 0, wins, losses, round; String foeName = ""; final Random rnd = new Random();
+  Design design; public Squad P, E; public Crew me, foe; double t, cx = 0, cy = -50, z = 3.2, endT; int wi = 0, wins, losses, round; String foeName = ""; final Random rnd = new Random();
   List<Weapon> wl = new ArrayList<>(); boolean won, lost, hide;
-  public boolean quit;
+  public boolean quit; final ArrayList<double[]> sparks = new ArrayList<>();
   static final double[] INK = { 20, 30, 48 }, GOLD = { 214, 160, 60 };
 
   public DuelRing() {
@@ -43,6 +43,8 @@ public final class DuelRing {
     for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = Battle.ATK_VARIANT[i]; if (sq.capAtk < 0 && in.mouse && !sq.capFight) sq.capAtk = in.up ? 1 : in.down ? 2 : 0;
     if (!foe.dead() && !me.dead()) foe.duelAggro(me);
     P.update(dt); E.update(dt); P.showInside = E.showInside = true;
+    for (Squad q : new Squad[] { P, E }) for (double[] e : q.events) if (e[0] == 3) sparks.add(new double[] { e[1], e[2], 0 });
+    for (Iterator<double[]> it = sparks.iterator(); it.hasNext(); ) { double[] sp = it.next(); sp[2] += dt; if (sp[2] > 0.18) it.remove(); }
     // the camera follows the middle of the two, a little ahead of the captain
     double tx = (me.x + foe.x) / 2, ty = me.y - 38; cx += (tx - cx) * Math.min(1, dt * 4); cy += (ty - cy) * Math.min(1, dt * 4);
     if (in.hideGui) hide = !hide;
@@ -60,6 +62,7 @@ public final class DuelRing {
     b.fill(new double[][] { { L - 600, -2 }, { R + 600, -2 }, { R + 600, 4 }, { L - 600, 4 } }, 118, 88, 58, 255);
     b.fill(new double[][] { { L - 6, -420 }, { L + 6, -420 }, { L + 6, 0 }, { L - 6, 0 } }, 30, 24, 20, 255); b.fill(new double[][] { { R - 6, -420 }, { R + 6, -420 }, { R + 6, 0 }, { R - 6, 0 } }, 30, 24, 20, 255);
     CrewDraw.drawSquad(b, E, 255); CrewDraw.drawSquad(b, P, 255);
+    for (double[] sp : sparks) { double r = 3 + 14 * sp[2] / 0.18, a = 255 * (1 - sp[2] / 0.18); for (int i = 0; i < 8; i++) { double an = i * Math.PI / 4 + sp[2] * 3, l = i % 2 == 0 ? r : r * 0.5; b.fill(new double[][] { { sp[0], sp[1] }, { sp[0] + Math.cos(an - 0.12) * l, sp[1] + Math.sin(an - 0.12) * l }, { sp[0] + Math.cos(an + 0.12) * l, sp[1] + Math.sin(an + 0.12) * l } }, 255, 225, 140, a); } }
     scene.camX = cx; scene.camY = cy; scene.viewW = 1280 / z; scene.viewH = 720 / z; scene.zoom = z;
     ui.clear();
     if (!hide) {
