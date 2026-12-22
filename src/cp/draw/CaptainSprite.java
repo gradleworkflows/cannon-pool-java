@@ -37,6 +37,8 @@ public final class CaptainSprite {
 
   /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
   /** tool jobs (ram, worm, swab, shovel, ...) were baked with both hands on the tool: baked as t_<name>; any sailor uses them */
+  /** tests: a fixed clock for the baked clips (NaN = real time) */
+  public static double CLOCK = Double.NaN; static double now() { return Double.isNaN(CLOCK) ? System.nanoTime() * 1e-9 : CLOCK; }
   static String al(Set s, String n) { return s.counts.containsKey(n) ? n : s.counts.containsKey("t_" + n) ? "t_" + n : n; }
   static String cyc(Set s, String n, double q) { n = al(s, n); int k = s.counts.get(n); q -= Math.floor(q); return n + "_" + String.format("%02d", Math.min(k - 1, (int) (q * k))); }
   /** the frame times of an attack baked with uneven spacing (more frames where it moves fast), or null when they are evenly spaced */
@@ -82,7 +84,7 @@ public final class CaptainSprite {
   /** tests: the frame a sailor would be drawn with now (null: none, the fallback takes over) */
   public static String debugPick(Crew c) { if (!ready() || charIds.isEmpty()) return null; return rigPick(chars.get(charIds.get(Math.floorMod(c.fig, charIds.size()))), c); }
   static String rigPick1(Set s, Crew c) {
-    int a = c.sAct(); double ph = c.sPhase(), clock = System.nanoTime() * 1e-9;
+    int a = c.sAct(); double ph = c.sPhase(), clock = now();
     switch (a) {
       case CrewAnim.A_WALK: case CrewAnim.A_RUN: case CrewAnim.A_STAIR: {
         // one stride cycle = 2*PI of phase; a run cycle covers more ground, so it plays slower per unit of phase (0.70 = game ground per cycle / the baked run stride)
@@ -162,12 +164,12 @@ public final class CaptainSprite {
   /** a job with no baked frames yet: the walking cycle while he moves, else the idle one (never invisible) */
   static String fallback(Set s, Crew c) {
     int a = c.sAct(); boolean mv = a == CrewAnim.A_WALK || a == CrewAnim.A_RUN || a == CrewAnim.A_STAIR || a == CrewAnim.A_CARRY || a == CrewAnim.A_HAUL;
-    if (mv && has(s, "walk")) return cyc(s, "walk", c.sPhase() / (2 * Math.PI)); return has(s, "idle") ? cyc(s, "idle", System.nanoTime() * 1e-9 / 2.99) : null;
+    if (mv && has(s, "walk")) return cyc(s, "walk", c.sPhase() / (2 * Math.PI)); return has(s, "idle") ? cyc(s, "idle", now() / 2.99) : null;
   }
   /** a sailor in the water (only the head and chest show above the waves): the treading-water cycle */
   public static boolean drawSwimmer(Painter dr, double[] W, CrewRig.Look lk, Crew c) {
     if (!ready() || charIds.isEmpty()) return false; Set s = chars.get(charIds.get(Math.floorMod(c.fig, charIds.size())));
-    double clock = System.nanoTime() * 1e-9 + c.fig * 0.37; String n = has(s, "swim") ? cyc(s, "swim", clock / 1.6) : has(s, "idle") ? "idle_00" : null; if (n == null) return false;
+    double clock = now() + c.fig * 0.37; String n = has(s, "swim") ? cyc(s, "swim", clock / 1.6) : has(s, "idle") ? "idle_00" : null; if (n == null) return false;
     F f = s.frames.get(n); return f != null && putB(dr, W, null, 0, lk, f, s.rigHeight, 1.0, null);
   }
   public static boolean drawCrew(Painter dr, double[] W, Crew c, CrewRig.Look lk) {
@@ -236,6 +238,7 @@ public final class CaptainSprite {
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
     picture(dr, W, f, fax, fay, sc, big, lk, lk.alpha * u, g, M);
     if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0) { double[] hd = heads.get(f.key); if (hd != null) Gear.draw(dr, M, hd, lk, lk.alpha * u); }
+    lk.handOut = hand;
     if (lk.prop != null && Carriage.has(lk.prop)) CrewRig.prop(dr, W, hand, Math.toRadians(wang), lk);
     else if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;

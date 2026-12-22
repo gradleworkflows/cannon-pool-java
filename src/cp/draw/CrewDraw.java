@@ -45,7 +45,7 @@ public final class CrewDraw {
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
-      if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { fists(dr, W, c, lk.alpha); continue; }     
+      if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); fists(dr, W, c, lk.alpha); continue; }     
       carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);
@@ -53,7 +53,7 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   /** what a sailor holds for the step of the gun service he is playing: the tool is drawn in his fist in place of a sword */
   static void props(Crew c, CrewRig.Look lk) {
-    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE && a != CrewAnim.A_CRANK) return;
+    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE && a != CrewAnim.A_CRANK && a != CrewAnim.A_CHOP && a != CrewAnim.A_COOK && a != CrewAnim.A_SHOVEL && !(a == CrewAnim.A_RELOAD && (c.mode == Crew.M_PLUG || c.mode == Crew.M_FIRE))) return;
     String k = c.gunKey, p = null; double m = 1; double big = "basilisk".equals(k) ? 1.35 : "rodman".equals(k) || "mallet".equals(k) ? 1.5 : 1;
     switch (a) {
       case CrewAnim.A_RAM: case CrewAnim.A_WAD: p = "rammer"; m = 2.4 * big; break;
@@ -63,6 +63,10 @@ public final class CrewDraw {
       case CrewAnim.A_PRICK: p = "pricker"; m = 0.5; break;
       case CrewAnim.A_FIRE: p = "linstock"; m = "basilisk".equals(k) || "jaivana".equals(k) ? 2.0 : 1.4; break;
       case CrewAnim.A_CRANK: p = "crank"; m = 0.5; break;
+      case CrewAnim.A_CHOP: p = "knife"; m = 0.42; break;
+      case CrewAnim.A_COOK: p = "ladle"; m = 1.0; break;
+      case CrewAnim.A_SHOVEL: p = "shovel"; m = 1.1; break;
+      case CrewAnim.A_RELOAD: p = c.mode == Crew.M_PLUG ? "mallet" : "shovel"; m = c.mode == Crew.M_PLUG ? 0.5 : 1.1; break;
       case CrewAnim.A_AIM: { int r = Math.min(c.gunRole, 2);
         if ("rodman".equals(k)) { if (r == 0) { p = "ratchet_bar"; m = 2.0; } else { p = "crank"; m = 0.5; } }
         else if ("mallet".equals(k) || c.screwGun) { if (r == 1) { p = "mallet"; m = 0.5; } else { p = "crank"; m = 0.5; } }
@@ -97,10 +101,11 @@ public final class CrewDraw {
     double sx = (flip ? -1 : 1) * w / o.w, sy = h / o.h; double[] m = { F[0] * sx, F[1] * sx, F[2] * sy, F[3] * sy, flip ? P[1][0] : P[0][0], flip ? P[1][1] : P[0][1] }; dr.tex(P, "obj:" + key, 255, 255, 255, alpha, m);
   }
   /** the shot in a sailor's arms (placeholder disc: the game's ball pictures and the haul pole come with the tuned animations) */
-  static void carried(Painter dr, double[] W, Crew c, double alpha) {
+  static void carried(Painter dr, double[] W, Crew c, double alpha) { carried(dr, W, c, alpha, null); }
+  static void carried(Painter dr, double[] W, Crew c, double alpha, double[] hand) {
     if (!c.carry || c.carryKind < 0) return;
     if (c.carryKind == 100) { crate(dr, W, alpha); return; } double r = c.carryKind == 0 ? 3.2 : c.carryKind == 3 ? 5 : 4.2, lx = 9, ly = -0.55 * Nav.CREW_PX; if (c.job != null && c.job.team.size() > 1) { lx = 5; ly = -0.4 * Nav.CREW_PX; }
-    double px = W[0] * lx + W[2] * ly + W[4], py = W[1] * lx + W[3] * ly + W[5]; double[][] P = new double[10][]; for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5; P[i] = new double[] { px + Math.cos(a) * r, py + Math.sin(a) * r }; }
+    if (hand != null && c.carryKind != 100) { lx = hand[0] + 1.5; ly = hand[1] + 1.5; } double px = W[0] * lx + W[2] * ly + W[4], py = W[1] * lx + W[3] * ly + W[5]; double[][] P = new double[10][]; for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5; P[i] = new double[] { px + Math.cos(a) * r, py + Math.sin(a) * r }; }
     dr.fill(P, c.carryKind == 3 ? 120 : 46, c.carryKind == 3 ? 80 : 46, c.carryKind == 3 ? 40 : 52, alpha);
   }
   /** the aid crate (placeholder: a plain wooden box with a red cross, to be replaced by your picture) */

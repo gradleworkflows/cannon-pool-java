@@ -81,5 +81,11 @@ L.append(A("Cover the vent (thumb stall)", "cover", 0.7, [
     K(0,   body=(4, 3.0), torso=15, head=9, armN=-48, armF=-24, thighN=-26, bootN=24, thighF=16, bootF=16),
     K(.4,  body=(5, 3.5), torso=20, head=12, armN=-34, armF=-26, thighN=-28, bootN=26, thighF=16, bootF=16),
     K(.7,  body=(3, 2.8), torso=12, head=7, armN=-78, armF=-22, thighN=-24, bootN=22, thighF=16, bootF=16)], n=12))
+# the held tool's angle per key (0 = pointing down, 90 = forward, 180 = up): the blade down when digging / chopping, up when it is lifted
+TOOL = {'shovel': [45, 28, 85, 125, 70], 'chop': [35, 150, 12, 35], 'cook': [30, 45, 32, 20], 'plug': [75, 165, 60]}
+for a in L:
+    t = TOOL.get(a['playsAs'])
+    if t:
+        for i, k in enumerate(a['keys']): k['swordAngle'] = t[i % len(t)] if i < len(t) else t[0]
 json.dump(dict(format='cannon-pool-attack-animations', version=1, note='extra crew clips: first pass', animations=L), open('anims/crew_extra_v1.json', 'w'))
 print(len(L), 'clips')
