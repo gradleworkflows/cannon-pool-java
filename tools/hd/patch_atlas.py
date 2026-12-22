@@ -1,0 +1,55 @@
+"""Patch the weapon atlas in place: python3 -I tools/hd/patch_atlas.py <game_root>
+Works from the CURRENT res/art/WEAPON_atlas.png + weapons.json (unlike hdpack.py, which restarts from the *.orig files).
+ - DROP: ids removed from the game (picture rectangle cleared)
+ - RESCALE: id -> new lenM (same picture, drawn smaller/larger by changing the item's pxm)
+ - HANDLE: bare blades that get a real tsuba + handle copied from a complete photographed katana (donor), joined at the blade's tang end
+"""
+import json, os, sys, re
+import numpy as np
+from PIL import Image
+root = sys.argv[1] if len(sys.argv) > 1 else "."
+art = os.path.join(root, "res/art"); aF, jF = os.path.join(art, "WEAPON_atlas.png"), os.path.join(art, "weapons.json")
+DROP = ["sw_kb104", "sw_kb105", "sw_kb106", "sw_kb110"]          # blades cut off in the photo (no real tip to copy): pata x3 and the pedang
+RESCALE = {"sw_ka219": 0.76, "sw_ka258": 0.76, "sw_kb114": 0.76}   # fist swords: the gauntlet was far too big
+HANDLE = {"sw_ka225": ("sw_ka266", 50), "sw_ka227": ("sw_ka266", 49), "sw_ka030": ("sw_ka141", 46), "sw_ka006": ("sw_ka141", 0, 0.73), "sw_ka031": ("sw_ka266", 0, 0.73)}   # id: (donor, rows of tang to cover, blade scale). The two bare blades had been drawn at 0.95 m as the whole sword; a katana blade is about 0.70 m, so they shrink before the handle goes on
+J = json.load(open(jF, encoding="utf-8")); by = {i["id"]: i for i in J["items"]}; at = Image.open(aF).convert("RGBA")
+def pic(i): w = by[i]; return at.crop((int(w["x"]), int(w["y"]), int(w["x"] + w["w"]), int(w["y"] + w["h"])))
+def axis(img, r0, r1):
+    a = np.asarray(img)[..., 3] > 40; pts = [(r, np.nonzero(a[r])[0].mean()) for r in range(r0, r1) if a[r].any()]
+    r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
+new = {}
+for rid, spec in HANDLE.items():
+    donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0
+    d = pic(donor); da = np.asarray(d)[..., 3] > 40; wd = da.sum(1); tr = int(np.argmax(wd[40:95])) + 40           # the tsuba = the widest row
+    top = d.crop((0, 0, d.width, min(d.height, tr + 4))); rec = pic(rid).crop((0, cut, by[rid]["w"], by[rid]["h"]))
+    if bs != 1.0: rec = rec.resize((max(4, round(rec.width * bs)), round(rec.height * bs)), Image.LANCZOS)
+    sd, _ = axis(top, 4, top.height - 8); sr, cr = axis(rec, 1, 14)
+    ang = np.degrees(np.arctan(sr)) - np.degrees(np.arctan(sd))
+    pad = 14; T = Image.new("RGBA", (top.width + 2 * pad, top.height + 2 * pad), (0, 0, 0, 0)); T.paste(top, (pad, pad))
+    cx0 = pad + axis(top, top.height - 14, top.height - 2)[1]; T = T.rotate(ang, resample=Image.BICUBIC, center=(cx0, pad + top.height - 3))
+    ta = np.asarray(T)[..., 3] > 40; ys = np.nonzero(ta.any(1))[0]; T = T.crop((0, ys[0], T.width, ys[-1] + 1))
+    tcx = np.nonzero(np.asarray(T)[-3:, :, 3].max(0) > 40)[0].mean()                                                 # the tsuba's centre at the bottom
+    W = int(max(T.width, rec.width) + 2 * pad); H = T.height + rec.height - 2
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0)); rx = int(round(W / 2 - cr)); out.alpha_composite(rec, (rx, T.height - 2))
+    out.alpha_composite(T, (int(round(rx + cr - tcx)), 0)); bb = out.getbbox(); out = out.crop(bb); new[rid] = (out, T.height - 2 - bb[1])
+    print(rid, "handle from", donor, "turn %.1f deg" % ang, "->", out.size)
+rects = []
+for i in DROP: rects.append(by[i]); J["items"].remove(by[i])
+for i in new: rects.append(by[i])
+clear = np.asarray(at).copy()
+for w in rects: clear[int(w["y"]):int(w["y"] + w["h"]), int(w["x"]):int(w["x"] + w["w"])] = 0
+at = Image.fromarray(clear)
+AW = max(at.width, 2048); PAD = 2; x, y, rowh, pos = PAD, at.height + PAD, 0, []
+for i, (im, tsr) in new.items():
+    if x + im.width + PAD > AW: x = PAD; y += rowh + PAD; rowh = 0
+    pos.append((i, x, y)); x += im.width + PAD; rowh = max(rowh, im.height)
+AH = y + rowh + PAD; big = Image.new("RGBA", (AW, AH), (0, 0, 0, 0)); big.paste(at, (0, 0))
+for i, px, py in pos:
+    im, tsr = new[i]; big.paste(im, (px, py)); w = by[i]; h = im.height; pxm = 260
+    a = np.asarray(im)[..., 3] > 40; gB = tsr / h; gA = 0.475 * gB; rows = max(2, int(gA * h)); cx = np.nonzero(a[:rows].any(0))[0].mean() if a[:rows].any() else im.width / 2
+    w.update(x=px, y=py, w=im.width, h=h, pxm=pxm, lenM=round(h / pxm, 3), gripA=round(gA, 3), gripB=round(gB, 3), hands=2, cx=round(float(cx), 1)); print(i, "lenM", w["lenM"], "gripA/B", w["gripA"], w["gripB"])
+for i, lm in RESCALE.items(): w = by[i]; w["pxm"] = round(w["h"] / lm, 1); w["lenM"] = lm
+J["aw"], J["ah"] = AW, AH
+ix = os.path.join(art, "index.json"); s = open(ix, encoding="utf-8").read()
+s2 = re.sub(r'("weapon_atlas": \{\s*"w": )\d+(,\s*"h": )\d+', lambda m: m.group(1) + str(AW) + m.group(2) + str(AH), s); open(ix, "w", encoding="utf-8").write(s2)
+big.save(aF); json.dump(J, open(jF, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False); print("atlas", AW, "x", AH)
