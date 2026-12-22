@@ -37,3 +37,9 @@ Fight mode (Z), reach clamp + cursor warp, lunge, tip-speed damage, guard (right
 - Stamina drains with blade speed, lunging, guarding and shoving; below ~45% blows lose force, at 0 they are slaps. Waving the mouse empties it in seconds.
 - HUD: stamina bar, blow-power bar and a "recovering" note under the fight label.
 - Bot check: `test/FightBots.java` (idle / waver / steady). Waver went from 20/20 wins to 0/20. The steady bot is crude and still does not win; check by hand.
+
+## Real-fencing rules, round 2
+- Hit zones: head x1.8 (and stuns), body x1.0, leg x0.65 (leg wound shortens the lunge), hand/arm x0.55 (arm wound slows and weakens that arm). Global lethality x1.4.
+- A spent thrust leaves the arm out: +0.12 s recovery over a cut.
+- Bind: when blades cross, the strong part (near the hilt) against the weak part (near the point) wins; the loser's arm is thrown off line (0.3-0.8 s recovery), the winner may strike at once. Stamina and stroke power also count.
+- TODO: footwork as tempo, feints the AI reacts to, patient AI that punishes recovery; HUD for wounds.
