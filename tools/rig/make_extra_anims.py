@@ -82,14 +82,14 @@ L.append(A("Cover the vent (thumb stall)", "cover", 0.7, [
     K(.4,  body=(5, 3.5), torso=20, head=12, armN=-34, armF=-26, thighN=-28, bootN=26, thighF=16, bootF=16),
     K(.7,  body=(3, 2.8), torso=12, head=7, armN=-78, armF=-22, thighN=-24, bootN=22, thighF=16, bootF=16)], n=12))
 # crawling on the floor, on hands and knees: the hands reach forward in turn and the knees follow (loops, 1.1 s)
-def crawl(name, plays, by, torso, head, reach, plant, kn, sh):
+def crawl(name, plays, by, torso, head, reach, pull, lead, trail):
+    # prone: chest on the floor, legs trailing behind; arms alternately reach and drag, the legs alternately draw up and push
     ks = []
-    for t, aN, aF, thN, boN, thF, boF in [(0, plant, reach, kn, sh, 6, 92), (.25, plant - 16, reach + 8, kn - 14, sh - 6, 0, 96), (.5, reach, plant, 6, 92, kn, sh), (.75, reach + 8, plant - 16, 0, 96, kn - 14, sh - 6)]:
-        ks.append(K(t, body=(by[0], by[1] + (1.2 if t in (.25, .75) else 0)), torso=torso, head=head, armN=aN, armF=aF, thighN=thN, bootN=boN, thighF=thF, bootF=boF))
-    return A(name, plays, 1.1, ks, n=16)
-L.append(crawl("Crawl on the floor", "crawl", (16, 33), 88, -55, -50, -6, -24, 90))
-# crawling along a shallow ratline: lower and tighter, the hands reach along the line, a leg hooks it (tilted to the rope in the game)
-L.append(crawl("Crawl along a ratline", "crawlrat", (16, 36), 90, -58, -78, -14, -30, 96))
+    for t, aN, aF, thN, boN, thF, boF, dz in [(0, reach, pull, trail[0], trail[1], lead[0], lead[1], 0), (.25, (reach+pull)/2, (reach+pull)/2, 80, 10, 70, 30, 1.5), (.5, pull, reach, lead[0], lead[1], trail[0], trail[1], 0), (.75, (reach+pull)/2, (reach+pull)/2, 70, 30, 80, 10, 1.5)]:
+        ks.append(K(t, body=(by[0], by[1] + dz), torso=torso, head=head, armN=aN, armF=aF, thighN=thN, bootN=boN, thighF=thF, bootF=boF))
+    return A(name, plays, 1.3, ks, n=16)
+L.append(crawl("Crawl on the floor", "crawl", (30, 94), 88, -25, -100, -86, (62, 55), (88, 4)))
+L.append(crawl("Crawl along a ratline", "crawlrat", (30, 94), 88, -30, -104, -90, (64, 55), (88, 4)))
 # the held tool's angle per key (0 = pointing down, 90 = forward, 180 = up): the blade down when digging / chopping, up when it is lifted
 TOOL = {'shovel': [45, 28, 85, 125, 70], 'chop': [35, 150, 12, 35], 'cook': [30, 45, 32, 20], 'plug': [75, 165, 60]}
 for a in L:
