@@ -29,3 +29,11 @@ Fight mode (Z), reach clamp + cursor warp, lunge, tip-speed damage, guard (right
 - Boarding bill: climbs the hull.
 - Two-handers: half-sword, Mordschlag, ricasso grip, lugs (Zweihander) catch polearms.
 - DROPPED as invented or disputed: flamberge wave friction, claymore V-trap, chain-whip off-hand slap, "soete" on the cavalry sabre, machete limb press.
+
+## Skill rules (Dec 2026)
+- Arm and wrist: the hand follows the cursor only inside the arm's reach (25°..155°). Past that limit the wrist keeps turning the blade (up to 65°), so the point can still be aimed; the hand stays put.
+- The arm has inertia (acceleration cap) and is sluggish for a moment after a committed stroke (`recoverT`).
+- Power comes from a long, smooth stroke (`blowPower`, chord length of the tip, in body heights), not from speed alone. Short flicks and tremble do almost nothing.
+- Stamina drains with blade speed, lunging, guarding and shoving; below ~45% blows lose force, at 0 they are slaps. Waving the mouse empties it in seconds.
+- HUD: stamina bar, blow-power bar and a "recovering" note under the fight label.
+- Bot check: `test/FightBots.java` (idle / waver / steady). Waver went from 20/20 wins to 0/20. The steady bot is crude and still does not win; check by hand.

@@ -69,7 +69,10 @@ public final class DuelRing {
       bar(40, 30, 380, me.hp / me.maxHp, new double[] { 70, 160, 80 }, "You  " + (int) Math.max(0, me.hp)); bar(860, 30, 380, foe.hp / foe.maxHp, new double[] { 190, 70, 60 }, foeName + "  " + (int) Math.max(0, foe.hp));
       ui.text(640, 22, 16, "Duel Ring    bout " + round + "    won " + wins + "  lost " + losses, Ui.CREAM, true);
       String w = wl.isEmpty() ? "" : wl.get(wi % wl.size()).name; ui.text(640, 690, 14, "A D walk   S crouch   W jump(space)   Z fight mode   right mouse guard   G grip   E next weapon (" + w + ")   R restart   Esc leave", Ui.CREAM, true);
-      if (P.capFight) { ui.plate(540, 640, 200, 24, new double[] { 90, 60, 40 }, false, false, false); ui.text(640, 645, 14, "Fight: " + me.gripName() + "   stamina " + (int) Math.round(me.fStam * 100) + "%", Ui.CREAM, true); }
+      if (P.capFight) { ui.plate(540, 640, 200, 24, new double[] { 90, 60, 40 }, false, false, false); ui.text(640, 645, 14, "Fight: " + me.gripName() + "   stamina " + (int) Math.round(me.fStam * 100) + "%", Ui.CREAM, true);
+        ui.plate(540, 668, 200, 10, new double[] { 40, 30, 24 }, false, false, false); double sw = Math.max(0, Math.min(1, me.fStam)) * 196; if (sw > 1) ui.plate(542, 670, sw, 6, me.fStam < 0.3 ? new double[] { 190, 70, 60 } : new double[] { 90, 170, 90 }, false, false, false);
+        double bp = Math.max(0, Math.min(1, me.blowPower)) * 196; ui.plate(540, 682, 200, 8, new double[] { 40, 30, 24 }, false, false, false); if (bp > 1) ui.plate(542, 683, bp, 6, new double[] { 230, 190, 80 }, false, false, false);
+        if (me.recoverT > 0) ui.text(640, 612, 14, "recovering", new double[] { 230, 150, 100 }, true); }
     }
     if (won || lost) { ui.plate(440, 300, 400, 80, new double[] { 60, 40, 30 }, false, false, false); ui.text(640, 322, 28, won ? "You win" : "You are down", GOLD, true); ui.text(640, 356, 14, "R: another bout    E: next weapon", Ui.CREAM, true); }
   }

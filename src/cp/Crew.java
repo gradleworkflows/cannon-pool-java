@@ -199,7 +199,14 @@ public final class Crew {
   }
   // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
   /** fight stamina 0..1: fast blows, the lunge and the guard drain it; a tired fighter's arm is slower and his lunge shorter */ public double fStam = 1;
-  public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh; public double swR, swLean; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
+  public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh, swA, swAv, swWr, swWv, strokeX0, strokeY0; public double strokeLen; boolean strokeOn; public double swR, swLean, blowPower, recoverT; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
+  /** the arm cannot hang straight down or stand straight up: past those two limits the wrist carries the blade on, up to its own limit. Angles: 0 down, 90 forward, 180 up (the blade angle is the arm's plus the wrist's) */
+  static final double ARM_LO = Math.toRadians(25), ARM_HI = Math.toRadians(155), WRIST = Math.toRadians(65);
+  /** a cursor angle brought into the window round the arm's middle (so "behind the head" is 200 degrees and not -160) */
+  static double normTh(double th) { double mid = (ARM_LO + ARM_HI) / 2, d = th - mid; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return mid + d; }
+  /** { arm angle, wrist angle } for a cursor angle: inside the arm's range the wrist is straight; past a limit the wrist turns the blade on */
+  static double[] armWrist(double th) { double q = normTh(th), a = Math.max(ARM_LO, Math.min(ARM_HI, q)); return new double[] { a, Math.max(-WRIST, Math.min(WRIST, q - a)) }; }
+  public double swTipVxPub() { return swTipVx; } public double swTipVyPub() { return swTipVy; }
   public void fightMode(boolean on) { fightOn = on; if (!on) grip = 0; }
   // ---- the grip (a key): 0 normal, 1 half-sword (rear hand on the hilt, front hand on the blade; hold the left button to PUSH with the weapon as a bar), 2 reversed (both hands on the blade, the hilt end leads: Mordschlag and the pommel strike)
   public int grip; Weapon wMain, wCache; int wGrip = -1; boolean pushWant, pushOn;
@@ -247,7 +254,7 @@ public final class Crew {
   /** the painted body is drawn a little forward in a lunge */
   public double leanShiftX() { return swordLive ? face * swLean * 0.20 * Nav.CREW_PX : 0; }
   /** where the hand wants to be relative to the painted body's feet (forward px, up is negative), and the blade's angle in degrees (0 down, 90 forward, 180 up): the painted frame nearest to this is shown */
-  public double[] aimDesired() { double P = Nav.CREW_PX; return new double[] { Math.sin(swTh) * swR + 0.10 * swLean * P, -0.70 * P + Math.cos(swTh) * swR + 0.10 * swLean * P, Math.toDegrees(swTh) + (grip == 2 ? 180 : 0) }; }
+  public double[] aimDesired() { double P = Nav.CREW_PX; return new double[] { Math.sin(swA) * swR + 0.10 * swLean * P, -0.70 * P + Math.cos(swA) * swR + 0.10 * swLean * P, Math.toDegrees(swTh) + (grip == 2 ? 180 : 0) }; }
   /** the fight-mode setting: how fast the arm follows the mouse (1 = middle of the slider) */ public static double FIGHT_SENS = 1;
   static final double LEAN_FWD = 0.30;                                                       // how far (in body heights) the body can push forward in a lunge
   /** the reach of the hand from the shoulder (px) */
@@ -267,25 +274,36 @@ public final class Crew {
   public double[] fightClamp(double lx, double ly) {
     if (flailWeapon()) return new double[] { lx, ly, 0 };
     double P = Nav.CREW_PX, L = armL(), sy = y - 0.70 * P, tx = lx - x, ty = ly - sy, r = Math.hypot(tx, ty); if (r < 1e-6) return new double[] { lx, ly, 0 };
-    double f = mode == M_PLAYER ? (lx >= x ? 1 : -1) : face, fw = Math.max(0, tx * f / r); double[] bd = reachBand(Math.atan2(tx * f, ty)); double lim = bd[1] + LEAN_FWD * P * fw, low = bd[0];
-    if (r <= lim && r >= low) return new double[] { lx, ly, 0 };
-    double rr = r > lim ? lim : low; return new double[] { x + tx / r * rr, sy + ty / r * rr, 1 };
+    double f = mode == M_PLAYER ? (lx >= x ? 1 : -1) : face, th = Math.atan2(tx * f, ty), q = normTh(th), qc = Math.max(ARM_LO - WRIST, Math.min(ARM_HI + WRIST, q)); boolean turned = qc != q;
+    if (turned) { th = qc; tx = f * r * Math.sin(qc); ty = r * Math.cos(qc); }                       // behind the back the hand cannot go, wrist or no wrist
+    double fw = Math.max(0, tx * f / r); double[] bd = reachBand(armWrist(th)[0]); double lim = bd[1] + LEAN_FWD * P * fw, low = bd[0];
+    if (!turned && r <= lim && r >= low) return new double[] { lx, ly, 0 };
+    double rr = r > lim ? lim : r < low ? low : r; return new double[] { x + tx / r * rr, sy + ty / r * rr, 1 };
   }
+  /** how handy the weapon is (its speed stat: a dagger 1.5, a two-hander 0.65): the lighter, the quicker the arm can start, stop and turn */
+  double handiness() { Weapon w = wield(); return w == null ? 1 : Math.max(0.55, Math.min(1.6, w.speed)); }
   void swordArm(double dt) {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
-    double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty);
-    double[] bd = reachBand(swInit ? swTh : th); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
-    if (!swInit) { swTh = th; swR = Math.max(bd[0], Math.min(bd[1], r)); swLean = 0; swInit = true; }
-    lean *= 0.5 + 0.5 * fStam; swLean += Math.max(-6 * dt, Math.min(8 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
-    double d = th - swTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), mx = 15 * fs * dt; swTh += Math.max(-mx, Math.min(mx, d));
-    double rt = Math.max(bd[0], Math.min(bd[1], r)); swR += Math.max(-10 * fs * L * dt, Math.min(10 * fs * L * dt, rt - swR));
-    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swTh) * swR, Math.cos(swTh) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the line from the shoulder to the mouse
+    double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty); double[] aw = armWrist(th);
+    double[] bd = reachBand(swInit ? swA : aw[0]); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
+    if (!swInit) { swA = aw[0]; swWr = aw[1]; swAv = swWv = 0; swR = Math.max(bd[0], Math.min(bd[1], r)); swLean = 0; strokeLen = 0; swInit = true; }
+    lean *= 0.5 + 0.5 * fStam; swLean += Math.max(-2.5 * dt, Math.min(4 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
+    double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam), hv = handiness();
+    // the arm has weight: it follows the cursor by speeding up and slowing down, so a blow has to be started and a reversal costs time (a heavy weapon more so)
+    double rec = recoverT > 0 ? 0.3 : 1, d = aw[0] - swA, vmax = 15 * fs * (recoverT > 0 ? 0.6 : 1), acc = ARM_ACC * fs * hv * rec, vd = Math.max(-vmax, Math.min(vmax, d * 20)); swAv += Math.max(-acc * dt, Math.min(acc * dt, vd - swAv)); swA += swAv * dt;
+    // the wrist is light and quick, and turns the blade on past the arm's own limits
+    double dw = aw[1] - swWr, vw = Math.max(-26 * fs, Math.min(26 * fs, dw * 30)); swWv += Math.max(-WRIST_ACC * dt, Math.min(WRIST_ACC * dt, vw - swWv)); swWr += swWv * dt; swTh = swA + swWr;
+    double rt = Math.max(bd[0], Math.min(bd[1], r)); swR += Math.max(-6 * fs * L * dt, Math.min(6 * fs * L * dt, rt - swR));
+    double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swA) * swR, Math.cos(swA) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the arm, turned on by the wrist
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
   }
+  static final double ARM_ACC = 150, WRIST_ACC = 600, STROKE_FULL = 0.30, STROKE_CUT = 0.6, STROKE_MIN = 0.12;   // stroke lengths in body heights
+  /** a stroke is over: if it was a real one the arm is slow for a moment (longer for a long stroke and when tired) */
+  void endStroke() { if (strokeLen >= 0.8 * STROKE_FULL) recoverT = Math.max(recoverT, 0.12 + 0.28 * Math.min(1, strokeLen / 1.0) + 0.2 * (1 - fStam)); }
   /** blows by the blade: its tip speed (in body heights per second) gives the harm; a thrust (along the blade) counts a little more; running adds the body's own speed */
   /** the blade as a segment {hand x, y, tip x, y} in the ship's own space, when a sword is in the hand and live */
   double[] bladeSeg() {
-    if (!swordLive || main == null) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swTh) * swR, hy = sy + Math.cos(swTh) * swR, bl = leadLen();
+    if (!swordLive || main == null) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR, bl = leadLen();
     return new double[] { hx, hy, hx + face * Math.sin(swTh) * bl, hy + Math.cos(swTh) * bl };
   }
   static double segDist(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
@@ -303,24 +321,31 @@ public final class Crew {
   }
   void swordHits(double dt) {
     for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = swCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
-    if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
-    double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swTh) * swR, hy = sy + Math.cos(swTh) * swR;
+    if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; blowPower = 0; strokeLen = 0; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
+    double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR;
     double bl = leadLen(), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
-    double vx0 = (tx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = tx; swTipY = ty; if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
+    double rtx = tx - x, vx0 = (rtx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = rtx; swTipY = ty;       // the tip's own movement: the body's walking and knocks are not blows (the body's speed is added below) if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
     swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
     pushOn = pushWant && grip == 1 && fStam > 0.05;
-    double uu = Math.hypot(swTipVx, swTipVy) / P, drain = (0.012 * Math.min(uu, 8) + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
+    double uu = Math.hypot(swTipVx, swTipVy) / P;
+    // a stroke is how far the tip gets from where the stroke began; turning back (or stopping) ends it. A blow needs a long enough stroke to build its power, and every committed stroke leaves the arm slow to come back (the recovery), so waving the mouse about does no harm and costs you
+    if (uu > 0.8) { if (!strokeOn) { strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } double ch = Math.hypot(rtx - strokeX0, ty - strokeY0) / P; if (ch >= strokeLen) strokeLen = ch; else if (ch < 0.65 * strokeLen) { endStroke(); strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } }
+    else if (strokeOn) { endStroke(); strokeOn = false; strokeLen = 0; }
+    recoverT = Math.max(0, recoverT - dt);
+    double axu = Math.abs(swTipVx * dx + swTipVy * dy) / P, need = axu > 0.7 * uu ? STROKE_FULL : STROKE_CUT, rise = Math.min(1, strokeLen / need), pw = rise * rise * (3 - 2 * rise); blowPower = pw;
+    double drain = (0.0065 * uu * uu + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
     fStam = Math.max(0, Math.min(1, fStam + (drain > 0.045 ? -drain : 0.10 - drain * 2) * dt));
-    double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6 && !pushOn) return;
-    double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0);
+    double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6 && !pushOn) return; if (!pushOn && pw < 0.3) return;       // a tap or a tremble is no blow
+    double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0), force = (0.3 + 0.7 * pw) * (0.12 + 0.88 * Math.min(1, fStam / 0.45));      // a spent arm hits like a slap
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
       if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); continue; } }   // the blades meet: they ring and the blows are stopped
       for (int i = 0; i <= 6 && !hit; i++) { double px = hx + (tx - hx) * i / 6, py = hy + (ty - hy) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; }
       if (hit && pushOn) { swCool.put(f, 0.12); f.knock(face * 70, -15); f.hitT = Math.max(f.hitT, 0.25); continue; }                 // the shove: no cut, the foe is driven back and off balance
-      if (hit) { Weapon wm = wield(); double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
+      if (hit) { Weapon wm = wield(); double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
   }
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
   int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
+  /** for tests and the HUD: the fencer's stage (0 on guard, 1 winding up, 2 the blow, 3 recovering) and how long he will rest before the next blow */ public int fenceStage() { return fsPh; } public double fenceRest() { return fsRest; }
   boolean fenceable() { return main != null && gun == null && !style.gunOnly && !flailWeapon() && mode != M_PLAYER && !"pistol".equals(main.family); }
   /** how far the blade tip can get from the shoulder, in px */
   public double fenceReach() { return armL() + main.lenPx() * (1 - Math.max(0, main.gripA)); }
