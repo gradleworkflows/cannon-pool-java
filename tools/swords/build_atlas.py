@@ -30,10 +30,27 @@ CLASSES = {
   "flamberge": ("Flamberge",           "twohand", 2, 1.50, 26, 38, 0.75),
   "hunting":   ("Hunting sword",       "sabre", 1, 0.70, 13, 20, 1.15),
   "pata":      ("Pata", "sabre", 1, 0.95, 17, 25, 1.00),
+  "exec":      ("Executioner's sword", "twohand", 2, 1.05, 24, 38, 0.85),
+  "stiletto":  ("Stiletto",            "dagger", 1, 0.30, 6, 11, 1.60),
+  "maing":     ("Main-gauche",         "dagger", 1, 0.42, 7, 13, 1.45),
+  "cinque":    ("Cinquedea",           "dagger", 1, 0.55, 10, 16, 1.30),
+  "spadone":   ("Spadone",             "twohand", 2, 1.40, 24, 38, 0.80),
+  "montante":  ("Montante",            "twohand", 2, 1.60, 28, 42, 0.70),
+  "doppel":    ("Doppelhander",        "twohand", 2, 1.65, 28, 44, 0.68),
+  "shamshir":  ("Shamshir",            "sabre", 1, 0.88, 15, 24, 1.15),
+  "kilij":     ("Kilij",               "sabre", 1, 0.82, 16, 25, 1.10),
+  "karabela":  ("Karabela",            "sabre", 1, 0.85, 16, 25, 1.05),
+  "nimcha":    ("Nimcha",              "sabre", 1, 0.85, 15, 24, 1.10),
+  "palash":    ("Palash",              "sabre", 1, 0.95, 17, 26, 0.98),
+  "qama":      ("Qama",                "sabre", 1, 0.62, 11, 17, 1.30),
+  "dao":       ("Dao",                 "sabre", 1, 0.85, 15, 23, 1.10),
+  "pedang":    ("Pedang",              "sabre", 1, 0.80, 14, 22, 1.10),
+  "schiavona": ("Schiavona",           "sabre", 1, 0.95, 17, 25, 0.95),
+  "dusack":    ("Dusack",              "sabre", 1, 0.75, 13, 21, 1.15),
   "yataghan":  ("Yataghan",            "sabre", 1, 0.70, 14, 22, 1.15),
 }
 # per-sword corrections made by looking at each picture (id -> class); the shape metrics alone get many wrong
-OVR = json.load(open(os.path.join(SRC, "overrides.json")))
+OVR = json.load(open(os.path.join(SRC, "overrides.json"))); DROPS = set(json.load(open(os.path.join(SRC, "drops.json"))))
 def metrics(im):
     A = im[..., 3] > 40; H, W = A.shape
     wid = A.sum(1).astype(float); k5 = np.convolve(wid, np.ones(5) / 5, "same"); g = int(np.argmax(k5[int(H * .5):])) + int(H * .5)
@@ -79,9 +96,12 @@ def point_tip(im):
 meta = json.load(open(os.path.join(SRC, "swords.json")))["swords"]; POINTED = []
 items, sprites = [], []; UPS = []
 for k in sorted(meta):
-    im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl, _, cname = (OVR.get(k) or classify(m)).partition("|"); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]; name = cname or name
+    if k in DROPS: continue
+    fx = os.path.join(SRC, "fixed", k + ".png"); im = cv2.imread(fx if os.path.exists(fx) else os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im)
+    cl, _, rest = (OVR.get(k) or classify(m)).partition("|"); cname, _, hh = rest.partition("|"); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]; name = cname or name
+    if hh: hands = int(hh)
     im = np.rot90(im, 2).copy()                                           # the game draws hilt up, tip down
-    im, pt = point_tip(im); (POINTED.append(k) if pt else None)
+    if cl != "exec": im, pt = point_tip(im); (POINTED.append(k) if pt else None)         # executioner swords really have a blunt, rounded tip
     A = im[..., 3] > 40; H, W = A.shape
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
     if tip < hx - 0.01 * W and m["sag"] > 0.02: im = im[:, ::-1].copy(); A = im[..., 3] > 40       # curved blades bend to the right, like the ones already in the atlas
@@ -138,6 +158,9 @@ for old, new in AL["alias"].items():
     for f in ("x", "y", "w", "h", "cx", "gripA", "gripB"): o[f] = n[f]
     o["pxm"] = round(n["h"] / o["lenM"], 1)
 j["items"] = [t for t in j["items"] if t["id"] not in AL["remove"]]
+RENAME = {"zweihander": "Zweihander", "claymore": "Longsword (hand-and-a-half)", "longsword": "Spadone", "longsword2": "Big longsword (pear pommel)", "flamberge": "Two-handed jian-spear hybrid"}   # the user's own answers
+for rid, rn in RENAME.items():
+    if rid in by: by[rid]["name"] = rn
 json.dump(j, open(WJ, "w"), separators=(",", ":"))
 IDX = os.path.join(os.path.dirname(WJ), "index.json"); t = open(IDX).read()                           # the game cuts the atlas into pictures with the size written in index.json: it must be the real one
 t2 = re.sub(r'("weapon_atlas": \{\s*"w": )\d+(,\s*"h": )\d+', lambda m: m.group(1) + "1024" + m.group(2) + str(AH), t); open(IDX, "w").write(t2)

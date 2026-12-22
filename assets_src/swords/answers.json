@@ -1,0 +1,1619 @@
+[
+ {
+  "id": "sw_c002",
+  "old": "Oriental sabre",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c003",
+  "old": "Oriental sabre",
+  "type": "nimcha,a distinctive type of North African saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c005",
+  "old": "Oriental sabre",
+  "type": "a distinctive type of North African saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c012",
+  "old": "Kilij",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c014",
+  "old": "Shamshir",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c015",
+  "old": "Kilij",
+  "type": "Karabela / szabla",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c016",
+  "old": "Kilij",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c017",
+  "old": "Kilij",
+  "type": "Turkish kilij",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c018",
+  "old": "Karabela",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c019",
+  "old": "Kilij",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c023",
+  "old": "Rapier",
+  "type": "Ottoman meç",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c024",
+  "old": "Hanger or cutlass",
+  "type": "shell-hilted broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c025",
+  "old": "Hanger or cutlass",
+  "type": "shell-hilted broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c027",
+  "old": "Cavalry sabre",
+  "type": "European heavy cavalry saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c031",
+  "old": "Cavalry sabre",
+  "type": "European heavy cavalry saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c032",
+  "old": "Hanger or cutlass",
+  "type": "Central European shell-hilted hunting saber/hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c037",
+  "old": "Cavalry sabre",
+  "type": "European heavy cavalry saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c038",
+  "old": "Cavalry sabre",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c039",
+  "old": "Cavalry sabre",
+  "type": "three-bar light cavalry saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c043",
+  "old": "Hunting sword",
+  "type": "17th-century European shell-hilted cavalry backsword (or palash)",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c052",
+  "old": "Sidesword",
+  "type": "heavy cavalry palash / broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c053",
+  "old": "Rapier",
+  "type": "Ottoman meç",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c055",
+  "old": "Shamshir",
+  "type": "Shamshir",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_c056",
+  "old": "Rapier",
+  "type": "Cruciform Broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c058",
+  "old": "Hunting sword",
+  "type": "karabela-hilted backsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c060",
+  "old": "Hanger or cutlass",
+  "type": "karabela saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c062",
+  "old": "Kilij",
+  "type": "karabela saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c064",
+  "old": "Szabla",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c065",
+  "old": "Hanger or cutlass",
+  "type": "fluted-grip hunting hanger with an S-curved/scrolled crossguard and small downturned shell guard",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c066",
+  "old": "Sidesword",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c067",
+  "old": "Hanger or cutlass",
+  "type": "Karabela / szabla",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c073",
+  "old": "Szabla",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c080",
+  "old": "Sidesword",
+  "type": "Hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c081",
+  "old": "Arming sword",
+  "type": "Ottoman broadsword",
+  "hands": "",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_c082",
+  "old": "Rapier",
+  "type": "European swept-hilt rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c083",
+  "old": "Spadroon",
+  "type": "heavy cavalry palash",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c084",
+  "old": "Spadroon",
+  "type": "heavy cavalry palash",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c090",
+  "old": "Sidesword",
+  "type": "Hungarian Hussar palash",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c091",
+  "old": "Kilij",
+  "type": "Shamshir",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c093",
+  "old": "Arming sword",
+  "type": "European broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c095",
+  "old": "Spadroon",
+  "type": "gentleman's spadroon",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c098",
+  "old": "Hanger or cutlass",
+  "type": "European hunting hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c100",
+  "old": "Spadroon",
+  "type": "European hunting hanger",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_c103",
+  "old": "Hunting sword",
+  "type": "straight-bladed palash / qaddara",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c105",
+  "old": "Hunting sword",
+  "type": "Hungarian open-hilt szabla",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c107",
+  "old": "Yataghan",
+  "type": "Ottoman yatagan",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c109",
+  "old": "Hanger or cutlass",
+  "type": "European hunting hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_c111",
+  "old": "Shamshir",
+  "type": "Shamshir",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka006",
+  "old": "Katana",
+  "type": "katana",
+  "hands": "1",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka030",
+  "old": "Katana",
+  "type": "two-handed ō-wakizashi",
+  "hands": "",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka031",
+  "old": "Katana",
+  "type": "ko-katana",
+  "hands": "1",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka033",
+  "old": "Smallsword",
+  "type": "straight sword cane",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka038",
+  "old": "Sidesword",
+  "type": "executioner's hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka040",
+  "old": "Rapier",
+  "type": "European smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka041",
+  "old": "Rapier",
+  "type": "pallasch",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka053",
+  "old": "Rapier",
+  "type": "European main gauche",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka054",
+  "old": "Rapier",
+  "type": "pierced-iron main gauche",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka059",
+  "old": "Longsword",
+  "type": "Executioner sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka062",
+  "old": "Arming sword",
+  "type": "executioner sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka067",
+  "old": "Longsword",
+  "type": "Executioner sword",
+  "hands": "1",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka068",
+  "old": "Arming sword",
+  "type": "Judicial Executioner sword",
+  "hands": "1",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka069",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "1",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka071",
+  "old": "Longsword",
+  "type": "stiletto",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka072",
+  "old": "Longsword",
+  "type": "stiletto",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka077",
+  "old": "Rapier",
+  "type": "European swept-hilt broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka078",
+  "old": "Longsword",
+  "type": "Heavy Executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka079",
+  "old": "Longsword",
+  "type": "longsword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka080",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka081",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka093",
+  "old": "Longsword",
+  "type": "stiletto",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka095",
+  "old": "Dagger",
+  "type": "main gauche/parying dagger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka096",
+  "old": "Hanger or cutlass",
+  "type": "Hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka097",
+  "old": "Sidesword",
+  "type": "(duplicated)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka098",
+  "old": "Dagger",
+  "type": "left-hand parrying dagger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka099",
+  "old": "Dagger",
+  "type": "left-hand parrying dagger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka100",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka101",
+  "old": "Longsword",
+  "type": "Judicial Executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka102",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka103",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka104",
+  "old": "Longsword",
+  "type": "judicial executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka106",
+  "old": "Longsword",
+  "type": "Judicial German executioner's sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka107",
+  "old": "Arming sword",
+  "type": "Judicial executioner sword",
+  "hands": "1",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka108",
+  "old": "Longsword",
+  "type": "(keep)",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka109",
+  "old": "Sidesword",
+  "type": "(keep)",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka112",
+  "old": "Sidesword",
+  "type": "European stirrup-hilted cavalry broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka116",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka117",
+  "old": "Sidesword",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka118",
+  "old": "Longsword",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka119",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_ka120",
+  "old": "Rapier",
+  "type": "European cavalry thrusting sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka121",
+  "old": "Rapier",
+  "type": "European hunting hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka134",
+  "old": "Sidesword",
+  "type": "Spadone",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_ka135",
+  "old": "Longsword",
+  "type": "big executioner sword",
+  "hands": "",
+  "note": "hand an a half near two"
+ },
+ {
+  "id": "sw_ka141",
+  "old": "Katana",
+  "type": "Katana",
+  "hands": "2",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka142",
+  "old": "Cavalry sabre",
+  "type": "Qajar Persian shamshir hybrid x european",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka178",
+  "old": "Sidesword",
+  "type": "european asymetrical guard estoc",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_ka219",
+  "old": "Rapier",
+  "type": "Pata",
+  "hands": "1",
+  "note": "full hand guantelet"
+ },
+ {
+  "id": "sw_ka225",
+  "old": "Katana",
+  "type": "(keep)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka227",
+  "old": "Katana",
+  "type": "(keep)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka245",
+  "old": "Hanger or cutlass",
+  "type": "yataghan sword bayonet",
+  "hands": "1",
+  "note": "bayonet attachment also for specific guns"
+ },
+ {
+  "id": "sw_ka258",
+  "old": "Pata",
+  "type": "Pata",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_ka266",
+  "old": "Katana",
+  "type": "Katana",
+  "hands": "",
+  "note": "one and a half"
+ },
+ {
+  "id": "sw_ka268",
+  "old": "Rapier",
+  "type": "Hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb041",
+  "old": "Rapier",
+  "type": "Great sword (zweihander)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb054",
+  "old": "Dagger",
+  "type": "European parrying dagger",
+  "hands": "1",
+  "note": "bit broken guard"
+ },
+ {
+  "id": "sw_kb060",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_kb061",
+  "old": "Dagger",
+  "type": "Italian Renaissance cinquedea",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb063",
+  "old": "Arming sword",
+  "type": "executioner sword",
+  "hands": "1",
+  "note": "one an a half"
+ },
+ {
+  "id": "sw_kb064",
+  "old": "Swordbreaker",
+  "type": "Great sword (zweihander)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb065",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "one an a half"
+ },
+ {
+  "id": "sw_kb066",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_kb067",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_kb069",
+  "old": "Arming sword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_kb071",
+  "old": "Sidesword",
+  "type": "executioner hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb073",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_kb088",
+  "old": "Rapier",
+  "type": "cup-hilt rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb093",
+  "old": "Messer or falchion",
+  "type": "Chinese Qing-dynasty dao saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb096",
+  "old": "Flamberge",
+  "type": "flamberge parrying dagger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb104",
+  "old": "Pata",
+  "type": "Pata",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb105",
+  "old": "Pata",
+  "type": "Pata",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb106",
+  "old": "Dagger",
+  "type": "Pata",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb110",
+  "old": "Yataghan",
+  "type": "pedang",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb114",
+  "old": "Rapier",
+  "type": "Pata",
+  "hands": "1",
+  "note": "all pata are all hand"
+ },
+ {
+  "id": "sw_kb129",
+  "old": "Estoc",
+  "type": "Toledo Spanish montante",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_kb130",
+  "old": "Flamberge",
+  "type": "Great sword (zweihander)",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_kb131",
+  "old": "Estoc",
+  "type": "Dagger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb132",
+  "old": "Rapier",
+  "type": "Doppelhänder",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_kb133",
+  "old": "Rapier",
+  "type": "parying dagger",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_kb136",
+  "old": "Longsword",
+  "type": "small executioner sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_kb140",
+  "old": "Estoc",
+  "type": "spada a due mani/spadone",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_kb141",
+  "old": "Estoc",
+  "type": "Great sword (zweihander)",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "sw_p001",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p003",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p004",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p005",
+  "old": "Longsword",
+  "type": "judicial executioner sword(think its duplicate)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p006",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p007",
+  "old": "Sidesword",
+  "type": "sidesword",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p008",
+  "old": "Sidesword",
+  "type": "bird-head cavalry backsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p011",
+  "old": "Hanger or cutlass",
+  "type": "Ming-to-Qing dynasty Chinese dao saber",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p013",
+  "old": "Viking sword",
+  "type": "Caucasian qama",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p014",
+  "old": "Arming sword",
+  "type": "Arming sword",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p023",
+  "old": "Arming sword",
+  "type": "Medieval iron spatha(too old, drop it)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p026",
+  "old": "Arming sword",
+  "type": "executioner sword(possibly duplicate)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p031",
+  "old": "Rapier",
+  "type": "Rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p032",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p033",
+  "old": "Rapier",
+  "type": "drop it, its excavated, no handle, destroyed",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p034",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p035",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p036",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p038",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p046",
+  "old": "Sidesword",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p047",
+  "old": "Hanger or cutlass",
+  "type": "drop it, it has a scabbard.",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p048",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p049",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p050",
+  "old": "Rapier",
+  "type": "Rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p054",
+  "old": "Hanger or cutlass",
+  "type": "judicial military executioner's sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p056",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p057",
+  "old": "Rapier",
+  "type": "shell-guard cavalry backsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p058",
+  "old": "Rapier",
+  "type": "schiavona",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p059",
+  "old": "Basket-hilt broadsword",
+  "type": "basket-hilted broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p060",
+  "old": "Basket-hilt broadsword",
+  "type": "basket-hilted broadsword",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p061",
+  "old": "Sidesword",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p062",
+  "old": "Arming sword",
+  "type": "(keep)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p063",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p064",
+  "old": "Cavalry sabre",
+  "type": "dusack",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p065",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p066",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p067",
+  "old": "Rapier",
+  "type": "Hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p068",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p069",
+  "old": "Rapier",
+  "type": "European open-hilted sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p070",
+  "old": "Rapier",
+  "type": "European bilobate",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p073",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p074",
+  "old": "Cavalry sabre",
+  "type": "Swiss saber",
+  "hands": "2",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p075",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p076",
+  "old": "Hunting sword",
+  "type": "Hanger",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p077",
+  "old": "Rapier",
+  "type": "dish-hilt rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p078",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p079",
+  "old": "Rapier",
+  "type": "bastard sidesword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p080",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p081",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p082",
+  "old": "Basket-hilt broadsword",
+  "type": "(keep)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p083",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p084",
+  "old": "Rapier",
+  "type": "swept-hilt military broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p085",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p086",
+  "old": "Cavalry sabre",
+  "type": "European Walloon cavalry broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p090",
+  "old": "Rapier",
+  "type": "Estoc",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p092",
+  "old": "Rapier",
+  "type": "European open-hilted sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p093",
+  "old": "Rapier",
+  "type": "European sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p094",
+  "old": "Rapier",
+  "type": "European swept-hilt rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p097",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p098",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p099",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p100",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p101",
+  "old": "Cavalry sabre",
+  "type": "Swiss saber",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p102",
+  "old": "Cavalry sabre",
+  "type": "swiss saber",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p103",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p104",
+  "old": "Cavalry sabre",
+  "type": "European lion-head cavalry broadsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p107",
+  "old": "Rapier",
+  "type": "Flamberge rapier",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p108",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p110",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p111",
+  "old": "Sidesword",
+  "type": "European bilobate",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p114",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p115",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p116",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p117",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p118",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p121",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p122",
+  "old": "Longsword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p124",
+  "old": "Rapier",
+  "type": "Sidesword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p125",
+  "old": "Arming sword",
+  "type": "executioner sword",
+  "hands": "",
+  "note": "hand an a half"
+ },
+ {
+  "id": "sw_p126",
+  "old": "Rapier",
+  "type": "(repeated one)",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p127",
+  "old": "Rapier",
+  "type": "think its repeated",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p128",
+  "old": "Sidesword",
+  "type": "European half-basket cavalry backsword / pallasch",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p129",
+  "old": "Sidesword",
+  "type": "European half-basket cavalry backsword / pallasch",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p130",
+  "old": "Basket-hilt broadsword",
+  "type": "European half-basket cavalry backsword / pallasch",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p131",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p132",
+  "old": "Rapier",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p133",
+  "old": "Cavalry sabre",
+  "type": "European half-basket cavalry backsword / pallasch",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p134",
+  "old": "Sidesword",
+  "type": "Smallsword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p135",
+  "old": "Arming sword",
+  "type": "too old and broken",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p139",
+  "old": "Sidesword",
+  "type": "Estoc",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p140",
+  "old": "Arming sword",
+  "type": "arming sword",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p141",
+  "old": "Arming sword",
+  "type": "Estoc",
+  "hands": "1",
+  "note": ""
+ },
+ {
+  "id": "sw_p143",
+  "old": "Rapier",
+  "type": "repeated i think, spadone",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "sw_p144",
+  "old": "Arming sword",
+  "type": "executioner",
+  "hands": "",
+  "note": ""
+ },
+ {
+  "id": "zweihander",
+  "old": "Zweihander",
+  "type": "Bidenhänder(zweihander)",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "claymore",
+  "old": "Claymore",
+  "type": "Longsword",
+  "hands": "2",
+  "note": "one and a half, two"
+ },
+ {
+  "id": "longsword",
+  "old": "Longsword",
+  "type": "Spadone",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "longsword2",
+  "old": "Longsword (disc pommel)",
+  "type": "Big longsword(pear pommel)",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "flamberge",
+  "old": "Flame-bladed two-hander",
+  "type": "two-handed jian spear hybrid",
+  "hands": "2",
+  "note": ""
+ },
+ {
+  "id": "jian_met_cloisonne",
+  "old": "Jian with cloisonne hilt (Met)",
+  "type": "Jian",
+  "hands": "1",
+  "note": ""
+ }
+]
