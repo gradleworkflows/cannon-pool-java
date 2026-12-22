@@ -12,7 +12,7 @@ art = os.path.join(root, "res/art"); aF, jF = os.path.join(art, "WEAPON_atlas.pn
 DROP = ["sw_kb104", "sw_kb105", "sw_kb106", "sw_kb110"]          # blades cut off in the photo (no real tip to copy): pata x3 and the pedang
 RESCALE = {"sw_ka219": 0.76, "sw_ka258": 0.76, "sw_kb114": 0.76}   # fist swords: the gauntlet was far too big
 TANTO = ["sw_ka225", "sw_ka227"]   # wide short blades: tanto, not katana (blade scaled to ~0.30 m, handle copied from the katana and scaled to match)
-HANDLE = {"sw_ka225": ("sw_ka266", 50, 0.40, False, 0.55), "sw_ka227": ("sw_ka266", 49, 0.40, False, 0.55), "sw_ka030": ("sw_ka141", 46), "sw_ka006": ("sw_ka141", 0, 1.0), "sw_ka031": ("sw_ka266", 46, 1.0, False, 1.0, True)}   # KA031 was stored upside down: the point at the top, the tang (two peg holes) at the bottom   # id: (donor, rows of tang to cover, blade scale). The two bare blades had been drawn at 0.95 m as the whole sword; a katana blade is about 0.70 m, so they shrink before the handle goes on
+HANDLE = {"sw_ka225": ("sw_ka266", 50, 0.40, False, 0.55), "sw_ka227": ("sw_ka266", 49, 0.40, False, 0.55), "sw_ka030": ("sw_ka141", 46), "sw_ka006": ("sw_ka141", 0, 1.0), "sw_ka031": ("sw_ka266", 46, 1.0, False, 1.0, True, 1.3)}   # KA031 was stored upside down: the point at the top, the tang (two peg holes) at the bottom   # id: (donor, rows of tang to cover, blade scale). The two bare blades had been drawn at 0.95 m as the whole sword; a katana blade is about 0.70 m, so they shrink before the handle goes on
 J = json.load(open(jF, encoding="utf-8")); by = {i["id"]: i for i in J["items"]}; at = Image.open(aF).convert("RGBA")
 def pic(i): w = by[i]; return at.crop((int(w["x"]), int(w["y"]), int(w["x"] + w["w"]), int(w["y"] + w["h"])))
 def axis(img, r0, r1):
@@ -20,10 +20,11 @@ def axis(img, r0, r1):
     r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
 new = {}
 for rid, spec in HANDLE.items():
-    donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0; mirror = len(spec) > 3 and spec[3]; ds = spec[4] if len(spec) > 4 else 1.0; flip = len(spec) > 5 and spec[5]      # mirror: the game draws every curved blade bulging to the left with the point to the right; KA031 was the other way round
+    donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0; mirror = len(spec) > 3 and spec[3]; ds = spec[4] if len(spec) > 4 else 1.0; flip = len(spec) > 5 and spec[5]; stretch = spec[6] if len(spec) > 6 else 1.0      # stretch: handle made thicker (a ko-katana is a compact, stout sword)      # mirror: the game draws every curved blade bulging to the left with the point to the right; KA031 was the other way round
     d = pic(donor); da = np.asarray(d)[..., 3] > 40; wd = da.sum(1); tr = int(np.argmax(wd[40:95])) + 40           # the tsuba = the widest row
     top = d.crop((0, 0, d.width, min(d.height, tr + 4)))
     if ds != 1.0: top = top.resize((round(top.width * ds), round(top.height * ds)), Image.LANCZOS)
+    if stretch != 1.0: top = top.resize((round(top.width * stretch), top.height), Image.LANCZOS)
     rec = pic(rid)
     if flip: rec = rec.transpose(Image.ROTATE_180)
     rec = rec.crop((0, cut, by[rid]["w"], by[rid]["h"]))
@@ -55,7 +56,8 @@ for i, px, py in pos:
     a = np.asarray(im)[..., 3] > 40; gB = tsr / h; gA = 0.475 * gB; rows = max(2, int(gA * h)); cx = np.nonzero(a[:rows].any(0))[0].mean() if a[:rows].any() else im.width / 2
     if i in TANTO: w.update(family="dagger", name="Tanto (%s)" % i[3:].upper(), dmin=9, dmax=15, speed=1.45)
     w.update(x=px, y=py, w=im.width, h=h, pxm=pxm, lenM=round(h / pxm, 3), gripA=round(0.5 * gB if i in TANTO else gA, 3), gripB=(None if i in TANTO else round(gB, 3)), hands=(1 if i in TANTO else 2), cx=round(float(cx), 1)); print(i, "lenM", w["lenM"], "gripA/B", w["gripA"], w["gripB"])
-for i, lm in RESCALE.items(): w = by[i]; w["pxm"] = round(w["h"] / lm, 1); w["lenM"] = lm
+LENM = {"sw_ka031": 0.85}      # ko-katana: shorter, more compact than a katana (drawn smaller, not resampled)
+for i, lm in list(RESCALE.items()) + list(LENM.items()): w = by[i]; w["pxm"] = round(w["h"] / lm, 1); w["lenM"] = lm
 J["aw"], J["ah"] = AW, AH
 ix = os.path.join(art, "index.json"); s = open(ix, encoding="utf-8").read()
 s2 = re.sub(r'("weapon_atlas": \{\s*"w": )\d+(,\s*"h": )\d+', lambda m: m.group(1) + str(AW) + m.group(2) + str(AH), s); open(ix, "w", encoding="utf-8").write(s2)
