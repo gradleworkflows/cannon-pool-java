@@ -7,7 +7,7 @@ public class FightBots {
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); Roster.R.newGame(); Design d = ring(); String wid = a.length > 0 ? a[0] : "arming"; int bouts = a.length > 1 ? Integer.parseInt(a[1]) : 16;
     for (String pol : new String[] { "idle", "waver", "steady" }) {
-      int wins = 0, losses = 0; double dealt = 0, taken = 0, time = 0, fsum = 0;
+      int wins = 0, losses = 0; double dealt = 0, taken = 0, time = 0, fsum = 0, fearSum = 0; int yields = 0;
       for (int b = 0; b < bouts; b++) {
         Squad.DUEL = true; Squad.FALLS = false; Crew.GOD = false;
         Squad P = Squad.of(d, null, 0, 100 + b), E = Squad.of(d, null, 1, 200 + b); P.foe = E; E.foe = P; P.makeCaptain(); Crew me = P.captain; P.helm = false; P.showInside = E.showInside = true;
@@ -30,10 +30,10 @@ public class FightBots {
           }
           P.capAimX = ax; P.capAimY = ay; double[] c = me.fightClamp(P.capAimX, P.capAimY); P.capAimX = c[0]; P.capAimY = c[1];
           en.duelAggro(me); P.update(dt); E.update(dt); t += dt; stam += me.fStam; fr++; }
-        double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; time += t; fsum += stam / Math.max(1, fr); if (en.dead() && !me.dead()) wins++; else if (me.dead()) losses++;
+        double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; time += t; fsum += stam / Math.max(1, fr); fearSum += en.fear; if (en.yielded) yields++; if ((en.dead() || en.yielded) && !me.dead()) wins++; else if (me.dead()) losses++;
       }
       System.out.printf("%-7s bouts %d  wins %d  losses %d  dealt %.0f  taken %.0f  avg time %.1fs  avg stamina %.2f%n", pol, bouts, wins, losses, dealt / bouts, taken / bouts, time / bouts, fsum / bouts);
-      System.out.println("  hits " + Crew.SW_HITS + " clangs " + Crew.SW_CLANGS + " blocked " + Crew.SW_BLOCKED + " guard " + Crew.SW_GUARD + " strikes " + Crew.SW_STRIKES);
+      System.out.println("  foe fear " + String.format("%.2f", fearSum / bouts) + " yielded " + yields + "  hits " + Crew.SW_HITS + " clangs " + Crew.SW_CLANGS + " blocked " + Crew.SW_BLOCKED + " guard " + Crew.SW_GUARD + " strikes " + Crew.SW_STRIKES);
     }
   }
 }

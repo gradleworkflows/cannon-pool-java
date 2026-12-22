@@ -43,3 +43,9 @@ Fight mode (Z), reach clamp + cursor warp, lunge, tip-speed damage, guard (right
 - A spent thrust leaves the arm out: +0.12 s recovery over a cut.
 - Bind: when blades cross, the strong part (near the hilt) against the weak part (near the point) wins; the loser's arm is thrown off line (0.3-0.8 s recovery), the winner may strike at once. Stamina and stroke power also count.
 - TODO: footwork as tempo, feints the AI reacts to, patient AI that punishes recovery; HUD for wounds.
+
+## Fear and intimidation
+- Each fencer has `fear` 0..1. It rises toward: the foe's menace (long two-hand blade, swung fast, close), his own wounds, hurt arm/leg, scaled down by his courage. Blows taken add fear, blows landed steady him.
+- Effects: hand shakes more, reacts later, keeps farther out of reach (wantRange x(1+1.1 fear)), above 0.5 he strikes only at a sure opening (foe recovering/tired), and above 0.93 with under 60% hp he yields (`yielded`; the duel ring shows "He yields").
+- Bot check: montante raises the foe's average fear to ~0.5 vs ~0.05 for an arming sword.
+- TODO: player fear is not modelled; crew morale in real battles (flee) should reuse `menace`.

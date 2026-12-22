@@ -33,7 +33,7 @@ public final class DuelRing {
     if (esc) { quit = true; return; }
     t += dt; if (in.restart) { start(); in.restart = false; }
     if (in.use) { wi++; start(); }                         // E: the next weapon, a new bout
-    boolean over = me.dead() || foe.dead(); if (over) { endT += dt; if (me.dead()) lost = true; else won = true; if (endT < 0.02) { if (won) wins++; else losses++; } }
+    boolean over = me.dead() || foe.dead() || foe.yielded; if (over) { endT += dt; if (me.dead()) lost = true; else won = true; if (endT < 0.02) { if (won) wins++; else losses++; } }
     // the captain's controls, the same as in the battle
     Squad sq = P; sq.capAimOn = !(in.cx == 0 && in.cy == 0); sq.capHold = in.mouse;
     if (sq.capAimOn) { sq.capAimX = cx + (in.cx - 640) / z; sq.capAimY = cy + (in.cy - 360) / z; }
@@ -74,7 +74,7 @@ public final class DuelRing {
         double bp = Math.max(0, Math.min(1, me.blowPower)) * 196; ui.plate(540, 682, 200, 8, new double[] { 40, 30, 24 }, false, false, false); if (bp > 1) ui.plate(542, 683, bp, 6, new double[] { 230, 190, 80 }, false, false, false);
         if (me.recoverT > 0) ui.text(640, 612, 14, "recovering", new double[] { 230, 150, 100 }, true); }
     }
-    if (won || lost) { ui.plate(440, 300, 400, 80, new double[] { 60, 40, 30 }, false, false, false); ui.text(640, 322, 28, won ? "You win" : "You are down", GOLD, true); ui.text(640, 356, 14, "R: another bout    E: next weapon", Ui.CREAM, true); }
+    if (won || lost) { ui.plate(440, 300, 400, 80, new double[] { 60, 40, 30 }, false, false, false); ui.text(640, 322, 28, won ? (foe.yielded && !foe.dead() ? "He yields" : "You win") : "You are down", GOLD, true); ui.text(640, 356, 14, "R: another bout    E: next weapon", Ui.CREAM, true); }
   }
   void bar(double x, double y, double w, double f, double[] col, String label) {
     ui.plate(x, y, w, 18, new double[] { 40, 30, 24 }, false, false, false); double fw = Math.max(0, Math.min(1, f)) * (w - 4); if (fw > 1) ui.plate(x + 2, y + 2, fw, 14, col, false, false, false); ui.text(x + w / 2, y + 22, 13, label, Ui.CREAM, true);

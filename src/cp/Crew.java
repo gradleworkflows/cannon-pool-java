@@ -353,22 +353,39 @@ public final class Crew {
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
   int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
   /** for tests and the HUD: the fencer's stage (0 on guard, 1 winding up, 2 the blow, 3 recovering) and how long he will rest before the next blow */ public int fenceStage() { return fsPh; } public double fenceRest() { return fsRest; }
+  /** fear 0..1: what he sees (a great blade swung fast, close by), his wounds and his nerve; blows landed steady him, blows taken shake him. A frightened fencer shakes, reacts late, keeps out of reach, strikes only at a sure opening, and at the end yields */
+  public double fear; public boolean yielded;
+  /** how frightening a fighter is to look at: a long two-hand blade is terrible, more so swung fast and close */
+  public double menace(double gap) {
+    Weapon w = main; if (w == null || dead()) return 0; double P = Nav.CREW_PX, sp = Math.min(1, Math.hypot(swTipVx, swTipVy) / (5 * P));
+    double size = Math.max(0, Math.min(1, (w.lenM - 0.9) / 1.2)) * 0.6 + (w.hands == 2 ? 0.15 : 0) + 0.25 * sp;
+    double near = Math.max(0.5, Math.min(1.2, 1.4 - gap / (3 * P))); return Math.min(1, size * near * (0.75 + 0.25 * (hp / maxHp)));
+  }
+  void fearUpdate(double dt, double gap, double R, double P) {
+    if (yielded) return; double nerve = Math.max(0, Math.min(1, cour())), want = tgt.menace(gap) * (1.1 - 0.8 * nerve) + (1 - hp / maxHp) * 0.45 * (1.1 - 0.5 * nerve) + 0.3 * armHurt + 0.2 * legHurt;
+    fear += Math.max(-0.25 * dt, Math.min(0.5 * dt, want - fear)); fear = Math.max(0, Math.min(1, fear));
+    if (fear > 0.93 && hp < 0.6 * maxHp) { yielded = true; fear = 1; }
+  }
   boolean fenceable() { return main != null && gun == null && !style.gunOnly && !flailWeapon() && mode != M_PLAYER && !"pistol".equals(main.family); }
   /** how far the blade tip can get from the shoulder, in px */
   public double fenceReach() { return armL() + main.lenPx() * (1 - Math.max(0, main.gripA)); }
   void fenceBrain(double dt, double ad, boolean sameDeck) {
     swordLive = false; guardWant = false; if (!fenceable() || !sameDeck || tgt == null || tgt.dead()) { fsPh = 0; return; }
     double k = K(), P = Nav.CREW_PX, R = fenceReach(), L = armL(), sk = Math.max(0.3, Math.min(1, skill)); double[] hb = tgt.hitBox(); double gap = ad - hb[0];
+    fearUpdate(dt, gap, R, P);
+    if (yielded) { fsPh = 0; return; }
     if (gap > R + LEAN_FWD * P + 12 * k) { fsPh = 0; return; }                                   // out of reach: just walk in
     swordLive = true; fOn = true; fHold = false; fsT += dt; fsRest -= dt;
     double sy = y - 0.70 * P, cy = tgt.y - hb[2], ux = tgt.x - x, uy = cy - sy, un = Math.max(1, Math.hypot(ux, uy));
     boolean threat = tgt.swordLive && (tgt.fsPh == 1 || tgt.fsPh == 2 || Math.hypot(tgt.swTipVx, tgt.swTipVy) > 2.0 * P) && gap < R + 16 * k;                 // his blade is coming
-    if (threat) SW_THREAT++; fsThreat = threat ? fsThreat + dt : 0; double react = (0.34 - 0.24 * sk) * (0.6 + 0.8 * ((id * 37 % 10) / 10.0));
+    if (threat) SW_THREAT++; fsThreat = threat ? fsThreat + dt : 0; double react = (0.34 - 0.24 * sk) * (0.6 + 0.8 * ((id * 37 % 10) / 10.0)) * (1 + fear);
     boolean opening = tgt.guardT < 0.3; boolean hold = !opening && sk > 0.55 && sq.rnd.nextDouble() < sk;         // a skilled fencer waits for the guard to drop
     if (fsPh == 0) {
       fMx = x + ux / un * 0.6 * L; fMy = sy + uy / un * 0.6 * L;                                  // on guard: the point toward him
       fsGuard -= dt; if (fsThreat > react && fsGuard <= 0 && oneHanded() && sq.rnd.nextDouble() < 0.5 + 0.5 * sk) fsGuard = 0.35; guardWant = fsGuard > 0; if (guardWant) SW_GUARD++;
-      if (fsRest <= 0 && !guardWant && !hold && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsThrust = gap > 0.6 * R || sq.rnd.nextDouble() < 0.5; SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
+      boolean nerveFails = fear > 0.5 && !(tgt.fsPh == 3 || tgt.recoverT > 0.1 || tgt.fStam < 0.15) && sq.rnd.nextDouble() < fear;      // he dare not strike unless the foe is open
+      if (nerveFails) guardWant = oneHanded();
+      if (fsRest <= 0 && !guardWant && !hold && !nerveFails && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsThrust = gap > 0.6 * R || sq.rnd.nextDouble() < 0.5; SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
     } else if (fsPh == 1) {                                                                       // wind up: the thrust draws the hand back, the cut rises behind the head
       if (fsThrust) { fMx = x + ux / un * 0.3 * L; fMy = sy + uy / un * 0.3 * L; } else { fMx = x - face * 0.3 * L; fMy = sy - 0.95 * L; }
       if (fsT > fsDur) { fsPh = 2; fsT = 0; fsDur = fsThrust ? 0.24 : 0.30; }
@@ -380,7 +397,7 @@ public final class Crew {
       fMx = x + ux / un * 0.5 * L; fMy = sy + uy / un * 0.5 * L; guardWant = oneHanded() && sq.rnd.nextDouble() < 0.02 + 0.02 * sk;
       if (fsT > 0.18 + 0.4 * (1 - sk)) { fsPh = 0; fsRest = 0.1 + 0.5 * (1 - sk) + sq.rnd.nextDouble() * 0.35; }
     }
-    double tr = 0.10 * P * (1 - sk) * (1.5 - fStam), ph = sq.t * 8 + id * 1.9; fMx += Math.sin(ph) * tr; fMy += Math.cos(ph * 0.83) * tr;      // the hand of a green fencer shakes, more when he is tired
+    double tr = 0.10 * P * (1 - sk * (1 - 0.8 * fear)) * (1.5 - fStam) * (1 + 1.5 * fear), ph = sq.t * 8 + id * 1.9; fMx += Math.sin(ph) * tr; fMy += Math.cos(ph * 0.83) * tr;      // the hand of a green fencer shakes, more when he is tired
   }
   /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
   void flailArm(double dt) {
@@ -735,7 +752,7 @@ public final class Crew {
   }
   public static final double FADE_T = 9;
   /** a shark's bite on a rower: he is hurt (dead if it is enough) but does not turn to fight; true when it killed him */
-  public boolean bitten(double dmg) { if (dead()) return true; hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); if (hp <= 0) { die(); return true; } return false; }
+  public boolean bitten(double dmg) { if (dead()) return true; hp -= dmg; fear = Math.min(1, fear + 0.10 + 0.4 * dmg / maxHp); sq.events.add(new double[] { 0, x, y - 14 * K(), face }); if (hp <= 0) { die(); return true; } return false; }
   /** hauled out of the sea into a boat: he sits in it and is carried */
   public void intoBoat(Salvage.Op op) { inWater = false; doom = false; fade = 0; swimT = 0; sinkT = 0; depth = 0; mode = M_COOK; cookAt = "boat"; boatOp = op; boarded = true; atk = null; tgt = null; path = new int[0]; act = CrewAnim.A_IDLE; u = 0; }
   /** out of the boat and into the sea: he swims (or floats, if he is dead) */
@@ -901,7 +918,7 @@ public final class Crew {
     if (foes().isEmpty()) return; Crew e = nearestFoe(watch ? 90 * K() : 260 * K()); if (e == null) return;
     if (hp < maxHp * 0.3 && cour() < 0.6) return; tgt = e; mode = M_FIGHT; path = new int[0]; repath = 0; coolT = Math.max(coolT, 0.2 + sq.rnd.nextDouble() * 0.4);
   }
-  double wantRange() { if (fenceable()) return Math.min(style.want * K(), fenceReach() * 0.8); return flailWeapon() && mode != M_PLAYER ? Math.max(style.want * K(), flailReach() * 0.7) : style.want * K(); }
+  double wantRange() { if (fenceable()) return Math.min(style.want * K(), fenceReach() * 0.8) * (1 + 1.1 * fear); return flailWeapon() && mode != M_PLAYER ? Math.max(style.want * K(), flailReach() * 0.7) : style.want * K(); }
   void fight(double dt) {
     if (atk != null) { attacking(dt); return; }
     if (blockT > 0) { act = CrewAnim.A_BLOCK; return; }
