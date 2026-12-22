@@ -28,7 +28,7 @@ for rid, spec in HANDLE.items():
     if mirror: rec = rec.transpose(Image.FLIP_LEFT_RIGHT)
     if bs != 1.0: rec = rec.resize((max(4, round(rec.width * bs)), round(rec.height * bs)), Image.LANCZOS)
     sd, _ = axis(top, 2, top.height - 5); sr, cr = axis(rec, 1, 14)
-    ang = np.degrees(np.arctan(sr)) - np.degrees(np.arctan(sd))
+    ang = np.degrees(np.arctan(sr)) - np.degrees(np.arctan(sd)) + (float(os.environ.get("TILT", "16")) if rid == "sw_ka031" else 0.0)
     pad = 14; T = Image.new("RGBA", (top.width + 2 * pad, top.height + 2 * pad), (0, 0, 0, 0)); T.paste(top, (pad, pad))
     cx0 = pad + axis(top, top.height - 9, top.height - 2)[1]; T = T.rotate(ang, resample=Image.BICUBIC, center=(cx0, pad + top.height - 3))
     ta = np.asarray(T)[..., 3] > 40; ys = np.nonzero(ta.any(1))[0]; T = T.crop((0, ys[0], T.width, ys[-1] + 1))
