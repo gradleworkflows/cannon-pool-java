@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hdpack.py - puts your own full-size weapon cut-outs into the game's weapon atlas.
 
-Needs only:  sudo apt install python3-pil python3-numpy      (no pip)
+Needs only:  sudo apt install python3-pil python3-numpy python3-opencv      (no pip)
 
   python3 tools/hd/hdpack.py <game folder> <folder with your cut-outs> [--ppm 260] [--max-height 8192] [--dry]
 
@@ -27,7 +27,24 @@ def bbox(m):
     if len(ys) == 0: return None
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
+def deskew(m):
+    """a sword photographed at an angle: turn it until its long axis is vertical (only when it is clearly tilted)"""
+    import cv2
+    ys, xs = np.nonzero(m[..., 3] > THR)
+    if len(ys) < 50: return m
+    X = np.stack([xs - xs.mean(), ys - ys.mean()], 1); w, v = np.linalg.eigh(np.cov(X.T)); ax = v[:, 1]
+    ang = math.degrees(math.atan2(ax[0], ax[1]))
+    if ang > 90: ang -= 180
+    if ang < -90: ang += 180
+    if abs(ang) < 7: return m
+    h, wd = m.shape[:2]; d = int(math.hypot(h, wd)) + 4
+    M = cv2.getRotationMatrix2D((wd / 2, h / 2), -ang, 1); M[0, 2] += (d - wd) / 2; M[1, 2] += (d - h) / 2
+    r = cv2.warpAffine(np.ascontiguousarray(m), M, (d, d), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+    r[..., 3] = np.clip(r[..., 3], 0, 1); bb = bbox(r)
+    return np.ascontiguousarray(r[bb[1]:bb[3], bb[0]:bb[2]])
+
 def orient(m):
+    m = deskew(m)
     if m.shape[1] > m.shape[0] * 1.15: m = np.rot90(m, -1)
     w = (m[..., 3] > THR).sum(axis=1); h = len(w); t = h // 3
     if w[h - t:].max() > w[:t].max() * 1.05: m = m[::-1, ::-1]
@@ -105,7 +122,12 @@ def main():
         im = np.concatenate([rgb, al], axis=-1); im = (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
         out.paste(Image.fromarray(im, "RGBA"), (px, py)); by[id_]["x"], by[id_]["y"] = px, py
     J["aw"], J["ah"] = AW, AH
+    ix = os.path.join(art, "index.json")
+    if os.path.exists(ix):
+        import re
+        s = open(ix, encoding="utf-8").read(); s2 = re.sub(r'("weapon_atlas": \{\s*"w": )\d+(,\s*"h": )\d+', lambda m: m.group(1) + str(AW) + m.group(2) + str(AH), s)
+        if s2 != s: open(ix, "w", encoding="utf-8").write(s2); print("index.json updated")
     out.save(atlasF); json.dump(J, open(jsonF, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
     print("atlas %d x %d, file %d KB. Start the game." % (AW, AH, os.path.getsize(atlasF) // 1024))
 
-main()
+if __name__ == "__main__": main()

@@ -3838,8 +3838,8 @@
    "file": "CREW_atlas.png"
   },
   "weapon_atlas": {
-   "w": 1024,
-   "h": 2586,
+   "w": 2048,
+   "h": 4038,
    "file": "WEAPON_atlas.png"
   },
   "food_atlas": {

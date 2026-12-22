@@ -29,7 +29,7 @@ def main():
                 w, h = Image.open(os.path.join(clean, f)).size; cells.append({"file": f, "x": 0, "y": 0, "w": w, "h": h, "single": True})
         lay = {"sheets": [{"sheet": "", "size": None, "cells": cells}]}
     else: lay = json.load(open(layf))
-    rep = []; total = 0
+    rep = []; total = 0; boxes = {}
     for s in lay["sheets"]:
         p = os.path.join(clean, s["sheet"])
         if s["sheet"] == "":
@@ -46,7 +46,7 @@ def main():
             n, lab, st, _ = cv2.connectedComponentsWithStats(d, connectivity=8)
             keep = [i for i in range(1, n) if (lab == i)[m > 0].sum() > c["h"] * c["w"] * 0.002 or st[i, cv2.CC_STAT_HEIGHT] > c["h"] * 0.25]
             keep.sort(key=lambda i: (st[i, cv2.CC_STAT_LEFT], st[i, cv2.CC_STAT_TOP]))
-            base = os.path.splitext(c["file"])[0].replace(".jpg", "") + ("" if not c.get("single") else "")
+            base = os.path.splitext(c["file"])[0].replace(".jpg", "").replace("-Photoroom", "")
             for j, i in enumerate(keep, 1):
                 x, y, w, h = st[i, 0], st[i, 1], st[i, 2], st[i, 3]
                 piece = cell[y:y + h, x:x + w].copy(); piece[..., 3] = np.where(lab[y:y + h, x:x + w] == i, piece[..., 3], 0)
@@ -54,7 +54,9 @@ def main():
                 if len(ys) == 0: continue
                 piece = piece[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
                 Image.fromarray(piece, "RGBA").save(os.path.join(out, "%s__%d.png" % (base, j))); total += 1
+                boxes["%s__%d.png" % (base, j)] = [round((x + xs.min()) / c["w"], 4), round((y + ys.min()) / c["h"], 4), round((x + xs.max() + 1) / c["w"], 4), round((y + ys.max() + 1) / c["h"], 4)]
             rep.append("%s: %d piece(s)" % (c["file"], len(keep)))
+    json.dump(boxes, open(os.path.join(out, "pieces.json"), "w"))
     open(os.path.join(out, "report.txt"), "w").write("\n".join(rep) + "\n")
     print(total, "pieces written to", out, "- see report.txt")
 main()
