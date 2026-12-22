@@ -838,12 +838,14 @@ public final class Crew {
 
   // ------------------------------------------------------------------ fighting
   /** whoever this sailor fights: the other squad in a rehearsal; the boarders on his own ship; the defenders on the ship he boarded */
-  public List<Crew> foes() { if (sq.foe != null) return sq.foe.crew; return home == sq ? sq.guests : sq.defenders(); }
+  public List<Crew> foes() { if (sq.foe != null) { if (Squad.DUEL && sq.foe.captain != null && !sq.foe.captain.dead()) { ArrayList<Crew> l = new ArrayList<>(sq.foe.crew); l.add(sq.foe.captain); return l; } return sq.foe.crew; } return home == sq ? sq.guests : sq.defenders(); }
   Crew nearestFoe(double range) {
     List<Crew> fl = foes(); if (fl.isEmpty()) return null; Crew best = null; double bd = range;
     for (Crew c : fl) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double d = Math.abs(c.x - x) + Math.abs(c.y - y) * 2; if (d < bd) { bd = d; best = c; } }
     return best;
   }
+  /** the duel ring: this fighter goes for that one and keeps at it */
+  public void duelAggro(Crew t) { if (dead() || t == null || t.dead()) return; if (mode != M_FIGHT || tgt != t) { tgt = t; mode = M_FIGHT; path = new int[0]; repath = 0; } }
   void seekFight() {
     if (foes().isEmpty()) return; Crew e = nearestFoe(watch ? 90 * K() : 260 * K()); if (e == null) return;
     if (hp < maxHp * 0.3 && cour() < 0.6) return; tgt = e; mode = M_FIGHT; path = new int[0]; repath = 0; coolT = Math.max(coolT, 0.2 + sq.rnd.nextDouble() * 0.4);

@@ -48,6 +48,8 @@ public final class Squad {
   /** who the boarders fight on this ship: the crew and the captain */
   public List<Crew> defenders() { if (captain == null || captain.dead()) return crew; ArrayList<Crew> l = new ArrayList<>(crew); l.add(captain); return l; }
   /** puts the captain on the weather deck at the wheel (the stern end of the top deck; the shipyard will set it later) */
+  /** the duel ring: the other side fights the walking captain as well as the crew */
+  public static boolean DUEL;
   public static boolean CAPTAIN = !Boolean.getBoolean("nocaptain");
   public void makeCaptain() {
     if (!CAPTAIN || top.isEmpty()) return; int facing = body != null ? body.facing : 1; double lo = 1e18, hi = -1e18; for (int n : top) { double x = nav.nodes.get(n)[0]; lo = Math.min(lo, x); hi = Math.max(hi, x); }

@@ -10,7 +10,7 @@ import java.util.*;
 /** The libGDX application: a ship menu, then the battle. Assets (relative to the asset root): art/index.json + art/*.png, ships.json; timbers.json is a classpath resource. */
 public class CannonPoolApp extends ApplicationAdapter {
   static final double[] INK = { 20, 30, 48 }, PAPER = { 236, 228, 206 }, GOLD = { 214, 160, 60 }, SEL = { 60, 110, 170 };
-  GdxRenderer rr; JsonValue enemies; final ArrayList<Gallery.Entry> ships = new ArrayList<>(); Gallery gallery = new Gallery(); String note = ""; int rowOff; Battle battle; final Ui menu = new Ui(); final SceneView blank = new SceneView(); final InputState in = new InputState();
+  GdxRenderer rr; JsonValue enemies; final ArrayList<Gallery.Entry> ships = new ArrayList<>(); Gallery gallery = new Gallery(); String note = ""; int rowOff; Battle battle; DuelRing duel; final Ui menu = new Ui(); final SceneView blank = new SceneView(); final InputState in = new InputState();
   Yard yard; final YIn yin = new YIn(); boolean yPrev, rPrev, mPrev; Gallery.Entry sailEntry; String starterJson;
   final Settings st = new Settings(); Menus menus; final Inventory invt = new Inventory(); static final String INV_FILE = "CannonPool_inventory.json", CREW_FILE = "CannonPool_crew.json"; Gallery.Entry yardShip; String yardThumbKey; volatile int rawKey = -1; static final String SET_FILE = "CannonPool_settings.json";
   int mine = 0, foe = 1, vx, vy, vw, vh; boolean prevPtr; double pinchD, pinchX, pinchY; double scroll; boolean escLatch;
@@ -307,8 +307,13 @@ public class CannonPoolApp extends ApplicationAdapter {
     calendar(dt);
     if (yard != null || battle != null) rawKey = -1;
     if (yard != null) { yardFrame(dt); rr.render(blank, menu, 0, vx, vy, vw, vh); return; }
+    if (duel != null) {      // the duel ring: one against one in a bare room, to try the fighting
+      boolean esc = Gdx.input.isKeyPressed(Input.Keys.ESCAPE); in.warp = false; duel.frame(dt, in, esc && !escLatch); escLatch = esc; if (duel.quit) { duel = null; cp.Squad.DUEL = false; return; }
+      if (in.warp) { double k = (double) Gdx.graphics.getBackBufferWidth() / Gdx.graphics.getWidth(), H = Gdx.graphics.getBackBufferHeight(); Gdx.input.setCursorPosition((int) Math.round((vx + in.warpX / 1280 * vw) / k), (int) Math.round((H - vy - vh + in.warpY / 720 * vh) / k)); }
+      rr.render(duel.scene, duel.ui, duel.t, vx, vy, vw, vh); return;
+    }
     if (battle == null) {
-      menu.clear(); int k = rawKey; rawKey = -1; boolean dn = in.mouse; boolean atPort = menus.screen == Menus.Screen.PORT;
+      menu.clear(); menu.text(640, 690, 14, "F2: Duel Ring (one against one, to try the fighting)", Ui.CREAM, true); if (Gdx.input.isKeyJustPressed(Input.Keys.F2)) { duel = new DuelRing(); return; } int k = rawKey; rawKey = -1; boolean dn = in.mouse; boolean atPort = menus.screen == Menus.Screen.PORT;
       if (atPort) { List<Gallery.Entry> L = all(); Gallery.Entry ce = camp != null ? campaignShip() : null; menus.portScr.ship = ce != null ? ce.design : L.isEmpty() ? null : L.get(0).design; if (!portSky) { portSky = true; menus.portScr.hour = cp.draw.SkyState.PRESET_HOUR[st.tod >= 5 ? skyRnd.nextInt(5) : st.tod]; } else if (st.timeFlows) menus.portScr.hour = (menus.portScr.hour + Math.min(dt, 0.05) * 24.0 / (Settings.DAY_MINUTES[st.dayLen] * 60.0)) % 24.0; } else portSky = false;
       menus.frame(menu, in.cx, in.cy, dn, dn && !mPrev, Math.signum(in.wheel), k); mPrev = dn;
       if (atPort && menus.screen == Menus.Screen.PORT && menus.portScr.ship != null) rr.render(menus.portScr.scene, menu, World.S == null ? 0 : World.S.t, vx, vy, vw, vh); else rr.render(blank, menu, 0, vx, vy, vw, vh); return;
