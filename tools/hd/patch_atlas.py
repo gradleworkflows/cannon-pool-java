@@ -20,6 +20,8 @@ def axis(img, r0, r1):
     r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
 # positions the user set by hand in tools/hd/place/handle_placer.html (handle pivot = the bottom centre of the handle, measured from the blade's top centre, in pixels; turn in degrees, clockwise)
 PLACE = {"sw_ka225": (0, 1.3, 0), "sw_ka227": (-0.3, 2.7, -4), "sw_ka030": (-0.3, 2.1, 0), "sw_ka030b": (-1, 2, 0), "sw_ka006": (-1.6, 60.3, -2), "sw_ka031": (-1.5, 3.3, 0)}
+HLEN = {"sw_ka030": 0.85}   # the wakizashi handle 15% shorter so it is not a miniature katana
+SUNNOBI = ["sw_ka227"]   # the long tanto
 WAKI = ["sw_ka030"]   # O-wakizashi: blade ~0.58 m, handle ~0.19 m, one hand (or a tight two); its full-size twin is the new Katana KA030B
 if "sw_ka030b" not in by:
     c = dict(by["sw_ka030"]); c.update(id="sw_ka030b", name="Katana (KA030B)"); J["items"].append(c); by["sw_ka030b"] = c
@@ -30,6 +32,7 @@ for rid, spec in HANDLE.items():
     top = d.crop((0, 0, d.width, min(d.height, tr + 4)))
     if ds != 1.0: top = top.resize((round(top.width * ds), round(top.height * ds)), Image.LANCZOS)
     if stretch != 1.0: top = top.resize((round(top.width * stretch), top.height), Image.LANCZOS)
+    if rid in HLEN: top = top.resize((top.width, round(top.height * HLEN[rid])), Image.LANCZOS)      # a shorter handle, same thickness
     rec = pic(rid)
     if flip: rec = rec.transpose(Image.ROTATE_180)
     rec = rec.crop((0, cut, by[rid]["w"], by[rid]["h"]))
@@ -65,9 +68,9 @@ for i, px, py in pos:
     im, tsr = new[i]; big.paste(im, (px, py)); w = by[i]; h = im.height; pxm = 260
     a = np.asarray(im)[..., 3] > 40; gB = tsr / h; gA = 0.475 * gB; rows = max(2, int(gA * h)); cx = np.nonzero(a[:rows].any(0))[0].mean() if a[:rows].any() else im.width / 2
     if i in WAKI: w.update(hands=1, dmin=15, dmax=23, speed=1.3)
-    if i in TANTO: w.update(family="dagger", name="Tanto (%s)" % i[3:].upper(), dmin=9, dmax=15, speed=1.45)
+    if i in TANTO: w.update(family="dagger", name="%s (%s)" % ("Sunnobi-tanto" if i in SUNNOBI else "Tanto", i[3:].upper()), dmin=9, dmax=15, speed=1.45)
     w.update(x=px, y=py, w=im.width, h=h, pxm=pxm, lenM=round(h / pxm, 3), gripA=round(0.5 * gB if i in TANTO or i in WAKI else gA, 3), gripB=(None if i in TANTO or i in WAKI else round(gB, 3)), hands=(1 if i in TANTO or i in WAKI else 2), cx=round(float(cx), 1)); print(i, "lenM", w["lenM"], "gripA/B", w["gripA"], w["gripB"])
-LENM = {"sw_ka031": 0.85}      # ko-katana: shorter, more compact than a katana (drawn smaller, not resampled)
+LENM = {"sw_ka031": 0.85, "sw_ka225": 0.37, "sw_ka266": 1.01, "sw_ka141": 1.02}      # KA225 a classic tanto, KA266 and KA141 true full-size katanas; the lengths are set by drawing size, not by resampling      # ko-katana: shorter, more compact than a katana (drawn smaller, not resampled)
 for i, lm in list(RESCALE.items()) + list(LENM.items()): w = by[i]; w["pxm"] = round(w["h"] / lm, 1); w["lenM"] = lm
 J["aw"], J["ah"] = AW, AH
 ix = os.path.join(art, "index.json"); s = open(ix, encoding="utf-8").read()
