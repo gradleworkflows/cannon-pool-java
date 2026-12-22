@@ -10,7 +10,7 @@ import java.util.*;
 /** The libGDX application: a ship menu, then the battle. Assets (relative to the asset root): art/index.json + art/*.png, ships.json; timbers.json is a classpath resource. */
 public class CannonPoolApp extends ApplicationAdapter {
   static final double[] INK = { 20, 30, 48 }, PAPER = { 236, 228, 206 }, GOLD = { 214, 160, 60 }, SEL = { 60, 110, 170 };
-  GdxRenderer rr; JsonValue enemies; final ArrayList<Gallery.Entry> ships = new ArrayList<>(); Gallery gallery = new Gallery(); String note = ""; int rowOff; Battle battle; DuelRing duel; final Ui menu = new Ui(); final SceneView blank = new SceneView(); final InputState in = new InputState();
+  GdxRenderer rr; JsonValue enemies; final ArrayList<Gallery.Entry> ships = new ArrayList<>(); Gallery gallery = new Gallery(); String note = ""; int rowOff; Battle battle; DuelRing duel; public boolean startInDuel; final Ui menu = new Ui(); final SceneView blank = new SceneView(); final InputState in = new InputState();
   Yard yard; final YIn yin = new YIn(); boolean yPrev, rPrev, mPrev; Gallery.Entry sailEntry; String starterJson;
   final Settings st = new Settings(); Menus menus; final Inventory invt = new Inventory(); static final String INV_FILE = "CannonPool_inventory.json", CREW_FILE = "CannonPool_crew.json"; Gallery.Entry yardShip; String yardThumbKey; volatile int rawKey = -1; static final String SET_FILE = "CannonPool_settings.json";
   int mine = 0, foe = 1, vx, vy, vw, vh; boolean prevPtr; double pinchD, pinchX, pinchY; double scroll; boolean escLatch;
@@ -42,6 +42,7 @@ public class CannonPoolApp extends ApplicationAdapter {
       @Override public boolean keyTyped(char ch) { yin.typed.append(ch); return false; }
     });
     Gdx.input.setCatchKey(Input.Keys.BACK, true);
+    if (startInDuel) duel = new DuelRing();      // ./duel.sh: straight into the duel ring
   }
 
   // ---- screen <-> virtual 1280 x 720 ----
