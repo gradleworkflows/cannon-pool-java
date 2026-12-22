@@ -42,7 +42,8 @@ public final class CrewDraw {
       if (c.rd != null) { Ragdoll rg = c.rd; double[] Wr = CrewRig.mul(F, CrewRig.mul(CrewRig.T(rg.px(), rg.py()), CrewRig.S(rg.face, 1))); CrewRig.Look lr = new CrewRig.Look(); lr.fig = c.fig; lr.main = c.main; lr.off = c.off; lr.alpha = alpha * c.fadeA * hf; if (c.team() == 1) { lr.tr = 255; lr.tg = 232; lr.tb = 232; } RagSprite.draw(dr, F, rg, rg.rig, lr); continue; }
       double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.S(c.face, 1)));
       if (c.act == CrewAnim.A_CRAWLR) { double th = Math.atan(Math.tan(c.tilt)); W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y - Crew.HAND_UP), CrewRig.mul(CrewRig.R(th), CrewRig.mul(CrewRig.T(0, Crew.HAND_UP), CrewRig.S(c.face, 1))))); }   // on a ratline the body lies along the rope, turning about the hands
-      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.wield(); lk.flip = c.grip == 2; lk.off = c.off; lk.chainKey = c; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
+      if (c.act == CrewAnim.A_CRAWL) W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.mul(CrewRig.R(Math.atan(c.slope())), CrewRig.S(c.face, 1))));   // lying on a sloping deck: the whole body turns with it
+      CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.act == CrewAnim.A_CRAWL || c.act == CrewAnim.A_CRAWLR ? null : c.wield(); lk.flip = c.grip == 2; lk.off = c.off; lk.chainKey = c; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
@@ -54,7 +55,7 @@ public final class CrewDraw {
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   /** what a sailor holds for the step of the gun service he is playing: the tool is drawn in his fist in place of a sword */
   static void props(Crew c, CrewRig.Look lk) {
-    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE && a != CrewAnim.A_CRANK && a != CrewAnim.A_CHOP && a != CrewAnim.A_COOK && a != CrewAnim.A_SHOVEL && !(a == CrewAnim.A_RELOAD && (c.mode == Crew.M_PLUG || c.mode == Crew.M_FIRE))) return;
+    int a = c.sAct(); if (!(a >= CrewAnim.A_WORM && a <= CrewAnim.A_AIM) && a != CrewAnim.A_FIRE && a != CrewAnim.A_CRANK && a != CrewAnim.A_CHOP && a != CrewAnim.A_COOK && a != CrewAnim.A_SHOVEL && a != CrewAnim.A_PULL && a != CrewAnim.A_SLING && !(a == CrewAnim.A_RELOAD && (c.mode == Crew.M_PLUG || c.mode == Crew.M_FIRE))) return;
     String k = c.gunKey, p = null; double m = 1; double big = "basilisk".equals(k) ? 1.35 : "rodman".equals(k) || "mallet".equals(k) ? 1.5 : 1;
     switch (a) {
       case CrewAnim.A_RAM: case CrewAnim.A_WAD: p = "rammer"; m = 2.4 * big; break;
@@ -67,6 +68,9 @@ public final class CrewDraw {
       case CrewAnim.A_CHOP: p = "knife"; m = 0.42; break;
       case CrewAnim.A_COOK: p = "ladle"; m = 1.0; break;
       case CrewAnim.A_SHOVEL: p = "shovel"; m = 1.1; break;
+      case CrewAnim.A_PRIME: p = "powder_horn"; m = 0.3; break;
+      case CrewAnim.A_PULL: p = "rope"; m = 0.7; break;
+      case CrewAnim.A_SLING: p = "sling_hook"; m = 1.0; break;
       case CrewAnim.A_RELOAD: p = c.mode == Crew.M_PLUG ? "mallet" : "shovel"; m = c.mode == Crew.M_PLUG ? 0.5 : 1.1; break;
       case CrewAnim.A_AIM: { int r = Math.min(c.gunRole, 2);
         if ("rodman".equals(k)) { if (r == 0) { p = "ratchet_bar"; m = 2.0; } else { p = "crank"; m = 0.5; } }
@@ -107,7 +111,8 @@ public final class CrewDraw {
     if (!c.carry || c.carryKind < 0) return;
     if (c.carryKind == 100) { crate(dr, W, alpha); return; } double r = c.carryKind == 0 ? 3.2 : c.carryKind == 3 ? 5 : 4.2, lx = 9, ly = -0.55 * Nav.CREW_PX; if (c.job != null && c.job.team.size() > 1) { lx = 5; ly = -0.4 * Nav.CREW_PX; }
     if (hand != null && c.carryKind != 100) { lx = hand[0] + 1.5; ly = hand[1] + 1.5; } double px = W[0] * lx + W[2] * ly + W[4], py = W[1] * lx + W[3] * ly + W[5]; double[][] P = new double[10][]; for (int i = 0; i < 10; i++) { double a = i * Math.PI / 5; P[i] = new double[] { px + Math.cos(a) * r, py + Math.sin(a) * r }; }
-    dr.fill(P, c.carryKind == 3 ? 120 : 46, c.carryKind == 3 ? 80 : 46, c.carryKind == 3 ? 40 : 52, alpha);
+    dr.fill(P, c.carryKind == 3 ? 120 : 30, c.carryKind == 3 ? 80 : 30, c.carryKind == 3 ? 40 : 36, alpha);
+    if (c.carryKind != 3) { double[][] Q = new double[8][]; for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; Q[i] = new double[] { px - 0.25 * r + Math.cos(a) * 0.62 * r, py - 0.3 * r + Math.sin(a) * 0.62 * r }; } dr.fill(Q, 78, 80, 90, alpha); }   // a round shot: dark iron with a lit side
   }
   /** the aid crate (placeholder: a plain wooden box with a red cross, to be replaced by your picture) */
   static void crate(Painter dr, double[] W, double alpha) {

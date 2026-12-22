@@ -382,7 +382,7 @@ public final class Crew {
     if (pm == 1) { ladderStep(dt, dx, dy, run); return; }
     if (pm == 2) { wallStep(dt, dx, dy); return; }
     if (pm == 4) { hangStep(dt, dx, dy); return; }
-    crouch = dy > 0 && ea < 0 && !stairNear();
+    crouch = dy > 0 && !stairNear() && (ea < 0 || !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea) || sq.ladderEdge(ea, eb) || sq.ladderEdge(eb, ea)));
     if (jumpReq) { jumpReq = false; boolean onStairEdge = ea >= 0 && (sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea));
       if (dy > 0) { if (tryLadder(true)) { ladderStep(dt, 0, 0, run); return; } if (onTop && ea < 0 && tryWall()) { wallStep(dt, 0, 0); return; } }
       if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
