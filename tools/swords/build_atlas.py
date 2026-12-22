@@ -23,7 +23,16 @@ CLASSES = {
   "scimitar":  ("Curved sabre",        "sabre", 1, 0.90, 15, 24, 1.10),
   "long":      ("Longsword",           "twohand", 2, 1.25, 20, 32, 0.90),
   "great":     ("Great sword",         "twohand", 2, 1.55, 27, 42, 0.68),
+  "katana":    ("Katana",              "sabre", 1, 0.95, 18, 28, 1.15),
+  "dagger":    ("Dagger",              "dagger", 1, 0.40, 7, 13, 1.50),
+  "falchion":  ("Messer or falchion",  "sabre", 1, 0.85, 17, 26, 0.95),
+  "estoc":     ("Estoc",               "twohand", 2, 1.20, 17, 27, 0.95),
+  "flamberge": ("Flamberge",           "twohand", 2, 1.50, 26, 38, 0.75),
+  "hunting":   ("Hunting sword",       "sabre", 1, 0.70, 13, 20, 1.15),
+  "yataghan":  ("Yataghan",            "sabre", 1, 0.70, 14, 22, 1.15),
 }
+# per-sword corrections made by looking at each picture (id -> class); the shape metrics alone get many wrong
+OVR = json.load(open(os.path.join(SRC, "overrides.json")))
 def metrics(im):
     A = im[..., 3] > 40; H, W = A.shape
     wid = A.sum(1).astype(float); k5 = np.convolve(wid, np.ones(5) / 5, "same"); g = int(np.argmax(k5[int(H * .5):])) + int(H * .5)
@@ -47,13 +56,15 @@ def classify(m):
     if b >= 0.05 and sag >= 0.015: return "hanger"
     if Rr >= 3.8: return "sidesword"
     return "arming"
-def hilt_tag(m):
+def hilt_tag(m, cl=None):
     Rr = m["R"]
+    if cl == "katana": return "tsuba and wrapped grip"
+    if cl == "dagger": return "dagger"
     return "swept hilt" if Rr >= 7 else "basket hilt" if Rr >= 5 else "knuckle-bow hilt" if Rr >= 3.6 else "cross hilt"
 meta = json.load(open(os.path.join(SRC, "swords.json")))["swords"]
 items, sprites = [], []; UPS = []
 for k in sorted(meta):
-    im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl = classify(m); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]
+    im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl = OVR.get(k) or classify(m); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]
     im = np.rot90(im, 2).copy()                                           # the game draws hilt up, tip down
     A = im[..., 3] > 40; H, W = A.shape
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
@@ -64,7 +75,7 @@ for k in sorted(meta):
     Gr = np.nonzero(sp[:int(hp * m["hf"]) + 1, :, 3] > 40)[1]; cx = float(np.mean(np.nonzero(sp[:max(2, int(hp * m["hf"])), :, 3] > 40)[1])) if Gr.size else sw_ / 2
     hf = m["hf"]; gA = round(0.45 * hf, 3) if hands == 2 else round(0.5 * hf, 3); gB = round(0.95 * hf, 3) if hands == 2 else None
     dm = (m["body"] - 0.04) * 80                                           # a broader blade cuts a little deeper
-    d = dict(id="sw_" + k.lower(), name="%s, %s (%s)" % (name, hilt_tag(m), k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
+    d = dict(id="sw_" + k.lower(), name="%s, %s (%s)" % (name, hilt_tag(m, cl), k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
              speed=spd, cx=round(cx, 1), cls=cl)
     if pxm != PXM: d["pxm"] = pxm
     items.append(d); sprites.append(sp)
