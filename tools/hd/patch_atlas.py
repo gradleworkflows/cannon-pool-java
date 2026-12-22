@@ -18,6 +18,8 @@ def pic(i): w = by[i]; return at.crop((int(w["x"]), int(w["y"]), int(w["x"] + w[
 def axis(img, r0, r1):
     a = np.asarray(img)[..., 3] > 40; pts = [(r, np.nonzero(a[r])[0].mean()) for r in range(r0, r1) if a[r].any()]
     r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
+# positions the user set by hand in tools/hd/place/handle_placer.html (handle pivot = the bottom centre of the handle, measured from the blade's top centre, in pixels; turn in degrees, clockwise)
+PLACE = {"sw_ka225": (0, 1.3, 0), "sw_ka227": (-0.3, 2.7, -4), "sw_ka030": (2, 3.3, 0), "sw_ka006": (0.7, 60, -2), "sw_ka031": (-0.8, 3.3, 0)}
 new = {}
 for rid, spec in HANDLE.items():
     donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0; mirror = len(spec) > 3 and spec[3]; ds = spec[4] if len(spec) > 4 else 1.0; flip = len(spec) > 5 and spec[5]; stretch = spec[6] if len(spec) > 6 else 1.0      # stretch: handle made thicker (a ko-katana is a compact, stout sword)      # mirror: the game draws every curved blade bulging to the left with the point to the right; KA031 was the other way round
@@ -30,6 +32,11 @@ for rid, spec in HANDLE.items():
     rec = rec.crop((0, cut, by[rid]["w"], by[rid]["h"]))
     if mirror: rec = rec.transpose(Image.FLIP_LEFT_RIGHT)
     if bs != 1.0: rec = rec.resize((max(4, round(rec.width * bs)), round(rec.height * bs)), Image.LANCZOS)
+    if rid in PLACE:
+        dx, dy, tn = PLACE[rid]; M = 40; CW = rec.width + top.width * 2 + 2 * M; CH = rec.height + top.height * 2 + 2 * M; bx, byy = CW / 2, top.height + M
+        cv = Image.new("RGBA", (CW, CH), (0, 0, 0, 0)); cv.alpha_composite(rec, (int(round(bx - rec.width / 2)), int(round(byy))))
+        lay = Image.new("RGBA", (CW, CH), (0, 0, 0, 0)); lay.paste(top, (int(round(bx + dx - top.width / 2)), int(round(byy + dy - top.height))))
+        lay = lay.rotate(-tn, resample=Image.BICUBIC, center=(bx + dx, byy + dy)); cv.alpha_composite(lay); bb = cv.getbbox(); out = cv.crop(bb); new[rid] = (out, int(round(byy + dy)) - bb[1]); print(rid, "placed by hand ->", out.size); continue
     sd, _ = axis(top, 2, top.height - 5); sr, cr = axis(rec, 1, 14)
     ang = np.degrees(np.arctan(sr)) - np.degrees(np.arctan(sd)) + 0.0
     pad = 14; T = Image.new("RGBA", (top.width + 2 * pad, top.height + 2 * pad), (0, 0, 0, 0)); T.paste(top, (pad, pad))
