@@ -237,11 +237,13 @@ public final class CaptainSprite {
       picture(dr, W, p, pfax, pfay, psc, big, lk, lk.alpha, g, PM);
       hand = new double[] { b.prevHand[0] + (hand[0] - b.prevHand[0]) * u, b.prevHand[1] + (hand[1] - b.prevHand[1]) * u }; wang = b.prevWang + (wang - b.prevWang) * u;
     }
+    boolean propBehind = lk.prop != null && Carriage.has(lk.prop);   // a held tool goes behind the body: the near hand and arm are drawn over the shaft, so it reads as gripped and never cuts across the face
+    if (propBehind) CrewRig.prop(dr, W, hand, Math.toRadians(wang), lk);
     double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-fax * sc, -fay * sc), CrewRig.S(sc, sc)));
     picture(dr, W, f, fax, fay, sc, big, lk, lk.alpha * u, g, M);
     if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0) { double[] hd = heads.get(f.key); if (hd != null) Gear.draw(dr, M, hd, lk, lk.alpha * u); }
     lk.handOut = hand;
-    if (lk.prop != null && Carriage.has(lk.prop)) CrewRig.prop(dr, W, hand, Math.toRadians(wang), lk);
+    if (propBehind) { }
     else if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;
   }
