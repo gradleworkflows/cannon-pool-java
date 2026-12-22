@@ -126,8 +126,8 @@ public final class Crew {
     double[][] e = Rig.ropeLocalPts(b, r); double[] lo = e[0][1] >= e[1][1] ? e[0] : e[1], hi = lo == e[0] ? e[1] : e[0]; double len = Math.max(8, Math.hypot(hi[0] - lo[0], hi[1] - lo[1]));
     if (jumpReq) { jumpReq = false; if (dy > 0) letGo(0, 0); else letGo(dx != 0 ? dx * (run ? RUN : WALK) * K() * 1.5 : face * 40, JUMP_V * 0.8); return; }
     double sx0 = x, sy0 = y, ls0 = ladS;
-    double rx = hi[0] - lo[0], ry = hi[1] - lo[1]; boolean monkey = Math.abs(ry) < 0.6 * Math.abs(rx);   // a near-flat ratline: swing along it hand over hand
-    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_HANG; runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
+    double rx = hi[0] - lo[0], ry = hi[1] - lo[1]; boolean monkey = Math.abs(ry) < Math.abs(rx);   // a near-flat ratline: swing along it hand over hand
+    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_CRAWLR; runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
     double R = 15 * K(), mv = -dy * 30 * K() * dt;   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
     if (dy != 0 || ladD < 0) { ladD += mv; } ladD = Math.max(-1, Math.min(len + R, ladD)); ladS = Math.max(0, Math.min(1, ladD0(len, R)));
     if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = outerNode(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }   // the foot of a ratline: onto the deck or the ground outside, never through the planking to a place inside the hull
@@ -426,7 +426,7 @@ public final class Crew {
     } else { double[] a = nav.nodes.get(pn); x = a[0]; y = a[1]; }
     if (dx != 0) face = dx > 0 ? 1 : -1;
     if (moved && Math.hypot(x - px0, y - py0) < 0.02) moved = false;           // pushing against an end or a corner: he stands, he does not walk on the spot
-    if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair && sq.ladderEdge(ea >= 0 ? ea : pn, ea >= 0 ? eb : pn) ? CrewAnim.A_CLIMB : onStair ? CrewAnim.A_STAIR : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
+    if (moved) { phase += v * dt / (13.0 * K()) * Math.PI; act = onStair && sq.ladderEdge(ea >= 0 ? ea : pn, ea >= 0 ? eb : pn) ? CrewAnim.A_CLIMB : onStair ? CrewAnim.A_STAIR : crouch ? CrewAnim.A_CRAWL : run ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = run; } else { act = CrewAnim.A_IDLE; runs = false; }
     pose(dt);
   }
   /** the body as a box for hits: {half width, half height, height of the centre above the feet} in design px; a crouching, sitting or kneeling sailor is a lower box, a standing one as tall as he is drawn */

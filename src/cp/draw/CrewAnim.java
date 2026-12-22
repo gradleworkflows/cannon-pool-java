@@ -16,7 +16,7 @@ public final class CrewAnim {
   public static final int BARE = 0, SWORD = 1, SWORD_PISTOL = 2, PISTOL = 3;
   public static final int A_IDLE = 0, A_WALK = 1, A_RUN = 2, A_STAIR = 3, A_CLIMB = 4, A_JUMP = 5, A_GUARD = 6, A_ATTACK = 7, A_HIT = 8, A_DEAD = 9, A_RELOAD = 10, A_BLOCK = 11, A_HANG = 12, A_SIT = 13, A_GRAB = 14, A_CARRY = 15, A_LOAD = 16, A_FIRE = 17, A_HAUL = 18, A_COOK = 19, A_CHOP = 20,
     A_WORM = 21, A_SWAB = 22, A_VENT = 23, A_POWDER = 24, A_RAM = 25, A_WAD = 26, A_PRICK = 27, A_PRIME = 28, A_COVER = 29, A_AIM = 30, A_HOLD = 31, A_LIFT = 32,
-    A_SLING = 33, A_CRANK = 34, A_PULL = 35, A_SHOVEL = 36, A_GETUP = 37;   // the shell crane: hook the shell on its sling, crank the winch, haul the traverse line (placeholder poses, polish in the rig bench)   // the gun steps and holding a shot (placeholder poses until the rig bench frames are baked)
+    A_SLING = 33, A_CRANK = 34, A_PULL = 35, A_SHOVEL = 36, A_GETUP = 37, A_CRAWL = 38, A_CRAWLR = 39;   // the shell crane: hook the shell on its sling, crank the winch, haul the traverse line (placeholder poses, polish in the rig bench)   // the gun steps and holding a shot (placeholder poses until the rig bench frames are baked)
   static final double D = Math.PI / 180;
 
   /** one attack: how long, when it lands (fraction), melee (0) or shot (1), the ranges it suits (px at the 27 px sailor scale), damage, and the pose keyframes {t, joints, degrees} */

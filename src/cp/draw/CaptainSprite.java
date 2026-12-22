@@ -98,6 +98,8 @@ public final class CaptainSprite {
       case CrewAnim.A_HIT: return has(s, "hit") ? prog(s, "hit", Math.min(1, c.sHitAge() / 0.45)) : null;
       case CrewAnim.A_JUMP: { if (!has(s, "air")) return null; double t = (Math.max(-Crew.JUMP_V, Math.min(450, c.sVy())) + Crew.JUMP_V) / (450 + Crew.JUMP_V); int k = s.counts.get("air"); return "air_" + String.format("%02d", Math.max(0, Math.min(k - 1, (int) Math.round(t * (k - 1))))); }
       case CrewAnim.A_CLIMB: return has(s, "climb") ? cyc(s, "climb", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_CRAWL: return has(s, "crawl") ? cyc(s, "crawl", ph / (2 * Math.PI)) : null;
+      case CrewAnim.A_CRAWLR: return has(s, "crawlrat") ? cyc(s, "crawlrat", ph / (2 * Math.PI)) : null;
       case CrewAnim.A_HANG: return has(s, "hang") ? cyc(s, "hang", ph / (2 * Math.PI)) : null;
       // the crew jobs, baked from the Animator ("Plays as" grab / carry / haul / load / fire / cook / chop); until a bake exists the procedural pose is used
       case CrewAnim.A_CARRY: return has(s, "carry") ? cyc(s, "carry", ph / (2 * Math.PI)) : null;
