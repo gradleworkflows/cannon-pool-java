@@ -29,6 +29,7 @@ CLASSES = {
   "estoc":     ("Estoc",               "twohand", 2, 1.20, 17, 27, 0.95),
   "flamberge": ("Flamberge",           "twohand", 2, 1.50, 26, 38, 0.75),
   "hunting":   ("Hunting sword",       "sabre", 1, 0.70, 13, 20, 1.15),
+  "pata":      ("Pata", "sabre", 1, 0.95, 17, 25, 1.00),
   "yataghan":  ("Yataghan",            "sabre", 1, 0.70, 14, 22, 1.15),
 }
 # per-sword corrections made by looking at each picture (id -> class); the shape metrics alone get many wrong
@@ -61,11 +62,26 @@ def hilt_tag(m, cl=None):
     if cl == "katana": return "tsuba and wrapped grip"
     if cl == "dagger": return "dagger"
     return "swept hilt" if Rr >= 7 else "basket hilt" if Rr >= 5 else "knuckle-bow hilt" if Rr >= 3.6 else "cross hilt"
-meta = json.load(open(os.path.join(SRC, "swords.json")))["swords"]
+def point_tip(im):
+    """many museum photos end in a flat cut where the tip was cropped or broken: a blade that ends square looks cut. When the last rows are as wide as the blade, only take pixels away: the last stretch is trimmed to a point (edges meet along the blade's own centre line), nothing is drawn."""
+    A = im[..., 3] > 40; ys = np.nonzero(A.any(1))[0]; y0, y1 = ys.min(), ys.max(); H = y1 - y0 + 1
+    wid = A.sum(1).astype(float); wref = float(np.median(wid[y0 + int(H * .55):y0 + int(H * .75)]))
+    wl = float(np.mean(wid[y1 - 2:y1 + 1]))
+    if wref < 3 or wl < 0.38 * wref: return im, False
+    n = int(min(0.2 * H, max(2.6 * wref, 12)))
+    out = im.copy(); a = out[..., 3].astype(np.float32)
+    cen = np.array([np.mean(np.nonzero(A[r])[0]) if A[r].any() else np.nan for r in range(im.shape[0])])
+    for j, r in enumerate(range(y1 - n + 1, y1 + 1)):
+        if np.isnan(cen[r]): continue
+        tt = (j + 1) / n; hw = max(0.6, 0.5 * wref * (1 - tt) ** 0.85)
+        xs = np.arange(im.shape[1]); m = np.clip(hw + 0.5 - np.abs(xs - cen[r]), 0, 1); a[r] *= m
+    out[..., 3] = np.clip(a, 0, 255).astype(np.uint8); return out, True
+meta = json.load(open(os.path.join(SRC, "swords.json")))["swords"]; POINTED = []
 items, sprites = [], []; UPS = []
 for k in sorted(meta):
-    im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl = OVR.get(k) or classify(m); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]
+    im = cv2.imread(os.path.join(SRC, "swords", k + ".png"), cv2.IMREAD_UNCHANGED); m = metrics(im); cl, _, cname = (OVR.get(k) or classify(m)).partition("|"); name, fam, hands, L, dmin, dmax, spd = CLASSES[cl]; name = cname or name
     im = np.rot90(im, 2).copy()                                           # the game draws hilt up, tip down
+    im, pt = point_tip(im); (POINTED.append(k) if pt else None)
     A = im[..., 3] > 40; H, W = A.shape
     tip = np.mean(np.nonzero(A[int(H * .94):].any(0))[0]) if A[int(H * .94):].any() else W / 2; hx = np.mean(np.nonzero(A[:int(H * .12)].any(0))[0]) if A[:int(H * .12)].any() else W / 2
     if tip < hx - 0.01 * W and m["sag"] > 0.02: im = im[:, ::-1].copy(); A = im[..., 3] > 40       # curved blades bend to the right, like the ones already in the atlas
@@ -75,11 +91,11 @@ for k in sorted(meta):
     Gr = np.nonzero(sp[:int(hp * m["hf"]) + 1, :, 3] > 40)[1]; cx = float(np.mean(np.nonzero(sp[:max(2, int(hp * m["hf"])), :, 3] > 40)[1])) if Gr.size else sw_ / 2
     hf = m["hf"]; gA = round(0.45 * hf, 3) if hands == 2 else round(0.5 * hf, 3); gB = round(0.95 * hf, 3) if hands == 2 else None
     dm = (m["body"] - 0.04) * 80                                           # a broader blade cuts a little deeper
-    d = dict(id="sw_" + k.lower(), name="%s, %s (%s)" % (name, hilt_tag(m, cl), k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
+    d = dict(id="sw_" + k.lower(), name="%s (%s)" % (name, k), family=fam, hands=hands, lenM=L, tipUp=False, gripA=gA, gripB=gB, dmin=round(dmin + dm), dmax=round(dmax + dm),
              speed=spd, cx=round(cx, 1), cls=cl)
     if pxm != PXM: d["pxm"] = pxm
     items.append(d); sprites.append(sp)
-print("pictures stretched larger than their source (pixel risk):", UPS)
+print("tips trimmed to a point on", len(POINTED), "swords"); print("pictures stretched larger than their source (pixel risk):", UPS)
 if any(v > 1.15 for _, v in UPS): sys.exit("RULE BROKEN: a weapon picture is blown up past its source (it would look like pixel art): %s" % UPS)
 # the weapons made by extra_weapons.py (katana family, pike, hammer, mace, flails): already at 130 px/m
 EXD = os.path.join(SRC, "extra"); extra_ids = set()
@@ -87,6 +103,7 @@ for EXF in sorted(f for f in os.listdir(EXD) if f.startswith("extra") and f.ends
     for e in json.load(open(os.path.join(EXD, EXF))):
         if e["id"] in json.load(open(os.path.join(SRC, "aliases.json")))["remove"]: continue
         extra_ids.add(e["id"]); sp = cv2.imread(os.path.join(EXD, e["id"] + ".png"), cv2.IMREAD_UNCHANGED)
+        if e["id"].startswith("jian"): sp, _ = point_tip(sp)
         d = dict(id=e["id"], name=e["name"], family=e["family"], hands=e["hands"], lenM=e["lenM"], tipUp=False, gripA=e["gripA"], gripB=e["gripB"], dmin=e["dmin"], dmax=e["dmax"], speed=e["speed"], cx=e["cx"], cls="extra")
         if e.get("pxm", PXM) != PXM: d["pxm"] = e["pxm"]
         if e.get("risky"): d["risky"] = True
