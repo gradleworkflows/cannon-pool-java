@@ -18,7 +18,7 @@ public class CrawlT {
     in.helm = true; run(bt, in, 2); in.helm = false; run(bt, in, 2); if (sq.helm) { in.helm = true; run(bt, in, 2); in.helm = false; run(bt, in, 2); }
     // the floor: S held and walking crawls
     c.settleForTest(sq.top.get(sq.top.size() / 4)); in.down = true; in.walkR = true; run(bt, in, 20);
-    for (int k = 0; k < 6; k++) { run(bt, in, 9); System.out.println("floor act " + c.act + " crouch " + c.crouch + " x " + (int) c.x); shot(bt, a[0] + "_floor" + k + ".png", 5.0); }
+    for (int k = 0; k < 6; k++) { run(bt, in, 9); System.out.println("slope " + c.slope() + " y " + (int) c.y + " topY-60 " + (int) (sq.topY(c.x - 60) - c.y) + " topY+60 " + (int) (sq.topY(c.x + 60) - c.y) + " ang " + p.ang); System.out.println("floor act " + c.act + " crouch " + c.crouch + " x " + (int) c.x); shot(bt, a[0] + "_floor" + k + ".png", 5.0); }
     in.down = in.walkR = false; run(bt, in, 5);
     // the ratlines: slopes
     for (Body.RopeRt rp : p.ropes) if (rp.alive && "rat".equals(rp.t)) { double[][] e = Rig.ropeLocalPts(p, rp); System.out.println("rat dx " + (int) (e[1][0] - e[0][0]) + " dy " + (int) (e[1][1] - e[0][1])); }
