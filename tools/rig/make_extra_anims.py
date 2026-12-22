@@ -82,14 +82,16 @@ L.append(A("Cover the vent (thumb stall)", "cover", 0.7, [
     K(.4,  body=(5, 3.5), torso=20, head=12, armN=-34, armF=-26, thighN=-28, bootN=26, thighF=16, bootF=16),
     K(.7,  body=(3, 2.8), torso=12, head=7, armN=-78, armF=-22, thighN=-24, bootN=22, thighF=16, bootF=16)], n=12))
 # crawling on the floor, on hands and knees: the hands reach forward in turn and the knees follow (loops, 1.1 s)
-def crawl(name, plays, by, torso, head, reach, pull, lead, trail):
-    # prone: chest on the floor, legs trailing behind; arms alternately reach and drag, the legs alternately draw up and push
+def crawl(name, plays, by, torso, head, nrch, npul, frch, fpul, lead, trail):
+    # prone: chest down, legs trailing behind; the arms alternately reach and drag, the legs alternately draw up and push
+    # (the far arm is drawn with a different zero: about -175 is level, -100 is level for the near arm)
     ks = []
-    for t, aN, aF, thN, boN, thF, boF, dz in [(0, reach, pull, trail[0], trail[1], lead[0], lead[1], 0), (.25, (reach+pull)/2, (reach+pull)/2, 80, 10, 70, 30, 1.5), (.5, pull, reach, lead[0], lead[1], trail[0], trail[1], 0), (.75, (reach+pull)/2, (reach+pull)/2, 70, 30, 80, 10, 1.5)]:
+    for t, aN, aF, thN, boN, thF, boF, dz in [(0, nrch, fpul, trail[0], trail[1], lead[0], lead[1], 0), (.25, (nrch+npul)/2, (frch+fpul)/2, 80, 10, 70, 30, 1.5), (.5, npul, frch, lead[0], lead[1], trail[0], trail[1], 0), (.75, (nrch+npul)/2, (frch+fpul)/2, 70, 30, 80, 10, 1.5)]:
         ks.append(K(t, body=(by[0], by[1] + dz), torso=torso, head=head, armN=aN, armF=aF, thighN=thN, bootN=boN, thighF=thF, bootF=boF))
     return A(name, plays, 1.3, ks, n=16)
-L.append(crawl("Crawl on the floor", "crawl", (30, 84), 88, -25, -104, -94, (62, 55), (88, 4)))
-L.append(crawl("Crawl along a ratline", "crawlrat", (30, 84), 88, -30, -108, -96, (64, 55), (88, 4)))
+L.append(crawl("Crawl on the floor", "crawl", (30, 104), 86, -35, -128, -112, -190, -168, (62, 55), (88, 4)))
+# on a ratline: the hands hold the rope ahead (the frames are anchored at the hand), the body lies along the net
+L.append(crawl("Crawl along a ratline", "crawlrat", (30, 80), 86, -40, -88, -104, -148, -168, (64, 55), (88, 4)))
 # the held tool's angle per key (0 = pointing down, 90 = forward, 180 = up): the blade down when digging / chopping, up when it is lifted
 TOOL = {'shovel': [45, 28, 85, 125, 70], 'chop': [35, 150, 12, 35], 'cook': [30, 45, 32, 20], 'plug': [75, 165, 60]}
 for a in L:

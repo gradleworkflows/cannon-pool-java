@@ -33,7 +33,7 @@ public final class CaptainSprite {
       try { for (com.badlogic.gdx.utils.JsonValue ch = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("chars/heads.json")).child; ch != null; ch = ch.next) for (com.badlogic.gdx.utils.JsonValue it = ch.child; it != null; it = it.next) heads.put("chr:" + ch.name + "/" + it.name, it.asDoubleArray()); } catch (RuntimeException e) { heads.clear(); } }
     return cap.frames.containsKey("walk0") || cap.frames.containsKey("walk_00");
   }
-  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0; f.t = it.getDouble("t", -1); return f; }
+  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0 || key.startsWith("crawlrat_"); f.t = it.getDouble("t", -1); return f; }
 
   /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
   /** tool jobs (ram, worm, swab, shovel, ...) were baked with both hands on the tool: baked as t_<name>; any sailor uses them */

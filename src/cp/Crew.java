@@ -49,7 +49,7 @@ public final class Crew {
   public static final double JUMP_V = 310, HAND_UP = 46, BODY_H = 43;
   /** the physical body: set when the sailor is dead on a ship, or knocked down; then the ragdoll moves him and draws him */
   public Ragdoll rd; public double rdT, rdSlow; public boolean rdAlive; public double kickVx, kickVy;
-  public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
+  public double tilt; public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
   /** leave the floor: a jump (v0 > 0) or a step off an edge (v0 = 0) */
   void takeoff(double dx, boolean run, double v0) {
     ea = eb = -1; pm = 3; vy = -v0; vx = dx * (run ? RUN : WALK) * K() * 1.1; peakY = y; jumping = true; climbing = false; atk = null; act = CrewAnim.A_JUMP; actT = 0; u = 0; noGrabT = 0.12; lad = null; if (dx != 0) face = dx > 0 ? 1 : -1; if (v0 == 0) x += dx * 5;   // stepped off an end: clear of the floor line he left
@@ -127,7 +127,7 @@ public final class Crew {
     if (jumpReq) { jumpReq = false; if (dy > 0) letGo(0, 0); else letGo(dx != 0 ? dx * (run ? RUN : WALK) * K() * 1.5 : face * 40, JUMP_V * 0.8); return; }
     double sx0 = x, sy0 = y, ls0 = ladS;
     double rx = hi[0] - lo[0], ry = hi[1] - lo[1]; boolean monkey = Math.abs(ry) < Math.abs(rx);   // a near-flat ratline: swing along it hand over hand
-    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_CRAWLR; runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
+    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_CRAWLR; tilt = Math.atan2(ry, rx); runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
     double R = 15 * K(), mv = -dy * 30 * K() * dt;   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
     if (dy != 0 || ladD < 0) { ladD += mv; } ladD = Math.max(-1, Math.min(len + R, ladD)); ladS = Math.max(0, Math.min(1, ladD0(len, R)));
     if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = outerNode(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }   // the foot of a ratline: onto the deck or the ground outside, never through the planking to a place inside the hull

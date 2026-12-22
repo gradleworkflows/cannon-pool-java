@@ -41,6 +41,7 @@ public final class CrewDraw {
       if (c.fadeA < 0.02) continue;
       if (c.rd != null) { Ragdoll rg = c.rd; double[] Wr = CrewRig.mul(F, CrewRig.mul(CrewRig.T(rg.px(), rg.py()), CrewRig.S(rg.face, 1))); CrewRig.Look lr = new CrewRig.Look(); lr.fig = c.fig; lr.main = c.main; lr.off = c.off; lr.alpha = alpha * c.fadeA * hf; if (c.team() == 1) { lr.tr = 255; lr.tg = 232; lr.tb = 232; } RagSprite.draw(dr, F, rg, rg.rig, lr); continue; }
       double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.S(c.face, 1)));
+      if (c.act == CrewAnim.A_CRAWLR) { double th = Math.atan(Math.tan(c.tilt)); W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y - Crew.HAND_UP), CrewRig.mul(CrewRig.R(th), CrewRig.mul(CrewRig.T(0, Crew.HAND_UP), CrewRig.S(c.face, 1))))); }   // on a ratline the body lies along the rope, turning about the hands
       CrewRig.Look lk = new CrewRig.Look(); lk.fig = c.fig; lk.main = c.wield(); lk.flip = c.grip == 2; lk.off = c.off; lk.chainKey = c; lk.flash = c.flash; lk.alpha = alpha * c.fadeA * hf;
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
