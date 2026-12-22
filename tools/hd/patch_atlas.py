@@ -11,7 +11,7 @@ root = sys.argv[1] if len(sys.argv) > 1 else "."
 art = os.path.join(root, "res/art"); aF, jF = os.path.join(art, "WEAPON_atlas.png"), os.path.join(art, "weapons.json")
 DROP = ["sw_kb104", "sw_kb105", "sw_kb106", "sw_kb110"]          # blades cut off in the photo (no real tip to copy): pata x3 and the pedang
 RESCALE = {"sw_ka219": 0.76, "sw_ka258": 0.76, "sw_kb114": 0.76}   # fist swords: the gauntlet was far too big
-HANDLE = {"sw_ka225": ("sw_ka266", 50), "sw_ka227": ("sw_ka266", 49), "sw_ka030": ("sw_ka141", 46), "sw_ka006": ("sw_ka141", 0, 0.73), "sw_ka031": ("sw_ka266", 0, 0.73)}   # id: (donor, rows of tang to cover, blade scale). The two bare blades had been drawn at 0.95 m as the whole sword; a katana blade is about 0.70 m, so they shrink before the handle goes on
+HANDLE = {"sw_ka225": ("sw_ka266", 50), "sw_ka227": ("sw_ka266", 49), "sw_ka030": ("sw_ka141", 46), "sw_ka006": ("sw_ka141", 0, 1.0), "sw_ka031": ("sw_ka266", 0, 1.0, True)}   # id: (donor, rows of tang to cover, blade scale). The two bare blades had been drawn at 0.95 m as the whole sword; a katana blade is about 0.70 m, so they shrink before the handle goes on
 J = json.load(open(jF, encoding="utf-8")); by = {i["id"]: i for i in J["items"]}; at = Image.open(aF).convert("RGBA")
 def pic(i): w = by[i]; return at.crop((int(w["x"]), int(w["y"]), int(w["x"] + w["w"]), int(w["y"] + w["h"])))
 def axis(img, r0, r1):
@@ -19,9 +19,10 @@ def axis(img, r0, r1):
     r = np.array([p[0] for p in pts], float); c = np.array([p[1] for p in pts]); k = np.polyfit(r, c, 1); return k[0], np.polyval(k, r1)   # dx per row, centre at r1
 new = {}
 for rid, spec in HANDLE.items():
-    donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0
+    donor, cut = spec[0], spec[1]; bs = spec[2] if len(spec) > 2 else 1.0; mirror = len(spec) > 3 and spec[3]      # mirror: the game draws every curved blade bulging to the left with the point to the right; KA031 was the other way round
     d = pic(donor); da = np.asarray(d)[..., 3] > 40; wd = da.sum(1); tr = int(np.argmax(wd[40:95])) + 40           # the tsuba = the widest row
     top = d.crop((0, 0, d.width, min(d.height, tr + 4))); rec = pic(rid).crop((0, cut, by[rid]["w"], by[rid]["h"]))
+    if mirror: rec = rec.transpose(Image.FLIP_LEFT_RIGHT)
     if bs != 1.0: rec = rec.resize((max(4, round(rec.width * bs)), round(rec.height * bs)), Image.LANCZOS)
     sd, _ = axis(top, 4, top.height - 8); sr, cr = axis(rec, 1, 14)
     ang = np.degrees(np.arctan(sr)) - np.degrees(np.arctan(sd))
