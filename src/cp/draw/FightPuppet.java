@@ -14,7 +14,7 @@ public final class FightPuppet {
 
   /** per fencer: where the feet stand (world x), and the step in progress */
   /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; public static int STEPS;
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; }
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; double fx, fy; boolean fi; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -100,7 +100,9 @@ public final class FightPuppet {
     double[] A1 = ik(shN[0], shN[1], ad[0], ad[1], l1p * sc, l2p * sc, 1.12, 1);
     double[] hand = { A1[2], A1[3] };
     double wr = Math.toRadians(wang), bx = Math.sin(wr), by = Math.cos(wr); boolean two = lk.main != null && lk.main.hands == 2;
-    double[] ft = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.13 * P - 0.05 * P * lean - s.rx * 0.5 * P, shF[1] + 0.14 * P + 0.06 * P * lean };
+    double[] rest = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.13 * P - 0.05 * P * lean - s.rx * 0.5 * P, shF[1] + 0.14 * P + 0.06 * P * lean };
+    double[][] fsx = c.fists(); double[] ft = fsx.length > 0 ? new double[] { fsx[0][0], fsx[0][1] } : rest;      // the free hand goes where the game puts it: raised in the guard, or on the second grip of a two-hander
+    if (!s.fi) { s.fx = ft[0]; s.fy = ft[1]; s.fi = true; } else { double a = Math.min(1, dt * 16); s.fx += (ft[0] - s.fx) * a; s.fy += (ft[1] - s.fy) * a; } ft = new double[] { s.fx, s.fy };
     double[] A2 = ik(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, 1);
     // ---- legs
     double[][] L = new double[2][];
@@ -116,7 +118,7 @@ public final class FightPuppet {
     if (hdat != null) { double fs = Nav.CREW_PX * big / CaptainSprite.height, gx = (hdat[2] + hdat[3]) / 2, gyy = (hdat[1] + hdat[4]) / 2; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(hc[0], hc[1]), CrewRig.mul(CrewRig.R(hrot), CrewRig.mul(CrewRig.S(fs, fs), CrewRig.T(-gx, -gyy))))); Gear.draw(dr, M, hdat, lk, lk.alpha); }
     arm(dr, W, ar, A1, shN, armS, elP, hdP, sc, lk);
     lk.handOut = hand; lk.anchor = -1; if (lk.main != null) CrewRig.weapon(dr, W, hand, wr, 0, lk);
-    return true;
+    c.pupDrew = true; return true;
   }
   static double[] off(double[] Rt, double[] pel, double[] pv, double[] tpv, double sc) { double[] o = CrewRig.ap(Rt, (pv[0] - tpv[0]) * sc, (pv[1] - tpv[1]) * sc); return new double[] { pel[0] + o[0], pel[1] + o[1] }; }
 

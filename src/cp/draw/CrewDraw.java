@@ -47,7 +47,7 @@ public final class CrewDraw {
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
-      if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); fists(dr, W, c, lk.alpha); continue; }     
+      c.pupDrew = false; if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); if (!c.pupDrew) fists(dr, W, c, lk.alpha); continue; }     
       carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);

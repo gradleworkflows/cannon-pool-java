@@ -244,7 +244,7 @@ public final class Crew {
   public boolean pupLive; public boolean swordLiveNow() { return swordLive; } /** should the jointed fencing body be drawn: while fencing, and also while stunned by a blow or blocking (the baked poses of those would pop at the change) */ public boolean pupNow() { return pupLive || swordLive; }
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
-  public static boolean SHOW_FISTS = true;
+  public static boolean SHOW_FISTS = true; public boolean pupDrew;
   public double[][] fists() {
     if (!SHOW_FISTS || !swordLive || dead()) return new double[0][]; double P = Nav.CREW_PX, L = armL(); java.util.ArrayList<double[]> l = new java.util.ArrayList<>();
     if (guardT > 0.3 && oneHanded()) l.add(new double[] { Math.sin(gTh) * 0.8 * L * guardT + 0.10 * swLean * P, -0.70 * P + Math.cos(gTh) * 0.8 * L * guardT + 0.10 * swLean * P });
