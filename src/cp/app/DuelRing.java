@@ -29,7 +29,7 @@ public final class DuelRing {
     me.settleForTest(P.top.get(16)); me.face = 1;
     int fn = E.top.get(E.top.size() - 16); double bd = 1e18; for (int i = 0; i < E.top.size(); i++) { int nd = E.top.get(i); double dd = Math.abs(E.nav.nodes.get(nd)[0] - (me.x + 300)); if (dd < bd) { bd = dd; fn = nd; } }      // the foe starts a few sword-lengths away, not across the whole room
     foe = new Crew(E, fn); E.crew.add(foe); foe.stationTop(fn); if (fw != null) foe.arm(fw, null);
-    foe.face = -1; E.alarm(true);
+    foe.face = -1; E.alarm(true); me.fadeA = foe.fadeA = 1; me.fadeT = foe.fadeT = 0; cx = (me.x + foe.x) / 2; cy = me.y - 38;
     double fx0 = 1e18, fx1 = -1e18; for (int nd : P.top) { double xx = P.nav.nodes.get(nd)[0]; fx0 = Math.min(fx0, xx); fx1 = Math.max(fx1, xx); } for (Squad q : new Squad[] { P, E }) { q.duelFloor = me.y; q.duelX0 = fx0 - 20; q.duelX1 = fx1 + 20; }      // the ring's floor: a fighter knocked down lies on it
   }
   public void frame(double dt, InputState in, boolean esc) {
@@ -46,6 +46,7 @@ public final class DuelRing {
     for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = Battle.ATK_VARIANT[i]; if (sq.capAtk < 0 && in.mouse && !sq.capFight) sq.capAtk = in.up ? 1 : in.down ? 2 : 0;
     if (!foe.dead() && !me.dead()) foe.duelAggro(me);
     P.update(dt); E.update(dt); P.showInside = E.showInside = true;
+    for (Crew c : new Crew[] { me, foe }) if (c.rd == null && !c.dead() && c.y > P.duelFloor + 4) { int best = -1; double bd = 1e18; Squad q = c == me ? P : E; for (int nd : q.top) { double dd = Math.abs(q.nav.nodes.get(nd)[0] - c.x); if (dd < bd) { bd = dd; best = nd; } } if (best >= 0) { if (c == me) me.settleForTest(best); else c.stationTop(best); } }      // the ring has one floor: nobody drops through a hatch to a deck below
     for (Squad q : new Squad[] { P, E }) for (double[] e : q.events) if (e[0] == 3) sparks.add(new double[] { e[1], e[2], 0 });
     for (Iterator<double[]> it = sparks.iterator(); it.hasNext(); ) { double[] sp = it.next(); sp[2] += dt; if (sp[2] > 0.18) it.remove(); }
     // the camera follows the middle of the two, a little ahead of the captain
