@@ -68,12 +68,17 @@ public final class CaptainSprite {
   static final String[] AIM1 = { "guard", "thrust", "slash", "overhead", "backhand", "rising", "pommel" }, AIM2 = { "t_guard", "t_guardO", "t_thrust", "t_slash", "t_rising", "t_backhand", "t_pommel", "t_finisher" };
   /** a fighter whose arm follows the mouse: of all the painted attack and guard frames, the one whose hand and blade are nearest to where the arm wants them */
   static String aimPick(Set s, Crew c) {
-    double[] d = c.aimDesired(); Weapon w = c.wield(); boolean two = w != null && w.hands == 2; double sc = Nav.CREW_PX / s.rigHeight, best = 1e18; String bn = null;
+    double[] d = c.aimDesired(); Weapon w = c.wield(); boolean two = w != null && w.hands == 2; double sc = Nav.CREW_PX / s.rigHeight; final int K = 3; String[] kn = new String[K]; double[] ke = new double[K]; java.util.Arrays.fill(ke, 1e18);
     for (String fam : two ? AIM2 : AIM1) { if (!has(s, fam)) continue; int n = s.counts.get(fam);
       for (int i = 0; i < n; i++) { String nm = fam + "_" + String.format("%02d", i); F f = s.frames.get(nm); if (f == null) continue;
         double hx = (f.hx - f.ax) * sc, hy = (f.hy - f.ay) * sc, da = Math.toRadians(f.wang - d[2]); da = Math.atan2(Math.sin(da), Math.cos(da));
-        double e = (hx - d[0]) * (hx - d[0]) + (hy - d[1]) * (hy - d[1]) + 100 * da * da; if (e < best) { best = e; bn = nm; } } }
-    return bn;
+        double e = (hx - d[0]) * (hx - d[0]) + (hy - d[1]) * (hy - d[1]) + 100 * da * da;
+        for (int k = 0; k < K; k++) if (e < ke[k]) { for (int m = K - 1; m > k; m--) { ke[m] = ke[m - 1]; kn[m] = kn[m - 1]; } ke[k] = e; kn[k] = nm; break; } } }
+    if (kn[0] == null) return null;
+    // the painted poses are sparse: the nearest few are mixed, each by how close it is (a weight that falls to nothing at the K-th, so the mix never jumps when the set changes)
+    double[] wt = new double[K]; double sum = 0, e3 = ke[K - 1] >= 1e17 ? 1e17 : ke[K - 1]; for (int k = 0; k < K; k++) { if (kn[k] == null) continue; wt[k] = e3 >= 1e17 && k > 0 ? 0 : Math.max(0, 1 / (ke[k] + 4) - (e3 >= 1e17 ? 0 : 1 / (e3 + 4))); sum += wt[k]; }
+    if (sum <= 1e-12) { wt[0] = 1; sum = 1; } c.mixN = kn; c.mixW = wt; for (int k = 0; k < K; k++) wt[k] /= sum;
+    return kn[0];
   }
   static String rigPick(Set s, Crew c) {
     if (c.swordLiveNow()) { String n = aimPick(s, c); if (n != null) return n; }
@@ -198,6 +203,7 @@ public final class CaptainSprite {
   public static double FADE = 0.11;
   static String fam(String key) { int u = key.lastIndexOf('_'); return u > 0 && u + 1 < key.length() && Character.isDigit(key.charAt(u + 1)) ? key.substring(0, u) : key; }
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
+    if (c != null && c.mixN != null && c.swordLiveNow() && f.key.startsWith("chr:") | f.key.startsWith("cap:")) { boolean ok = putMix(dr, W, c, lk, f, h, big); c.mixN = null; if (ok) return true; }
     Blend b = null; if (c != null) { if (c.blend == null) c.blend = new Blend(); b = (Blend) c.blend; }
     double dt = 0; if (b != null) { long now = System.nanoTime(); dt = b.last == 0 ? 0 : Math.min(0.05, (now - b.last) / 1e9); b.last = now; }
     return putB(dr, W, b, dt, lk, f, h, big, groundOf(c));
@@ -247,6 +253,20 @@ public final class CaptainSprite {
     else if (lk.main != null) { lk.anchor = -1; CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); }
     return true;
   }
+  /** a fighter with his sword live: the picture is a mix of the nearest painted poses (and so are the hand and the blade's pivot), so the body glides with the mouse instead of stepping from pose to pose */
+  static boolean putMix(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f0, double h, double big) {
+    String[] mn = c.mixN; double[] mw = c.mixW; String pre = f0.key.substring(0, f0.key.lastIndexOf('_') > 0 ? f0.key.lastIndexOf('_') : f0.key.length()); int ix = f0.key.indexOf(':'), sl = f0.key.indexOf('/'); String base = f0.key.substring(0, sl > 0 ? sl + 1 : ix + 1);
+    double sc = Nav.CREW_PX * big / h; int n = 0; F[] fr = new F[mn.length]; double[] w = new double[mn.length];
+    for (int k = 0; k < mn.length; k++) { if (mn[k] == null || mw[k] <= 1e-4) continue; F f = null; for (Set s : allSets()) { f = s.frames.get(mn[k]); if (f != null && f.key.equals(base + mn[k])) break; f = null; } if (f == null) continue; fr[n] = f; w[n] = mw[k]; n++; }
+    if (n <= 1) return false;
+    double hx = 0, hy = 0, sx = 0, sy = 0, ws = 0; for (int k = 0; k < n; k++) { F f = fr[k]; hx += w[k] * (f.hx - f.ax) * sc; hy += w[k] * (f.hy - f.ay) * sc; double a = Math.toRadians(f.wang); sx += w[k] * Math.cos(a); sy += w[k] * Math.sin(a); ws += w[k]; }
+    double[] hand = { hx / ws, hy / ws }; double wang = Math.toDegrees(Math.atan2(sy, sx)); if (!Double.isNaN(lk.wangDeg)) wang = lk.wangDeg;
+    Integer[] ord = new Integer[n]; for (int k = 0; k < n; k++) ord[k] = k; java.util.Arrays.sort(ord, (a, b) -> Double.compare(w[a], w[b])); double cum = 0; Ground g = groundOf(c);
+    for (int q = 0; q < n; q++) { int k = ord[q]; F f = fr[k]; cum += w[k]; double al = q == 0 ? 1 : w[k] / cum; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-f.ax * sc, -f.ay * sc), CrewRig.S(sc, sc))); picture(dr, W, f, f.ax, f.ay, sc, big, lk, lk.alpha * al, g, M); }
+    F top = fr[ord[n - 1]]; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-top.ax * sc, -top.ay * sc), CrewRig.S(sc, sc))); double[] hd = heads.get(top.key); if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0 && hd != null) Gear.draw(dr, M, hd, lk, lk.alpha);
+    lk.handOut = hand; lk.anchor = -1; if (lk.main != null) CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); return true;
+  }
+  static java.util.List<Set> allSets() { java.util.ArrayList<Set> l = new java.util.ArrayList<>(chars.values()); l.add(cap); return l; }
   /** test hook: draw a frame through the blend with a given time step */
   public static boolean drawFrameBlend(Painter dr, double[] W, CrewRig.Look lk, String id, String frame, Object blendHolder[], double dt) {
     if (!ready()) return false; Set s = id == null ? cap : chars.get(id); if (s == null) return false; F f = s.frames.get(frame); if (f == null) return false;
