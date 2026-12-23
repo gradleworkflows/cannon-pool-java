@@ -1282,7 +1282,7 @@ public final class Crew {
     if (rdAlive && !dead()) {
       if (rdT > 1.1 && rdSlow > 0.3 || rdT > 5) {
         int n = sq.nav.nearest(rd.px(), rd.lowest(), 60 * K()); if (n < 0) n = sq.nav.nearest(rd.px(), rd.lowest(), 220 * K());
-        if (n >= 0) { rd = null; settle(n); hitT = 0; getT = 1.0; act = CrewAnim.A_IDLE; wait = 1.0; if (dest == pn) path = new int[0]; } else if (rdT > 12) { rd = null; die(); }
+        if (n >= 0) { double rx0 = rd.px(); rd = null; settle(n); if (Boolean.getBoolean("cp.dbgsettle")) System.err.println("SETTLE jump " + (int) (x - rx0)); hitT = 0; getT = 1.0; act = CrewAnim.A_IDLE; wait = 1.0; if (dest == pn) path = new int[0]; } else if (rdT > 12) { rd = null; die(); }
       }
     }
   }

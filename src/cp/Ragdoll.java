@@ -25,6 +25,7 @@ public final class Ragdoll {
     { CrewRig.P_PEL, CrewRig.P_KNA }, { CrewRig.P_KNA, CrewRig.P_FTA }, { CrewRig.P_PEL, CrewRig.P_KNB }, { CrewRig.P_KNB, CrewRig.P_FTB } };
   final double[] bl = new double[BONES.length];
   static final boolean NOLIM = Boolean.getBoolean("cp.nolim");
+  static final boolean NOKL = Boolean.getBoolean("cp.nokl"), NOKB = Boolean.getBoolean("cp.nokb");
   static final boolean NOBEND = Boolean.getBoolean("cp.nobend");
   public static final double SUB = 1.0 / 120, DAMP = 0.992, FRICTION = 0.18, ITER = 10;
 
@@ -98,10 +99,10 @@ public final class Ragdoll {
       // the shape: the neck does not fold the head onto the chest, the hips and the knees have limits, a knee and an elbow bend one way
       limit(CrewRig.P_HEAD, CrewRig.P_NECK, CrewRig.P_PEL, 125, 180);
       limit(CrewRig.P_NECK, CrewRig.P_PEL, CrewRig.P_KNA, 30, 180); limit(CrewRig.P_NECK, CrewRig.P_PEL, CrewRig.P_KNB, 30, 180);
-      limit(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, 18, 180); limit(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, 18, 180);
+      if (!NOKL) { limit(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, 18, 180); limit(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, 18, 180); }
       limit(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, 8, 180); limit(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, 8, 180);      // the arm bends (the fencing body has a real elbow); it was 160, which fought the bent arms of the fencing pose
       limit(CrewRig.P_PEL, CrewRig.P_NECK, CrewRig.P_ELA, 0, 175); limit(CrewRig.P_PEL, CrewRig.P_NECK, CrewRig.P_ELB, 0, 175);
-      if (!NOBEND) { bend(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, +1); bend(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, +1);
+      if (!NOBEND) { if (!NOKB) { bend(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, +1); bend(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, +1); }
       bend(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, -1); bend(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, -1); }
       // the legs do not pass through each other: the feet and knees keep a little apart
       dist(CrewRig.P_FTA, CrewRig.P_FTB, 3.5, 1e9, 0.5); dist(CrewRig.P_KNA, CrewRig.P_KNB, 3.5, 1e9, 0.5);
@@ -125,14 +126,15 @@ public final class Ragdoll {
   void bend(int a, int b, int c, int side) {
     double ux = x[b] - x[a], uy = y[b] - y[a], vx = x[c] - x[b], vy = y[c] - y[b], cr = (ux * vy - uy * vx) * face * side, ul = Math.hypot(ux, uy); if (ul < 1e-9) return;
     double c2 = cr / ul; if (c2 >= -0.4) return;       // only when it is clearly the wrong way
-    double nx = -uy / ul, ny = ux / ul, dd = vx * nx + vy * ny;     // the end's offset across the upper bone's line
-    double mv = Math.min(1.2, Math.abs(dd)), sg = dd > 0 ? -1 : 1; x[c] += sg * nx * mv; y[c] += sg * ny * mv; px[c] += sg * nx * mv; py[c] += sg * ny * mv;      // eased across (at most 1.2 px a pass): a hard mirror flip-flopped on lying bodies and fed them energy
+    // the middle joint is carried across the line from the first point to the last: a mirror image keeps both bones their length, so the bone constraints have nothing to fight (moving the end point made the foot buzz at the speed cap); no speed is given to it
+    double lx = x[c] - x[a], ly = y[c] - y[a], ll = Math.hypot(lx, ly); if (ll < 1e-6) return; double nx = -ly / ll, ny = lx / ll, off = (x[b] - x[a]) * nx + (y[b] - y[a]) * ny, mv = -2 * off * 0.5;
+    x[b] += nx * mv; y[b] += ny * mv; px[b] += nx * mv; py[b] += ny * mv;
   }
 
   void collide(Terrain T, boolean last) {
     for (int i = 0; i < CrewRig.NP; i++) {
       double[] q = T.push(x[i], y[i], px[i], py[i], r[i]); if (q == null) continue;
-      x[i] += q[0]; y[i] += q[1]; touched = true; if (last) contacts++;
+      x[i] += q[0]; y[i] += q[1]; if (Math.abs(q[2]) > 0.5) { px[i] += q[0]; py[i] += q[1]; } touched = true;      // a wall puts a body back without giving it the speed of the correction if (last) contacts++;
       // friction and no bounce: the part of the move that went into the ground is lost, the part along it is slowed
       double vx = x[i] - px[i], vy = y[i] - py[i], vn = vx * q[2] + vy * q[3];
       if (vn < 0) { vx -= vn * q[2] * 1.12; vy -= vn * q[3] * 1.12; double tx = -q[3], ty = q[2], vt = vx * tx + vy * ty; vx -= vt * tx * FRICTION; vy -= vt * ty * FRICTION; px[i] = x[i] - vx * 0.8; py[i] = y[i] - vy * 0.8; } else if (q[3] < -0.5) { px[i] = x[i] - vx * 0.6; py[i] = y[i] - vy * 0.6; }      // resting on the ground: a point that keeps touching it is calmed, so a hand or a foot cannot buzz      // a body on the ground loses a fifth of its speed at every touch: it lies down, it does not crawl or skate

@@ -39,7 +39,7 @@ public final class FightPuppet {
   /** a two-bone chain from s to the target h (lengths l1, l2; may stretch by `st`); the middle joint bends toward side n (+1 / -1 of the perpendicular). Returns {jx, jy, ex, ey} (middle joint, end) */
   static double[] ik(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side) {
     double dx = hx - sx, dy = hy - sy, d = Math.max(1e-6, Math.hypot(dx, dy)); double k = 1; double mx = (l1 + l2) * st; if (d > mx) { hx = sx + dx / d * mx; hy = sy + dy / d * mx; d = mx; }
-    double L1 = l1, L2 = l2; if (d > l1 + l2) { k = d / (l1 + l2); L1 *= k; L2 *= k; }
+    double L1 = l1, L2 = l2, lim = (Boolean.getBoolean("cp.oldik") ? 1.0 : 0.985) * (l1 + l2); if (d > lim) { k = d / lim; L1 *= k; L2 *= k; }      // never quite straight: at full stretch the bend (a sqrt of the distance) changes wildly for a hair of movement, and the knee popped
     d = Math.max(d, Math.abs(L1 - L2) + 1e-3); double ux = (hx - sx) / d, uy = (hy - sy) / d, a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     double nx = side * -uy, ny = side * ux; return new double[] { sx + ux * a + nx * hh, sy + uy * a + ny * hh, hx, hy, k };
   }
@@ -72,10 +72,11 @@ public final class FightPuppet {
     double[] fl = new double[2]; for (int k = 0; k < 2; k++) fl[k] = (s.fw[k] - base) * face - lsh;      // feet in the figure's space (origin = W)
     CaptainSprite.Ground g = CaptainSprite.groundOf(c);
     double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.11 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
-    double px = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean; double Lmax = Math.min(thigh + shinA, thigh + shinB);
+    double pxF = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean, pxI = 0.40 * ideal[0] + 0.60 * ideal[1] - lsh + 0.10 * P * lean, px = pxI + 0.7 * (pxF - pxI);      // the hips travel with the walker (smooth) and are only pulled a third of the way to the feet, which step in jumps: following the feet alone made the body surge and stall with every step double Lmax = Math.min(thigh + shinA, thigh + shinB);
+    double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
     double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.50 * gu), hyMin = -1e9;
-    for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.9985 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
+    for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.972 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
     double py = Math.max(gy - stand, hyMin);
     double[] pel = { px, py };
     // ---- torso, head
