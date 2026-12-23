@@ -386,7 +386,7 @@ public final class Crew {
       fsGuard -= dt; if (fsThreat > react && fsGuard <= 0 && oneHanded() && sq.rnd.nextDouble() < 0.5 + 0.5 * sk) fsGuard = 0.35; guardWant = fsGuard > 0; if (guardWant) SW_GUARD++;
       boolean nerveFails = fear > 0.5 && !(tgt.fsPh == 3 || tgt.recoverT > 0.1 || tgt.fStam < 0.15) && sq.rnd.nextDouble() < fear;      // he dare not strike unless the foe is open
       if (nerveFails) guardWant = oneHanded();
-      if (fsRest <= 0 && !guardWant && !hold && !nerveFails && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsThrust = gap > 0.6 * R || sq.rnd.nextDouble() < 0.5; SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
+      if (fsRest <= 0 && !guardWant && !hold && !nerveFails && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); Technique tqa = Technique.of(wield()); fsThrust = tqa.thrustPow < 0.2 ? false : tqa.cutPow < 0.2 ? true : (gap > 0.6 * R || sq.rnd.nextDouble() < 0.5); SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
     } else if (fsPh == 1) {                                                                       // wind up: the thrust draws the hand back, the cut rises behind the head
       if (fsThrust) { fMx = x + ux / un * 0.3 * L; fMy = sy + uy / un * 0.3 * L; } else { fMx = x - face * 0.3 * L; fMy = sy - 0.95 * L; }
       if (fsT > fsDur) { fsPh = 2; fsT = 0; fsDur = fsThrust ? 0.24 : 0.30; }

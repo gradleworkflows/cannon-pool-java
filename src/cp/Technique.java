@@ -29,6 +29,14 @@ public final class Technique {
   static boolean has(String n, String... k) { for (String s : k) if (n.contains(s)) return true; return false; }
   static Technique make(Weapon w) {
     String n = w.name == null ? "" : w.name.toLowerCase(); String f = w.family == null ? "" : w.family;
+    // blades with no edge (thrust only) and blades with a rounded point (cut only): the wrong kind of blow does next to nothing
+    if (has(n, "smallsword", "small sword", "sword cane", "colichemarde"))
+                                                                  return new Technique("smallsword: the point only, no edge", 1.0, 3.0, 0.2, 0.5, 1.1, 1.2, 0.8, 0.8, 0.8, 0.05, 1.3, 1.5);
+    if (has(n, "stiletto"))                                       return new Technique("stiletto: a needle, the point only", 1.3, 2.0, 0.2, 0.6, 1.3, 1.3, 0.6, 0.55, 0.6, 0.05, 1.1, 1.3);
+    if (has(n, "estoc", "tuck"))                                  return new Technique("estoc: the point only, two hands", 0.8, 1.5, 0.3, 0.8, 1.0, 0.9, 1.1, 0.9, 1.0, 0.05, 1.3, 1.2);
+    if (has(n, "parrying", "main-gauche", "main gauche"))         return new Technique("parrying dagger: blunt edges, catches blades, thrusts", 1.3, 2.0, 0.2, 0.6, 1.3, 1.3, 0.6, 0.55, 0.6, 0.05, 0.9, 1.3);
+    if (has(n, "executioner"))                                    return new Technique("executioner: a cut only, the point is rounded", 0.8, 1.2, 0.3, 0.8, 0.95, 0.8, 1.2, 1.1, 1.15, 1.2, 0.05, 0.9);
+    if (has(n, "thrusting sword"))                                return new Technique("thrusting sword: made for the point", 1.0, 2.0, 0.25, 0.6, 1.1, 1.1, 0.9, 0.9, 0.95, 0.5, 1.25, 1.3);
     //                       style           acc  burst lo   hi   vmax wrist rec  strk pow  cut  thr  lunge
     if (has(n, "tanto", "tantō", "dirk", "dagger", "stiletto", "main-gauche", "rondel", "bollock", "misericorde", "kris", "kard", "khanjar") || f.equals("dagger"))
                                                                   return new Technique("knife: quick, short, light",  1.3, 2.0, 0.2, 0.6, 1.3, 1.3, 0.6, 0.55, 0.6, 0.8, 1.0, 1.3);
