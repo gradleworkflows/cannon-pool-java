@@ -78,7 +78,7 @@ final class FightPuppet {
     double py = Math.max(gy - stand, hyMin);
     double[] pel = { px, py };
     // ---- torso, head
-    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35), tl = 0.12 + 0.34 * lean - 0.30 * hitK, d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
+    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35), tl = 0.12 + 0.34 * lean - 0.30 * hitK - 0.45 * Math.max(0, 1 - c.bal) * (1 - lean), d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
     double[] neck = { pel[0] + Math.sin(tl) * d1, pel[1] - Math.cos(tl) * d1 };
     double torsoRot = phi(neck[0] - pel[0], neck[1] - pel[1]) - phi(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]); double[] Rt = CrewRig.R(torsoRot);
     double hrx = lh[0][0] + hd.w / 2 - lh[1][0], hry = lh[0][1] + hd.h / 2 - lh[1][1], d0 = Math.hypot(hrx, hry) * sc, ht = tl * 0.45 - 0.10 * lean - 0.35 * hitK;

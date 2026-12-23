@@ -10,6 +10,6 @@ public class DuelShot {
       d.frame(1 / 60.0, in, false); in.fight = false; in.warp = false; in.jump = false; if (!d.me.dead() && !d.foe.dead()) minD = Math.min(minD, Math.abs(d.me.x - d.foe.x));
       if (f == 100 || f == 300 || f == 600) { sr.clear(20, 18, 16); sr.view(d.scene.camX, d.scene.camY, d.scene.zoom); sr.draw(d.scene.top, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0] + f + ".png")); }
     }
-    System.out.println("done minDist " + (int) minD + " clangs " + Crew.SW_CLANGS + " hits " + Crew.SW_HITS + " meHp " + (int) d.me.hp + " foeHp " + (int) d.foe.hp);
+    System.out.println("done minDist " + (int) minD + " clangs " + Crew.SW_CLANGS + " hits " + Crew.SW_HITS + " meHp " + (int) d.me.hp + " foeHp " + (int) d.foe.hp + " falls me " + d.me.falls + " foe " + d.foe.falls);
   }
 }

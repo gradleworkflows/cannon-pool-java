@@ -3,6 +3,7 @@ import cp.*; import cp.draw.*; import com.badlogic.gdx.utils.*; import java.nio.
  *  waver = waves the mouse about at speed, steady = waits, guards when the foe winds up and strikes in his recovery, idle = does nothing.
  *  Prints, for each, how many bouts he wins, the damage dealt and taken, and the time. The waver must not do well; the steady hand must. */
 public class FightBots {
+  static int[] FALLS = new int[2];
   public static Design ring() throws Exception { JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/duel_ring.json")))); Map<String, Object> m = Js.O(Js.parse(r.toJson(JsonWriter.OutputType.json))); Quarters.auto(m); return Design.parse(Js.str(m)); }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); Roster.R.newGame(); Design d = ring(); String wid = a.length > 0 ? a[0] : "arming"; int bouts = a.length > 1 ? Integer.parseInt(a[1]) : 16;
@@ -30,9 +31,9 @@ public class FightBots {
           }
           P.capAimX = ax; P.capAimY = ay; double[] c = me.fightClamp(P.capAimX, P.capAimY); P.capAimX = c[0]; P.capAimY = c[1];
           en.duelAggro(me); P.update(dt); E.update(dt); t += dt; stam += me.fStam; fr++; }
-        double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; time += t; fsum += stam / Math.max(1, fr); fearSum += en.fear; if (en.yielded) yields++; if ((en.dead() || en.yielded) && !me.dead()) wins++; else if (me.dead()) losses++;
+        double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; time += t; fsum += stam / Math.max(1, fr); fearSum += en.fear; if (en.yielded) yields++; if ((en.dead() || en.yielded) && !me.dead()) wins++; else if (me.dead()) losses++; FALLS[0] += me.falls; FALLS[1] += en.falls;
       }
-      System.out.printf("%-7s bouts %d  wins %d  losses %d  dealt %.0f  taken %.0f  avg time %.1fs  avg stamina %.2f%n", pol, bouts, wins, losses, dealt / bouts, taken / bouts, time / bouts, fsum / bouts);
+      System.out.printf("%-7s bouts %d  wins %d  losses %d  dealt %.0f  taken %.0f  avg time %.1fs  avg stamina %.2f  falls me %d foe %d%n", pol, bouts, wins, losses, dealt / bouts, taken / bouts, time / bouts, fsum / bouts, FALLS[0], FALLS[1]);
       System.out.println("  foe fear " + String.format("%.2f", fearSum / bouts) + " yielded " + yields + "  hits " + Crew.SW_HITS + " clangs " + Crew.SW_CLANGS + " blocked " + Crew.SW_BLOCKED + " guard " + Crew.SW_GUARD + " strikes " + Crew.SW_STRIKES + " | parries " + Crew.SW_PARRY + " binds " + Crew.SW_BIND + " (resolved " + Crew.SW_BINDEND + ") beaten " + Crew.SW_BEATEN + " slides " + Crew.SW_SLIDE);
     }
   }

@@ -30,6 +30,7 @@ public final class DuelRing {
     int fn = E.top.get(E.top.size() - 16); double bd = 1e18; for (int i = 0; i < E.top.size(); i++) { int nd = E.top.get(i); double dd = Math.abs(E.nav.nodes.get(nd)[0] - (me.x + 300)); if (dd < bd) { bd = dd; fn = nd; } }      // the foe starts a few sword-lengths away, not across the whole room
     foe = new Crew(E, fn); E.crew.add(foe); foe.stationTop(fn); if (fw != null) foe.arm(fw, null);
     foe.face = -1; E.alarm(true);
+    double fx0 = 1e18, fx1 = -1e18; for (int nd : P.top) { double xx = P.nav.nodes.get(nd)[0]; fx0 = Math.min(fx0, xx); fx1 = Math.max(fx1, xx); } for (Squad q : new Squad[] { P, E }) { q.duelFloor = me.y; q.duelX0 = fx0 - 20; q.duelX1 = fx1 + 20; }      // the ring's floor: a fighter knocked down lies on it
   }
   public void frame(double dt, InputState in, boolean esc) {
     if (esc) { quit = true; return; }

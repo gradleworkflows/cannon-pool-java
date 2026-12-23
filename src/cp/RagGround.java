@@ -3,13 +3,13 @@ package cp;
 import java.util.*;
 
 /** What a ragdoll meets on a ship, in the ship's coordinates: the decks (a floor holds only from above), the hull planking (solid), the bulkheads, and the sea. */
-final class RagGround implements Ragdoll.Terrain {
+final class RagGround implements RagTerrain {
   final Squad sq; final ArrayList<Body.Blk> cand = new ArrayList<>(); final ArrayList<double[]> walls = new ArrayList<>(), wnear = new ArrayList<>(); final ArrayList<Squad.Seg> snear = new ArrayList<>(); int wallN = -1; Design wd;
   RagGround(Squad sq) { this.sq = sq; }
   static final double SINK = 5;      // how far into planking a limb may go before it is pushed back (the decks stand a little inside the planks)
 
   /** gathers what is near this body (call before stepping it) */
-  void prep(Ragdoll rd) {
+  public void prep(Ragdoll rd) {
     double x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; for (int i = 0; i < rd.x.length; i++) { x0 = Math.min(x0, rd.x[i]); x1 = Math.max(x1, rd.x[i]); y0 = Math.min(y0, rd.y[i]); y1 = Math.max(y1, rd.y[i]); }
     x0 -= 70; x1 += 70; y0 -= 70; y1 += 70; cand.clear(); Body b = sq.body;
     for (Body.Blk bl : b.blocks) { if (!bl.alive) continue; double[] c = bl.bound(); if (c[0] + c[2] < x0 || c[0] - c[2] > x1 || c[1] + c[2] < y0 || c[1] - c[2] > y1) continue; cand.add(bl); }

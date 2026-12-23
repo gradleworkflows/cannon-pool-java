@@ -52,7 +52,7 @@ public final class Squad {
   public static boolean DUEL;
   /** fight mode: the foes near the captain are solid, nobody walks through anybody (the one who is pushed is moved a little each step, the other keeps his place) */
   void solidFoes() {
-    Crew me = captain; double k = me.K(), minD = 26 * k;
+    Crew me = captain; double k = me.K(), minD = Double.parseDouble(System.getProperty("cp.gap", "26")) * k;
     for (Crew f : me.foes()) { if (f.dead() || f.mode == Crew.M_SLEEP || f.mode == Crew.M_WATER || Math.abs(f.y - me.y) > 26 * k) continue; double d = f.x - me.x, ad = Math.abs(d);
       if (ad < minD) { double s = d != 0 ? Math.signum(d) : -me.face, o = minD - ad; f.x += s * o * 0.6; me.x -= s * o * 0.4; } }
   }
@@ -400,9 +400,12 @@ public final class Squad {
         a.nudge(-sg * push); b.nudge(sg * push); }
     }
   }
-  RagGround ragG; double ragAng = 0;
+  RagGround ragG; double ragAng = 0; /** a duel ring has no ship: the ragdolls stand on a flat floor at this y (NaN: none) */ public double duelFloor = Double.NaN, duelX0 = -1e9, duelX1 = 1e9; FlatGround flatG;
   /** every ragdoll of the ship moves one step: gravity is down in the world, so in the ship's own coordinates it leans with the ship */
   void ragStep(double dt) {
+    if (body == null && !Double.isNaN(duelFloor)) {
+      ArrayList<Crew> a2 = new ArrayList<>(crew); a2.addAll(guests); if (captain != null && !a2.contains(captain)) a2.add(captain); if (flatG == null || flatG.floor != duelFloor) flatG = new FlatGround(duelFloor, duelX0, duelX1); double[] g2 = { 0, Data.PXG };
+      for (Crew c : a2) if (c.rd != null) c.ragStep(dt, g2, flatG); ArrayList<Ragdoll> lv = new ArrayList<>(); for (Crew c : a2) if (c.rd != null) lv.add(c.rd); if (lv.size() > 1) Ragdoll.collide(lv); return; }
     if (body == null || body.idz == null) return; ArrayList<Crew> all = new ArrayList<>(crew); all.addAll(guests); if (captain != null && !all.contains(captain)) all.add(captain);
     ArrayList<Ragdoll> rds = null; for (Crew c : all) if (c.rd != null) { if (rds == null) rds = new ArrayList<>(); rds.add(c.rd); } if (rds == null) return;
     if (ragG == null) ragG = new RagGround(this); double c0 = Math.cos(body.ang), s0 = Math.sin(body.ang); double[] g = { Data.PXG * s0, Data.PXG * c0 };
