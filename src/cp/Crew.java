@@ -241,7 +241,7 @@ public final class Crew {
     gTh = th; double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(th) * 0.8 * L, Math.cos(th) * 0.8 * L }, dm[2], dm[3]);
     J[4] += (ik[0] - J[4]) * guardT; J[5] += (ik[1] - J[5]) * guardT;
   }
-  public boolean swordLiveNow() { return swordLive; }
+  public boolean pupLive; public boolean swordLiveNow() { return swordLive; } /** should the jointed fencing body be drawn: while fencing, and also while stunned by a blow or blocking (the baked poses of those would pop at the change) */ public boolean pupNow() { return pupLive || swordLive; }
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   public static boolean SHOW_FISTS = true;
@@ -489,7 +489,7 @@ public final class Crew {
   }
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
     flailLive = flailWeapon() && fHold && fOn && atk == null && pm == 0 && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!flailLive) flInit = false;
-    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
+    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; pupLive = swordLive || (fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && !helmLock && rd == null); if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
     try { playerUpdate1(dt, dx, dy, run, flailLive || swordLive ? -1 : attack); } finally { flailHits(dt); swordHits(dt); }
   }
   void playerUpdate1(double dt, double dx, double dy, boolean run, int attack) {

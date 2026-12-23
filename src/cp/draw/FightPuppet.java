@@ -14,7 +14,7 @@ public final class FightPuppet {
 
   /** per fencer: where the feet stand (world x), and the step in progress */
   /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK;
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph, rx, rv, hx, hv, balPrev = 1, agePrev = 9; long last; double lastC; boolean init; }
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -82,7 +82,7 @@ public final class FightPuppet {
     { double age = c.sHitAge(), drop = Math.max(0, s.balPrev - c.bal); if (age < s.agePrev - 1e-9 || (age < 0.05 && s.agePrev > 0.2)) { double im = 2.2 + 9 * drop; s.rv += im; s.hv += im * 1.6; } s.agePrev = age; s.balPrev = c.bal;
       int sub = Math.max(1, (int) Math.ceil(dt / 0.008)); double h = dt / sub; for (int q = 0; q < sub; q++) { s.rv += (-240 * s.rx - 15 * s.rv) * h; s.rx += s.rv * h; s.hv += (-150 * s.hx - 9 * s.hv) * h; s.hx += s.hv * h; }
       s.rx = Math.max(-0.45, Math.min(0.45, s.rx)); s.hx = Math.max(-0.7, Math.min(0.7, s.hx)); }      // a blow sets the torso swaying back and the head whipping after it: damped springs, the body gives and returns
-    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35) * 0.5 + 0, tl = 0.12 + 0.34 * lean + 1.0 * gu - 0.30 * hitK - 0.9 * s.rx - 0.45 * Math.max(0, 1 - c.bal) * (1 - lean), d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
+    s.balS += (c.bal - s.balS) * Math.min(1, dt * 8); double hitK = Math.min(1, c.sHitAge() / 0.07) * Math.max(0, 1 - c.sHitAge() / 0.35) * 0.5, tl = 0.12 + 0.34 * lean + 1.0 * gu - 0.30 * hitK - 0.9 * s.rx - 0.45 * Math.max(0, 1 - s.balS) * (1 - lean), d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
     double[] neck = { pel[0] + Math.sin(tl) * d1, pel[1] - Math.cos(tl) * d1 };
     double torsoRot = phi(neck[0] - pel[0], neck[1] - pel[1]) - phi(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]); double[] Rt = CrewRig.R(torsoRot);
     double hrx = lh[0][0] + hd.w / 2 - lh[1][0], hry = lh[0][1] + hd.h / 2 - lh[1][1], d0 = Math.hypot(hrx, hry) * sc, ht = tl * 0.45 - 0.10 * lean - 0.35 * hitK - 0.8 * s.hx;
