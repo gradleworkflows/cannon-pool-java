@@ -46,7 +46,7 @@ public final class DuelRing {
     for (Squad q : new Squad[] { P, E }) for (double[] e : q.events) if (e[0] == 3) sparks.add(new double[] { e[1], e[2], 0 });
     for (Iterator<double[]> it = sparks.iterator(); it.hasNext(); ) { double[] sp = it.next(); sp[2] += dt; if (sp[2] > 0.18) it.remove(); }
     // the camera follows the middle of the two, a little ahead of the captain
-    { double span = Math.abs(me.x - foe.x), zt = P.capFight ? Math.max(3.2, Math.min(6.0, 900 / (span + 70))) : 3.2; z += (zt - z) * Math.min(1, dt * 3.5); }       // fight mode: the view comes in on the two fencers
+    { double span = Math.abs(me.x - foe.x), zt = P.capFight ? Math.max(3.2, Math.min(6.0, 900 / (span + 70))) : 3.2, fit = 1100 / (span + 220); zt = Math.min(zt, Math.max(0.7, fit)); z += (zt - z) * Math.min(1, dt * 3.5); }       // both fencers always in view: far apart the view pulls out, close it comes in       // fight mode: the view comes in on the two fencers
     double tx = (me.x + foe.x) / 2, ty = me.y - 38; cx += (tx - cx) * Math.min(1, dt * 4); cy += (ty - cy) * Math.min(1, dt * 4);
     if (in.hideGui) hide = !hide;
     draw();

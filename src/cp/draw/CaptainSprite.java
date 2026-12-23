@@ -262,7 +262,9 @@ public final class CaptainSprite {
     double hx = 0, hy = 0, sx = 0, sy = 0, ws = 0; for (int k = 0; k < n; k++) { F f = fr[k]; hx += w[k] * (f.hx - f.ax) * sc; hy += w[k] * (f.hy - f.ay) * sc; double a = Math.toRadians(f.wang); sx += w[k] * Math.cos(a); sy += w[k] * Math.sin(a); ws += w[k]; }
     double[] hand = { hx / ws, hy / ws }; double wang = Math.toDegrees(Math.atan2(sy, sx)); if (!Double.isNaN(lk.wangDeg)) wang = lk.wangDeg;
     Integer[] ord = new Integer[n]; for (int k = 0; k < n; k++) ord[k] = k; java.util.Arrays.sort(ord, (a, b) -> Double.compare(w[a], w[b])); double cum = 0; Ground g = groundOf(c);
-    for (int q = 0; q < n; q++) { int k = ord[q]; F f = fr[k]; cum += w[k]; double al = q == 0 ? 1 : w[k] / cum; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-f.ax * sc, -f.ay * sc), CrewRig.S(sc, sc))); picture(dr, W, f, f.ax, f.ay, sc, big, lk, lk.alpha * al, g, M); }
+    F top0 = fr[ord[n - 1]]; double hxT = (top0.hx - top0.ax) * sc, hyT = (top0.hy - top0.ay) * sc, hxB = top0.ax, hyB = top0.ay;
+    for (int q = 0; q < n; q++) { int k = ord[q]; F f = fr[k]; if (f != top0 && Math.hypot((f.hx - f.ax) * sc - hxT, (f.hy - f.ay) * sc - hyT) > 5) continue;      // only poses that nearly agree are laid over one another: anything else would show as a second body
+      cum += w[k]; double al = f == top0 && cum == w[k] ? 1 : w[k] / cum; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-f.ax * sc, -f.ay * sc), CrewRig.S(sc, sc))); picture(dr, W, f, f.ax, f.ay, sc, big, lk, lk.alpha * al, g, M); }
     F top = fr[ord[n - 1]]; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-top.ax * sc, -top.ay * sc), CrewRig.S(sc, sc))); double[] hd = heads.get(top.key); if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0 && hd != null) Gear.draw(dr, M, hd, lk, lk.alpha);
     lk.handOut = hand; lk.anchor = -1; if (lk.main != null) CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); return true;
   }
