@@ -91,6 +91,8 @@ public final class FightPuppet {
     // ---- the arms
     double[] ad = c.aimDesired(); ad = new double[] { ad[0] - s.rx * 0.22 * P, ad[1], ad.length > 2 ? ad[2] : 0 }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
     double[] armS = { ar.pvx, ar.pvy }, elP = { ar.pvx - 2, 0.59 * ar.h }, hdP = r.hand; double l1p = Math.hypot(elP[0] - armS[0], elP[1] - armS[1]), l2p = Math.hypot(hdP[0] - elP[0], hdP[1] - elP[1]);
+    { double reach = (l1p + l2p) * sc, dx = ad[0] - shN[0], dy = ad[1] - shN[1], dd = Math.hypot(dx, dy), ext = Math.min(1, c.swLean * 2.5 + (c.lungeT > 0 ? 0.6 : 0)), lim = reach * (0.88 + 0.12 * ext);
+      if (dd > lim) { ad = new double[] { shN[0] + dx / dd * lim, shN[1] + dy / dd * lim, ad[2] }; } }      // a relaxed fencing arm keeps its elbow bent; it straightens only in the blow
     double[] A1 = ik(shN[0], shN[1], ad[0], ad[1], l1p * sc, l2p * sc, 1.12, 1);
     double[] hand = { A1[2], A1[3] };
     double wr = Math.toRadians(wang), bx = Math.sin(wr), by = Math.cos(wr); boolean two = lk.main != null && lk.main.hands == 2;

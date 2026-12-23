@@ -9,6 +9,6 @@ public class WalkT {
       d.foe.x = 9999 > 0 ? d.foe.x : 0; d.frame(1 / 60.0, in, false); in.fight = false;
       if (f >= 60 && f < 60 + 5 * 12 && f % 5 == 0) { sr.clear(20, 18, 16); sr.view(d.me.x, d.me.y - 14, 6.0); sr.draw(d.scene.top, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0] + (shot++) + ".png")); }
     }
-    System.out.println("x " + d.me.x);
+    System.out.println("x " + d.me.x + " swLean " + d.me.swLean + " lungeT " + d.me.lungeT);
   }
 }
