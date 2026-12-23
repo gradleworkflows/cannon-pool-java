@@ -39,7 +39,7 @@ public final class CrewDraw {
       { long nw = System.nanoTime(); double dtf = c.fadeT == 0 ? 0.016 : Math.min(0.1, (nw - c.fadeT) * 1e-9); if (pass == 0 || c.fadeT != nw) { c.fadeT = nw; c.fadeA = Math.max(0, Math.min(1, c.fadeA + (c.visible() ? 1 : -1) * dtf * 2.2)); } if (c.dead() && c.visible()) c.fadeA = 1; }
       double hd = sq.showInside ? -1 : c.hatchDepth(), hf = 1; if (hd >= 0 && hd < Crew.HATCH_SHOW) { c.fadeA = 1; hf = 1 - Math.max(0, hd - 4) / (Crew.HATCH_SHOW - 4); }   // down a hatch: seen to the chest, then gone below the deck
       if (c.fadeA < 0.02) continue;
-      if (c.rd != null) { Ragdoll rg = c.rd; double[] Wr = CrewRig.mul(F, CrewRig.mul(CrewRig.T(rg.px(), rg.py()), CrewRig.S(rg.face, 1))); CrewRig.Look lr = new CrewRig.Look(); lr.fig = c.fig; lr.main = c.main; lr.off = c.off; lr.alpha = alpha * c.fadeA * hf; if (c.team() == 1) { lr.tr = 255; lr.tg = 232; lr.tb = 232; } RagSprite.draw(dr, F, rg, rg.rig, lr); continue; }
+      if (c.rd != null) { Ragdoll rg = c.rd; double[] Wr = CrewRig.mul(F, CrewRig.mul(CrewRig.T(rg.px(), rg.py()), CrewRig.S(rg.face, 1))); CrewRig.Look lr = new CrewRig.Look(); lr.fig = c.fig; lr.main = c.main; lr.off = c.off; lr.alpha = alpha * c.fadeA * hf; if (c.team() == 1) { lr.tr = 255; lr.tg = 232; lr.tb = 232; } RagSprite.draw(dr, F, rg, rg.rig, lr); { double[][] rp = new double[CrewRig.NP][]; for (int i = 0; i < rp.length; i++) rp[i] = new double[] { (rg.x[i] - rg.px()) * rg.face, rg.y[i] - rg.py() }; Wounds.draw(dr, Wr, c, rp, lr.alpha); } continue; }
       double[] W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.S(c.face, 1)));
       if (c.act == CrewAnim.A_CRAWLR) { double th = Math.atan(Math.tan(c.tilt)); W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y - Crew.HAND_UP), CrewRig.mul(CrewRig.R(th), CrewRig.mul(CrewRig.T(0, Crew.HAND_UP), CrewRig.S(c.face, 1))))); }   // on a ratline the body lies along the rope, turning about the hands
       if (c.act == CrewAnim.A_CRAWL) W = CrewRig.mul(F, CrewRig.mul(CrewRig.T(c.x + c.stX + c.leanShiftX(), c.y), CrewRig.mul(CrewRig.R(Math.atan(c.slope())), CrewRig.S(c.face, 1))));   // lying on a sloping deck: the whole body turns with it
@@ -47,7 +47,7 @@ public final class CrewDraw {
       if (c.team() == 1) { lk.tr = 255; lk.tg = 232; lk.tb = 232; }
       props(c, lk);
       if (c.swordLiveNow()) lk.wangDeg = c.aimDesired()[2];
-      c.pupDrew = false; if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); if (!c.pupDrew) fists(dr, W, c, lk.alpha); Wounds.draw(dr, W, c, lk.alpha); continue; }     
+      c.pupDrew = false; if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); if (!c.pupDrew) fists(dr, W, c, lk.alpha); if (c.pupDrew) Wounds.draw(dr, W, c, c.pupPts, lk.alpha); continue; }     
       carried(dr, W, c, alpha);
     }
     curtain(dr, sq, F, alpha);

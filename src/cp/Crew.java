@@ -246,12 +246,25 @@ public final class Crew {
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   public static boolean SHOW_FISTS = true; public boolean pupDrew;
-  /** wounds (no blood): {kind 0 cut / 1 stab / 2 bruise, x forward of the feet, y above the feet (up is negative), angle of the cut, size 0..1, age s} in the figure's space */
-  public final java.util.ArrayList<double[]> wounds = new java.util.ArrayList<>();
-  void wound(int kind, double hx, double hy, double vx, double vy, double sev) {
-    double P0 = Nav.CREW_PX, fx = Math.max(-0.11 * P0, Math.min(0.11 * P0, (hx - x) * (face >= 0 ? 1 : -1))), fy = Math.max(-1.02 * P0, Math.min(-0.04 * P0, hy - y)), n = Math.hypot(vx, vy), a = n < 1e-6 ? 0 : Math.atan2(vy, vx * (face >= 0 ? 1 : -1));
-    for (double[] w : wounds) if (Math.hypot(w[1] - fx, w[2] - fy) < 1.2) { w[4] = Math.min(1, w[4] + 0.25); return; }
-    if (wounds.size() >= 14) wounds.remove(0); wounds.add(new double[] { kind, fx, fy, a, Math.max(0.2, Math.min(1, sev)), 0 }); }
+  /** wounds (no blood), each fixed to a bone of the body: {kind 0 cut / 1 stab / 2 bruise, bone, t along the bone 0..1, offset across it (px), angle of a cut relative to the bone, size 0..1} */
+  public final java.util.ArrayList<double[]> wounds = new java.util.ArrayList<>(); public int pupFc = 1;
+  /** the body's bones as capsules in world space {ax, ay, bx, by, radius}, from the skeleton the jointed body was last drawn with (null when it was not drawn lately: the old box is used then). Order: head, torso, near upper arm, near forearm, far upper arm, far forearm, near thigh, near shin, far thigh, far shin */
+  public double[][] bodyBones() {
+    if (pupPts == null || System.nanoTime() - pupT > 300_000_000L || Math.abs(pupOx - (x + stX + leanShiftX())) > 12 || Math.abs(pupOy - y) > 12 || rd != null) return null;
+    double s = Nav.CREW_PX / 43.0, fs = pupFc; double[][] p = pupPts; int[][] B = cp.draw.Wounds.BONE; double[] R = cp.draw.Wounds.RAD; double[][] o = new double[B.length][];
+    for (int i = 0; i < B.length; i++) o[i] = new double[] { pupOx + fs * p[B[i][0]][0], pupOy + p[B[i][0]][1], pupOx + fs * p[B[i][1]][0], pupOy + p[B[i][1]][1], R[i] * s };
+    return o; }
+  void woundAt(int kd, int bone, double[][] bb, double hx, double hy, double vx, double vy, double sev) {
+    double fs = face >= 0 ? 1 : -1, P = Nav.CREW_PX;
+    if (bb == null || bone < 0) { double h = (y - hy) / P; wound(kd, 1, Math.max(0, Math.min(1, 1 - (h - 0.35) / 0.4)), 0, vx, vy, sev); return; }
+    double ax = bb[bone][0], ay = bb[bone][1], bx = bb[bone][2], by = bb[bone][3], ex = fs * (hx - ax), ey = hy - ay, fx = fs * (bx - ax), fy = by - ay, L = Math.hypot(fx, fy);
+    double t = L < 1e-6 ? 0 : Math.max(0, Math.min(1, (ex * fx + ey * fy) / (L * L))), perp = L < 1e-6 ? 0 : (-fy * ex + fx * ey) / L, r = bb[bone][4];
+    wound(kd, bone, t, Math.max(-0.6 * r, Math.min(0.6 * r, perp)), vx, vy, sev); }
+  void wound(int kind, int bone, double t, double perp, double vx, double vy, double sev) {
+    double[][] bb = bodyBones(); double a = 0; double fcx = face >= 0 ? 1 : -1;
+    if (bb != null && bone >= 0) { double bx = bb[bone][2] - bb[bone][0], by = bb[bone][3] - bb[bone][1]; a = Math.atan2(vy, vx * fcx) - Math.atan2(by * 1, bx * fcx); }
+    for (double[] w : wounds) if ((int) w[1] == bone && Math.abs(w[2] - t) < 0.15 && Math.abs(w[3] - perp) < 1.5) { w[5] = Math.min(1, w[5] + 0.25); return; }
+    if (wounds.size() >= 14) wounds.remove(0); wounds.add(new double[] { kind, bone, Math.max(0, Math.min(1, t)), perp, a, Math.max(0.2, Math.min(1, sev)) }); }
   public double[][] fists() {
     if (!SHOW_FISTS || !swordLive || dead()) return new double[0][]; double P = Nav.CREW_PX, L = armL(); java.util.ArrayList<double[]> l = new java.util.ArrayList<>();
     if (guardT > 0.3 && oneHanded()) l.add(new double[] { Math.sin(gTh) * 0.8 * L * guardT + 0.10 * swLean * P, -0.70 * P + Math.cos(gTh) * 0.8 * L * guardT + 0.10 * swLean * P });
@@ -412,11 +425,14 @@ public final class Crew {
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
       if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { int cr = clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); if (cr == 0) continue; if (cr == 2) force *= 0.6; } }   // the blades meet: they ring and the blows are stopped
       double hpy = 0, hpx = 0, hf = Technique.headOnly(wield()) ? 0.66 : 0, ox0 = hx + (tx - hx) * hf, oy0 = hy + (ty - hy) * hf; for (int i = 0; i <= 6 && !hit; i++) { double px = ox0 + (tx - ox0) * i / 6, py = oy0 + (ty - oy0) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; hpx = px; hpy = py; }
+      double[][] bb = f.bodyBones(); int bone = -1;       // with the jointed body drawn, the blow meets its real bones (capsules), not one box
+      if (bb != null && !pushOn) { hit = false; double bestD = 1.0; for (int i = 0; i < bb.length; i++) { double dd = segDist(ox0, oy0, tx, ty, bb[i][0], bb[i][1], bb[i][2], bb[i][3]) - bb[i][4]; if (dd < bestD) { bestD = dd; bone = i; } }
+        if (bone >= 0) { hit = true; double mx = (bb[bone][0] + bb[bone][2]) / 2, my = (bb[bone][1] + bb[bone][3]) / 2, bd = 1e9; for (int i = 0; i <= 12; i++) { double px = ox0 + (tx - ox0) * i / 12, py = oy0 + (ty - oy0) * i / 12, d2 = Math.hypot(px - mx, py - my); if (d2 < bd) { bd = d2; hpx = px; hpy = py; } } } }
       if (hit && pushOn) { swCool.put(f, 0.12); f.knock(face * 70, -15); f.hitT = Math.max(f.hitT, 0.25); continue; }                 // the shove: no cut, the foe is driven back and off balance
       if (hit) { Weapon wm = wield(); double zh = (f.y - hpy) / (2 * hb[2]), zm; String zn;       // height of the hit on his body, 0 feet .. 1 crown
         boolean onHand = f.swordLive && Math.hypot(hpx - f.swHx, hpy - f.swHy) < 0.14 * P;
-        if (onHand) { zm = 0.55; zn = "hand"; f.armHurt = Math.min(0.8, f.armHurt + 0.25 * force); } else if (zh > 0.84) { zm = 1.8; zn = "head"; f.hitT = Math.max(f.hitT, 0.6); } else if (zh > 0.42) { zm = 1.0; zn = "body"; if (zh > 0.6 && Math.abs(hpx - f.x) > 0.5 * hb[0]) f.armHurt = Math.min(0.8, f.armHurt + 0.12 * force); } else { zm = 0.65; zn = "leg"; f.legHurt = Math.min(0.8, f.legHurt + 0.3 * force); }
-        { String fam = wm.family; int kd = fam.equals("blunt") || grip == 2 ? 2 : strokeThrust && (fam.equals("rapier") || fam.equals("dagger") || fam.equals("polearm") || fam.equals("twohand") || fam.equals("sabre")) ? 1 : 0; f.wound(kd, hpx, hpy, swTipVx, swTipVy, 0.3 + 0.7 * Math.min(1, force)); } lastZone = zn; SW_ZONE[zn.equals("head") ? 0 : zn.equals("body") ? 1 : zn.equals("leg") ? 2 : 3]++; riposteT = 0; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
+        if (onHand) { zm = 0.55; zn = "hand"; f.armHurt = Math.min(0.8, f.armHurt + 0.25 * force); } else if (bone >= 2 && bone <= 5) { zm = 0.7; zn = "arm"; f.armHurt = Math.min(0.8, f.armHurt + (bone <= 3 ? 0.2 : 0.05) * force); } else if (bone >= 6) { zm = 0.65; zn = "leg"; f.legHurt = Math.min(0.8, f.legHurt + 0.3 * force); } else if (bone == 1) { zm = 1.0; zn = "body"; } else if (bone == 0) { zm = 1.8; zn = "head"; f.hitT = Math.max(f.hitT, 0.6); } else if (zh > 0.84) { zm = 1.8; zn = "head"; f.hitT = Math.max(f.hitT, 0.6); } else if (zh > 0.42) { zm = 1.0; zn = "body"; if (zh > 0.6 && Math.abs(hpx - f.x) > 0.5 * hb[0]) f.armHurt = Math.min(0.8, f.armHurt + 0.12 * force); } else { zm = 0.65; zn = "leg"; f.legHurt = Math.min(0.8, f.legHurt + 0.3 * force); }
+        { String fam = wm.family; int kd = fam.equals("blunt") || grip == 2 ? 2 : strokeThrust && (fam.equals("rapier") || fam.equals("dagger") || fam.equals("polearm") || fam.equals("twohand") || fam.equals("sabre")) ? 1 : 0; f.woundAt(kd, bone, bb, hpx, hpy, swTipVx, swTipVy, 0.3 + 0.7 * Math.min(1, force)); } lastZone = zn; SW_ZONE[zn.equals("head") ? 0 : zn.equals("body") ? 1 : zn.equals("leg") ? 2 : 3]++; riposteT = 0; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
   }
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
   int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;

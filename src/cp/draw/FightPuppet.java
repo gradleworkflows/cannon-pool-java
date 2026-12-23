@@ -107,7 +107,7 @@ public final class FightPuppet {
     // ---- legs
     double[][] L = new double[2][];
     L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
-    { double fs = (ba.h - 6 - ankN) * sc; c.pupPts = new double[][] { hc, neck, pel, { A1[0], A1[1] }, { A1[2], A1[3] }, { A2[0], A2[1] }, { A2[2], A2[3] }, { L[0][0], L[0][1] }, { L[0][2], L[0][3] + fs }, { L[1][0], L[1][1] }, { L[1][2], L[1][3] + fs } }; c.pupOx = base + face * lsh + 0 * 0; c.pupOx = c.x + c.stX + c.leanShiftX(); c.pupOy = c.y; c.pupT = System.nanoTime(); }
+    { double fs = (ba.h - 6 - ankN) * sc; c.pupPts = new double[][] { hc, neck, pel, { A1[0], A1[1] }, { A1[2], A1[3] }, { A2[0], A2[1] }, { A2[2], A2[3] }, { L[0][0], L[0][1] }, { L[0][2], L[0][3] + fs }, { L[1][0], L[1][1] }, { L[1][2], L[1][3] + fs } }; c.pupOx = base + face * lsh + 0 * 0; c.pupOx = c.x + c.stX + c.leanShiftX(); c.pupOy = c.y; c.pupT = System.nanoTime(); c.pupFc = c.face >= 0 ? 1 : -1; }
     // ---- draw: far arm, far leg, near leg, torso, head, near arm
     arm(dr, W, ar, A2, shF, armS, elP, hdP, sc, lk);
     leg(dr, W, r, tb, bb, "thigh_b", hpF, L[1], tf, bf, ankF, sc, lk, s.t[1], fl[1]);
