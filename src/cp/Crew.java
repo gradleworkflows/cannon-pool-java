@@ -490,7 +490,7 @@ public final class Crew {
       if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
-    else if (attack >= 0 && pAtkCool <= 0) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
+    else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
     double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); boolean moved = false, onStair = false;
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
@@ -1117,7 +1117,8 @@ public final class Crew {
   /** a flying wood splinter hurts him: the harm grows with its size and the square of its speed (a heavy fast shard of oak cuts deep, a light slow chip only scratches) */
   public void splinterHit(double dmg) { hurt(dmg, null); }
   void hurt(double dmg, Crew by) {
-    if (dead()) return; { double gp = guardPass(by); if (gp < 1) { dmg *= gp; SW_BLOCKED++; } } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
+    if (dead()) return; if (mode == M_PLAYER && by != null && by != this && sq != null && sq.captain == this && !sq.helm && main != null && !playerGun()) sq.capFight = true;      // struck by a blade (a foe, or a turncoat from any ship): the captain is in fight mode at once
+    { double gp = guardPass(by); if (gp < 1) { dmg *= gp; SW_BLOCKED++; } } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
     if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
   }
