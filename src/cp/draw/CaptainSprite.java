@@ -204,6 +204,7 @@ public final class CaptainSprite {
   static String fam(String key) { int u = key.lastIndexOf('_'); return u > 0 && u + 1 < key.length() && Character.isDigit(key.charAt(u + 1)) ? key.substring(0, u) : key; }
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
     LEGF = null; if (c != null && c.swordLiveNow() && (c.sAct() == CrewAnim.A_WALK || c.sAct() == CrewAnim.A_RUN)) { Set ss = setOf(f); if (ss != null && has(ss, "walk")) { LEGF = ss.frames.get(cyc(ss, "walk", c.sPhase() / (2 * Math.PI))); LEGCUT = -0.47 * Nav.CREW_PX * big; } }
+    if (FightPuppet.ON && c != null && c.swordLiveNow() && lk.prop == null && FightPuppet.draw(dr, W, c, lk, f, big)) return true;
     try { return put0(dr, W, c, lk, f, h, big); } finally { LEGF = null; }
   }
   static Set setOf(F f) { String k = f.key, nm = k.substring(Math.max(k.indexOf('/'), k.indexOf(':')) + 1); for (Set s : allSets()) { F x = s.frames.get(nm); if (x == f) return s; } return null; }

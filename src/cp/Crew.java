@@ -12,7 +12,7 @@ public final class Crew {
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
   public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public double labor, rest; public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
-  public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
+  public Object pup; public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
   public final CrewAnim.State rig = new CrewAnim.State(); public final double[] J = new double[CrewAnim.N];
   public boolean onTop, climbing, jumping;
   /** stamina 0..1 (hard labour tires; rest brings it back); the burning place this sailor is dealing with */

@@ -1,0 +1,125 @@
+package cp.draw;
+
+import cp.Crew;
+import cp.Nav;
+
+/** The fencer as a jointed body, in real time (no baked poses): the painted pieces of the figure (head, torso, arm, thigh, boot; the same ones the ragdoll uses) hung on a skeleton with limits.
+ *  - the sword hand is where the mouse/AI puts it (Crew.aimDesired); the arm is a two-bone chain with an elbow that bends one way only; the pieces are bent at the elbow and the ankle by skinning (no seam)
+ *  - the feet are PLANTED in the world: a foot stays where it was put and the body moves over it; when a foot is too far from where the body wants it, it takes a step (lifted, in an arc)
+ *  - the pelvis hangs between the feet at the height the legs allow (two-bone legs, knees forward); the torso leans into a lunge
+ *  Everything is smooth: nothing is picked from a list of pictures. Switch off with -Dcp.nopuppet=true. */
+final class FightPuppet {
+  private FightPuppet() {}
+  static final boolean ON = !Boolean.getBoolean("cp.nopuppet");
+
+  /** per fencer: where the feet stand (world x), and the step in progress */
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph; long last; boolean init; }
+
+  static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
+  static double phi(double x, double y) { return Math.atan2(x, -y); }
+  static double[] ap(double[] M, double x, double y) { return new double[] { M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] }; }
+  static double[] blend(double[] A, double[] B, double t) { double[] o = new double[6]; for (int i = 0; i < 6; i++) o[i] = A[i] + (B[i] - A[i]) * t; return o; }
+
+  /** one picture drawn as thin rows whose transform goes smoothly from M1 (above) to M2 (below) around the line v = vA, half-width bw (picture px) */
+  static void skin(Painter dr, String key, double w, double h, double[] M1, double[] M2, double vA, double bw, CrewRig.Look lk) {
+    double[] vs = new double[40]; int n = 0; vs[n++] = 0;
+    for (double v = 0; v < h; ) { double st = Math.abs(v - vA) < bw + 3 ? 2 : 8; v = Math.min(h, v + st); vs[n++] = v; if (n >= vs.length - 1) { vs[n - 1] = h; break; } }
+    double[][] E = new double[n][]; double[][] F = new double[n][];
+    for (int i = 0; i < n; i++) { double[] M = M1 == M2 ? M1 : blend(M1, M2, sm((vs[i] - (vA - bw)) / (2 * bw))); E[i] = ap(M, 0, vs[i]); F[i] = ap(M, w, vs[i]); }
+    for (int i = 0; i + 1 < n; i++) {
+      double[] A = E[i], B = F[i], C = F[i + 1], D = E[i + 1]; double dv = vs[i + 1] - vs[i]; if (dv <= 0) continue;
+      double ma = (B[0] - A[0]) / w, mb = (B[1] - A[1]) / w, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv; double[] m = { ma, mb, mc, md, A[0] - mc * vs[i], A[1] - md * vs[i] };
+      dr.tex(new double[][] { A, B, C, D }, key, lk.tr, lk.tg, lk.tb, lk.alpha, m);
+    }
+  }
+  static void whole(Painter dr, RagSprite.Piece q, double[] M, CrewRig.Look lk) { dr.tex(new double[][] { ap(M, 0, 0), ap(M, q.w, 0), ap(M, q.w, q.h), ap(M, 0, q.h) }, q.key, lk.tr, lk.tg, lk.tb, lk.alpha, M); }
+
+  /** a two-bone chain from s to the target h (lengths l1, l2; may stretch by `st`); the middle joint bends toward side n (+1 / -1 of the perpendicular). Returns {jx, jy, ex, ey} (middle joint, end) */
+  static double[] ik(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side) {
+    double dx = hx - sx, dy = hy - sy, d = Math.max(1e-6, Math.hypot(dx, dy)); double k = 1; double mx = (l1 + l2) * st; if (d > mx) { hx = sx + dx / d * mx; hy = sy + dy / d * mx; d = mx; }
+    double L1 = l1, L2 = l2; if (d > l1 + l2) { k = d / (l1 + l2); L1 *= k; L2 *= k; }
+    d = Math.max(d, Math.abs(L1 - L2) + 1e-3); double ux = (hx - sx) / d, uy = (hy - sy) / d, a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    double nx = side * -uy, ny = side * ux; return new double[] { sx + ux * a + nx * hh, sy + uy * a + ny * hh, hx, hy, k };
+  }
+
+  static boolean draw(Painter dr, double[] W, Crew c, CrewRig.Look lk, CaptainSprite.F f, double big) {
+    String id = RagSprite.id(c); if (id == null) return false; RagSprite.Rig r = RagSprite.rigs.get(id); if (r == null) return false;
+    double P = Nav.CREW_PX, sc = RagSprite.scale(id), face = c.face >= 0 ? 1 : -1;
+    RagSprite.Piece hd = r.p.get("head"), to = r.p.get("torso"), ar = r.p.get("arm"), ta = r.p.get("thigh_a"), tb = r.p.get("thigh_b"), ba = r.p.get("boot_a"), bb = r.p.get("boot_b");
+    double[][] lh = r.lay.get("head"), lt = r.lay.get("torso"), an = r.lay.get("armN"), af = r.lay.get("armF"), tn = r.lay.get("thighN"), tf = r.lay.get("thighF"), bn = r.lay.get("bootN"), bf = r.lay.get("bootF");
+    if (hd == null || to == null || ar == null || ta == null || tb == null || ba == null || bb == null || lh == null || lt == null || an == null || af == null || tn == null || tf == null || bn == null || bf == null) return false;
+    // ---- time
+    St s = c.pup instanceof St ? (St) c.pup : null; if (s == null) { s = new St(); c.pup = s; }
+    long now = System.nanoTime(); double dt = s.last == 0 ? 0 : Math.max(0, Math.min(0.05, (now - s.last) / 1e9)); s.last = now;
+    double base = c.x + c.stX, lsh = c.leanShiftX() * face, lean = Math.max(0, Math.min(1.2, lsh / (0.20 * P)));      // lean: 0 upright .. 1 full lunge; lsh = how far the figure's origin was moved forward
+    if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
+    if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
+    // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
+    double lead = 0.14 * P + 0.36 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
+    double T0 = 0.12 * P; double[] thr = { T0, T0 * (1 + 2.2 * lean) };
+    for (int k = 0; k < 2; k++) {
+      if (s.t[k] >= 0) { s.t[k] += dt / s.dur[k]; if (s.t[k] >= 1) { s.t[k] = -1; s.fw[k] = s.to[k]; } else s.fw[k] = s.from[k] + (s.to[k] - s.from[k]) * sm(s.t[k]); }
+    }
+    for (int k = 0; k < 2; k++) {
+      if (s.t[k] >= 0) continue; double u = (s.fw[k] - base) * face, err = ideal[k] - u; boolean other = s.t[1 - k] >= 0;
+      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.22 * thr[k]); s.t[k] = 0; s.dur[k] = Math.max(0.09, Math.min(0.22, 0.20 - 0.0012 * Math.abs(s.vf) - 0.05 * lean)); }
+    }
+    // ---- the body over the feet
+    double[] bnS = { (bn[1][0] - tn[1][0]) * sc, (bn[1][1] - tn[1][1]) * sc };
+    double thigh = Math.hypot(bnS[0], bnS[1]), ankN = ba.h * 0.745, ankF = bb.h * 0.745, shinA = (ankN - ba.pvy) * sc, shinB = (ankF - bb.pvy) * sc, footH = (ba.h - ankN) * sc * 0.92;
+    double[] fl = new double[2]; for (int k = 0; k < 2; k++) fl[k] = (s.fw[k] - base) * face - lsh;      // feet in the figure's space (origin = W)
+    CaptainSprite.Ground g = CaptainSprite.groundOf(c);
+    double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.11 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
+    double px = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean; double Lmax = Math.min(thigh + shinA, thigh + shinB);
+    for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
+    double gy = Math.max(fy[0], fy[1]), stand = 0.955 * Lmax * (1 - 0.16 * lean), hyMin = -1e9;
+    for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.9985 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
+    double py = Math.max(gy - stand, hyMin);
+    double[] pel = { px, py };
+    // ---- torso, head
+    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35), tl = 0.12 + 0.34 * lean - 0.30 * hitK, d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
+    double[] neck = { pel[0] + Math.sin(tl) * d1, pel[1] - Math.cos(tl) * d1 };
+    double torsoRot = phi(neck[0] - pel[0], neck[1] - pel[1]) - phi(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]); double[] Rt = CrewRig.R(torsoRot);
+    double hrx = lh[0][0] + hd.w / 2 - lh[1][0], hry = lh[0][1] + hd.h / 2 - lh[1][1], d0 = Math.hypot(hrx, hry) * sc, ht = tl * 0.45 - 0.10 * lean - 0.35 * hitK;
+    double[] hc = { neck[0] + Math.sin(ht) * d0, neck[1] - Math.cos(ht) * d0 };
+    double[] shN = off(Rt, pel, an[1], lt[1], sc), shF = off(Rt, pel, af[1], lt[1], sc), hpN = off(Rt, pel, tn[1], lt[1], sc), hpF = off(Rt, pel, tf[1], lt[1], sc);
+    // ---- the arms
+    double[] ad = c.aimDesired(); double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
+    double[] armS = { ar.pvx, ar.pvy }, elP = { ar.pvx - 2, 0.59 * ar.h }, hdP = r.hand; double l1p = Math.hypot(elP[0] - armS[0], elP[1] - armS[1]), l2p = Math.hypot(hdP[0] - elP[0], hdP[1] - elP[1]);
+    double[] A1 = ik(shN[0], shN[1], ad[0], ad[1], l1p * sc, l2p * sc, 1.12, 1);
+    double[] hand = { A1[2], A1[3] };
+    double wr = Math.toRadians(wang), bx = Math.sin(wr), by = Math.cos(wr); boolean two = lk.main != null && lk.main.hands == 2;
+    double[] ft = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.13 * P - 0.05 * P * lean, shF[1] + 0.14 * P + 0.06 * P * lean };
+    double[] A2 = ik(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, 1);
+    // ---- legs
+    double[][] L = new double[2][];
+    L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
+    // ---- draw: far arm, far leg, near leg, torso, head, near arm
+    arm(dr, W, ar, A2, shF, armS, elP, hdP, sc, lk);
+    leg(dr, W, r, tb, bb, "thigh_b", hpF, L[1], tf, bf, ankF, sc, lk, s.t[1], fl[1]);
+    leg(dr, W, r, ta, ba, "thigh_a", hpN, L[0], tn, bn, ankN, sc, lk, s.t[0], fl[0]);
+    whole(dr, to, pm(W, pel, torsoRot, sc, lt[1][0] - lt[0][0], lt[1][1] - lt[0][1]), lk);
+    double hrot = phi(hc[0] - neck[0], hc[1] - neck[1]) - phi(hrx, hry); whole(dr, hd, pm(W, neck, hrot, sc, lh[1][0] - lh[0][0], lh[1][1] - lh[0][1]), lk);
+    double[] hdat = (lk.hat != 0 || lk.beard != 0) && lk.charId >= 0 ? CaptainSprite.heads.get(f.key) : null;
+    if (hdat != null) { double fs = Nav.CREW_PX * big / CaptainSprite.height, gx = (hdat[2] + hdat[3]) / 2, gyy = (hdat[1] + hdat[4]) / 2; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(hc[0], hc[1]), CrewRig.mul(CrewRig.R(hrot), CrewRig.mul(CrewRig.S(fs, fs), CrewRig.T(-gx, -gyy))))); Gear.draw(dr, M, hdat, lk, lk.alpha); }
+    arm(dr, W, ar, A1, shN, armS, elP, hdP, sc, lk);
+    lk.handOut = hand; lk.anchor = -1; if (lk.main != null) CrewRig.weapon(dr, W, hand, wr, 0, lk);
+    return true;
+  }
+  static double[] off(double[] Rt, double[] pel, double[] pv, double[] tpv, double sc) { double[] o = CrewRig.ap(Rt, (pv[0] - tpv[0]) * sc, (pv[1] - tpv[1]) * sc); return new double[] { pel[0] + o[0], pel[1] + o[1] }; }
+
+  /** the arm: upper part turned about the shoulder, forearm and hand about the elbow, the two skinned together at the elbow */
+  static void arm(Painter dr, double[] W, RagSprite.Piece ar, double[] A, double[] sh, double[] armS, double[] elP, double[] hdP, double sc, CrewRig.Look lk) {
+    double k = A[4], s2 = sc * k, ex = A[0], ey = A[1];
+    double r1 = phi(ex - sh[0], ey - sh[1]) - phi(elP[0] - armS[0], elP[1] - armS[1]), r2 = phi(A[2] - ex, A[3] - ey) - phi(hdP[0] - elP[0], hdP[1] - elP[1]);
+    double[] M1 = pm(W, sh, r1, s2, armS[0], armS[1]), M2 = pm(W, new double[] { ex, ey }, r2, s2, elP[0], elP[1]); skin(dr, ar.key, ar.w, ar.h, M1, M2, elP[1] + 2, 9, lk);
+  }
+  /** a leg: the thigh from the hip to the knee, the boot's leg from the knee to the ankle and its foot kept flat on the ground (it tips only while it is lifted) */
+  static void leg(Painter dr, double[] W, RagSprite.Rig r, RagSprite.Piece th, RagSprite.Piece bo, String thn, double[] hip, double[] L, double[][] tl, double[][] bl, double ankP, double sc, CrewRig.Look lk, double t, double footX) {
+    double[] knee = { L[0], L[1] }, ank = { L[2], L[3] };
+    double rt = phi(knee[0] - hip[0], knee[1] - hip[1]) - phi(bl[1][0] - tl[1][0], bl[1][1] - tl[1][1]); whole(dr, th, pm(W, hip, rt, sc, th.pvx, th.pvy), lk);
+    double rs = phi(ank[0] - knee[0], ank[1] - knee[1]) - phi(0, 1), psi = t >= 0 ? 0.42 * Math.sin(Math.PI * t) * (1 - 2 * t) : 0;
+    double[] M1 = pm(W, knee, rs, sc, bo.pvx, bo.pvy), M2 = pm(W, ank, psi, sc, bo.pvx, ankP); skin(dr, bo.key, bo.w, bo.h, M1, M2, ankP, 6, lk);
+  }
+}
