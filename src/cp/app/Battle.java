@@ -256,6 +256,10 @@ public final class Battle {
     if (!paused) cp.audio.BattleAudio.step(S, cam.cx, 640 / Math.max(0.05, cam.z));
     if (!paused && !S.over) { for (int sp = 0; sp < speed; sp++) S.weather.step(dt, scene.hour); S.water.waveK = S.weather.waveK(); if (S.weather.fresh) { S.weather.fresh = false; if (S.weather.boltAge < 0.2) Lightning.resolve(S, S.weather, cam.cx, cam.z, S.weather.rnd); } }
     if (cam.update(dt, S.player, in, hover)) S.say("Camera recentred");
+    { Body pb = S.player; Squad fq = pb == null ? null : pb.squad; boolean fg = fq != null && fq.capFight && fq.captain != null && !fq.captain.dead() && !fq.helm; double fx = 0, fy = 0, span = 120;
+      if (fg) { Crew cp0 = fq.captain, nf = null; double bd = 1e18; if (fq.foe != null) for (Crew e : fq.foe.crew) { if (e.dead()) continue; double d = Math.abs(e.x - cp0.x); if (d < bd) { bd = d; nf = e; } }
+        double[] a = pb.worldOf(cp0.x, cp0.y - 30); fx = a[0]; fy = a[1]; if (nf != null && bd < 400) { double[] b2 = pb.worldOf(nf.x, nf.y - 30); fx = (a[0] + b2[0]) / 2; fy = (a[1] + b2[1]) / 2; span = Math.hypot(a[0] - b2[0], a[1] - b2[1]); } }
+      cam.fightView(dt, fg, pb, fx, fy, span); }
     if (S.sea.cinematic > 0 && !paused) cam.z += (Math.max(Cam.ZMIN, 0.1) - cam.z) * Math.min(1, dt * 0.9) * S.sea.cinematic;      // the Colossus rises: the camera pulls back to take it in
     S.camX = cam.cx; S.camZ = cam.z;
     q0 = System.nanoTime(); for (int sp = 0, n = paused || S.over ? 1 : speed; sp < n; sp++) scene.update(S, paused ? 0 : dt, cam.cx, cam.cy, 1280 / cam.z, 720 / cam.z, cam.z); tScene = (System.nanoTime() - q0) / 1e6;

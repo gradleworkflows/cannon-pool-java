@@ -43,6 +43,16 @@ public final class Cam {
     cx = p.x + 120 + ox; cy = by + oy;
     return rec;
   }
+  double zPre = -1;
+  /** fight mode: the view eases in on the fight (the captain and the foe nearest him, framed together), and eases back to the view he had when he sheathes. Wheel zoom is held off while fighting. */
+  public void fightView(double dt, boolean fighting, Body p, double fx, double fy, double span) {
+    if (fighting) {
+      if (zPre < 0) zPre = z; double zt = clamp(950 / (span + 110), 1.8, 4.2), k = Math.min(1, dt * 3.5);
+      z += (zt - z) * k; double by = baseY(z); ox += (fx - cx) * k; oy += (fy - cy) * k; cx = p.x + 120 + ox; cy = by + oy;
+    } else if (zPre > 0) {
+      double k = Math.min(1, dt * 2.5); z += (zPre - z) * k; if (Math.abs(z - zPre) < 0.01 * zPre) { z = zPre; zPre = -1; }
+    }
+  }
   public double worldX(double sx) { return cx + (sx - 640) / z; }
   public double worldY(double sy) { return cy + (sy - 360) / z; }
 }
