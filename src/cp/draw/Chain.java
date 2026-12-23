@@ -9,7 +9,7 @@ import java.util.WeakHashMap;
 public final class Chain {
   private Chain() {}
   public static final class State {
-    public double[] x, y, px, py; public double lastNano; public boolean init; public double bvx, bvy; /** the ball in the wielder's character space (x forward, y down, px) with its velocity (px/s), radius (px), speed (m/s), and what it weighs (links), updated when drawn */ public double cx, cy, cvx, cvy, rad, spd, mass; public boolean live; public int idx;         // bvx, bvy: the ball's velocity in metres per second (for the game to judge a blow by)
+    public double[] x, y, px, py; public double lastNano, acc; public boolean init; public double bvx, bvy; /** the ball in the wielder's character space (x forward, y down, px) with its velocity (px/s), radius (px), speed (m/s), and what it weighs (links), updated when drawn */ public double cx, cy, cvx, cvy, rad, spd, mass; public boolean live; public int idx;         // bvx, bvy: the ball's velocity in metres per second (for the game to judge a blow by)
     public double bx() { return x[x.length - 1]; } public double by() { return y[y.length - 1]; }
   }
   static final double G = 9.8, DAMP = 0.992, BALL_MASS = 5;                       // the ball weighs five links
@@ -25,7 +25,8 @@ public final class Chain {
   public static void step(State s, double ax, double ay, double dx, double dy, double mpx, double chainLen, double dt, double ballMass, double pitch) {
     int n = Math.max(3, (int) Math.round(chainLen / pitch)); double seg = chainLen * mpx / n;
     if (!s.init || s.x.length != n + 1 || Math.hypot(ax - s.x[0], ay - s.y[0]) > mpx * 1.5) reset(s, n, ax, ay, dx, dy, seg);       // a jump of more than a metre and a half is not a swing
-    int sub = Math.max(1, (int) Math.ceil(dt / (1.0 / 150))); double h = dt / sub, g = G * mpx;
+    final double H = 1.0 / 240; s.acc += dt; int sub = Math.min(16, (int) (s.acc / H)); if (sub == 0) return; s.acc = Math.min(s.acc - sub * H, H); dt = sub * H;        // a fixed physics step, whatever the frame time: the same swing gives the same chain, and a stutter in the frame rate does not make the ball jerk
+    double h = H, g = G * mpx;
     double bx0 = s.x[n], by0 = s.y[n];
     double a0x = s.x[0], a0y = s.y[0];
     for (int k = 0; k < sub; k++) {

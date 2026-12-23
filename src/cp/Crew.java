@@ -179,7 +179,7 @@ public final class Crew {
   public int captainNode() { return ea >= 0 ? (es < 0.5 ? ea : eb) : pn; }
   /** one step of the captain: dx = -1 / 0 / 1 along the deck, dy = -1 up / 1 down (stairs and ladders), run, and an attack asked for this frame (-1 none, 0 slash, 1 overhead, 2 thrust) */
   // ------------------------------------------------------------------ a flail or chain whip in the captain's hand: the arm follows the mouse while the left button is held, the chain does the rest
-  boolean fHold, fOn, flailLive, flInit; double fMx, fMy, flTh, flR, fSelfCool; final java.util.IdentityHashMap<Crew, Double> fCool = new java.util.IdentityHashMap<>();
+  boolean fHold, fOn, flailLive, flInit; double fMx, fMy, flTh, flR, flW, flRv, flThT, flRT, fSelfCool; final java.util.IdentityHashMap<Crew, Double> fCool = new java.util.IdentityHashMap<>();
   public void mouseAt(boolean hold, boolean on, double lx, double ly) { fHold = hold; fOn = on; fMx = lx; fMy = ly; }
   public boolean flailWeapon() { return main != null && main.chainLen > 0; }
   // ---- the crew learn the flail: no canned swing, they move an imaginary mouse (wind up behind, then smash through the foe) and the same arm and chain physics does the rest
@@ -325,7 +325,7 @@ public final class Crew {
     double levA = 1 - Math.min(1, Math.hypot(px - sb[0], py - sb[1]) / al), levD = 1 - Math.min(1, Math.hypot(px - fb[0], py - fb[1]) / bl), P = Nav.CREW_PX;
     double sp = Math.hypot(swTipVx, swTipVy) / P, fu = Math.hypot(f.swTipVx, f.swTipVy) / P; Technique ta = Technique.of(wield()), td = Technique.of(f.wield());
     double sa = ta.power * (0.3 + 0.7 * blowPower) * Math.min(1, sp / 5) * (0.5 + 0.5 * fStam) * (0.6 + 0.4 * levA) * (1 - 0.5 * armHurt) * (riposteT > 0 ? 1.15 : 1);
-    double sd = 1.45 * td.power * (0.35 + 0.65 * levD) * (0.4 + 0.6 * f.fStam) * (f.recoverT > 0 ? 0.45 : 1) * (f.wardT > 0.25 ? 1.3 : 1) * (f.guardT > 0.5 ? 1.2 : 1) * (0.55 + 0.45 * cross) * (1 + 0.4 * Math.min(1, fu / 3)) * (1 - 0.5 * f.armHurt);
+    double sd = 1.45 * td.power * (Technique.headOnly(f.wield()) ? 0.8 : 1) * (0.35 + 0.65 * levD) * (0.4 + 0.6 * f.fStam) * (f.recoverT > 0 ? 0.45 : 1) * (f.wardT > 0.25 ? 1.3 : 1) * (f.guardT > 0.5 ? 1.2 : 1) * (0.55 + 0.45 * cross) * (1 + 0.4 * Math.min(1, fu / 3)) * (1 - 0.5 * f.armHurt);
     double r = sd / (sa + 0.05); SW_CLANGS++; fStam = Math.max(0, fStam - 0.05); f.fStam = Math.max(0, f.fStam - 0.03); sq.events.add(new double[] { 3, px, py, face });
     try { cp.audio.Sfx.play("clash", 0.7, 0, 0.9 + 0.3 * sq.rnd.nextDouble()); } catch (Throwable e) { /* no sound device */ }
     if (r > 1.25) {                                                                                      // a clean parry: the blow is stopped, the parrier is free to answer
@@ -366,13 +366,13 @@ public final class Crew {
     else if (strokeOn) { endStroke(); strokeOn = false; strokeLen = 0; }
     recoverT = Math.max(0, recoverT - dt);
     double axu = Math.abs(swTipVx * dx + swTipVy * dy) / P, need = (axu > 0.7 * uu ? STROKE_FULL : STROKE_CUT) * Technique.of(wield()).stroke; strokeThrust = need == STROKE_FULL; double rise = Math.min(1, strokeLen / need), pw = rise * rise * (3 - 2 * rise); blowPower = pw;
-    double drain = (wardT > 0.3 ? -0.03 : 0) + (Math.min(0.30, 0.0065 * uu * uu) + 0.03 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
+    double drain = (wardT > 0.3 ? -0.03 : 0) + (Math.min(0.30, 0.0065 * uu * uu) + 0.03 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill) * (Technique.headOnly(wield()) ? 1.3 : 1);      // a head-heavy weapon tires the arm
     fStam = Math.max(0, Math.min(1, fStam + (drain > 0.045 ? -drain : 0.10 - drain * 2) * dt));
     double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6 && !pushOn) return; if (!pushOn && pw < 0.3) return;       // a tap or a tremble is no blow
     double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0), force = Technique.of(wield()).power * (ax > 0.7 * u ? Technique.of(wield()).thrustPow : Technique.of(wield()).cutPow) * (1 - 0.5 * armHurt) * (0.3 + 0.7 * pw) * (riposteT > 0 ? 1.2 : 1) * (0.12 + 0.88 * Math.min(1, fStam / 0.45));      // a spent arm hits like a slap; the riposte comes with the other's blade out of line
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
       if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { int cr = clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); if (cr == 0) continue; if (cr == 2) force *= 0.6; } }   // the blades meet: they ring and the blows are stopped
-      double hpy = 0, hpx = 0; for (int i = 0; i <= 6 && !hit; i++) { double px = hx + (tx - hx) * i / 6, py = hy + (ty - hy) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; hpx = px; hpy = py; }
+      double hpy = 0, hpx = 0, hf = Technique.headOnly(wield()) ? 0.66 : 0, ox0 = hx + (tx - hx) * hf, oy0 = hy + (ty - hy) * hf; for (int i = 0; i <= 6 && !hit; i++) { double px = ox0 + (tx - ox0) * i / 6, py = oy0 + (ty - oy0) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; hpx = px; hpy = py; }
       if (hit && pushOn) { swCool.put(f, 0.12); f.knock(face * 70, -15); f.hitT = Math.max(f.hitT, 0.25); continue; }                 // the shove: no cut, the foe is driven back and off balance
       if (hit) { Weapon wm = wield(); double zh = (f.y - hpy) / (2 * hb[2]), zm; String zn;       // height of the hit on his body, 0 feet .. 1 crown
         boolean onHand = f.swordLive && Math.hypot(hpx - f.swHx, hpy - f.swHy) < 0.14 * P;
@@ -437,9 +437,12 @@ public final class Crew {
   void flailArm(double dt) {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), th = Math.atan2(tx, ty), r = Math.hypot(tx, ty);
-    if (!flInit) { flTh = th; flR = Math.max(0.35 * L, Math.min(0.98 * L, r)); flInit = true; }
-    double d = th - flTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; double mx = 18 * dt; flTh += Math.max(-mx, Math.min(mx, d));
-    double rt = Math.max(0.35 * L, Math.min(0.98 * L, r)); flR += Math.max(-3 * L * dt, Math.min(3 * L * dt, rt - flR));
+    double rr0 = Math.max(0.35 * L, Math.min(0.98 * L, r));
+    if (!flInit) { flTh = flThT = th; flR = flRT = rr0; flW = flRv = 0; flInit = true; }
+    double dd = th - flThT; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; double lp = 1 - Math.exp(-dt / 0.045); flThT += dd * lp; flRT += (rr0 - flRT) * lp;       // the mouse is smoothed first: a shaky hand or a jumping target does not shake the arm
+    double d = flThT - flTh; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    double w0 = 12, acc = w0 * w0 * d - 2 * w0 * flW; flW += Math.max(-260, Math.min(260, acc)) * dt; flW = Math.max(-17, Math.min(17, flW)); flTh += flW * dt;       // a critically damped spring: the arm eases into the aim and out of it, no snap and no overshoot
+    double accR = 14 * 14 * (flRT - flR) - 2 * 14 * flRv; flRv += accR * dt; flRv = Math.max(-3 * L, Math.min(3 * L, flRv)); flR = Math.max(0.35 * L, Math.min(0.98 * L, flR + flRv * dt));
     double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(flTh) * flR, Math.cos(flTh) * flR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = 0;
   }
   /** blows by the ball (or the whip's tip): the harm grows with the square of its speed and with what it weighs; a fast ball can come back on its own master */

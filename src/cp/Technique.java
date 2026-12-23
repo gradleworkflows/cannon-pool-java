@@ -22,6 +22,8 @@ public final class Technique {
   static final java.util.HashMap<String, Technique> CACHE = new java.util.HashMap<>();
   static final Technique DEFAULT = new Technique("plain", 1, 1, 0.3, 0.8, 1, 1, 1, 1, 1, 1, 1, 1);
 
+  /** the blow lands with the head only (mace, hammer, pick, club): the haft only parries */
+  public static boolean headOnly(Weapon w) { return w != null && "blunt".equals(w.family) && !w.id.startsWith("flail") && !w.id.equals("chain"); }
   public static Technique of(Weapon w) {
     if (w == null) return DEFAULT;
     Technique t = CACHE.get(w.id); if (t == null) { t = make(w); CACHE.put(w.id, t); } return t;
@@ -49,7 +51,9 @@ public final class Technique {
                                                                   return new Technique("great sword: heavy, swung up to speed, hard to stop", 0.45, 0.3, 0.4, 1.0, 0.85, 0.7, 1.4, 1.3, 1.2, 1.1, 0.9, 0.8);
     if (f.equals("twohand") || has(n, "longsword", "bastard", "hand-and-a-half"))
                                                                   return new Technique("longsword: flowing, one cut leads into the next", 0.9, 1.5, 0.3, 0.8, 1.0, 1.0, 0.95, 1.0, 1.0, 1.0, 1.0, 1.0);
-    if (f.equals("blunt")) return new Technique("blunt: weight behind the blow", 0.5, 0.5, 0.4, 1.0, 0.9, 0.8, 1.25, 0.9, 1.25, 1.0, 0.8, 0.8);
+    if (f.equals("blunt") && w.hands == 1 && w.lenM <= 1.1)
+                                                                  return new Technique("mace: the head carries the blow; swung, not thrust, and slow to turn back", 0.65, 0.6, 0.4, 1.0, 0.95, 0.9, 1.15, 0.9, 1.2, 1.0, 0.1, 0.7);
+    if (f.equals("blunt")) return new Technique("heavy blunt: weight behind the blow, slow to start and to stop", 0.5, 0.5, 0.4, 1.0, 0.9, 0.8, 1.3, 0.9, 1.35, 1.0, 0.1, 0.6);
     if (f.equals("polearm") || f.equals("axe")) return new Technique("pole: long levers, thrust and sweep", 0.55, 0.6, 0.4, 1.0, 0.85, 0.7, 1.3, 1.2, 1.15, 0.9, 1.2, 1.0);
     if (has(n, "shamshir", "talwar", "scimitar", "kilij", "yataghan", "pulwar")) return new Technique("draw cut: a slicing curve", 0.9, 2.0, 0.25, 0.7, 1.1, 1.1, 1.0, 1.0, 0.95, 1.2, 0.8, 1.0);
     return new Technique("sabre: a cut from the arm", 0.9, 2.0, 0.25, 0.7, 1.05, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
