@@ -11,9 +11,18 @@ root, src = sys.argv[1], sys.argv[2]; art = os.path.join(root, "res/art"); aF, j
 J = json.load(open(jF, encoding="utf-8")); by = {i["id"]: i for i in J["items"]}; at = Image.open(aF).convert("RGBA")
 new = []
 if "sw_ka266d" not in by:
-    m = hdpack.load(src); bb = hdpack.bbox(m); m = hdpack.orient(m[bb[1]:bb[3], bb[0]:bb[2]]); H, W = m.shape[:2]; th = round(1.5 * 260); tw = max(4, round(W * th / H)); r = hdpack.resize(m, tw, th)
-    al = r[..., 3:4]; rgb = np.where(al > 0, r[..., :3] / np.maximum(al, 1e-6), 0); im = Image.fromarray((np.clip(np.concatenate([rgb, al], -1), 0, 1) * 255 + .5).astype(np.uint8), "RGBA")
-    c = dict(by["sw_ka266"]); c.update(id="sw_ka266d", name="Odachi (KA266D)", family="twohand", lenM=1.5, dmin=27, dmax=42, speed=0.72, pxm=260, w=tw, h=th); new.append((c, im))
+    # historical proportions: blade over 3 shaku (0.91 m), field blades 0.9-1.5 m, tsuka (grip) 0.35-0.50 m, i.e. about 0.4 of the blade, against 0.36 for a katana.
+    # So: blade 1.05 m + handle 0.45 m = 1.50 m. The handle (with the guard) is the real KA266 handle drawn a little bigger than the blade part.
+    m = hdpack.load(src); bb = hdpack.bbox(m); m = hdpack.orient(m[bb[1]:bb[3], bb[0]:bb[2]]); H, W = m.shape[:2]
+    wd = (m[..., 3] > hdpack.THR).sum(1); lo, hi = int(0.18 * H), int(0.36 * H); tr = lo + int(np.argmax(wd[lo:hi])); cut = tr + max(2, round(0.016 * H))        # the guard = the widest row
+    hand, blade = m[:cut], m[cut:]; hh, bh = round(0.45 * 260), round(1.05 * 260)
+    def cxof(a): ys = np.nonzero(a[..., 3] > hdpack.THR)[1]; return ys.mean()
+    hs, bs = hh / hand.shape[0], bh / blade.shape[0]; hr = hdpack.resize(hand, max(4, round(hand.shape[1] * hs)), hh); br = hdpack.resize(blade, max(4, round(blade.shape[1] * bs)), bh)
+    cH, cB = cxof(hr[-3:]), cxof(br[:3]); CW = int(max(hr.shape[1], br.shape[1]) * 2 + 8); cvs = np.zeros((hh + bh, CW, 4), np.float32); mid = CW // 2
+    x0 = int(round(mid - cB)); cvs[hh:hh + bh, x0:x0 + br.shape[1]] = br; x1 = int(round(mid - cH)); cvs[0:hh, x1:x1 + hr.shape[1]] = np.maximum(cvs[0:hh, x1:x1 + hr.shape[1]], hr)
+    ys, xs = np.nonzero(cvs[..., 3] > 0.02); cvs = cvs[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; th = cvs.shape[0]; tw = cvs.shape[1]
+    al = cvs[..., 3:4]; rgb = np.where(al > 0, cvs[..., :3] / np.maximum(al, 1e-6), 0); im = Image.fromarray((np.clip(np.concatenate([rgb, al], -1), 0, 1) * 255 + .5).astype(np.uint8), "RGBA")
+    gB = hh / th; c = dict(by["sw_ka266"]); c.update(id="sw_ka266d", name="Odachi (KA266D)", family="twohand", lenM=1.5, dmin=27, dmax=42, speed=0.72, pxm=260, w=tw, h=th, gripA=round(0.475 * gB, 3), gripB=round(gB, 3)); new.append((c, im))
 if "sw_ka030c" not in by:
     s = by["sw_ka030b"]; sp = at.crop((int(s["x"]), int(s["y"]), int(s["x"] + s["w"]), int(s["y"] + s["h"]))); k = 1.2 / s["lenM"]; im = sp.resize((round(sp.width * k), round(sp.height * k)), Image.LANCZOS)
     c = dict(s); c.update(id="sw_ka030c", name="O-katana (KA030C)", lenM=1.2, dmin=21, dmax=33, speed=1.0, pxm=260, w=im.width, h=im.height, cx=round(s["cx"] * k, 1)); new.append((c, im))
