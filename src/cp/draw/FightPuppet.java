@@ -14,13 +14,16 @@ public final class FightPuppet {
 
   /** per fencer: where the feet stand (world x), and the step in progress */
   /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; public static int STEPS;
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; }
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
   static double phi(double x, double y) { return Math.atan2(x, -y); }
   static double[] ap(double[] M, double x, double y) { return new double[] { M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] }; }
-  static double[] blend(double[] A, double[] B, double t) { double[] o = new double[6]; for (int i = 0; i < 6; i++) o[i] = A[i] + (B[i] - A[i]) * t; return o; }
+  /** the blend of two transforms: the rotation (each column's direction) and the size are blended, not the six numbers: the plain blend of two transforms turned a hundred degrees apart collapses into spikes and slivers at a bent elbow */
+  static double[] blend(double[] A, double[] B, double t) {
+    double[] o = new double[6]; for (int k = 0; k < 2; k++) { double ax = A[2 * k], ay = A[2 * k + 1], bx = B[2 * k], by = B[2 * k + 1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), aa = Math.atan2(ay, ax), ab = Math.atan2(by, bx), da = ab - aa; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; double l = la + (lb - la) * t, an = aa + da * t; o[2 * k] = l * Math.cos(an); o[2 * k + 1] = l * Math.sin(an); }
+    o[4] = A[4] + (B[4] - A[4]) * t; o[5] = A[5] + (B[5] - A[5]) * t; return o; }
 
   /** one picture drawn as thin rows whose transform goes smoothly from M1 (above) to M2 (below) around the line v = vA, half-width bw (picture px) */
   static void skin(Painter dr, String key, double w, double h, double[] M1, double[] M2, double vA, double bw, CrewRig.Look lk) {
@@ -57,14 +60,14 @@ public final class FightPuppet {
     if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
-    double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
+    double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 }; double maxSep = 1.0 * s.lmax; if (ideal[0] - ideal[1] > 0.92 * maxSep) { double ex = ideal[0] - ideal[1] - 0.92 * maxSep; ideal[0] -= ex * 0.5; ideal[1] += ex * 0.5; }      // the feet never stand further apart than the legs can reach (the splits)
     double T0 = 0.30 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) { s.t[k] += dt / s.dur[k]; if (s.t[k] >= 1) { s.t[k] = -1; s.fw[k] = s.to[k]; } else s.fw[k] = s.from[k] + (s.to[k] - s.from[k]) * sm(s.t[k]); }
     }
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) continue; double u = (s.fw[k] - base) * face, err = ideal[k] - u; boolean other = s.t[1 - k] >= 0;
-      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.45 * thr[k]); s.t[k] = 0; STEPS++; STEPLEN += Math.abs(s.to[k] - s.from[k]); s.dur[k] = Math.max(0.14, Math.min(0.30, 0.26 - 0.0015 * Math.abs(s.vf) - 0.04 * lean)); }
+      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; { double uo = ((s.t[1 - k] >= 0 ? s.to[1 - k] : s.fw[1 - k]) - base) * face, ut = ideal[k] + Math.signum(err) * 0.45 * thr[k]; ut = Math.max(uo - maxSep, Math.min(uo + maxSep, ut)); s.to[k] = base + face * ut; } s.t[k] = 0; STEPS++; STEPLEN += Math.abs(s.to[k] - s.from[k]); s.dur[k] = Math.max(0.14, Math.min(0.30, 0.26 - 0.0015 * Math.abs(s.vf) - 0.04 * lean)); }
     }
     // ---- the body over the feet
     double[] bnS = { (bn[1][0] - tn[1][0]) * sc, (bn[1][1] - tn[1][1]) * sc };
@@ -72,7 +75,7 @@ public final class FightPuppet {
     double[] fl = new double[2]; for (int k = 0; k < 2; k++) fl[k] = (s.fw[k] - base) * face - lsh;      // feet in the figure's space (origin = W)
     CaptainSprite.Ground g = CaptainSprite.groundOf(c);
     double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.07 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
-    double pxF = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean, pxI = 0.40 * ideal[0] + 0.60 * ideal[1] - lsh + 0.10 * P * lean, px = pxI + 0.7 * (pxF - pxI);      // the hips travel with the walker (smooth) and are only pulled a third of the way to the feet, which step in jumps: following the feet alone made the body surge and stall with every step double Lmax = Math.min(thigh + shinA, thigh + shinB);
+    double pxF = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean, pxI = 0.40 * ideal[0] + 0.60 * ideal[1] - lsh + 0.10 * P * lean, px = pxI + 0.7 * (pxF - pxI);      // the hips travel with the walker (smooth) and are only pulled a third of the way to the feet, which step in jumps: following the feet alone made the body surge and stall with every step double Lmax = Math.min(thigh + shinA, thigh + shinB); s.lmax = Lmax;
     double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
     double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.50 * gu), hyMin = -1e9;
@@ -90,7 +93,7 @@ public final class FightPuppet {
     double[] hc = { neck[0] + Math.sin(ht) * d0, neck[1] - Math.cos(ht) * d0 };
     double[] shN = off(Rt, pel, an[1], lt[1], sc), shF = off(Rt, pel, af[1], lt[1], sc), hpN = off(Rt, pel, tn[1], lt[1], sc), hpF = off(Rt, pel, tf[1], lt[1], sc);
     // ---- the arms
-    double[] ad = c.aimDesired(); ad = new double[] { ad[0] - s.rx * 0.22 * P, ad[1], ad.length > 2 ? ad[2] : 0 }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
+    double[] ad = c.flailWeapon() ? c.flailAim() : c.aimDesired(); ad = new double[] { ad[0] - s.rx * 0.22 * P, ad[1], ad.length > 2 ? ad[2] : 0 }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
     double[] armS = { ar.pvx, ar.pvy }, elP = { ar.pvx - 2, 0.59 * ar.h }, hdP = r.hand; double l1p = Math.hypot(elP[0] - armS[0], elP[1] - armS[1]), l2p = Math.hypot(hdP[0] - elP[0], hdP[1] - elP[1]);
     { double reach = (l1p + l2p) * sc, dx = ad[0] - shN[0], dy = ad[1] - shN[1], dd = Math.hypot(dx, dy), ext = Math.min(1, c.swLean * 2.5 + (c.lungeT > 0 ? 0.6 : 0)), lim = reach * (0.88 + 0.12 * ext);
       if (dd > lim) { ad = new double[] { shN[0] + dx / dd * lim, shN[1] + dy / dd * lim, ad[2] }; } }      // a relaxed fencing arm keeps its elbow bent; it straightens only in the blow
@@ -121,7 +124,7 @@ public final class FightPuppet {
   static void arm(Painter dr, double[] W, RagSprite.Piece ar, double[] A, double[] sh, double[] armS, double[] elP, double[] hdP, double sc, CrewRig.Look lk) {
     double k = A[4], s2 = sc * k, ex = A[0], ey = A[1];
     double r1 = phi(ex - sh[0], ey - sh[1]) - phi(elP[0] - armS[0], elP[1] - armS[1]), r2 = phi(A[2] - ex, A[3] - ey) - phi(hdP[0] - elP[0], hdP[1] - elP[1]);
-    double[] M1 = pm(W, sh, r1, s2, armS[0], armS[1]), M2 = pm(W, new double[] { ex, ey }, r2, s2, elP[0], elP[1]); skin(dr, ar.key, ar.w, ar.h, M1, M2, elP[1] + 2, 9, lk);
+    double[] M1 = pm(W, sh, r1, s2, armS[0], armS[1]), M2 = pm(W, new double[] { ex, ey }, r2, s2, elP[0], elP[1]); skin(dr, ar.key, ar.w, ar.h, M1, M2, elP[1] + 2, 17, lk);
   }
   /** a leg: the thigh from the hip to the knee, the boot's leg from the knee to the ankle and its foot kept flat on the ground (it tips only while it is lifted) */
   static void leg(Painter dr, double[] W, RagSprite.Rig r, RagSprite.Piece th, RagSprite.Piece bo, String thn, double[] hip, double[] L, double[][] tl, double[][] bl, double ankP, double sc, CrewRig.Look lk, double t, double footX) {

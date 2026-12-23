@@ -281,6 +281,8 @@ public final class Crew {
     double hx = R * Math.sin(a), hy = R * Math.cos(a);
     return new double[] { hx, hy, a, w, R, hx + bl * Math.sin(a + w), hy + bl * Math.cos(a + w) };                          // [4] the hand's reach, [5..6] where the tip really ends up
   }
+  /** a flail's hand, as the fencing body wants it: forward px / up px from the feet, and the handle's angle (degrees, 0 down, 90 forward) */
+  public double[] flailAim() { double P = Nav.CREW_PX; return new double[] { Math.sin(flTh) * flR, -0.70 * P + Math.cos(flTh) * flR, Math.toDegrees(flTh) }; }
   public double tipLen() { return main == null ? 0 : main.lenPx() * (1 - Math.max(0, main.gripA)); }
   public double[] fightClamp(double lx, double ly) {
     if (flailWeapon()) return new double[] { lx, ly, 0 };
@@ -490,7 +492,7 @@ public final class Crew {
   }
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
     flailLive = flailWeapon() && fHold && fOn && atk == null && pm == 0 && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!flailLive) flInit = false;
-    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; pupLive = swordLive || (fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && !helmLock && rd == null); if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
+    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; pupLive = swordLive || flailLive || (fightOn && fOn && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && !helmLock && rd == null); if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
     try { playerUpdate1(dt, dx, dy, run, flailLive || swordLive ? -1 : attack); } finally { flailHits(dt); swordHits(dt); }
   }
   void playerUpdate1(double dt, double dx, double dy, boolean run, int attack) {
@@ -524,7 +526,7 @@ public final class Crew {
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
     else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
-    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.75 * (0.6 + 0.4 * Math.abs(Math.sin(phase))); boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
+    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.62; boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
 
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
