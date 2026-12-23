@@ -200,7 +200,7 @@ public final class CaptainSprite {
   public static List<String> charIds() { ready(); return charIds; }
   /** Changing from one clip to another (walk to attack, attack to idle) would jump between two unrelated poses. The old picture stays and the new one fades in over it (and the sword slides from the old grip to the new), so a change takes about a tenth of a second instead of one frame. One Blend per figure. */
   public static final class Blend { String fam; F cur, prev; double left, dur; long last; double[] prevHand; double prevWang; double[] curHand; double curWang; }
-  public static double FADE = 0.11;
+  public static double FADE = 0;
   static String fam(String key) { int u = key.lastIndexOf('_'); return u > 0 && u + 1 < key.length() && Character.isDigit(key.charAt(u + 1)) ? key.substring(0, u) : key; }
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
     LEGF = null; if (c != null && c.swordLiveNow() && (c.sAct() == CrewAnim.A_WALK || c.sAct() == CrewAnim.A_RUN)) { Set ss = setOf(f); if (ss != null && has(ss, "walk")) { LEGF = ss.frames.get(cyc(ss, "walk", c.sPhase() / (2 * Math.PI))); LEGCUT = -0.47 * Nav.CREW_PX * big; } }
@@ -219,7 +219,7 @@ public final class CaptainSprite {
   /** the rows of a picture above (legs = false) or below (legs = true) the line `cut` (feet at 0, up is negative): thin strips, each drawn as a quad */
   static void rows(Painter dr, double[] W, F f, double fax, double fay, double sc, double alpha, Ground g, double[] M, CrewRig.Look lk, double cut, boolean legs, double hip) {
     int NY = 48; double band = 0.04 * Nav.CREW_PX * 1.0; for (int j = 0; j < NY; j++) { double v0 = f.h * j / NY, v1 = f.h * (j + 1) / NY, lyc = ((v0 + v1) / 2 - fay) * sc, al = alpha;
-      if (legs) { if (lyc < cut - band) continue; } else { if (lyc >= cut + band) continue; al *= Math.max(0, Math.min(1, (cut + band - lyc) / (2 * band))); }      // the legs run up a little past the line and the body fades out over them: no hard seam at the waist
+      if (legs) { if (lyc < cut) continue; } else { if (lyc >= cut) continue; }      // the legs run up a little past the line and the body fades out over them: no hard seam at the waist
       if (g == null) { dr.tex(new double[][] { ap(M, 0, v0), ap(M, f.w, v0), ap(M, f.w, v1), ap(M, 0, v1) }, f.key, lk.tr, lk.tg, lk.tb, al, M); continue; }
       double[] A = pt(W, f, fax, fay, sc, g, hip, 0, v0), B = pt(W, f, fax, fay, sc, g, hip, f.w, v0), C = pt(W, f, fax, fay, sc, g, hip, f.w, v1), D = pt(W, f, fax, fay, sc, g, hip, 0, v1);
       double du = f.w, dv = v1 - v0, ma = (B[0] - A[0]) / du, mb = (B[1] - A[1]) / du, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv; double[] m = { ma, mb, mc, md, A[0] - mc * v0, A[1] - md * v0 };
@@ -251,7 +251,7 @@ public final class CaptainSprite {
     double u = 1;
     if (b != null) {
       String fm = fam(f.key);
-      if (b.fam != null && !fm.equals(b.fam) && b.cur != null) { b.prev = b.cur; b.prevHand = b.curHand; b.prevWang = b.curWang; b.dur = FADE; b.left = FADE; }
+      if (FADE > 0 && b.fam != null && !fm.equals(b.fam) && b.cur != null) { b.prev = b.cur; b.prevHand = b.curHand; b.prevWang = b.curWang; b.dur = FADE; b.left = FADE; }
       b.fam = fm; b.cur = f; b.curHand = hand; b.curWang = wang;
       if (b.left > 0 && b.prev != null) { b.left -= dt; if (b.left > 0) { u = 1 - b.left / b.dur; u = u * u * (3 - 2 * u); } else b.prev = null; }
     }
