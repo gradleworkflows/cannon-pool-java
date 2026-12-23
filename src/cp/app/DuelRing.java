@@ -26,8 +26,10 @@ public final class DuelRing {
     P = Squad.of(design, null, 0, rnd.nextLong()); E = Squad.of(design, null, 1, rnd.nextLong()); P.foe = E; E.foe = P; P.makeCaptain(); me = P.captain; P.helm = false; P.showInside = E.showInside = true;
     Weapon w = wl.isEmpty() ? null : wl.get(wi % wl.size()); if (w != null) me.arm(w, null);
     Weapon fw = wl.isEmpty() ? null : wl.get(rnd.nextInt(wl.size())); foeName = fw == null ? "" : fw.name;
-    foe = new Crew(E, E.top.get(E.top.size() - 16)); E.crew.add(foe); foe.stationTop(E.top.get(E.top.size() - 16)); if (fw != null) foe.arm(fw, null);
-    me.settleForTest(P.top.get(16)); me.face = 1; foe.face = -1; E.alarm(true);
+    me.settleForTest(P.top.get(16)); me.face = 1;
+    int fn = E.top.get(E.top.size() - 16); double bd = 1e18; for (int i = 0; i < E.top.size(); i++) { int nd = E.top.get(i); double dd = Math.abs(E.nav.nodes.get(nd)[0] - (me.x + 300)); if (dd < bd) { bd = dd; fn = nd; } }      // the foe starts a few sword-lengths away, not across the whole room
+    foe = new Crew(E, fn); E.crew.add(foe); foe.stationTop(fn); if (fw != null) foe.arm(fw, null);
+    foe.face = -1; E.alarm(true);
   }
   public void frame(double dt, InputState in, boolean esc) {
     if (esc) { quit = true; return; }
