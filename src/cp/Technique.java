@@ -31,7 +31,7 @@ public final class Technique {
     String n = w.name == null ? "" : w.name.toLowerCase(); String f = w.family == null ? "" : w.family;
     // blades with no edge (thrust only) and blades with a rounded point (cut only): the wrong kind of blow does next to nothing
     if (has(n, "smallsword", "small sword", "sword cane", "colichemarde"))
-                                                                  return new Technique("smallsword: the point only, no edge", 1.0, 3.0, 0.2, 0.5, 1.1, 1.2, 0.8, 0.8, 0.8, 0.05, 1.3, 1.5);
+                                                                  return new Technique("smallsword: the point only, no edge", 1.0, 3.0, 0.2, 0.5, 1.1, 1.2, 0.8, 0.8, 0.8, 0.05, 2.4, 1.5);
     if (has(n, "stiletto"))                                       return new Technique("stiletto: a needle, the point only", 1.3, 2.0, 0.2, 0.6, 1.3, 1.3, 0.6, 0.55, 0.6, 0.05, 1.1, 1.3);
     if (has(n, "estoc", "tuck"))                                  return new Technique("estoc: the point only, two hands", 0.8, 1.5, 0.3, 0.8, 1.0, 0.9, 1.1, 0.9, 1.0, 0.05, 1.3, 1.2);
     if (has(n, "parrying", "main-gauche", "main gauche"))         return new Technique("parrying dagger: blunt edges, catches blades, thrusts", 1.3, 2.0, 0.2, 0.6, 1.3, 1.3, 0.6, 0.55, 0.6, 0.05, 0.9, 1.3);

@@ -12,7 +12,7 @@ public class PlayT {
       me.arm(Weapon.get(wid), null); Crew en = new Crew(E, E.top.get(E.top.size() - 16)); E.crew.add(en); en.stationTop(E.top.get(E.top.size() - 16)); en.arm(Weapon.get(wid), null);
       me.settleForTest(P.top.get(16)); me.face = 1; en.face = -1; E.alarm(true);
       double dt = 1 / 60.0, t = 0, hp0 = me.hp, ehp0 = en.hp, P0 = Nav.CREW_PX; double lastHpM = me.hp, lastHpE = en.hp; int lastBindState = 0, lastPar = 0, lastFs = -1; double react = 0, hold = 0, relT = 0; int mode = 0; double modeT = 0; Random rnd = new Random(b + 7);
-      double ax = me.x + P0, ay = me.y - 0.7 * P0;
+      double ax = me.x + P0, ay = me.y - 0.7 * P0; if (log) System.out.printf("P0 %.1f armL %.1f reach %.1f want-ish %.1f hbox? %n", P0, me.armL(), me.fenceReach(), en.fenceReach() * 0.8);
       while (t < 40 && !me.dead() && !en.dead()) {
         P.capFight = true; P.capAimOn = true; P.capHold = false; P.capGuard = false; double sy = me.y - 0.70 * P0, L = me.armL(), gap = en.x - me.x, ad = Math.abs(gap); double myR = me.fenceReach() + 0.3 * P0, hisR = en.fenceReach() + 0.3 * P0;
         int fs = en.fenceStage(); double[] eb = en.bladeSeg(); double evx = en.swTipVxPub() / P0, evy = en.swTipVyPub() / P0, es = Math.hypot(evx, evy); String act = "";
@@ -33,6 +33,7 @@ public class PlayT {
       double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; boolean w = (en.dead() || en.yielded) && !me.dead(); if (w) wins++; else if (me.dead()) losses++; else draws++;
       System.out.printf("bout %d: %s in %.1fs dealt %.0f taken %.0f%n", b, w ? "WIN" : me.dead() ? "LOSS" : "timeout", t, got, lost);
     }
+    System.out.println("zones head/body/leg/hand " + java.util.Arrays.toString(Crew.SW_ZONE));
     System.out.printf("%s: wins %d losses %d timeouts %d  | parries %d binds %d beaten %d slides %d%n", wid, wins, losses, draws, Crew.SW_PARRY, Crew.SW_BIND, Crew.SW_BEATEN, Crew.SW_SLIDE);
   }
 }
