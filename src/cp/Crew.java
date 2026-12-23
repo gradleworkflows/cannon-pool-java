@@ -234,6 +234,7 @@ public final class Crew {
     return off == null ? 0.7 : n.contains("shield") || n.contains("buckler") || n.contains("targe") || n.contains("rondache") ? 0.1 : 0.3;
   }
   void guardArm(double dt) {
+    if (off == null) guardWant = false;      // a bare hand against steel is no guard: it needs a dagger, buckler or shield
     double d = Math.max(-1, Math.min(1, (guardWant ? 1 : -1) * dt / 0.18)); guardT = Math.max(0, Math.min(1, guardT + d)); if (guardT <= 0 || !oneHanded()) return;
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), L = armL(), sy = y - 0.70 * P, th = 2.2; Crew near = null; double bd = 70 * K();
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP) continue; double dd = Math.abs(f.x - x); if (dd < bd && Math.abs(f.y - y) < 30 * K()) { bd = dd; near = f; } }
