@@ -49,3 +49,9 @@ Fight mode (Z), reach clamp + cursor warp, lunge, tip-speed damage, guard (right
 - Effects: hand shakes more, reacts later, keeps farther out of reach (wantRange x(1+1.1 fear)), above 0.5 he strikes only at a sure opening (foe recovering/tired), and above 0.93 with under 60% hp he yields (`yielded`; the duel ring shows "He yields").
 - Bot check: montante raises the foe's average fear to ~0.5 vs ~0.05 for an arming sword.
 - TODO: player fear is not modelled; crew morale in real battles (flee) should reuse `menace`.
+
+## Technique styles (`src/cp/Technique.java`)
+The same rules for all; each weapon gets a technique profile by kind (name/family/length): iai (katana, tachi, wakizashi), odachi, knife, point (rapier/smallsword/estoc), great sword, longsword, blunt, pole, draw cut (shamshir etc.), sabre.
+- Quiet movement stays slow and exact; a decisive movement (cursor far from the blade) releases a burst of extra acceleration. Katana: burst x5, so a cut starts at once from rest; great sword burst x0.3 and low acceleration, it has to be swung up to speed.
+- Also per style: top arm speed, wrist, time out of play after a stroke, stroke length for full power, force, cut vs thrust strength, lunge speed.
+- `test/TechT.java` measures it: time for the tip to reach 90% of its peak after a cursor step: katana 0.07 s, longsword 0.08 s, montante 0.20 s.

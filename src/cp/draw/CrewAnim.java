@@ -273,7 +273,7 @@ public final class CrewAnim {
     Weapon m = st.main, f = st.off; if (m == null && f == null) return;
     double[] g = st.guard;
     if (m == null || m.family.equals("pistol")) { o[6] = (moving ? 56 : 70) * D; o[7] = 72 * D; return; }
-    if (m.hands == 2 || m.family.equals("rapier") || m.family.equals("dagger")) { o[6] = g[7] * D; o[7] = g[8] * D; o[12] = g[13] * D; }
+    if (m.hands == 2 || m.family.equals("rapier") || m.family.equals("dagger")) { o[6] = g[7] * D; o[7] = g[8] * D; if (g.length > 13) o[12] = g[13] * D; }
     else { o[6] = (moving ? 38 : 60) * D; o[7] = (moving ? 78 : 66) * D; }
     if (f != null) { if (f.family.equals("pistol")) { o[4] = 50 * D; o[5] = 85 * D; } else { o[4] = g[5] * D; o[5] = g[6] * D; } }
   }
