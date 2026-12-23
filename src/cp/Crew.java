@@ -510,7 +510,8 @@ public final class Crew {
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
     else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
-    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); boolean moved = false, onStair = false;
+    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.75 * (0.6 + 0.4 * Math.abs(Math.sin(phase))); boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
+
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
     if (ea < 0) {                                                             // standing on a node: pick the edge that best follows the wish

@@ -203,13 +203,30 @@ public final class CaptainSprite {
   public static double FADE = 0.11;
   static String fam(String key) { int u = key.lastIndexOf('_'); return u > 0 && u + 1 < key.length() && Character.isDigit(key.charAt(u + 1)) ? key.substring(0, u) : key; }
   static boolean put(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
+    LEGF = null; if (c != null && c.swordLiveNow() && (c.sAct() == CrewAnim.A_WALK || c.sAct() == CrewAnim.A_RUN)) { Set ss = setOf(f); if (ss != null && has(ss, "walk")) { LEGF = ss.frames.get(cyc(ss, c.sAct() == CrewAnim.A_RUN && has(ss, "run") ? "run" : "walk", c.sPhase() / (2 * Math.PI))); LEGCUT = -0.47 * Nav.CREW_PX * big; } }
+    try { return put0(dr, W, c, lk, f, h, big); } finally { LEGF = null; }
+  }
+  static Set setOf(F f) { String k = f.key, nm = k.substring(Math.max(k.indexOf('/'), k.indexOf(':')) + 1); for (Set s : allSets()) { F x = s.frames.get(nm); if (x == f) return s; } return null; }
+  static boolean put0(Painter dr, double[] W, Crew c, CrewRig.Look lk, F f, double h, double big) {
     if (c != null && c.mixN != null && c.swordLiveNow() && f.key.startsWith("chr:") | f.key.startsWith("cap:")) { boolean ok = putMix(dr, W, c, lk, f, h, big); c.mixN = null; if (ok) return true; }
     Blend b = null; if (c != null) { if (c.blend == null) c.blend = new Blend(); b = (Blend) c.blend; }
     double dt = 0; if (b != null) { long now = System.nanoTime(); dt = b.last == 0 ? 0 : Math.min(0.05, (now - b.last) / 1e9); b.last = now; }
     return putB(dr, W, b, dt, lk, f, h, big, groundOf(c));
   }
   /** one frame as a picture, its legs bent onto the ground: a mesh of small cells whose lower part (from the hip down) follows `g` so the front foot stands on the rise and the back foot on the fall */
+  /** footwork: while a fencer steps, the legs are the walking cycle's (from the hip down) and the body is his fighting pose: set for the time of one draw */
+  static F LEGF; static double LEGCUT;
+  /** the rows of a picture above (legs = false) or below (legs = true) the line `cut` (feet at 0, up is negative): thin strips, each drawn as a quad */
+  static void rows(Painter dr, double[] W, F f, double fax, double fay, double sc, double alpha, Ground g, double[] M, CrewRig.Look lk, double cut, boolean legs, double hip) {
+    int NY = 48; for (int j = 0; j < NY; j++) { double v0 = f.h * j / NY, v1 = f.h * (j + 1) / NY, lyc = ((v0 + v1) / 2 - fay) * sc; if (legs ? lyc < cut : lyc >= cut) continue;
+      if (g == null) { dr.tex(new double[][] { ap(M, 0, v0), ap(M, f.w, v0), ap(M, f.w, v1), ap(M, 0, v1) }, f.key, lk.tr, lk.tg, lk.tb, alpha, M); continue; }
+      double[] A = pt(W, f, fax, fay, sc, g, hip, 0, v0), B = pt(W, f, fax, fay, sc, g, hip, f.w, v0), C = pt(W, f, fax, fay, sc, g, hip, f.w, v1), D = pt(W, f, fax, fay, sc, g, hip, 0, v1);
+      double du = f.w, dv = v1 - v0, ma = (B[0] - A[0]) / du, mb = (B[1] - A[1]) / du, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv; double[] m = { ma, mb, mc, md, A[0] - mb * 0 - mc * v0, A[1] - md * v0 };
+      m[4] = A[0] - mc * v0; m[5] = A[1] - md * v0; dr.tex(new double[][] { A, B, C, D }, f.key, lk.tr, lk.tg, lk.tb, alpha, m); }
+  }
   static void picture(Painter dr, double[] W, F f, double fax, double fay, double sc, double big, CrewRig.Look lk, double alpha, Ground g, double[] M) {
+    if (LEGF != null && f != LEGF) { double hip = -0.52 * Nav.CREW_PX * big; F lf = LEGF; double[] LM = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-lf.ax * sc, -lf.ay * sc), CrewRig.S(sc, sc)));
+      rows(dr, W, lf, lf.ax, lf.ay, sc, alpha, g, LM, lk, LEGCUT, true, hip); rows(dr, W, f, fax, fay, sc, alpha, g, M, lk, LEGCUT, false, hip); return; }
     double a0 = Math.abs(g == null ? 0 : g.off(-40)), a1 = Math.abs(g == null ? 0 : g.off(40));
     if (g == null || a0 + a1 < 1) { dr.tex(new double[][] { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) }, f.key, lk.tr, lk.tg, lk.tb, alpha, M); return; }
     int NX = 10, NY = 8; double figH = Nav.CREW_PX * big, hip = -0.52 * figH;
