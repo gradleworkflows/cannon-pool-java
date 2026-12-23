@@ -13,7 +13,7 @@ public final class FightPuppet {
   static final boolean ON = !Boolean.getBoolean("cp.nopuppet");
 
   /** per fencer: where the feet stand (world x), and the step in progress */
-  /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK;
+  /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; public static int STEPS;
   static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
@@ -58,20 +58,20 @@ public final class FightPuppet {
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
     double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
-    double T0 = 0.20 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
+    double T0 = 0.30 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) { s.t[k] += dt / s.dur[k]; if (s.t[k] >= 1) { s.t[k] = -1; s.fw[k] = s.to[k]; } else s.fw[k] = s.from[k] + (s.to[k] - s.from[k]) * sm(s.t[k]); }
     }
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) continue; double u = (s.fw[k] - base) * face, err = ideal[k] - u; boolean other = s.t[1 - k] >= 0;
-      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.40 * thr[k]); s.t[k] = 0; s.dur[k] = Math.max(0.15, Math.min(0.32, 0.30 - 0.0015 * Math.abs(s.vf) - 0.05 * lean)); }
+      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.45 * thr[k]); s.t[k] = 0; STEPS++; STEPLEN += Math.abs(s.to[k] - s.from[k]); s.dur[k] = Math.max(0.14, Math.min(0.30, 0.26 - 0.0015 * Math.abs(s.vf) - 0.04 * lean)); }
     }
     // ---- the body over the feet
     double[] bnS = { (bn[1][0] - tn[1][0]) * sc, (bn[1][1] - tn[1][1]) * sc };
     double thigh = Math.hypot(bnS[0], bnS[1]), ankN = ba.h * 0.745, ankF = bb.h * 0.745, shinA = (ankN - ba.pvy) * sc, shinB = (ankF - bb.pvy) * sc, footH = (ba.h - ankN) * sc * 0.92;
     double[] fl = new double[2]; for (int k = 0; k < 2; k++) fl[k] = (s.fw[k] - base) * face - lsh;      // feet in the figure's space (origin = W)
     CaptainSprite.Ground g = CaptainSprite.groundOf(c);
-    double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.11 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
+    double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.07 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
     double pxF = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean, pxI = 0.40 * ideal[0] + 0.60 * ideal[1] - lsh + 0.10 * P * lean, px = pxI + 0.7 * (pxF - pxI);      // the hips travel with the walker (smooth) and are only pulled a third of the way to the feet, which step in jumps: following the feet alone made the body surge and stall with every step double Lmax = Math.min(thigh + shinA, thigh + shinB);
     double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
