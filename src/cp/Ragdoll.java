@@ -85,9 +85,11 @@ public final class Ragdoll {
       double m0 = DBG ? md() : 0; solve(T); if (DBG && age > 0.5 && md() > 9) { StringBuilder sb = new StringBuilder("JUMP " + (int) age + " "); for (int i = 0; i < CrewRig.NP; i++) sb.append(String.format("[%d %.0f,%.0f d%.1f w%.2f r%.0f] ", i, x[i], y[i], Math.hypot(x[i]-px[i], y[i]-py[i]), w[i], r[i])); System.err.println(sb); }
     }
     for (int i = 0; i < CrewRig.NP; i++) { double dx = x[i] - px[i], dy = y[i] - py[i], m = Math.hypot(dx, dy), cap = 10; if (m > cap) { px[i] = x[i] - dx / m * cap; py[i] = y[i] - dy / m * cap; } }      // no point moves faster than 1200 px/s
+    wT += dt; if (wT >= 0.5) { double mv = 0; for (int i = 0; i < CrewRig.NP; i++) mv = Math.max(mv, Math.hypot(x[i] - wx[i], y[i] - wy[i])); if (wx[0] == 0 && wy[0] == 0) mv = 99; boolean calm = mv < 5 && contacts > 0 && !inWater; for (int i = 0; i < CrewRig.NP; i++) { wx[i] = x[i]; wy[i] = y[i]; } wT = 0; calmN = calm ? calmN + 1 : 0; if (calmN >= 2) { asleep = true; for (int i = 0; i < CrewRig.NP; i++) { px[i] = x[i]; py[i] = y[i]; } } }      // a body that has stayed within 5 px for a second lies still, however much its points buzz
     double sp = speed(); if (sp < 48) still += dt; else still = 0; if (still > 0.6 && contacts > 0 && !inWater) asleep = true;
   }
 
+  double wT; int calmN; final double[] wx = new double[CrewRig.NP], wy = new double[CrewRig.NP];
   static final boolean DBG = Boolean.getBoolean("cp.dbgrag2");
   double md() { double m = 0; for (int i = 0; i < CrewRig.NP; i++) m = Math.max(m, Math.hypot(x[i] - px[i], y[i] - py[i])); return m; }
   void solve(Terrain T) {

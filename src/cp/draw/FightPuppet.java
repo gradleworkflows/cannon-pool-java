@@ -8,12 +8,13 @@ import cp.Nav;
  *  - the feet are PLANTED in the world: a foot stays where it was put and the body moves over it; when a foot is too far from where the body wants it, it takes a step (lifted, in an arc)
  *  - the pelvis hangs between the feet at the height the legs allow (two-bone legs, knees forward); the torso leans into a lunge
  *  Everything is smooth: nothing is picked from a list of pictures. Switch off with -Dcp.nopuppet=true. */
-final class FightPuppet {
+public final class FightPuppet {
   private FightPuppet() {}
   static final boolean ON = !Boolean.getBoolean("cp.nopuppet");
 
   /** per fencer: where the feet stand (world x), and the step in progress */
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph; long last; boolean init; }
+  /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK;
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double bx, vf, ph, rx, rv, hx, hv, balPrev = 1, agePrev = 9; long last; double lastC; boolean init; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -51,7 +52,7 @@ final class FightPuppet {
     if (hd == null || to == null || ar == null || ta == null || tb == null || ba == null || bb == null || lh == null || lt == null || an == null || af == null || tn == null || tf == null || bn == null || bf == null) return false;
     // ---- time
     St s = c.pup instanceof St ? (St) c.pup : null; if (s == null) { s = new St(); c.pup = s; }
-    long now = System.nanoTime(); double dt = s.last == 0 ? 0 : Math.max(0, Math.min(0.05, (now - s.last) / 1e9)); s.last = now;
+    double now = CLOCK; double dt = !s.init && s.last == 0 ? 0 : Math.max(0, Math.min(0.05, now - s.lastC)); s.lastC = now; s.last = 1;
     double base = c.x + c.stX, lsh = c.leanShiftX() * face, lean = Math.max(0, Math.min(1.2, lsh / (0.20 * P)));      // lean: 0 upright .. 1 full lunge; lsh = how far the figure's origin was moved forward
     if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
@@ -73,24 +74,27 @@ final class FightPuppet {
     double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.11 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
     double px = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean; double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
-    double gy = Math.max(fy[0], fy[1]), stand = 0.955 * Lmax * (1 - 0.10 * lean), hyMin = -1e9;
+    double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.50 * gu), hyMin = -1e9;
     for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.9985 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
     double py = Math.max(gy - stand, hyMin);
     double[] pel = { px, py };
     // ---- torso, head
-    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35), tl = 0.12 + 0.34 * lean - 0.30 * hitK - 0.45 * Math.max(0, 1 - c.bal) * (1 - lean), d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
+    { double age = c.sHitAge(), drop = Math.max(0, s.balPrev - c.bal); if (age < s.agePrev - 1e-9 || (age < 0.05 && s.agePrev > 0.2)) { double im = 2.2 + 9 * drop; s.rv += im; s.hv += im * 1.6; } s.agePrev = age; s.balPrev = c.bal;
+      int sub = Math.max(1, (int) Math.ceil(dt / 0.008)); double h = dt / sub; for (int q = 0; q < sub; q++) { s.rv += (-240 * s.rx - 15 * s.rv) * h; s.rx += s.rv * h; s.hv += (-150 * s.hx - 9 * s.hv) * h; s.hx += s.hv * h; }
+      s.rx = Math.max(-0.45, Math.min(0.45, s.rx)); s.hx = Math.max(-0.7, Math.min(0.7, s.hx)); }      // a blow sets the torso swaying back and the head whipping after it: damped springs, the body gives and returns
+    double hitK = Math.max(0, 1 - c.sHitAge() / 0.35) * 0.5 + 0, tl = 0.12 + 0.34 * lean + 1.0 * gu - 0.30 * hitK - 0.9 * s.rx - 0.45 * Math.max(0, 1 - c.bal) * (1 - lean), d1 = Math.hypot(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]) * sc;
     double[] neck = { pel[0] + Math.sin(tl) * d1, pel[1] - Math.cos(tl) * d1 };
     double torsoRot = phi(neck[0] - pel[0], neck[1] - pel[1]) - phi(lh[1][0] - lt[1][0], lh[1][1] - lt[1][1]); double[] Rt = CrewRig.R(torsoRot);
-    double hrx = lh[0][0] + hd.w / 2 - lh[1][0], hry = lh[0][1] + hd.h / 2 - lh[1][1], d0 = Math.hypot(hrx, hry) * sc, ht = tl * 0.45 - 0.10 * lean - 0.35 * hitK;
+    double hrx = lh[0][0] + hd.w / 2 - lh[1][0], hry = lh[0][1] + hd.h / 2 - lh[1][1], d0 = Math.hypot(hrx, hry) * sc, ht = tl * 0.45 - 0.10 * lean - 0.35 * hitK - 0.8 * s.hx;
     double[] hc = { neck[0] + Math.sin(ht) * d0, neck[1] - Math.cos(ht) * d0 };
     double[] shN = off(Rt, pel, an[1], lt[1], sc), shF = off(Rt, pel, af[1], lt[1], sc), hpN = off(Rt, pel, tn[1], lt[1], sc), hpF = off(Rt, pel, tf[1], lt[1], sc);
     // ---- the arms
-    double[] ad = c.aimDesired(); double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
+    double[] ad = c.aimDesired(); ad = new double[] { ad[0] - s.rx * 0.22 * P, ad[1], ad.length > 2 ? ad[2] : 0 }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
     double[] armS = { ar.pvx, ar.pvy }, elP = { ar.pvx - 2, 0.59 * ar.h }, hdP = r.hand; double l1p = Math.hypot(elP[0] - armS[0], elP[1] - armS[1]), l2p = Math.hypot(hdP[0] - elP[0], hdP[1] - elP[1]);
     double[] A1 = ik(shN[0], shN[1], ad[0], ad[1], l1p * sc, l2p * sc, 1.12, 1);
     double[] hand = { A1[2], A1[3] };
     double wr = Math.toRadians(wang), bx = Math.sin(wr), by = Math.cos(wr); boolean two = lk.main != null && lk.main.hands == 2;
-    double[] ft = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.13 * P - 0.05 * P * lean, shF[1] + 0.14 * P + 0.06 * P * lean };
+    double[] ft = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.13 * P - 0.05 * P * lean - s.rx * 0.5 * P, shF[1] + 0.14 * P + 0.06 * P * lean };
     double[] A2 = ik(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, 1);
     // ---- legs
     double[][] L = new double[2][];
