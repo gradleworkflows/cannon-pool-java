@@ -58,13 +58,13 @@ public final class FightPuppet {
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
     double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
-    double T0 = 0.12 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
+    double T0 = 0.20 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) { s.t[k] += dt / s.dur[k]; if (s.t[k] >= 1) { s.t[k] = -1; s.fw[k] = s.to[k]; } else s.fw[k] = s.from[k] + (s.to[k] - s.from[k]) * sm(s.t[k]); }
     }
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) continue; double u = (s.fw[k] - base) * face, err = ideal[k] - u; boolean other = s.t[1 - k] >= 0;
-      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.22 * thr[k]); s.t[k] = 0; s.dur[k] = Math.max(0.09, Math.min(0.22, 0.20 - 0.0012 * Math.abs(s.vf) - 0.05 * lean)); }
+      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; s.to[k] = base + face * (ideal[k] + Math.signum(err) * 0.40 * thr[k]); s.t[k] = 0; s.dur[k] = Math.max(0.15, Math.min(0.32, 0.30 - 0.0015 * Math.abs(s.vf) - 0.05 * lean)); }
     }
     // ---- the body over the feet
     double[] bnS = { (bn[1][0] - tn[1][0]) * sc, (bn[1][1] - tn[1][1]) * sc };
