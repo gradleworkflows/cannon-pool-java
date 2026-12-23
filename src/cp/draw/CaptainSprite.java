@@ -14,7 +14,7 @@ public final class CaptainSprite {
   static Ground groundOf(Crew c) { if (c == null) return null; final double s = c.slope() * (c.face >= 0 ? 1 : -1); return Math.abs(s) < 0.02 ? null : xf -> Math.max(-LEG_MAX, Math.min(LEG_MAX, s * xf)); }
   /** the ids of the crew character rigs, in the order the sailors' figures pick them */
   static List<String> charIdsList() { ready(); return charIds; }
-  static final class F { String key; double w, h, ax, ay, hx, hy, wang, t = -1; boolean grip; }   // t: the time (0..1) of an attack frame when the frames are not evenly spaced
+  static final class F { String key; double w, h, ax, ay, hx, hy, wang, t = -1, wx; boolean grip; }   // t: the time (0..1) of an attack frame when the frames are not evenly spaced
   /** the frames of one character */
   static final class Set { Map<String, F> frames = new HashMap<>(); Map<String, Integer> counts = new HashMap<>(); Map<String, double[]> tm = new HashMap<>(); double rigHeight = 338; }
   static Set cap = new Set(); static Map<String, Set> chars = new LinkedHashMap<>(); static List<String> charIds = new ArrayList<>();
@@ -33,7 +33,7 @@ public final class CaptainSprite {
       try { for (com.badlogic.gdx.utils.JsonValue ch = new com.badlogic.gdx.utils.JsonReader().parse(Art.text("chars/heads.json")).child; ch != null; ch = ch.next) for (com.badlogic.gdx.utils.JsonValue it = ch.child; it != null; it = it.next) heads.put("chr:" + ch.name + "/" + it.name, it.asDoubleArray()); } catch (RuntimeException e) { heads.clear(); } }
     return cap.frames.containsKey("walk0") || cap.frames.containsKey("walk_00");
   }
-  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0 || key.startsWith("crawlrat_"); f.t = it.getDouble("t", -1); return f; }
+  static F frame(String key, com.badlogic.gdx.utils.JsonValue it) { F f = new F(); f.key = key; f.w = it.getDouble("w"); f.h = it.getDouble("h"); f.ax = it.getDouble("ax"); f.ay = it.getDouble("ay"); f.hx = it.getDouble("hx"); f.hy = it.getDouble("hy"); f.wang = it.getDouble("wang"); f.grip = it.getInt("grip", 0) != 0 || key.startsWith("crawlrat_"); f.t = it.getDouble("t", -1); f.wx = it.getDouble("wx", 0); return f; }
 
   /** frame of a baked action: cycle position q (wraps) or attack / jump progress */
   /** tool jobs (ram, worm, swab, shovel, ...) were baked with both hands on the tool: baked as t_<name>; any sailor uses them */
@@ -218,14 +218,15 @@ public final class CaptainSprite {
   static F LEGF; static double LEGCUT;
   /** the rows of a picture above (legs = false) or below (legs = true) the line `cut` (feet at 0, up is negative): thin strips, each drawn as a quad */
   static void rows(Painter dr, double[] W, F f, double fax, double fay, double sc, double alpha, Ground g, double[] M, CrewRig.Look lk, double cut, boolean legs, double hip) {
-    int NY = 48; for (int j = 0; j < NY; j++) { double v0 = f.h * j / NY, v1 = f.h * (j + 1) / NY, lyc = ((v0 + v1) / 2 - fay) * sc; if (legs ? lyc < cut : lyc >= cut) continue;
-      if (g == null) { dr.tex(new double[][] { ap(M, 0, v0), ap(M, f.w, v0), ap(M, f.w, v1), ap(M, 0, v1) }, f.key, lk.tr, lk.tg, lk.tb, alpha, M); continue; }
+    int NY = 48; double band = 0.04 * Nav.CREW_PX * 1.0; for (int j = 0; j < NY; j++) { double v0 = f.h * j / NY, v1 = f.h * (j + 1) / NY, lyc = ((v0 + v1) / 2 - fay) * sc, al = alpha;
+      if (legs) { if (lyc < cut - band) continue; } else { if (lyc >= cut + band) continue; al *= Math.max(0, Math.min(1, (cut + band - lyc) / (2 * band))); }      // the legs run up a little past the line and the body fades out over them: no hard seam at the waist
+      if (g == null) { dr.tex(new double[][] { ap(M, 0, v0), ap(M, f.w, v0), ap(M, f.w, v1), ap(M, 0, v1) }, f.key, lk.tr, lk.tg, lk.tb, al, M); continue; }
       double[] A = pt(W, f, fax, fay, sc, g, hip, 0, v0), B = pt(W, f, fax, fay, sc, g, hip, f.w, v0), C = pt(W, f, fax, fay, sc, g, hip, f.w, v1), D = pt(W, f, fax, fay, sc, g, hip, 0, v1);
-      double du = f.w, dv = v1 - v0, ma = (B[0] - A[0]) / du, mb = (B[1] - A[1]) / du, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv; double[] m = { ma, mb, mc, md, A[0] - mb * 0 - mc * v0, A[1] - md * v0 };
-      m[4] = A[0] - mc * v0; m[5] = A[1] - md * v0; dr.tex(new double[][] { A, B, C, D }, f.key, lk.tr, lk.tg, lk.tb, alpha, m); }
+      double du = f.w, dv = v1 - v0, ma = (B[0] - A[0]) / du, mb = (B[1] - A[1]) / du, mc = (D[0] - A[0]) / dv, md = (D[1] - A[1]) / dv; double[] m = { ma, mb, mc, md, A[0] - mc * v0, A[1] - md * v0 };
+      dr.tex(new double[][] { A, B, C, D }, f.key, lk.tr, lk.tg, lk.tb, al, m); }
   }
   static void picture(Painter dr, double[] W, F f, double fax, double fay, double sc, double big, CrewRig.Look lk, double alpha, Ground g, double[] M) {
-    if (LEGF != null && f != LEGF) { double hip = -0.52 * Nav.CREW_PX * big; F lf = LEGF; double[] LM = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-lf.ax * sc, -lf.ay * sc), CrewRig.S(sc, sc)));
+    if (LEGF != null && f != LEGF) { double hip = -0.52 * Nav.CREW_PX * big; F lf = LEGF; double[] LM = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-lf.ax * sc + (f.wx - lf.wx) * sc, -lf.ay * sc), CrewRig.S(sc, sc)));      // the legs are moved sideways so that their waist sits under the body's
       rows(dr, W, lf, lf.ax, lf.ay, sc, alpha, g, LM, lk, LEGCUT, true, hip); rows(dr, W, f, fax, fay, sc, alpha, g, M, lk, LEGCUT, false, hip); return; }
     double a0 = Math.abs(g == null ? 0 : g.off(-40)), a1 = Math.abs(g == null ? 0 : g.off(40));
     if (g == null || a0 + a1 < 1) { dr.tex(new double[][] { ap(M, 0, 0), ap(M, f.w, 0), ap(M, f.w, f.h), ap(M, 0, f.h) }, f.key, lk.tr, lk.tg, lk.tb, alpha, M); return; }
@@ -280,7 +281,7 @@ public final class CaptainSprite {
     double[] hand = { hx / ws, hy / ws }; double wang = Math.toDegrees(Math.atan2(sy, sx)); if (!Double.isNaN(lk.wangDeg)) wang = lk.wangDeg;
     Integer[] ord = new Integer[n]; for (int k = 0; k < n; k++) ord[k] = k; java.util.Arrays.sort(ord, (a, b) -> Double.compare(w[a], w[b])); double cum = 0; Ground g = groundOf(c);
     F top0 = fr[ord[n - 1]]; double hxT = (top0.hx - top0.ax) * sc, hyT = (top0.hy - top0.ay) * sc, hxB = top0.ax, hyB = top0.ay;
-    for (int q = 0; q < n; q++) { int k = ord[q]; F f = fr[k]; if (f != top0 && Math.hypot((f.hx - f.ax) * sc - hxT, (f.hy - f.ay) * sc - hyT) > 5) continue;      // only poses that nearly agree are laid over one another: anything else would show as a second body
+    for (int q = 0; q < n; q++) { int k = ord[q]; F f = fr[k]; if (f != top0) continue;      // only poses that nearly agree are laid over one another: anything else would show as a second body
       cum += w[k]; double al = f == top0 && cum == w[k] ? 1 : w[k] / cum; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-f.ax * sc, -f.ay * sc), CrewRig.S(sc, sc))); picture(dr, W, f, f.ax, f.ay, sc, big, lk, lk.alpha * al, g, M); }
     F top = fr[ord[n - 1]]; double[] M = CrewRig.mul(W, CrewRig.mul(CrewRig.T(-top.ax * sc, -top.ay * sc), CrewRig.S(sc, sc))); double[] hd = heads.get(top.key); if ((lk.hat != 0 || lk.beard != 0) && lk.charId >= 0 && hd != null) Gear.draw(dr, M, hd, lk, lk.alpha);
     lk.handOut = hand; lk.anchor = -1; if (lk.main != null) CrewRig.weapon(dr, W, hand, Math.toRadians(wang), 0, lk); return true;

@@ -52,7 +52,7 @@ public final class Squad {
   public static boolean DUEL;
   /** fight mode: the foes near the captain are solid, nobody walks through anybody (the one who is pushed is moved a little each step, the other keeps his place) */
   void solidFoes() {
-    Crew me = captain; double k = me.K(), minD = 15 * k;
+    Crew me = captain; double k = me.K(), minD = 26 * k;
     for (Crew f : me.foes()) { if (f.dead() || f.mode == Crew.M_SLEEP || f.mode == Crew.M_WATER || Math.abs(f.y - me.y) > 26 * k) continue; double d = f.x - me.x, ad = Math.abs(d);
       if (ad < minD) { double s = d != 0 ? Math.signum(d) : -me.face, o = minD - ad; f.x += s * o * 0.6; me.x -= s * o * 0.4; } }
   }
