@@ -68,6 +68,8 @@ public final class Ragdoll {
     for (int i = 0; i < CrewRig.NP; i++) if (x[i] + r[i] >= x0 && x[i] - r[i] <= x1 && y[i] + r[i] >= y0 && y[i] - r[i] <= y1) { wake(); double cx = x[i] - px[i], cy = y[i] - py[i], tx = vx * SUB, ty = vy * SUB; px[i] = x[i] - (cx + (tx - cx) * 0.6); py[i] = y[i] - (cy + (ty - cy) * 0.6); }
   }
   /** push everything with the velocity (vx, vy) in px/s */
+  /** a blow to the upper body: the higher a point, the more it is thrown along dir (px per substep at the head), so he topples over instead of dropping onto his seat */
+  public void topple(double dir, double amt) { double top = Double.MAX_VALUE, bot = -Double.MAX_VALUE; for (int i = 0; i < CrewRig.NP; i++) { top = Math.min(top, y[i]); bot = Math.max(bot, y[i]); } double hgt = Math.max(1, bot - top); for (int i = 0; i < CrewRig.NP; i++) { double hf = (bot - y[i]) / hgt; px[i] -= dir * amt * hf * hf; } wake(); }
   public void shove(double vx, double vy) { if (Boolean.getBoolean("cp.dbgshove")) { System.err.println("SHOVE " + vx + " " + vy); new Throwable().printStackTrace(); } wake(); for (int i = 0; i < CrewRig.NP; i++) { px[i] -= vx * SUB; py[i] -= vy * SUB; } }
 
   /** moves the body by dt seconds; gx, gy: gravity in the ship's coordinates (px/s^2); the ship moves by (sx, sy) px since the last call (so the body does not stay behind) */
