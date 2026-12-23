@@ -27,8 +27,8 @@ public final class FightPuppet {
 
   /** one picture drawn as thin rows whose transform goes smoothly from M1 (above) to M2 (below) around the line v = vA, half-width bw (picture px) */
   static void skin(Painter dr, String key, double w, double h, double[] M1, double[] M2, double vA, double bw, CrewRig.Look lk) {
-    double[] vs = new double[40]; int n = 0; vs[n++] = 0;
-    for (double v = 0; v < h; ) { double st = Math.abs(v - vA) < bw + 3 ? 2 : 8; v = Math.min(h, v + st); vs[n++] = v; if (n >= vs.length - 1) { vs[n - 1] = h; break; } }
+    double[] vs = new double[160]; int n = 0; vs[n++] = 0;
+    for (double v = 0; v < h; ) { double st = Math.abs(v - vA) < bw + 3 ? 1 : 6; v = Math.min(h, v + st); vs[n++] = v; if (n >= vs.length - 1) { vs[n - 1] = h; break; } }
     double[][] E = new double[n][]; double[][] F = new double[n][];
     for (int i = 0; i < n; i++) { double[] M = M1 == M2 ? M1 : blend(M1, M2, sm((vs[i] - (vA - bw)) / (2 * bw))); E[i] = ap(M, 0, vs[i]); F[i] = ap(M, w, vs[i]); }
     for (int i = 0; i + 1 < n; i++) {
