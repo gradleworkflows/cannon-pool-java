@@ -246,6 +246,12 @@ public final class Crew {
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   public static boolean SHOW_FISTS = true; public boolean pupDrew;
+  /** wounds (no blood): {kind 0 cut / 1 stab / 2 bruise, x forward of the feet, y above the feet (up is negative), angle of the cut, size 0..1, age s} in the figure's space */
+  public final java.util.ArrayList<double[]> wounds = new java.util.ArrayList<>();
+  void wound(int kind, double hx, double hy, double vx, double vy, double sev) {
+    double P0 = Nav.CREW_PX, fx = Math.max(-0.11 * P0, Math.min(0.11 * P0, (hx - x) * (face >= 0 ? 1 : -1))), fy = Math.max(-1.02 * P0, Math.min(-0.04 * P0, hy - y)), n = Math.hypot(vx, vy), a = n < 1e-6 ? 0 : Math.atan2(vy, vx * (face >= 0 ? 1 : -1));
+    for (double[] w : wounds) if (Math.hypot(w[1] - fx, w[2] - fy) < 1.2) { w[4] = Math.min(1, w[4] + 0.25); return; }
+    if (wounds.size() >= 14) wounds.remove(0); wounds.add(new double[] { kind, fx, fy, a, Math.max(0.2, Math.min(1, sev)), 0 }); }
   public double[][] fists() {
     if (!SHOW_FISTS || !swordLive || dead()) return new double[0][]; double P = Nav.CREW_PX, L = armL(); java.util.ArrayList<double[]> l = new java.util.ArrayList<>();
     if (guardT > 0.3 && oneHanded()) l.add(new double[] { Math.sin(gTh) * 0.8 * L * guardT + 0.10 * swLean * P, -0.70 * P + Math.cos(gTh) * 0.8 * L * guardT + 0.10 * swLean * P });
@@ -410,7 +416,7 @@ public final class Crew {
       if (hit) { Weapon wm = wield(); double zh = (f.y - hpy) / (2 * hb[2]), zm; String zn;       // height of the hit on his body, 0 feet .. 1 crown
         boolean onHand = f.swordLive && Math.hypot(hpx - f.swHx, hpy - f.swHy) < 0.14 * P;
         if (onHand) { zm = 0.55; zn = "hand"; f.armHurt = Math.min(0.8, f.armHurt + 0.25 * force); } else if (zh > 0.84) { zm = 1.8; zn = "head"; f.hitT = Math.max(f.hitT, 0.6); } else if (zh > 0.42) { zm = 1.0; zn = "body"; if (zh > 0.6 && Math.abs(hpx - f.x) > 0.5 * hb[0]) f.armHurt = Math.min(0.8, f.armHurt + 0.12 * force); } else { zm = 0.65; zn = "leg"; f.legHurt = Math.min(0.8, f.legHurt + 0.3 * force); }
-        lastZone = zn; SW_ZONE[zn.equals("head") ? 0 : zn.equals("body") ? 1 : zn.equals("leg") ? 2 : 3]++; riposteT = 0; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
+        { String fam = wm.family; int kd = fam.equals("blunt") || grip == 2 ? 2 : strokeThrust && (fam.equals("rapier") || fam.equals("dagger") || fam.equals("polearm") || fam.equals("twohand") || fam.equals("sabre")) ? 1 : 0; f.wound(kd, hpx, hpy, swTipVx, swTipVy, 0.3 + 0.7 * Math.min(1, force)); } lastZone = zn; SW_ZONE[zn.equals("head") ? 0 : zn.equals("body") ? 1 : zn.equals("leg") ? 2 : 3]++; riposteT = 0; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
   }
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
   int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
@@ -1261,6 +1267,7 @@ public final class Crew {
     return false;
   }
   /** the sailor becomes a ragdoll, with his pose as it is and this extra speed (px/s, the ship's coordinates). alive: knocked down, he gets up again. */
+  public boolean ragdolling() { return rd != null; }
   public boolean ragdollOn(double kvx, double kvy, boolean alive) {
     if (rd != null || sq == null || (sq.body == null && Double.isNaN(sq.duelFloor)) || inWater || mode == M_WATER || !rig.init || raid >= 2 || (sq.body != null && sq.body.idz == null)) return false;
     double[] J = rig.cur.clone(); String rid = cp.draw.RagSprite.id(this); double[] dm = rid == null ? null : cp.draw.RagSprite.dims(rid); double[][] P = CrewRig.points(J, fig, dm != null ? dm : CrewRig.dims(fig)); double low = Math.max(P[CrewRig.P_FTA][1], P[CrewRig.P_FTB][1]);
