@@ -12,7 +12,7 @@ public final class Crew {
   /** all the distances below were tuned for a 27 px sailor: K scales them to the sailor's real height */
   public static double K() { return Nav.CREW_PX / 27.0; }
   public Squad sq; public final Squad home; public final int id, fig; public Roster.Sailor sailor; public Weapon main, off; public CrewAnim.Style style = CrewAnim.style(null, null); public double labor, rest; public int mode = M_SLEEP, act = CrewAnim.A_IDLE;
-  public Object pup; /** balance of a fencer: 1 steady .. 0 he goes down */ public double bal = 1; public int falls; public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
+  public Object pup; /** the fencing body's skeleton as last drawn (figure space), where its origin was, and when: a ragdoll starts from it */ public double[][] pupPts; public double pupOx, pupOy; public long pupT; /** balance of a fencer: 1 steady .. 0 he goes down */ public double bal = 1; public int falls; public double stX, x, y, face = 1, hp = 100, maxHp = 100, phase, actT, u, flash, deadT;
   public final CrewAnim.State rig = new CrewAnim.State(); public final double[] J = new double[CrewAnim.N];
   public boolean onTop, climbing, jumping;
   /** stamina 0..1 (hard labour tires; rest brings it back); the burning place this sailor is dealing with */
@@ -304,7 +304,7 @@ public final class Crew {
     if (bindWith != null) { if (bindWith.dead() || !bindWith.swordLive || bindWith.bindWith != this || !swordLive || !swInit) bindEnd(); else { double dev = aw[0] - bindTh0; bindDev = dev; bindP = Math.min(1, Math.abs(dev) / 0.5); if (Math.abs(dev) > 0.8) bindBreak(); else { aw[0] = bindTh0 + bindOff + Math.max(-0.10, Math.min(0.10, dev)); aw[1] = 0; } } }      // in the bind the blades are locked: the hand may press but the blade stays on the other
     double[] bd = reachBand(swInit ? swA : aw[0]); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r0)))));         // 0..1: how far the body is pushed into the lunge
     if (!swInit) { swA = aw[0]; swWr = aw[1]; swAv = swWv = 0; swR = Math.max(bd[0], Math.min(bd[1], r)); swLean = 0; strokeLen = 0; swInit = true; }
-    bal = Math.min(1, bal + dt * (0.18 + 0.10 * fStam));
+    bal = Math.min(1, bal + dt * (0.30 + 0.15 * fStam));
     lean *= (0.5 + 0.5 * fStam) * (1 - 0.7 * legHurt); swLean += Math.max(-2.5 * dt, Math.min(4 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
     double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam) * (1 - 0.6 * armHurt), hv = handiness();
     // the arm has weight: it follows the cursor by speeding up and slowing down, so a blow has to be started and a reversal costs time (a heavy weapon more so)
@@ -352,7 +352,7 @@ public final class Crew {
     }
     if (r > 0.7) { SW_BIND++; bindStart(f); bindLev = levA; f.bindLev = levD; knock(-face * 12, -2); f.knock(-f.face * 12, -2); return 0; }   // neither is clearly stronger: the blades lock
     SW_BEATEN++; f.swAv += (swTipVy < 0 ? 1 : -1) * 7; f.swWv += (swTipVy < 0 ? 1 : -1) * 12; f.recoverT = Math.max(f.recoverT, 0.45);      // beaten: his blade is knocked aside
-    f.fStam = Math.max(0, f.fStam - 0.05); f.bal -= 0.10; f.knock(-f.face * 40, -8); f.swCool.put(this, 0.15); lastBind = 1; bindWon++; return 2;   // the parry is beaten
+    f.fStam = Math.max(0, f.fStam - 0.05); f.bal -= 0.10; f.x -= f.face * 3; f.swCool.put(this, 0.15); lastBind = 1; bindWon++; return 2;   // the parry is beaten
   }
   /** a slow blade laid on his blade is no blow, but it is contact: the blades lock (a bind) and each can press the other aside, the stronger part of the blade and the harder press winning */
   void engage() {
@@ -1153,7 +1153,7 @@ public final class Crew {
     if (dead()) return; if (mode == M_PLAYER && by != null && by != this && sq != null && sq.captain == this && !sq.helm && main != null && !playerGun()) sq.capFight = true;      // struck by a blade (a foe, or a turncoat from any ship): the captain is in fight mode at once
     { double gp = guardPass(by); if (gp < 1) { dmg *= gp; SW_BLOCKED++; } } hp -= dmg; sq.events.add(new double[] { 0, x, y - 14 * K(), face });
     if (atk == null) { hitT = 0.28; act = CrewAnim.A_HIT; }
-    if (!Boolean.getBoolean("cp.nofall") && hp > 0 && swordLive && rd == null && by != null && by != this) { bal -= dmg / 40 * (1.5 - 0.5 * fStam) * (1 + 0.6 * swLean) * (1 + 0.8 * legHurt); if (bal <= 0 || dmg > 30) { bal = 0.7; double dir = Math.signum(x - by.x); if (dir == 0) dir = -face; if (ragdollOn(dir * (40 + 1.5 * dmg), -25, true)) falls++; else if (Boolean.getBoolean("cp.dbgfall")) System.err.println("FALLFAIL rd=" + rd + " sq.body=" + (sq == null ? null : sq.body) + " inWater=" + inWater + " mode=" + mode + " init=" + rig.init + " raid=" + raid + " idz=" + (sq == null || sq.body == null ? null : sq.body.idz)); } }      // a hard blow, or several, knocks a fencer off his feet: he falls and gets up again
+    if (!Boolean.getBoolean("cp.nofall") && hp > 0 && swordLive && rd == null && by != null && by != this) { bal -= dmg / 55 * (1.5 - 0.5 * fStam) * (1 + 0.6 * swLean) * (1 + 0.8 * legHurt); if (bal <= 0 || dmg > 38) { bal = 0.7; double dir = Math.signum(x - by.x); if (dir == 0) dir = -face; if (ragdollOn(dir * (15 + 0.8 * dmg), -8, true)) falls++; else if (Boolean.getBoolean("cp.dbgfall")) System.err.println("FALLFAIL rd=" + rd + " sq.body=" + (sq == null ? null : sq.body) + " inWater=" + inWater + " mode=" + mode + " init=" + rig.init + " raid=" + raid + " idz=" + (sq == null || sq.body == null ? null : sq.body.idz)); } }      // a hard blow, or several, knocks a fencer off his feet: he falls and gets up again
     if (hp <= 0) { if (by != null && by.sailor != null) { by.sailor.xp += Roster.XP_KILL; by.sailor.kills++; } die(); } else if (mode != M_FIGHT && mode != M_SLEEP && mode != M_RAID && mode != M_PLAYER) { tgt = by; mode = M_FIGHT; path = new int[0]; } else if (mode == M_SLEEP) { mode = M_FIGHT; tgt = by; }
   }
   /** a sailor of the player's ship (the jobs of the ship work on him) */
@@ -1260,11 +1260,12 @@ public final class Crew {
   public boolean ragdollOn(double kvx, double kvy, boolean alive) {
     if (rd != null || sq == null || (sq.body == null && Double.isNaN(sq.duelFloor)) || inWater || mode == M_WATER || !rig.init || raid >= 2 || (sq.body != null && sq.body.idz == null)) return false;
     double[] J = rig.cur.clone(); String rid = cp.draw.RagSprite.id(this); double[] dm = rid == null ? null : cp.draw.RagSprite.dims(rid); double[][] P = CrewRig.points(J, fig, dm != null ? dm : CrewRig.dims(fig)); double low = Math.max(P[CrewRig.P_FTA][1], P[CrewRig.P_FTB][1]);
-    double mvx = jumping || climbing ? vx : 0, mvy = jumping ? vy : 0; rd = new Ragdoll(fig, face >= 0 ? 1 : -1, J, x, y - low, mvx + kvx, mvy + kvy, dm != null ? rid : null, dm); rdT = 0; rdSlow = 0; rdAlive = alive; atk = null; jumping = false; climbing = false; lad = null; return true;
+    double mvx = jumping || climbing ? vx : 0, mvy = jumping ? vy : 0; if (Boolean.getBoolean("cp.dbgrag")) System.err.println("RAGDOLLON mode=" + mode + " jumping=" + jumping + " vx=" + vx + " vy=" + vy + " kvx=" + kvx + " kvy=" + kvy + " pupPts=" + (pupPts != null) + " age=" + (System.nanoTime() - pupT) / 1e6); if (pupPts != null && System.nanoTime() - pupT < 400_000_000L && Math.abs(pupOx - (x + stX + leanShiftX())) < 8 && Math.abs(pupOy - y) < 8 && dm != null) rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupPts, pupOx, pupOy, mvx + kvx, mvy + kvy, rid, dm); else rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupT != 0 ? new double[J.length] : J, x, y - low, mvx + kvx, mvy + kvy, dm != null ? rid : null, dm);  rd.muscle(alive ? 0.85 : 0.45, alive ? 0.9 : 0.3); rdT = 0; rdSlow = 0; rdAlive = alive; atk = null; jumping = false; climbing = false; lad = null; return true;
   }
   /** knocked off his feet by a blow (a near miss of a ball, a blast): he flies a little and gets up */
   public void knock(double kvx, double kvy) {
-    if (dead() || mode == M_PLAYER || mode == M_WATER || mode == M_SLEEP || raid != 0) return; if (rd != null) { rd.shove(kvx * 0.5, kvy * 0.5); rdT = Math.min(rdT, 0.3); return; }
+    if (dead() || mode == M_PLAYER || mode == M_WATER || mode == M_SLEEP || raid != 0) return; if (swordLive && rd == null) { bal -= Math.hypot(kvx, kvy) / 500; x += Math.signum(kvx) * Math.min(4, Math.abs(kvx) * 0.05); return; }      // a fencer shoved by a blade staggers, he does not fly: the balance decides when he falls
+    if (rd != null) { rd.shove(kvx * 0.5, kvy * 0.5); rdT = Math.min(rdT, 0.3); return; }
     if (ragdollOn(kvx, kvy, true)) { hitT = 1; sq.events.add(new double[] { 0, x, y - 14 * K(), face }); }
   }
   /** one step of the ragdoll: lets go of it when a living sailor has come to rest (back on his feet at the nearest place he can stand), or hands him to the sea */

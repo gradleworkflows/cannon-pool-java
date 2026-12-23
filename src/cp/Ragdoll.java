@@ -18,15 +18,24 @@ public final class Ragdoll {
   final double[] len; public double age, still; public boolean asleep, inWater, touched; public double hurt;
   /** the ground normal under the feet and pelvis last step (for standing up) */
   public int contacts;
+  /** muscles: for a moment the body holds the pose it was in (pulled back toward it, relative to the pelvis), the less the longer it has been hit: he staggers and goes down instead of going limp at once */
+  double[][] tgt; double tone0, toneT, mAge;
+  public void muscle(double tone, double secs) { tgt = new double[CrewRig.NP][2]; for (int i = 0; i < CrewRig.NP; i++) { tgt[i][0] = face * (x[i] - x[CrewRig.P_PEL]); tgt[i][1] = y[i] - y[CrewRig.P_PEL]; } tone0 = tone; toneT = Math.max(0.05, secs); mAge = 0; }
   static final int[][] BONES = { { CrewRig.P_HEAD, CrewRig.P_NECK }, { CrewRig.P_NECK, CrewRig.P_PEL }, { CrewRig.P_NECK, CrewRig.P_ELA }, { CrewRig.P_ELA, CrewRig.P_HNA }, { CrewRig.P_NECK, CrewRig.P_ELB }, { CrewRig.P_ELB, CrewRig.P_HNB },
     { CrewRig.P_PEL, CrewRig.P_KNA }, { CrewRig.P_KNA, CrewRig.P_FTA }, { CrewRig.P_PEL, CrewRig.P_KNB }, { CrewRig.P_KNB, CrewRig.P_FTB } };
   final double[] bl = new double[BONES.length];
+  static final boolean NOLIM = Boolean.getBoolean("cp.nolim");
+  static final boolean NOBEND = Boolean.getBoolean("cp.nobend");
   public static final double SUB = 1.0 / 120, DAMP = 0.992, FRICTION = 0.18, ITER = 10;
 
   /** from a pose J (CrewAnim layout) of a figure standing with the pelvis at (ox, oy) in the ship's coordinates, facing `face` (+1 right, -1 left), moving at (vx, vy) px/s */
   public Ragdoll(int fig, int face, double[] J, double ox, double oy, double vx, double vy) { this(fig, face, J, ox, oy, vx, vy, null, null); }
   public Ragdoll(int fig, int face, double[] J, double ox, double oy, double vx, double vy, String rig, double[] dims) {
-    this.fig = fig; this.face = face >= 0 ? 1 : -1; this.rig = rig; double[] d = dims != null ? dims : CrewRig.dims(fig); double[][] P = CrewRig.points(J, fig, d); len = d;
+    this(fig, face, CrewRig.points(J, fig, dims != null ? dims : CrewRig.dims(fig)), ox, oy, vx, vy, rig, dims != null ? dims : CrewRig.dims(fig));
+  }
+  /** the body starts in the pose P (points in the figure's space: x forward, y down; origin at ox, oy in the world) */
+  public Ragdoll(int fig, int face, double[][] P, double ox, double oy, double vx, double vy, String rig, double[] d) {
+    this.fig = fig; this.face = face >= 0 ? 1 : -1; this.rig = rig; len = d;
     for (int i = 0; i < CrewRig.NP; i++) { x[i] = ox + this.face * P[i][0]; y[i] = oy + P[i][1]; px[i] = x[i] - vx * SUB; py[i] = y[i] - vy * SUB; }
     double s = Nav.CREW_PX / 43.0;
     r[CrewRig.P_HEAD] = 4.2 * s; r[CrewRig.P_NECK] = 3 * s; r[CrewRig.P_PEL] = 4 * s; r[CrewRig.P_ELA] = r[CrewRig.P_ELB] = 2.4 * s; r[CrewRig.P_HNA] = r[CrewRig.P_HNB] = 2 * s; r[CrewRig.P_KNA] = r[CrewRig.P_KNB] = 2.8 * s; r[CrewRig.P_FTA] = r[CrewRig.P_FTB] = 2.2 * s;
@@ -58,7 +67,7 @@ public final class Ragdoll {
     for (int i = 0; i < CrewRig.NP; i++) if (x[i] + r[i] >= x0 && x[i] - r[i] <= x1 && y[i] + r[i] >= y0 && y[i] - r[i] <= y1) { wake(); double cx = x[i] - px[i], cy = y[i] - py[i], tx = vx * SUB, ty = vy * SUB; px[i] = x[i] - (cx + (tx - cx) * 0.6); py[i] = y[i] - (cy + (ty - cy) * 0.6); }
   }
   /** push everything with the velocity (vx, vy) in px/s */
-  public void shove(double vx, double vy) { wake(); for (int i = 0; i < CrewRig.NP; i++) { px[i] -= vx * SUB; py[i] -= vy * SUB; } }
+  public void shove(double vx, double vy) { if (Boolean.getBoolean("cp.dbgshove")) { System.err.println("SHOVE " + vx + " " + vy); new Throwable().printStackTrace(); } wake(); for (int i = 0; i < CrewRig.NP; i++) { px[i] -= vx * SUB; py[i] -= vy * SUB; } }
 
   /** moves the body by dt seconds; gx, gy: gravity in the ship's coordinates (px/s^2); the ship moves by (sx, sy) px since the last call (so the body does not stay behind) */
   public void step(double dt, double gx, double gy, Terrain T) {
@@ -72,11 +81,15 @@ public final class Ragdoll {
         if (sub > 0) { inWater = true; double depth = Math.min(1, sub / 10); ay -= gy * 1.25 * depth; vx *= 1 - 0.05 * depth * 6 * h * 60 / 6; vy *= 1 - 0.09 * depth; }       // the sea holds him up and slows him
         x[i] += vx + ax * hh; y[i] += vy + ay * hh;
       }
-      solve(T);
+      if (tgt != null) { mAge += h; double tn = tone0 * Math.max(0, 1 - mAge / toneT); if (tn <= 0) tgt = null; else { double tx = x[CrewRig.P_PEL], ty = y[CrewRig.P_PEL]; for (int i = 0; i < CrewRig.NP; i++) { if (i == CrewRig.P_PEL) continue; double mk = tn * 0.30 * (i == CrewRig.P_NECK || i == CrewRig.P_KNA || i == CrewRig.P_KNB || i == CrewRig.P_FTA || i == CrewRig.P_FTB ? 1.0 : 0.7); x[i] += (tx + face * tgt[i][0] - x[i]) * mk; y[i] += (ty + tgt[i][1] - y[i]) * mk; } } }
+      double m0 = DBG ? md() : 0; solve(T); if (DBG && age > 0.5 && md() > 9) { StringBuilder sb = new StringBuilder("JUMP " + (int) age + " "); for (int i = 0; i < CrewRig.NP; i++) sb.append(String.format("[%d %.0f,%.0f d%.1f w%.2f r%.0f] ", i, x[i], y[i], Math.hypot(x[i]-px[i], y[i]-py[i]), w[i], r[i])); System.err.println(sb); }
     }
+    for (int i = 0; i < CrewRig.NP; i++) { double dx = x[i] - px[i], dy = y[i] - py[i], m = Math.hypot(dx, dy), cap = 10; if (m > cap) { px[i] = x[i] - dx / m * cap; py[i] = y[i] - dy / m * cap; } }      // no point moves faster than 1200 px/s
     double sp = speed(); if (sp < 48) still += dt; else still = 0; if (still > 0.6 && contacts > 0 && !inWater) asleep = true;
   }
 
+  static final boolean DBG = Boolean.getBoolean("cp.dbgrag2");
+  double md() { double m = 0; for (int i = 0; i < CrewRig.NP; i++) m = Math.max(m, Math.hypot(x[i] - px[i], y[i] - py[i])); return m; }
   void solve(Terrain T) {
     for (int it = 0; it < ITER; it++) {
       for (int i = 0; i < BONES.length; i++) { int a = BONES[i][0], b = BONES[i][1]; dist(a, b, bl[i], bl[i], 1); }
@@ -84,10 +97,10 @@ public final class Ragdoll {
       limit(CrewRig.P_HEAD, CrewRig.P_NECK, CrewRig.P_PEL, 125, 180);
       limit(CrewRig.P_NECK, CrewRig.P_PEL, CrewRig.P_KNA, 30, 180); limit(CrewRig.P_NECK, CrewRig.P_PEL, CrewRig.P_KNB, 30, 180);
       limit(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, 18, 180); limit(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, 18, 180);
-      limit(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, 160, 180); limit(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, 160, 180);      // the side-view arm is one piece: it hardly bends
+      limit(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, 8, 180); limit(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, 8, 180);      // the arm bends (the fencing body has a real elbow); it was 160, which fought the bent arms of the fencing pose
       limit(CrewRig.P_PEL, CrewRig.P_NECK, CrewRig.P_ELA, 0, 175); limit(CrewRig.P_PEL, CrewRig.P_NECK, CrewRig.P_ELB, 0, 175);
-      bend(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, +1); bend(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, +1);
-      bend(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, -1); bend(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, -1);
+      if (!NOBEND) { bend(CrewRig.P_PEL, CrewRig.P_KNA, CrewRig.P_FTA, +1); bend(CrewRig.P_PEL, CrewRig.P_KNB, CrewRig.P_FTB, +1);
+      bend(CrewRig.P_NECK, CrewRig.P_ELA, CrewRig.P_HNA, -1); bend(CrewRig.P_NECK, CrewRig.P_ELB, CrewRig.P_HNB, -1); }
       // the legs do not pass through each other: the feet and knees keep a little apart
       dist(CrewRig.P_FTA, CrewRig.P_FTB, 3.5, 1e9, 0.5); dist(CrewRig.P_KNA, CrewRig.P_KNB, 3.5, 1e9, 0.5);
       if (T != null && it >= ITER - 4) collide(T, it == ITER - 1);
@@ -104,14 +117,14 @@ public final class Ragdoll {
   void limit(int a, int b, int c, double lo, double hi) {
     double la = Math.hypot(x[a] - x[b], y[a] - y[b]), lc = Math.hypot(x[c] - x[b], y[c] - y[b]); if (la < 1e-6 || lc < 1e-6) return;
     double dl = Math.sqrt(Math.max(0, la * la + lc * lc - 2 * la * lc * Math.cos(Math.toRadians(lo)))), dh = hi >= 179.9 ? 1e9 : Math.sqrt(la * la + lc * lc - 2 * la * lc * Math.cos(Math.toRadians(hi)));
-    dist(a, c, dl, dh, 0.6);
+    if (NOLIM) return; dist(a, c, dl, dh, 0.6);
   }
   /** a hinge that bends only one way: side +1 = the knee (the lower bone swings backward, away from the facing side), -1 = the elbow (forward). If the joint is bent the wrong way the end is mirrored across the upper bone. */
   void bend(int a, int b, int c, int side) {
     double ux = x[b] - x[a], uy = y[b] - y[a], vx = x[c] - x[b], vy = y[c] - y[b], cr = (ux * vy - uy * vx) * face * side, ul = Math.hypot(ux, uy); if (ul < 1e-9) return;
     double c2 = cr / ul; if (c2 >= -0.4) return;       // only when it is clearly the wrong way
     double nx = -uy / ul, ny = ux / ul, dd = vx * nx + vy * ny;     // the end's offset across the upper bone's line
-    double mx = x[c] - 2 * dd * nx, my = y[c] - 2 * dd * ny; double f = 0.5; x[c] += (mx - x[c]) * f; y[c] += (my - y[c]) * f;
+    double mv = Math.min(1.2, Math.abs(dd)), sg = dd > 0 ? -1 : 1; x[c] += sg * nx * mv; y[c] += sg * ny * mv; px[c] += sg * nx * mv; py[c] += sg * ny * mv;      // eased across (at most 1.2 px a pass): a hard mirror flip-flopped on lying bodies and fed them energy
   }
 
   void collide(Terrain T, boolean last) {
@@ -120,7 +133,7 @@ public final class Ragdoll {
       x[i] += q[0]; y[i] += q[1]; touched = true; if (last) contacts++;
       // friction and no bounce: the part of the move that went into the ground is lost, the part along it is slowed
       double vx = x[i] - px[i], vy = y[i] - py[i], vn = vx * q[2] + vy * q[3];
-      if (vn < 0) { vx -= vn * q[2] * 1.12; vy -= vn * q[3] * 1.12; double tx = -q[3], ty = q[2], vt = vx * tx + vy * ty; vx -= vt * tx * FRICTION; vy -= vt * ty * FRICTION; px[i] = x[i] - vx; py[i] = y[i] - vy; }
+      if (vn < 0) { vx -= vn * q[2] * 1.12; vy -= vn * q[3] * 1.12; double tx = -q[3], ty = q[2], vt = vx * tx + vy * ty; vx -= vt * tx * FRICTION; vy -= vt * ty * FRICTION; px[i] = x[i] - vx * 0.8; py[i] = y[i] - vy * 0.8; } else if (q[3] < -0.5) { px[i] = x[i] - vx * 0.6; py[i] = y[i] - vy * 0.6; }      // resting on the ground: a point that keeps touching it is calmed, so a hand or a foot cannot buzz      // a body on the ground loses a fifth of its speed at every touch: it lies down, it does not crawl or skate
     }
   }
 

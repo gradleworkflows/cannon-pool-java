@@ -7,7 +7,7 @@ final class FlatGround implements RagTerrain {
   public double depth(double x, double y) { return -1; }
   public double[] push(double x, double y, double px, double py, double r) {
     if (y + r > floor) { double d = y + r - floor; return new double[] { 0, -d, 0, -1 }; }
-    if (x - r < x0) return new double[] { x0 - (x - r), 0, 1, 0 }; if (x + r > x1) return new double[] { x1 - (x + r), 0, -1, 0 };
+    if (x - r < x0) return new double[] { x0 - (x - r), 0, 1, 0 }; if (x + r > x1) return new double[] { -(x + r) - x1, 0, -1, 0 };      // a firm wall: a body past it is put back at once (a soft one fought the bones and buzzed)
     return null;
   }
 }

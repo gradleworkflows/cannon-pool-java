@@ -56,8 +56,8 @@ final class FightPuppet {
     if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
-    double lead = 0.14 * P + 0.36 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
-    double T0 = 0.12 * P; double[] thr = { T0, T0 * (1 + 2.2 * lean) };
+    double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 };
+    double T0 = 0.12 * P; double[] thr = { T0, T0 * (1 + 0.9 * lean) };
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) { s.t[k] += dt / s.dur[k]; if (s.t[k] >= 1) { s.t[k] = -1; s.fw[k] = s.to[k]; } else s.fw[k] = s.from[k] + (s.to[k] - s.from[k]) * sm(s.t[k]); }
     }
@@ -73,7 +73,7 @@ final class FightPuppet {
     double[] fy = new double[2]; for (int k = 0; k < 2; k++) fy[k] = -footH - (s.t[k] >= 0 ? 0.11 * P * Math.sin(Math.PI * s.t[k]) : 0) + (g == null ? 0 : g.off(fl[k]));
     double px = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean; double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
-    double gy = Math.max(fy[0], fy[1]), stand = 0.955 * Lmax * (1 - 0.16 * lean), hyMin = -1e9;
+    double gy = Math.max(fy[0], fy[1]), stand = 0.955 * Lmax * (1 - 0.10 * lean), hyMin = -1e9;
     for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.9985 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
     double py = Math.max(gy - stand, hyMin);
     double[] pel = { px, py };
@@ -95,6 +95,7 @@ final class FightPuppet {
     // ---- legs
     double[][] L = new double[2][];
     L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
+    { double fs = (ba.h - 6 - ankN) * sc; c.pupPts = new double[][] { hc, neck, pel, { A1[0], A1[1] }, { A1[2], A1[3] }, { A2[0], A2[1] }, { A2[2], A2[3] }, { L[0][0], L[0][1] }, { L[0][2], L[0][3] + fs }, { L[1][0], L[1][1] }, { L[1][2], L[1][3] + fs } }; c.pupOx = base + face * lsh + 0 * 0; c.pupOx = c.x + c.stX + c.leanShiftX(); c.pupOy = c.y; c.pupT = System.nanoTime(); }
     // ---- draw: far arm, far leg, near leg, torso, head, near arm
     arm(dr, W, ar, A2, shF, armS, elP, hdP, sc, lk);
     leg(dr, W, r, tb, bb, "thigh_b", hpF, L[1], tf, bf, ankF, sc, lk, s.t[1], fl[1]);
