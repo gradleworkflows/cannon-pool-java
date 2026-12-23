@@ -55,3 +55,10 @@ The same rules for all; each weapon gets a technique profile by kind (name/famil
 - Quiet movement stays slow and exact; a decisive movement (cursor far from the blade) releases a burst of extra acceleration. Katana: burst x5, so a cut starts at once from rest; great sword burst x0.3 and low acceleration, it has to be swung up to speed.
 - Also per style: top arm speed, wrist, time out of play after a stroke, stroke length for full power, force, cut vs thrust strength, lunge speed.
 - `test/TechT.java` measures it: time for the tip to reach 90% of its peak after a cursor step: katana 0.07 s, longsword 0.08 s, montante 0.20 s.
+
+## Contact, parry, bind, ward (update 27)
+- Crossing blades: near-parallel blades slide (blow goes on). Otherwise defence strength (strong part near the hilt, ward, off-hand guard, stamina, not recovering, blade speed) vs attack strength (blow power, speed, stamina, leverage):
+  r>1.25 clean parry (attacker stopped and recovering, parrier gets a riposte window, +20% force); 0.7..1.25 bind; below that the parry is beaten (blow goes on at 60%, parrier thrown off line).
+- Bind: blades lock; the blade stays within 0.1 rad of the bound pose. Pressure = how far the mouse is from the locked blade. Winner is whoever presses harder with the stronger part and more stamina; at |s|>1 the loser's blade is borne aside (recovery 0.6 s) and the winner gets a riposte. Moving the mouse >0.8 rad lets go (a moment out of line). Max 1.6 s.
+- Ward: blade held nearly still >0.25 s parries better and rests the arm.
+- AI: parries by aiming at the foe's blade 65% along it, ripostes at once, presses in a bind and breaks off when losing.

@@ -33,7 +33,7 @@ public class FightBots {
         double got = ehp0 - Math.max(0, en.hp), lost = hp0 - Math.max(0, me.hp); dealt += got; taken += lost; time += t; fsum += stam / Math.max(1, fr); fearSum += en.fear; if (en.yielded) yields++; if ((en.dead() || en.yielded) && !me.dead()) wins++; else if (me.dead()) losses++;
       }
       System.out.printf("%-7s bouts %d  wins %d  losses %d  dealt %.0f  taken %.0f  avg time %.1fs  avg stamina %.2f%n", pol, bouts, wins, losses, dealt / bouts, taken / bouts, time / bouts, fsum / bouts);
-      System.out.println("  foe fear " + String.format("%.2f", fearSum / bouts) + " yielded " + yields + "  hits " + Crew.SW_HITS + " clangs " + Crew.SW_CLANGS + " blocked " + Crew.SW_BLOCKED + " guard " + Crew.SW_GUARD + " strikes " + Crew.SW_STRIKES);
+      System.out.println("  foe fear " + String.format("%.2f", fearSum / bouts) + " yielded " + yields + "  hits " + Crew.SW_HITS + " clangs " + Crew.SW_CLANGS + " blocked " + Crew.SW_BLOCKED + " guard " + Crew.SW_GUARD + " strikes " + Crew.SW_STRIKES + " | parries " + Crew.SW_PARRY + " binds " + Crew.SW_BIND + " (resolved " + Crew.SW_BINDEND + ") beaten " + Crew.SW_BEATEN + " slides " + Crew.SW_SLIDE);
     }
   }
 }

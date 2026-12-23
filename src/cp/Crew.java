@@ -199,7 +199,7 @@ public final class Crew {
   }
   // ------------------------------------------------------------------ fight mode (a key): the arm and blade follow the mouse; the cursor is held inside what the hand can reach, and beyond the arm's own reach the body leans and crouches into a lunge
   /** fight stamina 0..1: fast blows, the lunge and the guard drain it; a tired fighter's arm is slower and his lunge shorter */ public double fStam = 1;
-  public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh, swA, swAv, swWr, swWv, strokeX0, strokeY0; public double strokeLen; boolean strokeOn; public double swR, swLean, blowPower, recoverT, armHurt, legHurt; public int bindWon, lastBind; public String lastZone = ""; static final double LETHAL = 1.4; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
+  public static int SW_HITS, SW_BLOCKED, SW_THREAT, SW_GUARD, SW_STRIKES; public boolean fightOn; boolean swordLive, swInit; double swTh, swA, swAv, swWr, swWv, strokeX0, strokeY0; public double strokeLen; boolean strokeOn; public double swR, swLean, blowPower, recoverT, armHurt, legHurt; public int bindWon, lastBind, parries; public Crew bindWith; public double bindT, bindTh0, bindS, bindP, bindLev, riposteT, wardT; public String lastZone = ""; static final double LETHAL = 1.4; double swTipX, swTipY, swTipVx, swTipVy, swHx, swHy, swBx, swBy; final java.util.IdentityHashMap<Crew, Double> swCool = new java.util.IdentityHashMap<>();
   /** the arm cannot hang straight down or stand straight up: past those two limits the wrist carries the blade on, up to its own limit. Angles: 0 down, 90 forward, 180 up (the blade angle is the arm's plus the wrist's) */
   static final double ARM_LO = Math.toRadians(25), ARM_HI = Math.toRadians(155), WRIST = Math.toRadians(65);
   /** a cursor angle brought into the window round the arm's middle (so "behind the head" is 200 degrees and not -160) */
@@ -285,13 +285,14 @@ public final class Crew {
   void swordArm(double dt) {
     double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r = Math.hypot(tx, ty), th = Math.atan2(tx, ty); double[] aw = armWrist(th);
+    if (bindWith != null) { if (bindWith.dead() || !bindWith.swordLive || bindWith.bindWith != this || !swordLive || !swInit) bindEnd(); else { double dev = aw[0] - bindTh0; bindP = Math.min(1, Math.abs(dev) / 0.5); if (Math.abs(dev) > 0.8) bindBreak(); else { aw[0] = bindTh0 + Math.max(-0.10, Math.min(0.10, dev)); aw[1] = 0; } } }      // in the bind the blades are locked: the hand may press but the blade stays on the other
     double[] bd = reachBand(swInit ? swA : aw[0]); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r)))));         // 0..1: how far the body is pushed into the lunge
     if (!swInit) { swA = aw[0]; swWr = aw[1]; swAv = swWv = 0; swR = Math.max(bd[0], Math.min(bd[1], r)); swLean = 0; strokeLen = 0; swInit = true; }
     lean *= (0.5 + 0.5 * fStam) * (1 - 0.7 * legHurt); swLean += Math.max(-2.5 * dt, Math.min(4 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
     double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam) * (1 - 0.6 * armHurt), hv = handiness();
     // the arm has weight: it follows the cursor by speeding up and slowing down, so a blow has to be started and a reversal costs time (a heavy weapon more so)
     Technique tq = Technique.of(wield()); double dAbs = Math.abs(aw[0] - swA), bu = Math.max(0, Math.min(1, (dAbs - tq.burstLo) / Math.max(0.05, tq.burstHi - tq.burstLo))); bu = bu * bu * (3 - 2 * bu);      // the technique: a decisive start is released at once, a quiet move stays slow
-    double rec = recoverT > 0 ? 0.3 : 1, d = aw[0] - swA, vmax = 15 * fs * tq.vmax * (recoverT > 0 ? 0.6 : 1), acc = ARM_ACC * fs * hv * rec * tq.acc * (1 + tq.burst * bu), vd = Math.max(-vmax, Math.min(vmax, d * 20)); swAv += Math.max(-acc * dt, Math.min(acc * dt, vd - swAv)); swA += swAv * dt;
+    double rec = recoverT > 0 ? 0.3 : 1, d = aw[0] - swA, vmax = 15 * fs * tq.vmax * (recoverT > 0 ? 0.6 : 1), acc = ARM_ACC * fs * hv * rec * tq.acc * (1 + (recoverT > 0 ? 0 : tq.burst * bu)), vd = Math.max(-vmax, Math.min(vmax, d * 20)); swAv += Math.max(-acc * dt, Math.min(acc * dt, vd - swAv)); swA += swAv * dt;
     // the wrist is light and quick, and turns the blade on past the arm's own limits
     double dw = aw[1] - swWr, vw = Math.max(-26 * fs, Math.min(26 * fs, dw * 30)); swWv += Math.max(-WRIST_ACC * tq.wrist * dt, Math.min(WRIST_ACC * tq.wrist * dt, vw - swWv)); swWr += swWv * dt; swTh = swA + swWr;
     double rt = Math.max(bd[0], Math.min(bd[1], r)); swR += Math.max(-6 * fs * tq.lunge * L * dt, Math.min(6 * fs * tq.lunge * L * dt, rt - swR));
@@ -313,43 +314,70 @@ public final class Crew {
     return Math.min(Math.min(ptSeg(ax, ay, cx, cy, dx, dy), ptSeg(bx, by, cx, cy, dx, dy)), Math.min(ptSeg(cx, cy, ax, ay, bx, by), ptSeg(dx, dy, ax, ay, bx, by)));
   }
   static double ptSeg(double px, double py, double ax, double ay, double bx, double by) { double vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)); return Math.hypot(px - ax - vx * t, py - ay - vy * t); }
-  public static int SW_CLANGS;
-  /** two live blades cross: both blows are stopped, the blades ring, each fighter is pushed back and tires a little */
-  void clang(Crew f, double px, double py) {
-    SW_CLANGS++; swCool.put(f, 0.4); f.swCool.put(this, 0.4); swTipVx *= -0.15; swTipVy *= -0.15; f.swTipVx *= -0.15; f.swTipVy *= -0.15;
-    fStam = Math.max(0, fStam - 0.05); f.fStam = Math.max(0, f.fStam - 0.05); knock(-face * 38, -6); f.knock(-f.face * 38, -6); sq.events.add(new double[] { 3, px, py, face });
-    // the bind: the blade that meets the other with its strong part (near the hilt) against his weak part (near the point) wins the leverage, bears his blade aside and is free to strike at once; the loser's arm is thrown off line
-    double lm = Math.max(1, Math.hypot(swTipX + x - swHx, swTipY - swHy)), lf = Math.max(1, Math.hypot(f.swTipX + f.x - f.swHx, f.swTipY - f.swHy));
-    double dm = Math.hypot(px - swHx, py - swHy) / lm, df = Math.hypot(px - f.swHx, py - f.swHy) / lf, adv = (df - dm) + 0.5 * (fStam - f.fStam) + 0.3 * (blowPower - f.blowPower);
-    if (Math.abs(adv) > 0.12) { Crew w = adv > 0 ? this : f, l = adv > 0 ? f : this; l.recoverT = Math.max(l.recoverT, 0.3 + 0.5 * Math.min(1, Math.abs(adv))); l.fStam = Math.max(0, l.fStam - 0.04); w.swCool.put(l, 0.1); w.bindWon++; lastBind = adv > 0 ? 1 : -1; }
+  public static int SW_CLANGS, SW_PARRY, SW_BIND, SW_BEATEN, SW_SLIDE, SW_BINDEND;
+  /** two live blades cross. What follows depends on how they meet: nearly parallel blades slide (the blow goes on); otherwise the strong part of a blade (near the hilt) against the weak part of the other,
+   *  the angle, the timing, a held ward, a guard hand, tiredness and the weight of the blow decide: a clean parry (the blow is stopped, the parrier may riposte), a bind (the blades lock and the fighters press),
+   *  or the parry is beaten (the blow goes on, weaker, and the parrier is thrown off line). Returns 0 stopped, 1 slides on, 2 beaten. */
+  int clang(Crew f, double px, double py) {
+    double[] sb = bladeSeg(), fb = f.bladeSeg(); if (sb == null || fb == null) return 1;
+    double ax = sb[2] - sb[0], ay = sb[3] - sb[1], bx = fb[2] - fb[0], by = fb[3] - fb[1], al = Math.max(1, Math.hypot(ax, ay)), bl = Math.max(1, Math.hypot(bx, by));
+    double cross = Math.abs(ax * by - ay * bx) / (al * bl); if (cross < 0.25) { SW_SLIDE++; return 1; }
+    double levA = 1 - Math.min(1, Math.hypot(px - sb[0], py - sb[1]) / al), levD = 1 - Math.min(1, Math.hypot(px - fb[0], py - fb[1]) / bl), P = Nav.CREW_PX;
+    double sp = Math.hypot(swTipVx, swTipVy) / P, fu = Math.hypot(f.swTipVx, f.swTipVy) / P; Technique ta = Technique.of(wield()), td = Technique.of(f.wield());
+    double sa = ta.power * (0.3 + 0.7 * blowPower) * Math.min(1, sp / 5) * (0.5 + 0.5 * fStam) * (0.6 + 0.4 * levA) * (1 - 0.5 * armHurt) * (riposteT > 0 ? 1.15 : 1);
+    double sd = 1.45 * td.power * (0.35 + 0.65 * levD) * (0.4 + 0.6 * f.fStam) * (f.recoverT > 0 ? 0.45 : 1) * (f.wardT > 0.25 ? 1.3 : 1) * (f.guardT > 0.5 ? 1.2 : 1) * (0.55 + 0.45 * cross) * (1 + 0.4 * Math.min(1, fu / 3)) * (1 - 0.5 * f.armHurt);
+    double r = sd / (sa + 0.05); SW_CLANGS++; fStam = Math.max(0, fStam - 0.05); f.fStam = Math.max(0, f.fStam - 0.03); sq.events.add(new double[] { 3, px, py, face });
     try { cp.audio.Sfx.play("clash", 0.7, 0, 0.9 + 0.3 * sq.rnd.nextDouble()); } catch (Throwable e) { /* no sound device */ }
+    if (r > 1.25) {                                                                                      // a clean parry: the blow is stopped, the parrier is free to answer
+      swCool.put(f, 0.45); f.swCool.put(this, 0.1); strokeOn = false; strokeLen = 0; recoverT = Math.max(recoverT, 0.4 * ta.recover); swTipVx *= -0.3; swTipVy *= -0.3; f.swTipVx *= 0.3; f.swTipVy *= 0.3;
+      f.riposteT = 0.9; f.parries++; SW_PARRY++; knock(-face * 26, -4); lastBind = -1; return 0;
+    }
+    if (r > 0.7) { SW_BIND++; bindStart(f); bindLev = levA; f.bindLev = levD; knock(-face * 12, -2); f.knock(-f.face * 12, -2); return 0; }   // neither is clearly stronger: the blades lock
+    SW_BEATEN++; f.recoverT = Math.max(f.recoverT, 0.45); f.fStam = Math.max(0, f.fStam - 0.05); f.knock(-f.face * 40, -8); f.swCool.put(this, 0.15); lastBind = 1; bindWon++; return 2;   // the parry is beaten
+  }
+  void bindStart(Crew f) { bindWith = f; f.bindWith = this; bindT = f.bindT = 0; bindS = 0; bindTh0 = swA; f.bindTh0 = f.swA; bindP = f.bindP = 0; swCool.put(f, 0.2); f.swCool.put(this, 0.2); }
+  void bindEnd() { Crew f = bindWith; bindWith = null; bindP = 0; if (f != null && f.bindWith == this) { f.bindWith = null; f.bindP = 0; } }
+  /** he lets go of the bind (or is thrown out of it): a moment out of line */
+  void bindBreak() { Crew f = bindWith; bindEnd(); recoverT = Math.max(recoverT, 0.35); if (f != null) { swCool.put(f, 0.3); f.swCool.put(this, 0.15); } }
+  /** the fighter with the lower id steps the bind: each presses with his hand (how far the mouse is from the locked blade) and his strong part, tiring; the one who presses harder bears the other's blade aside and wins the line */
+  public double bindAdv() { return bindWith == null ? 0 : (id <= bindWith.id ? bindS : -bindWith.bindS); }
+  void bindStep(double dt) {
+    Crew f = bindWith; if (f == null || id > f.id) return; bindT += dt; f.bindT = bindT; swCool.put(f, 0.2); f.swCool.put(this, 0.2);
+    double pm = bindP * (0.4 + 0.6 * bindLev) * (0.4 + 0.6 * fStam) * Technique.of(wield()).power, pf = f.bindP * (0.4 + 0.6 * f.bindLev) * (0.4 + 0.6 * f.fStam) * Technique.of(f.wield()).power;
+    bindS += (pm - pf) * dt * 2.2; fStam = Math.max(0, fStam - 0.10 * bindP * dt); f.fStam = Math.max(0, f.fStam - 0.10 * f.bindP * dt);
+    if (Math.abs(bindS) > 1 || bindT > 1.6) { SW_BINDEND++;
+      Crew w = bindS > 0.15 ? this : bindS < -0.15 ? f : null, l = w == this ? f : w == f ? this : null; bindEnd();
+      if (w != null) { w.riposteT = 0.9; w.recoverT = 0; w.swCool.remove(l); l.recoverT = Math.max(l.recoverT, 0.6); l.swTipVx = l.swTipVy = 0; l.knock(-l.face * 30, -6); l.swCool.put(w, 0.15); w.bindWon++; lastBind = w == this ? 1 : -1; }
+      else { recoverT = Math.max(recoverT, 0.2); f.recoverT = Math.max(f.recoverT, 0.2); knock(-face * 24, -4); f.knock(-f.face * 24, -4); swCool.put(f, 0.3); f.swCool.put(this, 0.3); }
+    }
   }
   void swordHits(double dt) {
     for (java.util.Iterator<java.util.Map.Entry<Crew, Double>> it = swCool.entrySet().iterator(); it.hasNext(); ) { java.util.Map.Entry<Crew, Double> e = it.next(); double v = e.getValue() - dt; if (v <= 0 || e.getKey().dead()) it.remove(); else e.setValue(v); }
-    if (!swordLive || main == null || dead() || dt <= 0) { if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; blowPower = 0; strokeLen = 0; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
+    if (bindWith != null && (!swordLive || main == null || dead())) bindEnd();
+    if (!swordLive || main == null || dead() || dt <= 0) { wardT = 0; if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; blowPower = 0; strokeLen = 0; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
     double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR;
     double bl = leadLen(), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
     double rtx = tx - x, vx0 = (rtx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = rtx; swTipY = ty;       // the tip's own movement: the body's walking and knocks are not blows (the body's speed is added below) if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
     swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
     pushOn = pushWant && grip == 1 && fStam > 0.05;
-    double uu = Math.hypot(swTipVx, swTipVy) / P;
+    double uu = Math.hypot(swTipVx, swTipVy) / P; wardT = (uu < 0.6 && recoverT <= 0 && bindWith == null) ? Math.min(1, wardT + dt) : 0; riposteT = Math.max(0, riposteT - dt); if (bindWith != null) bindStep(dt);      // a blade held still is a ward: it parries better and the arm rests
     // a stroke is how far the tip gets from where the stroke began; turning back (or stopping) ends it. A blow needs a long enough stroke to build its power, and every committed stroke leaves the arm slow to come back (the recovery), so waving the mouse about does no harm and costs you
     if (uu > 0.8) { if (!strokeOn) { strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } double ch = Math.hypot(rtx - strokeX0, ty - strokeY0) / P; if (ch >= strokeLen) strokeLen = ch; else if (ch < 0.65 * strokeLen) { endStroke(); strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } }
     else if (strokeOn) { endStroke(); strokeOn = false; strokeLen = 0; }
     recoverT = Math.max(0, recoverT - dt);
     double axu = Math.abs(swTipVx * dx + swTipVy * dy) / P, need = (axu > 0.7 * uu ? STROKE_FULL : STROKE_CUT) * Technique.of(wield()).stroke; strokeThrust = need == STROKE_FULL; double rise = Math.min(1, strokeLen / need), pw = rise * rise * (3 - 2 * rise); blowPower = pw;
-    double drain = (0.0065 * uu * uu + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
+    double drain = (wardT > 0.3 ? -0.03 : 0) + (0.0065 * uu * uu + 0.05 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill);
     fStam = Math.max(0, Math.min(1, fStam + (drain > 0.045 ? -drain : 0.10 - drain * 2) * dt));
     double u = Math.hypot(swTipVx, swTipVy) / P, ax = Math.abs(swTipVx * dx + swTipVy * dy) / P, body = Math.abs(vx) / P; double sp = u + 0.5 * body; if (sp < 1.6 && !pushOn) return; if (!pushOn && pw < 0.3) return;       // a tap or a tremble is no blow
-    double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0), force = Technique.of(wield()).power * (ax > 0.7 * u ? Technique.of(wield()).thrustPow : Technique.of(wield()).cutPow) * (1 - 0.5 * armHurt) * (0.3 + 0.7 * pw) * (0.12 + 0.88 * Math.min(1, fStam / 0.45));      // a spent arm hits like a slap
+    double sc = Math.min(1.0, (sp - 1.6) / 5.0) * (ax > 0.7 * u ? 1.15 : 1.0), force = Technique.of(wield()).power * (ax > 0.7 * u ? Technique.of(wield()).thrustPow : Technique.of(wield()).cutPow) * (1 - 0.5 * armHurt) * (0.3 + 0.7 * pw) * (riposteT > 0 ? 1.2 : 1) * (0.12 + 0.88 * Math.min(1, fStam / 0.45));      // a spent arm hits like a slap; the riposte comes with the other's blade out of line
     for (Crew f : foes()) { if (f.dead() || f.mode == M_SLEEP || swCool.containsKey(f)) continue; double[] hb = f.hitBox(); boolean hit = false;
-      if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); continue; } }   // the blades meet: they ring and the blows are stopped
+      if (f.swordLive && f.main != null && f.gun == null) { double[] fb = f.bladeSeg(); if (fb != null && segDist(hx, hy, tx, ty, fb[0], fb[1], fb[2], fb[3]) < 3.2) { int cr = clang(f, (hx + tx + fb[0] + fb[2]) / 4, (hy + ty + fb[1] + fb[3]) / 4); if (cr == 0) continue; if (cr == 2) force *= 0.6; } }   // the blades meet: they ring and the blows are stopped
       double hpy = 0, hpx = 0; for (int i = 0; i <= 6 && !hit; i++) { double px = hx + (tx - hx) * i / 6, py = hy + (ty - hy) * i / 6; hit = Math.abs(px - f.x) <= hb[0] && Math.abs(py - (f.y - hb[2])) <= hb[1]; hpx = px; hpy = py; }
       if (hit && pushOn) { swCool.put(f, 0.12); f.knock(face * 70, -15); f.hitT = Math.max(f.hitT, 0.25); continue; }                 // the shove: no cut, the foe is driven back and off balance
       if (hit) { Weapon wm = wield(); double zh = (f.y - hpy) / (2 * hb[2]) + 0.5, zm; String zn;       // height of the hit on his body, 0 feet .. 1 crown
         boolean onHand = f.swordLive && Math.hypot(hpx - f.swHx, hpy - f.swHy) < 0.14 * P;
         if (onHand) { zm = 0.55; zn = "hand"; f.armHurt = Math.min(0.8, f.armHurt + 0.25 * force); } else if (zh > 0.84) { zm = 1.8; zn = "head"; f.hitT = Math.max(f.hitT, 0.6); } else if (zh > 0.42) { zm = 1.0; zn = "body"; if (zh > 0.6 && Math.abs(hpx - f.x) > 0.5 * hb[0]) f.armHurt = Math.min(0.8, f.armHurt + 0.12 * force); } else { zm = 0.65; zn = "leg"; f.legHurt = Math.min(0.8, f.legHurt + 0.3 * force); }
-        lastZone = zn; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
+        lastZone = zn; riposteT = 0; double dmg = (wm.dmin + (wm.dmax - wm.dmin) * sc) * force * zm * LETHAL * (0.9 + 0.2 * sq.rnd.nextDouble()); swCool.put(f, 0.45); if (grip == 2) f.hitT = Math.max(f.hitT, 0.5); /* the hilt end stuns */ if (sailor != null) sailor.xp += Roster.XP_HIT; SW_HITS++; f.hurt(dmg, this); f.knock(swTipVx * 0.12, swTipVy * 0.12 - 30); } }
   }
   // ---- the crew fence: no canned swing and no dice. They move an imaginary mouse (measure, wind up, thrust or cut, recover) and the same arm, lunge, guard and blade-speed rules do the rest
   int fsPh; double fsErrX, fsErrY, fsGuard, fsT, fsRest, fsThreat, fsDur; boolean fsThrust;
@@ -377,6 +405,10 @@ public final class Crew {
     if (yielded) { fsPh = 0; return; }
     if (gap > R + LEAN_FWD * P + 12 * k) { fsPh = 0; return; }                                   // out of reach: just walk in
     swordLive = true; fOn = true; fHold = false; fsT += dt; fsRest -= dt;
+    if (bindWith != null) {                                                                        // locked blade to blade: press with the hand; a skilled fencer who is losing lets go in time
+      double adv = bindAdv(), pr = (0.35 + 0.55 * sk) * (1 - 0.5 * fear), a0 = bindTh0 + (adv < -0.55 && sk > 0.55 ? 0.9 : pr * 0.5), rr = 0.6 * L, sy0 = y - 0.70 * P;
+      fMx = x + face * Math.sin(a0) * rr; fMy = sy0 + Math.cos(a0) * rr; fsPh = 0; fsGuard = 0; return;
+    }
     double sy = y - 0.70 * P, cy = tgt.y - hb[2], ux = tgt.x - x, uy = cy - sy, un = Math.max(1, Math.hypot(ux, uy));
     boolean threat = tgt.swordLive && (tgt.fsPh == 1 || tgt.fsPh == 2 || Math.hypot(tgt.swTipVx, tgt.swTipVy) > 2.0 * P) && gap < R + 16 * k;                 // his blade is coming
     if (threat) SW_THREAT++; fsThreat = threat ? fsThreat + dt : 0; double react = (0.34 - 0.24 * sk) * (0.6 + 0.8 * ((id * 37 % 10) / 10.0)) * (1 + fear);
@@ -384,9 +416,10 @@ public final class Crew {
     if (fsPh == 0) {
       fMx = x + ux / un * 0.6 * L; fMy = sy + uy / un * 0.6 * L;                                  // on guard: the point toward him
       fsGuard -= dt; if (fsThreat > react && fsGuard <= 0 && oneHanded() && sq.rnd.nextDouble() < 0.5 + 0.5 * sk) fsGuard = 0.35; guardWant = fsGuard > 0; if (guardWant) SW_GUARD++;
+      if (threat && fsThreat > react && sk > 0.4 && tgt.swordLive) { double[] tb = tgt.bladeSeg(); if (tb != null) { fMx = tb[0] + 0.65 * (tb[2] - tb[0]); fMy = tb[1] + 0.65 * (tb[3] - tb[1]); } }      // a parry: meet his blade with the strong part of mine, on his weak part
       boolean nerveFails = fear > 0.5 && !(tgt.fsPh == 3 || tgt.recoverT > 0.1 || tgt.fStam < 0.15) && sq.rnd.nextDouble() < fear;      // he dare not strike unless the foe is open
       if (nerveFails) guardWant = oneHanded();
-      if (fsRest <= 0 && !guardWant && !hold && !nerveFails && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); Technique tqa = Technique.of(wield()); fsThrust = tqa.thrustPow < 0.2 ? false : tqa.cutPow < 0.2 ? true : (gap > 0.6 * R || sq.rnd.nextDouble() < 0.5); SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
+      boolean rip = riposteT > 0.2 && sk > 0.45; if ((fsRest <= 0 || rip) && !guardWant && (!hold || rip) && (!nerveFails || rip) && fStam > 0.15 && gap <= R + 0.2 * P * k) { fsErrX = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); fsErrY = (sq.rnd.nextDouble() - 0.5) * 0.6 * P * (1 - sk); Technique tqa = Technique.of(wield()); fsThrust = tqa.thrustPow < 0.2 ? false : tqa.cutPow < 0.2 ? true : (gap > 0.6 * R || sq.rnd.nextDouble() < 0.5); SW_STRIKES++; fsPh = 1; fsT = 0; fsDur = 0.16 + 0.22 * (1 - sk); }
     } else if (fsPh == 1) {                                                                       // wind up: the thrust draws the hand back, the cut rises behind the head
       if (fsThrust) { fMx = x + ux / un * 0.3 * L; fMy = sy + uy / un * 0.3 * L; } else { fMx = x - face * 0.3 * L; fMy = sy - 0.95 * L; }
       if (fsT > fsDur) { fsPh = 2; fsT = 0; fsDur = fsThrust ? 0.24 : 0.30; }
