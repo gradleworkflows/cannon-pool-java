@@ -9,7 +9,7 @@
 - Easy by default: basic loop is Z + mouse + guard. Everything else is optional. Assist settings later.
 
 ## Built
-Fight mode (Z), reach clamp + cursor warp, lunge, tip-speed damage, guard (right mouse), fight-sensitivity slider (Settings), crew fencing brain (Crew.fenceBrain), fight stamina, tremor and aim error, hit counters in FenceT.
+Fight mode (Z), cursor leads (no reach clamp, the captain walks to the cursor; a flick is a lunge, ONE per attack until the player goes back: see FUTURE_GUNS.md), jointed body (FightPuppet), bone hit capsules, wounds without blood, tip-speed damage, guard (right mouse), fight-sensitivity slider (Settings), crew fencing brain (Crew.fenceBrain), fight stamina, tremor and aim error, hit counters in FenceT.
 
 ## Next (in this order)
 1. Cursor area for two-handed grips (both hands must reach their grip points; hands never leave the handle).
