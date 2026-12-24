@@ -216,7 +216,7 @@ public final class Battle {
   /** one frame: input -> game -> camera -> meshes -> HUD */
   public void frame(double dt, InputState in) {
     Aim.step = Aim.step * 0.9 + 0.1 * Math.min(dt, 0.05);       // the aim lines follow the frame time of the machine
-    World S = World.S; S.catchUp = dt > 0.05 ? Math.min(dt, 0.25) / 0.05 : 1; dt = Math.min(dt, 0.05); S.t += dt; if (S.msgT > 0) S.msgT -= dt; S.pumpMourn();
+    World S = World.S; S.catchUp = dt > 0.05 ? Math.min(dt, 0.25) / 0.05 : 1; dt = Math.min(dt, 0.05); S.t += dt; cp.draw.FightPuppet.tick(dt); if (S.msgT > 0) S.msgT -= dt; S.pumpMourn();
     invt.arrange(S.inv); if (S.inv[S.ammo] <= 0) for (int k = 0; k < 10; k++) if (avail(k)) { S.ammo = invt.slots[k]; S.hbDirty = true; break; }
     boolean press = in.mouse && !prevMouse, rel = !in.mouse && prevMouse; prevMouse = in.mouse;
     if (dragSlot >= 0) { dragAt[0] = in.cx; dragAt[1] = in.cy; if (rel) { int j = slotAt(in.cx, in.cy); if (j >= 0 && j != dragSlot) { int t = invt.slots[dragSlot]; invt.slots[dragSlot] = invt.slots[j]; invt.slots[j] = t; } else if (j == dragSlot && avail(j)) { S.ammo = invt.slots[j]; S.hbDirty = true; } dragSlot = -1; } }

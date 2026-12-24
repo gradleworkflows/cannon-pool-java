@@ -9,9 +9,9 @@ public final class Wounds {
   public static void draw(Painter dr, double[] W, Crew c, double[][] pts, double alpha) { draw(dr, W, c, pts, alpha, 1023); }
   /** only the wounds on the bones in the mask (bit b = bone b): the body drawn layer by layer calls this after each part, so what lies in front (an arm over the chest) covers them */
   public static void draw(Painter dr, double[] W, Crew c, double[][] pts, double alpha, int mask) {
-    if (c.wounds.isEmpty() || pts == null) return; double s = Nav.CREW_PX / 43.0;
+    if (c.wounds.isEmpty() || pts == null || pts.length < 11) return; double s = Nav.CREW_PX / 43.0;
     for (double[] w : c.wounds) {
-      int kd = (int) w[0], b = (int) w[1]; if ((mask >> b & 1) == 0) continue;
+      int kd = (int) w[0], b = (int) w[1]; if (b < 0 || b >= BONE.length || (mask >> b & 1) == 0 || w.length < 6) continue;
       double[] A = pts[BONE[b][0]], B = pts[BONE[b][1]]; double bx = B[0] - A[0], by = B[1] - A[1], L = Math.hypot(bx, by), nx = L < 1e-6 ? 0 : -by / L, ny = L < 1e-6 ? 0 : bx / L;
       double x = A[0] + bx * w[2] + nx * w[3], y = A[1] + by * w[2] + ny * w[3], a = Math.atan2(by, bx) + w[4], sev = w[5];
       double[][] clip = capsule(A, B, RAD[b] * s * 0.92);

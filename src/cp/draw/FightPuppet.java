@@ -13,8 +13,10 @@ public final class FightPuppet {
   static final boolean ON = !Boolean.getBoolean("cp.nopuppet");
 
   /** per fencer: where the feet stand (world x), and the step in progress */
-  /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; public static int STEPS;
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
+  /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; static boolean fed;
+  /** the game calls this once a frame with the frame's time; without it (a mode that forgot to) the body falls back to the wall clock rather than standing frozen */ public static void tick(double dt) { CLOCK += dt; fed = true; }
+  public static int STEPS;
+  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastN, lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -66,9 +68,9 @@ public final class FightPuppet {
     if (hd == null || to == null || ar == null || ta == null || tb == null || ba == null || bb == null || lh == null || lt == null || an == null || af == null || tn == null || tf == null || bn == null || bf == null) return false;
     // ---- time
     St s = c.pup instanceof St ? (St) c.pup : null; if (s == null) { s = new St(); c.pup = s; }
-    double now = CLOCK; double dt = !s.init && s.last == 0 ? 0 : Math.max(0, Math.min(0.05, now - s.lastC)); s.lastC = now; s.last = 1;
+    double now = CLOCK, wall = System.nanoTime() / 1e9; double dt = !s.init && s.last == 0 ? 0 : Math.max(0, Math.min(0.05, fed ? now - s.lastC : wall - s.lastN)); if (!(dt >= 0)) dt = 0; s.lastC = now; s.lastN = wall; s.last = 1;
     double base = c.x + c.stX, lsh = c.leanShiftX() * face, lean = Math.max(0, Math.min(1.2, lsh / (0.20 * P)));      // lean: 0 upright .. 1 full lunge; lsh = how far the figure's origin was moved forward
-    if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
+    if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.hInit = s.pI = s.fi = s.fe = false; s.rx = s.rv = s.hx = s.hv = 0; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
     double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 }; double maxSep = 1.0 * s.lmax; if (ideal[0] - ideal[1] > 0.92 * maxSep) { double ex = ideal[0] - ideal[1] - 0.92 * maxSep; ideal[0] -= ex * 0.5; ideal[1] += ex * 0.5; }      // the feet never stand further apart than the legs can reach (the splits)
@@ -125,6 +127,7 @@ public final class FightPuppet {
     // ---- legs
     double[][] L = new double[2][];
     L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
+    if (!fin(hc) || !fin(neck) || !fin(pel) || !fin(A1) || !fin(A2) || !fin(L[0]) || !fin(L[1]) || !fin(ad) || !(sc > 0)) { c.pup = null; c.pupPts = null; return false; }      // a bad number anywhere (a degenerate pose): drop the body's memory and let the baked pose draw this frame, rather than a garbled picture
     { double fs = (ba.h - 6 - ankN) * sc; c.pupPts = new double[][] { hc, neck, pel, { A1[0], A1[1] }, { A1[2], A1[3] }, { A2[0], A2[1] }, { A2[2], A2[3] }, { L[0][0], L[0][1] }, { L[0][2], L[0][3] + fs }, { L[1][0], L[1][1] }, { L[1][2], L[1][3] + fs } }; c.pupOx = base + face * lsh + 0 * 0; c.pupOx = c.x + c.stX + c.leanShiftX(); c.pupOy = c.y; c.pupT = System.nanoTime(); c.pupFc = c.face >= 0 ? 1 : -1; }
     // ---- draw: far arm, far leg, near leg, torso, head, near arm
     arm(dr, W, ar, A2, shF, armS, elP, hdP, sc, lk); Wounds.draw(dr, W, c, c.pupPts, lk.alpha, 0x30);
@@ -142,10 +145,11 @@ public final class FightPuppet {
   /** a folded arm (the hand close to its own shoulder) has no well-defined elbow: the two-bone solution flips about for a hair of movement. Near the shoulder the elbow is eased onto a fixed place (hanging below it) and joins the real solution as the hand moves out */
   static double[] fold(double[] A, double sx, double sy, double hx, double hy, double l1, double l2, double P) {
     double R = l1 + l2, d = Math.hypot(hx - sx, hy - sy), w = Math.max(0, Math.min(1, (d - 0.12 * R) / (0.22 * R))); w = w * w * (3 - 2 * w); if (w >= 1) return A;
-    double ex = sx - 0.12 * l1, ey = sy + 0.99 * l1; double n = Math.hypot(ex - sx, ey - sy); ex = sx + (ex - sx) / n * l1; ey = sy + (ey - sy) / n * l1;
+    double ex = sx - 0.12 * l1, ey = sy + 0.99 * l1; double n = Math.max(1e-6, Math.hypot(ex - sx, ey - sy)); ex = sx + (ex - sx) / n * l1; ey = sy + (ey - sy) / n * l1;
     return new double[] { ex + (A[0] - ex) * w, ey + (A[1] - ey) * w, A[2], A[3], A[4] };
   }
   static double wang0(CrewRig.Look lk, CaptainSprite.F f) { return Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg; }
+  static boolean fin(double[] a) { for (double v : a) if (Double.isNaN(v) || Double.isInfinite(v)) return false; return true; }
   static double[] off(double[] Rt, double[] pel, double[] pv, double[] tpv, double sc) { double[] o = CrewRig.ap(Rt, (pv[0] - tpv[0]) * sc, (pv[1] - tpv[1]) * sc); return new double[] { pel[0] + o[0], pel[1] + o[1] }; }
 
   /** the arm: upper part turned about the shoulder, forearm and hand about the elbow, the two skinned together at the elbow */

@@ -255,14 +255,16 @@ public final class Crew {
     if (flickV > 7 && beyond > 3 && flickCd <= 0 && lungeT <= 0 && recoverT <= 0) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; }      // a quick flick of the cursor toward a foe out of reach: a lunge
     if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
     if (beyond < 3 || Math.abs(tx) < 4) return 0;
-    lungeGo = lungeT > 0 && lgBudget > 0; cursorRun = beyond > 1.4 * P; return tx > 0 ? 1 : -1;
+    int dir = tx > 0 ? 1 : -1; if (ea < 0 && pn >= 0 && (doorAhead(pn, dir) || (sq.nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dir)))) return 0;      // the cursor out over the sea does not walk him off the deck
+    lungeGo = lungeT > 0 && lgBudget > 0; cursorRun = beyond > 1.4 * P; return dir;
   }
   public static boolean SHOW_FISTS = true; public boolean pupDrew;
   /** wounds (no blood), each fixed to a bone of the body: {kind 0 cut / 1 stab / 2 bruise, bone, t along the bone 0..1, offset across it (px), angle of a cut relative to the bone, size 0..1} */
-  public final java.util.ArrayList<double[]> wounds = new java.util.ArrayList<>(); public int pupFc = 1;
+  public final java.util.concurrent.CopyOnWriteArrayList<double[]> wounds = new java.util.concurrent.CopyOnWriteArrayList<>();      // (the drawing may run beside the game's own step)
+  /** the last drawn skeleton is whole and fresh enough to build on */ boolean pupOk() { if (pupPts == null || pupPts.length < 11) return false; for (double[] p : pupPts) if (p == null || p.length < 2 || Double.isNaN(p[0] + p[1]) || Double.isInfinite(p[0] + p[1])) return false; return true; } public int pupFc = 1;
   /** the body's bones as capsules in world space {ax, ay, bx, by, radius}, from the skeleton the jointed body was last drawn with (null when it was not drawn lately: the old box is used then). Order: head, torso, near upper arm, near forearm, far upper arm, far forearm, near thigh, near shin, far thigh, far shin */
   public double[][] bodyBones() {
-    if (pupPts == null || System.nanoTime() - pupT > 300_000_000L || Math.abs(pupOx - (x + stX + leanShiftX())) > 12 || Math.abs(pupOy - y) > 12 || rd != null) return null;
+    if (!pupOk() || !(Math.abs(pupOx) < 1e7) || System.nanoTime() - pupT > 300_000_000L || Math.abs(pupOx - (x + stX + leanShiftX())) > 12 || Math.abs(pupOy - y) > 12 || rd != null) return null;
     double s = Nav.CREW_PX / 43.0, fs = pupFc; double[][] p = pupPts; int[][] B = cp.draw.Wounds.BONE; double[] R = cp.draw.Wounds.RAD; double[][] o = new double[B.length][];
     for (int i = 0; i < B.length; i++) o[i] = new double[] { pupOx + fs * p[B[i][0]][0], pupOy + p[B[i][0]][1], pupOx + fs * p[B[i][1]][0], pupOy + p[B[i][1]][1], R[i] * s };
     return o; }
@@ -1300,7 +1302,7 @@ public final class Crew {
   public boolean ragdollOn(double kvx, double kvy, boolean alive) {
     if (rd != null || sq == null || (sq.body == null && Double.isNaN(sq.duelFloor)) || inWater || mode == M_WATER || !rig.init || raid >= 2 || (sq.body != null && sq.body.idz == null)) return false;
     double[] J = rig.cur.clone(); String rid = cp.draw.RagSprite.id(this); double[] dm = rid == null ? null : cp.draw.RagSprite.dims(rid); double[][] P = CrewRig.points(J, fig, dm != null ? dm : CrewRig.dims(fig)); double low = Math.max(P[CrewRig.P_FTA][1], P[CrewRig.P_FTB][1]);
-    double mvx = jumping || climbing ? vx : 0, mvy = jumping ? vy : 0; if (Boolean.getBoolean("cp.dbgrag")) System.err.println("RAGDOLLON mode=" + mode + " jumping=" + jumping + " vx=" + vx + " vy=" + vy + " kvx=" + kvx + " kvy=" + kvy + " pupPts=" + (pupPts != null) + " age=" + (System.nanoTime() - pupT) / 1e6); if (pupPts != null && System.nanoTime() - pupT < 1_500_000_000L && Math.abs(pupOx - (x + stX + leanShiftX())) < 8 && Math.abs(pupOy - y) < 8 && dm != null) rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupPts, pupOx, pupOy, mvx + kvx, mvy + kvy, rid, dm); else rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupT != 0 ? new double[J.length] : J, x, y - low, mvx + kvx, mvy + kvy, dm != null ? rid : null, dm);  rd.muscle(alive ? 0.50 : 0.35, alive ? 0.5 : 0.25); if (Math.abs(kvx) > 1) rd.topple(Math.signum(kvx), Math.max(0.6, Math.min(1.8, Math.abs(kvx) * 0.014))); rdT = 0; rdSlow = 0; rdAlive = alive; atk = null; jumping = false; climbing = false; lad = null; return true;
+    double mvx = jumping || climbing ? vx : 0, mvy = jumping ? vy : 0; if (Boolean.getBoolean("cp.dbgrag")) System.err.println("RAGDOLLON mode=" + mode + " jumping=" + jumping + " vx=" + vx + " vy=" + vy + " kvx=" + kvx + " kvy=" + kvy + " pupPts=" + (pupPts != null) + " age=" + (System.nanoTime() - pupT) / 1e6); if (pupOk() && System.nanoTime() - pupT < 1_500_000_000L && Math.abs(pupOx - (x + stX + leanShiftX())) < 8 && Math.abs(pupOy - y) < 8 && dm != null) rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupPts, pupOx, pupOy, mvx + kvx, mvy + kvy, rid, dm); else rd = new Ragdoll(fig, face >= 0 ? 1 : -1, pupT != 0 ? new double[J.length] : J, x, y - low, mvx + kvx, mvy + kvy, dm != null ? rid : null, dm);  rd.muscle(alive ? 0.50 : 0.35, alive ? 0.5 : 0.25); if (Math.abs(kvx) > 1) rd.topple(Math.signum(kvx), Math.max(0.6, Math.min(1.8, Math.abs(kvx) * 0.014))); rdT = 0; rdSlow = 0; rdAlive = alive; atk = null; jumping = false; climbing = false; lad = null; return true;
   }
   /** knocked off his feet by a blow (a near miss of a ball, a blast): he flies a little and gets up */
   public void knock(double kvx, double kvy) {
