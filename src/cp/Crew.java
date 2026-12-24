@@ -254,7 +254,7 @@ public final class Crew {
     if (!CURSOR_LEAD || dx != 0 || mode != M_PLAYER || !swordLive || main == null || flailWeapon() || !fOn || bindWith != null || pushOn) return dx;
     double P = Nav.CREW_PX, sy = y - 0.70 * P, tx = fMx - x, ty = fMy - sy, r = Math.hypot(tx, ty), reach = reachBand(swInit ? swA : 0)[1] + tipLen(); double beyond = r - reach;
     if (lungeUsed && lungeT <= 0 && flickT <= 0 && beyond < WALK_AREA * P) lungeUsed = false;      // spent until the cursor is back in the walk area (a wide band around the blade's reach)
-    if (flickV > 7 && flickCd <= 0 && lungeT <= 0 && recoverT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
+    if (flickV > 7 && flickCd <= 0 && lungeT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
     if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
     if ((beyond < 3 && flickT <= 0) || Math.abs(tx) < 4) return 0;
     int dir = tx > 0 ? 1 : -1; if (ea < 0 && pn >= 0 && (doorAhead(pn, dir) || (sq.nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dir)))) return 0;      // the cursor out over the sea does not walk him off the deck
@@ -347,7 +347,7 @@ public final class Crew {
     boolean lungeWant = !curLead && ((strokeOn && strokeLen > 0.45) || Math.abs(swAv) > 9.0 || recoverT > 0.2 || pushOn);
     if (lungeWant && !lungeUsed && lungeT <= 0) { lungeT = 0.5; lungeUsed = true; if (Boolean.getBoolean("cp.dbglunge")) System.err.println("LUNGE " + strokeOn + " " + swAv + " " + recoverT + " " + pushOn); } else lungeT = Math.max(0, lungeT - dt);
     if (!curLead && lungeUsed && lungeT <= 0 && flickT <= 0 && swLean < 0.08 && recoverT <= 0) lungeUsed = false;      // a lunge is ONE thing, like the jab of a spear: it is spent, and comes back only when the blade has gone back into reach (the cursor drawn back / the body settled)
-    lean *= lungeT > 0 ? 1 : 0.45;      // a lunge is a movement, not a stance: the body goes in with the blow and settles back to guard when the hand is still (a held cursor far ahead no longer holds a lunge while walking)
+    lean *= lungeT > 0 ? 1 : (curLead ? 0.12 : 0.45);      // walking toward a far cursor is upright (a small forward lean), only the lunge and its aftermath crouch      // a lunge is a movement, not a stance: the body goes in with the blow and settles back to guard when the hand is still (a held cursor far ahead no longer holds a lunge while walking)
     if (curLead && lungeUsed && lungeT <= 0) lean = Math.max(lean, 0.28);      // after the lunge: on his feet again, a bit lower and quicker, until the cursor is back in the walk area
     lean *= (0.5 + 0.5 * fStam) * (1 - 0.7 * legHurt); swLean += Math.max(-2.5 * dt, Math.min(4 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
     double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam) * (1 - 0.6 * armHurt), hv = handiness();
