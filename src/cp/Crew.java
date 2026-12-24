@@ -246,7 +246,8 @@ public final class Crew {
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   /** the cursor leads (the captain in fight mode): the cursor is not held inside the arm's reach any more, the arm points the blade at it as far as it goes, and the captain's feet carry him to it: he walks (runs, when it is far) until the cursor is within the blade's reach, and a quick flick toward it is a lunge that closes some of the gap at once */
-  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeUsed; /** walk area: the cursor counts as 'walking' while it is within this many body heights beyond the blade's reach */ public static final double WALK_AREA = 1.3; public boolean lungeGo, cursorRun;
+  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeUsed, cWalk; public int cDir; public double cWalkCd; /** the cursor speed that is a flick, in body heights per second (a normal mouse movement stays well under it) */ public static final double FLICK_V = 16;
+  /** walk area: the cursor counts as 'walking' while it is within this many body heights beyond the blade's reach */ public static final double WALK_AREA = 1.3; public boolean lungeGo, cursorRun;
   /** the walk the cursor asks for (when no key is held): +1 / -1 toward it while it is out of reach, else 0 */
   public double cursorDx(double dx, double dt) {
     if (!swordLive || dead() || rd != null) { lungeUsed = false; lungeT = 0; }      // out of the fight (stunned, down): the lunge is fresh again
@@ -254,10 +255,13 @@ public final class Crew {
     if (!CURSOR_LEAD || dx != 0 || mode != M_PLAYER || !swordLive || main == null || flailWeapon() || !fOn || bindWith != null || pushOn) return dx;
     double P = Nav.CREW_PX, sy = y - 0.70 * P, tx = fMx - x, ty = fMy - sy, r = Math.hypot(tx, ty), reach = reachBand(swInit ? swA : 0)[1] + tipLen(); double beyond = r - reach;
     if (lungeUsed && lungeT <= 0 && flickT <= 0 && beyond < WALK_AREA * P) lungeUsed = false;      // spent until the cursor is back in the walk area (a wide band around the blade's reach)
-    if (flickV > 7 && flickCd <= 0 && lungeT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
+    if (flickV > FLICK_V && flickCd <= 0 && lungeT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
     if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
-    if ((beyond < 3 && flickT <= 0) || Math.abs(tx) < 4) return 0;
-    int dir = tx > 0 ? 1 : -1; if (ea < 0 && pn >= 0 && (doorAhead(pn, dir) || (sq.nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dir)))) return 0;      // the cursor out over the sea does not walk him off the deck
+    int dir = tx > 0 ? 1 : -1; cWalkCd -= dt;
+    if (flickT > 0) { cWalk = true; cDir = dir; }
+    else if (cWalk) { if (beyond < 0.06 * P || Math.abs(tx) < 4 || (dir != cDir && Math.abs(tx) < 0.5 * P)) { cWalk = false; cWalkCd = 0.15; } else if (dir != cDir) cDir = dir; }      // hysteresis: a shaky hand must not start and stop him every frame (the feet rattle); he turns about only for a cursor clearly behind him
+    else if (beyond > 0.3 * P && Math.abs(tx) >= 4 && cWalkCd <= 0) { cWalk = true; cDir = dir; }
+    if (!cWalk) return 0; if (ea < 0 && pn >= 0 && (doorAhead(pn, dir) || (sq.nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dir)))) return 0;      // the cursor out over the sea does not walk him off the deck
     lungeGo = lungeT > 0 && lgBudget > 0; cursorRun = beyond > 1.4 * P; return dir;
   }
   public static boolean SHOW_FISTS = true; public boolean pupDrew;
