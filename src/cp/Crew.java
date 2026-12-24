@@ -246,17 +246,17 @@ public final class Crew {
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   /** the cursor leads (the captain in fight mode): the cursor is not held inside the arm's reach any more, the arm points the blade at it as far as it goes, and the captain's feet carry him to it: he walks (runs, when it is far) until the cursor is within the blade's reach, and a quick flick toward it is a lunge that closes some of the gap at once */
-  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeUsed; public boolean lungeGo, cursorRun;
+  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeUsed; /** walk area: the cursor counts as 'walking' while it is within this many body heights beyond the blade's reach */ public static final double WALK_AREA = 1.3; public boolean lungeGo, cursorRun;
   /** the walk the cursor asks for (when no key is held): +1 / -1 toward it while it is out of reach, else 0 */
   public double cursorDx(double dx, double dt) {
     if (!swordLive || dead() || rd != null) { lungeUsed = false; lungeT = 0; }      // out of the fight (stunned, down): the lunge is fresh again
     lungeGo = false; cursorRun = false; double Pq = Nav.CREW_PX; { double cvx = dt > 0 ? (fMx - pMx) * (face >= 0 ? 1 : -1) / dt / Pq : 0; if (Math.abs(fMx - pMx) > 5 * Pq) cvx = 0; pMx = fMx; flickV += (cvx - flickV) * Math.min(1, dt * 20); flickCd -= dt; flickT -= dt; }
     if (!CURSOR_LEAD || dx != 0 || mode != M_PLAYER || !swordLive || main == null || flailWeapon() || !fOn || bindWith != null || pushOn) return dx;
     double P = Nav.CREW_PX, sy = y - 0.70 * P, tx = fMx - x, ty = fMy - sy, r = Math.hypot(tx, ty), reach = reachBand(swInit ? swA : 0)[1] + tipLen(); double beyond = r - reach;
-    if (lungeUsed && lungeT <= 0 && flickT <= 0 && beyond < 3) lungeUsed = false;      // spent until the cursor is back at walking distance (inside the blade's reach)
-    if (flickV > 7 && beyond > 3 && flickCd <= 0 && lungeT <= 0 && recoverT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
+    if (lungeUsed && lungeT <= 0 && flickT <= 0 && beyond < WALK_AREA * P) lungeUsed = false;      // spent until the cursor is back in the walk area (a wide band around the blade's reach)
+    if (flickV > 7 && flickCd <= 0 && lungeT <= 0 && recoverT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
     if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
-    if (beyond < 3 || Math.abs(tx) < 4) return 0;
+    if ((beyond < 3 && flickT <= 0) || Math.abs(tx) < 4) return 0;
     int dir = tx > 0 ? 1 : -1; if (ea < 0 && pn >= 0 && (doorAhead(pn, dir) || (sq.nav.nodes.get(pn)[2] == Nav.K_TOP && sq.endNode(pn, dir)))) return 0;      // the cursor out over the sea does not walk him off the deck
     lungeGo = lungeT > 0 && lgBudget > 0; cursorRun = beyond > 1.4 * P; return dir;
   }
@@ -348,6 +348,7 @@ public final class Crew {
     if (lungeWant && !lungeUsed && lungeT <= 0) { lungeT = 0.5; lungeUsed = true; if (Boolean.getBoolean("cp.dbglunge")) System.err.println("LUNGE " + strokeOn + " " + swAv + " " + recoverT + " " + pushOn); } else lungeT = Math.max(0, lungeT - dt);
     if (!curLead && lungeUsed && lungeT <= 0 && flickT <= 0 && swLean < 0.08 && recoverT <= 0) lungeUsed = false;      // a lunge is ONE thing, like the jab of a spear: it is spent, and comes back only when the blade has gone back into reach (the cursor drawn back / the body settled)
     lean *= lungeT > 0 ? 1 : 0.45;      // a lunge is a movement, not a stance: the body goes in with the blow and settles back to guard when the hand is still (a held cursor far ahead no longer holds a lunge while walking)
+    if (curLead && lungeUsed && lungeT <= 0) lean = Math.max(lean, 0.28);      // after the lunge: on his feet again, a bit lower and quicker, until the cursor is back in the walk area
     lean *= (0.5 + 0.5 * fStam) * (1 - 0.7 * legHurt); swLean += Math.max(-2.5 * dt, Math.min(4 * dt, lean - swLean));                                                    // the body goes in faster than it recovers
     double fs = (mode == M_PLAYER ? FIGHT_SENS : 0.7 + 0.5 * skill) * (0.5 + 0.5 * fStam) * (1 - 0.6 * armHurt), hv = handiness();
     // the arm has weight: it follows the cursor by speeding up and slowing down, so a blow has to be started and a reversal costs time (a heavy weapon more so)
@@ -570,7 +571,7 @@ public final class Crew {
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
     else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
-    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.85; if (lungeGo) { double vb = v * 3.2; lgBudget -= (vb - v) * dt; v = vb; } boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
+    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.85; if (lungeUsed && lungeT <= 0 && mode == M_PLAYER && CURSOR_LEAD) v *= 1.2; if (lungeGo) { double vb = v * 3.2; lgBudget -= (vb - v) * dt; v = vb; } boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
 
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken

@@ -10,5 +10,5 @@ Rules that apply to every gun on this list (from the existing design): real weig
 
 ## Fight mode: the lunge (Dec 2026)
 - **Cursor leads.** The cursor is no longer held inside the arm's reach. The arm points the blade at it as far as it goes, and the captain's feet carry him to it (walk, run when far). Switch back to the old limit with `-Dcp.oldcursor=true`.
-- **A lunge is one thing, like the spear jab in Minecraft.** Only a FAST forward flick of the cursor lunges; slow movement of any kind never does. After it the lunge is spent, spamming fast flicks does nothing, and it comes back only when the cursor returns to walking distance (inside the blade's reach); then the next fast flick lunges again.
+- **A lunge is one thing, like the spear jab in Minecraft.** It starts from cursor SPEED only (a fast forward flick, any distance); slow movement never does. It is then spent: spamming does nothing. After it the fighter is back on his feet, a bit lower (lean floor 0.28) and 20% faster, until the cursor is back in the walk area (`Crew.WALK_AREA`, 1.3 body heights beyond the blade reach); then the next fast flick lunges again.
 - Code: `Crew.lungeUsed`, `Crew.cursorDx`, `Crew.lungeT`; tests: `test/CursorT.java`.

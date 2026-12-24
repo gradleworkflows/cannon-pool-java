@@ -10,7 +10,7 @@ public class CursorT {
     for (int f = 0; f < 400; f++) {
       double z = fz.getDouble(d), cx = fcx.getDouble(d), cy = fcy.getDouble(d); double tgx = f < 60 ? d.me.x + 30 : f < 66 ? d.me.x + 30 + (f - 60) * 20 : f < 180 ? d.foe.x - 5 : f < 240 ? d.me.x + 30 : f < 246 ? d.me.x + 30 + (f - 240) * 45 : d.foe.x - 5; if (f == 150) d.foe.x = d.me.x + 150;
       in.cx = 640 + (tgx - cx) * z; in.cy = 360 + (d.me.y - 28 - cy) * z; d.frame(1 / 60.0, in, false);
-      if (f >= 55 && f % 6 == 0) System.out.println("f " + f + " me " + String.format("%.1f", d.me.x) + " gap " + (int) (d.foe.x - d.me.x) + " lean " + String.format("%.2f", d.me.swLean) + " lungeT " + String.format("%.2f", d.me.lungeT) + " go " + d.me.lungeGo + " str " + d.me.strokeLen + " used " + d.me.lungeUsed);
+      if (f >= 55 && (f % 6 == 0 || (f > 236 && f < 252))) System.out.println("f " + f + " me " + String.format("%.1f", d.me.x) + " gap " + (int) (d.foe.x - d.me.x) + " lean " + String.format("%.2f", d.me.swLean) + " lungeT " + String.format("%.2f", d.me.lungeT) + " go " + d.me.lungeGo + " str " + d.me.strokeLen + " used " + d.me.lungeUsed + " fv " + (int) d.me.flickV + " cd " + String.format("%.2f", d.me.flickCd) + " rc " + String.format("%.2f", d.me.recoverT));
     }
   }
 }
