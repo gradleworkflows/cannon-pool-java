@@ -41,7 +41,7 @@ public final class DuelRing {
     Squad sq = P; sq.capAimOn = !(in.cx == 0 && in.cy == 0); sq.capHold = in.mouse;
     if (sq.capAimOn) { sq.capAimX = cx + (in.cx - 640) / z; sq.capAimY = cy + (in.cy - 360) / z; }
     if (in.fight) sq.capFight = !sq.capFight; if (in.grip && sq.capFight) me.cycleGrip(); if (me.dead()) sq.capFight = false; sq.capGuard = in.rmouse && sq.capFight;
-    if (sq.capAimOn && sq.capFight) { double[] c = me.fightClamp(sq.capAimX, sq.capAimY); if (c[2] > 0) { sq.capAimX = c[0]; sq.capAimY = c[1]; in.warp = true; in.warpX = 640 + (c[0] - cx) * z; in.warpY = 360 + (c[1] - cy) * z; } }
+    if (sq.capAimOn && sq.capFight && !Crew.CURSOR_LEAD) { double[] c = me.fightClamp(sq.capAimX, sq.capAimY); if (c[2] > 0) { sq.capAimX = c[0]; sq.capAimY = c[1]; in.warp = true; in.warpX = 640 + (c[0] - cx) * z; in.warpY = 360 + (c[1] - cy) * z; } }
     sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run; if (in.jump) sq.capJump = true;
     for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = Battle.ATK_VARIANT[i]; if (sq.capAtk < 0 && in.mouse && !sq.capFight) sq.capAtk = in.up ? 1 : in.down ? 2 : 0;
     if (!foe.dead() && !me.dead()) foe.duelAggro(me);

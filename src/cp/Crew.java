@@ -245,6 +245,18 @@ public final class Crew {
   public boolean pupLive; public boolean swordLiveNow() { return swordLive; } /** should the jointed fencing body be drawn: while fencing, and also while stunned by a blow or blocking (the baked poses of those would pop at the change) */ public boolean pupNow() { return pupLive || swordLive; }
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
+  /** the cursor leads (the captain in fight mode): the cursor is not held inside the arm's reach any more, the arm points the blade at it as far as it goes, and the captain's feet carry him to it: he walks (runs, when it is far) until the cursor is within the blade's reach, and a quick flick toward it is a lunge that closes some of the gap at once */
+  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeGo, cursorRun;
+  /** the walk the cursor asks for (when no key is held): +1 / -1 toward it while it is out of reach, else 0 */
+  public double cursorDx(double dx, double dt) {
+    lungeGo = false; cursorRun = false; double Pq = Nav.CREW_PX; { double cvx = dt > 0 ? (fMx - pMx) * (face >= 0 ? 1 : -1) / dt / Pq : 0; if (Math.abs(fMx - pMx) > 5 * Pq) cvx = 0; pMx = fMx; flickV += (cvx - flickV) * Math.min(1, dt * 20); flickCd -= dt; flickT -= dt; }
+    if (!CURSOR_LEAD || dx != 0 || mode != M_PLAYER || !swordLive || main == null || flailWeapon() || !fOn || bindWith != null || pushOn) return dx;
+    double P = Nav.CREW_PX, sy = y - 0.70 * P, tx = fMx - x, ty = fMy - sy, r = Math.hypot(tx, ty), reach = reachBand(swInit ? swA : 0)[1] + tipLen(); double beyond = r - reach;
+    if (flickV > 7 && beyond > 3 && flickCd <= 0 && lungeT <= 0 && recoverT <= 0) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; }      // a quick flick of the cursor toward a foe out of reach: a lunge
+    if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
+    if (beyond < 3 || Math.abs(tx) < 4) return 0;
+    lungeGo = lungeT > 0 && lgBudget > 0; cursorRun = beyond > 1.4 * P; return tx > 0 ? 1 : -1;
+  }
   public static boolean SHOW_FISTS = true; public boolean pupDrew;
   /** wounds (no blood), each fixed to a bone of the body: {kind 0 cut / 1 stab / 2 bruise, bone, t along the bone 0..1, offset across it (px), angle of a cut relative to the bone, size 0..1} */
   public final java.util.ArrayList<double[]> wounds = new java.util.ArrayList<>(); public int pupFc = 1;
@@ -416,6 +428,7 @@ public final class Crew {
     // a stroke is how far the tip gets from where the stroke began; turning back (or stopping) ends it. A blow needs a long enough stroke to build its power, and every committed stroke leaves the arm slow to come back (the recovery), so waving the mouse about does no harm and costs you
     if (uu > 0.8) { if (!strokeOn) { strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } double ch = Math.hypot(rtx - strokeX0, ty - strokeY0) / P; if (ch >= strokeLen) strokeLen = ch; else if (ch < 0.65 * strokeLen) { endStroke(); strokeOn = true; strokeX0 = rtx; strokeY0 = ty; strokeLen = 0; } }
     else if (strokeOn) { endStroke(); strokeOn = false; strokeLen = 0; }
+    if (flickT > 0) { strokeThrust = true; strokeOn = true; strokeLen = Math.max(strokeLen, STROKE_FULL * Technique.of(wield()).stroke * 1.05); }      // the flick is the blow: the lunge carries the tip in
     recoverT = Math.max(0, recoverT - dt);
     double axu = Math.abs(swTipVx * dx + swTipVy * dy) / P, need = (axu > 0.7 * uu ? STROKE_FULL : STROKE_CUT) * Technique.of(wield()).stroke; strokeThrust = need == STROKE_FULL; double rise = Math.min(1, strokeLen / need), pw = rise * rise * (3 - 2 * rise); blowPower = pw;
     double drain = (wardT > 0.3 ? -0.03 : 0) + (Math.min(0.30, 0.0065 * uu * uu) + 0.03 * swLean + (guardT > 0.5 ? 0.03 : 0) + (pushOn ? 0.10 : 0)) * (mode == M_PLAYER ? 1.0 : 1.3 - 0.5 * skill) * (Technique.headOnly(wield()) ? 1.3 : 1);      // a head-heavy weapon tires the arm
@@ -549,7 +562,7 @@ public final class Crew {
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
     else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
-    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.85; boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
+    double v = (run ? RUN : WALK) * K() * slopeF(dx) * snowF(); if (swordLive) v *= 0.85; if (lungeGo) { double vb = v * 3.2; lgBudget -= (vb - v) * dt; v = vb; } boolean moved = false, onStair = false;      // fencing footwork: he moves in steps, pushing off with each, not in a steady glide
 
     final double px0 = x, py0 = y;
     if (ea >= 0 && dx == 0 && dy != 0 && !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea))) { pn = es < 0.5 ? ea : eb; double[] sn = nav.nodes.get(pn); x = sn[0]; y = sn[1]; ea = eb = -1; }   // W / S while standing on a deck: settle on the nearest node, so a hatch within reach can be taken
