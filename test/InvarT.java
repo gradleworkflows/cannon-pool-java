@@ -16,6 +16,7 @@ public class InvarT {
         for (Crew c : new Crew[] { d.me, d.foe }) { String w = c == d.me ? "me" : "foe";
           if (c.rd != null && !c.dead() && Math.abs(c.x - c.rd.px()) > 15) { String k = w + " lying: x differs from ragdoll"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " x " + c.x + " rd " + c.rd.px()); }
           if (c.rd != null) { maxSp = Math.max(maxSp, c.rd.speed()); }
+          { double[] bs = c.bladeSeg(); if (bs != null) { double pen = Math.max(bs[1], bs[3]) - (c.y - 1); if (pen > 6) { String k = w + " blade through the floor"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " pen " + pen + " jumping " + c.jumping + " ground " + (c.y)); } } }
           if ((c.rd != null || c.dead()) && c.bladeSeg() != null) { String k = w + " down/dead but blade live"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " rd " + (c.rd != null) + " dead " + c.dead()); }
           if (Double.isNaN(c.x + c.y + c.hp + num(c, "bal") + num(c, "fStam") + num(c, "swTipVx") + num(c, "swTipVy"))) { String k = w + " NaN state"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f); }
           if (c.dead() && c.rd == null && Math.abs(c.y - d.P.duelFloor) > 150) { String k = w + " dead far from floor"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " y " + c.y); }

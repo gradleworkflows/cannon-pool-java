@@ -50,6 +50,12 @@ public final class Crew {
   /** the physical body: set when the sailor is dead on a ship, or knocked down; then the ragdoll moves him and draws him */
   public Ragdoll rd; public double rdT, rdSlow; public boolean rdAlive; public double kickVx, kickVy;
   public double tilt; public Body.RopeRt lastRat; public double ratIgn; public double vx, vy, peakY, noGrabT, lx, ly, hangUp; public int lside; Squad.Seg lseg; public boolean crouch;
+  /** what he carries in his hands, kg (the weapons) */
+  public double carryKg() { double m = 0; if (main != null) m += Tissue.massKg(main); if (off != null && off != main) m += Tissue.massKg(off); return m; }
+  /** how much the weapons hold him back (0..0.4): a heavy two-hander held ready is hard to leap or climb with; a strong man minds it less */
+  public double carryF() { boolean two = main != null && main.hands == 2; return Math.min(0.4, (0.05 * carryKg() + (two && fOn ? 0.08 : 0)) / Math.sqrt(str())); }
+  /** the take-off speed of a jump (px/s): his own leg, less what he carries */
+  public double jumpV() { return JUMP_V * (1 - carryF()) * Math.min(1.1, Math.pow(str(), 0.08)); }
   /** leave the floor: a jump (v0 > 0) or a step off an edge (v0 = 0) */
   void takeoff(double dx, boolean run, double v0) {
     ea = eb = -1; pm = 3; vy = -v0; vx = dx * (run ? RUN : WALK) * K() * 1.1; peakY = y; jumping = true; climbing = false; atk = null; act = CrewAnim.A_JUMP; actT = 0; u = 0; noGrabT = 0.12; lad = null; if (dx != 0) face = dx > 0 ? 1 : -1; if (v0 == 0) x += dx * 5;   // stepped off an end: clear of the floor line he left
@@ -86,7 +92,7 @@ public final class Crew {
     if (vy > 0) for (Squad.Seg g : sq.segs()) if (nx >= g.x0 - 3 && nx <= g.x1 + 3) { double sy = g.yAt(Math.max(g.x0, Math.min(g.x1, nx))); if (y <= sy + 4 && ny >= sy && sy < hy) { hy = sy; hit = g; } }
     x = nx; y = ny; peakY = Math.min(peakY, y); actT += dt; u = Math.min(1, actT * 2.2); act = CrewAnim.A_JUMP; onTop = !covered();
     if (hit != null) {
-      double h = hy - peakY; y = hy; x = Math.max(hit.x0, Math.min(hit.x1, x)); ea = hit.a; eb = hit.b; es = hit.x1 == hit.x0 ? 0 : (x - hit.x0) / (hit.x1 - hit.x0); pn = es < 0.5 ? hit.a : hit.b; pm = 0; jumping = false; vx = vy = 0; act = CrewAnim.A_IDLE; lastFall = "";
+      double h = hy - peakY; y = hy; x = Math.max(hit.x0, Math.min(hit.x1, x)); ea = hit.a; eb = hit.b; es = hit.x1 == hit.x0 ? 0 : (x - hit.x0) / (hit.x1 - hit.x0); pn = es < 0.5 ? hit.a : hit.b; pm = 0; jumping = false; vx = vy = 0; act = CrewAnim.A_IDLE; lastFall = ""; if (carryF() > 0.05 && h > 8) { double lf = Math.min(1, h / 60), cf = carryF(); bal = Math.max(0, bal - 1.2 * cf * lf); recoverT = Math.max(recoverT, 0.5 * cf * lf + 0.05); }      /* landing with a heavy weapon in hand: off balance, the arm slow to come back */
       if (h > FALL_SAFE) { double dmg = Math.min(maxHp + 1, (h - FALL_SAFE) * FALL_DMG); hp -= dmg; lastFall = "Fell " + (int) h + " px: -" + (int) dmg + " hp"; World.S.say(lastFall); if (hp <= 0) { hp = 0; die(); return; } hitT = 0.6; act = CrewAnim.A_HIT; }
       pose(dt); return;
     }
@@ -124,11 +130,11 @@ public final class Crew {
     Body b = sq.body; Body.RopeRt r = lad;
     if (r == null || !r.alive || (r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) { letGo(0, 0); return; }
     double[][] e = Rig.ropeLocalPts(b, r); double[] lo = e[0][1] >= e[1][1] ? e[0] : e[1], hi = lo == e[0] ? e[1] : e[0]; double len = Math.max(8, Math.hypot(hi[0] - lo[0], hi[1] - lo[1]));
-    if (jumpReq) { jumpReq = false; if (dy > 0) letGo(0, 0); else letGo(dx != 0 ? dx * (run ? RUN : WALK) * K() * 1.5 : face * 40, JUMP_V * 0.8); return; }
+    if (jumpReq) { jumpReq = false; if (dy > 0) letGo(0, 0); else letGo(dx != 0 ? dx * (run ? RUN : WALK) * K() * 1.5 : face * 40, jumpV() * 0.8); return; }
     double sx0 = x, sy0 = y, ls0 = ladS;
     double rx = hi[0] - lo[0], ry = hi[1] - lo[1]; boolean monkey = Math.abs(ry) < Math.abs(rx);   // a near-flat ratline: swing along it hand over hand
-    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_CRAWLR; tilt = Math.atan2(ry, rx); runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
-    double R = 15 * K(), mv = -dy * 30 * K() * dt;   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
+    if (monkey) { if (dy > 0) { letGo(0, 0); return; } ladS += dx * Math.signum(rx) * 34 * K() * dt * (1 - 0.5 * carryF()) / len; if (dx != 0) face = dx > 0 ? 1 : -1; ladS = Math.max(0, Math.min(1, ladS)); x = lo[0] + rx * ladS; y = lo[1] + ry * ladS + HAND_UP - 4; if (!openAt(x, y - 22)) { ladS = ls0; x = sx0; y = sy0; } act = CrewAnim.A_CRAWLR; tilt = Math.atan2(ry, rx); runs = dx != 0; if (dx != 0) phase += dt * 6; u = 0.5; pose(dt); return; }
+    double R = 15 * K(), mv = -dy * 30 * K() * dt * (1 - 0.5 * carryF());   // one rung = one cycle: the hands reach (body still), then he pulls up the rung
     if (dy != 0 || ladD < 0) { ladD += mv; } ladD = Math.max(-1, Math.min(len + R, ladD)); ladS = Math.max(0, Math.min(1, ladD0(len, R)));
     if (ladS <= 0) { ladS = 0; if (dy > 0) { int n = outerNode(lo[0], lo[1], 26); if (n >= 0) { settle(n); pose(dt); return; } } }   // the foot of a ratline: onto the deck or the ground outside, never through the planking to a place inside the hull
     if (ladS > 1) ladS = 1;
@@ -344,7 +350,7 @@ public final class Crew {
   }
   /** how handy the weapon is (its speed stat: a dagger 1.5, a two-hander 0.65): the lighter, the quicker the arm can start, stop and turn */
   double handiness() { Weapon w = wield(); return w == null ? 1 : Math.max(0.55, Math.min(1.6, w.speed * Math.min(1.25, Math.pow(str(), 0.25)))); }
-  double faceT;
+  double faceT, groundCd;
   /** the player's captain faces the cursor, but a shaky or fast hand across his body must not spin him about every frame: he turns when the cursor is clearly behind him for a moment */
   void playerFace(double dt) { int want = fMx >= x ? 1 : -1; if (want == face) { faceT = 0; return; } faceT += dt; double dist = Math.abs(fMx - x), busy = (strokeOn || flickT > 0 || Math.abs(swAv) > 6 || recoverT > 0) ? 0.40 : 0.09; if ((dist > 0.3 * Nav.CREW_PX && faceT > busy) || faceT > 0.6 || (dist > 1.5 * Nav.CREW_PX && faceT > 0.2)) { face = want; faceT = 0; } }
   void swordArm(double dt) {
@@ -368,6 +374,12 @@ public final class Crew {
     double rec = recoverT > 0 ? 0.3 : 1, d = aw[0] - swA, vmax = 15 * fs * tq.vmax * (recoverT > 0 ? 0.6 : 1), acc = ARM_ACC * fs * hv * rec * tq.acc * (1 + (recoverT > 0 ? 0 : tq.burst * bu)), vd = Math.max(-vmax, Math.min(vmax, d * 20)); swAv += Math.max(-acc * dt, Math.min(acc * dt, vd - swAv)); swA += swAv * dt; if (swA > SH_FWD) { swA = SH_FWD; swAv = Math.min(swAv, 0) * 0.3; } else if (swA < -SH_BACK) { swA = -SH_BACK; swAv = Math.max(swAv, 0) * 0.3; }
     // the wrist is light and quick, and turns the blade on past the arm's own limits
     double dw = aw[1] - swWr, vw = Math.max(-26 * fs, Math.min(26 * fs, dw * 30)); swWv += Math.max(-WRIST_ACC * tq.wrist * dt, Math.min(WRIST_ACC * tq.wrist * dt, vw - swWv)); swWr += swWv * dt; if (swWr > WR_MAX) { swWr = WR_MAX; swWv = Math.min(swWv, 0) * 0.3; } else if (swWr < -WR_MAX) { swWr = -WR_MAX; swWv = Math.max(swWv, 0) * 0.3; } swTh = swA + swWr;
+    { double bl0 = leadLen(), sx1 = x + face * swLean * LEAN_FWD * P, sy1 = y - 0.70 * P + swLean * 0.10 * P, hx1 = sx1 + face * Math.sin(swA) * swR, hy1 = sy1 + Math.cos(swA) * swR, gy = y - 1;      // the floor: the blade cannot go into it. The tip rests on it and the wrist turns the blade along it
+      double cmax = (gy - hy1) / Math.max(1, bl0);       // cos(blade angle from straight down) may be no more than this
+      if (cmax < 1 && Math.cos(swTh) > cmax) { double ca = Math.max(-1, cmax), sgn = Math.sin(swTh) >= 0 ? 1 : -1, nth = sgn * Math.acos(ca); double pen = (Math.cos(swTh) - cmax) * bl0, sp = Math.hypot(swTipVx, swTipVy) / P;
+        double nw = nth - swA; if (nw > WR_MAX) nw = WR_MAX; if (nw < -WR_MAX) nw = -WR_MAX; swWr = nw; swTh = swA + swWr;
+        if (groundCd <= 0 && sp > 2.5 && pen > 1.5) { groundCd = 0.25; swAv *= 0.4; swWv *= 0.3; fStam = Math.max(0, fStam - 0.03); recoverT = Math.max(recoverT, 0.08 + 0.05 * Math.min(2, sp / 4)); sq.events.add(new double[] { 3, hx1 + face * Math.sin(swTh) * bl0, gy, face }); try { cp.audio.Sfx.play("clash", 0.25, 0, 0.6 + 0.2 * sq.rnd.nextDouble()); } catch (Throwable e) { /* no sound device */ } } } }
+    groundCd = Math.max(0, groundCd - dt);
     double rt = Math.max(bd[0], Math.min(bd[1], r)); swR += Math.max(-6 * fs * tq.lunge * L * dt, Math.min(6 * fs * tq.lunge * L * dt, rt - swR));
     double[] ik = CrewRig.ik(new double[] { 0, 0 }, new double[] { Math.sin(swA) * swR, Math.cos(swA) * swR }, l1, l2); J[6] = ik[0]; J[7] = ik[1]; J[12] = swTh - (ik[0] + ik[1]);     // the blade lies along the arm, turned on by the wrist
     J[0] += swLean * 0.15; J[1] += swLean * 0.10; J[2] += swLean * 0.45;                                                                // the body pushes forward and sinks
@@ -381,7 +393,8 @@ public final class Crew {
   /** the blade as a segment {hand x, y, tip x, y} in the ship's own space, when a sword is in the hand and live */
   public double[] bladeSeg() {
     if (!swordLive || main == null || rd != null || mode == M_DEAD) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR, bl = leadLen();
-    return new double[] { hx, hy, hx + face * Math.sin(swTh) * bl, hy + Math.cos(swTh) * bl };
+    double tx = hx + face * Math.sin(swTh) * bl, ty = hy + Math.cos(swTh) * bl, gy = y - 1; if (ty > gy && hy < gy) { double k = (gy - hy) / (ty - hy); tx = hx + (tx - hx) * k; ty = gy; }      // the floor stops the blade
+    return new double[] { hx, hy, tx, ty };
   }
   static double segDist(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
     double d1x = bx - ax, d1y = by - ay, d2x = dx - cx, d2y = dy - cy, den = d1x * d2y - d1y * d2x;
@@ -449,7 +462,7 @@ public final class Crew {
     if (bindWith != null && (!swordLive || main == null || dead())) bindEnd();
     if (!swordLive || main == null || dead() || dt <= 0) { wardT = 0; if (!swordLive) { swInit = false; swTipX = swTipY = 0; pushOn = false; blowPower = 0; strokeLen = 0; fStam = Math.min(1, fStam + 0.15 * dt); } return; }
     double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR;
-    double bl = leadLen(), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl;
+    double bl = leadLen(), dx = face * Math.sin(swTh), dy = Math.cos(swTh), tx = hx + dx * bl, ty = hy + dy * bl; { double gy0 = y - 1; if (ty > gy0 && hy < gy0) { double k = (gy0 - hy) / (ty - hy); tx = hx + (tx - hx) * k; ty = gy0; } }
     double rtx = tx - x, vx0 = (rtx - swTipX) / dt, vy0 = (ty - swTipY) / dt; boolean first = swTipX == 0 && swTipY == 0; swTipX = rtx; swTipY = ty;       // the tip's own movement: the body's walking and knocks are not blows (the body's speed is added below) if (first || Math.hypot(vx0, vy0) > 60 * P) return;   // (a jump after a turn or teleport is no blow)
     swTipVx += (vx0 - swTipVx) * Math.min(1, dt * 30); swTipVy += (vy0 - swTipVy) * Math.min(1, dt * 30);
     pushOn = pushWant && grip == 1 && fStam > 0.05;
@@ -590,7 +603,7 @@ public final class Crew {
     crouch = dy > 0 && !stairNear() && (ea < 0 || !(sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea) || sq.ladderEdge(ea, eb) || sq.ladderEdge(eb, ea)));
     if (jumpReq) { jumpReq = false; boolean onStairEdge = ea >= 0 && (sq.stairEdge(ea, eb) || sq.stairEdge(eb, ea));
       if (dy > 0) { if (tryLadder(true)) { ladderStep(dt, 0, 0, run); return; } if (onTop && ea < 0 && tryWall()) { wallStep(dt, 0, 0); return; } }
-      if (!onStairEdge) { takeoff(dx, run, JUMP_V); airStep(dt, dx, dy, run); return; } }
+      if (!onStairEdge) { takeoff(dx, run, jumpV()); airStep(dt, dx, dy, run); return; } }
     if (dy < 0 && ea < 0 && !stairNear() && tryLadder(false)) { ladderStep(dt, 0, dy, run); return; }
     if (attack >= 0 && pAtkCool <= 0 && playerGun()) { if (atk != null) { attacking(dt); pose(dt); return; } if (reloadT > 0) { act = CrewAnim.A_RELOAD; pose(dt); return; } }
     else if (attack >= 0 && pAtkCool <= 0 && main == null) { startSwing(attack); if (atk != null) { attacking(dt); pose(dt); return; } }
