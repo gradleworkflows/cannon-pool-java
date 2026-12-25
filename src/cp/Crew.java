@@ -627,7 +627,7 @@ public final class Crew {
     pose(dt);
   }
   /** the body as a box for hits: {half width, half height, height of the centre above the feet} in design px; a crouching, sitting or kneeling sailor is a lower box, a standing one as tall as he is drawn */
-  public double[] hitBox() { double p = Nav.CREW_PX; boolean low = crouch || act == CrewAnim.A_SIT; return low ? new double[] { 0.19 * p, 0.34 * p, 0.34 * p } : new double[] { 0.17 * p, 0.5 * p, 0.5 * p }; }
+  public double[] hitBox() { double p = Nav.CREW_PX; if (rd != null && mode != M_DEAD) return new double[] { 0.45 * p, 0.22 * p, 0.10 * p };      /* lying down: long and low, and the foe stabs at the ground, not at the air where he stood */ boolean low = crouch || act == CrewAnim.A_SIT; return low ? new double[] { 0.19 * p, 0.34 * p, 0.34 * p } : new double[] { 0.17 * p, 0.5 * p, 0.5 * p }; }
   /** the slope (design y per x, y down) of the stair / floor edge he is standing on or walking along; 0 on a node or a ladder. The sprite bends its legs onto it (CaptainSprite). */
   public double slope() {
     if (ea < 0 || eb < 0 || sq == null) return 0; double[] a = sq.nav.nodes.get(ea), q = sq.nav.nodes.get(eb), vx = { q[0] - a[0] };
@@ -1335,6 +1335,7 @@ public final class Crew {
   void ragStep(double dt, double[] g, RagTerrain gr) {
     if (rd == null) return;
     if (!rd.asleep) { gr.prep(rd); rd.step(dt, g[0], g[1], gr); } if (!rd.ok()) { rd = null; if (!dead()) die(); return; }
+    if (mode != M_DEAD) { x = rd.px(); y = rd.lowest() - 2; }      // wherever the lying body is, that is where he is: the foe aims at x,y, and a stale one made him fight a ghost standing where the man had fallen
     World S = World.S;
     if (gr.depth(rd.px(), rd.py()) > 8 && !rd.asleep) {       // into the sea
       boolean was = dead(); x = rd.px(); y = rd.lowest(); rd = null; mode = M_STAND; hp = Math.max(hp, 1); if (sq.body != null) fall(S, sq.body, 0);
