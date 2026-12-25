@@ -551,7 +551,7 @@ public final class Crew {
   }
   public void playerUpdate(double dt, double dx, double dy, boolean run, int attack) {
     flailLive = flailWeapon() && fHold && fOn && atk == null && pm == 0 && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; if (!flailLive) flInit = false;
-    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && blockT <= 0 && hitT <= 0 && !helmLock; pupLive = swordLive || flailLive || (fightOn && main != null && atk == null && !climbing && !dead() && !helmLock && rd == null); if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
+    swordLive = fightOn && fOn && !flailWeapon() && main != null && atk == null && pm == 0 && !jumping && !climbing && !dead() && rd == null && blockT <= 0 && hitT <= 0 && !helmLock; pupLive = swordLive || flailLive || (fightOn && main != null && atk == null && !climbing && !dead() && !helmLock && rd == null); if (!swordLive) { swInit = false; swTipX = swTipY = 0; }
     try { playerUpdate1(dt, dx, dy, run, flailLive || swordLive ? -1 : attack); } finally { flailHits(dt); swordHits(dt); }
   }
   void playerUpdate1(double dt, double dx, double dy, boolean run, int attack) {
