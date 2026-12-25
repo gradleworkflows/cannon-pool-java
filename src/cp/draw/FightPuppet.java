@@ -16,7 +16,7 @@ public final class FightPuppet {
   /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; static boolean fed;
   /** the game calls this once a frame with the frame's time; without it (a mode that forgot to) the body falls back to the wall clock rather than standing frozen */ public static void tick(double dt) { CLOCK += dt; fed = true; }
   public static int STEPS;
-  static final class St { double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastN, lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
+  static final class St { double pfx, pfy; boolean pfi; double hvx, hvy, fvx, fvy, wvv; double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastN, lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -43,16 +43,20 @@ public final class FightPuppet {
 
   /** a two-bone chain from s to the target h (lengths l1, l2; may stretch by `st`); the middle joint bends toward side n (+1 / -1 of the perpendicular). Returns {jx, jy, ex, ey} (middle joint, end) */
   /** an arm: as ik, but the elbow never folds shut. The painted arm is skinned by turning its strips about the elbow, and past about 100 degrees of bend that makes a fan of spokes on the outside of the joint; a hand brought closer than that to its shoulder is held at the closest distance instead */
+  /** critically damped follow (the same family as a spring, with a speed limit): returns {position, velocity}. No jump in speed, so no pops */
+  static double[] damp(double cur, double tgt, double vel, double st, double maxV, double dt) {
+    st = Math.max(1e-3, st); double om = 2 / st, x = om * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = cur - tgt, mx = maxV * st; double d = Math.max(-mx, Math.min(mx, ch)), t0 = tgt + (ch - d);
+    double tmp = (vel + om * d) * dt; vel = (vel - om * tmp) * e; double o = t0 + (d + tmp) * e; if ((tgt - cur > 0) == (o > tgt)) { o = tgt; vel = (o - tgt) / Math.max(dt, 1e-6); } return new double[] { o, vel }; }
   static double[] ikArm(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side, double fx, double fy) {
     double dmin = Math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos(Math.toRadians(80))), dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy);
     if (d < dmin) { if (d < 1e-3) { dx = fx; dy = fy; d = Math.hypot(dx, dy); } hx = sx + dx / d * dmin; hy = sy + dy / d * dmin; }
     return ik(sx, sy, hx, hy, l1, l2, st, side); }
   /** an arm fitted to the painted sleeve: the skinning turns the strips about the elbow by (bend of the arm minus the bend the picture already has), and past about 100 degrees of that the strips fan out like a feather. A hand that would need more is held farther from its shoulder until the turn is within it */
   static double[] ikArmFit(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side, double fx, double fy, double d0) {
-    double[] A = ikArm(sx, sy, hx, hy, l1, l2, st, side, fx, fy);
-    for (int i = 0; i < 14; i++) { double bd = phi(A[2] - A[0], A[3] - A[1]) - phi(A[0] - sx, A[1] - sy) - d0; while (bd > Math.PI) bd -= 2 * Math.PI; while (bd < -Math.PI) bd += 2 * Math.PI; if (Math.abs(bd) <= 1.75) break;
-      double dx = A[2] - sx, dy = A[3] - sy; if (Math.hypot(dx, dy) < 1e-3) { dx = fx; dy = fy; } hx = sx + dx * 1.07; hy = sy + dy * 1.07; A = ikArm(sx, sy, hx, hy, l1, l2, st, side, fx, fy); }
-    return A; }
+    double dmin = Math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos(Math.toRadians(80))), top = 0.985 * (l1 + l2), dfit = top;      // the nearest the hand may come to the shoulder: a distance that depends only on the arm and the sleeve, so the hand is pushed out smoothly and never flips between two answers
+    for (double d = dmin; d <= top; d += 0.02 * (l1 + l2)) { double[] A = ik(0, 0, d, 0, l1, l2, st, side); double bd = phi(A[2] - A[0], A[3] - A[1]) - phi(A[0], A[1]) - d0; while (bd > Math.PI) bd -= 2 * Math.PI; while (bd < -Math.PI) bd += 2 * Math.PI; if (Math.abs(bd) <= 1.75) { dfit = d; break; } }
+    double dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); if (d < dfit) { if (d < 1e-3) { dx = fx; dy = fy; d = Math.hypot(dx, dy); } hx = sx + dx / d * dfit; hy = sy + dy / d * dfit; }
+    return ikArm(sx, sy, hx, hy, l1, l2, st, side, fx, fy); }
   static double[] ik(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side) {
     double dx = hx - sx, dy = hy - sy, d = Math.max(1e-6, Math.hypot(dx, dy)); double k = 1; double mx = (l1 + l2) * st; if (d > mx) { hx = sx + dx / d * mx; hy = sy + dy / d * mx; d = mx; }
     double L1 = l1, L2 = l2, lim = (Boolean.getBoolean("cp.oldik") ? 1.0 : 0.985) * (l1 + l2); if (d > lim) { k = d / lim; L1 *= k; L2 *= k; }      // never quite straight: at full stretch the bend (a sqrt of the distance) changes wildly for a hair of movement, and the knee popped
@@ -70,7 +74,7 @@ public final class FightPuppet {
     St s = c.pup instanceof St ? (St) c.pup : null; if (s == null) { s = new St(); c.pup = s; }
     double now = CLOCK, wall = System.nanoTime() / 1e9; double dt = !s.init && s.last == 0 ? 0 : Math.max(0, Math.min(0.05, fed ? now - s.lastC : wall - s.lastN)); if (!(dt >= 0)) dt = 0; s.lastC = now; s.lastN = wall; s.last = 1;
     double base = c.x + c.stX, lsh = c.leanShiftX() * face, lean = Math.max(0, Math.min(1.2, lsh / (0.20 * P)));      // lean: 0 upright .. 1 full lunge; lsh = how far the figure's origin was moved forward
-    if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.hInit = s.pI = s.fi = s.fe = false; s.rx = s.rv = s.hx = s.hv = 0; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
+    if (!s.init || Math.abs(base - s.bx) > 3 * P) { s.init = true; s.hInit = s.pI = s.fi = s.fe = false; s.rx = s.rv = s.hx = s.hv = 0; s.hvx = s.hvy = s.fvx = s.fvy = s.wvv = 0; s.t[0] = s.t[1] = -1; s.fw[0] = base + face * 0.14 * P; s.fw[1] = base - face * 0.14 * P; s.bx = base; s.vf = 0; }
     if (dt > 0) { double v = (base - s.bx) / dt * face; s.vf += (v - s.vf) * Math.min(1, dt * 12); } s.bx = base;
     // ---- feet: where the body wants them (forward of the base, in body-forward units), and the steps
     double lead = 0.14 * P + 0.20 * P * lean, rear = -0.14 * P, vl = Math.max(-0.18 * P, Math.min(0.22 * P, s.vf * 0.20)); double[] ideal = { lead + vl, rear + vl * 0.8 }; double maxSep = 1.0 * s.lmax; if (ideal[0] - ideal[1] > 0.92 * maxSep) { double ex = ideal[0] - ideal[1] - 0.92 * maxSep; ideal[0] -= ex * 0.5; ideal[1] += ex * 0.5; }      // the feet never stand further apart than the legs can reach (the splits)
@@ -109,8 +113,8 @@ public final class FightPuppet {
     // ---- the arms
     double[] ad = c.flailWeapon() ? c.flailAim() : c.aimDesired(); ad = new double[] { ad[0] - s.rx * 0.22 * P, ad[1], ad.length > 2 ? ad[2] : 0 }; double wang = Double.isNaN(lk.wangDeg) ? f.wang : lk.wangDeg;
     { double want = wang0(lk, f); if (!s.hInit) { s.hx0 = ad[0]; s.hy0 = ad[1]; s.wa = want; s.hInit = true; } else {
-        double dxh = ad[0] - s.hx0, dyh = ad[1] - s.hy0, dh = Math.hypot(dxh, dyh), mx = 420 * dt + 0.5; if (dh > mx) { dxh *= mx / dh; dyh *= mx / dh; } s.hx0 += dxh; s.hy0 += dyh;
-        double da = want - s.wa; while (da > 180) da -= 360; while (da < -180) da += 360; double ma = Math.toDegrees(30 * dt) + 1; s.wa += Math.max(-ma, Math.min(ma, da)); }
+        double[] qx = damp(s.hx0, ad[0], s.hvx, 0.045, 14 * P, dt), qy = damp(s.hy0, ad[1], s.hvy, 0.045, 14 * P, dt); s.hx0 = qx[0]; s.hvx = qx[1]; s.hy0 = qy[0]; s.hvy = qy[1];      // the hand follows like a real arm: it speeds up and slows down smoothly, with a top speed
+        double da = want - s.wa; while (da > 180) da -= 360; while (da < -180) da += 360; double[] qa = damp(0, da, s.wvv, 0.05, Math.toDegrees(30), dt); s.wa += qa[0]; s.wvv = qa[1]; }
       ad = new double[] { s.hx0, s.hy0, ad[2] }; wang = s.wa; }      // the hand and the blade turn at a speed a real arm could: a sudden change of the aim (a hit, a block) is followed, not jumped to
     double[] armS = { ar.pvx, ar.pvy }, elP = { ar.pvx - 2, 0.59 * ar.h }, hdP = r.hand; double l1p = Math.hypot(elP[0] - armS[0], elP[1] - armS[1]), l2p = Math.hypot(hdP[0] - elP[0], hdP[1] - elP[1]);
     { double reach = (l1p + l2p) * sc, dx = ad[0] - shN[0], dy = ad[1] - shN[1], dd = Math.hypot(dx, dy), ext = Math.min(1, c.swLean * 2.5 + (c.lungeT > 0 ? 0.6 : 0)), lim = reach * (0.88 + 0.12 * ext);
@@ -119,11 +123,15 @@ public final class FightPuppet {
     double[] A1 = ikArmFit(shN[0], shN[1], ad[0], ad[1], l1p * sc, l2p * sc, 1.12, 1, 1, 0.3, armD0); A1 = fold(A1, shN[0], shN[1], A1[2], A1[3], l1p * sc, l2p * sc, P);
     double[] hand = { A1[2], A1[3] };
     double wr = Math.toRadians(wang), bx = Math.sin(wr), by = Math.cos(wr); boolean two = lk.main != null && lk.main.hands == 2;
-    double[] rest = two ? new double[] { hand[0] - bx * 0.11 * P, hand[1] - by * 0.11 * P } : new double[] { shF[0] - 0.24 * (l1p + l2p) * sc - 0.05 * P * lean - s.rx * 0.5 * P, shF[1] + 0.50 * (l1p + l2p) * sc + 0.04 * P * lean };      // the rear hand rests back and low, well away from the shoulder: close to it the elbow of a two-bone arm swings about wildly for a small move
+    double g2 = two && lk.main.gripB > 0 ? (lk.main.gripB - lk.main.gripA) * lk.main.lenPx() : -0.11 * P; double[] rest = two ? new double[] { hand[0] + bx * g2, hand[1] + by * g2 } : new double[] { shF[0] - 0.24 * (l1p + l2p) * sc - 0.05 * P * lean - s.rx * 0.5 * P, shF[1] + 0.50 * (l1p + l2p) * sc + 0.04 * P * lean };      // the rear hand rests back and low, well away from the shoulder: close to it the elbow of a two-bone arm swings about wildly for a small move
     double[][] fsx = c.fists(); double[] ft = fsx.length > 0 ? new double[] { fsx[0][0], fsx[0][1] } : rest;      // the free hand goes where the game puts it: raised in the guard, or on the second grip of a two-hander
-    if (!s.fi) { s.fx = ft[0]; s.fy = ft[1]; s.fi = true; } else { double a = Math.min(1, dt * 16); s.fx += (ft[0] - s.fx) * a; s.fy += (ft[1] - s.fy) * a; } ft = new double[] { s.fx, s.fy };
+    { double l1s = l1p * sc, l2s = l2p * sc, dmF = 1.06 * Math.sqrt(l1s * l1s + l2s * l2s - 2 * l1s * l2s * Math.cos(Math.toRadians(80)));      // the free hand is followed in the shoulder's frame (a shift of the body carries it along) and is kept out of the shoulder's dead zone before it is smoothed
+      double ox = ft[0] - shF[0], oy = ft[1] - shF[1], od = Math.hypot(ox, oy); if (od < dmF) { double ux = od > 1e-3 ? ox / od : 0.5, uy = od > 1e-3 ? oy / od : 0.85; if (od <= 1e-3) { double un = Math.hypot(ux, uy); ux /= un; uy /= un; } ox = ux * dmF; oy = uy * dmF; }
+      if (!s.fi) { s.fx = ox; s.fy = oy; s.fvx = s.fvy = 0; s.fi = true; } else { double[] qx = damp(s.fx, ox, s.fvx, 0.08, 9 * P, dt), qy = damp(s.fy, oy, s.fvy, 0.08, 9 * P, dt); s.fx = qx[0]; s.fvx = qx[1]; s.fy = qy[0]; s.fvy = qy[1]; }
+      ft = new double[] { shF[0] + s.fx, shF[1] + s.fy }; }
     double[] A2 = ikArmFit(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, 1, 0.3, 1, armD0), A2b = ikArmFit(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, -1, 0.3, 1, armD0);
     { double qx = shF[0] - 0.10 * P, qy = shF[1] + 0.9 * l1p * sc; double sa = Math.hypot(A2[0] - qx, A2[1] - qy), sb = Math.hypot(A2b[0] - qx, A2b[1] - qy); if (s.fe) { sa = Math.hypot(A2[0] - s.ex, A2[1] - s.ey) + 0.25 * sa; sb = Math.hypot(A2b[0] - s.ex, A2b[1] - s.ey) + 0.25 * sb; } if (sb < sa) A2 = A2b; if (Boolean.getBoolean("cp.dbgfe") && s.fe && Math.hypot(A2[0] - s.ex, A2[1] - s.ey) > 6) System.err.println("FE sh " + (int) shF[0] + "," + (int) shF[1] + " ft " + (int) ft[0] + "," + (int) ft[1] + " l " + (int) (l1p * sc) + " " + (int) (l2p * sc) + " A2 " + (int) A2[0] + "," + (int) A2[1] + " A2b " + (int) A2b[0] + "," + (int) A2b[1] + " prev " + (int) s.ex + "," + (int) s.ey + " dt " + dt + " two " + two); A2 = fold(A2, shF[0], shF[1], A2[2], A2[3], l1p * sc, l2p * sc, P); s.ex = A2[0]; s.ey = A2[1]; s.fe = true; }      // the rear elbow hangs down: of the two ways to bend the arm he takes the one nearer a point below the shoulder, so it does not flip over when the hand passes the shoulder
+    if (Boolean.getBoolean("cp.dbgfh")) { double jd = Math.hypot(A2[2] - s.pfx, A2[3] - s.pfy); if (s.pfi && jd > 8) System.err.println("FH jump " + jd + " ft " + ft[0] + "," + ft[1] + " fists " + fsx.length + " two " + two + " rest " + rest[0] + "," + rest[1] + " hand " + hand[0] + "," + hand[1] + " sh " + shF[0] + "," + shF[1] + " A2h " + A2[2] + "," + A2[3] + " prev " + s.pfx + "," + s.pfy + " elbow " + A2[0] + "," + A2[1] + " pel " + pel[0] + "," + pel[1]); s.pfx = A2[2]; s.pfy = A2[3]; s.pfi = true; }
     // ---- legs
     double[][] L = new double[2][];
     L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
