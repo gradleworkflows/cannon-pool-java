@@ -5,7 +5,7 @@ public class InvarT {
   static double num(Object o, String n) throws Exception { return ((Number) g(o, n)).doubleValue(); }
   public static void main(String[] a) throws Exception {
     Art.load("res/art"); Weapon.load(); Roster.R.newGame(); DuelRing d = new DuelRing(); InputState in = new InputState(); in.cx = 900; in.cy = 300; int n = Integer.parseInt(a[0]); java.util.Random r = new java.util.Random(a.length > 1 ? Long.parseLong(a[1]) : 11);
-    java.util.TreeMap<String, Integer> cnt = new java.util.TreeMap<>(); java.util.HashMap<String, String> ex = new java.util.HashMap<>();
+    double maxSp = 0, maxFly = 0; java.util.TreeMap<String, Integer> cnt = new java.util.TreeMap<>(); java.util.HashMap<String, String> ex = new java.util.HashMap<>();
     for (int b = 0; b < n; b++) {
       in.use = true; d.frame(1 / 60.0, in, false); in.use = false; double fx0 = d.foe.x; int still = 0;
       for (int f = 0; f < 60 * 14; f++) {
@@ -15,6 +15,7 @@ public class InvarT {
         try { d.frame(1 / 60.0, in, false); } catch (Throwable t) { String k = "EXCEPTION " + t; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " " + t.getStackTrace()[0]); break; } in.fight = false;
         for (Crew c : new Crew[] { d.me, d.foe }) { String w = c == d.me ? "me" : "foe";
           if (c.rd != null && !c.dead() && Math.abs(c.x - c.rd.px()) > 15) { String k = w + " lying: x differs from ragdoll"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " x " + c.x + " rd " + c.rd.px()); }
+          if (c.rd != null) { maxSp = Math.max(maxSp, c.rd.speed()); }
           if ((c.rd != null || c.dead()) && c.bladeSeg() != null) { String k = w + " down/dead but blade live"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " rd " + (c.rd != null) + " dead " + c.dead()); }
           if (Double.isNaN(c.x + c.y + c.hp + num(c, "bal") + num(c, "fStam") + num(c, "swTipVx") + num(c, "swTipVy"))) { String k = w + " NaN state"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f); }
           if (c.dead() && c.rd == null && Math.abs(c.y - d.P.duelFloor) > 150) { String k = w + " dead far from floor"; cnt.merge(k, 1, Integer::sum); ex.putIfAbsent(k, "bout " + b + " f " + f + " y " + c.y); }
@@ -24,6 +25,6 @@ public class InvarT {
         if (d.me.dead() && d.foe.dead()) break;
       }
     }
-    for (var e : cnt.entrySet()) System.out.println(e.getValue() + " x " + e.getKey() + "   first: " + ex.get(e.getKey())); System.out.println("done " + n + " bouts, kinds of break " + cnt.size());
+    for (var e : cnt.entrySet()) System.out.println(e.getValue() + " x " + e.getKey() + "   first: " + ex.get(e.getKey())); System.out.println("max ragdoll speed " + (int) maxSp); System.out.println("done " + n + " bouts, kinds of break " + cnt.size());
   }
 }
