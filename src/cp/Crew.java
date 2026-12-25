@@ -491,7 +491,7 @@ public final class Crew {
   public double fenceReach() { return armL() + main.lenPx() * (1 - Math.max(0, main.gripA)); }
   void fenceBrain(double dt, double ad, boolean sameDeck) {
     swordLive = false; guardWant = false; if (!fenceable() || !sameDeck || tgt == null || tgt.dead()) { fsPh = 0; return; }
-    double k = K(), P = Nav.CREW_PX, R = fenceReach(), L = armL(), sk = Math.max(0.3, Math.min(1, skill)); double[] hb = tgt.hitBox(); double gap = ad - hb[0];
+    double k = K(), P = Nav.CREW_PX, R = fenceReach(), L = armL(), sk = Math.max(0.3, Math.min(1, skill)); double[] hb = tgt.hitBox(); double gap = ad - hb[0], tx0 = tgt.x, ty0 = tgt.y - hb[2]; if (tgt.rd != null && tgt.mode != M_DEAD) { double[][] tb = tgt.bodyBones(); double bd = 1e9; if (tb != null) for (double[] b : tb) for (int e = 0; e < 4; e += 2) { double dd = Math.abs(b[e] - x); if (dd < bd) { bd = dd; tx0 = b[e]; ty0 = b[e + 1]; } } gap = Math.max(0, Math.abs(tx0 - x) - 4); }      /* a lying man: the target is the nearest part of him */
     fearUpdate(dt, gap, R, P);
     if (yielded) { fsPh = 0; return; }
     if (gap > R + LEAN_FWD * P + 12 * k) { fsPh = 0; return; }                                   // out of reach: just walk in
@@ -500,7 +500,7 @@ public final class Crew {
       double adv = bindAdv(), pr = (0.35 + 0.55 * sk) * (1 - 0.5 * fear), a0 = bindTh0 + (adv < -0.55 && sk > 0.55 ? 0.9 : pr * 0.5), rr = 0.6 * L, sy0 = y - 0.70 * P;
       fMx = x + face * Math.sin(a0) * rr; fMy = sy0 + Math.cos(a0) * rr; fsPh = 0; fsGuard = 0; return;
     }
-    double sy = y - 0.70 * P, cy = tgt.y - hb[2], ux = tgt.x - x, uy = cy - sy, un = Math.max(1, Math.hypot(ux, uy));
+    double sy = y - 0.70 * P, cy = ty0, ux = tx0 - x, uy = cy - sy, un = Math.max(1, Math.hypot(ux, uy));
     boolean threat = tgt.swordLive && (tgt.fsPh == 1 || tgt.fsPh == 2 || Math.hypot(tgt.swTipVx, tgt.swTipVy) > 2.0 * P) && gap < R + 16 * k;                 // his blade is coming
     if (threat) SW_THREAT++; fsThreat = threat ? fsThreat + dt : 0; double react = (0.34 - 0.24 * sk) * (0.6 + 0.8 * ((id * 37 % 10) / 10.0)) * (1 + fear);
     boolean opening = tgt.guardT < 0.3; boolean hold = !opening && sk > 0.55 && sq.rnd.nextDouble() < sk;         // a skilled fencer waits for the guard to drop
@@ -516,7 +516,7 @@ public final class Crew {
       if (fsT > fsDur) { fsPh = 2; fsT = 0; fsDur = fsThrust ? 0.24 : 0.30; }
     } else if (fsPh == 2) {                                                                       // the blow
       if (fsThrust) { fMx = x + ux / un * (un + 6 * k) + fsErrX; fMy = sy + uy / un * (un + 6 * k) + fsErrY; }
-      else { double f = Math.min(1, fsT / fsDur); fMx = tgt.x + face * 4 * k + fsErrX; fMy = (cy - 0.5 * P) + (0.8 * P) * f; }
+      else { double f = Math.min(1, fsT / fsDur); fMx = tx0 + face * 4 * k + fsErrX; fMy = (cy - 0.5 * P) + (0.8 * P) * f; }
       if (fsT > fsDur) { fsPh = 3; fsT = 0; }
     } else {                                                                                      // recover
       fMx = x + ux / un * 0.5 * L; fMy = sy + uy / un * 0.5 * L; guardWant = oneHanded() && sq.rnd.nextDouble() < 0.02 + 0.02 * sk;
@@ -1047,14 +1047,15 @@ public final class Crew {
     if (foes().isEmpty()) return; Crew e = nearestFoe(watch ? 90 * K() : 260 * K()); if (e == null) return;
     if (hp < maxHp * 0.3 && cour() < 0.6) return; tgt = e; mode = M_FIGHT; path = new int[0]; repath = 0; coolT = Math.max(coolT, 0.2 + sq.rnd.nextDouble() * 0.4);
   }
-  double wantRange() { if (fenceable()) return Math.min(style.want * K(), fenceReach() * 1.0) * (1 + 1.1 * fear); return flailWeapon() && mode != M_PLAYER ? Math.max(style.want * K(), flailReach() * 0.7) : style.want * K(); }
+  double wantRange() { if (fenceable() && tgt != null && tgt.rd != null && tgt.mode != M_DEAD) return fenceReach() * 0.75;      /* a man on the ground: walk right up to him */
+    if (fenceable()) return Math.min(style.want * K(), fenceReach() * 1.0) * (1 + 1.1 * fear); return flailWeapon() && mode != M_PLAYER ? Math.max(style.want * K(), flailReach() * 0.7) : style.want * K(); }
   void fight(double dt) {
     if (atk != null) { attacking(dt); return; }
     if (blockT > 0) { act = CrewAnim.A_BLOCK; return; }
     if (hitT > 0) { act = CrewAnim.A_HIT; return; }
     if (tgt == null || tgt.dead() || tgt.mode == M_SLEEP) { tgt = nearestFoe((watch ? 120 : 320) * K()); if (tgt == null) { mode = watch ? M_WATCH : M_STAND; wait = 1; idle(); return; } }
     if (hp < maxHp * 0.25 && cour() < 0.65) { flee(); return; }
-    double dx = tgt.x - x, ad = Math.abs(dx), dy = Math.abs(tgt.y - y), k = K(); double adk = ad / k; if (Math.abs(dx) > 0.5) face = dx > 0 ? 1 : -1;
+    double dx = tgt.x - x, ad = Math.abs(dx), dy = Math.abs(tgt.y - y), k = K(); if (tgt.rd != null && tgt.mode != M_DEAD) { double[][] tb = tgt.bodyBones(); if (tb != null) for (double[] b : tb) { ad = Math.min(ad, Math.abs(b[0] - x)); ad = Math.min(ad, Math.abs(b[2] - x)); } } /* the man is lying: the distance is to the nearest part of him, not to his hips */ double adk = ad / k; if (Math.abs(dx) > 0.5) face = dx > 0 ? 1 : -1;
     boolean sameDeck = dy < 22 * k;
     // pick what to do from the weapon state and the range
     boolean real = gun != null && style.gun;                                 // a real gun is reloaded by every gunner who is not in a melee, with rounds in his pouch
@@ -1072,8 +1073,11 @@ public final class Crew {
     if (sameDeck && ad <= want + 2 && (!style.gunOnly || loaded || adk < 40)) { act = CrewAnim.A_GUARD; return; }
     if (style.gunOnly && loaded && adk < 130 && adk > 22 && sameDeck) { act = CrewAnim.A_GUARD; return; }
     if ((style.gun && !style.gunOnly) && loaded && adk > 30 && adk < 120 && sameDeck) { act = CrewAnim.A_GUARD; return; }
-    repath -= dt; if (!moving() || repath <= 0) { goTo(sq.nav.nearest(tgt.x, tgt.y, 40)); repath = 0.5; }
-    if (!follow(dt, adk > 60)) act = CrewAnim.A_GUARD;
+    if (tgt.rd != null && sameDeck && !Double.isNaN(sq.duelFloor) && mode != M_PLAYER) { double dir = Math.signum(tgt.x - x); if (dir != 0) { face = (int) dir; x += dir * WALK * K() * dt; phase += WALK * K() * dt / (13.0 * K()) * Math.PI; act = CrewAnim.A_WALK; runs = false; } else act = CrewAnim.A_GUARD; return; }      // the duel ring has few path nodes: walk straight up to the man on the ground
+    repath -= dt; if (!moving() || repath <= 0) { int gn = sq.nav.nearest(tgt.x, tgt.y, 40); if (gn < 0 && tgt.rd != null) gn = sq.nav.nearest(tgt.x, tgt.y, 220 * K()); goTo(gn); repath = 0.5; }
+    if (!follow(dt, adk > 60)) {
+      if (tgt.rd != null && sameDeck && !Double.isNaN(sq.duelFloor) && ad > want + 2) { double dir = Math.signum(tgt.x - x); if (dir != 0) { face = (int) dir; x += dir * WALK * K() * dt; phase += WALK * K() * dt / (13.0 * K()) * Math.PI; act = CrewAnim.A_WALK; runs = false; } else act = CrewAnim.A_GUARD; }      // the duel ring has few path nodes: walk straight up to the man on the ground
+      else act = CrewAnim.A_GUARD; }
   }
   void retreat(double dt) {
     int n = sq.nav.nearest(x - face * 45 * K(), y, 30 * K()); if (n >= 0 && !moving()) goTo(n);

@@ -52,8 +52,9 @@ public final class Squad {
   public static boolean DUEL;
   /** fight mode: the foes near the captain are solid, nobody walks through anybody (the one who is pushed is moved a little each step, the other keeps his place) */
   void solidFoes() {
-    Crew me = captain; double k = me.K(), minD = Double.parseDouble(System.getProperty("cp.gap", "26")) * k;
-    for (Crew f : me.foes()) { if (f.dead() || f.mode == Crew.M_SLEEP || f.mode == Crew.M_WATER || Math.abs(f.y - me.y) > 26 * k) continue; double d = f.x - me.x, ad = Math.abs(d);
+    Crew me = captain; if (me.rd != null) return;      // a man on the ground is no wall: nobody is shoved away from him
+    double k = me.K(), minD = Double.parseDouble(System.getProperty("cp.gap", "26")) * k;
+    for (Crew f : me.foes()) { if (f.dead() || f.rd != null || f.mode == Crew.M_SLEEP || f.mode == Crew.M_WATER || Math.abs(f.y - me.y) > 26 * k) continue; double d = f.x - me.x, ad = Math.abs(d);
       if (ad < minD) { double s = d != 0 ? Math.signum(d) : -me.face, o = minD - ad; f.x += s * o * 0.6; me.x -= s * o * 0.4; } }
   }
   public static boolean CAPTAIN = !Boolean.getBoolean("nocaptain");
