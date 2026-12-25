@@ -9,12 +9,20 @@ import java.util.*;
 public final class Roster {
   /** the game's roster (the application replaces it with the saved one) */
   public static Roster R;
+  /** strength is trained by labour (hauling, kegs, plugging leaks, gun work) and by fighting; it has a very high cap: STR_CAP times a novice's force at the top (a man of the strongest tier). TIERS are the steps the stronger-looking art will use */
+  public static final double BRAWN_SCALE = 300, STR_CAP = 3.0; public static final int TIERS = 6;
+  public static double might(double brawn) { return 1 - Math.exp(-Math.max(0, brawn) / BRAWN_SCALE); }
+  public static double strMul(double brawn) { return 1 + (STR_CAP - 1) * might(brawn); }
+  public static int tierOf(double brawn) { return Math.min(TIERS - 1, (int) (might(brawn) * TIERS)); }
+  /** the captain's own training (he is no roster sailor) */
+  public double captainBrawn;
   public static final double XP_BATTLE = 10, XP_HIT = 1, XP_KILL = 6, XP_DODGE = 4, XP_SCALE = 80;
   public static final String[] RANKS = { "Landlubber", "Deckhand", "Able seaman", "Veteran", "Master-at-arms" };
   static final double[] RANK_AT = { 0, .15, .35, .55, .75 };
 
   public static final class Sailor {
-    public int id, fig, battles, kills, rounds; public String name, main, off, job, rload; public double xp; public boolean aboard = true;
+    public int id, fig, battles, kills, rounds; public String name, main, off, job, rload; public double xp, brawn; public boolean aboard = true;
+    public double strengthMul() { return strMul(brawn); } public int tier() { return tierOf(brawn); }
     /** days without food (aboard) and the days he can bear it: his own, 2 to 4 weeks */
     public double hunger, starveAt = 14 + 14 * Math.random();
     public double hungry() { return Math.min(1, hunger / starveAt); }
@@ -87,7 +95,7 @@ public final class Roster {
 
   /** a new game: thirty sailors, a stock of weapons, the first of them armed */
   public void newGame() {
-    sailors.clear(); stock.clear(); rounds.clear(); rounds.put("ball", 40); nextId = 1; Random r = new Random(7);
+    captainBrawn = 0; sailors.clear(); stock.clear(); rounds.clear(); rounds.put("ball", 40); nextId = 1; Random r = new Random(7);
     String[][] st = { { "arming", "24" }, { "sabre", "6" }, { "basket", "4" }, { "rapier", "3" }, { "rapier_cage", "3" }, { "dirk", "6" }, { "stiletto", "4" }, { "longsword", "3" }, { "longsword2", "2" }, { "zweihander", "1" }, { "flamberge", "1" }, { "spear", "3" }, { "halberd", "3" }, { "morning_star", "3" }, { "boarding_bill", "16" }, { "cavalry_sabre", "4" }, { "katana", "2" }, { "claymore", "2" }, { "chain", "2" }, { "pistol", "12" } };
     for (String[] e : st) stock.put(e[0], Integer.parseInt(e[1]));
     for (int i = 0; i < 30; i++) { Sailor s = make(r, nextId++); sailors.add(s); if (i >= 20) s.aboard = false; if (i < 20) equip(s, 0, "arming"); else if (i < 26) equip(s, 0, "sabre"); if (i < 8) equip(s, 1, "pistol"); else if (i < 16) equip(s, 1, "boarding_bill"); }
@@ -180,18 +188,18 @@ public final class Roster {
   // ---- saving
   public String toJson() {
     Map<String, Object> m = new LinkedHashMap<>(); ArrayList<Object> l = new ArrayList<>();
-    for (Sailor s : sailors) { Map<String, Object> o = new LinkedHashMap<>(); o.put("id", (double) s.id); o.put("name", s.name); o.put("fig", (double) s.fig); o.put("main", s.main); o.put("off", s.off); o.put("xp", s.xp); o.put("battles", (double) s.battles); o.put("kills", (double) s.kills); o.put("rounds", (double) s.rounds); if (s.rload != null) o.put("rload", s.rload); if (s.job != null) o.put("job", s.job); o.put("hunger", s.hunger); o.put("scurvy", s.scurvy); if (s.cold > 0) o.put("cold", s.cold); if (s.frost > 0) o.put("frost", s.frost); if (s.maimed) o.put("maimed", true); o.put("starveAt", s.starveAt); o.put("aboard", s.aboard); l.add(o); }
+    for (Sailor s : sailors) { Map<String, Object> o = new LinkedHashMap<>(); o.put("id", (double) s.id); o.put("name", s.name); o.put("fig", (double) s.fig); o.put("main", s.main); o.put("off", s.off); o.put("xp", s.xp); if (s.brawn > 0) o.put("brawn", s.brawn); o.put("battles", (double) s.battles); o.put("kills", (double) s.kills); o.put("rounds", (double) s.rounds); if (s.rload != null) o.put("rload", s.rload); if (s.job != null) o.put("job", s.job); o.put("hunger", s.hunger); o.put("scurvy", s.scurvy); if (s.cold > 0) o.put("cold", s.cold); if (s.frost > 0) o.put("frost", s.frost); if (s.maimed) o.put("maimed", true); o.put("starveAt", s.starveAt); o.put("aboard", s.aboard); l.add(o); }
     ArrayList<Object> pz = new ArrayList<>(); for (Prize z : prizes) { Map<String, Object> o = new LinkedHashMap<>(); o.put("name", z.name); o.put("json", z.json); o.put("cost", (double) z.cost); o.put("hull", z.hull); o.put("id", (double) z.id); ArrayList<Object> gt = new ArrayList<>(); for (int t : z.gunTypes) gt.add((double) t); o.put("guns", gt); pz.add(o); } m.put("prizes", pz);
-    m.put("sailors", l); Map<String, Object> st = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : stock.entrySet()) st.put(e.getKey(), (double) e.getValue()); m.put("stock", st); Map<String, Object> rm = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : rounds.entrySet()) if (e.getValue() > 0) rm.put(e.getKey(), (double) e.getValue()); m.put("rounds", rm); m.put("next", (double) nextId); m.put("gold", gold); m.put("day", day); m.put("food", food); m.put("citrus", citrus); Map<String, Object> lm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : larder.entrySet()) lm.put(e.getKey(), e.getValue()); m.put("larder", lm); m.put("forge", Forge.toJson()); Map<String, Object> mm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : metal.entrySet()) mm.put(e.getKey(), e.getValue()); m.put("metal", mm);
+    m.put("sailors", l); m.put("captainBrawn", captainBrawn); Map<String, Object> st = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : stock.entrySet()) st.put(e.getKey(), (double) e.getValue()); m.put("stock", st); Map<String, Object> rm = new LinkedHashMap<>(); for (Map.Entry<String, Integer> e : rounds.entrySet()) if (e.getValue() > 0) rm.put(e.getKey(), (double) e.getValue()); m.put("rounds", rm); m.put("next", (double) nextId); m.put("gold", gold); m.put("day", day); m.put("food", food); m.put("citrus", citrus); Map<String, Object> lm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : larder.entrySet()) lm.put(e.getKey(), e.getValue()); m.put("larder", lm); m.put("forge", Forge.toJson()); Map<String, Object> mm = new LinkedHashMap<>(); for (Map.Entry<String, Double> e : metal.entrySet()) mm.put(e.getKey(), e.getValue()); m.put("metal", mm);
     ArrayList<Object> ql = new ArrayList<>(); for (Forge.Job j : forgeQ) { Map<String, Object> o = new LinkedHashMap<>(); o.put("slot", (double) j.slot); o.put("n", (double) j.n); o.put("days", j.days); o.put("total", j.total); ql.add(o); } m.put("queue", ql); Map<String, Object> rd = new LinkedHashMap<>(); for (Map.Entry<Integer, Integer> e : ready.entrySet()) rd.put(String.valueOf(e.getKey()), (double) e.getValue()); m.put("ready", rd);
     return Js.str(m);
   }
   public void fromJson(String json) {
     try {
-      Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return; List<Object> l = Js.L(m.get("sailors")); if (l == null) return;
+      Map<String, Object> m = Js.O(Js.parse(json)); if (m == null) return; List<Object> l = Js.L(m.get("sailors")); if (l == null) return; captainBrawn = Js.n(m, "captainBrawn", 0);
       ArrayList<Sailor> read = new ArrayList<>();
       for (Object o : l) { Map<String, Object> e = Js.O(o); if (e == null) continue; Sailor s = new Sailor(); s.id = (int) Js.n(e, "id", read.size() + 1); s.name = e.get("name") instanceof String ? (String) e.get("name") : "Sailor"; s.fig = (int) Js.n(e, "fig", 0);
-        s.main = e.get("main") instanceof String ? (String) e.get("main") : null; s.off = e.get("off") instanceof String ? (String) e.get("off") : null; s.xp = Js.n(e, "xp", 0); s.battles = (int) Js.n(e, "battles", 0); s.kills = (int) Js.n(e, "kills", 0); s.rounds = (int) Js.n(e, "rounds", 0); s.rload = e.get("rload") instanceof String ? (String) e.get("rload") : null; s.job = e.get("job") instanceof String ? (String) e.get("job") : null; s.hunger = Js.n(e, "hunger", 0); s.scurvy = Js.n(e, "scurvy", 0); s.cold = Js.n(e, "cold", 0); s.frost = Js.n(e, "frost", 0); s.maimed = Boolean.TRUE.equals(e.get("maimed")); s.starveAt = Js.n(e, "starveAt", 14 + 14 * Math.random()); s.aboard = !Boolean.FALSE.equals(e.get("aboard")); read.add(s); }
+        s.main = e.get("main") instanceof String ? (String) e.get("main") : null; s.off = e.get("off") instanceof String ? (String) e.get("off") : null; s.xp = Js.n(e, "xp", 0); s.brawn = Js.n(e, "brawn", 0); s.battles = (int) Js.n(e, "battles", 0); s.kills = (int) Js.n(e, "kills", 0); s.rounds = (int) Js.n(e, "rounds", 0); s.rload = e.get("rload") instanceof String ? (String) e.get("rload") : null; s.job = e.get("job") instanceof String ? (String) e.get("job") : null; s.hunger = Js.n(e, "hunger", 0); s.scurvy = Js.n(e, "scurvy", 0); s.cold = Js.n(e, "cold", 0); s.frost = Js.n(e, "frost", 0); s.maimed = Boolean.TRUE.equals(e.get("maimed")); s.starveAt = Js.n(e, "starveAt", 14 + 14 * Math.random()); s.aboard = !Boolean.FALSE.equals(e.get("aboard")); read.add(s); }
       Map<String, Object> st = Js.O(m.get("stock")); LinkedHashMap<String, Integer> sk = new LinkedHashMap<>(); if (st != null) for (Map.Entry<String, Object> e : st.entrySet()) sk.put(e.getKey(), (int) Js.n(e.getValue(), 0));
       prizes.clear(); List<Object> pl = Js.L(m.get("prizes")); if (pl != null) for (Object o : pl) { Map<String, Object> e = Js.O(o); if (e == null || !(e.get("json") instanceof String)) continue; Prize z = new Prize(); z.name = e.get("name") instanceof String ? (String) e.get("name") : "Prize"; z.json = (String) e.get("json"); z.cost = (int) Js.n(e, "cost", 0); z.hull = Js.n(e, "hull", 1); z.id = (long) Js.n(e, "id", prizes.size() + 1); List<Object> gl = Js.L(e.get("guns")); if (gl != null) { z.gunTypes = new int[gl.size()]; for (int i = 0; i < z.gunTypes.length; i++) z.gunTypes[i] = (int) Js.n(gl.get(i), 0); } prizes.add(z); }
       sailors.clear(); sailors.addAll(read); stock.clear(); stock.putAll(sk); rounds.clear(); { Map<String, Object> rm = Js.O(m.get("rounds")); if (rm != null) for (Map.Entry<String, Object> e : rm.entrySet()) rounds.put(e.getKey(), (int) Js.n(e.getValue(), 0)); else rounds.put("ball", 40); } nextId = (int) Js.n(m, "next", read.size() + 1); gold = Js.n(m, "gold", 0); day = Js.n(m, "day", 0); food = Js.n(m, "food", START_FOOD); citrus = Js.n(m, "citrus", START_CITRUS);
