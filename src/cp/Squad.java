@@ -392,7 +392,7 @@ public final class Squad {
     captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);
-    ragStep(dt);
+    ragStep(dt); { ArrayList<Crew> lay = new ArrayList<>(crew); lay.addAll(guests); if (captain != null && !lay.contains(captain)) lay.add(captain); for (Crew c : lay) if (c.rd != null && c.mode != Crew.M_DEAD) { c.x = c.rd.px(); c.y = c.rd.lowest() - 2; } }      // after the bodies have pushed each other, every lying man is where his body is
     // standing sailors do not stack on one spot: a gentle push apart (kept on the walkable graph)
     int n = crew.size(); for (int i = 0; i < n; i++) {
       Crew a = crew.get(i); if (!a.still()) continue;

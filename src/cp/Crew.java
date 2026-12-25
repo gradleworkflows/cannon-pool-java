@@ -377,7 +377,7 @@ public final class Crew {
   /** blows by the blade: its tip speed (in body heights per second) gives the harm; a thrust (along the blade) counts a little more; running adds the body's own speed */
   /** the blade as a segment {hand x, y, tip x, y} in the ship's own space, when a sword is in the hand and live */
   public double[] bladeSeg() {
-    if (!swordLive || main == null) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR, bl = leadLen();
+    if (!swordLive || main == null || rd != null || mode == M_DEAD) return null; double P = Nav.CREW_PX, sx = x + face * swLean * LEAN_FWD * P, sy = y - 0.70 * P + swLean * 0.10 * P, hx = sx + face * Math.sin(swA) * swR, hy = sy + Math.cos(swA) * swR, bl = leadLen();
     return new double[] { hx, hy, hx + face * Math.sin(swTh) * bl, hy + Math.cos(swTh) * bl };
   }
   static double segDist(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy) {
@@ -767,8 +767,8 @@ public final class Crew {
   public void update(double dt) {
     actT += dt; getT = Math.max(0, getT - dt); if (hitT > hitPrev + 1e-9) hitAge = 0; else hitAge += dt; if (blockT > blockPrev + 1e-9) blockAge = 0; else blockAge += dt; hitT = Math.max(0, hitT - dt); blockT = Math.max(0, blockT - dt); hitPrev = hitT; blockPrev = blockT; coolT = Math.max(0, coolT - dt); flash = Math.max(0, flash - dt * 6);
     if (!loaded && mode != M_DEAD && reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { loaded = true; if (gun != null) { left = Math.max(1, gun.shots); if (mode == M_PLAYER && Roster.R != null) { Roster.R.rounds.merge(fload.id, -1, Integer::sum); pouch = roundsLeft(); } else { pouch--; if (sailor != null && sailor.id >= 0) sailor.rounds = Math.max(0, pouch); } } } }
-    if (rd != null) { if (mode == M_DEAD) deadT += dt; else { act = CrewAnim.A_HIT; atk = null; } x = rd.px(); y = rd.lowest() - 2; return; }       // the ragdoll moves him (Squad.ragStep)
-    if (mode == M_DEAD) { deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
+    if (rd != null) { swordLive = false; flailLive = false; guardWant = false; pushOn = false; if (bindWith != null) bindEnd(); fsPh = 0; if (mode == M_DEAD) deadT += dt; else { act = CrewAnim.A_HIT; atk = null; } x = rd.px(); y = rd.lowest() - 2; return; }       // the ragdoll moves him (Squad.ragStep)
+    if (mode == M_DEAD) { swordLive = false; flailLive = false; guardWant = false; pushOn = false; deadT += dt; act = CrewAnim.A_DEAD; u = Math.min(1, deadT / 0.9); pose(dt); return; }
     if (hp <= 0) { die(); pose(dt); return; }
     coldStep(dt);
     if (raid >= 2) { raidFly(dt); return; }
