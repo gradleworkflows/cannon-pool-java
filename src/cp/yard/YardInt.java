@@ -17,6 +17,21 @@ final class YardInt {
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false, night = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
+  boolean layerGhost = true;
+  /** the layers (decks) from the highest down */
+  int[] layerOrder(Design d) { Integer[] o = new Integer[d.decks.size()]; for (int i = 0; i < o.length; i++) o[i] = i; Arrays.sort(o, (a, b) -> Double.compare(dkC(d.decks.get(a), (d.decks.get(a).x0 + d.decks.get(a).x1) / 2), dkC(d.decks.get(b), (d.decks.get(b).x0 + d.decks.get(b).x1) / 2))); int[] r = new int[o.length]; for (int i = 0; i < r.length; i++) r[i] = o[i]; return r; }
+  /** the layer just above the selected one, or -1 */
+  int layerAbove(Design d, int sel) { int[] o = layerOrder(d); for (int k = 1; k < o.length; k++) if (o[k] == sel) return o[k - 1]; return -1; }
+  static String meters(double px) { return String.format("%.1f m", px / (Nav.CREW_PX / 1.65)); }
+  /** the two ends of the hull as dashed vertical lines with its length, and the ends at the selected layer's height in yellow */
+  void drawHullGuides(Design d, Gfx.Tf tf, List<Body.ExpPart> parts) {
+    double mn = 1e9, mx = -1e9, top = -1e9; for (Body.ExpPart bl : parts) for (double[] p : bl.pts) { mn = Math.min(mn, p[0]); mx = Math.max(mx, p[0]); top = Math.max(top, p[1]); } if (mn >= mx) return;
+    double[] cy = { 120, 220, 255 }, yel = { 255, 230, 90 }, a = y.dinv(0, 0), b = y.dinv(1280, 720);
+    for (double xx : new double[] { mn, mx }) for (double yy = a[1]; yy < b[1]; yy += 14) y.ln(xx, yy, xx, yy + 7, 1.4, cy, 210, tf);
+    double[] s = y.dtf((mn + mx) / 2, top + 22); y.ui.text(s[0], s[1], 12, "hull length " + meters(mx - mn), cy, true);
+    if ("deck".equals(selK) && selI >= 0 && selI < d.decks.size()) { Design.Deck D = d.decks.get(selI); double yy = dkC(D, (D.x0 + D.x1) / 2); double[] sp = hullSpanAtY(d.blocks, yy);
+      if (sp != null) { for (double xx : new double[] { sp[0], sp[1] }) y.ln(xx, yy - 16, xx, yy + 16, 2, yel, 230, tf); y.ln(sp[0], yy + 12, sp[1], yy + 12, 1, yel, 160, tf); double[] q = y.dtf((sp[0] + sp[1]) / 2, yy + 12); y.ui.text(q[0], q[1] + 4, 11, "hull here " + meters(sp[1] - sp[0]), yel, true); } }
+  }
   void setMode(String m) { if (mode.equals(m)) return; gunZoomed = false; mode = m; tool = m.equals("rooms") ? "room" : "sel"; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.bsel = -1; y.infoKey = ""; }
   static final class IDrag { String k, h, snap; int i; boolean moved; double gx, gy; Map<String, Object> o0; ArrayList<Object[]> att = new ArrayList<>(); }
 
@@ -667,7 +682,13 @@ final class YardInt {
       Gfx.poly(dr0, q, c, 45, tf); y.outline(q, tool.equals("ammo") && i == y.bsel ? 3 : 1.4, c, 220, tf); double[] s0 = y.dtf((bt.x0 + bt.x1) / 2, (bt.y0 + bt.y1) / 2); ui.text(s0[0], s0[1], 11, storeName(bt.kind), new double[] { 255, 255, 255 }, true); }
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
     GfxInside.papers(dr0, d.rooms, tf, 255);
-    GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
+    if (layerGhost && !rooms() && "deck".equals(selK) && selI >= 0 && selI < d.decks.size() && d.decks.size() > 1) {
+      int up = layerAbove(d, selI); List<Design.Deck> others = new ArrayList<>(), cur1 = new ArrayList<>(), gh = new ArrayList<>(); for (int i = 0; i < d.decks.size(); i++) (i == selI ? cur1 : i == up ? gh : others).add(d.decks.get(i));
+      GfxInside.interior(dr0, others, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 60, parts, null);
+      GfxInside.interior(dr0, cur1, d.beams, d.walls, tf, 255, parts, hot);
+      if (!gh.isEmpty()) GfxInside.interior(dr0, gh, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 95, parts, null);
+    } else GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
+    if (!rooms()) drawHullGuides(d, tf, parts);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     if (mount >= 0 && mount < d.mounts.size()) {                         // what really limits the selected gun, even when it is not a deck or beam (the map above shows only those)
       String wk = heatKey + "|w" + mount; if (!wk.equals(weakKey)) { weakKey = wk; weakPos = null; weakWhat = "";
@@ -722,6 +743,13 @@ final class YardInt {
     u.head("MODE");
     { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
+    if (!rooms() && !d.decks.isEmpty()) {                                              // the layers, like GIMP's layer list: pick one to work on, the one above it shows faint over it
+      u.head("LAYERS (top first)"); int[] ord = layerOrder(d);
+      for (int k = 0; k < ord.length; k++) { Design.Deck D = d.decks.get(ord[k]); double[] sp = hullSpanAtY(d.blocks, dkC(D, (D.x0 + D.x1) / 2));
+        String nm = "Layer " + (k + 1) + (k == 0 ? " top" : k == ord.length - 1 ? " bottom" : "") + ": deck " + meters(D.x1 - D.x0) + (sp != null ? ", hull " + meters(sp[1] - sp[0]) : ""); boolean on = "deck".equals(selK) && selI == ord[k];
+        if (u.btn(nm, Yui.BTN, on)) { selK = "deck"; selI = ord[k]; tool = "sel"; } }
+      if (u.btn("Show the layer above: " + (layerGhost ? "ON" : "off"), Yui.BTN, layerGhost)) layerGhost = !layerGhost;
+      u.hint("The other layers fade; the layer just above the one you work on shows faint over it. Dashed lines are the two ends of the hull and its length; the yellow ones are the hull ends at this layer.", Yui.HINT, 10.5); }
     if (!rooms() && mount >= 0 && mount < y.td.mounts.size() && y.td.mounts.get(mount).band == Design.NOBAND) {
       Design.Mount gm = y.td.mounts.get(mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = gunMap(mount);
       if (gt != null && mm != null) {
