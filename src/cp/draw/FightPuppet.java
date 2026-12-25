@@ -95,7 +95,7 @@ public final class FightPuppet {
     double pxF = 0.40 * fl[0] + 0.60 * fl[1] + 0.10 * P * lean, pxI = 0.40 * ideal[0] + 0.60 * ideal[1] - lsh + 0.10 * P * lean, px = pxI + 0.7 * (pxF - pxI);      // the hips travel with the walker (smooth) and are only pulled a third of the way to the feet, which step in jumps: following the feet alone made the body surge and stall with every step double Lmax = Math.min(thigh + shinA, thigh + shinB); s.lmax = Lmax;
     double Lmax = Math.min(thigh + shinA, thigh + shinB);
     for (int k = 0; k < 2; k++) { double dx = fl[k] - px; if (Math.abs(dx) > 0.82 * Lmax) px = fl[k] - Math.signum(dx) * 0.82 * Lmax; }
-    double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.50 * gu), hyMin = -1e9;
+    double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT / 1.6)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.62 * gu), hyMin = -1e9;
     for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.972 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
     double py = Math.max(gy - stand, hyMin);
     double oxW = c.x + c.stX + c.leanShiftX();      // where the figure's origin is in the world

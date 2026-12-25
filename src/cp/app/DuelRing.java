@@ -32,7 +32,8 @@ public final class DuelRing {
     foe.face = -1; E.alarm(true); me.fadeA = foe.fadeA = 1; me.fadeT = foe.fadeT = 0; cx = (me.x + foe.x) / 2; cy = me.y - 38;
     double fx0 = 1e18, fx1 = -1e18; for (int nd : P.top) { double xx = P.nav.nodes.get(nd)[0]; fx0 = Math.min(fx0, xx); fx1 = Math.max(fx1, xx); } for (Squad q : new Squad[] { P, E }) { q.duelFloor = me.y; q.duelX0 = -418; q.duelX1 = 418; }      // the ring's floor: a fighter knocked down lies on it
   }
-  public void frame(double dt, InputState in, boolean esc) { cp.draw.FightPuppet.tick(dt);
+  public void frame(double dt, InputState in, boolean esc) { if (Crew.hitStop > 0) { Crew.hitStop -= dt; dt *= 0.08; }      /* a landed blow holds the whole fight still for an instant */
+    cp.draw.FightPuppet.tick(dt);
     if (esc) { quit = true; return; }
     t += dt; if (in.restart) { start(); in.restart = false; }
     if (in.use) { wi++; start(); }                         // E: the next weapon, a new bout

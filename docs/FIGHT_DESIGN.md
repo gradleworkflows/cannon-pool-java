@@ -68,3 +68,9 @@ A blade can cut through a person, and how far is worked out from energy, not fro
 
 ### Bones inside the body (side view)
 The blade's path meets simple bones, placed as they would be seen from the side: **ribs** in the upper 62% of the trunk, a band 1.2 cm thick every 3 cm (a thrust point of 0.8 to 1.5 cm hits one about half the time; a cut across the chest scrapes up to three; a point that lands on the edge of a rib slides off into the gap); the **spine** at the back of the trunk (0.82 of the depth), a vertebra every 4.5 cm with a softer disc between (a blow that cuts the spine drops the man: balance 0, legs useless); the **skull** (a glancing blow may slide off); and the long bones of the arms and legs, met when the blow is on their axis. A bone that is stopped but taken to 60% of its strength cracks; a bone passed is broken. Effects: broken ribs drain stamina and balance; a broken arm bone cripples that arm; a broken leg bone staggers or drops him; a glance costs the attacker a moment (`recoverT`). Code: `Tissue.blow` (obstacle list) and the hit code in `Crew`. Debug output (`-Dcp.dbgtissue`) shows ribs, GLANCE, FRACTURE, SPINE.
+
+## Arm limits, turning, get-up, blade knocks, hit-stop (Dec 24)
+* Shoulder range `Crew.SH_BACK` 1.7 .. `SH_FWD` 2.9 rad, wrist `WR_MAX` 1.55: the arm can no longer spin a full circle; a slash that goes right back stops at the limit.
+* The captain turns about only when the cursor has been behind him a moment (0.09 s at rest, 0.4 s while the arm is busy in a stroke/recovery).
+* Get-up: `getT` 2.4 s (crouch 62%, walking slowed), no blade until `getT` <= 0.9.
+* Beaten/parried blades are knocked along the blow's direction, scaled by relative strength; `Crew.hitStop` freezes the duel for 20-90 ms on a landed blow (and 40 ms on a beaten blade).
