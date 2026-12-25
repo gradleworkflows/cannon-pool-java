@@ -246,7 +246,7 @@ public final class Crew {
   /** closed fists to draw over the painted body (the painted free hand is open): the guard hand, and the second hand on the blade in the half-sword and reversed grips. Each is { forward px, y px relative to the feet }. */
   /** the closed hand over the guard hand and the second hand in half-sword and reversed grips; no arm is drawn yet, only the fist */
   /** the cursor leads (the captain in fight mode): the cursor is not held inside the arm's reach any more, the arm points the blade at it as far as it goes, and the captain's feet carry him to it: he walks (runs, when it is far) until the cursor is within the blade's reach, and a quick flick toward it is a lunge that closes some of the gap at once */
-  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public boolean lungeUsed, cWalk; /** > 0 while his blade is in a man he has stabbed: he is drawn behind the man, so the blade is hidden in the body and shows again where it comes out */ public double pierceT; public int cDir; public double cWalkCd; /** the cursor speed that is a flick, in body heights per second (a normal mouse movement stays well under it) */ public static final double FLICK_V = 16;
+  public static boolean CURSOR_LEAD = !Boolean.getBoolean("cp.oldcursor"); public double lgBudget, pMx, flickV, flickT, flickCd; public double rearmT; public boolean lungeUsed, cWalk; /** > 0 while his blade is in a man he has stabbed: he is drawn behind the man, so the blade is hidden in the body and shows again where it comes out */ public double pierceT; public int cDir; public double cWalkCd; /** the cursor speed that is a flick, in body heights per second (a normal mouse movement stays well under it) */ public static final double FLICK_V = 16;
   /** walk area: the cursor counts as 'walking' while it is within this many body heights beyond the blade's reach */ public static final double WALK_AREA = 1.3; public boolean lungeGo, cursorRun;
   /** the walk the cursor asks for (when no key is held): +1 / -1 toward it while it is out of reach, else 0 */
   public double cursorDx(double dx, double dt) {
@@ -254,7 +254,7 @@ public final class Crew {
     lungeGo = false; cursorRun = false; double Pq = Nav.CREW_PX; { double cvx = dt > 0 ? (fMx - pMx) * (face >= 0 ? 1 : -1) / dt / Pq : 0; if (Math.abs(fMx - pMx) > 5 * Pq) cvx = 0; pMx = fMx; flickV += (cvx - flickV) * Math.min(1, dt * 20); flickCd -= dt; flickT -= dt; }
     if (!CURSOR_LEAD || dx != 0 || mode != M_PLAYER || !swordLive || main == null || flailWeapon() || !fOn || bindWith != null || pushOn) return dx;
     double P = Nav.CREW_PX, sy = y - 0.70 * P, tx = fMx - x, ty = fMy - sy, r = Math.hypot(tx, ty), reach = reachBand(swInit ? swA : 0)[1] + tipLen(); double beyond = r - reach;
-    if (lungeUsed && lungeT <= 0 && flickT <= 0 && beyond < WALK_AREA * P) lungeUsed = false;      // spent until the cursor is back in the walk area (a wide band around the blade's reach)
+    if (lungeUsed && lungeT <= 0 && flickT <= 0) { if (beyond < WALK_AREA * P && flickV < FLICK_V * 0.4) { rearmT += dt; if (rearmT > 0.4) { lungeUsed = false; rearmT = 0; } } else rearmT = 0; } else rearmT = 0;      // a lunge comes back only after the cursor has rested in the walk area a moment: a hand shaking back and forth does not fire it again and again      // spent until the cursor is back in the walk area (a wide band around the blade's reach)
     if (flickV > FLICK_V && flickCd <= 0 && lungeT <= 0 && !lungeUsed) { flickT = 0.3; flickCd = 0.9; lgBudget = 0.55 * P; lungeUsed = true; }      // a quick flick of the cursor toward a foe out of reach: a lunge
     if (flickT > 0) lungeT = 0.5; else if (lungeT <= 0) lgBudget = 0.55 * P;
     int dir = tx > 0 ? 1 : -1; cWalkCd -= dt;
@@ -344,8 +344,11 @@ public final class Crew {
   }
   /** how handy the weapon is (its speed stat: a dagger 1.5, a two-hander 0.65): the lighter, the quicker the arm can start, stop and turn */
   double handiness() { Weapon w = wield(); return w == null ? 1 : Math.max(0.55, Math.min(1.6, w.speed)); }
+  double faceT;
+  /** the player's captain faces the cursor, but a shaky or fast hand across his body must not spin him about every frame: he turns when the cursor is clearly behind him for a moment */
+  void playerFace(double dt) { int want = fMx >= x ? 1 : -1; if (want == face) { faceT = 0; return; } faceT += dt; double dist = Math.abs(fMx - x); if ((dist > 0.3 * Nav.CREW_PX && faceT > 0.09) || faceT > 0.45 || dist > 1.5 * Nav.CREW_PX) { face = want; faceT = 0; } }
   void swordArm(double dt) {
-    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = armL(); if (mode == M_PLAYER) playerFace(dt);
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), r0 = Math.hypot(tx, ty), r = r0, th = Math.atan2(tx, ty); double[] aw; if (mode == M_PLAYER) { double[] hh = handFor(tx, ty, LEAN_FWD * P * Math.max(0, tx / Math.max(1e-6, r0))); r = hh[4]; aw = new double[] { hh[2], hh[3] }; } else aw = armWrist(th);      // the captain's mouse is the tip of the sword: the hand is a blade's length short of it
     if (bindWith != null) { if (bindWith.dead() || !bindWith.swordLive || bindWith.bindWith != this || !swordLive || !swInit) bindEnd(); else { double dev = aw[0] - bindTh0; bindDev = dev; bindP = Math.min(1, Math.abs(dev) / 0.5); if (Math.abs(dev) > 0.8) bindBreak(); else { aw[0] = bindTh0 + bindOff + Math.max(-0.10, Math.min(0.10, dev)); aw[1] = 0; } } }      // in the bind the blades are locked: the hand may press but the blade stays on the other
     double[] bd = reachBand(swInit ? swA : aw[0]); double lean = Math.max(0, Math.min(1, (r - bd[1]) / (LEAN_FWD * P * Math.max(0.2, tx / Math.max(1e-6, r0)))));         // 0..1: how far the body is pushed into the lunge
@@ -523,7 +526,7 @@ public final class Crew {
   }
   /** the arm to the mouse (a two-bone reach from the shoulder), with a top turning speed so a flick whips and does not teleport */
   void flailArm(double dt) {
-    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; if (mode == M_PLAYER) face = fMx >= x ? 1 : -1;
+    double P = Nav.CREW_PX, dm[] = CrewRig.dims(fig), l1 = dm[2], l2 = dm[3], L = l1 + l2; if (mode == M_PLAYER) playerFace(dt);
     double tx = (fMx - x) * face, ty = fMy - (y - 0.70 * P), th = Math.atan2(tx, ty), r = Math.hypot(tx, ty);
     double rr0 = Math.max(0.35 * L, Math.min(0.98 * L, r));
     if (!flInit) { flTh = flThT = th; flR = flRT = rr0; flW = flRv = 0; flInit = true; }

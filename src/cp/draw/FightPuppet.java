@@ -16,7 +16,7 @@ public final class FightPuppet {
   /** the game's own time (DuelRing adds each frame's dt), so the body moves the same in a fast test and on a slow machine */ public static double CLOCK, STEPLEN; static boolean fed;
   /** the game calls this once a frame with the frame's time; without it (a mode that forgot to) the body falls back to the wall clock rather than standing frozen */ public static void tick(double dt) { CLOCK += dt; fed = true; }
   public static int STEPS;
-  static final class St { double pfx, pfy; boolean pfi; double hvx, hvy, fvx, fvy, wvv; double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastN, lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
+  static final class St { double[] aw = new double[2]; boolean awI; double pelW, turnT, fc; boolean fcI; double[] lax = new double[2], lay = new double[2]; boolean lgi; double pfx, pfy; boolean pfi; double hvx, hvy, fvx, fvy, wvv; double[] fw = new double[2], from = new double[2], to = new double[2], t = { -1, -1 }, dur = new double[2]; double lmax = 20, bx, vf, ph, rx, rv, hx, hv, balPrev = 1, balS = 1, agePrev = 9; long last; double lastN, lastC; boolean init; double fx, fy; boolean fi, hInit; double hx0, hy0, wa, pxS, pyS; boolean pI, fe; double ex, ey; }
 
   static double sm(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
   static double[] pm(double[] W, double[] j, double rot, double sc, double px, double py) { return CrewRig.mul(W, CrewRig.mul(CrewRig.T(j[0], j[1]), CrewRig.mul(CrewRig.R(rot), CrewRig.mul(CrewRig.S(sc, sc), CrewRig.T(-px, -py))))); }
@@ -57,7 +57,7 @@ public final class FightPuppet {
     for (double d = dmin; d <= top; d += 0.02 * (l1 + l2)) { double[] A = ik(0, 0, d, 0, l1, l2, st, side); double bd = phi(A[2] - A[0], A[3] - A[1]) - phi(A[0], A[1]) - d0; while (bd > Math.PI) bd -= 2 * Math.PI; while (bd < -Math.PI) bd += 2 * Math.PI; if (Math.abs(bd) <= 1.75) { dfit = d; break; } }
     double dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); if (d < dfit) { if (d < 1e-3) { dx = fx; dy = fy; d = Math.hypot(dx, dy); } hx = sx + dx / d * dfit; hy = sy + dy / d * dfit; }
     return ikArm(sx, sy, hx, hy, l1, l2, st, side, fx, fy); }
-  static double[] ik(double sx, double sy, double hx, double hy, double l1, double l2, double st, int side) {
+  static double[] ik(double sx, double sy, double hx, double hy, double l1, double l2, double st, double side) {
     double dx = hx - sx, dy = hy - sy, d = Math.max(1e-6, Math.hypot(dx, dy)); double k = 1; double mx = (l1 + l2) * st; if (d > mx) { hx = sx + dx / d * mx; hy = sy + dy / d * mx; d = mx; }
     double L1 = l1, L2 = l2, lim = (Boolean.getBoolean("cp.oldik") ? 1.0 : 0.985) * (l1 + l2); if (d > lim) { k = d / lim; L1 *= k; L2 *= k; }      // never quite straight: at full stretch the bend (a sqrt of the distance) changes wildly for a hair of movement, and the knee popped
     d = Math.max(d, Math.abs(L1 - L2) + 1e-3); double ux = (hx - sx) / d, uy = (hy - sy) / d, a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -84,7 +84,7 @@ public final class FightPuppet {
     }
     for (int k = 0; k < 2; k++) {
       if (s.t[k] >= 0) continue; double u = (s.fw[k] - base) * face, err = ideal[k] - u; boolean other = s.t[1 - k] >= 0;
-      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; { double uo = ((s.t[1 - k] >= 0 ? s.to[1 - k] : s.fw[1 - k]) - base) * face, ut = ideal[k] + Math.signum(err) * 0.45 * thr[k]; ut = Math.max(uo - maxSep, Math.min(uo + maxSep, ut)); s.to[k] = base + face * ut; } s.t[k] = 0; STEPS++; STEPLEN += Math.abs(s.to[k] - s.from[k]); s.dur[k] = Math.max(0.14, Math.min(0.30, 0.26 - 0.0015 * Math.abs(s.vf) - 0.04 * lean)); }
+      if (Math.abs(err) > thr[k] && (!other || Math.abs(err) > 2.2 * thr[k])) { s.from[k] = s.fw[k]; { double uo = ((s.t[1 - k] >= 0 ? s.to[1 - k] : s.fw[1 - k]) - base) * face, ut = ideal[k] + Math.signum(err) * 0.45 * thr[k]; ut = Math.max(uo - maxSep, Math.min(uo + maxSep, ut)); s.to[k] = base + face * ut; } s.t[k] = 0; STEPS++; STEPLEN += Math.abs(s.to[k] - s.from[k]); s.dur[k] = Math.max(0.14, Math.min(0.30, 0.26 - 0.0015 * Math.abs(s.vf) - 0.04 * lean)); s.dur[k] = Math.max(s.dur[k], Math.min(0.5, Math.abs(s.to[k] - s.from[k]) / (P * (3.6 + 2.0 * lean))));      /* a long step takes longer: a foot has a top speed */ }
     }
     // ---- the body over the feet
     double[] bnS = { (bn[1][0] - tn[1][0]) * sc, (bn[1][1] - tn[1][1]) * sc };
@@ -98,7 +98,11 @@ public final class FightPuppet {
     double gy = Math.max(fy[0], fy[1]), gu = c.getT > 0 ? sm(Math.min(1, c.getT)) : 0, stand = 0.955 * Lmax * (1 - 0.10 * lean) * (1 - 0.50 * gu), hyMin = -1e9;
     for (int k = 0; k < 2; k++) { double dx = Math.abs(fl[k] - px), Lk = (k == 0 ? shinA : shinB) + thigh, hh = Math.sqrt(Math.max(1e-3, Lk * Lk * 0.972 - dx * dx)); hyMin = Math.max(hyMin, fy[k] - hh); }
     double py = Math.max(gy - stand, hyMin);
-    if (!s.pI || dt <= 0) { s.pxS = px; s.pyS = py; s.pI = true; } else { double k = Math.min(1, dt * 40); s.pxS += (px - s.pxS) * k; s.pyS += (py - s.pyS) * k; }      // the hips are a heavy part: they follow the feet a hair late, which takes the jitter out
+    double oxW = c.x + c.stX + c.leanShiftX();      // where the figure's origin is in the world
+    if (!s.pI || dt <= 0) { s.pxS = px; s.pyS = py; s.pI = true; s.pelW = oxW + face * s.pxS; }
+    else { if (s.fcI && s.fc != face) { s.pxS = face * (s.pelW - oxW); s.turnT = 0.18; }      // he turned about: the body is mirrored, but the hips stay where they were in the world and glide to their new place
+      double k = Math.min(1, dt * (s.turnT > 0 ? 12 : 40)); s.turnT = Math.max(0, s.turnT - dt); s.pxS += (px - s.pxS) * k; s.pyS += (py - s.pyS) * k; s.pelW = oxW + face * s.pxS; }
+    s.fc = face; s.fcI = true;      // the hips are a heavy part: they follow the feet a hair late, which takes the jitter out
     double[] pel = { s.pxS, s.pyS };
     // ---- torso, head
     { double age = c.sHitAge(), drop = Math.max(0, s.balPrev - c.bal); if (age < s.agePrev - 1e-9 || (age < 0.05 && s.agePrev > 0.2)) { double im = 2.2 + 9 * drop; s.rv += im; s.hv += im * 1.6; } s.agePrev = age; s.balPrev = c.bal;
@@ -131,10 +135,11 @@ public final class FightPuppet {
       ft = new double[] { shF[0] + s.fx, shF[1] + s.fy }; }
     double[] A2 = ikArmFit(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, 1, 0.3, 1, armD0), A2b = ikArmFit(shF[0], shF[1], ft[0], ft[1], l1p * sc, l2p * sc, 1.12, -1, 0.3, 1, armD0);
     { double qx = shF[0] - 0.10 * P, qy = shF[1] + 0.9 * l1p * sc; double sa = Math.hypot(A2[0] - qx, A2[1] - qy), sb = Math.hypot(A2b[0] - qx, A2b[1] - qy); if (s.fe) { sa = Math.hypot(A2[0] - s.ex, A2[1] - s.ey) + 0.25 * sa; sb = Math.hypot(A2b[0] - s.ex, A2b[1] - s.ey) + 0.25 * sb; } if (sb < sa) A2 = A2b; if (Boolean.getBoolean("cp.dbgfe") && s.fe && Math.hypot(A2[0] - s.ex, A2[1] - s.ey) > 6) System.err.println("FE sh " + (int) shF[0] + "," + (int) shF[1] + " ft " + (int) ft[0] + "," + (int) ft[1] + " l " + (int) (l1p * sc) + " " + (int) (l2p * sc) + " A2 " + (int) A2[0] + "," + (int) A2[1] + " A2b " + (int) A2b[0] + "," + (int) A2b[1] + " prev " + (int) s.ex + "," + (int) s.ey + " dt " + dt + " two " + two); A2 = fold(A2, shF[0], shF[1], A2[2], A2[3], l1p * sc, l2p * sc, P); s.ex = A2[0]; s.ey = A2[1]; s.fe = true; }      // the rear elbow hangs down: of the two ways to bend the arm he takes the one nearer a point below the shoulder, so it does not flip over when the hand passes the shoulder
-    if (Boolean.getBoolean("cp.dbgfh")) { double jd = Math.hypot(A2[2] - s.pfx, A2[3] - s.pfy); if (s.pfi && jd > 8) System.err.println("FH jump " + jd + " ft " + ft[0] + "," + ft[1] + " fists " + fsx.length + " two " + two + " rest " + rest[0] + "," + rest[1] + " hand " + hand[0] + "," + hand[1] + " sh " + shF[0] + "," + shF[1] + " A2h " + A2[2] + "," + A2[3] + " prev " + s.pfx + "," + s.pfy + " elbow " + A2[0] + "," + A2[1] + " pel " + pel[0] + "," + pel[1]); s.pfx = A2[2]; s.pfy = A2[3]; s.pfi = true; }
     // ---- legs
     double[][] L = new double[2][];
-    L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, -1); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, -1);
+    if (s.turnT > 0) { double m = -1 + 2 * sm(Math.max(0, Math.min(1, 1 - s.turnT / 0.18))); hpN[0] = pel[0] + (hpN[0] - pel[0]) * m; hpF[0] = pel[0] + (hpF[0] - pel[0]) * m; }      // after a turn about the mirrored hips would hop across the pelvis and drag the knees: they start where they were in the world and slide round
+    double kneeSide = -1; if (s.turnT > 0) kneeSide = 1 - 2 * sm(Math.max(0, Math.min(1, 1 - s.turnT / 0.18)));      // the knees swing round with the turn instead of flipping to the other side of the leg
+    L[0] = ik(hpN[0], hpN[1], fl[0], fy[0], thigh, shinA, 1.0, kneeSide); L[1] = ik((hpF[0]), hpF[1], fl[1], fy[1], thigh, shinB, 1.0, kneeSide);
     if (!fin(hc) || !fin(neck) || !fin(pel) || !fin(A1) || !fin(A2) || !fin(L[0]) || !fin(L[1]) || !fin(ad) || !(sc > 0)) { c.pup = null; c.pupPts = null; return false; }      // a bad number anywhere (a degenerate pose): drop the body's memory and let the baked pose draw this frame, rather than a garbled picture
     { double fs = (ba.h - 6 - ankN) * sc; c.pupPts = new double[][] { hc, neck, pel, { A1[0], A1[1] }, { A1[2], A1[3] }, { A2[0], A2[1] }, { A2[2], A2[3] }, { L[0][0], L[0][1] }, { L[0][2], L[0][3] + fs }, { L[1][0], L[1][1] }, { L[1][2], L[1][3] + fs } }; c.pupOx = base + face * lsh + 0 * 0; c.pupOx = c.x + c.stX + c.leanShiftX(); c.pupOy = c.y; c.pupT = System.nanoTime(); c.pupFc = c.face >= 0 ? 1 : -1; }
     // ---- draw: far arm, far leg, near leg, torso, head, near arm
