@@ -116,8 +116,8 @@ public final class GfxMast {
     int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
     double[] sflat = stint != null ? new double[] { sail[0] * stint[0] / 255, sail[1] * stint[1] / 255, sail[2] * stint[2] / 255 } : sail, base = rgb(sflat, 0.9 * k0);
     if (si < 0 || !GfxCloth.clothBands(dr, P, java.util.Collections.singletonList(P), Combat.sailTexIdx(m, si), k0, tf, 255, m.y, stint)) poly(dr, P, base, 255, tf);
-    for (double fr : new double[] { 0.3, 0.55, 0.78 }) { double[][] cr = new double[N + 1][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; double w = 0.12 * Math.sin(i * 0.9 + fr * 9); cr[i] = new double[] { t0[0] + (b0[0] - t0[0]) * (fr + w), t0[1] + (b0[1] - t0[1]) * (fr + w) }; }       // the turns of cloth lying one over the other: the edge of each shows as a crease
-      for (int i = 0; i < N; i++) { line(dr, cr[i][0], cr[i][1] + 1.2, cr[i + 1][0], cr[i + 1][1] + 1.2, 1.8, c(16, 10, 6), 70, tf); line(dr, cr[i][0], cr[i][1], cr[i + 1][0], cr[i + 1][1], 0.9, rgb(FOLD, 0.55), 190, tf); } }
+    for (int i = 0; i + 2 <= N; i += 2) { double[] t0 = top[i], b0 = bot[Math.min(N, i + 2)]; double ph = Math.sin(i * 1.7 + th);       // the cloth is wound on slantwise: its turns cross the roll as slanting creases
+      double[] t1 = top[i], b1 = bot[Math.min(N, i + 2)]; line(dr, t0[0], t0[1], b1[0], b1[1], 1.9, c(16, 10, 6), 60, tf); line(dr, t0[0] - 0.8, t0[1], b1[0] - 0.8, b1[1], 0.9, rgb(FOLD, 0.55), 190, tf); if (ph > 0.3) line(dr, top[Math.min(N, i + 1)][0], top[Math.min(N, i + 1)][1], bot[Math.min(N, i + 1)][0] + 2, bot[Math.min(N, i + 1)][1], 0.8, c(255, 250, 235), 55, tf); }
     double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
     poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
     ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
@@ -184,22 +184,11 @@ public final class GfxMast {
     if (m.ml != 0) poleAndNest.run();
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
-    else if (furl < 0.98) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
+    else if (furl < 0.98) for (double[][] ln : sh.folds) {       // the heavy folds of cloth hanging from the lines: a dark crease with the light catching the swell beside it
+      for (int i = 0; i + 1 < ln.length; i++) { double[] p0 = ln[i], p1 = ln[i + 1], dk = {18, 12, 8}; line(dr, p0[0] + 3, p0[1], p1[0] + 3, p1[1], 7, dk, 40, tf); line(dr, p0[0], p0[1], p1[0], p1[1], 2.6, dk, 90, tf); line(dr, p0[0] - 3, p0[1], p1[0] - 3, p1[1], 2.4, c(255, 250, 235), 45, tf); }
+    }
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
-    if (furl < 0.98) for (int fi = 0; fi < sh.flaps.size(); fi++) {       // the foot turned up over the face of the sail: a second layer of the same cloth lying on the first
-      double[][] fl = sh.flaps.get(fi); if (fl.length < 4) continue; int hsi = fi < sh.bundles.size() && sh.bundles.get(fi).length > 6 ? (int) sh.bundles.get(fi)[6] : -1;
-      double[] hst = hsi >= 0 && m.sct != null && hsi < m.sct.length && m.sct[hsi] != null && m.sct[hsi].length >= 3 ? m.sct[hsi] : null; double[] hfl = hst != null ? new double[] { SAIL[0] * hst[0] / 255, SAIL[1] * hst[1] / 255, SAIL[2] * hst[2] / 255 } : SAIL;
-      ArrayList<double[][]> sl = slabs(fl); if (sl.isEmpty()) continue;
-      double[][] sh2 = new double[fl.length][]; for (int i = 0; i < fl.length; i++) sh2[i] = new double[] { fl[i][0] + 1.5, fl[i][1] + 4 }; for (double[][] q : slabs(sh2)) poly(dr, q, c(18, 12, 8), 85, tf);       // the shade the turned-up cloth throws on the cloth under it
-      double kf = k0 * 1.07; if (hsi < 0 || !GfxCloth.clothBands(dr, fl, sl, Combat.sailTexIdx(m, hsi), kf, tf, 255, m.y, hst)) for (double[][] q : sl) poly(dr, q, rgb(hfl, 0.95 * kf), 255, tf);
-      int nf = fl.length / 2;
-      for (int j = 1; j <= 3; j++) { double v = j / 4.0; for (int i = 0; i + 1 < nf; i++) { double[] a0 = fl[i], a1 = fl[i + 1], t0 = fl[fl.length - 1 - i], t1 = fl[fl.length - 2 - i];       // the cloth lies in layers: each turn over shows its edge, with a shadow under it and a light line along it
-          double x0 = t0[0] + (a0[0] - t0[0]) * v, y0 = t0[1] + (a0[1] - t0[1]) * v, x1 = t1[0] + (a1[0] - t1[0]) * v, y1 = t1[1] + (a1[1] - t1[1]) * v;
-          line(dr, x0, y0 + 1.6, x1, y1 + 1.6, 2.4, c(18, 12, 8), 70, tf); line(dr, x0, y0, x1, y1, 1.1, rgb(FOLD, 0.6), 200, tf); line(dr, x0, y0 - 1.1, x1, y1 - 1.1, 0.8, c(255, 250, 235), 60, tf); } }
-      for (int i = 0; i + 1 < nf; i++) line(dr, fl[i][0], fl[i][1], fl[i + 1][0], fl[i + 1][1], 1.3, rgb(FOLD, 0.7), 255, tf);       // the edge of the cloth (its foot rope)
-      for (int i = nf; i + 1 < fl.length; i++) line(dr, fl[i][0], fl[i][1], fl[i + 1][0], fl[i + 1][1], 3.2, rgb(hfl, 1.12 * k0), 255, tf);       // the fold: a rounded edge where the cloth turns back
-    }
     if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.2, c(196, 160, 98), 255, tf); }       // the buntlines, seen running down to the foot and round it
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
