@@ -137,7 +137,7 @@ public final class Game {
   }
   /** one frame of the harbour: waves and the ship's float, the ship held at `anchorX` (the world x of the middle of the hull) */
   public static void portStep(double dt, double anchorX) {
-    World S = W(); Body p = S.player; if (p == null) return; dt = Math.min(dt, 0.05); S.t += dt; Input in = new Input(); update(dt, in);
+    World S = W(); Body p = S.player; if (p == null) return; dt = Math.min(dt, 0.05); S.t += dt; S.furlLvl = 2; S.furled = true; Input in = new Input(); update(dt, in);       // in port the sails are furled tight
     double c = Math.cos(p.ang), sn = Math.sin(p.ang); double[] m = p.worldOf(hullMid(p), 0); p.x += anchorX - m[0]; p.vx = 0;
   }
   /** design-space x of the middle of the hull */
@@ -180,7 +180,7 @@ public final class Game {
   public static String compass(double a) { String[] n = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }; int i = (int) Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8; return n[i]; }
   static void physicsStep(double dt) {
     World S = W();
-    { double tg = S.furled ? 1 : 0, st = dt / FURL_SECONDS; S.furlK = S.furlK < tg ? Math.min(tg, S.furlK + st) : Math.max(tg, S.furlK - st); }
+    { double tg = S.furlLvl * 0.5, st = dt / FURL_SECONDS; S.furlK = S.furlK < tg ? Math.min(tg, S.furlK + st) : Math.max(tg, S.furlK - st); }
     for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
     for (Combat.Ball b : S.balls) if (b.rig != null && b.rig.drawer() == b) b.rig.step(dt);       // joined shots: keep the parts together
     for (Combat.Lost l : S.lost) { l.vy += PXG * dt; l.x += l.vx * dt; l.y += l.vy * dt; }
@@ -213,7 +213,7 @@ public final class Game {
       if (in.anchorEdge) AnchorPlay.press(S, p);
       Salvage.input(S, p, in.mouseDown, in.aimX, in.aimY, in.salvageEdge); pickTarget(S, p, in.mouseDown, in.aimX, in.aimY, in.uiHover);
       if (p.squad != null && p.squad.gunMode == 0 && p.squad.target == null && !AUTO_FOE && S.t - noTargetT > 40) { Body fo = nearestFoe(S, p, p.x, p.y); if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 9000) { noTargetT = S.t; S.say("Ships are near and no target is chosen: at the helm, click the ship the guns must work on"); } }
-      if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Furling the sails" : "Setting the sails"); }
+      if (in.furlEdge) { S.furlLvl = (S.furlLvl + 1) % 3; S.furled = S.furlLvl > 0; S.say(S.furlLvl == 0 ? "Setting the sails" : S.furlLvl == 1 ? "Clewing up the sails (half furled)" : "Furling the sails (tight)"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       boolean manual = p.squad != null && p.squad.gunMode != 0; boolean atWill = p.squad != null && !manual, check = p.squad != null && !manual && p.squad.checkAimT > 0; boolean prep = p.squad == null || check || prepZone(S, p);      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       double[] bAim = p.squad != null && !manual && p.squad.battle ? battleAim(S, p) : null;      // battle order: everybody lays on the enemy's strongest gun

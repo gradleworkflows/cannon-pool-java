@@ -144,19 +144,23 @@ public final class Sails {
   }
   static double[] gatherPt(double[] p, double[] b, double fk) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), tt = clamp(((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, 0, 1), qx = b[0] + tt * dx, qy = b[1] + tt * dy;
-    double k = (1 - fk) * (1 + 0.3 * Math.sin(tt * Math.PI * 7) * Math.min(1, fk * 3));       // the foot is drawn up in scallops, between the buntlines
+    double k = (1 - fk) * (1 + 0.18 * Math.cos(tt * Math.PI * 12) * Math.min(1, fk * 3));       // the foot is drawn up in scallops, between the buntlines
     return new double[] { qx + (p[0] - qx) * k, qy + (p[1] - qy) * k };
   }
   static void gather(Shape s, Shape fb, double fk) {
-    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>();
+    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear();
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
       double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
       nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i });       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
-      double[][] r = new double[p.length][]; for (int q = 0; q < p.length; q++) r[q] = gatherPt(p[q], b, fk); s.sails.set(i, r);
+      double[][] pr = new double[p.length][]; for (int q = 0; q < p.length; q++) pr[q] = gatherPt(p[q], b, fk);
+      ArrayList<double[]> dn = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) dn.add(gatherPt(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }, b, fk)); }       // finer cut, so the foot can be drawn up in scallops
+      double[][] r = pr; s.sails.set(i, dn.toArray(new double[0][]));
+      for (int q = 0; q < p.length; q++) { double[] o = p[q]; double tt = clamp(((o[0] - b[0]) * dx + (o[1] - b[1]) * dy) / L2, 0, 1), dd = Math.hypot(o[0] - b[0] - tt * dx, o[1] - b[1] - tt * dy);
+        if (dd > 0.8 * md && tt > 0.04 && tt < 0.96) { double[] a = { b[0] + tt * dx, b[1] + tt * dy + 2 }, z = r[q]; double[][] ln = new double[6][]; for (int k = 0; k < 6; k++) { double v = k / 5.0; ln[k] = new double[] { a[0] + (z[0] - a[0]) * v + Math.sin(v * Math.PI) * 2.5 * (q % 2 == 0 ? 1 : -1), a[1] + (z[1] - a[1]) * v }; } s.folds.add(ln); } }       // the pleats of cloth hauled up to the yard
       if (i < s.corners.size()) { double[][] c = s.corners.get(i); double[][] nc = new double[c.length][]; for (int q = 0; q < c.length; q++) nc[q] = gatherPt(c[q], b, fk); s.corners.set(i, nc); }
     }
-    s.folds.clear(); s.seams.clear(); s.bundles.addAll(nbs);
+    s.seams.clear(); s.bundles.addAll(nbs);
     fb.bundles.clear(); for (double[] b : nbs) { double[] nb = b.clone(); nb[5] = 1; fb.bundles.add(nb); }
   }
 

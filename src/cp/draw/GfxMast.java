@@ -77,6 +77,18 @@ public final class GfxMast {
       }
     }
   }
+  /** a cloth outline that is not convex (the scalloped foot of a half-furled sail) cut into thin vertical slabs, each of them near enough to convex to be filled alone */
+  static ArrayList<double[][]> slabs(double[][] s) {
+    double x0 = 1e18, x1 = -1e18; for (double[] q : s) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); }
+    ArrayList<double[][]> out = new ArrayList<>(); int n = Math.max(1, (int) Math.ceil((x1 - x0) / 8));
+    for (int i = 0; i < n; i++) { double a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n + 0.6; double[][] c = clipX(clipX(s, a, true), b, false); if (c.length >= 3) out.add(c); }
+    return out;
+  }
+  static double[][] clipX(double[][] P, double x, boolean keepRight) {
+    ArrayList<double[]> o = new ArrayList<>(); for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; boolean ia = keepRight ? a[0] >= x : a[0] <= x, ib = keepRight ? b[0] >= x : b[0] <= x;
+      if (ia) o.add(a); if (ia != ib) { double t = (x - a[0]) / (b[0] - a[0]); o.add(new double[] { x, a[1] + (b[1] - a[1]) * t }); } }
+    return o.toArray(new double[0][]);
+  }
   static boolean convexPoly(double[][] s) {
     int sg = 0;
     for (int i = 0; i < s.length; i++) { double[] a = s[i], b = s[(i + 1) % s.length], c = s[(i + 2) % s.length]; double z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(z) < 1e-6) continue; int g = z > 0 ? 1 : -1; if (sg == 0) sg = g; else if (g != sg) return false; }
@@ -151,12 +163,12 @@ public final class GfxMast {
         else {
           ArrayList<double[][]> w2 = new ArrayList<>();
           for (Geo.Part c : Geo.convexPartsNC(copy2(s))) { double cx = 0, cy = 0; for (double[] q : c.pts) { cx += q[0]; cy += q[1]; } cx /= c.pts.length; cy /= c.pts.length; double[][] o = new double[c.pts.length][]; for (int i = 0; i < o.length; i++) { double dx = c.pts[i][0] - cx, dy = c.pts[i][1] - cy, l = Jx.hypot(dx, dy); if (l == 0) l = 1; o[i] = new double[] { c.pts[i][0] + dx / l * 0.5, c.pts[i][1] + dy / l * 0.5 }; } w2.add(o); }
-          wp = w2;
+          { ArrayList<double[][]> sl = slabs(s); if (!sl.isEmpty()) w2 = sl; } wp = w2;
         }
         List<double[][]> pieces = wp.isEmpty() ? Collections.singletonList(s) : wp;
         double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si);
         boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
-        if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; poly(dr, s, rgb(sflat, k), 255, tf); }
+        if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; for (double[][] q : pieces) poly(dr, q, rgb(sflat, k), 255, tf); }
       }
       { double[][] rs0 = rest != null && si < rest.sails.size() ? rest.sails.get(si) : null; SailLight.shade(dr, s, rs0, wp == null || wp.isEmpty() ? Collections.singletonList(s) : wp, tf, t, wind, furled); }
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
@@ -168,7 +180,7 @@ public final class GfxMast {
     if (m.ml != 0) poleAndNest.run();
     double[] foldCol = new double[3]; for (int i = 0; i < 3; i++) foldCol[i] = FOLD[i] * 0.588 + SAIL[i] * k0 * 0.412;
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
-    else if (!furled) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
+    else if (furl < 0.98) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);

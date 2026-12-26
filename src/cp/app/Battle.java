@@ -389,7 +389,7 @@ public final class Battle {
     if (S.vsEnemy != null || vs) { Body e = S.vsEnemy; int eg = 0; if (e != null) for (Body.Gun c : e.cannons) if (c.alive) eg++; h.append("ENEMY ").append(bar(e != null ? Combat.hullFrac(e) : 0, 20)).append("  ").append(Math.round(100 * (e != null ? Combat.hullFrac(e) : 0))).append("%   guns: ").append(eg).append("\n"); }
     else h.append("SCORE ").append(S.score).append("   WAVE ").append(S.wave).append("   GOLD ").append(S.gold).append("\n");
     int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
-    h.append("WIND  ").append(S.wind.dir > 0 ? ">>>" : "<<<").append(" ").append(String.format(Locale.ROOT, "%.1f", S.wind.speed)).append(S.windFade ? " (shifting)" : "").append("   sails: ").append(S.furled ? "FURLED" : "set").append("  masts: ").append(masts).append("\n");
+    h.append("WIND  ").append(S.wind.dir > 0 ? ">>>" : "<<<").append(" ").append(String.format(Locale.ROOT, "%.1f", S.wind.speed)).append(S.windFade ? " (shifting)" : "").append("   sails: ").append(S.furlLvl == 2 ? "FURLED" : S.furlLvl == 1 ? "half furled" : "set").append("  masts: ").append(masts).append("\n");
     h.append("A/D sail (square sails need a following wind)  F furl  X anchor  wheel/Q/E zoom  IJKL or middle-drag pan  C recentre  hold mouse = charge, release = fire");
     if (S.grace && !S.over && !campaign) h.append("\nSea trial: your ship must stay afloat until the enemy arrives...");
     if (S.msgT > 0) h.append("\n").append(S.msg);
@@ -432,7 +432,7 @@ public final class Battle {
     int masts = 0; for (Mast k : p.masts) if (k.alive) masts++;
     L.add("WIND  " + (S.wind.dir > 0 ? ">>>" : "<<<") + " " + String.format(Locale.ROOT, "%.1f", S.wind.speed) + (S.windFade ? " (shifting)" : ""));
     if (p.squad != null) { int alive = 0, tot = 0, inw = 0, away = 0; for (Crew c : p.squad.everyone()) { tot++; if (!c.dead()) alive++; if (c.inWater && !c.dead()) inw++; if (c.sq != c.home && !c.dead() || c.raid >= 2) away++; } L.add("CREW  " + alive + " of " + tot); if (inw > 0) L.add("   in the water: " + inw); if (away > 0) L.add("   boarding: " + away); }
-    L.add("SAILS  " + (S.furled ? "FURLED" : "set") + "   masts " + masts);
+    L.add("SAILS  " + (S.furlLvl == 2 ? "FURLED" : S.furlLvl == 1 ? "half furled" : "set") + "   masts " + masts);
     if (p.leaks != null && !p.leaks.isEmpty()) L.add("LEAKS  " + p.leaks.size() + (p.wetLeaks != 0 ? "  (" + p.wetLeaks + " under water!)" : ""));
     String boat = cp.Salvage.status(S, p); if (boat != null) L.add(boat);
     List<String> hint = Yui_wrap("A/D sail, F furl, X anchor, B boat (barrel or men overboard), N bell, V fog bell, wheel/Q/E zoom, IJKL pan, C recentre, hold mouse = charge, release = fire", RP_W - 40, 11);
