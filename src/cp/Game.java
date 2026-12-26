@@ -180,7 +180,7 @@ public final class Game {
   public static String compass(double a) { String[] n = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }; int i = (int) Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8; return n[i]; }
   static void physicsStep(double dt) {
     World S = W();
-    { double tg = S.furlLvl * 0.5, st = dt / FURL_SECONDS; S.furlK = S.furlK < tg ? Math.min(tg, S.furlK + st) : Math.max(tg, S.furlK - st); }
+    { double tg = S.furlLvl * 0.5, st = dt / FURL_SECONDS * S.furlRate; S.furlK = S.furlK < tg ? Math.min(tg, S.furlK + st) : Math.max(tg, S.furlK - st); }
     for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
     for (Combat.Ball b : S.balls) if (b.rig != null && b.rig.drawer() == b) b.rig.step(dt);       // joined shots: keep the parts together
     for (Combat.Lost l : S.lost) { l.vy += PXG * dt; l.x += l.vx * dt; l.y += l.vy * dt; }

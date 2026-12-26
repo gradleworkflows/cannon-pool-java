@@ -304,6 +304,41 @@ public final class Squad {
       }
     }
   }
+  // ------------------------------------------------------------------ sail duty: setting and furling the sails is done by the crew, led by the Boatswain
+  public boolean sailWanted; double sdT; boolean sailSaid;
+  /** the walkable spots nearest to a mast's foot, the nearest of each separate deck first (some decks cannot be walked to from others) */
+  ArrayList<Integer> mastNodes(double mx, double my, double dxOff) {
+    java.util.HashMap<Integer, Integer> bestOf = new java.util.HashMap<>(); java.util.HashMap<Integer, Double> bdOf = new java.util.HashMap<>();
+    for (int i = 0; i < nav.nodes.size(); i++) { if (!nav.reach[i]) continue; double[] p = nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue; double d = Math.abs(p[0] - (mx + dxOff)) + 2 * Math.abs(p[1] - my); if (d > 260) continue; int cp = comp[i]; Double o = bdOf.get(cp); if (o == null || d < o) { bdOf.put(cp, d); bestOf.put(cp, i); } }
+    ArrayList<Integer> cs = new ArrayList<>(bestOf.keySet()); cs.sort((x, y) -> Double.compare(bdOf.get(x), bdOf.get(y))); ArrayList<Integer> r = new ArrayList<>(); for (int cp : cs) r.add(bestOf.get(cp)); return r;
+  }
+  int mastNode(double mx, double my, double dxOff) { ArrayList<Integer> l = mastNodes(mx, my, dxOff); return l.isEmpty() ? -1 : l.get(0); }
+  static boolean DBG_SAIL = Boolean.getBoolean("cp.dbgsail");
+  void sailDuty(double dt) {
+    World S = World.S; if (S == null || body == null || !body.player) { sailWanted = false; return; }
+    if (body.masts.isEmpty()) { sailWanted = false; S.furlRate = 1; return; }
+    boolean need = Math.abs(S.furlK - S.furlLvl * 0.5) > 1e-4;
+    if (!need) { sailWanted = false; sailSaid = false; S.furlRate = 1; return; }
+    sailWanted = true; if (!sailSaid) { sailSaid = true; S.say(S.furlLvl > 0 ? "Boatswain: all hands to the sails!" : "Boatswain: all hands, loose the sails!"); }
+    int hauling = 0; boolean bos = false; for (Crew c : crew) if (c.mode == Crew.M_SAIL && !c.dead() && !c.moving()) { if (c.sailRole == 1) bos = true; else if (c.hauling) hauling++; }
+    int nm = Math.max(1, body.masts.size()), want = Math.min(10, 2 * nm);
+    S.furlRate = Math.max(0.08, Math.min(1.5, hauling / (double) want)) * (bos ? 1.15 : 1);       // few hands: it takes long; nobody free: hardly moves at all
+    sdT -= dt; if (sdT > 0) return; sdT = 0.7;
+    int[] have = new int[nm]; int bosAt = 0; for (Crew c : crew) if (c.mode == Crew.M_SAIL) { int k = 0; double bdx = 1e18; for (int mi = 0; mi < nm; mi++) { double dx2 = Math.abs(body.masts.get(mi).x - c.sailMastX); if (dx2 < bdx) { bdx = dx2; k = mi; } } if (c.sailRole == 1) bosAt++; else have[k]++; }
+    for (int mi = 0; mi < nm; mi++) {
+      Mast m = body.masts.get(mi); if (Sails.isRopeSail(m)) continue;
+      for (int n = have[mi]; n < 2; n++) {
+        Crew best = null; int node = -1;
+        for (int nd : mastNodes(m.x, m.y, (n % 2 == 0 ? -1 : 1) * (14 + 16 * (n / 2)))) { double[] np = nav.nodes.get(nd); double bd = 1e18;
+          for (Crew c : crew) { if (!c.canSail()) continue; int h = c.here(); if (h < 0 || comp[h] != comp[nd]) continue; double d = Math.abs(c.x - np[0]) + 2 * Math.abs(c.y - np[1]) + (c.sailor != null && "bosun".equals(c.sailor.job) ? 1e6 : 0) + (c.mode == Crew.M_SLEEP ? 3000 : 0); if (d < bd) { bd = d; best = c; node = nd; } }
+          if (best != null) break; }
+        if (best == null) { double bdd = 1e18; for (Crew c : crew) { if (!c.canSail() || c.here() < 0) continue; double d = Math.abs(c.x - m.x) + (c.mode == Crew.M_SLEEP ? 3000 : 0); if (d < bdd) { bdd = d; best = c; } }       // the ropes are belayed at the pins of whichever deck the hands can reach
+          if (best != null) { int cp = comp[best.here()], nb = -1; double nd2 = 1e18; for (int i = 0; i < nav.nodes.size(); i++) { if (!nav.reach[i] || comp[i] != cp) continue; double[] p = nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue; double d = Math.abs(p[0] - m.x) + 2 * Math.abs(p[1] - m.y); if (d < nd2) { nd2 = d; nb = i; } } node = nb; if (node < 0) best = null; } }
+        if (best == null) break; best.startSail(node, 0, m.x);
+      }
+    }
+    if (bosAt == 0) { Crew bo = null; for (Crew c : crew) if (c.sailor != null && "bosun".equals(c.sailor.job) && c.canSail()) { bo = c; break; } if (bo != null && nm > 0) { Mast m = body.masts.get(0); int node = mastNode(m.x, m.y, 40); int h = bo.here(); if (node >= 0 && h >= 0 && comp[h] == comp[node]) bo.startSail(node, 1, m.x); } }
+  }
   // ------------------------------------------------------------------ cook duty: the cook works the stove, then the table and the pantry of the galley
   public static final class CookSpot { public int node; public String what; public double secs, fx; }
   public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
@@ -388,7 +423,7 @@ public final class Squad {
   }
   public void update(double dt) {
     refreshHoles(dt);
-    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
     captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);

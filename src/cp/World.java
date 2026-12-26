@@ -14,6 +14,7 @@ public final class World {
   /** the living sea (fish, sharks, whales, the Leviathan and the Colossus), the chart depth under the ship (m) and whether the ship is over Leviathan's Rest; foams, spouts and puffs are this frame's effects for the renderer: {x, y, size, vx}, {x, y, height}, {x, y, size, kind} */
   public final Creatures sea = new Creatures(); public double floorM = 2500; public boolean pit; public final ArrayList<double[]> foams = new ArrayList<>(), spouts = new ArrayList<>(), puffs = new ArrayList<>();
   public Sails.Wind wind = new Sails.Wind(1, 0.75); public double windBase = 0.8, windT, windNext = 50; public boolean chartWind; public double heading, windAng, windSp = 0.8; public boolean windFade, windInit; public double[] wph = new double[3]; public double nextSquall = 30, squallLeft, squallDur = 1, squallAmp, nextLull = 60, lullLeft, lullDur = 1; public double gustT, gustTo = 0.5;
+  /** how fast the sails move: set by the crew hauling on the ropes (1 = a full gang) */ public double furlRate = 1;
   public boolean furled; /** how far the sails are gathered up, 0 set .. 1 furled: follows `furled` over a few seconds */ public double furlK; /** 0 sails set, 1 half furled (clewed up, as at sea), 2 fully furled (tight, as in port) */ public int furlLvl; public int anchorSt; public double anchorP; public boolean anchorDrag; public double anchorT;      // the anchor: AnchorPlay.STOWED / LOWERING / SET / HEAVING, how far down (0..1), dragging
   public Body player;
   public ArrayList<Fx> fxList = new ArrayList<>();
