@@ -159,7 +159,8 @@ public final class Sails {
     double edge = Math.min(1, Math.abs(tt - 0.5) * 2), lift = 1 - 0.55 * edge * edge * Math.sin(Math.min(1, fk * 2) * Math.PI / 2);       // the leechlines haul the sides up first: the cloth at the ends hangs shorter
     double ws = wc * wc * (3 - 2 * wc), dd = capD > 1e-6 ? lift * ((1 - ws) * dep + ws * capD * Math.tanh(dep / capD)) : 0, hp = Math.hypot(px, py), kk;
     { double s1 = clamp((fk - 0.5) / 0.5, 0, 1), s2 = clamp(s1 / 0.5, 0, 1), Dh = 0.3 * L * Math.tanh(0.5 * GMD / (0.3 * L)), ddB = GMD > 1e-6 ? Math.min(1, hp / GMD) * Dh * (1 - s1) : 0;       // from half furled on, the foot is rolled up from the bottom: the cloth hangs straight and flat, its foot rising to the yard
-      s2 = s2 * s2 * (3 - 2 * s2); dd = dd * (1 - s2) + ddB * s2; kk = hp > 1e-6 ? dd / hp : k; }
+      s2 = s2 * s2 * (3 - 2 * s2); if (Math.abs(dy) > 0.15 * L) s2 = 0;       // a sail on a slanted spar (lateen, gaff) is not wound up from a level foot: it is gathered along its spar
+      dd = dd * (1 - s2) + ddB * s2; kk = hp > 1e-6 ? dd / hp : k; }
     double fs = clamp(fk / 0.35, 0, 1), slump = Math.signum(lat) * dd * 0.35 * edge * fs * fs * (3 - 2 * fs), pull = 1 - 0.14 * Math.sin(Math.min(1, fk * 2) * Math.PI / 2) * (1 - fk);       // with no sheet to hold it out, the side cloth falls in toward the mast
     t2 = 0.5 + (t2 - 0.5) * pull;
     return new double[] { b[0] + t2 * dx + px * kk - (dx / L) * slump, b[1] + t2 * dy + py * kk - (dy / L) * slump };
