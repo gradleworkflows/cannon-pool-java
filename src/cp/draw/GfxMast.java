@@ -123,12 +123,12 @@ public final class GfxMast {
   }
   static void furlRoll1(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below, double scale, double depth, boolean ropes) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
-    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * scale * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
+    double fin = clamp((fk - 0.9) / 0.1, 0, 1); fin = fin * fin * (3 - 2 * fin); double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * scale * (1 - 0.38 * fin), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     double sm0 = clamp((fk - 0.5) / 0.5, 0, 1), sm = sm0 * sm0 * (3 - 2 * sm0);
     final double cen = Math.max(depth + th * (0.95 - 0.75 * (1 - sm0)), th * 0.95 + 1.5);
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (3.2 + 3.8 * fin))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
@@ -207,7 +207,7 @@ public final class GfxMast {
         ArrayList<double[][]> pcs = new ArrayList<>(); for (Geo.Part c : Geo.convexPartsNC(copy2(s))) pcs.add(c.pts);
         for (double[][] h : hs) { ArrayList<double[][]> nx = new ArrayList<>(); for (double[][] q : pcs) { if (Geo.satGap(q, h) >= -0.2) nx.add(q); else for (double[][] r : Cut.convexDiff(q, h)) if (Math.abs(Geo.polyArea(r)) > 0.3) nx.add(r); } pcs = nx; }
         wp = pcs;
-        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si);
+        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si); if (si < sh.rdense.size() && sh.rdense.get(si) != null && sh.rdense.get(si).length == s.length) rs = sh.rdense.get(si);
         boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pcs, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
         if (!ok && !GfxCloth.clothBands(dr, s, pcs, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; for (double[][] q : pcs) poly(dr, q, rgb(sflat, k), 255, tf); }
       } else {
@@ -218,7 +218,7 @@ public final class GfxMast {
           { ArrayList<double[][]> sl = slabs(s); if (!sl.isEmpty()) w2 = sl; } wp = w2;
         }
         List<double[][]> pieces = wp.isEmpty() ? Collections.singletonList(s) : wp;
-        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si);
+        double[][] rs = rest != null ? rest.sails.get(si) : sh.sails.get(si); if (si < sh.rdense.size() && sh.rdense.get(si) != null && sh.rdense.get(si).length == s.length) rs = sh.rdense.get(si);
         boolean ok = rs != null && rs.length == s.length && GfxCloth.clothMesh(dr, s, rs, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.x, m.y, stint, lean);
         if (!ok && !GfxCloth.clothBands(dr, s, pieces, Combat.sailTexIdx(m, si), k, tf, 255, m.y, stint)) { flat[0] = true; for (double[][] q : pieces) poly(dr, q, rgb(sflat, k), 255, tf); }
       }
