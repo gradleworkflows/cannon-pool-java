@@ -116,6 +116,8 @@ public final class GfxMast {
     int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
     double[] sflat = stint != null ? new double[] { sail[0] * stint[0] / 255, sail[1] * stint[1] / 255, sail[2] * stint[2] / 255 } : sail, base = rgb(sflat, 0.9 * k0);
     if (si < 0 || !GfxCloth.clothBands(dr, P, java.util.Collections.singletonList(P), Combat.sailTexIdx(m, si), k0, tf, 255, m.y, stint)) poly(dr, P, base, 255, tf);
+    for (double fr : new double[] { 0.3, 0.55, 0.78 }) { double[][] cr = new double[N + 1][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; double w = 0.12 * Math.sin(i * 0.9 + fr * 9); cr[i] = new double[] { t0[0] + (b0[0] - t0[0]) * (fr + w), t0[1] + (b0[1] - t0[1]) * (fr + w) }; }       // the turns of cloth lying one over the other: the edge of each shows as a crease
+      for (int i = 0; i < N; i++) { line(dr, cr[i][0], cr[i][1] + 1.2, cr[i + 1][0], cr[i + 1][1] + 1.2, 1.8, c(16, 10, 6), 70, tf); line(dr, cr[i][0], cr[i][1], cr[i + 1][0], cr[i + 1][1], 0.9, rgb(FOLD, 0.55), 190, tf); } }
     double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
     poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
     ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
@@ -185,17 +187,18 @@ public final class GfxMast {
     else if (furl < 0.98) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
-    if (furl < 0.98) for (int fi = 0; fi < sh.feet.size(); fi++) {       // the foot curls up on itself as the cloth is taken in: a roll along the hem that swells as more cloth goes into it
-      double[][] ft = sh.feet.get(fi); if (ft.length < 2) continue; double md = 0; for (double[] bd : sh.bundles) if (bd.length > 6 && (int) bd[6] == fi) md = bd[4];
-      double w = (1.5 + Math.min(9, 0.04 * md)) * Math.min(1, furl * 3) * (1 - 0.5 * furl), up = w * 0.55 * (CURL_BACK ? -1.6 : 1); double[][] hi = new double[ft.length][]; for (int i = 0; i < ft.length; i++) hi[i] = new double[] { ft[i][0], ft[i][1] - up };
-      int hsi = fi < sh.bundles.size() && sh.bundles.get(fi).length > 6 ? (int) sh.bundles.get(fi)[6] : -1; double[] hst = hsi >= 0 && m.sct != null && hsi < m.sct.length && m.sct[hsi] != null && m.sct[hsi].length >= 3 ? m.sct[hsi] : null;
-      double[] hfl = hst != null ? new double[] { SAIL[0] * hst[0] / 255, SAIL[1] * hst[1] / 255, SAIL[2] * hst[2] / 255 } : SAIL;
-      for (int i = 0; i + 1 < ft.length; i++) { double[] p0 = ft[i], p1 = ft[i + 1]; double sl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (sl > 14 || sl < 1e-6) continue;       // the rolled hem: each short stretch is a strip of the sail's own cloth
-        double nx = -(p1[1] - p0[1]) / sl * w * 0.8, ny = (p1[0] - p0[0]) / sl * w * 0.8; double[][] q = { { p0[0] - nx, p0[1] - ny - up }, { p1[0] - nx, p1[1] - ny - up }, { p1[0] + nx, p1[1] + ny - up }, { p0[0] + nx, p0[1] + ny - up } };
-        if (hsi < 0 || !GfxCloth.clothBands(dr, q, java.util.Collections.singletonList(q), Combat.sailTexIdx(m, hsi), k0 * 0.85, tf, 255, m.y, hst)) poly(dr, q, rgb(hfl, 0.8 * k0), 255, tf);
-        line(dr, p0[0], p0[1] + (CURL_BACK ? -0.7 : 0.7) * w - up, p1[0], p1[1] + (CURL_BACK ? -0.7 : 0.7) * w - up, w * 0.5, c(20, 14, 10), 90, tf);       // the shade under the turn
-        line(dr, p0[0], p0[1] + (CURL_BACK ? 0.6 : -0.6) * w - up, p1[0], p1[1] + (CURL_BACK ? 0.6 : -0.6) * w - up, 0.8, c(255, 250, 235), 70, tf);       // light along the top of it
-      }
+    if (furl < 0.98) for (int fi = 0; fi < sh.flaps.size(); fi++) {       // the foot turned up over the face of the sail: a second layer of the same cloth lying on the first
+      double[][] fl = sh.flaps.get(fi); if (fl.length < 4) continue; int hsi = fi < sh.bundles.size() && sh.bundles.get(fi).length > 6 ? (int) sh.bundles.get(fi)[6] : -1;
+      double[] hst = hsi >= 0 && m.sct != null && hsi < m.sct.length && m.sct[hsi] != null && m.sct[hsi].length >= 3 ? m.sct[hsi] : null; double[] hfl = hst != null ? new double[] { SAIL[0] * hst[0] / 255, SAIL[1] * hst[1] / 255, SAIL[2] * hst[2] / 255 } : SAIL;
+      ArrayList<double[][]> sl = slabs(fl); if (sl.isEmpty()) continue;
+      double[][] sh2 = new double[fl.length][]; for (int i = 0; i < fl.length; i++) sh2[i] = new double[] { fl[i][0] + 1.5, fl[i][1] + 4 }; for (double[][] q : slabs(sh2)) poly(dr, q, c(18, 12, 8), 85, tf);       // the shade the turned-up cloth throws on the cloth under it
+      double kf = k0 * 1.07; if (hsi < 0 || !GfxCloth.clothBands(dr, fl, sl, Combat.sailTexIdx(m, hsi), kf, tf, 255, m.y, hst)) for (double[][] q : sl) poly(dr, q, rgb(hfl, 0.95 * kf), 255, tf);
+      int nf = fl.length / 2;
+      for (int j = 1; j <= 3; j++) { double v = j / 4.0; for (int i = 0; i + 1 < nf; i++) { double[] a0 = fl[i], a1 = fl[i + 1], t0 = fl[fl.length - 1 - i], t1 = fl[fl.length - 2 - i];       // the cloth lies in layers: each turn over shows its edge, with a shadow under it and a light line along it
+          double x0 = t0[0] + (a0[0] - t0[0]) * v, y0 = t0[1] + (a0[1] - t0[1]) * v, x1 = t1[0] + (a1[0] - t1[0]) * v, y1 = t1[1] + (a1[1] - t1[1]) * v;
+          line(dr, x0, y0 + 1.6, x1, y1 + 1.6, 2.4, c(18, 12, 8), 70, tf); line(dr, x0, y0, x1, y1, 1.1, rgb(FOLD, 0.6), 200, tf); line(dr, x0, y0 - 1.1, x1, y1 - 1.1, 0.8, c(255, 250, 235), 60, tf); } }
+      for (int i = 0; i + 1 < nf; i++) line(dr, fl[i][0], fl[i][1], fl[i + 1][0], fl[i + 1][1], 1.3, rgb(FOLD, 0.7), 255, tf);       // the edge of the cloth (its foot rope)
+      for (int i = nf; i + 1 < fl.length; i++) line(dr, fl[i][0], fl[i][1], fl[i + 1][0], fl[i + 1][1], 3.2, rgb(hfl, 1.12 * k0), 255, tf);       // the fold: a rounded edge where the cloth turns back
     }
     if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.2, c(196, 160, 98), 255, tf); }       // the buntlines, seen running down to the foot and round it
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
