@@ -104,10 +104,10 @@ public final class GfxMast {
   /** the rolled-up cloth along a yard b = {x0, y0, x1, y1, thickness, furl}: lumpy, with a gasket (tie) every few paces; the roll swells as more cloth is gathered into it */
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
-    double th = 1 + Math.min(16, Math.max(3.5, 0.1 * b[4])) * fk;       // half-thickness of the roll
+    double th = 1 + Math.min(16, Math.max(3.5, 0.1 * b[4])) * fk, gap = Math.max(12, th * 3.4);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 60), lump = 1 + 0.07 * Math.sin(u * L * 0.3) + 0.04 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.55 + 0.45 * Math.sqrt(ends)) * lump, cx = b[0] + dx * u - nx * th * 0.55, cy = b[1] + dy * u - ny * th * 0.55;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 60), lump = 1 + 0.07 * Math.sin(u * L * 0.3) + 0.04 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.55 + 0.45 * Math.sqrt(ends)) * lump * (1 + 0.3 * Math.pow(Math.sin(Math.PI * ((u * L / gap) % 1.0)), 0.6)), cx = b[0] + dx * u - nx * th * 0.55, cy = b[1] + dy * u - ny * th * 0.55;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       top[i] = new double[] { cx - nx * r, cy - ny * r }; bot[i] = new double[] { cx + nx * r, cy + ny * r };
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
@@ -117,8 +117,8 @@ public final class GfxMast {
     double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
     poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
     ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
-    double gap = Math.max(10, th * 2.6); for (double d = gap * 0.5; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * 0.55, cy = b[1] + uy * d - ny * th * 0.55;
-      line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 1.1, c(96, 74, 46), 255, tf); }
+    for (double d = gap; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * 0.55, cy = b[1] + uy * d - ny * th * 0.55;
+      line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.0, c(80, 60, 38), 255, tf); }
   }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) { mast(dr, m, facing, tf, t, wind, furled ? 1.0 : 0.0, tear, holes); }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, double furl, double tear, List<double[]> holes) {
