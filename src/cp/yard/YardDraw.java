@@ -80,7 +80,10 @@ public abstract class YardDraw extends YardTools {
       Gfx.LIT = drag == null && fort == null ? litFor(td) : null; GfxShip.CUT = cutaway && fort == null; try { L.run(); } finally { Gfx.LIT = null; GfxShip.CUT = false; }
       decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
     }
-    if (cutaway && fort == null) for (Block bl : td.blocks) outline(bl.pts, 2.4, new double[] { 20, 28, 40 }, 255, tf);       // the cut edge of the hull if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    if (cutaway && fort == null) for (Block bl : td.blocks) {       // the cut edge of the hull: the planking seen in section, a thick timber rim with a light edge
+      double[] tim = { 92, 58, 30 }; outline(bl.pts, 8, new double[] { 24, 16, 10 }, 255, tf); outline(bl.pts, 6, tim, 255, tf); outline(bl.pts, 1.4, new double[] { 150, 108, 64 }, 255, tf);
+    }
+    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
