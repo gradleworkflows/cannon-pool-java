@@ -17,6 +17,9 @@ public final class GfxCut {
   }
   /** the decks, beams, walls, rooms, furniture, beds and stairs of the ship, inside the hull */
   public static void inside(Painter dr, Design d, Gfx.Tf tf) {
+    for (Block b : d.blocks) { if (b.pts == null || b.pts.length < 3) continue;         // the far side of the hull, seen from inside: pale planking the rooms stand against
+      Data.Mat mt = Data.MATS.get(b.mat); int tx = b.tex != Integer.MIN_VALUE ? b.tex : mt != null && mt.tex != Integer.MIN_VALUE ? mt.tex : -1; double[] base = tx >= 0 ? Gfx.woodAvg(tx, b.tint) : mt != null ? mt.col : new double[] { 120, 90, 60 }; double[] col = { Math.min(255, base[0] * 0.62 + 78), Math.min(255, base[1] * 0.62 + 66), Math.min(255, base[2] * 0.62 + 52) };
+      Gfx.poly(dr, b.pts, col, 255, tf); }
     GfxInside.papers(dr, d.rooms, tf, 255);
     GfxInside.interior(dr, d.decks, d.beams, d.walls, tf, 255, new ArrayList<>(), null);
     GfxInside.furniture(dr, d.furn, tf, 255); GfxInside.beds(dr, d.beds, tf, 255, null, d); GfxInside.stairs(dr, d.stairs, tf, 255, null); GfxInside.hullDoors(dr, d.hdoors, tf, 255);
