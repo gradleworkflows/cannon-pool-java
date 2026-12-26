@@ -131,8 +131,6 @@ public final class GfxMast {
         double lbx = e == 0 ? yl + 0.07 * hl : yr - 0.07 * hl, ll = Math.hypot(lbx - lx, yy + 3 - ly);
         ropeRun(dr, hang(lx, ly, lbx, yy + 3, ll * (0.02 + 0.12 * tens), 10), 1.5, tf);
         ropeRun(dr, hang(lbx, yy + 3, xm + sgn * (12 + 0.12 * hl), Math.max(yy + 15, m.y), 3, 14), 1.5, tf);
-        double bl = 0.5 * hl * (0.6 + 0.4 * tens);       // the bowline: made fast to the same point; it is hauled out and forward to hold the edge taut when the sail is set, and hangs loose once it is let go
-        ropeRun(dr, tens > 0.5 ? hang(lx, ly, lx + sgn * bl, ly + 0.3 * bl, bl * 0.02, 8) : hang(lx, ly, lx + sgn * 2, ly + 0.45 * hl * (0.3 + 0.7 * tens), 3, 8), 1.5, tf);
         double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
         ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
   }
