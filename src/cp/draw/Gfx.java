@@ -316,10 +316,10 @@ public final class Gfx {
   public static double[][] CLIP; public static double[] CLIPPL, CLIPSH, CLIPO;
   /** the part of S on one side of the line through (px,py) with normal (ux,uy) */
   public static double[][] clipHalf(double[][] S, double px, double py, double ux, double uy, boolean ahead) {
-    ArrayList<double[]> o = new ArrayList<>(); int n = S.length; double sg = ahead ? 1 : -1;
+    int n = S.length, m = 0; double sg = ahead ? 1 : -1; double[][] o = new double[2 * n][];
     for (int i = 0; i < n; i++) { double[] a = S[i], b = S[(i + 1) % n]; double da = sg * ((a[0] - px) * ux + (a[1] - py) * uy), db = sg * ((b[0] - px) * ux + (b[1] - py) * uy);
-      if (da >= 0) o.add(a); if ((da >= 0) != (db >= 0)) { double f = da / (da - db); o.add(new double[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f }); } }
-    return o.toArray(new double[0][]);
+      if (da >= 0) o[m++] = a; if ((da >= 0) != (db >= 0)) { double f = da / (da - db); o[m++] = new double[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f }; } }
+    return m == o.length ? o : java.util.Arrays.copyOf(o, m);
   }
   /** S cut to the convex polygon C */
   public static double[][] clipConvex(double[][] S, double[][] C) {

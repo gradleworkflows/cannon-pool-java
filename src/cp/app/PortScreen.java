@@ -10,6 +10,8 @@ import java.util.function.IntPredicate;
  *  left and right. The island comes from PortGen (a PortDef file), the buildings are walls / roofs / doors from the port art sheets. Standing at a door shows a prompt; E (or a click on it)
  *  returns an action word for Menus: "shop", "crew", "hold", "yard", "sail". No OpenGL in here. */
 public final class PortScreen {
+  /** sky quality in ports (2 fancy, 1 mid, 0 simple): the app sets it from the settings, as in battle */
+  public static int SKY_Q = 2;
   static final double SEA = 590, W = 1280, CREAM_A = 255;
   static final double[] CREAM = Ui.CREAM, GOLD = { 255, 232, 156 }, DIM = { 214, 200, 160 }, GREY = { 90, 90, 90 };
   public PortDef def; public PortGen gen; public cp.port.Island isl; public int capZ; public double zCool; public double capX, capH, capVy, camX, t, face = 1, phase; public String near, nearAction; String nearText; double nearX;
@@ -597,7 +599,7 @@ public final class PortScreen {
       double[] hs = Game.hullSize(world.player); shipHalf = hs[0] * Z; shipDraft = hs[1] * Z; shipUp = hs[2] * Z; mooring();
     }
     world.camX = (camX + W / 2) / Z; world.camZ = Z; Game.portStep(dt, moorX / Z); waveHits(dt);
-    scene.sky = true; scene.hour = hour; scene.skyQ = 2;
+    scene.sky = true; scene.hour = hour; scene.skyQ = SKY_Q;
     world.weather.step(dt, hour);
     scene.update(world, dt, (camX + W / 2) / Z, Data.SEA - (SEA - 360) / Z, W / Z, 720 / Z, Z);
   }

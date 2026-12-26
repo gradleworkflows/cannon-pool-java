@@ -13,6 +13,6 @@ public class YardPerf {
     long t0 = System.nanoTime(); int N = 200; for (int i = 0; i < N; i++) { y.update(0.016); ui.clear(); y.draw(ui); in.endFrame(); } long t1 = System.nanoTime();
     run[0] = false; hot.entrySet().stream().sorted((p1, p2) -> p2.getValue() - p1.getValue()).limit(12).forEach(e -> System.out.println("   " + e.getValue() + "  " + e.getKey()));
     long t2 = System.nanoTime(); for (int i = 0; i < N; i++) y.canSailNow(); long t3 = System.nanoTime();
-    System.out.printf("whole yard frame %.2f ms   info panel alone %.2f ms (per frame)%n", (t1 - t0) / 1e6 / N, (t3 - t2) / 1e6 / N);
+    System.out.println("hit " + YardDraw.HIT + " miss " + YardDraw.MISS); System.out.printf("whole yard frame %.2f ms   info panel alone %.2f ms (per frame)%n", (t1 - t0) / 1e6 / N, (t3 - t2) / 1e6 / N);
   }
 }

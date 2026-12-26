@@ -171,11 +171,17 @@ public final class Break {
     double[] gunEq = new double[nb], gunX = new double[nb], gunY = new double[nb];
     for (Body.Gun c : b.cannons) { if (!c.alive || c.host == null) continue; int hi = b.blocks.indexOf(c.host); if (hi < 0 || !c.host.alive) continue; double dens = Timbers.matOf(c.host.mat, c.host.wood).dens * Body.thickMass(b.thick); double eq = CANNONS[c.type].mass / Math.max(1e-6, A2M * dens); gunEq[hi] += eq; gunX[hi] += eq * c.mx; gunY[hi] += eq * c.my; }
     double[] sa = new double[nb], sx = new double[nb], sy = new double[nb]; for (int k = no - 1; k >= 0; k--) { int u = ord[k]; double ar = b.blocks.get(u).area; sa[u] += ar + gunEq[u]; sx[u] += ar * cen[u][0] + gunX[u]; sy[u] += ar * cen[u][1] + gunY[u]; if (tp[u] >= 0) { sa[tp[u]] += sa[u]; sx[tp[u]] += sx[u]; sy[tp[u]] += sy[u]; } }
-    boolean[] bad = new boolean[nb], in = new boolean[nb];       // in: the branch under the plank being tested (flags, not a boxed set: this is a tree walk per plank times a scan of all joints)
+    boolean[] bad = new boolean[nb];
+    // the width of the joints that cut a branch loose (and where they sit) for every plank at once: each joint adds its width to both its planks and takes it twice off the plank where the two paths to the root meet, so the sum over a branch is the width that crosses its edge (it was a walk over all joints for every plank: a hitch when a big ship broke)
+    int[] dep = new int[nb]; for (int k = 1; k < no; k++) dep[ord[k]] = dep[tp[ord[k]]] + 1;
+    double[] vw = new double[nb], vx = new double[nb], vy = new double[nb];
+    for (double[] l : ls) { int i = (int) l[0], j = (int) l[1]; boolean ri = tp[i] != -2, rj = tp[j] != -2; if (!ri && !rj) continue; double w = l[2], mx = w * (cen[i][0] + cen[j][0]) / 2, my = w * (cen[i][1] + cen[j][1]) / 2;
+      if (ri) { vw[i] += w; vx[i] += mx; vy[i] += my; } if (rj) { vw[j] += w; vx[j] += mx; vy[j] += my; }
+      if (ri && rj) { int x = i, y = j; while (x != y) { if (dep[x] >= dep[y]) x = tp[x]; else y = tp[y]; } vw[x] -= 2 * w; vx[x] -= 2 * mx; vy[x] -= 2 * my; } }
+    for (int k = no - 1; k >= 1; k--) { int u = ord[k], pa = tp[u]; vw[pa] += vw[u]; vx[pa] += vx[u]; vy[pa] += vy[u]; }
     for (int k = 1; k < no; k++) {
-      int u = ord[k]; Arrays.fill(in, false); ArrayDeque<Integer> st = new ArrayDeque<>(); st.add(u); in[u] = true; while (!st.isEmpty()) { int x = st.poll(); for (int v : tadj.get(x)) if (tp[v] == x && !in[v]) { in[v] = true; st.add(v); } }
-      double cw = 0, jx = 0, jy = 0; for (double[] l : ls) { int i = (int) l[0], j = (int) l[1]; if (in[i] != in[j]) { cw += l[2]; jx += l[2] * (cen[i][0] + cen[j][0]) / 2; jy += l[2] * (cen[i][1] + cen[j][1]) / 2; } }
-      if (cw <= 0) { bad[u] = true; continue; }
+      int u = ord[k]; double cw = vw[u], jx = vx[u], jy = vy[u];
+      if (cw <= 1e-9) { bad[u] = true; continue; }
       double lever = Math.hypot(sx[u] / sa[u] - jx / cw, sy[u] / sa[u] - jy / cw); if (cw < neckAllowed(sa[u], lever)) bad[u] = true;
     }
     ArrayList<Comp> order = new ArrayList<>();

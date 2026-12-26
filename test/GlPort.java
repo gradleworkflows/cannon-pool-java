@@ -3,7 +3,7 @@ import com.badlogic.gdx.*; import com.badlogic.gdx.backends.lwjgl3.*; import com
 public class GlPort extends ApplicationAdapter {
   static String[] A; GdxRenderer rr; PortScreen ps; Ui ui = new Ui(); int n = 0;
   @Override public void create() {
-    Art.reader = f -> Gdx.files.internal("art/" + f).readBytes(); Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art");
+    Art.reader = f -> Gdx.files.internal("art/" + f).readBytes(); Art.parse(Gdx.files.internal("art/index.json").readString("UTF-8")); rr = new GdxRenderer("art"); rr.perf = true;
     Rng.seedM32(9); Weapon.load(); Roster.R.newGame(); ps = new PortScreen();
     JsonValue r = new JsonReader().parse(Gdx.files.internal("ships.json").readString("UTF-8")); Map<String, Object> m = Js.O(Js.parse(r.get("ships").get(0).get("design").toJson(JsonWriter.OutputType.json))); Quarters.auto(m); ps.ship = Design.parse(Js.str(m));
     if (System.getProperty("cp.day") != null) Roster.R.day = Double.parseDouble(System.getProperty("cp.day"));

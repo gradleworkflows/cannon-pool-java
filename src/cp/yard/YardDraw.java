@@ -43,6 +43,16 @@ public abstract class YardDraw extends YardTools {
   List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { if (td.paint.get(i).wl || td.paint.get(i).fb >= 0) continue; double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
   List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
 
+  /** a piece of the picture that depends on the design, the zoom and the pan only: cut once, then pasted until one of them changes */
+  final java.util.HashMap<String, Object[]> segCache = new java.util.HashMap<>();
+  @SuppressWarnings("unchecked") void cachedDraw(String name, Runnable draw) {
+    Batch2 dr = ui.rects; long key = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); key = key * 31 + Double.doubleToLongBits(zoom); key = key * 31 + (viewMode() ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0);
+    Object[] e = segCache.get(name);
+    if (e != null && e[0] == cKey && (Long) e[1] == key) { dr.cut(); dr.paste((Batch2.Seg) e[2]); dr.cut(); for (Ui.Text t : (java.util.List<Ui.Text>) e[3]) { Ui.Text c = new Ui.Text(); c.x = t.x; c.y = t.y; c.size = t.size; c.s = t.s; c.col = t.col; c.center = t.center; ui.texts.add(c); } return; }
+    dr.cut(); int n0 = dr.n, t0 = ui.texts.size(); draw.run(); dr.cut(); java.util.ArrayList<Ui.Text> tx = new java.util.ArrayList<>(); for (int i = t0; i < ui.texts.size(); i++) { Ui.Text t = ui.texts.get(i); Ui.Text c = new Ui.Text(); c.x = t.x; c.y = t.y; c.size = t.size; c.s = t.s; c.col = t.col; c.center = t.center; tx.add(c); }
+    segCache.put(name, new Object[] { cKey, key, dr.capture(n0), tx });
+  }
+  public static int HIT, MISS; Batch2 decorBatch; String decorSrc; long decorKey; static final double[] IDENT = { 1, 0, 0, 1, 0, 0 };
   public void drawBlueprint(Ui ui) {
     this.ui = ui;
     Gfx.Tf tf = tf(); Batch2 dr = ui.rects; boolean V = viewMode(); derive();
@@ -54,11 +64,18 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-limX, -limY, limX, -limY, 2, lim, 90, tf); ln(-limX, limY, limX, limY, 2, lim, 90, tf); ln(-limX, -limY, -limX, limY, 2, lim, 90, tf); ln(limX, -limY, limX, limY, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V && fort == null) { if (SHOW_END_VIEWS) { drawEndVolumes(tf); Plans.draw(this, tf); } drawEndMarkers(); }
+    if (!V && fort == null) { if (SHOW_END_VIEWS) { cachedDraw("endvol", () -> drawEndVolumes(tf)); Plans.draw(this, tf); } drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
-    GfxShip.addDecor(L, dr, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
-    for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr, bl.pts, bl.mat, 1, tf, 255, lk); });
-    Gfx.LIT = drag == null && fort == null ? litFor(td) : null; try { L.run(); } finally { Gfx.LIT = null; } if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    // the hull and its decoration are cut again only when the design, the zoom, the pan or the mode changes (it took most of the frame, every frame, while nothing moved)
+    long dk = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); dk = dk * 31 + Double.doubleToLongBits(zoom); dk = dk * 31 + (V ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0);
+    if (decorBatch != null && decorSrc == cKey && decorKey == dk) { HIT++; dr.pasteXf(decorBatch, IDENT); }
+    else {
+      MISS++; final Batch2 dd = new Batch2();
+      GfxShip.addDecor(L, dd, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
+      for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dd, bl.pts, bl.mat, 1, tf, 255, lk); });
+      Gfx.LIT = drag == null && fort == null ? litFor(td) : null; try { L.run(); } finally { Gfx.LIT = null; }
+      decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
+    } if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
@@ -113,7 +130,7 @@ public abstract class YardDraw extends YardTools {
     }
     if (tool.equals("win") && wmode == 0 && item("windows", win) != null) { Design.Win w = td.windows.get(win); double[][] P = GfxShip.windowPoly(w.x, w.y, w.w, w.h, (int) w.s, 4); double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = tf.at(P[i][0], P[i][1]); outline(Q, 1.6, new double[] { 255, 210, 90 }, 255, null); }
     if (tool.equals("bands") && band >= 0 && band < td.bands.size()) drawBandGuides();
-    drawRigging(tf);
+    cachedDraw("rig", () -> drawRigging(tf));
     for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
       if (bd == null && m.ch != 0 && Data.CANNONS[m.type] != null) { double[] gp = { 0, -1, dockAim(m.type, null), 0 }; if (m.dir < 0) gp[2] = 180 - gp[2]; GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, zoom, 0, -1, new GfxShip.Bnd(Data.portSize(Data.CANNONS[m.type]) + 4, Gfx.BAND_COLS[0], pass)); continue; }   // a chaser sits in a hidden band at the hull's end: same port and barrel as a side gun

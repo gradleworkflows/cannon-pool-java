@@ -307,6 +307,7 @@ public class CannonPoolApp extends ApplicationAdapter {
     if (Gdx.input.isKeyJustPressed(Input.Keys.F10)) rr.perf = !rr.perf;       // the frame-time overlay (also written to CannonPool_perf.txt)
     calendar(dt);
     if (yard != null || battle != null) rawKey = -1;
+    PortScreen.SKY_Q = 2 - st.sky;
     if (yard != null) { yardFrame(dt); rr.render(blank, menu, 0, vx, vy, vw, vh); return; }
     if (duel != null) {      // the duel ring: one against one in a bare room, to try the fighting
       boolean esc = Gdx.input.isKeyPressed(Input.Keys.ESCAPE); in.warp = false; duel.frame(dt, in, esc && !escLatch); escLatch = esc; if (duel.quit) { duel = null; cp.Squad.DUEL = false; return; }

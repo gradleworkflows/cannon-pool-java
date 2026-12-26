@@ -46,14 +46,19 @@ public final class GdxRenderer {
     + "  c.rgb += add * c.a * (1.0 - 0.35 * uBack);\n  c.rgb *= vec3(uLight.r, uLight.g, uLight.b + max(0.0, uLight.r - uLight.b) * 0.5);   // warm light must not turn the sea olive\n  // the sea mirrors the sky: horizon haze, a softer reflection of the sky colour, and the sun / moon glitter path\n  float hzv = (uSea - uArea.y) / uArea.w, dv = max(vTextureCoord.y - hzv, 0.0), asp = uArea.z / uArea.w;\n  vec3 refl = mix(uHor, uMid, smoothstep(0.0, 700.0, depth));\n  float kr = (0.05 + 0.45 * exp(-depth / 170.0)) * (1.0 - 0.25 * uBack);\n  c.rgb = mix(c.rgb, refl * c.a, kr);\n  if (uQ > 0.5) {\n    float g1 = vn(w * vec2(0.06, 0.55) + vec2(t * 0.55, t * 0.2)) * vn(w * vec2(0.17, 1.3) - vec2(t * 0.7, 0.0));\n    float glint = smoothstep(0.16, 0.42, g1);\n    float dxs = (vTextureCoord.x - uSun.x) * asp, dxm = (vTextureCoord.x - uMoon.x) * asp;\n    float ws = 0.014 + dv * 0.60, wm = 0.010 + dv * 0.45;\n    float ps = exp(-dxs * dxs / (ws * ws)) * uSun.z * exp(-dv * 1.6) * (1.2 - clamp(uSun.y / 0.5, 0.0, 1.0) * 0.7);\n    float pm = exp(-dxm * dxm / (wm * wm)) * uMoon.z * exp(-dv * 1.8) * 0.55;\n    c.rgb += (uSunC * ps * 1.1 + uMoonC * pm) * (0.25 + 0.95 * glint) * c.a * step(0.0005, dv);\n  }\n  gl_FragColor = c * uMul;\n}\n";
 
   /** F10: the frame time split into the passes (the GPU is waited for after each one, so the numbers are what each pass really costs; the game runs slower while it is on) */
-  public boolean perf; final double[] pass = new double[6]; double passT, passN; long tp; public String perfTxt = ""; double perfLog; static final String[] PASS = { "sky", "back+sea", "ships+fx", "front sea", "rain+gui", "text" };
-  void mark(int i) { if (!perf) return; Gdx.gl.glFinish(); long n = System.nanoTime(); pass[i] += (n - tp) / 1e6; tp = n; }
+  public boolean perf = Boolean.getBoolean("cp.perf"); final double[] pass = new double[6]; double passT, passN; long tp; public String perfTxt = ""; double perfLog; static final String[] PASS = { "sky", "back+sea", "ships+fx", "front sea", "rain+gui", "text" };
+  final int[] passC = new int[6], passV = new int[6]; int mc, mv;
+  void mark(int i) { if (!perf) return; Gdx.gl.glFinish(); long n = System.nanoTime(); pass[i] += (n - tp) / 1e6; tp = n; passC[i] = drawCalls - mc; passV[i] = vertsDrawn - mv; mc = drawCalls; mv = vertsDrawn; }
+  boolean perfHead; double worstMs; int slowN; long gcMs0 = -1;
+  static long gcMs() { long t = 0; for (java.lang.management.GarbageCollectorMXBean g : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) t += Math.max(0, g.getCollectionTime()); return t; }
   void perfFrame(SceneView sv) {
-    passN++; passT += Gdx.graphics.getDeltaTime() * 1000; if (passN < 30) return;
+    double dms = Gdx.graphics.getDeltaTime() * 1000; if (perf) { worstMs = Math.max(worstMs, dms); if (dms > 25) slowN++; }
+    passN++; passT += dms; if (passN < 30) return;
     StringBuilder b = new StringBuilder(String.format("%d fps  frame %.1f ms  draw calls %d  verts %d%n", Gdx.graphics.getFramesPerSecond(), passT / passN, drawCalls, vertsDrawn));
-    for (int i = 0; i < pass.length; i++) { b.append(String.format("%s %.1f ms   ", PASS[i], pass[i] / passN)); pass[i] = 0; }
+    long gc = gcMs(); if (gcMs0 < 0) gcMs0 = gc; b.append(String.format("worst %.0f ms, frames over 25 ms %d, gc %d ms total   ", worstMs, slowN, gc - gcMs0)); worstMs = 0; slowN = 0; gcMs0 = gc;
+    for (int i = 0; i < pass.length; i++) { b.append(String.format("%s %.1f ms (%d calls, %d verts)   ", PASS[i], pass[i] / passN, passC[i], passV[i])); pass[i] = 0; }
     perfTxt = b.toString(); perfLog += passT / 1000; passT = 0; passN = 0;
-    if (perfLog > 5) { perfLog = 0; try { java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), (java.time.LocalTime.now().withNano(0) + "  " + perfTxt.replace("\n", " | ") + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception e) { } }
+    if (perfLog > 5) { perfLog = 0; try { if (!perfHead) { perfHead = true; java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), ("GL " + Gdx.gl.glGetString(GL20.GL_RENDERER) + " | " + Gdx.gl.glGetString(GL20.GL_VERSION) + " | java " + System.getProperty("java.version") + " | cpus " + Runtime.getRuntime().availableProcessors() + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } java.nio.file.Files.write(java.nio.file.Paths.get(System.getProperty("user.home"), "CannonPool_perf.txt"), (java.time.LocalTime.now().withNano(0) + "  " + perfTxt.replace("\n", " | ") + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception e) { } }
   }
   public int vertsDrawn;
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; cp.draw.Atlas.Packed pk; }
@@ -273,7 +278,7 @@ public final class GdxRenderer {
   /** draws one frame into the window area (vx, vy, vw, vh) (the 16:9 letterbox); t = game time for the water */
   public void render(SceneView sv, Ui ui, double t, int vx, int vy, int vw, int vh) {
     iceT = t;
-    frameNo++; drawCalls = 0; vertsDrawn = 0; if (perf) { Gdx.gl.glFinish(); tp = System.nanoTime(); }
+    frameNo++; drawCalls = 0; vertsDrawn = 0; mc = 0; mv = 0; if (perf) { Gdx.gl.glFinish(); tp = System.nanoTime(); }
     boolean useSky = sv.sky && skyOk; cp.Weather wx = sv.weather; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); if (sv.sky && wx != null) sky = sky.storm(wx.darkness(), wx.flash); lastSky = sky;
     float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };
     Gdx.gl.glViewport(vx, vy, vw, vh); Gdx.gl.glClearColor(hc[0], hc[1], hc[2], 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
