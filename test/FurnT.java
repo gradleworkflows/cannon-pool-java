@@ -1,0 +1,7 @@
+import cp.*; import cp.yard.*; import com.badlogic.gdx.utils.*; import java.nio.file.*; import java.util.*;
+public class FurnT { public static void main(String[] a) throws Exception { Art_load(); int idx = a.length > 0 ? Integer.parseInt(a[0]) : 0;
+  JsonValue r = new JsonReader().parse(new String(Files.readAllBytes(Paths.get("res/ships.json")))); Design td = Design.parse(r.get("ships").get(idx).get("design").toJson(JsonWriter.OutputType.json));
+  System.out.println("decks " + td.decks.size()); for (Design.Deck k : td.decks) System.out.printf("  deck y %.0f x %.0f..%.0f t %.1f%n", k.y, k.x0, k.x1, k.t);
+  double lo = 1e9, hi = -1e9, top = 1e9, bot = -1e9; for (Block b : td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); } System.out.printf("hull x %.0f..%.0f y %.0f..%.0f mounts %d%n", lo, hi, top, bot, td.mounts.size());
+  java.lang.reflect.Method m = Class.forName("cp.yard.Furnisher").getDeclaredMethod("levels", Design.class); m.setAccessible(true); for (Object o : (List<?>) m.invoke(null, td)) { Class<?> c = o.getClass(); java.lang.reflect.Field[] f = c.getDeclaredFields(); StringBuilder sb = new StringBuilder("  level"); for (java.lang.reflect.Field q : f) { q.setAccessible(true); sb.append(' ').append(q.getName()).append('=').append(q.get(o) instanceof Double ? String.format("%.0f", (Double) q.get(o)) : q.get(o)); } System.out.println(sb); } }
+  static void Art_load() { cp.draw.Art.load("res/art"); } }

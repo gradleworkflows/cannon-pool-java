@@ -750,6 +750,11 @@ final class YardInt {
         if (u.btn(nm, Yui.BTN, on)) { selK = "deck"; selI = ord[k]; tool = "sel"; } }
       if (u.btn("Show the layer above: " + (layerGhost ? "ON" : "off"), Yui.BTN, layerGhost)) layerGhost = !layerGhost;
       u.hint("The other layers fade; the layer just above the one you work on shows faint over it. Dashed lines are the two ends of the hull and its length; the yellow ones are the hull ends at this layer.", Yui.HINT, 10.5); }
+    if (!rooms() && !d.decks.isEmpty()) {
+      u.head("FIT OUT THE SHIP");
+      if (u.btn("Furnish all floors (rooms, bulkheads, furniture)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Furnisher.auto(y.d); y.refresh(true); y.flash(rep); }
+      if (u.btn("Quarters: stairs and bunks (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Quarters.auto(y.d); y.refresh(true); y.flash(rep); }
+      u.hint("The first button fills every floor with the rooms and furniture such a ship would have (great cabin aft, galley forward, stores in the hold). The second adds the stairs and bunk beds. Both replace what was there; Undo (U) brings it back. See it all with CUTAWAY in the shipyard.", Yui.HINT, 10.5); }
     if (!rooms() && mount >= 0 && mount < y.td.mounts.size() && y.td.mounts.get(mount).band == Design.NOBAND) {
       Design.Mount gm = y.td.mounts.get(mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = gunMap(mount);
       if (gt != null && mm != null) {

@@ -46,12 +46,14 @@ public abstract class YardDraw extends YardTools {
   /** a piece of the picture that depends on the design, the zoom and the pan only: cut once, then pasted until one of them changes */
   final java.util.HashMap<String, Object[]> segCache = new java.util.HashMap<>();
   @SuppressWarnings("unchecked") void cachedDraw(String name, Runnable draw) {
-    Batch2 dr = ui.rects; long key = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); key = key * 31 + Double.doubleToLongBits(zoom); key = key * 31 + (viewMode() ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0);
+    Batch2 dr = ui.rects; long key = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); key = key * 31 + Double.doubleToLongBits(zoom); key = key * 31 + (viewMode() ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0) + (cutaway ? 8 : 0);
     Object[] e = segCache.get(name);
     if (e != null && e[0] == cKey && (Long) e[1] == key) { dr.cut(); dr.paste((Batch2.Seg) e[2]); dr.cut(); for (Ui.Text t : (java.util.List<Ui.Text>) e[3]) { Ui.Text c = new Ui.Text(); c.x = t.x; c.y = t.y; c.size = t.size; c.s = t.s; c.col = t.col; c.center = t.center; ui.texts.add(c); } return; }
     dr.cut(); int n0 = dr.n, t0 = ui.texts.size(); draw.run(); dr.cut(); java.util.ArrayList<Ui.Text> tx = new java.util.ArrayList<>(); for (int i = t0; i < ui.texts.size(); i++) { Ui.Text t = ui.texts.get(i); Ui.Text c = new Ui.Text(); c.x = t.x; c.y = t.y; c.size = t.size; c.s = t.s; c.col = t.col; c.center = t.center; tx.add(c); }
     segCache.put(name, new Object[] { cKey, key, dr.capture(n0), tx });
   }
+  /** the cutaway side view: hull see-through, the inside of the ship drawn, masts down to the keel */
+  public boolean cutaway;
   public static int HIT, MISS; Batch2 decorBatch; String decorSrc; long decorKey; static final double[] IDENT = { 1, 0, 0, 1, 0, 0 };
   public void drawBlueprint(Ui ui) {
     this.ui = ui;
@@ -67,15 +69,18 @@ public abstract class YardDraw extends YardTools {
     if (!V && fort == null) { if (SHOW_END_VIEWS) { cachedDraw("endvol", () -> drawEndVolumes(tf)); Plans.draw(this, tf); } drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     // the hull and its decoration are cut again only when the design, the zoom, the pan or the mode changes (it took most of the frame, every frame, while nothing moved)
-    long dk = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); dk = dk * 31 + Double.doubleToLongBits(zoom); dk = dk * 31 + (V ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0);
+    long dk = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); dk = dk * 31 + Double.doubleToLongBits(zoom); dk = dk * 31 + (V ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0) + (cutaway ? 8 : 0);
+    if (cutaway && fort == null) cachedDraw("cutin", () -> GfxCut.inside(ui.rects, td, tf));
+    final double ha = cutaway && fort == null ? GfxCut.HULL_A : 255;
     if (decorBatch != null && decorSrc == cKey && decorKey == dk) { HIT++; dr.pasteXf(decorBatch, IDENT); }
     else {
       MISS++; final Batch2 dd = new Batch2();
-      GfxShip.addDecor(L, dd, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, 255, tm);
-      for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dd, bl.pts, bl.mat, 1, tf, 255, lk); });
+      GfxShip.addDecor(L, dd, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, ha, tm);
+      for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dd, bl.pts, bl.mat, 1, tf, ha, lk); });
       Gfx.LIT = drag == null && fort == null ? litFor(td) : null; try { L.run(); } finally { Gfx.LIT = null; }
       decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
-    } if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    }
+    if (cutaway && fort == null) for (Block bl : td.blocks) outline(bl.pts, 2.4, new double[] { 20, 28, 40 }, 255, tf);       // the cut edge of the hull if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
@@ -165,7 +170,7 @@ public abstract class YardDraw extends YardTools {
     Gfx.LIT = drag == null ? litFor(t) : null; try { L.run(); } finally { Gfx.LIT = null; }
     if (!t.masts.isEmpty() || !t.ropes.isEmpty()) {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
-      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(t); try { GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
+      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(t); try { GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.HULL = null; } }
     }
     for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 1) : null); }
   }
@@ -260,7 +265,7 @@ public abstract class YardDraw extends YardTools {
   public void fortInterior(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {
     Rig.RopeInfo ri = td.ropes.isEmpty() && td.masts.isEmpty() ? null : Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1);
-    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0) GfxMast.HULL = hullOutline(td); try { GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.HULL = null; } }
+    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(td); try { GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.HULL = null; } }
     for (int i = 0; i < td.ropes.size(); i++) {
       Design.Rope r = td.ropes.get(i); Rig.IRope o = ri.ropes.get(i); double[] p = tf.at(r.a[0] + o.da[0], r.a[1] + o.da[1]), q = tf.at(r.b[0] + o.db[0], r.b[1] + o.db[1]);
       double rgx = 1; for (int m : o.mm) rgx = Math.max(rgx, Jx.tr(td.masts.get(m).rg) ? td.masts.get(m).rg : 1); boolean sh = "shroud".equals(r.t); double tr = sh ? 0.72 : 1;

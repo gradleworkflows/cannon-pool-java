@@ -508,6 +508,7 @@ public class Yard extends YardMulti {
     if (!saved && !newSure) { newSure = true; newSureAt = System.currentTimeMillis(); }
     else { newSure = false; loadShip(Dsg.blankDesign(), "New ship: clean hull. The old one is in Undo (U), or in the gallery if you saved it"); }
   }
+  public void zoomTo(double k, double cx, double cy) { zoomAt(k, cx, cy); }
   void drawHeader(Ui ui) {
     ui.rect(0, 0, 1280, HDR, Ui.CHROME, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.RULE, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.RULE_LO, 255);
     if (fort != null) { drawFortHeader(ui); return; }
@@ -515,6 +516,7 @@ public class Yard extends YardMulti {
     double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
     String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "INTERIOR", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
     double[] wd = { 52, 40, 28, 28, 48, 68, 74, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
+    if (cbtn(ui, bx - 90, 4, 86, 26, "CUTAWAY", Yui.BTN, cutaway, 11)) { cutaway = !cutaway; flash(cutaway ? "Cutaway: the hull is see-through, you see the inside and the masts down to the keel" : "Cutaway off"); }
     for (int i = 0; i < lab.length; i++) {
       double[] col = i == 10 ? (canSail ? new double[] { 168, 96, 26 } : new double[] { 70, 70, 78 }) : i == 6 ? new double[] { 138, 90, 26 } : i == 7 ? new double[] { 150, 62, 30 } : i == 5 || i == 4 ? Yui.GREEN : Yui.BTN;
       if (cbtn(ui, bx, 4, wd[i], 26, lab[i], col, false, 11)) {
