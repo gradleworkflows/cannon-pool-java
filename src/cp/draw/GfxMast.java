@@ -104,7 +104,18 @@ public final class GfxMast {
   /** the rolled-up cloth along a yard b = {x0, y0, x1, y1, thickness, furl}: lumpy, with a gasket (tie) every few paces; the roll swells as more cloth is gathered into it */
   /** which way the furl curls: false = up and over the front of the cloth, true = back towards the mast (the other way) */
   public static boolean CURL_BACK = Boolean.getBoolean("cp.curlback");
-  static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) {
+  /** a rope drawn with the real rope texture along a chain of points, the strands running on without a break from one piece to the next; a thin dark shadow lies under it */
+  static void ropeRun(Painter dr, double[][] p, double th, Tf tf) {
+    double ph = 0;
+    for (int i = 0; i + 1 < p.length; i++) { double l = Jx.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); if (l < 0.01) continue;
+      line(dr, p[i][0] + 1.2, p[i][1] + 0.6, p[i + 1][0] + 1.2, p[i + 1][1] + 0.6, th * 0.9, c(20, 14, 8), 70, tf);
+      if (!Gfx.rope(dr, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], th, null, 255, tf, ph)) line(dr, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], th * 0.8, c(196, 160, 98), 255, tf);
+      ph += l * Art.ropeH / (Art.ropeW * th); }
+  }
+  /** a rope hanging between two points: it sags under its own weight by sag (more when slack) */
+  static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; r[j] = new double[] { x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + sag * 4 * f * (1 - f) }; } return r; }
+  static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
+  static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
     double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
@@ -139,14 +150,16 @@ public final class GfxMast {
     for (double d = gap; d < L - 3; d += gap) { double u0 = d / L * N; int iq = Math.max(0, Math.min(N - 1, (int) u0)); double fq = u0 - iq; double[] tq = top[iq], tq1 = top[iq + 1], bq = bot[iq], bq1 = bot[iq + 1];       // a tie always runs from the yard to the lower edge of the bundle, wherever that edge is
       double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
-      line(dr, tx, ty, bx, by, 2.4, c(80, 60, 38), 255, tf); line(dr, tx - 1, ty, bx - 1, by, 0.8, c(150, 118, 72), 200, tf); }
-    for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms: the sheet hangs slack from the clew, the clewline hangs from its block on the yard near the slings
+      ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf); }
+    for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
       double[] ya = e2 == 0 ? new double[] { b[0], b[1] } : new double[] { b[2], b[3] };
-      double[][] ropes = { { ya[0] - sgn * ux * 2, ya[1] + 3, 0.9, 1.7 }, { ya[0] - sgn * ux * (th * 2.6 + 6), ya[1] + 3, 0.55, 1.3 } };
-      for (double[] rp : ropes) { double drop = Math.min(80, 16 + th * 2.2) * rp[2], px = rp[0], py = rp[1];
-        for (int j = 1; j <= 10; j++) { double f = j / 10.0, qx = rp[0] + sgn * 1.8 * Math.sin(f * 3.2), qy = rp[1] + drop * f;
-          line(dr, px + 1, py, qx + 1, qy, rp[3] + 0.7, c(30, 20, 12), 110, tf); line(dr, px, py, qx, qy, rp[3], c(196, 160, 98), 255, tf); px = qx; py = qy; }
-        Gfx.ring(dr, px, py + 2, 3.5, tf, 1); } }
+      double xm = (b[0] + b[2]) / 2, hl = L / 2;
+      double sy = Math.max(ya[1] + 12, below), sx = ya[0] - sgn * 0.1 * hl;       // the sheet hangs slack from the clew down to the yard below (or the deck for a course)
+      double[][] sheet = hang(ya[0] - sgn * 2, ya[1] + 3, sx, sy, Math.min(14, (sy - ya[1]) * 0.07 + 3), 12);
+      ropeRun(dr, sheet, 2.2, tf);
+      double cx0 = ya[0] - sgn * 0.3 * hl, cy0 = ya[1] + 3, fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(cy0 + 12, m.y);       // the clewline: from its block on the yard, down in front of the sail to the deck by the mast
+      double[][] clew = hang(cx0, cy0, fx, fy, Math.min(10, (fy - cy0) * 0.03 + 2), 14);
+      ropeRun(dr, clew, 1.8, tf); }
     for (double d = -1; d < 0; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
@@ -216,8 +229,8 @@ public final class GfxMast {
       for (int i = 0; i + 1 < ln.length; i++) { double[] p0 = ln[i], p1 = ln[i + 1], dk = {18, 12, 8}; line(dr, p0[0] + 3, p0[1], p1[0] + 3, p1[1], 7, dk, 40, tf); line(dr, p0[0], p0[1], p1[0], p1[1], 2.6, dk, 90, tf); line(dr, p0[0] - 3, p0[1], p1[0] - 3, p1[1], 2.4, c(255, 250, 235), 45, tf); }
     }
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
-    for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
-    if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) { line(dr, ln[i][0] + 1, ln[i][1], ln[i + 1][0] + 1, ln[i + 1][1], 2.2, c(40, 28, 16), 120, tf); line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.7, c(196, 160, 98), 255, tf); } }       // the buntlines, seen running down to the foot and round it
+    for (double[] b : sh.bundles) { double by0 = (b[1] + b[3]) / 2, bl = m.y; for (double[] o : sh.bundles) { double oy = (o[1] + o[3]) / 2; if (oy > by0 + 20 && oy < bl) bl = oy; } furlRoll(dr, m, b, SAIL, k0, tf, bl); }       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
+    if (furl < 0.98) for (double[][] ln : sh.lines) ropeRun(dr, ln, 2.0, tf);       // the buntlines, seen running down to the cusps of cloth they pull up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
