@@ -269,7 +269,9 @@ public final class Sails {
       setS(i);
       if (m.sailGone) return;
       if (pgone(i)) { out.sails.add(new double[0][]); return; }
-      if (furled) { out.bundles.add(new double[] { fr.cx + f * u0 * W / 2, yy + 2.5, fr.cx + f * u1 * W / 2, yy + 2.5, 5 }); return; }
+      if (furled) {
+        double[] bs = null; if (cs.sp != null) for (Object[] ab : cs.sp) { double[] p = custEnd(cs, fr, f, ab[0]), q = custEnd(cs, fr, f, ab[1]); if (p == null || q == null) continue; double ln = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (ln > 1 && (bs == null || ln > Jx.hypot(bs[2] - bs[0], bs[3] - bs[1]))) bs = p[0] <= q[0] ? new double[] { p[0], p[1], q[0], q[1] } : new double[] { q[0], q[1], p[0], p[1] }; }       // a sail on a slanted spar (lateen, gaff) is rolled up along that spar, not along a level line
+        if (bs != null) out.bundles.add(new double[] { bs[0], bs[1] + 2.5, bs[2], bs[3] + 2.5, 5 }); else out.bundles.add(new double[] { fr.cx + f * u0 * W / 2, yy + 2.5, fr.cx + f * u1 * W / 2, yy + 2.5, 5 }); return; }
       final double bulge = bm * dir * 0.22 * W * (0.3 + 0.7 * sp) * (1 + flutter(i * 1.7, 0.08));
       final double fW = W, fHs = Hs;
       java.util.function.BiFunction<Double, Double, double[]> wind = (x, y) -> {
