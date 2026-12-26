@@ -166,7 +166,7 @@ public final class GfxMast {
         double[] a0 = bot[i0 - 1], a1 = bot[i0 + 1], mid = { (a0[0] + a1[0]) / 2 + nx * ln, (a0[1] + a1[1]) / 2 + ny * ln + 1 }; double[][] tail = { { mid[0] - ux * wd, a0[1] - 2 }, { mid[0] - ux * wd * 0.8, mid[1] - ln * 0.35 }, { mid[0] - ux * wd * 0.35 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.3 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.85, mid[1] - ln * 0.3 }, { mid[0] + ux * wd, a1[1] - 2 } };
         if (si < 0 || !GfxCloth.clothBands(dr, tail, java.util.Collections.singletonList(tail), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, tail, rgb(sflat, 0.75 * k0), 255, tf); } }
     double[][] bands = new double[16][]; for (int j = 0; j < 16; j++) { double f0 = j / 16.0, f1 = (j + 1) / 16.0, fm = (f0 + f1) / 2; bands[j] = fm < 0.3 ? new double[] { f0, f1, 255, 250, 235, 60 * (1 - fm / 0.3) } : fm > 0.5 ? new double[] { f0, f1, 14, 9, 6, 125 * Math.pow((fm - 0.5) / 0.5, 1.4) } : new double[] { f0, f1, 0, 0, 0, 0 }; }       // light from above: the roll is lit on top and fades to dark round the underside
-    for (double[] bd : bands) for (int i = 0; i < N; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1];
+    for (double[] bd : bands) for (int i = 0; i < N; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1]; if (Math.hypot(b0[0] - t0[0], b0[1] - t0[1]) < 4 || Math.hypot(b1[0] - t1[0], b1[1] - t1[1]) < 4) continue;       // no shading bands where the cloth is a thread: they would float in the air
       double[][] q = { { t0[0] + (b0[0] - t0[0]) * bd[0], t0[1] + (b0[1] - t0[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[0], t1[1] + (b1[1] - t1[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[1], t1[1] + (b1[1] - t1[1]) * bd[1] }, { t0[0] + (b0[0] - t0[0]) * bd[1], t0[1] + (b0[1] - t0[1]) * bd[1] } };
       if (bd[5] > 0.5) poly(dr, q, c(bd[2], bd[3], bd[4]), bd[5], tf); }
     for (int e2 = 0; e2 < 0; e2++) { int i0 = e2 == 0 ? 0 : N - 2, i1 = e2 == 0 ? 2 : N; for (int i = i0; i < i1; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1]; poly(dr, new double[][] { t0, t1, b1, b0 }, c(12, 8, 5), 55, tf); } }       // the ends are pressed in, so they are in shade
@@ -195,7 +195,7 @@ public final class GfxMast {
       double cx0 = ya[0] - sgn * 0.3 * hl, cy0 = ya[1] + 3, fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(cy0 + 12, m.y);       // the clewline: from its block on the yard, down in front of the sail to the deck by the mast
       double[][] clew = hang(cx0, cy0, fx, fy, Math.min(10, (fy - cy0) * 0.03 + 2), 14);
       ropeRun(dr, clew, 1.8, tf); }
-    for (double d = -1; d < 0; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
+    for (double d = -1; d < -2; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
   }
