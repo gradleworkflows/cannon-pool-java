@@ -110,7 +110,9 @@ public final class GfxMast {
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
       double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * 1.8)), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.42 + 0.58 * Math.sqrt(Math.sin(ends * Math.PI / 2))) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
-      double rt = Math.min(r, th * 0.95 + 1.5); top[i] = new double[] { cx - nx * rt, cy - ny * rt }; bot[i] = new double[] { cx + nx * r, cy + ny * r };
+      double rt = Math.min(r, th * 0.95 + 1.5), sg = (2 * u - 1) * (2 * u - 1) * th * 0.35;       // the ends of the bundle sag a little under their weight
+      double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
+      top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
     int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
@@ -124,6 +126,11 @@ public final class GfxMast {
       double[][] q = { { t0[0] + (b0[0] - t0[0]) * bd[0], t0[1] + (b0[1] - t0[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[0], t1[1] + (b1[1] - t1[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[1], t1[1] + (b1[1] - t1[1]) * bd[1] }, { t0[0] + (b0[0] - t0[0]) * bd[1], t0[1] + (b0[1] - t0[1]) * bd[1] } };
       if (bd[5] > 0.5) poly(dr, q, c(bd[2], bd[3], bd[4]), bd[5], tf); }
     for (int e2 = 0; e2 < 2; e2++) { int i0 = e2 == 0 ? 0 : N - 2, i1 = e2 == 0 ? 2 : N; for (int i = i0; i < i1; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1]; poly(dr, new double[][] { t0, t1, b1, b0 }, c(12, 8, 5), 55, tf); } }       // the ends are pressed in, so they are in shade
+    for (int j = 0; j < 5; j++) { double f = 0.18 + 0.15 * j, ph = j * 2.3 + th; int i = 0;       // long soft wrinkles run along the bundle, broken here and there
+      while (i < N - 1) { int len = 3 + (int) (4 * (0.5 + 0.5 * Math.sin(ph + i * 0.7))); int e3 = Math.min(N - 1, i + len); boolean on = Math.sin(ph * 3 + i * 0.37) > -0.25;
+        if (on) for (int q = i; q < e3; q++) { double fa = f + 0.04 * Math.sin(q * 0.8 + ph), fb = f + 0.04 * Math.sin((q + 1) * 0.8 + ph); double[] t0 = top[q], b0 = bot[q], t1 = top[q + 1], b1 = bot[q + 1];
+          double x0 = t0[0] + (b0[0] - t0[0]) * fa, y0 = t0[1] + (b0[1] - t0[1]) * fa, x1 = t1[0] + (b1[0] - t1[0]) * fb, y1 = t1[1] + (b1[1] - t1[1]) * fb; line(dr, x0, y0, x1, y1, 1.5, c(14, 9, 6), 80, tf); line(dr, x0, y0 + 1.3, x1, y1 + 1.3, 0.9, c(255, 250, 235), 38, tf); }
+        i = e3 + 1 + (int) (2 * (0.5 + 0.5 * Math.sin(ph + i))); } }
     for (double d = gap; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
