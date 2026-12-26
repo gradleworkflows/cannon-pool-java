@@ -109,7 +109,7 @@ public final class GfxMast {
     double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * (0.045 + 0.91 * u) - nx * th * -0.95, cy = b[1] + dy * (0.045 + 0.91 * u) - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
@@ -140,13 +140,13 @@ public final class GfxMast {
       double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
       line(dr, tx, ty, bx, by, 2.4, c(80, 60, 38), 255, tf); line(dr, tx - 1, ty, bx - 1, by, 0.8, c(150, 118, 72), 200, tf); }
-    for (int e2 = 0; e2 < 2; e2++) { double[] cl = bot[e2 == 0 ? 1 : N - 1]; double sgn = e2 == 0 ? -1 : 1, drop = Math.min(80, 16 + th * 2.2), run = th * 0.8;       // the sheet at the corner is slack now: it hangs from the clew in a curve under its own weight, and swings out toward the ship's side
-      double px = cl[0], py = cl[1] - 1;
-      for (int j = 1; j <= 10; j++) { double f = j / 10.0, qx = cl[0] + sgn * ux * run * 0.5 * (1 - Math.cos(f * 2.2)) * 0.5 + sgn * 1.5 * Math.sin(f * 5), qy = cl[1] + drop * f - 1;
-        line(dr, px + 1, py, qx + 1, qy, 2.4, c(30, 20, 12), 110, tf); line(dr, px, py, qx, qy, 1.7, c(196, 160, 98), 255, tf); px = qx; py = qy; }
-      Gfx.ring(dr, px, py + 2, 4, tf, 1);
-      double yx = e2 == 0 ? b[0] + ux * 3 : b[2] - ux * 3, yy = e2 == 0 ? b[1] + uy * 3 : b[3] - uy * 3;       // the clewline: taut from the yardarm block down to the corner it hauled up
-      line(dr, yx + 1, yy, cl[0] + 1, cl[1], 2.4, c(30, 20, 12), 110, tf); line(dr, yx, yy, cl[0], cl[1], 1.8, c(196, 160, 98), 255, tf); Gfx.ring(dr, cl[0], cl[1], 4, tf, 1); }
+    for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms: the sheet hangs slack from the clew, the clewline hangs from its block on the yard near the slings
+      double[] ya = e2 == 0 ? new double[] { b[0], b[1] } : new double[] { b[2], b[3] };
+      double[][] ropes = { { ya[0] - sgn * ux * 2, ya[1] + 3, 0.9, 1.7 }, { ya[0] - sgn * ux * (th * 2.6 + 6), ya[1] + 3, 0.55, 1.3 } };
+      for (double[] rp : ropes) { double drop = Math.min(80, 16 + th * 2.2) * rp[2], px = rp[0], py = rp[1];
+        for (int j = 1; j <= 10; j++) { double f = j / 10.0, qx = rp[0] + sgn * 1.8 * Math.sin(f * 3.2), qy = rp[1] + drop * f;
+          line(dr, px + 1, py, qx + 1, qy, rp[3] + 0.7, c(30, 20, 12), 110, tf); line(dr, px, py, qx, qy, rp[3], c(196, 160, 98), 255, tf); px = qx; py = qy; }
+        Gfx.ring(dr, px, py + 2, 3.5, tf, 1); } }
     for (double d = -1; d < 0; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
