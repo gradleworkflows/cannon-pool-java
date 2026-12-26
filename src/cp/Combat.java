@@ -344,7 +344,7 @@ public final class Combat {
     W().fx(p[0], p[1], 0.9, 0.3, "255;160;60");
     DebPiece d = new DebPiece(); d.mat = "metal";
     d.pts = new double[][] { { p[0] - dx * 7 + nx * w, p[1] - dy * 7 + ny * w }, { p[0] + dx * len + nx * (w - 1), p[1] + dy * len + ny * (w - 1) }, { p[0] + dx * len - nx * (w - 1), p[1] + dy * len - ny * (w - 1) }, { p[0] - dx * 7 - nx * w, p[1] - dy * 7 - ny * w } };
-    ArrayList<DebPiece> l = new ArrayList<>(); l.add(d); spawnDebris(b, l, p, 14);
+    ArrayList<DebPiece> l = new ArrayList<>(); l.add(d); spawnDebris(b, l, p, 14, 0.12);       // a wrecked gun drops where it stood: it is not thrown (a full kick sent it flying)
   }
   static final double RAD = Math.PI / 180;
 
