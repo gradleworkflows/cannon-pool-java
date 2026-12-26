@@ -144,7 +144,9 @@ public final class GfxMast {
       double px = cl[0], py = cl[1] - 1;
       for (int j = 1; j <= 10; j++) { double f = j / 10.0, qx = cl[0] + sgn * ux * run * 0.5 * (1 - Math.cos(f * 2.2)) * 0.5 + sgn * 1.5 * Math.sin(f * 5), qy = cl[1] + drop * f - 1;
         line(dr, px + 1, py, qx + 1, qy, 2.4, c(30, 20, 12), 110, tf); line(dr, px, py, qx, qy, 1.7, c(196, 160, 98), 255, tf); px = qx; py = qy; }
-      Gfx.ring(dr, px, py + 2, 4, tf, 1); }
+      Gfx.ring(dr, px, py + 2, 4, tf, 1);
+      double yx = e2 == 0 ? b[0] + ux * 3 : b[2] - ux * 3, yy = e2 == 0 ? b[1] + uy * 3 : b[3] - uy * 3;       // the clewline: taut from the yardarm block down to the corner it hauled up
+      line(dr, yx + 1, yy, cl[0] + 1, cl[1], 2.4, c(30, 20, 12), 110, tf); line(dr, yx, yy, cl[0], cl[1], 1.8, c(196, 160, 98), 255, tf); Gfx.ring(dr, cl[0], cl[1], 4, tf, 1); }
     for (double d = -1; d < 0; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
