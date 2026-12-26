@@ -148,15 +148,16 @@ public final class Sails {
     return new double[] { qx + (p[0] - qx) * k, qy + (p[1] - qy) * k };
   }
   static void gather(Shape s, Shape fb, double fk) {
-    int bi = 0;
+    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>();
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
-      double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); } b[4] = md;       // how much cloth there is to gather: it sets how fat the roll gets
+      double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
+      nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i });       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
       double[][] r = new double[p.length][]; for (int q = 0; q < p.length; q++) r[q] = gatherPt(p[q], b, fk); s.sails.set(i, r);
       if (i < s.corners.size()) { double[][] c = s.corners.get(i); double[][] nc = new double[c.length][]; for (int q = 0; q < c.length; q++) nc[q] = gatherPt(c[q], b, fk); s.corners.set(i, nc); }
     }
-    s.folds.clear(); s.seams.clear(); for (double[] b : fb.bundles) if (b.length < 6) { double[] nb = java.util.Arrays.copyOf(b, 6); nb[5] = 1; fb.bundles.set(fb.bundles.indexOf(b), nb); }
-    for (double[] b : fb.bundles) s.bundles.add(new double[] { b[0], b[1], b[2], b[3], b[4], fk });
+    s.folds.clear(); s.seams.clear(); s.bundles.addAll(nbs);
+    fb.bundles.clear(); for (double[] b : nbs) { double[] nb = b.clone(); nb[5] = 1; fb.bundles.add(nb); }
   }
 
   static final class ShapeMaker {

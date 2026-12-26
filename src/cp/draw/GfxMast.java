@@ -90,7 +90,7 @@ public final class GfxMast {
   public static List<double[][]> HULL;
   /** draw one mast; tf maps ship-local -> output coordinates */
   /** the rolled-up cloth along a yard b = {x0, y0, x1, y1, thickness, furl}: lumpy, with a gasket (tie) every few paces; the roll swells as more cloth is gathered into it */
-  static void furlRoll(Painter dr, double[] b, double[] sail, double k0, Tf tf) {
+  static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
     double th = 1 + Math.min(16, Math.max(3.5, 0.1 * b[4])) * fk;       // half-thickness of the roll
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
@@ -99,10 +99,12 @@ public final class GfxMast {
       top[i] = new double[] { cx - nx * r * 0.9, cy - ny * r * 0.9 }; bot[i] = new double[] { cx + nx * r * 1.1, cy + ny * r * 1.1 };
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
-    double[] base = rgb(sail, 0.9 * k0); poly(dr, P, rgbMul(base, 0.55), 255, tf);
-    double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.12, t0[1] + (b0[1] - t0[1]) * 0.12 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.72, t0[1] + (b0[1] - t0[1]) * 0.72 }; }
-    poly(dr, Q, base, 255, tf);
-    ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, rgbMul(base, 1.15), 255, tf);
+    int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
+    double[] sflat = stint != null ? new double[] { sail[0] * stint[0] / 255, sail[1] * stint[1] / 255, sail[2] * stint[2] / 255 } : sail, base = rgb(sflat, 0.9 * k0);
+    if (si < 0 || !GfxCloth.clothBands(dr, P, java.util.Collections.singletonList(P), Combat.sailTexIdx(m, si), k0, tf, 255, m.y, stint)) poly(dr, P, base, 255, tf);
+    double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
+    poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
+    ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
     double gap = 13; for (double d = gap * 0.7; d < L - 3; d += gap) { double u = d / L, ends = Math.min(1, Math.min(u, 1 - u) * 9), r = th * (0.35 + 0.65 * ends) * 1.15, cx = b[0] + ux * d, cy = b[1] + uy * d + 1;
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 1.1, c(96, 74, 46), 255, tf); }
   }
@@ -168,7 +170,7 @@ public final class GfxMast {
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
     else if (!furled) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
-    for (double[] b : sh.bundles) furlRoll(dr, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
+    for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
