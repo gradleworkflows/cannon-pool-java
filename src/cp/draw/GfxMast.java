@@ -109,7 +109,7 @@ public final class GfxMast {
     double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk, gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 60), lump = 1 + 0.07 * Math.sin(u * L * 0.3) + 0.04 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.55 + 0.45 * Math.sqrt(ends)) * lump * (1 + 0.42 * Math.pow(Math.sin(Math.PI * ((u * L / gap) % 1.0)), 0.7)), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * 1.8)), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.42 + 0.58 * Math.sqrt(Math.sin(ends * Math.PI / 2))) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       double rt = Math.min(r, th * 0.95 + 1.5); top[i] = new double[] { cx - nx * rt, cy - ny * rt }; bot[i] = new double[] { cx + nx * r, cy + ny * r };
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
@@ -119,11 +119,14 @@ public final class GfxMast {
     { int nt = 0; for (int j = 0; j < nt; j++) { double hh = Math.sin((j + 1) * 78.233 + th) * 43758.5453; hh -= Math.floor(hh); double u = 0.08 + 0.84 * (j + 0.3 + 0.4 * hh) / nt, ln = th * (0.35 + 0.7 * hh) * fk, wd = th * (0.9 + 0.5 * hh); int i0 = (int) (u * N); i0 = Math.max(1, Math.min(N - 1, i0));       // loose cloth that was not tucked in: it hangs out from under the bundle
         double[] a0 = bot[i0 - 1], a1 = bot[i0 + 1], mid = { (a0[0] + a1[0]) / 2 + nx * ln, (a0[1] + a1[1]) / 2 + ny * ln + 1 }; double[][] tail = { { mid[0] - ux * wd, a0[1] - 2 }, { mid[0] - ux * wd * 0.8, mid[1] - ln * 0.35 }, { mid[0] - ux * wd * 0.35 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.3 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.85, mid[1] - ln * 0.3 }, { mid[0] + ux * wd, a1[1] - 2 } };
         if (si < 0 || !GfxCloth.clothBands(dr, tail, java.util.Collections.singletonList(tail), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, tail, rgb(sflat, 0.75 * k0), 255, tf); } }
-    double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
-    poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
-    ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
+    double[][] bands = new double[16][]; for (int j = 0; j < 16; j++) { double f0 = j / 16.0, f1 = (j + 1) / 16.0, fm = (f0 + f1) / 2; bands[j] = fm < 0.3 ? new double[] { f0, f1, 255, 250, 235, 60 * (1 - fm / 0.3) } : fm > 0.5 ? new double[] { f0, f1, 14, 9, 6, 125 * Math.pow((fm - 0.5) / 0.5, 1.4) } : new double[] { f0, f1, 0, 0, 0, 0 }; }       // light from above: the roll is lit on top and fades to dark round the underside
+    for (double[] bd : bands) for (int i = 0; i < N; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1];
+      double[][] q = { { t0[0] + (b0[0] - t0[0]) * bd[0], t0[1] + (b0[1] - t0[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[0], t1[1] + (b1[1] - t1[1]) * bd[0] }, { t1[0] + (b1[0] - t1[0]) * bd[1], t1[1] + (b1[1] - t1[1]) * bd[1] }, { t0[0] + (b0[0] - t0[0]) * bd[1], t0[1] + (b0[1] - t0[1]) * bd[1] } };
+      if (bd[5] > 0.5) poly(dr, q, c(bd[2], bd[3], bd[4]), bd[5], tf); }
+    for (int e2 = 0; e2 < 2; e2++) { int i0 = e2 == 0 ? 0 : N - 2, i1 = e2 == 0 ? 2 : N; for (int i = i0; i < i1; i++) { double[] t0 = top[i], b0 = bot[i], t1 = top[i + 1], b1 = bot[i + 1]; poly(dr, new double[][] { t0, t1, b1, b0 }, c(12, 8, 5), 55, tf); } }       // the ends are pressed in, so they are in shade
     for (double d = gap; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
-      line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.0, c(80, 60, 38), 255, tf); }
+      line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
+      line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
   }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) { mast(dr, m, facing, tf, t, wind, furled ? 1.0 : 0.0, tear, holes); }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, double furl, double tear, List<double[]> holes) {
