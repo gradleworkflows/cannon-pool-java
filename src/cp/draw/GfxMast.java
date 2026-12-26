@@ -109,7 +109,7 @@ public final class GfxMast {
     double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk, gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * 1.8)), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.42 + 0.58 * Math.sqrt(Math.sin(ends * Math.PI / 2))) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * 3.2)), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * (0.03 + 0.94 * u) - nx * th * -0.95, cy = b[1] + dy * (0.03 + 0.94 * u) - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       double rt = Math.min(r, th * 0.95 + 1.5), sg = (2 * u - 1) * (2 * u - 1) * th * 0.35;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
@@ -131,6 +131,11 @@ public final class GfxMast {
         if (on) for (int q = i; q < e3; q++) { double fa = f + 0.04 * Math.sin(q * 0.8 + ph), fb = f + 0.04 * Math.sin((q + 1) * 0.8 + ph); double[] t0 = top[q], b0 = bot[q], t1 = top[q + 1], b1 = bot[q + 1];
           double x0 = t0[0] + (b0[0] - t0[0]) * fa, y0 = t0[1] + (b0[1] - t0[1]) * fa, x1 = t1[0] + (b1[0] - t1[0]) * fb, y1 = t1[1] + (b1[1] - t1[1]) * fb; line(dr, x0, y0, x1, y1, 1.5, c(14, 9, 6), 80, tf); line(dr, x0, y0 + 1.3, x1, y1 + 1.3, 0.9, c(255, 250, 235), 38, tf); }
         i = e3 + 1 + (int) (2 * (0.5 + 0.5 * Math.sin(ph + i))); } }
+    for (int e2 = 0; e2 < 2; e2++) { int i0 = e2 == 0 ? 0 : N, i1 = e2 == 0 ? 1 : N - 1; double sgn = e2 == 0 ? -1 : 1; double[] bb = bot[i0], bn = bot[i1];       // the corner of the sail (the earing) is left hanging at the end of the bundle, and a tie is put close to the end
+      double[][] cn = { { bn[0], bn[1] - 1 }, { bb[0] + sgn * ux * th * 0.5 + nx * th * 0.1, bb[1] + sgn * uy * th * 0.5 + th * 0.5 }, { bb[0] + sgn * ux * th * 0.1 + nx * th * 0.2, bb[1] + th * 1.0 }, { bb[0] - sgn * ux * th * 0.5, bb[1] + th * 0.45 } };
+      if (si < 0 || !GfxCloth.clothBands(dr, cn, java.util.Collections.singletonList(cn), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, cn, rgb(sflat, 0.75 * k0), 255, tf);
+      double ex = b[0] + dx * (e2 == 0 ? 0.075 : 0.925) - nx * th * -0.95, ey = b[1] + dy * (e2 == 0 ? 0.075 : 0.925) - ny * th * -0.95, er = th * 0.9;
+      line(dr, ex - 2 - nx * er, ey - ny * er, ex - 2 + nx * er, ey + ny * er, 4, c(12, 8, 5), 50, tf); line(dr, ex - nx * er, ey - ny * er, ex + nx * er, ey + ny * er, 2.4, c(80, 60, 38), 255, tf); }
     for (double d = gap; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
