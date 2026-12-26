@@ -127,6 +127,12 @@ public final class GfxMast {
         ropeRun(dr, hang(cx, cy, tx, ty, len * (0.015 + 0.06 * (1 - tens)), 14), 2.2, tf);
         double bx = e == 0 ? yl + 0.3 * hl : yr - 0.3 * hl, by = yy + 3, cl2 = Math.hypot(bx - cx, by - cy);       // the clewline: from the clew up to its block on the yard: slack while the sail is set, hauled taut as it is furled
         ropeRun(dr, hang(cx, cy, bx, by, cl2 * (0.02 + 0.16 * tens), 12), 1.7, tf);
+        double lx = e == 0 ? cl[4] : cl[6], ly = e == 0 ? cl[5] : cl[7];       // the leechline: from the middle of the side edge up to a block at the yardarm and down to the deck: it hauls the side of the sail up to the yard when furling
+        double lbx = e == 0 ? yl + 0.07 * hl : yr - 0.07 * hl, ll = Math.hypot(lbx - lx, yy + 3 - ly);
+        ropeRun(dr, hang(lx, ly, lbx, yy + 3, ll * (0.02 + 0.12 * tens), 10), 1.5, tf);
+        ropeRun(dr, hang(lbx, yy + 3, xm + sgn * (12 + 0.12 * hl), Math.max(yy + 15, m.y), 3, 14), 1.5, tf);
+        double bl = 0.5 * hl * (0.6 + 0.4 * tens);       // the bowline: made fast to the same point; it is hauled out and forward to hold the edge taut when the sail is set, and hangs loose once it is let go
+        ropeRun(dr, tens > 0.5 ? hang(lx, ly, lx + sgn * bl, ly + 0.3 * bl, bl * 0.02, 8) : hang(lx, ly, lx + sgn * 2, ly + 0.45 * hl * (0.3 + 0.7 * tens), 3, 8), 1.5, tf);
         double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
         ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
   }
