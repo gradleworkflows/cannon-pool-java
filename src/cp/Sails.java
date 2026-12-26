@@ -149,6 +149,7 @@ public final class Sails {
     fb.clews.clear(); for (double[] y : fb.yards) { int i = (int) y[5]; if (i < 0 || i > 64) continue; while (fb.clews.size() <= i) fb.clews.add(null); double xl = Math.min(y[0], y[2]), xr = Math.max(y[0], y[2]), yy = y[1] + 4; fb.clews.set(i, new double[] { xl, yy, xr, yy, xl, yy, xr, yy }); }       // furled: the corners are at the yardarms
     return fb;
   }
+  public static boolean ONE_BUNDLE = true;       // real life: the foot is hauled up to the yard and one bundle is made there (false = the old second roll wound up from the foot)
   static double GWF = 1;       // the width of the cloth as a part of the yard it hangs from
   static double GMD;       // how far the cloth of the sail being gathered hangs below its yard
   static double[] gatherPt(double[] p, double[] b, double fk) {
@@ -161,7 +162,7 @@ public final class Sails {
     double ws = wc * wc * (3 - 2 * wc), dd = capD > 1e-6 ? lift * ((1 - ws) * dep + ws * capD * Math.tanh(dep / capD)) : 0, hp = Math.hypot(px, py), kk;
     double s2o = 0;
     { double s1 = clamp((fk - 0.5) / 0.5, 0, 1), s2 = clamp(s1 / 0.5, 0, 1), Dh = 0.3 * L * Math.tanh(0.5 * GMD / (0.3 * L)), ddB = GMD > 1e-6 ? Math.min(1, hp / GMD) * Dh * (1 - s1) : 0;       // from half furled on, the foot is rolled up from the bottom: the cloth hangs straight and flat, its foot rising to the yard
-      s2 = s2 * s2 * (3 - 2 * s2); if (Math.abs(dy) > 0.15 * L) s2 = 0;       // a sail on a slanted spar (lateen, gaff) is not wound up from a level foot: it is gathered along its spar
+      s2 = s2 * s2 * (3 - 2 * s2); if (ONE_BUNDLE || Math.abs(dy) > 0.15 * L) s2 = 0;       // a sail on a slanted spar (lateen, gaff) is not wound up from a level foot: it is gathered along its spar
       dd = dd * (1 - s2) + ddB * s2; kk = hp > 1e-6 ? dd / hp : k; s2o = s2; }
     double fs = clamp(fk / 0.35, 0, 1), slump = Math.signum(lat) * dd * 0.35 * edge * fs * fs * (3 - 2 * fs) * (1 - s2o), pull = 1 - 0.14 * Math.sin(Math.min(1, fk * 2) * Math.PI / 2) * (1 - fk) * (1 - s2o);       // once the foot is wound up from the bottom the cloth is as wide as the roll: nothing sticks out       // with no sheet to hold it out, the side cloth falls in toward the mast
     t2 = 0.5 + (t2 - 0.5) * pull * (1 + s2o * (1 / GWF - 1));       // wound up from the foot, the cloth is as wide as the roll (the yard)

@@ -139,7 +139,7 @@ public final class GfxMast {
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
   /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
-    double fk0 = b.length > 5 ? b[5] : 1, s0 = clamp((fk0 - 0.5) / 0.5, 0, 1), sh1 = clamp(s0 / 0.5, 0, 1), sm = sh1 * sh1 * (3 - 2 * sh1), Dh = b.length > 7 ? b[7] : 0; if (Math.abs(b[3] - b[1]) > 0.15 * Jx.hypot(b[2] - b[0], b[3] - b[1])) sm = 0;       // one band of cloth only: the bundle at the yard gives way to the roll at the foot while the loops flatten
+    double fk0 = b.length > 5 ? b[5] : 1, s0 = clamp((fk0 - 0.5) / 0.5, 0, 1), sh1 = clamp(s0 / 0.5, 0, 1), sm = sh1 * sh1 * (3 - 2 * sh1), Dh = b.length > 7 ? b[7] : 0; if (Sails.ONE_BUNDLE || Math.abs(b[3] - b[1]) > 0.15 * Jx.hypot(b[2] - b[0], b[3] - b[1])) sm = 0;       // one band of cloth only: the bundle at the yard gives way to the roll at the foot while the loops flatten
     if (sm < 0.999) furlRoll1(dr, m, b, sail, k0, tf, below, 1 - sm, 0, sm < 0.5);
     if (sm > 0.02) furlRoll1(dr, m, b, sail, k0, tf, below, sm, Dh * (1 - s0) * (0.65 + 0.35 * sm), sm >= 0.5);
   }
