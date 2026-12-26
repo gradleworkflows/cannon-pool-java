@@ -146,7 +146,8 @@ public final class Sails {
     double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), L = Math.sqrt(L2), tu = ((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, tt = clamp(tu, 0, 1);
     double px = p[0] - (b[0] + tu * dx), py = p[1] - (b[1] + tu * dy);       // how far the point hangs below the yard line
     double lat = (tu - 0.5) * L, hb = L / 2, al = Math.abs(lat); if (al > hb) al = hb + (al - hb) * Math.pow(1 - fk, 2.5);       // the cloth is bunched in as it is drawn up: it cannot stay wider than the yard it hangs from
-    double t2 = 0.5 + Math.signum(lat) * al / L, k = (1 - fk) * (1 - 0.5 * Math.min(1, fk * 3) + 0.5 * Math.min(1, fk * 3) * Math.abs(Math.sin(tt * Math.PI * 6)));       // the foot is drawn up in scallops, between the buntlines
+    double sd = b[0] * 0.37 + b[1] * 0.11, tw = tt + 0.035 * Math.sin(tt * 9 + sd), bel = Math.floor(tw * 6), hs = Math.sin(bel * 12.9898 + sd) * 43758.5453; hs -= Math.floor(hs);       // no two bellies hang alike: the lines are not evenly spaced and the cloth sags more in some places
+    double t2 = 0.5 + Math.signum(lat) * al / L, k = (1 - fk) * (1 - 0.55 * Math.min(1, fk * 3) + 0.55 * Math.min(1, fk * 3) * Math.abs(Math.sin(tw * Math.PI * 6)) * (0.7 + 0.6 * hs));       // the foot is drawn up in scallops, between the buntlines
     return new double[] { b[0] + t2 * dx + px * k, b[1] + t2 * dy + py * k };
   }
   static void gather(Shape s, Shape fb, double fk) {
