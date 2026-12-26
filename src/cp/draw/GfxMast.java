@@ -23,6 +23,28 @@ public final class GfxMast {
     }
   }
   /** fittings on the mast pole: m.sty 1 = rope bindings, 2 = iron bands, 3 = both alternating */
+  /** a tall mast is built in pieces: the thick lower mast, the topmast above it and the topgallant mast above that. Each piece below a crosstree is a little thicker (a sleeve over the pole), and at every joint sits a cap with its bolts and the fid that carries the piece above */
+  static void sections(Painter dr, Mast m, Tf tf, double[] YARD) {
+    ArrayList<Rig.XtPt> js = new ArrayList<>(); for (Rig.XtPt x : Rig.xtPts(m)) js.add(x); if (js.isEmpty()) return; js.sort((a, b) -> Double.compare(b.y, a.y));       // lowest joint first
+    double pw = m.pw != 0 ? m.pw : 7; double[] wood = rgb(YARD, 1.12), dark = rgb(YARD, 0.62), hi = rgb(YARD, 1.5);
+    double yPrev = m.y;
+    for (int i = 0; i <= js.size(); i++) {
+      boolean last = i == js.size(); double yTop = last ? m.y - m.h : js.get(i).y; double yLo = yPrev; if (Math.abs(yLo - yTop) < 4) { yPrev = yTop; continue; }
+      if (!last) {
+        double fT = (m.y - yTop) / m.h, fL = (m.y - yLo) / m.h, wT = pw * (1 - 0.53 * fT), wL = pw * (1 - 0.53 * fL), grow = 1.0 + 0.95 * (js.size() - i) / js.size();       // thicker the lower the piece
+        double houndLen = Math.min(yLo - yTop, 0.16 * m.h);       // the thick part is the hounded lower length of the piece, below the cap
+        double[][] sl = { { m.x - wL * grow / 2, yLo }, { m.x + wL * grow / 2, yLo }, { m.x + (wT * grow + 0.4 * wT) / 2, yTop + 4 }, { m.x - (wT * grow + 0.4 * wT) / 2, yTop + 4 } };
+        if (!GfxCloth.sparFill(dr, sl, "mast", wood, tf, m.x, m.y, 1, 0, 255)) poly(dr, sl, wood, 255, tf);
+        line(dr, sl[0][0], sl[0][1], sl[3][0], sl[3][1], 1.2, dark, 255, tf); line(dr, sl[1][0], sl[1][1], sl[2][0], sl[2][1], 1.2, dark, 255, tf);
+        double cw = wT * grow * 0.5 + wT * 0.55;       // the cap at the head of this piece
+        poly(dr, new double[][] { { m.x - cw, yTop + 4 }, { m.x + cw, yTop + 4 }, { m.x + cw, yTop - 3 }, { m.x - cw, yTop - 3 } }, dark, 255, tf);
+        line(dr, m.x - cw, yTop - 3, m.x + cw, yTop - 3, 1.4, hi, 255, tf); line(dr, m.x - cw, yTop + 4, m.x + cw, yTop + 4, 1.0, rgb(YARD, 0.4), 255, tf);
+        for (int sg = -1; sg <= 1; sg += 2) { circle(dr, m.x + sg * cw * 0.7, yTop + 0.5, 1.0, hi, 255, tf, 6); }
+        double fid = Math.min(14, yLo - yTop); line(dr, m.x + wT * 0.35, yTop + 4, m.x + wT * 0.35, yTop + 4 + fid * 0.8, 1.6, rgb(YARD, 0.8), 255, tf);       // the fid / hound that holds the piece above: seen alongside the pole
+      }
+      yPrev = yTop;
+    }
+  }
   static void mastFittings(Painter dr, Mast m, Tf tf) {
     int n = Math.max(2, (int) Math.round(m.h / 52)); double pwid = m.pw != 0 ? m.pw : 7;
     for (int i = 0; i < n; i++) {
@@ -36,6 +58,7 @@ public final class GfxMast {
     Tf tf = tf0;
     if (m.phi != 0) { final double c = Math.cos(m.phi), sn = Math.sin(m.phi), bx = m.x, by = m.y; tf = (x, y) -> { double X = x - bx, Y = y - by, rx = bx + X * c - Y * sn, ry = by + X * sn + Y * c; return tf0 != null ? tf0.at(rx, ry) : new double[] { rx, ry }; }; }
     if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && m.sty != 0) mastFittings(dr, m, tf);
+    if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && !m.rig.equals("sprittop")) sections(dr, m, tf, YARD);
     for (Rig.XtPt x : Rig.xtPts(m)) {
       double pwh = (m.pw != 0 ? m.pw : 7) / 2;
       if (x.nest) { Art.Can A = Art.can("nest"); if (A != null && Gfx.sprite(dr, "nest", m.x, x.y, 0, 1, false, Math.max(2 * x.w, (m.pw != 0 ? m.pw : 7) * 5) / A.w, tf, 255, null)) continue; }
