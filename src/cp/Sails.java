@@ -137,6 +137,27 @@ public final class Sails {
 
   /** the whole mast as polygons / lines. wind may be null; t = clock (flutter) */
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { return new ShapeMaker(m, facing, t, wind, furled).make(); }
+  /** furl = how far the sails are gathered up, 0 (set) .. 1 (furled): the cloth is drawn up to the yard in scallops while the bundle on the yard grows, so furling can be animated */
+  public static Shape mastShape(Mast m, double facing, double t, Wind wind, double furl) {
+    if (furl <= 0.004) return mastShape(m, facing, t, wind, false);
+    Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1)); return furl >= 0.996 ? fb : s;
+  }
+  static double[] gatherPt(double[] p, double[] b, double fk) {
+    double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), tt = clamp(((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, 0, 1), qx = b[0] + tt * dx, qy = b[1] + tt * dy;
+    double k = (1 - fk) * (1 + 0.3 * Math.sin(tt * Math.PI * 7) * Math.min(1, fk * 3));       // the foot is drawn up in scallops, between the buntlines
+    return new double[] { qx + (p[0] - qx) * k, qy + (p[1] - qy) * k };
+  }
+  static void gather(Shape s, Shape fb, double fk) {
+    int bi = 0;
+    for (int i = 0; i < s.sails.size(); i++) {
+      double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
+      double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); } b[4] = md;       // how much cloth there is to gather: it sets how fat the roll gets
+      double[][] r = new double[p.length][]; for (int q = 0; q < p.length; q++) r[q] = gatherPt(p[q], b, fk); s.sails.set(i, r);
+      if (i < s.corners.size()) { double[][] c = s.corners.get(i); double[][] nc = new double[c.length][]; for (int q = 0; q < c.length; q++) nc[q] = gatherPt(c[q], b, fk); s.corners.set(i, nc); }
+    }
+    s.folds.clear(); s.seams.clear(); for (double[] b : fb.bundles) if (b.length < 6) { double[] nb = java.util.Arrays.copyOf(b, 6); nb[5] = 1; fb.bundles.set(fb.bundles.indexOf(b), nb); }
+    for (double[] b : fb.bundles) s.bundles.add(new double[] { b[0], b[1], b[2], b[3], b[4], fk });
+  }
 
   static final class ShapeMaker {
     final Mast m; final double f, bx, by, h, dir, sp, pw, t, gu; final boolean furled; double sl = 0, bm = 1, foldK = 1; final Shape out = new Shape();

@@ -180,6 +180,7 @@ public final class Game {
   public static String compass(double a) { String[] n = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }; int i = (int) Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8; return n[i]; }
   static void physicsStep(double dt) {
     World S = W();
+    { double tg = S.furled ? 1 : 0, st = dt / FURL_SECONDS; S.furlK = S.furlK < tg ? Math.min(tg, S.furlK + st) : Math.max(tg, S.furlK - st); }
     for (Combat.Ball b : S.balls) { b.vy += PXG * (b.splashed && b.tw >= 0 && b.y > S.surfaceY(b.x) + 8 ? 0.35 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
     for (Combat.Ball b : S.balls) if (b.rig != null && b.rig.drawer() == b) b.rig.step(dt);       // joined shots: keep the parts together
     for (Combat.Lost l : S.lost) { l.vy += PXG * dt; l.x += l.vx * dt; l.y += l.vy * dt; }
@@ -212,7 +213,7 @@ public final class Game {
       if (in.anchorEdge) AnchorPlay.press(S, p);
       Salvage.input(S, p, in.mouseDown, in.aimX, in.aimY, in.salvageEdge); pickTarget(S, p, in.mouseDown, in.aimX, in.aimY, in.uiHover);
       if (p.squad != null && p.squad.gunMode == 0 && p.squad.target == null && !AUTO_FOE && S.t - noTargetT > 40) { Body fo = nearestFoe(S, p, p.x, p.y); if (fo != null && Math.hypot(fo.x - p.x, fo.y - p.y) < 9000) { noTargetT = S.t; S.say("Ships are near and no target is chosen: at the helm, click the ship the guns must work on"); } }
-      if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Sails furled" : "Sails set"); }
+      if (in.furlEdge) { S.furled = !S.furled; S.say(S.furled ? "Furling the sails" : "Setting the sails"); }
       if (in.ammoKey >= 0 && S.ammo != in.ammoKey) { S.ammo = in.ammoKey; S.hbDirty = true; }
       boolean manual = p.squad != null && p.squad.gunMode != 0; boolean atWill = p.squad != null && !manual, check = p.squad != null && !manual && p.squad.checkAimT > 0; boolean prep = p.squad == null || check || prepZone(S, p);      // the captain is away from the helm: the crews fire at will, at the nearest enemy
       double[] bAim = p.squad != null && !manual && p.squad.battle ? battleAim(S, p) : null;      // battle order: everybody lays on the enemy's strongest gun
@@ -311,11 +312,11 @@ public final class Game {
       if (!b.debris && !b.sunk) Inside.updateInside(b, dt);
       if (!b.debris && !b.sunk) { if (b.linkCheck) { b.linkCheck = false; Break.integrity(b); } Break.hangStep(b, dt); }
       if (!b.debris && !b.sunk) Flags.update(S, b, dt);
-      if (!b.debris && !b.sunk) Rig.rigStep(b, dt, W, S.furled, (bb, kk) -> Combat.hitMast(bb, kk, 1e9), (bb, rp, pt) -> { S.fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); if (bb.player) S.say("A stay snapped!"); });
+      if (!b.debris && !b.sunk) Rig.rigStep(b, dt, W, S.furlK > 0.5, (bb, kk) -> Combat.hitMast(bb, kk, 1e9), (bb, rp, pt) -> { S.fx(pt[0], pt[1], 0.3, 0.2, "230;210;160"); if (bb.player) S.say("A stay snapped!"); });
       if (!b.debris && !b.sunk && !b.rigDirty) for (Mast k : new ArrayList<>(b.masts)) {
         if (k.alive && Sails.isRopeSail(k) && k.sails != null) { boolean lost = false; for (Mast.SailRt sl : k.sails) if (sl.att != null) for (boolean v : sl.att) if (!v) lost = true; if (lost) { Combat.mastBreak(b, k); if (b.player) S.say("A sail lost its rope and fell!"); } }
       }
-      if (!b.fixed) b.stepBodySub(dt, S::surfaceYFast, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furled)) : null);
+      if (!b.fixed) b.stepBodySub(dt, S::surfaceYFast, b.sunk ? 0 : th, b == p && !b.sunk && !S.over ? jobSail(Rig.sailForces(b, dirIn, W, S.furlK >= 0.999)) : null);
       if (b == p) AnchorPlay.step(S, p, dt);
       if (b.debris) { b.life -= dt; if (b.life <= 0) b.dead = true; }
       else if (b.fixed) { b.under = 0; }
@@ -475,7 +476,9 @@ public final class Game {
     Roster.R.settle(live, dead, "won".equals(S.result));
   }
   /** the crew of a ship: made on first sight, sounding the alarm when an enemy ship is near, then walking, standing and fighting; shots show as puffs */
-  static List<double[]> jobSail(List<double[]> f) { double k = Jobs.sail(W().jobQ); if (k != 1) for (double[] v : f) v[0] *= k; return f; }
+  /** how long the crew takes to furl or set all the sails */
+  static final double FURL_SECONDS = 4;
+  static List<double[]> jobSail(List<double[]> f) { double k = Jobs.sail(W().jobQ) * (1 - W().furlK); if (k != 1) for (double[] v : f) v[0] *= k; return f; }
   /** the jobs of the player's ship: who is at hand and able (alive, not in the water) decides the quality of every job; the surgeon heals the wounded */
   static void jobsTick(Body b, double dt) {
     World S = W(); S.jobT -= dt;

@@ -7,6 +7,6 @@ public class MastShot {
     Mast m = d.masts.get(mi); System.out.println("mast " + mi + " x " + m.x + " y " + m.y + " h " + m.h + " tiers " + m.tiers + " rig " + m.rig + " xt " + (m.xt == null ? 0 : m.xt.size()));
     SoftRaster sr = new SoftRaster(900, 1100); sr.clear(150, 200, 235); sr.view(450, 550, 1); Batch2 b = new Batch2();
     double ox = 450 - m.x * z, oy = 1000 - m.y * z; Gfx.Tf tf = (x, y) -> new double[] { ox + x * z, oy + y * z };
-    GfxMast.mast(b, m, 1, tf, 0, null, true, 0, new ArrayList<>()); sr.draw(b, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0]));
+    GfxMast.mast(b, m, 1, tf, 0, null, (a.length > 4 ? Double.parseDouble(a[4]) : 1.0), 0, new ArrayList<>()); sr.draw(b, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0]));
   }
 }

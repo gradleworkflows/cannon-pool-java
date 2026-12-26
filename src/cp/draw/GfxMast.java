@@ -89,8 +89,26 @@ public final class GfxMast {
   /** the hull's outline pieces (ship-local), set by the caller while it draws masts: a bowsprit's heel inside the hull is not drawn */
   public static List<double[][]> HULL;
   /** draw one mast; tf maps ship-local -> output coordinates */
-  public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) {
-    Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furled); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
+  /** the rolled-up cloth along a yard b = {x0, y0, x1, y1, thickness, furl}: lumpy, with a gasket (tie) every few paces; the roll swells as more cloth is gathered into it */
+  static void furlRoll(Painter dr, double[] b, double[] sail, double k0, Tf tf) {
+    double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
+    double th = 1 + Math.min(16, Math.max(3.5, 0.1 * b[4])) * fk;       // half-thickness of the roll
+    int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
+    for (int i = 0; i <= N; i++) {
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 9), lump = 1 + 0.10 * Math.sin(u * L * 0.3) + 0.05 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.35 + 0.65 * ends) * lump, cx = b[0] + dx * u, cy = b[1] + dy * u + 1;
+      top[i] = new double[] { cx - nx * r * 0.9, cy - ny * r * 0.9 }; bot[i] = new double[] { cx + nx * r * 1.1, cy + ny * r * 1.1 };
+    }
+    double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
+    double[] base = rgb(sail, 0.9 * k0); poly(dr, P, rgbMul(base, 0.55), 255, tf);
+    double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.12, t0[1] + (b0[1] - t0[1]) * 0.12 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.72, t0[1] + (b0[1] - t0[1]) * 0.72 }; }
+    poly(dr, Q, base, 255, tf);
+    ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, rgbMul(base, 1.15), 255, tf);
+    double gap = 13; for (double d = gap * 0.7; d < L - 3; d += gap) { double u = d / L, ends = Math.min(1, Math.min(u, 1 - u) * 9), r = th * (0.35 + 0.65 * ends) * 1.15, cx = b[0] + ux * d, cy = b[1] + uy * d + 1;
+      line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 1.1, c(96, 74, 46), 255, tf); }
+  }
+  public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) { mast(dr, m, facing, tf, t, wind, furled ? 1.0 : 0.0, tear, holes); }
+  public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, double furl, double tear, List<double[]> holes) {
+    final boolean furled = furl > 0.02; Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furl); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
     Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
     double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;
     final Sails.Shape shF = sh; final double[] POLEf = POLEc, YARDf = YARDc;
@@ -150,11 +168,7 @@ public final class GfxMast {
     if (flat[0]) for (double[][] ln : sh.folds) ribbon(dr, ln, 1.2, rgb(foldCol, 1), 255, tf);
     else if (!furled) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
-    for (double[] b : sh.bundles) {
-      double L = Jx.hypot(b[2] - b[0], b[3] - b[1]); Art.Can A = Art.can("furl"); double[] fl = b[2] < b[0] ? new double[] { b[2], b[3], b[0], b[1] } : new double[] { b[0], b[1], b[2], b[3] };
-      if (A != null && L > 6 && Gfx.sprite(dr, "furl", (fl[0] + fl[2]) / 2, (fl[1] + fl[3]) / 2 - 1, fl[2] - fl[0], fl[3] - fl[1], false, L / A.w, tf, 255, null)) continue;
-      line(dr, b[0], b[1], b[2], b[3], b[4], rgb(SAIL, 0.85), 255, tf);
-    }
+    for (double[] b : sh.bundles) furlRoll(dr, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
