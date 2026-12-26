@@ -115,11 +115,17 @@ public final class GfxMast {
   /** a rope hanging between two points: it sags under its own weight by sag (more when slack) */
   static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; r[j] = new double[] { x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + sag * 4 * f * (1 - f) }; } return r; }
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
+  /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
+    double fk0 = b.length > 5 ? b[5] : 1, s0 = clamp((fk0 - 0.5) / 0.5, 0, 1), sm = s0 * s0 * (3 - 2 * s0), Dh = b.length > 7 ? b[7] : 0;
+    if (sm < 0.999) furlRoll1(dr, m, b, sail, k0, tf, below, 1 - sm, 0, sm < 0.5);
+    if (sm > 0.02) furlRoll1(dr, m, b, sail, k0, tf, below, sm, Dh * (1 - s0) * (0.65 + 0.35 * sm), sm >= 0.5);
+  }
+  static void furlRoll1(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below, double scale, double depth, boolean ropes) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
-    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
-    double sm0 = clamp((fk - 0.5) / 0.5, 0, 1), sm = sm0 * sm0 * (3 - 2 * sm0), Dfl = (b.length > 7 ? b[7] : 0) * (1 - sm0), q4 = clamp(sm0 / 0.15, 0, 1); q4 = q4 * q4 * (3 - 2 * q4);       // the roll is made at the foot of the cloth: it comes down to the foot, then climbs with it as the cloth is wound up from the bottom
-    final double cen = Math.max(Dfl * q4 + th * (0.95 - 0.75 * (1 - sm0)), th * 0.95 + 1.5);
+    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * scale * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
+    double sm0 = clamp((fk - 0.5) / 0.5, 0, 1), sm = sm0 * sm0 * (3 - 2 * sm0);
+    final double cen = Math.max(depth + th * (0.95 - 0.75 * (1 - sm0)), th * 0.95 + 1.5);
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
       double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
@@ -153,7 +159,7 @@ public final class GfxMast {
       double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
       ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf); }
-    for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
+    if (ropes) for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
       double[] ya = e2 == 0 ? new double[] { b[0] + nx * cen * 0.9, b[1] + ny * cen * 0.9 } : new double[] { b[2] + nx * cen * 0.9, b[3] + ny * cen * 0.9 };
       double xm = (b[0] + b[2]) / 2, hl = L / 2;
       double sy = Math.max(ya[1] + 12, below), sx = ya[0] - sgn * 0.1 * hl;       // the sheet hangs slack from the clew down to the yard below (or the deck for a course)

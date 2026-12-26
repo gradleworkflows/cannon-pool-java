@@ -151,7 +151,7 @@ public final class Sails {
     double dep = Math.hypot(px, py) * k, capD = 0.30 * L * Math.min(1, (1 - fk) * 2.2);       // the loops of a half-furled sail are as deep as the spacing of the ropes allows, never as long as a tall sail is high
     double edge = Math.min(1, Math.abs(tt - 0.5) * 2), lift = 1 - 0.55 * edge * edge * Math.sin(Math.min(1, fk * 2) * Math.PI / 2);       // the leechlines haul the sides up first: the cloth at the ends hangs shorter
     double dd = capD > 1e-6 ? capD * lift * Math.tanh(dep / capD) : 0, hp = Math.hypot(px, py), kk;
-    { double s1 = clamp((fk - 0.5) / 0.5, 0, 1), s2 = Math.min(1, s1 / 0.15), Dh = 0.3 * L * Math.tanh(0.5 * GMD / (0.3 * L)), ddB = GMD > 1e-6 ? Math.min(1, hp / GMD) * Dh * (1 - s1) : 0;       // from half furled on, the foot is rolled up from the bottom: the cloth hangs straight and flat, its foot rising to the yard
+    { double s1 = clamp((fk - 0.5) / 0.5, 0, 1), s2 = s1 * s1 * (3 - 2 * s1), Dh = 0.3 * L * Math.tanh(0.5 * GMD / (0.3 * L)), ddB = GMD > 1e-6 ? Math.min(1, hp / GMD) * Dh * (1 - s1) : 0;       // from half furled on, the foot is rolled up from the bottom: the cloth hangs straight and flat, its foot rising to the yard
       dd = dd * (1 - s2) + ddB * s2; kk = hp > 1e-6 ? dd / hp : k; }
     double slump = Math.signum(lat) * dd * 0.35 * edge, pull = 1 - 0.14 * Math.sin(Math.min(1, fk * 2) * Math.PI / 2) * (1 - fk);       // with no sheet to hold it out, the side cloth falls in toward the mast
     t2 = 0.5 + (t2 - 0.5) * pull;

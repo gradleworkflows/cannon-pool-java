@@ -477,7 +477,7 @@ public final class Game {
   }
   /** the crew of a ship: made on first sight, sounding the alarm when an enemy ship is near, then walking, standing and fighting; shots show as puffs */
   /** how long the crew takes to furl or set all the sails */
-  static final double FURL_SECONDS = 4;
+  static final double FURL_SECONDS = 6;
   static List<double[]> jobSail(List<double[]> f) { double k = Jobs.sail(W().jobQ) * (1 - W().furlK); if (k != 1) for (double[] v : f) v[0] *= k; return f; }
   /** the jobs of the player's ship: who is at hand and able (alive, not in the water) decides the quality of every job; the surgeon heals the wounded */
   static void jobsTick(Body b, double dt) {
