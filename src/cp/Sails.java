@@ -144,7 +144,10 @@ public final class Sails {
   /** furl = how far the sails are gathered up, 0 (set) .. 1 (furled): the cloth is drawn up to the yard in scallops while the bundle on the yard grows, so furling can be animated */
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, double furl) {
     if (furl <= 0.004) return mastShape(m, facing, t, wind, false);
-    Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1)); return furl >= 0.996 ? fb : s;
+    Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1));
+    if (furl < 0.996) return s;
+    fb.clews.clear(); for (double[] y : fb.yards) { int i = (int) y[5]; if (i < 0 || i > 64) continue; while (fb.clews.size() <= i) fb.clews.add(null); double xl = Math.min(y[0], y[2]), xr = Math.max(y[0], y[2]), yy = y[1] + 4; fb.clews.set(i, new double[] { xl, yy, xr, yy, xl, yy, xr, yy }); }       // furled: the corners are at the yardarms
+    return fb;
   }
   static double GMD;       // how far the cloth of the sail being gathered hangs below its yard
   static double[] gatherPt(double[] p, double[] b, double fk) {

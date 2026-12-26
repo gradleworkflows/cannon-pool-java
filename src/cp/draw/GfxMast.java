@@ -259,7 +259,7 @@ public final class GfxMast {
       for (int i = 0; i + 1 < ln.length; i++) { double[] p0 = ln[i], p1 = ln[i + 1], dk = {18, 12, 8}; line(dr, p0[0] + 3, p0[1], p1[0] + 3, p1[1], 7, dk, 40, tf); line(dr, p0[0], p0[1], p1[0], p1[1], 2.6, dk, 90, tf); line(dr, p0[0] - 3, p0[1], p1[0] - 3, p1[1], 2.4, c(255, 250, 235), 45, tf); }
     }
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
-    CLEW_ROPES = !sh.clews.isEmpty() && furl < 0.996; if (CLEW_ROPES) sailRopes(dr, m, sh, furl, tf);
+    CLEW_ROPES = !sh.clews.isEmpty(); if (CLEW_ROPES) sailRopes(dr, m, sh, furl, tf);
     for (double[] b : sh.bundles) { double by0 = (b[1] + b[3]) / 2, bl = m.y; for (double[] o : sh.bundles) { double oy = (o[1] + o[3]) / 2; if (oy > by0 + 20 && oy < bl) bl = oy; } furlRoll(dr, m, b, SAIL, k0, tf, bl); }       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
     if (furl < 0.98) for (double[][] ln : sh.lines) ropeRun(dr, ln, 2.0, tf);       // the buntlines, seen running down to the cusps of cloth they pull up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
