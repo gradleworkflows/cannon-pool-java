@@ -142,14 +142,17 @@ public final class Sails {
     if (furl <= 0.004) return mastShape(m, facing, t, wind, false);
     Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1)); return furl >= 0.996 ? fb : s;
   }
+  static double GMD;       // how far the cloth of the sail being gathered hangs below its yard
   static double[] gatherPt(double[] p, double[] b, double fk) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), L = Math.sqrt(L2), tu = ((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, tt = clamp(tu, 0, 1);
     double px = p[0] - (b[0] + tu * dx), py = p[1] - (b[1] + tu * dy);       // how far the point hangs below the yard line
-    double lat = (tu - 0.5) * L, hb = L / 2, al = Math.abs(lat); if (al > hb) al = hb + (al - hb) * Math.pow(1 - fk, 2.5);       // the cloth is bunched in as it is drawn up: it cannot stay wider than the yard it hangs from
+    double lat = (tu - 0.5) * L, hb = L / 2, al = Math.abs(lat); if (al > hb) al = hb + (al - hb) * Math.pow(Math.max(0, 1 - fk / 0.12), 2);       // the cloth is bunched in as it is drawn up: it cannot stay wider than the yard it hangs from
     double t2 = 0.5 + Math.signum(lat) * al / L, k = (1 - fk) * (1 - 0.55 * Math.min(1, fk * 3) + 0.55 * Math.min(1, fk * 3) * Math.abs(Math.sin(tt * Math.PI * 6)));       // the cloth is held up at each rope (the cusps, evenly spaced like the rope holes in the sail) and hangs in an arc between them
     double dep = Math.hypot(px, py) * k, capD = 0.30 * L * Math.min(1, (1 - fk) * 2.2);       // the loops of a half-furled sail are as deep as the spacing of the ropes allows, never as long as a tall sail is high
     double edge = Math.min(1, Math.abs(tt - 0.5) * 2), lift = 1 - 0.55 * edge * edge * Math.sin(Math.min(1, fk * 2) * Math.PI / 2);       // the leechlines haul the sides up first: the cloth at the ends hangs shorter
-    double dd = capD > 1e-6 ? capD * lift * Math.tanh(dep / capD) : 0, hp = Math.hypot(px, py), kk = hp > 1e-6 ? dd / hp : k;
+    double dd = capD > 1e-6 ? capD * lift * Math.tanh(dep / capD) : 0, hp = Math.hypot(px, py), kk;
+    { double s1 = clamp((fk - 0.5) / 0.5, 0, 1), s2 = Math.min(1, s1 / 0.15), Dh = 0.3 * L * Math.tanh(0.5 * GMD / (0.3 * L)), ddB = GMD > 1e-6 ? Math.min(1, hp / GMD) * Dh * (1 - s1) : 0;       // from half furled on, the foot is rolled up from the bottom: the cloth hangs straight and flat, its foot rising to the yard
+      dd = dd * (1 - s2) + ddB * s2; kk = hp > 1e-6 ? dd / hp : k; }
     double slump = Math.signum(lat) * dd * 0.35 * edge, pull = 1 - 0.14 * Math.sin(Math.min(1, fk * 2) * Math.PI / 2) * (1 - fk);       // with no sheet to hold it out, the side cloth falls in toward the mast
     t2 = 0.5 + (t2 - 0.5) * pull;
     return new double[] { b[0] + t2 * dx + px * kk - (dx / L) * slump, b[1] + t2 * dy + py * kk - (dy / L) * slump };
@@ -159,7 +162,7 @@ public final class Sails {
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
       double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
-      nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i });       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
+      GMD = md; { double LL = Math.sqrt(L2); nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i, 0.3 * LL * Math.tanh(0.5 * md / (0.3 * LL)) }); }       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
       double[][] pr = new double[p.length][]; for (int q = 0; q < p.length; q++) pr[q] = gatherPt(p[q], b, fk);
       ArrayList<double[]> dn = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) dn.add(gatherPt(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }, b, fk)); }       // finer cut, so the foot can be drawn up in scallops
       double[][] r = pr; s.sails.set(i, dn.toArray(new double[0][]));

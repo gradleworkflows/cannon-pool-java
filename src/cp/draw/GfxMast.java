@@ -118,10 +118,11 @@ public final class GfxMast {
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
     double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
-    double sm = clamp((fk - 0.5) / 0.5, 0, 1); sm = sm * sm * (3 - 2 * sm); double C = 0.95 - 1.15 * sm;       // while it is rolled the bundle moves up from under the yard to lie on top of it, as the cloth is hauled up and over
+    double sm0 = clamp((fk - 0.5) / 0.5, 0, 1), sm = sm0 * sm0 * (3 - 2 * sm0), Dfl = (b.length > 7 ? b[7] : 0) * (1 - sm0), q4 = clamp(sm0 / 0.15, 0, 1); q4 = q4 * q4 * (3 - 2 * q4);       // the roll is made at the foot of the cloth: it comes down to the foot, then climbs with it as the cloth is wound up from the bottom
+    final double cen = Math.max(Dfl * q4 + th * (0.95 - 0.75 * (1 - sm0)), th * 0.95 + 1.5);
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * th * C, cy = b[1] + dy * u + ny * th * C;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
@@ -153,7 +154,7 @@ public final class GfxMast {
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
       ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf); }
     for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
-      double[] ya = e2 == 0 ? new double[] { b[0], b[1] } : new double[] { b[2], b[3] };
+      double[] ya = e2 == 0 ? new double[] { b[0] + nx * cen * 0.9, b[1] + ny * cen * 0.9 } : new double[] { b[2] + nx * cen * 0.9, b[3] + ny * cen * 0.9 };
       double xm = (b[0] + b[2]) / 2, hl = L / 2;
       double sy = Math.max(ya[1] + 12, below), sx = ya[0] - sgn * 0.1 * hl;       // the sheet hangs slack from the clew down to the yard below (or the deck for a course)
       double[][] sheet = hang(ya[0] - sgn * 2, ya[1] + 3, sx, sy, Math.min(14, (sy - ya[1]) * 0.07 + 3), 12);
