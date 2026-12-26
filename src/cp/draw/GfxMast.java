@@ -136,6 +136,11 @@ public final class GfxMast {
         double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
         ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
   }
+  /** how thick the roll is at a place along the spar: the sqrt of how much cloth hangs there (a triangle has none at its point), 1 for a plain sail */
+  static double pmul(double[] b, double u) {
+    if (b.length < 18) return 1; double x = clamp(u, 0, 1) * 9.999; int k = (int) x; double f = x - k, a = b[8 + k], c = b[8 + Math.min(9, k + 1)], v = a + (c - a) * f;
+    return clamp(Math.sqrt(Math.max(v, 0)), 0.38, 1.7);
+  }
   static double FT = 0, FW = 0.3;       // time and wind of the mast being drawn: a furled sail still swings
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
   /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
@@ -152,10 +157,10 @@ public final class GfxMast {
     final double sw0 = th * (0.06 + 0.22 * FW) * fk;       // the loose cloth swings a little with wind and the roll of the ship
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (3.2 + 3.8 * fin))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
-      r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
-      double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
-      double hg = 0 * th * Math.abs(uy) * (1 + 0.15 * FW * Math.sin(FT * 1.1 + u * 3)), hs = hg * (0.6 + 0.4 * Math.sin(Math.PI * u));       // on a slanted spar the roll hangs from its ties: gravity lets it drop below the spar, more in the middle
+      double u = (double) i / N, tl = th * pmul(b, u), cenl = Math.max(depth + tl * (0.95 - 0.75 * (1 - sm0)), tl * 0.95 + 1.5), ends = Math.min(1, Math.min(u, 1 - u) * L / (tl * (3.2 + 3.8 * fin))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + tl), r = tl * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cenl, cy = b[1] + dy * u + ny * cenl;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      r = tl * 0.95 + 4 + (r - tl * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, tl * 0.95 + 4); double rt = tl * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
+      double ruf = tl * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (tl * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + tl));       // the loose lower edge hangs in ruffles, as in the photos
+      double hg = 0 * tl * Math.abs(uy) * (1 + 0.15 * FW * Math.sin(FT * 1.1 + u * 3)), hs = hg * (0.6 + 0.4 * Math.sin(Math.PI * u));       // on a slanted spar the roll hangs from its ties: gravity lets it drop below the spar, more in the middle
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 + hs }; bot[i] = new double[] { cx + nx * r + sw0 * (0.3 + 0.7 * Math.sin(Math.PI * ((u * L / gap) % 1.0))) * Math.sin(FT * 1.3 + u * L * 0.04), cy + ny * r + hs + ruf * (1 + 0.3 * fin * Math.sin(FT * 1.9 + u * L * 0.06)) + sg + th * 0.2 * Math.sin(Math.PI * ((u * L / gap) % 1.0)) * Math.abs(ux) };       // gravity: the loose lower edge hangs straight down whatever the angle of the spar, and the cloth sags between the ties
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
