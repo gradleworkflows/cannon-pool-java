@@ -106,10 +106,10 @@ public final class GfxMast {
   public static boolean CURL_BACK = Boolean.getBoolean("cp.curlback");
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
-    double th = 1 + Math.min(16, Math.max(3.5, 0.1 * b[4])) * fk, gap = Math.max(12, th * 3.4);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
+    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk, gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 60), lump = 1 + 0.07 * Math.sin(u * L * 0.3) + 0.04 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.55 + 0.45 * Math.sqrt(ends)) * lump * (1 + 0.3 * Math.pow(Math.sin(Math.PI * ((u * L / gap) % 1.0)), 0.6)), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * 60), lump = 1 + 0.07 * Math.sin(u * L * 0.3) + 0.04 * Math.sin(u * L * 0.8 + 1.3), r = th * (0.55 + 0.45 * Math.sqrt(ends)) * lump * (1 + 0.42 * Math.pow(Math.sin(Math.PI * ((u * L / gap) % 1.0)), 0.7)), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       top[i] = new double[] { cx - nx * r, cy - ny * r }; bot[i] = new double[] { cx + nx * r, cy + ny * r };
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
@@ -118,6 +118,9 @@ public final class GfxMast {
     if (si < 0 || !GfxCloth.clothBands(dr, P, java.util.Collections.singletonList(P), Combat.sailTexIdx(m, si), k0, tf, 255, m.y, stint)) poly(dr, P, base, 255, tf);
     for (int i = 0; i + 2 <= N; i += 2) { double[] t0 = top[i], b0 = bot[Math.min(N, i + 2)]; double ph = Math.sin(i * 1.7 + th);       // the cloth is wound on slantwise: its turns cross the roll as slanting creases
       double[] t1 = top[i], b1 = bot[Math.min(N, i + 2)]; line(dr, t0[0], t0[1], b1[0], b1[1], 1.9, c(16, 10, 6), 60, tf); line(dr, t0[0] - 0.8, t0[1], b1[0] - 0.8, b1[1], 0.9, rgb(FOLD, 0.55), 190, tf); if (ph > 0.3) line(dr, top[Math.min(N, i + 1)][0], top[Math.min(N, i + 1)][1], bot[Math.min(N, i + 1)][0] + 2, bot[Math.min(N, i + 1)][1], 0.8, c(255, 250, 235), 55, tf); }
+    { int nt = 0; for (int j = 0; j < nt; j++) { double hh = Math.sin((j + 1) * 78.233 + th) * 43758.5453; hh -= Math.floor(hh); double u = 0.08 + 0.84 * (j + 0.3 + 0.4 * hh) / nt, ln = th * (0.35 + 0.7 * hh) * fk, wd = th * (0.9 + 0.5 * hh); int i0 = (int) (u * N); i0 = Math.max(1, Math.min(N - 1, i0));       // loose cloth that was not tucked in: it hangs out from under the bundle
+        double[] a0 = bot[i0 - 1], a1 = bot[i0 + 1], mid = { (a0[0] + a1[0]) / 2 + nx * ln, (a0[1] + a1[1]) / 2 + ny * ln + 1 }; double[][] tail = { { mid[0] - ux * wd, a0[1] - 2 }, { mid[0] - ux * wd * 0.8, mid[1] - ln * 0.35 }, { mid[0] - ux * wd * 0.35 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.3 + ux * 2 * (hh - 0.5), mid[1] }, { mid[0] + ux * wd * 0.85, mid[1] - ln * 0.3 }, { mid[0] + ux * wd, a1[1] - 2 } };
+        if (si < 0 || !GfxCloth.clothBands(dr, tail, java.util.Collections.singletonList(tail), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, tail, rgb(sflat, 0.75 * k0), 255, tf); } }
     double[][] Q = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { double[] t0 = top[i], b0 = bot[i]; Q[i] = new double[] { t0[0] + (b0[0] - t0[0]) * 0.55, t0[1] + (b0[1] - t0[1]) * 0.55 }; Q[2 * N + 1 - i] = new double[] { t0[0] + (b0[0] - t0[0]) * 1.0, t0[1] + (b0[1] - t0[1]) * 1.0 }; }
     poly(dr, Q, c(30, 22, 14), 70, tf);       // the shade under the roll
     ribbon(dr, java.util.Arrays.copyOf(top, N + 1), 0.9, c(255, 250, 235), 70, tf);
@@ -189,7 +192,7 @@ public final class GfxMast {
     }
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
-    if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.2, c(196, 160, 98), 255, tf); }       // the buntlines, seen running down to the foot and round it
+    if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) { line(dr, ln[i][0] + 1, ln[i][1], ln[i + 1][0] + 1, ln[i + 1][1], 2.2, c(40, 28, 16), 120, tf); line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.7, c(196, 160, 98), 255, tf); } }       // the buntlines, seen running down to the foot and round it
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
