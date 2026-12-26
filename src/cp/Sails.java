@@ -130,7 +130,7 @@ public final class Sails {
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
     public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
-    public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
+    /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
   static double[][] cat(double[][]... parts) { ArrayList<double[]> r = new ArrayList<>(); boolean first = true; for (double[][] p : parts) { for (int i = first ? 0 : 1; i < p.length; i++) r.add(p[i]); first = false; } return r.toArray(new double[0][]); }
@@ -143,12 +143,14 @@ public final class Sails {
     Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1)); return furl >= 0.996 ? fb : s;
   }
   static double[] gatherPt(double[] p, double[] b, double fk) {
-    double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), tt = clamp(((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, 0, 1), qx = b[0] + tt * dx, qy = b[1] + tt * dy;
-    double k = (1 - fk) * (1 + 0.18 * Math.cos(tt * Math.PI * 12) * Math.min(1, fk * 3));       // the foot is drawn up in scallops, between the buntlines
-    return new double[] { qx + (p[0] - qx) * k, qy + (p[1] - qy) * k };
+    double dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy), L = Math.sqrt(L2), tu = ((p[0] - b[0]) * dx + (p[1] - b[1]) * dy) / L2, tt = clamp(tu, 0, 1);
+    double px = p[0] - (b[0] + tu * dx), py = p[1] - (b[1] + tu * dy);       // how far the point hangs below the yard line
+    double lat = (tu - 0.5) * L, hb = L / 2, al = Math.abs(lat); if (al > hb) al = hb + (al - hb) * (1 - fk);       // the cloth is bunched in as it is drawn up: it cannot stay wider than the yard it hangs from
+    double t2 = 0.5 + Math.signum(lat) * al / L, k = (1 - fk) * (1 + 0.18 * Math.cos(tt * Math.PI * 12) * Math.min(1, fk * 3));       // the foot is drawn up in scallops, between the buntlines
+    return new double[] { b[0] + t2 * dx + px * k, b[1] + t2 * dy + py * k };
   }
   static void gather(Shape s, Shape fb, double fk) {
-    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear();
+    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear();
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
       double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
@@ -156,8 +158,13 @@ public final class Sails {
       double[][] pr = new double[p.length][]; for (int q = 0; q < p.length; q++) pr[q] = gatherPt(p[q], b, fk);
       ArrayList<double[]> dn = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) dn.add(gatherPt(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }, b, fk)); }       // finer cut, so the foot can be drawn up in scallops
       double[][] r = pr; s.sails.set(i, dn.toArray(new double[0][]));
-      for (int q = 0; q < p.length; q++) { double[] o = p[q]; double tt = clamp(((o[0] - b[0]) * dx + (o[1] - b[1]) * dy) / L2, 0, 1), dd = Math.hypot(o[0] - b[0] - tt * dx, o[1] - b[1] - tt * dy);
-        if (dd > 0.8 * md && tt > 0.04 && tt < 0.96) { double[] a = { b[0] + tt * dx, b[1] + tt * dy + 2 }, z = r[q]; double[][] ln = new double[6][]; for (int k = 0; k < 6; k++) { double v = k / 5.0; ln[k] = new double[] { a[0] + (z[0] - a[0]) * v + Math.sin(v * Math.PI) * 2.5 * (q % 2 == 0 ? 1 : -1), a[1] + (z[1] - a[1]) * v }; } s.folds.add(ln); } }       // the pleats of cloth hauled up to the yard
+      ArrayList<double[]> foot = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 4)); for (int k = 0; k < ns; k++) { double[] o = { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }; double tu = ((o[0] - b[0]) * dx + (o[1] - b[1]) * dy) / L2, dd = Math.abs((o[0] - b[0]) * dy - (o[1] - b[1]) * dx) / Math.sqrt(L2); if (dd > 0.8 * md) foot.add(new double[] { o[0], o[1], tu }); } }
+      for (int k = 1; k <= 5; k++) {       // a buntline at each crest of the festoons: it hauls the foot up to the yard, and the cloth curls round it
+        double[] best = null; for (double[] f : foot) if (best == null || Math.abs(f[2] - k / 6.0) < Math.abs(best[2] - k / 6.0)) best = f; if (best == null) continue;
+        double[] z = gatherPt(new double[] { best[0], best[1] }, b, fk), a = { z[0], b[1] + (z[0] - b[0]) * dy / (dx == 0 ? 1e-6 : dx) + 2 };
+        double[][] ln = new double[6][]; for (int j = 0; j < 6; j++) { double v = j / 5.0; ln[j] = new double[] { a[0] + (z[0] - a[0]) * v + Math.sin(v * Math.PI) * 2.5 * (k % 2 == 0 ? 1 : -1), a[1] + (z[1] - a[1]) * v }; } s.folds.add(ln);
+        double[][] bl = new double[10][]; bl[0] = new double[] { z[0], a[1] }; bl[1] = z; for (int j = 0; j < 8; j++) { double an = Math.PI / 2 + j * 0.9; bl[2 + j] = new double[] { z[0] + Math.cos(an) * 3.2, z[1] + 2.5 + Math.sin(an) * 3.2 }; } s.lines.add(bl);
+      }
       if (i < s.corners.size()) { double[][] c = s.corners.get(i); double[][] nc = new double[c.length][]; for (int q = 0; q < c.length; q++) nc[q] = gatherPt(c[q], b, fk); s.corners.set(i, nc); }
     }
     s.seams.clear(); s.bundles.addAll(nbs);

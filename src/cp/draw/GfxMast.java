@@ -183,6 +183,7 @@ public final class GfxMast {
     else if (furl < 0.98) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
+    if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.2, c(196, 160, 98), 255, tf); }       // the buntlines, seen running down to the foot and round it
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
     for (double[] r : sh.rings) Gfx.ring(dr, r[0], r[1] - 1, 7, tf, 1);
