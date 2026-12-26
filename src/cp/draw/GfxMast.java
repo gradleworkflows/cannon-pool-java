@@ -136,6 +136,7 @@ public final class GfxMast {
         double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
         ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
   }
+  static double FT = 0, FW = 0.3;       // time and wind of the mast being drawn: a furled sail still swings
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
   /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
@@ -148,12 +149,13 @@ public final class GfxMast {
     double fin = clamp((fk - 0.9) / 0.1, 0, 1); fin = fin * fin * (3 - 2 * fin); double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * scale * (1 - 0.38 * fin), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     double sm0 = clamp((fk - 0.5) / 0.5, 0, 1), sm = sm0 * sm0 * (3 - 2 * sm0);
     final double cen = Math.max(depth + th * (0.95 - 0.75 * (1 - sm0)), th * 0.95 + 1.5);
+    final double sw0 = th * (0.06 + 0.22 * FW) * fk;       // the loose cloth swings a little with wind and the roll of the ship
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
       double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (3.2 + 3.8 * fin))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u + nx * cen, cy = b[1] + dy * u + ny * cen;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
-      top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * r, cy + ny * r + ruf + sg + th * 0.2 * Math.sin(Math.PI * ((u * L / gap) % 1.0)) * Math.abs(ux) };       // gravity: the loose lower edge hangs straight down whatever the angle of the spar, and the cloth sags between the ties
+      top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * r + sw0 * (0.3 + 0.7 * Math.sin(Math.PI * ((u * L / gap) % 1.0))) * Math.sin(FT * 1.3 + u * L * 0.04), cy + ny * r + ruf * (1 + 0.3 * fin * Math.sin(FT * 1.9 + u * L * 0.06)) + sg + th * 0.2 * Math.sin(Math.PI * ((u * L / gap) % 1.0)) * Math.abs(ux) };       // gravity: the loose lower edge hangs straight down whatever the angle of the spar, and the cloth sags between the ties
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
     int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
@@ -180,7 +182,9 @@ public final class GfxMast {
     for (double d = gap; d < L - 3; d += gap) { double u0 = d / L * N; int iq = Math.max(0, Math.min(N - 1, (int) u0)); double fq = u0 - iq; double[] tq = top[iq], tq1 = top[iq + 1], bq = bot[iq], bq1 = bot[iq + 1];       // a tie always runs from the yard to the lower edge of the bundle, wherever that edge is
       double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
-      ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf); }
+      ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf);
+      { double ph = d * 0.37, ang = (0.12 + 0.35 * FW) * Math.sin(FT * 2.1 + ph), ln = 8 + 4 * Math.sin(ph * 3);       // the loose end of each gasket hangs straight down and swings
+        double[][] tail = new double[5][]; for (int j = 0; j < 5; j++) { double v = j / 4.0, a = ang * v * v; tail[j] = new double[] { bx + Math.sin(a) * ln * v, by + 1 + Math.cos(a) * ln * v }; } ropeRun(dr, tail, 1.6, tf); } }
     if (ropes && !CLEW_ROPES) for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
       double[] ya = e2 == 0 ? new double[] { b[0] + nx * cen * 0.9, b[1] + ny * cen * 0.9 } : new double[] { b[2] + nx * cen * 0.9, b[3] + ny * cen * 0.9 };
       double xm = (b[0] + b[2]) / 2, hl = L / 2;
@@ -196,6 +200,7 @@ public final class GfxMast {
   }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, boolean furled, double tear, List<double[]> holes) { mast(dr, m, facing, tf, t, wind, furled ? 1.0 : 0.0, tear, holes); }
   public static void mast(Painter dr, Mast m, double facing, Tf tf, double t, Sails.Wind wind, double furl, double tear, List<double[]> holes) {
+    FT = t; FW = wind != null ? Math.min(1.2, wind.speed) : 0.3;
     final boolean furled = furl > 0.02; Sails.Shape sh = Sails.mastShape(m, facing, t, wind, furl); double k0 = 1 - 0.35 * clamp(tear, 0, 1);
     Timbers.Timber mtb = m.wood != Integer.MIN_VALUE ? Timbers.timberOf(m.wood) : null;
     double[] POLEc = mtb != null ? rgbMul(mtb.col, 0.72) : Gfx.POLE, YARDc = mtb != null ? rgbMul(mtb.col, 0.62) : Gfx.YARD;

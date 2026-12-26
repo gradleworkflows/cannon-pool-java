@@ -9,7 +9,7 @@ public class FurlGif {
       double fk = Math.round(f * 50.0 / n) / 50.0;       // the game moves the sail in the same steps
       SoftRaster sr = new SoftRaster(900, 1100); sr.clear(150, 200, 235); sr.view(450, 550, 1); Batch2 b = new Batch2();
       double ox = 450 - m.x * z, oy = 1000 - m.y * z; Gfx.Tf tf = (x, y) -> new double[] { ox + x * z, oy + y * z };
-      GfxMast.mast(b, m, 1, tf, 0, null, fk, 0, new ArrayList<>()); sr.draw(b, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(String.format("%s/f%03d.png", a[0], f)));
+      GfxMast.mast(b, m, 1, tf, a.length > 5 ? f * 0.08 : 0, null, a.length > 5 ? 1.0 : fk, 0, new ArrayList<>()); sr.draw(b, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(String.format("%s/f%03d.png", a[0], f)));
     }
   }
 }
