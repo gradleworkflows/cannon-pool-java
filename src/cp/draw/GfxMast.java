@@ -131,7 +131,7 @@ public final class GfxMast {
         if (on) for (int q = i; q < e3; q++) { double fa = f + 0.04 * Math.sin(q * 0.8 + ph), fb = f + 0.04 * Math.sin((q + 1) * 0.8 + ph); double[] t0 = top[q], b0 = bot[q], t1 = top[q + 1], b1 = bot[q + 1];
           double x0 = t0[0] + (b0[0] - t0[0]) * fa, y0 = t0[1] + (b0[1] - t0[1]) * fa, x1 = t1[0] + (b1[0] - t1[0]) * fb, y1 = t1[1] + (b1[1] - t1[1]) * fb; line(dr, x0, y0, x1, y1, 1.5, c(14, 9, 6), 80, tf); line(dr, x0, y0 + 1.3, x1, y1 + 1.3, 0.9, c(255, 250, 235), 38, tf); }
         i = e3 + 1 + (int) (2 * (0.5 + 0.5 * Math.sin(ph + i))); } }
-    for (int e2 = 0; e2 < 2; e2++) { int i0 = e2 == 0 ? 0 : N, i1 = e2 == 0 ? 1 : N - 1; double sgn = e2 == 0 ? -1 : 1; double[] bb = bot[i0], bn = bot[i1];       // the corner of the sail (the earing) is left hanging at the end of the bundle, and a tie is put close to the end
+    for (int e2 = 0; e2 < 0; e2++) { int i0 = e2 == 0 ? 0 : N, i1 = e2 == 0 ? 1 : N - 1; double sgn = e2 == 0 ? -1 : 1; double[] bb = bot[i0], bn = bot[i1];       // the corner of the sail (the earing) is left hanging at the end of the bundle, and a tie is put close to the end
       double[][] cn = { { bn[0], bn[1] - 1 }, { bb[0] + sgn * ux * th * 0.5 + nx * th * 0.1, bb[1] + sgn * uy * th * 0.5 + th * 0.5 }, { bb[0] + sgn * ux * th * 0.1 + nx * th * 0.2, bb[1] + th * 1.0 }, { bb[0] - sgn * ux * th * 0.5, bb[1] + th * 0.45 } };
       if (si < 0 || !GfxCloth.clothBands(dr, cn, java.util.Collections.singletonList(cn), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, cn, rgb(sflat, 0.75 * k0), 255, tf);
       double ex = b[0] + dx * (e2 == 0 ? 0.075 : 0.925) - nx * th * -0.95, ey = b[1] + dy * (e2 == 0 ? 0.075 : 0.925) - ny * th * -0.95, er = th * 0.9;
