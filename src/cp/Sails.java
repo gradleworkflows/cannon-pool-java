@@ -130,13 +130,15 @@ public final class Sails {
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
     public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
-    /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(), feet = new ArrayList<>(), rdense = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
+    /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(), feet = new ArrayList<>(), rdense = new ArrayList<>(); /** the lower corners (clews) of each sail: {left x, left y, right x, right y}, or null */ public ArrayList<double[]> clews = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
   static double[][] cat(double[][]... parts) { ArrayList<double[]> r = new ArrayList<>(); boolean first = true; for (double[][] p : parts) { for (int i = first ? 0 : 1; i < p.length; i++) r.add(p[i]); first = false; } return r.toArray(new double[0][]); }
 
   /** the whole mast as polygons / lines. wind may be null; t = clock (flutter) */
-  public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { return new ShapeMaker(m, facing, t, wind, furled).make(); }
+  public static Shape mastShape(Mast m, double facing, double t, Wind wind, boolean furled) { Shape s = new ShapeMaker(m, facing, t, wind, furled).make(); s.clews.clear(); for (double[][] p : s.sails) s.clews.add(clewsOf(p, null, 0)); return s; }
+  /** the two lower corners of a sail: the lowest point of its left half and of its right half, moved along with the cloth when it is gathered */
+  static double[] clewsOf(double[][] p, double[] b, double fk) { if (p == null || p.length < 3) return null; double mx = 0; for (double[] q : p) mx += q[0]; mx /= p.length; double[] l = null, r = null; for (double[] q : p) { if (q[0] < mx) { if (l == null || q[1] > l[1]) l = q; } else if (r == null || q[1] > r[1]) r = q; } if (l == null || r == null) return null; if (b != null) { l = gatherPt(l, b, fk); r = gatherPt(r, b, fk); } return new double[] { l[0], l[1], r[0], r[1] }; }
   /** furl = how far the sails are gathered up, 0 (set) .. 1 (furled): the cloth is drawn up to the yard in scallops while the bundle on the yard grows, so furling can be animated */
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, double furl) {
     if (furl <= 0.004) return mastShape(m, facing, t, wind, false);
@@ -158,11 +160,11 @@ public final class Sails {
     return new double[] { b[0] + t2 * dx + px * kk - (dx / L) * slump, b[1] + t2 * dy + py * kk - (dy / L) * slump };
   }
   static void gather(Shape s, Shape fb, double fk) {
-    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear(); s.feet.clear(); s.rdense.clear();
+    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear(); s.feet.clear(); s.rdense.clear(); s.clews.clear();
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
       double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
-      GMD = md; { double LL = Math.sqrt(L2); nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i, 0.3 * LL * Math.tanh(0.5 * md / (0.3 * LL)) }); }       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
+      GMD = md; while (s.clews.size() < i) s.clews.add(null); if (s.clews.size() == i) s.clews.add(clewsOf(p, b, fk)); else s.clews.set(i, clewsOf(p, b, fk)); { double LL = Math.sqrt(L2); nbs.add(new double[] { b[0], b[1], b[2], b[3], md, fk, i, 0.3 * LL * Math.tanh(0.5 * md / (0.3 * LL)) }); }       // [6] = the number of the sail this roll is made of: it takes that sail's own cloth
       double[][] pr = new double[p.length][]; for (int q = 0; q < p.length; q++) pr[q] = gatherPt(p[q], b, fk);
       ArrayList<double[]> dn = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) dn.add(gatherPt(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }, b, fk)); }       // finer cut, so the foot can be drawn up in scallops
       { ArrayList<double[]> rd = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) rd.add(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }); }       // the same cut of the open sail: the cloth's texture stays on its threads as it is gathered

@@ -114,6 +114,22 @@ public final class GfxMast {
   }
   /** a rope hanging between two points: it sags under its own weight by sag (more when slack) */
   static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; r[j] = new double[] { x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + sag * 4 * f * (1 - f) }; } return r; }
+  static boolean CLEW_ROPES;
+  /** the ropes of the lower corners, as they really work: while the sail is set the sheets hold the clews taut and out, the clewlines hang slack; when it is furled the clewlines haul the clews up to the yard and the sheets hang slack */
+  static void sailRopes(Painter dr, Mast m, Sails.Shape sh, double fk, Tf tf) {
+    double tens = 1 - clamp(fk / 0.12, 0, 1); tens = tens * tens * (3 - 2 * tens);       // 1 = sheets taut (sail set), 0 = slack
+    for (int i = 0; i < sh.clews.size(); i++) { double[] cl = sh.clews.get(i); if (cl == null) continue;
+      double[] yd = null; int ny = 0; for (double[] y : sh.yards) if ((int) y[5] == i) { yd = y; ny++; } if (yd == null || ny != 1 || Math.abs(yd[3] - yd[1]) > 0.08 * Math.abs(yd[2] - yd[0]) + 1) continue;
+      double yl = Math.min(yd[0], yd[2]), yr = Math.max(yd[0], yd[2]), yy = yd[1], hl = (yr - yl) / 2, xm = (yl + yr) / 2;
+      double below = m.y, bxl = cl[0] - 0.1 * hl, bxr = cl[2] + 0.1 * hl; for (double[] o : sh.yards) { double oy = (o[1] + o[3]) / 2; if (oy > yy + 20 && oy < below && Math.abs(o[3] - o[1]) < 0.08 * Math.abs(o[2] - o[0]) + 1) { below = oy; bxl = Math.min(o[0], o[2]); bxr = Math.max(o[0], o[2]); } }
+      for (int e = 0; e < 2; e++) { double sgn = e == 0 ? -1 : 1, cx = e == 0 ? cl[0] : cl[2], cy = e == 0 ? cl[1] : cl[3], tx = e == 0 ? bxl : bxr, ty = Math.max(cy + 14, below);
+        double len = Math.hypot(tx - cx, ty - cy);       // the sheet: from the clew down and out to the yard below (or the deck): straight when the sail is set
+        ropeRun(dr, hang(cx, cy, tx, ty, len * (0.015 + 0.06 * (1 - tens)), 14), 2.2, tf);
+        double bx = e == 0 ? yl + 0.3 * hl : yr - 0.3 * hl, by = yy + 3, cl2 = Math.hypot(bx - cx, by - cy);       // the clewline: from the clew up to its block on the yard: slack while the sail is set, hauled taut as it is furled
+        ropeRun(dr, hang(cx, cy, bx, by, cl2 * (0.02 + 0.16 * tens), 12), 1.7, tf);
+        double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
+        ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
+  }
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
   /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf, double below) {
@@ -159,7 +175,7 @@ public final class GfxMast {
       double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
       ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf); }
-    if (ropes) for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
+    if (ropes && !CLEW_ROPES) for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
       double[] ya = e2 == 0 ? new double[] { b[0] + nx * cen * 0.9, b[1] + ny * cen * 0.9 } : new double[] { b[2] + nx * cen * 0.9, b[3] + ny * cen * 0.9 };
       double xm = (b[0] + b[2]) / 2, hl = L / 2;
       double sy = Math.max(ya[1] + 12, below), sx = ya[0] - sgn * 0.1 * hl;       // the sheet hangs slack from the clew down to the yard below (or the deck for a course)
@@ -237,6 +253,7 @@ public final class GfxMast {
       for (int i = 0; i + 1 < ln.length; i++) { double[] p0 = ln[i], p1 = ln[i + 1], dk = {18, 12, 8}; line(dr, p0[0] + 3, p0[1], p1[0] + 3, p1[1], 7, dk, 40, tf); line(dr, p0[0], p0[1], p1[0], p1[1], 2.6, dk, 90, tf); line(dr, p0[0] - 3, p0[1], p1[0] - 3, p1[1], 2.4, c(255, 250, 235), 45, tf); }
     }
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
+    CLEW_ROPES = !sh.clews.isEmpty() && furl < 0.996; if (CLEW_ROPES) sailRopes(dr, m, sh, furl, tf);
     for (double[] b : sh.bundles) { double by0 = (b[1] + b[3]) / 2, bl = m.y; for (double[] o : sh.bundles) { double oy = (o[1] + o[3]) / 2; if (oy > by0 + 20 && oy < bl) bl = oy; } furlRoll(dr, m, b, SAIL, k0, tf, bl); }       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
     if (furl < 0.98) for (double[][] ln : sh.lines) ropeRun(dr, ln, 2.0, tf);       // the buntlines, seen running down to the cusps of cloth they pull up
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
