@@ -130,7 +130,7 @@ public final class Sails {
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
     public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
-    /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
+    /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(), feet = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
   static double[][] cat(double[][]... parts) { ArrayList<double[]> r = new ArrayList<>(); boolean first = true; for (double[][] p : parts) { for (int i = first ? 0 : 1; i < p.length; i++) r.add(p[i]); first = false; } return r.toArray(new double[0][]); }
@@ -150,7 +150,7 @@ public final class Sails {
     return new double[] { b[0] + t2 * dx + px * k, b[1] + t2 * dy + py * k };
   }
   static void gather(Shape s, Shape fb, double fk) {
-    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear();
+    int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear(); s.feet.clear();
     for (int i = 0; i < s.sails.size(); i++) {
       double[][] p = s.sails.get(i); if (p.length == 0) continue; if (bi >= fb.bundles.size()) break; double[] b = fb.bundles.get(bi++);
       double md = 0, dx = b[2] - b[0], dy = b[3] - b[1], L2 = Math.max(1e-6, dx * dx + dy * dy); for (double[] q : p) { double tt = clamp(((q[0] - b[0]) * dx + (q[1] - b[1]) * dy) / L2, 0, 1); md = Math.max(md, Math.hypot(q[0] - b[0] - tt * dx, q[1] - b[1] - tt * dy)); }       // how much cloth there is to gather: it sets how fat the roll gets
@@ -159,6 +159,7 @@ public final class Sails {
       ArrayList<double[]> dn = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 5)); for (int k = 0; k < ns; k++) dn.add(gatherPt(new double[] { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }, b, fk)); }       // finer cut, so the foot can be drawn up in scallops
       double[][] r = pr; s.sails.set(i, dn.toArray(new double[0][]));
       ArrayList<double[]> foot = new ArrayList<>(); for (int q = 0; q < p.length; q++) { double[] a0 = p[q], a1 = p[(q + 1) % p.length]; int ns = Math.max(1, (int) (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 4)); for (int k = 0; k < ns; k++) { double[] o = { a0[0] + (a1[0] - a0[0]) * k / ns, a0[1] + (a1[1] - a0[1]) * k / ns }; double tu = ((o[0] - b[0]) * dx + (o[1] - b[1]) * dy) / L2, dd = Math.abs((o[0] - b[0]) * dy - (o[1] - b[1]) * dx) / Math.sqrt(L2); if (dd > 0.8 * md) foot.add(new double[] { o[0], o[1], tu }); } }
+      { double[][] fp = new double[foot.size()][]; for (int q = 0; q < fp.length; q++) fp[q] = gatherPt(new double[] { foot.get(q)[0], foot.get(q)[1] }, b, fk); s.feet.add(fp); }       // the gathered foot of this sail, for the curl of cloth that rolls up along it
       for (int k = 0; k <= 6; k++) {       // a buntline at each crest of the festoons: it hauls the foot up to the yard, and the cloth curls round it
         double[] best = null; for (double[] f : foot) if (best == null || Math.abs(f[2] - k / 6.0) < Math.abs(best[2] - k / 6.0)) best = f; if (best == null) continue;
         double[] z = gatherPt(new double[] { best[0], best[1] }, b, fk), a = { z[0], b[1] + (z[0] - b[0]) * dy / (dx == 0 ? 1e-6 : dx) + 2 };

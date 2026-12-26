@@ -183,6 +183,18 @@ public final class GfxMast {
     else if (furl < 0.98) for (double[][] ln : sh.folds) SailLight.fold(dr, ln, tf);
     for (double[][] ln : sh.seams) ribbon(dr, ln, 1.3, rgb(FOLD, 0.55), 255, tf);
     for (double[] b : sh.bundles) furlRoll(dr, m, b, SAIL, k0, tf);       // the cloth gathered on its yard: built here, never a ready-made picture, so it grows as the sail is drawn up
+    if (furl < 0.98) for (int fi = 0; fi < sh.feet.size(); fi++) {       // the foot curls up on itself as the cloth is taken in: a roll along the hem that swells as more cloth goes into it
+      double[][] ft = sh.feet.get(fi); if (ft.length < 2) continue; double md = 0; for (double[] bd : sh.bundles) if (bd.length > 6 && (int) bd[6] == fi) md = bd[4];
+      double w = (1.5 + Math.min(9, 0.04 * md)) * Math.min(1, furl * 3) * (1 - 0.5 * furl), up = w * 0.55; double[][] hi = new double[ft.length][]; for (int i = 0; i < ft.length; i++) hi[i] = new double[] { ft[i][0], ft[i][1] - up };
+      int hsi = fi < sh.bundles.size() && sh.bundles.get(fi).length > 6 ? (int) sh.bundles.get(fi)[6] : -1; double[] hst = hsi >= 0 && m.sct != null && hsi < m.sct.length && m.sct[hsi] != null && m.sct[hsi].length >= 3 ? m.sct[hsi] : null;
+      double[] hfl = hst != null ? new double[] { SAIL[0] * hst[0] / 255, SAIL[1] * hst[1] / 255, SAIL[2] * hst[2] / 255 } : SAIL;
+      for (int i = 0; i + 1 < ft.length; i++) { double[] p0 = ft[i], p1 = ft[i + 1]; double sl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (sl > 14 || sl < 1e-6) continue;       // the rolled hem: each short stretch is a strip of the sail's own cloth
+        double nx = -(p1[1] - p0[1]) / sl * w * 0.8, ny = (p1[0] - p0[0]) / sl * w * 0.8; double[][] q = { { p0[0] - nx, p0[1] - ny - up }, { p1[0] - nx, p1[1] - ny - up }, { p1[0] + nx, p1[1] + ny - up }, { p0[0] + nx, p0[1] + ny - up } };
+        if (hsi < 0 || !GfxCloth.clothBands(dr, q, java.util.Collections.singletonList(q), Combat.sailTexIdx(m, hsi), k0 * 0.85, tf, 255, m.y, hst)) poly(dr, q, rgb(hfl, 0.8 * k0), 255, tf);
+        line(dr, p0[0], p0[1] + w * 0.7 - up, p1[0], p1[1] + w * 0.7 - up, w * 0.5, c(20, 14, 10), 90, tf);       // the shade under the turn
+        line(dr, p0[0], p0[1] - w * 0.6 - up, p1[0], p1[1] - w * 0.6 - up, 0.8, c(255, 250, 235), 70, tf);       // light along the top of it
+      }
+    }
     if (furl < 0.98) for (double[][] ln : sh.lines) { for (int i = 0; i + 1 < ln.length; i++) line(dr, ln[i][0], ln[i][1], ln[i + 1][0], ln[i + 1][1], 1.2, c(196, 160, 98), 255, tf); }       // the buntlines, seen running down to the foot and round it
     for (double[] y : sh.yards) yard(dr, m, y, YARDc, tf);
     if (SailTrim.ON && !furled && !Sails.isRopeSail(m)) for (double[] y : sh.yards) { int yi = (int) y[5]; if (yi >= 0 && yi < sh.sails.size() && !Sails.goneAt(m, yi)) SailTrim.rig(dr, sh.sails.get(yi), y, k0, tf); }
