@@ -106,10 +106,10 @@ public final class GfxMast {
   public static boolean CURL_BACK = Boolean.getBoolean("cp.curlback");
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) {
     double dx = b[2] - b[0], dy = b[3] - b[1], L = Jx.hypot(dx, dy); if (L < 2) return; double ux = dx / L, uy = dy / L, nx = -uy, ny = ux, fk = b.length > 5 ? b[5] : 1;
-    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk, gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
+    double th = 1 + Math.min(30, Math.max(5, 0.13 * b[4])) * fk * (fk >= 0.98 ? 0.62 : 1), gap = Math.max(14, th * 3.0);       // half-thickness of the roll; the gaskets (ties) are a gap apart and the cloth swells between them
     int N = Math.max(6, (int) (L / 5)); double[][] top = new double[N + 1][], bot = new double[N + 1][];
     for (int i = 0; i <= N; i++) {
-      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * 3.2)), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
+      double u = (double) i / N, ends = Math.min(1, Math.min(u, 1 - u) * L / (th * (fk >= 0.98 ? 7 : 3.2))), lump = 1 + 0.05 * Math.sin(u * L * 0.11 + th), r = th * (0.34 + 0.66 * Math.pow(Math.sin(ends * Math.PI / 2), 0.8)) * lump * (1 + 0.3 * Math.sin(Math.PI * ((u * L / gap) % 1.0))), cx = b[0] + dx * u - nx * th * -0.95, cy = b[1] + dy * u - ny * th * -0.95;       // a tight sausage lying on the yard, blunt at the ends, as wide as the yard
       r = th * 0.95 + 4 + (r - th * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, th * 0.95 + 4); double rt = th * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = th * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (th * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + th));       // the loose lower edge hangs in ruffles, as in the photos
       top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 }; bot[i] = new double[] { cx + nx * (r + ruf), cy + ny * (r + ruf) + sg };
@@ -136,7 +136,11 @@ public final class GfxMast {
       if (si < 0 || !GfxCloth.clothBands(dr, cn, java.util.Collections.singletonList(cn), Combat.sailTexIdx(m, si), k0 * 0.8, tf, 255, m.y, stint)) poly(dr, cn, rgb(sflat, 0.75 * k0), 255, tf);
       double ex = b[0] + dx * (e2 == 0 ? 0.075 : 0.925) - nx * th * -0.95, ey = b[1] + dy * (e2 == 0 ? 0.075 : 0.925) - ny * th * -0.95, er = th * 0.9;
       line(dr, ex - 2 - nx * er, ey - ny * er, ex - 2 + nx * er, ey + ny * er, 4, c(12, 8, 5), 50, tf); line(dr, ex - nx * er, ey - ny * er, ex + nx * er, ey + ny * er, 2.4, c(80, 60, 38), 255, tf); }
-    for (double d = gap; d < L - 3; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
+    for (double d = gap; d < L - 3; d += gap) { double u0 = d / L * N; int iq = Math.max(0, Math.min(N - 1, (int) u0)); double fq = u0 - iq; double[] tq = top[iq], tq1 = top[iq + 1], bq = bot[iq], bq1 = bot[iq + 1];       // a tie always runs from the yard to the lower edge of the bundle, wherever that edge is
+      double tx = tq[0] + (tq1[0] - tq[0]) * fq, ty = tq[1] + (tq1[1] - tq[1]) * fq, bx = bq[0] + (bq1[0] - bq[0]) * fq, by = bq[1] + (bq1[1] - bq[1]) * fq;
+      line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
+      line(dr, tx, ty, bx, by, 2.4, c(80, 60, 38), 255, tf); line(dr, tx - 1, ty, bx - 1, by, 0.8, c(150, 118, 72), 200, tf); }
+    for (double d = -1; d < 0; d += gap) { double r = th * 1.08, cx = b[0] + ux * d - nx * th * -0.95, cy = b[1] + uy * d - ny * th * -0.95;
       line(dr, cx - 3 - nx * r, cy - ny * r, cx - 3 + nx * r, cy + ny * r, 5, c(12, 8, 5), 45, tf); line(dr, cx + 3 - nx * r, cy - ny * r, cx + 3 + nx * r, cy + ny * r, 4, c(12, 8, 5), 30, tf);       // the cloth is pinched in by the tie: shade either side of it
       line(dr, cx - nx * r, cy - ny * r, cx + nx * r, cy + ny * r, 2.4, c(80, 60, 38), 255, tf); line(dr, cx - 1 - nx * r, cy - ny * r, cx - 1 + nx * r, cy + ny * r, 0.8, c(150, 118, 72), 200, tf); }
   }
@@ -194,7 +198,8 @@ public final class GfxMast {
       double wh = m.swh != null && si < m.swh.length ? m.swh[si] : 0; if (wh > 0) for (double[][] q : wp) poly(dr, q, rgb(c(255, 255, 255), k), Math.round(255 * 0.85 * wh), tf);
       double tr = m.stear != null && si < m.stear.length ? m.stear[si] : 0; int lb = m.ccut != null && si < m.ccut.length ? m.ccut[si] : 0;
       boolean stud = si >= Sails.nBase(m); double ew = 0.5 + 0.8 * Sails.sailThick(m, si) + (stud ? 1.0 : 0), ek = stud ? 0.5 : 0.8;       // a studding sail has a heavier, darker edge (its boltrope): it reads as its own piece of cloth
-      if (hs.isEmpty() && tr < 0.12 && lb == 0) { if (SailTrim.ON && !Sails.isRopeSail(m) && !stud) SailTrim.border(dr, s, k, tf); else ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf); }
+      if (furl >= 0.98) { }       // fully furled: the roll covers the cloth, no straight edge line is drawn under it
+      else if (hs.isEmpty() && tr < 0.12 && lb == 0) { if (SailTrim.ON && !Sails.isRopeSail(m) && !stud) SailTrim.border(dr, s, k, tf); else ribbonLoop(dr, s, ew, rgb(FOLD, ek), 255, tf); }
       else edgeWithHoles(dr, s, hs, ew, rgb(FOLD, ek), tf, tr, lb, si < sh.corners.size() ? sh.corners.get(si) : null, si);
     }
     if (m.ml != 0) poleAndNest.run();
