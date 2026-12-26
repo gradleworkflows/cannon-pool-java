@@ -74,3 +74,6 @@ The blade's path meets simple bones, placed as they would be seen from the side:
 * The captain turns about only when the cursor has been behind him a moment (0.09 s at rest, 0.4 s while the arm is busy in a stroke/recovery).
 * Get-up: `getT` 2.4 s (crouch 62%, walking slowed), no blade until `getT` <= 0.9.
 * Beaten/parried blades are knocked along the blow's direction, scaled by relative strength; `Crew.hitStop` freezes the duel for 20-90 ms on a landed blow (and 40 ms on a beaten blade).
+
+## Lib packs (Dec 26)
+`./packlibs.sh [outdir]` compiles and packs the game into six reproducible jars: `cp-fight` (the duel code that changes most, ~125 KB), `cp-core`, `cp-draw`, `cp-app`, `cp-yard`, `cp-sys`, plus `libs.txt` (sha1 + size). Only the jars that changed since the last pack are copied/printed, so only those need sending over the slow line. Classpath is `lib/*`, so the six jars just sit in `lib/` (delete the old single `cannonpool.jar` or stale classes could win). The old `pack.sh` is the picture-atlas packer.
