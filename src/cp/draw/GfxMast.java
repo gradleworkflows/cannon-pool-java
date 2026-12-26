@@ -124,7 +124,7 @@ public final class GfxMast {
       double below = m.y, bxl = cl[0] - 0.1 * hl, bxr = cl[2] + 0.1 * hl; for (double[] o : sh.yards) { double oy = (o[1] + o[3]) / 2; if (oy > yy + 20 && oy < below && Math.abs(o[3] - o[1]) < 0.08 * Math.abs(o[2] - o[0]) + 1) { below = oy; bxl = Math.min(o[0], o[2]); bxr = Math.max(o[0], o[2]); } }
       for (int e = 0; e < 2; e++) { double sgn = e == 0 ? -1 : 1, cx = e == 0 ? cl[0] : cl[2], cy = e == 0 ? cl[1] : cl[3], tx = e == 0 ? bxl : bxr, ty = Math.max(cy + 14, below);
         double len = Math.hypot(tx - cx, ty - cy);       // the sheet: from the clew down and out to the yard below (or the deck): straight when the sail is set
-        ropeRun(dr, hang(cx, cy, tx, ty, len * (0.015 + 0.06 * (1 - tens)), 14), 2.2, tf);
+        ropeRun(dr, hang(cx, cy, tx, ty, len * (0.01 + 0.025 * (1 - tens)), 14), 2.2, tf);
         if (below < m.y - 1) { double xc = (bxl + bxr) / 2, hw = (bxr - bxl) / 2, mx2 = xc + sgn * 0.1 * hw, dxx = xm + sgn * (16 + 0.14 * hl);       // a topsail sheet goes through the block at the end of the yard below, in along that yard, and down to the deck by the mast
           ropeRun(dr, hang(tx, ty + 2, mx2, ty + 4, 1.5, 10), 2.0, tf); ropeRun(dr, hang(mx2, ty + 4, dxx, m.y, 3, 14), 2.0, tf); }
         double bx = e == 0 ? yl + 0.3 * hl : yr - 0.3 * hl, by = yy + 3, cl2 = Math.hypot(bx - cx, by - cy);       // the clewline: from the clew up to its block on the yard: slack while the sail is set, hauled taut as it is furled
