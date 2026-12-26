@@ -10,6 +10,8 @@ import static cp.draw.Gfx.*;
 /** gfx.js: guns, bands, windows, paint and balustrades */
 public final class GfxShip {
   static final double RAD = Math.PI / 180;
+  /** the cutaway view: a gun port is an open hole (nothing dark behind it), the gun inside shows through it */
+  public static boolean CUT;
   public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
     public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
@@ -151,8 +153,10 @@ public final class GfxShip {
       else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
         portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
+        if (!CUT) {
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
-        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);                   // the lit lower part of the opening: the top is in shadow
+        poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);
+        }                   // the lit lower part of the opening: the top is in shadow
       }
       if (bnd.pass == 1) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
@@ -240,6 +244,12 @@ public final class GfxShip {
   /** the frame round a port: plain colour, golden trim (bevelled rings) or wooden planks (a wood colour with the joints between the planks) */
   static void portFrame(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, double fw, Tf tf) {
     int k = bnd.shape;
+    if (CUT) {       // cutaway: the port is an open hole, only its frame is drawn as a ring (the inside shows through)
+      double[] fc = bnd.style == 2 ? Gfx.woodAvg(bnd.wood, null) : bnd.style == 1 ? c(222, 176, 64) : bnd.frame; double[][] out = portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw, b0 + fw, 0), in = portPoly(k, bx, by, sx, sy, upx, upy, a0, b0, 0);
+      for (int i = 0; i < out.length; i++) { double[] p = out[i], q = out[(i + 1) % out.length]; line(dr, p[0], p[1], q[0], q[1], Math.max(1, fw * 0.8), rgb(fc, 0.8), GA, tf); }
+      for (int i = 0; i < in.length; i++) { double[] p = in[i], q = in[(i + 1) % in.length]; line(dr, p[0], p[1], q[0], q[1], 0.9, rgb(fc, 0.45), GA, tf); }
+      return;
+    }
     if (bnd.style == 1) {
       double[] g = bnd.frame0 != null && bnd.frame != bnd.frame0 ? bnd.frame : c(222, 176, 64);
       poly(dr, portPoly(k, bx, by, sx, sy, upx, upy, a0 + fw + 0.7, b0 + fw + 0.7, 0), rgb(g, 0.45), GA, tf);

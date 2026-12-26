@@ -77,7 +77,7 @@ public abstract class YardDraw extends YardTools {
       MISS++; final Batch2 dd = new Batch2();
       GfxShip.addDecor(L, dd, paintRt(), td.rails, winRt(), expandedBlocks(), td.bands, tf, zoom, ha, tm);
       for (Block bl : td.blocks) L.add(GfxShip.dBlock(bl.d), GfxShip.K_BLOCK, () -> { Gfx.Look lk = new Gfx.Look(); lk.tex = blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dd, bl.pts, bl.mat, 1, tf, ha, lk); });
-      Gfx.LIT = drag == null && fort == null ? litFor(td) : null; try { L.run(); } finally { Gfx.LIT = null; }
+      Gfx.LIT = drag == null && fort == null ? litFor(td) : null; GfxShip.CUT = cutaway && fort == null; try { L.run(); } finally { Gfx.LIT = null; GfxShip.CUT = false; }
       decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
     }
     if (cutaway && fort == null) for (Block bl : td.blocks) outline(bl.pts, 2.4, new double[] { 20, 28, 40 }, 255, tf);       // the cut edge of the hull if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
@@ -136,11 +136,17 @@ public abstract class YardDraw extends YardTools {
     if (tool.equals("win") && wmode == 0 && item("windows", win) != null) { Design.Win w = td.windows.get(win); double[][] P = GfxShip.windowPoly(w.x, w.y, w.w, w.h, (int) w.s, 4); double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = tf.at(P[i][0], P[i][1]); outline(Q, 1.6, new double[] { 255, 210, 90 }, 255, null); }
     if (tool.equals("bands") && band >= 0 && band < td.bands.size()) drawBandGuides();
     cachedDraw("rig", () -> drawRigging(tf));
+    GfxShip.CUT = cutaway && fort == null;
+    try {
+    if (GfxShip.CUT && Carriage.has("truck")) for (Design.Mount m : td.mounts) {          // the carriages of the broadside guns, seen from inside
+      Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
+      double[] gp = gunPose(td, m, bd); Carriage.draw(dr, "truck", ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
     for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
       if (bd == null && m.ch != 0 && Data.CANNONS[m.type] != null) { double[] gp = { 0, -1, dockAim(m.type, null), 0 }; if (m.dir < 0) gp[2] = 180 - gp[2]; GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, zoom, 0, -1, new GfxShip.Bnd(Data.portSize(Data.CANNONS[m.type]) + 4, Gfx.BAND_COLS[0], pass)); continue; }   // a chaser sits in a hidden band at the hull's end: same port and barrel as a side gun
-      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); }
+      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); if (GfxShip.CUT && bd != null) gp[2] = Math.cos(Math.toRadians(gp[2])) >= 0 ? 0 : 180; GfxShip.FULL = GfxShip.CUT && bd != null && pass == 2; if (GfxShip.FULL) GfxShip.LEN = 0.45; GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); }
     }
+    } finally { GfxShip.CUT = false; GfxShip.FULL = false; }
     if (V) return;
     if (sel >= 0 && blk(sel) != null) {
       double[][] P = pts(sel); outline(P, 3, blocked > 0 ? C_RED : C_YEL, 255, tf);
