@@ -147,7 +147,12 @@ public final class Sails {
     double px = p[0] - (b[0] + tu * dx), py = p[1] - (b[1] + tu * dy);       // how far the point hangs below the yard line
     double lat = (tu - 0.5) * L, hb = L / 2, al = Math.abs(lat); if (al > hb) al = hb + (al - hb) * Math.pow(1 - fk, 2.5);       // the cloth is bunched in as it is drawn up: it cannot stay wider than the yard it hangs from
     double t2 = 0.5 + Math.signum(lat) * al / L, k = (1 - fk) * (1 - 0.55 * Math.min(1, fk * 3) + 0.55 * Math.min(1, fk * 3) * Math.abs(Math.sin(tt * Math.PI * 6)));       // the cloth is held up at each rope (the cusps, evenly spaced like the rope holes in the sail) and hangs in an arc between them
-    return new double[] { b[0] + t2 * dx + px * k, b[1] + t2 * dy + py * k };
+    double dep = Math.hypot(px, py) * k, capD = 0.30 * L * Math.min(1, (1 - fk) * 2.2);       // the loops of a half-furled sail are as deep as the spacing of the ropes allows, never as long as a tall sail is high
+    double edge = Math.min(1, Math.abs(tt - 0.5) * 2), lift = 1 - 0.55 * edge * edge * Math.sin(Math.min(1, fk * 2) * Math.PI / 2);       // the leechlines haul the sides up first: the cloth at the ends hangs shorter
+    double dd = capD > 1e-6 ? capD * lift * Math.tanh(dep / capD) : 0, hp = Math.hypot(px, py), kk = hp > 1e-6 ? dd / hp : k;
+    double slump = Math.signum(lat) * dd * 0.35 * edge, pull = 1 - 0.14 * Math.sin(Math.min(1, fk * 2) * Math.PI / 2) * (1 - fk);       // with no sheet to hold it out, the side cloth falls in toward the mast
+    t2 = 0.5 + (t2 - 0.5) * pull;
+    return new double[] { b[0] + t2 * dx + px * kk - (dx / L) * slump, b[1] + t2 * dy + py * kk - (dy / L) * slump };
   }
   static void gather(Shape s, Shape fb, double fk) {
     int bi = 0; ArrayList<double[]> nbs = new ArrayList<>(); s.folds.clear(); s.lines.clear(); s.feet.clear();
