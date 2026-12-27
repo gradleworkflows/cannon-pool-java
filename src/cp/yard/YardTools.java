@@ -123,12 +123,14 @@ public abstract class YardTools extends YardBase {
   /** half-width across the beam of structure block i as seen from one end: its own "zw", else 92% of the hull section where it sits */
   public double blockZw(int i, boolean st) {
     Map<String, Object> b = item("blocks", i); if (b != null && n(b, "zw", 0) > 0) return n(b, "zw", 0); if (i >= td.blocks.size()) return 20;
+    if (Stations.has(this)) { double xm = 0, yb2 = -1e18; for (double[] p : td.blocks.get(i).pts) { xm += p[0] / td.blocks.get(i).pts.length; yb2 = Math.max(yb2, p[1]); } return Math.max(10, Math.round(Stations.halfAt(Stations.read(this), xm, yb2 - 4) * 0.92)); }
     double yb = -1e18; for (double[] p : td.blocks.get(i).pts) yb = Math.max(yb, p[1]); double[] bx = hullBox(); double y = bx == null ? yb : Math.max(bx[2], Math.min(bx[3], yb)); return Math.max(10, Math.round(endHalf(st, false, y) * 0.92));
   }
   /** taper at a given x: 0 = bow end .. 1 = stern end */
   double taperX(double x) { double[] bx = hullBox(); if (bx == null) return 1; double sb = (td.fwdSign() > 0 ? bx[1] - x : x - bx[0]) / (bx[1] - bx[0]); return taperAt(Math.max(0, Math.min(1, sb))); }
   /** half the beam of the lofted hull at (x, y) as seen from one end: the real edge a rail on that deck stands on */
   public double stationHalf(boolean st, double x, double y) {
+    if (Stations.has(this)) return Stations.halfAt(Stations.read(this), x, y);      // real sections along the ship, when the designer has made them
     double[][] stn = hullStations(); if (stn.length == 0) return 20; double[] s0 = stn[0]; for (double[] q : stn) if (Math.abs(q[0] - x) < Math.abs(s0[0] - x)) s0 = q;
     List<Object> pr = endProfile(st, false, false); double py0 = Js.pt(pr.get(0))[1], pyN = Js.pt(pr.get(pr.size() - 1))[1]; double f = s0[2] > s0[1] ? Math.max(0, Math.min(1, (y - s0[1]) / (s0[2] - s0[1]))) : 0;
     return endHalf(st, false, py0 + f * (pyN - py0)) * taperX(s0[0]);
