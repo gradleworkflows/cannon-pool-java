@@ -478,6 +478,19 @@ public final class GfxMast {
     double[] pv = null; for (int i = 0; i <= 10; i++) { double[] v = B[i % 10]; if (pv != null) line(dr, pv[0], pv[1], v[0], v[1], 0.55 * t1, c(wood[0] * 0.55, wood[1] * 0.55, wood[2] * 0.55), alpha, null); pv = v; }
     if (!strop) { double hxx = cx - dx * L / 2; line(dr, hxx, cy - dy * L / 2, hxx - dx * 3 * t1, cy - dy * L / 2 - dy * 3 * t1, 1.1 * t1, iron, alpha, null); }
   }
+  /** Ratline ropes drawn one by one pile up as thin ladders; a real set of shrouds is ONE wide ladder from its channel to the masthead. This merges the ropes that end at the same masthead (and start at the same height): result[i] = null (drawn by another rope) or { foot x, foot y, top x, top y, width }. hx,hy is the along-the-ship direction. */
+  public static double[][] ratMerge(double[][] P, double[][] Q, double[] W, double hx, double hy) {
+    int n = P.length; double[][] out = new double[n][]; boolean[] used = new boolean[n]; double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
+    double[][] F = new double[n][], T = new double[n][];
+    for (int i = 0; i < n; i++) { boolean sw = (P[i][0] - Q[i][0]) * ux + (P[i][1] - Q[i][1]) * uy > 0; F[i] = sw ? Q[i] : P[i]; T[i] = sw ? P[i] : Q[i]; }
+    for (int i = 0; i < n; i++) { if (used[i]) continue; used[i] = true; double L = Jx.hypot(T[i][0] - F[i][0], T[i][1] - F[i][1]), fx = F[i][0], fy = F[i][1], lo = fx * hx + fy * hy, hi = lo, w = W[i]; int c = 1;
+      for (int j = i + 1; j < n; j++) { if (used[j]) continue;
+        if (Jx.hypot(T[j][0] - T[i][0], T[j][1] - T[i][1]) > 0.03 * L + 4 || Math.abs((F[j][0] - F[i][0]) * ux + (F[j][1] - F[i][1]) * uy) > 0.06 * L + 4) continue;
+        used[j] = true; double a = F[j][0] * hx + F[j][1] * hy; lo = Math.min(lo, a); hi = Math.max(hi, a); fx += F[j][0]; fy += F[j][1]; c++; w = Math.max(w, W[j]); }
+      double mx = fx / c, my = fy / c, mid = (lo + hi) / 2, cur = mx * hx + my * hy; mx += hx * (mid - cur); my += hy * (mid - cur);     // the foot is centred on the spread of the feet
+      out[i] = new double[] { mx, my, T[i][0], T[i][1], Math.max(w, hi - lo + w * 0.6) }; }
+    return out;
+  }
   /** a ratline grid from p (the foot) to q: columns of shrouds (gc of them, 0 = by the width) and a ratline across them every gr (0 = the usual step, never more than a sailor can reach), level with the ship, a clove hitch where each crosses a shroud, a little sag between. The foremost shroud is left bare. ts = tied across real shrouds (the auto shrouds): the outer columns and the middle one are those ropes, drawn on their own; the grid narrows to nothing at the head where they meet, and at the foot there are deadeyes on a channel. Otherwise (a ladder placed by hand) it draws all its own columns. hx, hy = the ship's own horizontal in output coordinates */
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false, 0, 0); }
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) { ladder(dr, p, q, w, alpha, th, hx, hy, ts, gc, gr, true); }
@@ -487,7 +500,8 @@ public final class GfxMast {
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
     if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w - 20, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w + 20)) return;
-    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 1;       // the shrouds all meet at the masthead (the crosstrees), so the ladder narrows to nothing there, whatever the kind
+    w = Math.max(w, 0.15 * L);       // real shrouds spread a good part of their height along the hull: wide on the channel, narrow at the top
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 0.78;       // the shrouds all meet at the masthead (the crosstrees), so the ladder narrows to nothing there, whatever the kind
     int n = gc > 0 ? Math.max(2, Math.min(16, gc)) : ts ? (int) Math.max(3, Math.min(13, Math.round(w / t1 / 20) + 1)) : 2; if (ts && n % 2 == 0) n++;
     double[] lim = Bands.stepRange(0); double rs = Math.max(lim[0], Math.min(lim[1], gr > 0 ? gr : 9.5)), step = Math.max(rs * t1, L / 90); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
     double[] tar = c(TAR[0], TAR[1], TAR[2]), rat = c(128, 102, 70), knot = c(58, 44, 30), side = c(78, 58, 40);
@@ -504,6 +518,13 @@ public final class GfxMast {
         if (knots) { disc(dr, x + 0.5 * t1, y + 0.7 * t1, 1.5 * t1, c(0, 0, 0), alpha * 0.28); disc(dr, x, y, 1.5 * t1, ts ? knot : c(100, 78, 54), alpha); disc(dr, x - 0.35 * t1, y - 0.35 * t1, 0.6 * t1, c(120, 96, 66), alpha * 0.7); }
         last = new double[] { x, y };
       }
+    }
+    if (hw) {      // the top: a small platform across the masthead where the shrouds end, with a cap on the mast
+      double wtp = w * (1 - TAPER) + 5 * t1, bw2 = 2.6 * t1, ax2 = q[0] - hx * wtp / 2, ay2 = q[1] - hy * wtp / 2, bx2 = q[0] + hx * wtp / 2, by2 = q[1] + hy * wtp / 2, nx3 = ux * bw2 / 2, ny3 = uy * bw2 / 2;
+      line(dr, ax2 + t1, ay2 + 2 * t1, bx2 + t1, by2 + 2 * t1, bw2, c(0, 0, 0), alpha * 0.3, null);
+      poly(dr, new double[][] { { ax2 + nx3, ay2 + ny3 }, { bx2 + nx3, by2 + ny3 }, { bx2 - nx3, by2 - ny3 }, { ax2 - nx3, ay2 - ny3 } }, c(96, 70, 44), alpha, null);
+      line(dr, ax2 + nx3 * 0.8, ay2 + ny3 * 0.8, bx2 + nx3 * 0.8, by2 + ny3 * 0.8, Math.max(0.5 * t1, bw2 * 0.14), c(150, 120, 84), alpha * 0.8, null);
+      for (int e = -1; e <= 1; e += 2) { double fx = q[0] + hx * e * wtp * 0.5, fy = q[1] + hy * e * wtp * 0.5; rp(dr, fx, fy, fx + hx * e * 3 * t1 - dx * 1 * t1, fy + hy * e * 3 * t1 - dy * 1 * t1, t1, SH_T, alpha, 0.3 * e); }      // the ends of the shrouds are seized to the top
     }
     if (ts && hw) {
       double r = rD, ex = hx * w * 0.5 + hx * 6 * t1, ey = hy * w * 0.5 + hy * 6 * t1, yb = 1.5 * r + 4.4 * r + 1.15 * r;      // the channel: a board along the lower deadeyes

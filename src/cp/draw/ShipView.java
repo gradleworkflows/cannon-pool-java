@@ -77,13 +77,21 @@ public final class ShipView {
     if (b.squad != null && b.squad.showInside && b.idz != null) cutaway(b, tfm);
     if (b.idz != null && !b.idz.hdoors.isEmpty()) GfxInside.hullDoors(dyn, b.idz.hdoors, tfm, 255);
     masts(b, S, tfm);
+    double[][] ratM = null; int[] ratAt = null; {
+      java.util.ArrayList<double[]> rp0 = new java.util.ArrayList<>(), rq0 = new java.util.ArrayList<>(); java.util.ArrayList<Double> rw0 = new java.util.ArrayList<>(); ratAt = new int[b.ropes.size()]; java.util.Arrays.fill(ratAt, -1);
+      for (int ri = 0; ri < b.ropes.size(); ri++) { RopeRt r = b.ropes.get(ri); if (!r.alive || !"rat".equals(r.t)) continue;
+        if ((r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;
+        double[][] e = Rig.ropeLocalPts(b, r); ratAt[ri] = rp0.size(); rp0.add(tfm.at(e[0][0], e[0][1])); rq0.add(tfm.at(e[1][0], e[1][1])); rw0.add(Jx.tr(r.w) ? r.w : 12.0); }
+      if (!rp0.isEmpty()) { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); double[] wv = new double[rw0.size()]; for (int i = 0; i < wv.length; i++) wv[i] = rw0.get(i);
+        ratM = GfxMast.ratMerge(rp0.toArray(new double[0][]), rq0.toArray(new double[0][]), wv, o1[0] - o0[0], o1[1] - o0[1]); }
+    }
     for (int ri = 0; ri < b.ropes.size(); ri++) {
       RopeRt r = b.ropes.get(ri); if (!r.alive) continue;
       if ((r.ea != null && !r.ea.h && !b.masts.get(r.ea.mi).alive) || (r.eb != null && !r.eb.h && !b.masts.get(r.eb.mi).alive)) continue;
       double[][] e = Rig.ropeLocalPts(b, r); double[] p = tfm.at(e[0][0], e[0][1]), q = tfm.at(e[1][0], e[1][1]);
       double[] mid = null; if (r.snap > 0 && !"rat".equals(r.t)) { double pr = 1 - r.snap / Math.max(1e-6, r.snapT), len = Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), amt = Math.min(34, len * 0.3) * pr; mid = tfm.at(r.hx + r.px * amt, r.hy + r.py * amt); }
       if (!GfxCloth.inView(Math.min(p[0], q[0]) - 20, Math.min(p[1], q[1]) - 20, Math.max(p[0], q[0]) + 20, Math.max(p[1], q[1]) + 20)) continue;
-      if ("rat".equals(r.t)) { { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); GfxMast.ladder(dyn, p, q, Jx.tr(r.w) ? r.w : 12, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ts, r.gc, r.gr, r.fe != 1); } continue; }
+      if ("rat".equals(r.t)) { { double[] o0 = tfm.at(0, 0), o1 = tfm.at(1, 0); double[][] mg = ratM != null && ratAt[ri] >= 0 ? ratM : null; double[] mq = mg != null ? mg[ratAt[ri]] : null; if (mg != null && mq == null) continue; if (mq != null) { p = new double[] { mq[0], mq[1] }; q = new double[] { mq[2], mq[3] }; } GfxMast.ladder(dyn, p, q, mq != null ? mq[4] : Jx.tr(r.w) ? r.w : 12, a, 1, o1[0] - o0[0], o1[1] - o0[1], r.ts, r.gc, r.gr, r.fe != 1); } continue; }
       double g = Rig.ropeGauge(b, r), f = clamp(r.T / (Sails.ROPE_T * g * g * (1 - Math.min(0.98, r.dmg))), 0, 1); boolean sh = "shroud".equals(r.t); double tar = sh ? 0.72 : 1;
       if (mid == null && r.dmg > 0.05) mid = tfm.at(r.hx + r.px * Math.min(9, Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) * 0.07) * Math.min(1, r.dmg), r.hy + r.py * Math.min(9, Jx.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) * 0.07) * Math.min(1, r.dmg));      // worn by shot: a kink at the weak point
       double thin = mid != null ? (r.snap > 0 ? 1 - 0.45 * (1 - r.snap / Math.max(1e-6, r.snapT)) : 1 - 0.3 * Math.min(1, r.dmg)) : 1; double[][][] segs = mid == null ? new double[][][] { { p, q } } : new double[][][] { { p, mid }, { mid, q } };
