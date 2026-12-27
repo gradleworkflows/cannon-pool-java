@@ -287,7 +287,7 @@ public abstract class YardRigTools extends YardRig {
     if (Math.hypot(sn.x - a[0], sn.y - a[1]) < 3) { flash("Rope too short: cancelled"); return true; }
     if (ropes.size() >= MAX_ROPES) { flash("Rope limit reached (" + MAX_ROPES + ")"); return true; }
     pushUndo(snap()); Map<String, Object> nr = newRope(a, new double[] { sn.x, sn.y });
-    if (ropeType.equals("shroud")) nr.put("t", "shroud"); else if (ropeType.equals("rat")) { nr.put("t", "rat"); nr.put("w", ratW != 0 ? ratW : 12.0); }
+    if (ropeType.equals("shroud")) nr.put("t", "shroud"); else if (ropeType.equals("rat")) { nr.put("t", "rat"); nr.put("w", Math.max(ratW != 0 ? ratW : 12.0, Math.round(0.12 * Math.hypot(sn.x - a[0], sn.y - a[1])))); nr.put("ts", 1.0); }       // a real ladder: wide on its channel at the foot (about an eighth of its length), narrowing to the masthead, tied across true shrouds
     ropes.add(nr); ropeSel = ropes.size() - 1; refresh(true); return true;
   }
 

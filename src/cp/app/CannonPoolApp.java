@@ -37,7 +37,11 @@ public class CannonPoolApp extends ApplicationAdapter {
       @Override public boolean keyDown(int k) {
         rawKey = k;
         int c = k >= Input.Keys.A && k <= Input.Keys.Z ? 'A' + (k - Input.Keys.A) : k == Input.Keys.FORWARD_DEL ? 46 : k == Input.Keys.BACKSPACE ? 8 : k == Input.Keys.ESCAPE ? 27 : k == Input.Keys.ENTER ? 10 : -1;
-        if (c >= 0) yin.edge.add(c); return false;
+        if (c >= 0) yin.edge.add(c);
+        if (k == Input.Keys.V && (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT) || Gdx.input.isKeyPressed(Input.Keys.SYM))) {       // Ctrl+V: paste into the text box that has the keyboard
+          try { String t = Gdx.app.getClipboard().getContents(); if (t != null) { StringBuilder b = new StringBuilder(); for (int i = 0; i < t.length() && b.length() < 300; i++) { char ch = t.charAt(i); if (ch >= 32 && ch < 127) b.append(ch); else if (ch == '\n' || ch == '\t') b.append(' '); } yin.typed.append(b); } } catch (RuntimeException e) { /* no clipboard here */ }
+        }
+        return false;
       }
       @Override public boolean keyTyped(char ch) { yin.typed.append(ch); return false; }
     });

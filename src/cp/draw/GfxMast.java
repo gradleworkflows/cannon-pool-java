@@ -482,11 +482,12 @@ public final class GfxMast {
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th) { ladder(dr, p, q, w, alpha, th, 1, 0, false, 0, 0); }
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr) { ladder(dr, p, q, w, alpha, th, hx, hy, ts, gc, gr, true); }
   public static void ladder(Painter dr, double[] p, double[] q, double w, double alpha, double th, double hx, double hy, boolean ts, int gc, double gr, boolean hw) {
+    ts = true;       // every ratline is a true set of shrouds: channel plank, deadeyes, tied ratlines, narrowing to the top (old ships saved without the flag look the same)
     double hl = Jx.hypot(hx, hy); if (hl < 1e-9) { hx = 1; hy = 0; hl = 1; } hx /= hl; hy /= hl; double ux = hy, uy = -hx;
     if ((p[0] - q[0]) * ux + (p[1] - q[1]) * uy > 0) { double[] t = p; p = q; q = t; }
     double L = Jx.hypot(q[0] - p[0], q[1] - p[1]); if (L < 4) return;
     if (!GfxCloth.inView(Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w - 20, Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w + 20)) return;
-    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = ts ? 1 : 0.15;
+    double dx = (q[0] - p[0]) / L, dy = (q[1] - p[1]) / L, t1 = th != 0 ? th : 1, TAPER = 1;       // the shrouds all meet at the masthead (the crosstrees), so the ladder narrows to nothing there, whatever the kind
     int n = gc > 0 ? Math.max(2, Math.min(16, gc)) : ts ? (int) Math.max(3, Math.min(13, Math.round(w / t1 / 20) + 1)) : 2; if (ts && n % 2 == 0) n++;
     double[] lim = Bands.stepRange(0); double rs = Math.max(lim[0], Math.min(lim[1], gr > 0 ? gr : 9.5)), step = Math.max(rs * t1, L / 90); boolean tiny = GfxCloth.VIEW.on && step * GfxCloth.VIEW.z < 2.2;
     double[] tar = c(TAR[0], TAR[1], TAR[2]), rat = c(128, 102, 70), knot = c(58, 44, 30), side = c(78, 58, 40);
