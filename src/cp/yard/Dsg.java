@@ -177,10 +177,19 @@ public final class Dsg {
     for (Object e : L) {
       Map<String, Object> g = O(e); Map<String, Object> d = g == null ? null : O(g.get("design") != null ? g.get("design") : g.get("blocks") instanceof List ? g : null);
       String nm = g != null && g.get("name") instanceof String && !((String) g.get("name")).trim().isEmpty() ? ((String) g.get("name")).trim() : "Imported " + (out.size() + 1); if (nm.length() > 24) nm = nm.substring(0, 24);
+      if (d != null) dropDeadGuns(d);
       if (d != null && validDesign(d)) { Ship s = new Ship(); s.name = nm; s.design = O(Js.clone(d)); s.saved = g.get("saved") instanceof Double ? (Double) g.get("saved") : 0; if (g.get("thumb") instanceof String && ((String) g.get("thumb")).length() < 400000) s.thumb = (String) g.get("thumb"); if (s.design.get("decks") == null) s.design.put("decks", new ArrayList<Object>()); if (s.design.get("beams") == null) s.design.put("beams", new ArrayList<Object>()); out.add(s); }
       else if (bad != null) bad[0]++;
     }
     return out;
+  }
+
+  /** guns of a slot that no longer exists (an old save) are taken off the ship, so the rest of the ship can still be loaded */
+  public static int dropDeadGuns(Map<String, Object> d) {
+    List<Object> ms = d == null ? null : L(d.get("mounts")); if (ms == null) return 0; int n = 0;
+    for (java.util.Iterator<Object> it = ms.iterator(); it.hasNext(); ) { Map<String, Object> m = O(it.next()); if (m == null) continue; double ty = n(m, "type");
+      if (!(ty >= 0 && ty < CANNONS.length) || (CANNONS[(int) ty] == null && ty < 12)) { it.remove(); n++; } }
+    return n;
   }
 
   /** designProblems (core.js): the structural rules of a legal ship */
