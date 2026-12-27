@@ -9,7 +9,7 @@ public final class Sails {
   public static final class Rigd { final double down, up; final boolean fixed; Rigd(double d, double u, boolean f) { down = d; up = u; fixed = f; } }
   public static final HashMap<String, Rigd> RIGS = new HashMap<>();
   static { RIGS.put("square", new Rigd(1.00, 0.12, false)); RIGS.put("lateen", new Rigd(0.75, 0.55, false)); RIGS.put("gaff", new Rigd(0.80, 0.45, false)); RIGS.put("sprit", new Rigd(0, 0, true));
-    RIGS.put("staysail", new Rigd(0.85, 0.65, true)); RIGS.put("jibsail", new Rigd(0.80, 0.70, true)); RIGS.put("sprittop", new Rigd(1.0, 0.12, true)); RIGS.put("jib", new Rigd(0.90, 0.60, true)); }
+    RIGS.put("staysail", new Rigd(0.85, 0.65, true)); RIGS.put("jibsail", new Rigd(0.80, 0.70, true)); RIGS.put("sprittop", new Rigd(1.0, 0.12, true)); RIGS.put("jib", new Rigd(0.90, 0.60, true)); RIGS.put("junk", new Rigd(0.85, 0.50, false)); }
   public static final double BOW_LEAN = 1.2, JIB_SQ = 0.45;
   public static final double HULL_SUB = 0.1, CORNER_LOSS = 0.25, ROPE_T = 500, ROPE_EA = 14000, ROPE_C = 0.5, LOAD_K = 20, RUST_S = 1.0, PHI_BREAK = 1.15, SAIL_K = 50, SAIL_EXP = 0.6, HEEL_ARM = 0.4, OARS = 40;
   public static final double MAST_MIN = 50;
@@ -129,7 +129,7 @@ public final class Sails {
 
   public static final class Wind { public double dir, speed, gust = 0.5; public Wind(double d, double s) { dir = d; speed = s; } }
   public static final class Shape {
-    public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
+    public double[][] pole; public ArrayList<double[][]> sails = new ArrayList<>(), folds = new ArrayList<>(), seams = new ArrayList<>(); public ArrayList<double[]> battens = new ArrayList<>(), yards = new ArrayList<>(), bundles = new ArrayList<>(), rings = new ArrayList<>();
     /** buntlines of a half-furled sail: the ropes that haul the foot up to the yard */ public ArrayList<double[][]> lines = new ArrayList<>(), feet = new ArrayList<>(), rdense = new ArrayList<>(); /** the lower corners (clews) of each sail: {left x, left y, right x, right y}, or null */ public ArrayList<double[]> clews = new ArrayList<>(); public double[][] flag; public FlagCloth cloth; public ArrayList<double[][]> corners = new ArrayList<>(), verts = new ArrayList<>(); public TreeMap<Integer, double[][]> vertsAt = new TreeMap<>();
   }
   static double[] mid(double[] p, double[] q) { return new double[] { (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 }; }
@@ -143,12 +143,14 @@ public final class Sails {
     if (b != null) { l = gatherPt(l, b, fk); r = gatherPt(r, b, fk); lm = gatherPt(lm, b, fk); rm = gatherPt(rm, b, fk); } return new double[] { l[0], l[1], r[0], r[1], lm[0], lm[1], rm[0], rm[1] }; }
   /** furl = how far the sails are gathered up, 0 (set) .. 1 (furled): the cloth is drawn up to the yard in scallops while the bundle on the yard grows, so furling can be animated */
   public static Shape mastShape(Mast m, double facing, double t, Wind wind, double furl) {
+    if (m.rig.equals("junk")) { JUNK_FK = clamp(furl, 0, 1); try { return mastShape(m, facing, t, wind, false); } finally { JUNK_FK = 0; } }
     if (furl <= 0.004) return mastShape(m, facing, t, wind, false);
     Shape s = mastShape(m, facing, t, wind, false), fb = mastShape(m, facing, t, wind, true); gather(s, fb, Math.min(furl, 1));
     if (furl < 0.996) return s;
     fb.clews.clear(); for (double[] y : fb.yards) { int i = (int) y[5]; if (i < 0 || i > 64) continue; while (fb.clews.size() <= i) fb.clews.add(null); double xl = Math.min(y[0], y[2]), xr = Math.max(y[0], y[2]), yy = y[1] + 4; fb.clews.set(i, new double[] { xl, yy, xr, yy, xl, yy, xr, yy }); }       // furled: the corners are at the yardarms
     return fb;
   }
+  static double JUNK_FK = 0;       // how far the junk sail being made is folded down (a junk sail is not rolled: its battens drop onto each other)
   public static boolean ONE_BUNDLE = true;       // real life: the foot is hauled up to the yard and one bundle is made there (false = the old second roll wound up from the foot)
   static double GWF = 1;       // the width of the cloth as a part of the yard it hangs from
   static double GMD;       // how far the cloth of the sail being gathered hangs below its yard
@@ -335,6 +337,17 @@ public final class Sails {
       }
     }
 
+    /** a Chinese junk sail: a full-length batten every so often, the mast a third of the way back from the front edge, the back edge swelling (the roach). Furled, the battens drop onto each other and the cloth folds between them like a fan */
+    void junk() {
+      if (m.sailGone) return;
+      int N = 8; double W = h * 0.55 * sailWide(m, 0), xf = X(0.3 * W), ytop = by - h * 0.93, ybot = by - h * 0.16, H = ybot - ytop, s0 = H / (N - 1), fk = furled ? 1 : JUNK_FK, sg = s0 * (1 - fk) + 4.6 * fk;
+      double[][] bt = new double[N][];
+      for (int j = 0; j < N; j++) { double t0 = (double) j / (N - 1), y = ybot - (N - 1 - j) * sg, rch = 0.16 * W * Math.sin(Math.PI * (0.12 + 0.76 * t0)), xb = X(-0.7 * W - rch) + f * 0.0, sw = (1 - fk) * 0.05 * W * sp * Math.sin(Math.PI * t0) * Math.sin(t * 1.3 + j);
+        bt[j] = new double[] { xf, y, xb + f * sw, y, j == 0 || j == N - 1 ? 3.4 : 2.6 }; out.battens.add(bt[j]); }
+      for (int j = 0; j < N - 1; j++) { double[] a = bt[j], b = bt[j + 1]; double bul = (1 - fk) * 0.05 * W * (0.3 + 0.7 * sp);       // the cloth between two battens bellies out a little in the wind
+        out.sails.add(new double[][] { { a[0], a[1] }, { (a[0] + a[2]) / 2, a[1] }, { a[2], a[1] }, { (a[2] + b[2]) / 2 - f * bul, (a[1] + b[1]) / 2 }, { b[2], b[1] }, { (b[0] + b[2]) / 2, b[1] }, { b[0], b[1] }, { b[0], (a[1] + b[1]) / 2 } }); }
+      out.corners.add(new double[][] { { bt[N - 1][0], bt[N - 1][1] }, { bt[N - 1][2], bt[N - 1][3] } });
+    }
     Shape make() {
       out.pole = new double[][] { { bx - pw, by }, { bx + pw, by }, { bx + pw * 0.47, by - h }, { bx - pw * 0.47, by - h } };
       if (isRopeSail(m)) { double[] tp = mastTip(m, f); double dx = tp[0] - bx, dy = tp[1] - by, L0 = Jx.hypot(dx, dy); if (L0 == 0) L0 = 1; double nx = -dy / L0 * 3, ny = dx / L0 * 3;
@@ -376,6 +389,8 @@ public final class Sails {
           out.sails.add(droop(0, cat(luff, leech, foot)));
           for (double s : new double[] { 0.3, 0.55, 0.8 }) { double[] a = luff[(int) Math.round(s * 8)], b = foot[(int) Math.round((1 - s) * 10)]; out.folds.add(bez2(a, new double[] { (a[0] + b[0]) / 2 + bw * foldK * 0.5, (a[1] + b[1]) / 2 }, b, 6)); }
         }
+      } else if (rig.equals("junk")) {
+        junk();
       } else if (rig.equals("gaff")) {
         double Lg = h * 0.62 * sailWide(m, 0); UMap U = vmap(m, 0, 0.2, 0.86, false);
         double[] M1 = { bx, by - h * U.at(0.2) }, B = { X(-Lg), by - h * U.at(0.2) }, G = { X(-Lg * 0.72), by - h * U.at(0.86) }, M2 = { bx, by - h * U.at(0.7) };
