@@ -115,6 +115,19 @@ public final class GfxMast {
   /** a rope hanging between two points: it sags under its own weight by sag (more when slack) */
   static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; double sg = sag * 4 * f * (1 - f); r[j] = new double[] { x0 + (x1 - x0) * f + GX * sg, y0 + (y1 - y0) * f + GY * sg }; } return r; }
   static boolean CLEW_ROPES;
+  /** the spars of the ship (each mast and the bowsprit as a segment {x0,y0,x1,y1}, ship-local): where a line from a yard can be belayed besides the deck; set by whoever draws the masts, null = just the deck at the foot of the mast */
+  public static List<double[]> SUP;
+  public static List<double[]> supports(List<Mast> ms, double f) {
+    ArrayList<double[]> o = new ArrayList<>(); for (Mast k : ms) { if (k == null || !k.alive || Sails.isRopeSail(k)) continue; double[] t = Sails.mastTip(k, f); o.add(new double[] { k.x, k.y, t[0], t[1] }); } return o;
+  }
+  /** the y where a line coming down at x from y0 really ends: on the first spar or hull surface under it, else dflt (the foot of the mast). A line never ends in the air beside a bowsprit. */
+  static double supY(double x, double y0, double dflt) {
+    double best = Double.MAX_VALUE;
+    if (SUP != null) for (double[] sg : SUP) { double xa = sg[0], ya = sg[1], xb = sg[2], yb = sg[3]; if (Math.abs(xb - xa) < 1.5) continue; double lo = Math.min(xa, xb), hi = Math.max(xa, xb); if (x < lo - 4 || x > hi + 4) continue; double yy = ya + (yb - ya) * clamp((x - xa) / (xb - xa), 0, 1); if (yy >= y0 - 1 && yy < best) best = yy; }
+    if (HULL != null) for (double[][] h : HULL) for (int i = 0; i < h.length; i++) { double[] a = h[i], b = h[(i + 1) % h.length]; if ((a[0] - x) * (b[0] - x) > 0 || a[0] == b[0]) continue; double yy = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (yy >= y0 - 1 && yy < best) best = yy; }
+    if (best == Double.MAX_VALUE && SUP != null) { double bd = 120; for (double[] sg : SUP) { double xa = sg[0], ya = sg[1], xb = sg[2], yb = sg[3]; if (Math.abs(xb - xa) < 1.5) continue; double lo = Math.min(xa, xb), hi = Math.max(xa, xb); if (x < lo - 45 || x > hi + 45) continue; double yy = ya + (yb - ya) * clamp((x - xa) / (xb - xa), 0, 1); if (y0 - yy < bd) { bd = y0 - yy; best = yy; } } }       // a sail hanging under a spar (the sprit sails): its lines go up to the spar
+    return best == Double.MAX_VALUE ? dflt : best;
+  }
   /** the ropes of the lower corners, as they really work: while the sail is set the sheets hold the clews taut and out, the clewlines hang slack; when it is furled the clewlines haul the clews up to the yard and the sheets hang slack */
   static void sailRopes(Painter dr, Mast m, Sails.Shape sh, double fk, Tf tf) {
     double tens = 1 - clamp(fk / 0.12, 0, 1); tens = tens * tens * (3 - 2 * tens);       // 1 = sheets taut (sail set), 0 = slack
@@ -122,18 +135,18 @@ public final class GfxMast {
       double[] yd = null; int ny = 0; for (double[] y : sh.yards) if ((int) y[5] == i) { yd = y; ny++; } if (yd == null || ny != 1 || Math.abs(yd[3] - yd[1]) > 0.08 * Math.abs(yd[2] - yd[0]) + 1) continue;
       double yl = Math.min(yd[0], yd[2]), yr = Math.max(yd[0], yd[2]), yy = yd[1], hl = (yr - yl) / 2, xm = (yl + yr) / 2;
       double below = m.y, bxl = cl[0] - 0.1 * hl, bxr = cl[2] + 0.1 * hl; for (double[] o : sh.yards) { double oy = (o[1] + o[3]) / 2; if (oy > yy + 20 && oy < below && Math.abs(o[3] - o[1]) < 0.08 * Math.abs(o[2] - o[0]) + 1) { below = oy; bxl = Math.min(o[0], o[2]); bxr = Math.max(o[0], o[2]); } }
-      for (int e = 0; e < 2; e++) { double sgn = e == 0 ? -1 : 1, cx = e == 0 ? cl[0] : cl[2], cy = e == 0 ? cl[1] : cl[3], tx = e == 0 ? bxl : bxr, ty = Math.max(cy + 14, below);
+      for (int e = 0; e < 2; e++) { double sgn = e == 0 ? -1 : 1, cx = e == 0 ? cl[0] : cl[2], cy = e == 0 ? cl[1] : cl[3], tx = e == 0 ? bxl : bxr, ty = Math.max(cy + 14, below < m.y - 1 ? below : supY(e == 0 ? bxl : bxr, cy + 14, m.y));
         double len = Math.hypot(tx - cx, ty - cy);       // the sheet: from the clew down and out to the yard below (or the deck): straight when the sail is set
         ropeRun(dr, hang(cx, cy, tx, ty, len * (0.01 + 0.025 * (1 - tens)), 14), 2.2, tf);
         if (below < m.y - 1) { double xc = (bxl + bxr) / 2, hw = (bxr - bxl) / 2, mx2 = xc + sgn * 0.1 * hw, dxx = xm + sgn * (16 + 0.14 * hl);       // a topsail sheet goes through the block at the end of the yard below, in along that yard, and down to the deck by the mast
-          ropeRun(dr, hang(tx, ty + 2, mx2, ty + 4, 1.5, 10), 2.0, tf); ropeRun(dr, hang(mx2, ty + 4, dxx, m.y, 3, 14), 2.0, tf); }
+          ropeRun(dr, hang(tx, ty + 2, mx2, ty + 4, 1.5, 10), 2.0, tf); ropeRun(dr, hang(mx2, ty + 4, dxx, supY(dxx, ty + 8, m.y), 3, 14), 2.0, tf); }
         double bx = e == 0 ? yl + 0.3 * hl : yr - 0.3 * hl, by = yy + 3, cl2 = Math.hypot(bx - cx, by - cy);       // the clewline: from the clew up to its block on the yard: slack while the sail is set, hauled taut as it is furled
         ropeRun(dr, hang(cx, cy, bx, by, cl2 * (0.02 + 0.16 * tens), 12), 1.7, tf);
         double lx = e == 0 ? cl[4] : cl[6], ly = e == 0 ? cl[5] : cl[7];       // the leechline: from the middle of the side edge up to a block at the yardarm and down to the deck: it hauls the side of the sail up to the yard when furling
         double lbx = e == 0 ? yl + 0.07 * hl : yr - 0.07 * hl, ll = Math.hypot(lbx - lx, yy + 3 - ly);
         ropeRun(dr, hang(lx, ly, lbx, yy + 3, ll * (0.02 + 0.12 * tens), 10), 1.5, tf);
-        ropeRun(dr, hang(lbx, yy + 3, xm + sgn * (12 + 0.12 * hl), Math.max(yy + 15, m.y), 3, 14), 1.5, tf);
-        double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, m.y);       // and on down from the block to the deck by the mast
+        { double lx2 = xm + sgn * (12 + 0.12 * hl); ropeRun(dr, hang(lbx, yy + 3, lx2, Math.max(yy + 15, supY(lx2, yy + 15, m.y)), 3, 14), 1.5, tf); }
+        double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, supY(fx, by + 12, m.y));       // and on down from the block to the deck by the mast
         ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); } }
   }
   /** how thick the roll is at a place along the spar: the sqrt of how much cloth hangs there (a triangle has none at its point), 1 for a plain sail */
