@@ -12,6 +12,11 @@ public final class Plans {
   /** one plan slice: a deck (its outline lives in the deck) or an extra hull slice */
   public static final class Sl { public String name; public double y, x0, x1; public Map<String, Object> holder; public boolean deck, custom; public int idx; public int box; }
 
+  /** the layer being worked on (a plan box number), or -1 = all drawn alike: like the layers of an image editor, the others fade and the one above shows faint over the active one */
+  public static int ACTIVE = -1;
+  static double fade(Sl s) { return ACTIVE < 0 || s.box == ACTIVE ? 1 : 0.28; }
+  /** the plan boxes sit under the bow and stern views: bring one into the middle of the screen */
+  public static void focus(YardTools y, Sl s) { ACTIVE = s.box; y.oy = 360 - (boxCy(s.box)) * y.zoom; }
   /** half the height of a plan box (the z extent either side of the centreline) and the drawn gap */
   public static double ph() { return YardBase.limY / 3; }
   public static double top() { return YardDraw.OFF_Y + YardBase.LIM_Y + YardDraw.END_GAP + 140; }
@@ -77,14 +82,19 @@ public final class Plans {
   public static void draw(YardDraw y, Gfx.Tf tf) {
     List<Sl> sls = slices(y); double[] bx = y.hullBox(); if (bx == null) return; double[] red = { 255, 120, 90 }; cp.Block hb0 = null; for (cp.Block b : y.td.blocks) if (!b.st) { hb0 = b; break; } if (hb0 == null) return;
     double[] tm = Gfx.texMatrix(tf);
-    for (Sl s : sls) { double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph();
-      y.ln(L, T, R, T, 4, red, 220, tf); y.ln(L, B, R, B, 4, red, 220, tf); y.ln(L, T, L, B, 4, red, 220, tf); y.ln(R, T, R, B, 4, red, 220, tf);
-      for (double x = L; x < R; x += 40) y.ln(x, cy, Math.min(R, x + 20), cy, 1, Yui_CYAN, 70, tf);                       // the centreline
-      double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : (s.custom ? "  (your cut at " : "  (empty hull at ") + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255, 200, 170 }, false);
+    if (ACTIVE >= sls.size()) ACTIVE = -1;
+    for (Sl s : sls) { double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph(); double f = fade(s); int a220 = (int) (220 * f), a240 = (int) (240 * f), a255 = (int) (255 * f);
+      y.ln(L, T, R, T, 4, red, a220, tf); y.ln(L, B, R, B, 4, red, a220, tf); y.ln(L, T, L, B, 4, red, a220, tf); y.ln(R, T, R, B, 4, red, a220, tf);
+      for (double x = L; x < R; x += 40) y.ln(x, cy, Math.min(R, x + 20), cy, 1, Yui_CYAN, (int) (70 * f), tf);                       // the centreline
+      double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : (s.custom ? "  (your cut at " : "  (empty hull at ") + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255 * (0.45 + 0.55 * f), 200 * (0.45 + 0.55 * f), 170 * (0.45 + 0.55 * f) }, false);
       List<Object> p = plan(y, s); int N = p.size(); double[][] poly = new double[2 * N][]; for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); poly[i] = new double[] { q[0], cy - q[1] }; poly[2 * N - 1 - i] = new double[] { q[0], cy + q[1] }; }
-      Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tm; Gfx.block(y.ui.rects, poly, hb0.mat, 1, tf, 255, lk); y.outline(poly, 2, new double[] { 245, 215, 150 }, 240, tf);
-      for (Design.Mount m : y.td.mounts) if (m.band == Design.NOBAND && m.ch == 0 && m.y <= s.y + 4 && m.y > s.y - 80) { double[] q = y.dtf(m.x, cy + m.z); y.ring(q[0], q[1], 5, new double[] { 255, 200, 120 }, 255); }     // the guns of this deck
-      for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double[] c = y.dtf(q[0], cy + sd * q[1]); y.ring(c[0], c[1], 5, i == 0 || i == N - 1 ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
+      Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tm; Gfx.block(y.ui.rects, poly, hb0.mat, 1, tf, a255, lk); y.outline(poly, 2, new double[] { 245, 215, 150 }, a240, tf);
+      if (ACTIVE >= 0 && s.box == ACTIVE + 1) { /* the layer above the active one shows faint over it: see below */ }
+      if (f >= 1) for (Design.Mount m : y.td.mounts) if (m.band == Design.NOBAND && m.ch == 0 && m.y <= s.y + 4 && m.y > s.y - 80) { double[] q = y.dtf(m.x, cy + m.z); y.ring(q[0], q[1], 5, new double[] { 255, 200, 120 }, 255); }     // the guns of this deck
+      if (f >= 1) for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double[] c = y.dtf(q[0], cy + sd * q[1]); y.ring(c[0], c[1], 5, i == 0 || i == N - 1 ? new double[] { 255, 220, 120 } : new double[] { 255, 255, 255 }, 255); } }
+      if (ACTIVE >= 0 && s.box == ACTIVE && ACTIVE > 0) for (Sl up : sls) if (up.box == ACTIVE - 1) {            // the layer above, faint, over this one (like onion skin): align the deck under it
+        List<Object> pu = plan(y, up); int M = pu.size(); double[][] pl2 = new double[2 * M][]; for (int i = 0; i < M; i++) { double[] q = Js.pt(pu.get(i)); pl2[i] = new double[] { q[0], cy - q[1] }; pl2[2 * M - 1 - i] = new double[] { q[0], cy + q[1] }; }
+        y.outline(pl2, 2, new double[] { 120, 200, 255 }, 190, tf); }
     }
   }
   static final double[] Yui_CYAN = { 120, 220, 255 };
@@ -93,7 +103,7 @@ public final class Plans {
   /** press anywhere in the plan area: drag a point, click the outline to add one, Ctrl+click a point to remove it */
   public static boolean press(YardTools y, double[] lp) {
     List<Sl> sls = slices(y); double tol = 12 / y.zoom;
-    for (Sl s : sls) { double cy = boxCy(s.box); if (Math.abs(lp[1] - cy) > ph() + 40) continue; List<Object> p = plan(y, s); int bi = -1; double bd = tol;
+    for (Sl s : sls) { double cy = boxCy(s.box); if (Math.abs(lp[1] - cy) > ph() + 40) continue; if (!y.in.ctrl) ACTIVE = s.box; List<Object> p = plan(y, s); int bi = -1; double bd = tol;
       for (int i = 0; i < p.size(); i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double d = Math.hypot(lp[0] - q[0], lp[1] - (cy + sd * q[1])); if (d < bd) { bd = d; bi = i; } } }
       if (bi >= 0) { if (y.in.ctrl) { if (p.size() > 4 && bi > 0 && bi < p.size() - 1) { y.pushUndo(y.snap()); ensure(y, s).remove(bi); y.refresh(true); } else y.flash("The two ends stay, and at least four points remain"); return true; }
         YardBase.Drag dr = new YardBase.Drag(); dr.type = "plan"; dr.k = s.box; dr.idx = bi; dr.snap = y.snap(); dr.orig = dr.snap; dr.gx = s.y; y.drag = dr; return true; }

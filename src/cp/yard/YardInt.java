@@ -17,7 +17,7 @@ final class YardInt {
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false, night = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
-  boolean layerGhost = true;
+  boolean layerGhost = false;       // off: the layers are the plan boxes of the main shipyard now
   /** the layers (decks) from the highest down */
   int[] layerOrder(Design d) { Integer[] o = new Integer[d.decks.size()]; for (int i = 0; i < o.length; i++) o[i] = i; Arrays.sort(o, (a, b) -> Double.compare(dkC(d.decks.get(a), (d.decks.get(a).x0 + d.decks.get(a).x1) / 2), dkC(d.decks.get(b), (d.decks.get(b).x0 + d.decks.get(b).x1) / 2))); int[] r = new int[o.length]; for (int i = 0; i < r.length; i++) r[i] = o[i]; return r; }
   /** the layer just above the selected one, or -1 */
@@ -671,6 +671,7 @@ final class YardInt {
         y.ln(p[0], p[1], q[0], q[1], 1.4, new double[] { 0, 0, 0 }, 255, tf);
       }
     }
+    if (!d.bands.isEmpty()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
@@ -738,23 +739,17 @@ final class YardInt {
   // ------------------------------------------------------------------ the panels
   void leftPanel(Yui u, double x, double yy, double w, double h) {
     y.yui = u; u.scroll = scroll; u.begin(y.in, x, yy, w, h); Design d = y.td;
-    u.title("INTERIOR");
+    u.title("CUTAWAY");
     u.hint("The normal editor is hidden. The hull is see-through and the guns stand on their decks: build the floors, posts and crew quarters, and set how each gun is lashed down.");
     u.head("MODE");
     { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
-    if (!rooms() && !d.decks.isEmpty()) {                                              // the layers, like GIMP's layer list: pick one to work on, the one above it shows faint over it
-      u.head("LAYERS (top first)"); int[] ord = layerOrder(d);
-      for (int k = 0; k < ord.length; k++) { Design.Deck D = d.decks.get(ord[k]); double[] sp = hullSpanAtY(d.blocks, dkC(D, (D.x0 + D.x1) / 2));
-        String nm = "Layer " + (k + 1) + (k == 0 ? " top" : k == ord.length - 1 ? " bottom" : "") + ": deck " + meters(D.x1 - D.x0) + (sp != null ? ", hull " + meters(sp[1] - sp[0]) : ""); boolean on = "deck".equals(selK) && selI == ord[k];
-        if (u.btn(nm, Yui.BTN, on)) { selK = "deck"; selI = ord[k]; tool = "sel"; } }
-      if (u.btn("Show the layer above: " + (layerGhost ? "ON" : "off"), Yui.BTN, layerGhost)) layerGhost = !layerGhost;
-      u.hint("The other layers fade; the layer just above the one you work on shows faint over it. Dashed lines are the two ends of the hull and its length; the yellow ones are the hull ends at this layer.", Yui.HINT, 10.5); }
+    // (the layers live under the bow and stern views, in the shipyard's plan boxes, not here)
     if (!rooms() && !d.decks.isEmpty()) {
       u.head("FIT OUT THE SHIP");
       if (u.btn("Furnish all floors (rooms, bulkheads, furniture)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Furnisher.auto(y.d); y.refresh(true); y.flash(rep); }
       if (u.btn("Quarters: stairs and bunks (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Quarters.auto(y.d); y.refresh(true); y.flash(rep); }
-      u.hint("The first button fills every floor with the rooms and furniture such a ship would have (great cabin aft, galley forward, stores in the hold). The second adds the stairs and bunk beds. Both replace what was there; Undo (U) brings it back. See it all with CUTAWAY in the shipyard.", Yui.HINT, 10.5); }
+      u.hint("The first button fills every floor with the rooms and furniture such a ship would have (great cabin aft, galley forward, stores in the hold). The second adds the stairs and bunk beds. Both replace what was there; Undo (U) brings it back. See the result here in the cutaway.", Yui.HINT, 10.5); }
     if (!rooms() && mount >= 0 && mount < y.td.mounts.size() && y.td.mounts.get(mount).band == Design.NOBAND) {
       Design.Mount gm = y.td.mounts.get(mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = gunMap(mount);
       if (gt != null && mm != null) {

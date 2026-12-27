@@ -248,7 +248,7 @@ public abstract class YardPanel extends YardDraw {
     if (multiBar) { y.title("Multi-select is ON"); y.hint("Mouse selects / moves groups in this tool too. Press M or the button to go back to normal editing."); multiButtons(y); return; }
     switch (tool) {
       case "view": y.title("View mode"); y.hint("Shows the ship the way it looks at sea: the grid, waterline, gun-segment outlines, battery outlines, selections and handles are all hidden. Nothing is edited in this mode (pan and zoom still work). Pick any other tool to go back to editing."); break;
-      case "edit": case "addv": case "delv": hullPanel(y); y.sep(); lookPanel(y); break;
+      case "edit": case "addv": case "delv": layersPanel(y); hullPanel(y); y.sep(); lookPanel(y); break;
       case "struct": structPanel(y); y.sep(); lookPanel(y); break;
       case "paint": paintPanel(y); y.sep(); lookPanel(y); break;
       case "batt": battPanel(y); break;
@@ -270,6 +270,14 @@ public abstract class YardPanel extends YardDraw {
   public void multiButtons(Yui y) {}
   public void rigPanel(Yui y) { y.title("Rigging"); y.hint("This tool is not available yet in this build."); }
 
+  /** every cut (each deck plan, each hull slice, your own cuts) as a layer, like an image editor: the one picked is worked on, the rest fade, the one above shows faint over it. They sit under the bow and stern views */
+  void layersPanel(Yui y) {
+    if (!SHOW_END_VIEWS || fort != null) return; List<Plans.Sl> sl = Plans.slices(this); if (sl.isEmpty()) return;
+    y.head("LAYERS (the cuts)");
+    for (Plans.Sl s : sl) { boolean on = Plans.ACTIVE == s.box; if (y.btn(s.name + "  (y " + Math.round(s.y) + ")", Yui.BTN, on)) { if (on) Plans.ACTIVE = -1; else Plans.focus(this, s); } }
+    if (Plans.ACTIVE >= 0 && y.btn("Show all layers alike")) Plans.ACTIVE = -1;
+    y.hint("Pick a layer to work on: the others fade and the layer above shows faint over it. Clicking a plan box picks it too.");
+  }
   void hullPanel(Yui y) {
     y.title("Hull blocks");
     y.hint("Edit: drag white dots to reshape, orange squares to stretch, the middle to move.\n+ / - Vertex: click an edge / a corner.");

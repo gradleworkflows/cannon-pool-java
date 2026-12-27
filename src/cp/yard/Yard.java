@@ -210,7 +210,7 @@ public class Yard extends YardMulti {
     if (y.btn("FLIP up-down", Yui.BLUE2, false)) flipSelected("v");
     int sg = y.grid(new String[] { "Size -10%", "Size +10%", "Size x0.5", "Size x1.5" }, 2, -1); if (sg == 0) scaleSelected(0.9); if (sg == 1) scaleSelected(1.1); if (sg == 2) scaleSelected(0.5); if (sg == 3) scaleSelected(2);
     if (y.btn(multiOn ? "MULTI-SELECT ON (M)" : "MULTI-SELECT off (M)", multiOn ? Yui.GREEN : Yui.BLUE2, false)) toggleMulti();
-    if (y.btn("INTERIOR MODE (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
+    if (y.btn("CUTAWAY (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
     int g = y.grid(new String[] { "Undo (Ctrl+Z / " + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
     if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, areaCx(), 380); if (g == 3) zoomAt(1 / 1.3, areaCx(), 380);
@@ -407,7 +407,7 @@ public class Yard extends YardMulti {
     }
     ui.rect(0, 0, 1280, 720, fort != null ? new double[] { 52, 96, 140 } : new double[] { 18, 52, 84 }, 255);
     drawBlueprint(ui);
-    if (viewMode()) { ui.text(640, 14, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
+    if (viewMode()) { ui.text(640, HDR + 12, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
     Yui l = new Yui(ui), r = new Yui(ui); boolean pr = in.pressed; double wh = in.wheel;
     if (galOpen) { in.pressed = pr; in.wheel = wh; drawGallery(ui); return; }
     double propH = Math.round(PH * 0.64); Yui.flat = true;
@@ -514,14 +514,14 @@ public class Yard extends YardMulti {
     if (fort != null) { drawFortHeader(ui); return; }
     ui.heading(10, 8, 17, "SHIPYARD", Yui.TITLE, false);
     double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
-    String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "INTERIOR", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
-    double[] wd = { 52, 40, 28, 28, 48, 68, 74, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
-    if (cbtn(ui, bx - 90, 4, 86, 26, "CUTAWAY", Yui.BTN, cutaway, 11)) { cutaway = !cutaway; flash(cutaway ? "Cutaway: the hull is see-through, you see the inside and the masts down to the keel" : "Cutaway off"); }
+    String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
+    double[] wd = { 52, 40, 28, 28, 48, 68, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
+    if (cbtn(ui, bx - 90, 4, 86, 26, "CUTAWAY", new double[] { 138, 90, 26 }, false, 11)) { settleDrag(); ig.enter(); }       // the cutaway and the interior editor are one: see-through hull, decks, beams, stairs, rooms, side bands faint to line the decks up
     for (int i = 0; i < lab.length; i++) {
-      double[] col = i == 10 ? (canSail ? new double[] { 168, 96, 26 } : new double[] { 70, 70, 78 }) : i == 6 ? new double[] { 138, 90, 26 } : i == 7 ? new double[] { 150, 62, 30 } : i == 5 || i == 4 ? Yui.GREEN : Yui.BTN;
+      double[] col = i == 9 ? (canSail ? new double[] { 168, 96, 26 } : new double[] { 70, 70, 78 }) : i == 6 ? new double[] { 150, 62, 30 } : i == 5 || i == 4 ? Yui.GREEN : Yui.BTN;
       if (cbtn(ui, bx, 4, wd[i], 26, lab[i], col, false, 11)) {
         switch (i) { case 0: undo(); break; case 1: fitView(); break; case 2: zoomAt(1.3, areaCx(), 365); break; case 3: zoomAt(1 / 1.3, areaCx(), 365); break; case 4: duplicateSelected(); break;
-          case 5: settleDrag(); galOpen = true; galMsg = ""; sure.clear(); break; case 6: ig.enter(); break; case 7: fg.enter(); break; case 8: newShipClick(); break; case 9: if (host != null) host.exit(); break;
+          case 5: settleDrag(); galOpen = true; galMsg = ""; sure.clear(); break; case 6: fg.enter(); break; case 7: newShipClick(); break; case 8: if (host != null) host.exit(); break;
           default: if (canSail && host != null) host.sail(O(Js.clone(d))); else flash("Fix the problems in the SHIP REPORT first"); break; }
       }
       bx += wd[i] + 4;
