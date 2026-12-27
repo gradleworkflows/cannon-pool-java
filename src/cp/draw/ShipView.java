@@ -57,6 +57,8 @@ public final class ShipView {
     double fur = b.player ? Math.round(S.furlK * 50) / 50.0 : 0; long gs = mix(mix(1469598103934665603L, Math.round(fur * 50)), Math.round(Math.log(Math.max(1e-3, GfxCloth.VIEW.z)) * 6)); gs = mix(gs, b.facing > 0 ? 1 : 0); gs = mix(gs, SailLight.bucket);
     while (mm.size() < b.masts.size()) mm.add(new MastMesh());
     double[] w0 = tfm.at(0, 0), w1 = tfm.at(1, 0), w2 = tfm.at(0, 1); double[] xf = { w1[0] - w0[0], w1[1] - w0[1], w2[0] - w0[0], w2[1] - w0[1], w0[0], w0[1] };
+    double det = xf[0] * xf[3] - xf[1] * xf[2], gLx = Math.abs(det) > 1e-12 ? -xf[2] / det : 0, gLy = Math.abs(det) > 1e-12 ? xf[0] / det : 1; { double gl = Math.hypot(gLx, gLy); if (gl > 1e-12) { gLx /= gl; gLy /= gl; } else { gLx = 0; gLy = 1; } }       // down in the world, in ship-local coordinates
+    gs = mix(gs, Math.round(Math.atan2(gLx, gLy) * 57.3 / 1.5));       // the hanging parts are cut again when the ship has turned a degree or two
     sails.clear(); int nm = Math.max(1, b.masts.size());
     for (int i = 0; i < b.masts.size(); i++) {
       Mast k = b.masts.get(i); if (!k.alive) continue; MastMesh q = mm.get(i);
@@ -64,7 +66,7 @@ public final class ShipView {
       long bucket = SAIL_HZ <= 0 ? 1 + (long) (S.t * 1e6) : (long) Math.floor(S.t * SAIL_HZ + mastOff + (double) i / nm);
       if (bucket != q.bucket || sg != q.sig) {
         q.bucket = bucket; q.sig = sg; q.mesh.clear(); q.sails.clear(); GfxMast.SAILS = q.sails; boolean on = GfxCloth.VIEW.on; GfxCloth.VIEW.on = false; Gfx.Tf id = (x, y) -> new double[] { x, y };
-        try { if (k.hin > 0) { ArrayList<double[][]> hl = new ArrayList<>(); for (Body.Blk bl : b.blocks) if (bl.pts != null && bl.pts.length > 2) hl.add(bl.pts); GfxMast.HULL = hl; } GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.HULL = null; GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
+        try { if (k.hin > 0) { ArrayList<double[][]> hl = new ArrayList<>(); for (Body.Blk bl : b.blocks) if (bl.pts != null && bl.pts.length > 2) hl.add(bl.pts); GfxMast.HULL = hl; } GfxMast.gravity(gLx, gLy); GfxMast.mast(q.mesh, k, b.facing, id, S.t, S.wind, fur, k.tear, k.holes); } finally { GfxMast.gravity(0, 1); GfxMast.HULL = null; GfxMast.SAILS = null; GfxCloth.VIEW.on = on; }
       }
       sails.addAll(q.sails); dyn.pasteXf(q.mesh, xf);
     }

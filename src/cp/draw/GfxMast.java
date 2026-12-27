@@ -113,7 +113,7 @@ public final class GfxMast {
       ph += l * Art.ropeH / (Art.ropeW * th); }
   }
   /** a rope hanging between two points: it sags under its own weight by sag (more when slack) */
-  static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; r[j] = new double[] { x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + sag * 4 * f * (1 - f) }; } return r; }
+  static double[][] hang(double x0, double y0, double x1, double y1, double sag, int n) { double[][] r = new double[n + 1][]; for (int j = 0; j <= n; j++) { double f = (double) j / n; double sg = sag * 4 * f * (1 - f); r[j] = new double[] { x0 + (x1 - x0) * f + GX * sg, y0 + (y1 - y0) * f + GY * sg }; } return r; }
   static boolean CLEW_ROPES;
   /** the ropes of the lower corners, as they really work: while the sail is set the sheets hold the clews taut and out, the clewlines hang slack; when it is furled the clewlines haul the clews up to the yard and the sheets hang slack */
   static void sailRopes(Painter dr, Mast m, Sails.Shape sh, double fk, Tf tf) {
@@ -141,6 +141,9 @@ public final class GfxMast {
     if (b.length < 18) return 1; double x = clamp(u, 0, 1) * 9.999; int k = (int) x; double f = x - k, a = b[8 + k], c = b[8 + Math.min(9, k + 1)], v = a + (c - a) * f;
     return clamp(Math.sqrt(Math.max(v, 0)), 0.38, 1.7);
   }
+  /** which way is down, in the ship's own coordinates (the mast is cut in ship-local space and then turned with the ship): hanging ropes, loose edges and gasket tails hang this way, so on a heeled ship they still hang straight down in the world */
+  public static double GX = 0, GY = 1;
+  public static void gravity(double gx, double gy) { double l = Math.hypot(gx, gy); if (l < 1e-9) { GX = 0; GY = 1; } else { GX = gx / l; GY = gy / l; } }
   static double FT = 0, FW = 0.3;       // time and wind of the mast being drawn: a furled sail still swings
   static void furlRoll(Painter dr, Mast m, double[] b, double[] sail, double k0, Tf tf) { furlRoll(dr, m, b, sail, k0, tf, m.y); }
   /** the cloth gathered on a yard: between half and fully furled the bundle at the yard hands its cloth over, little by little, to the roll that is wound up from the foot of the sail */
@@ -161,7 +164,8 @@ public final class GfxMast {
       r = tl * 0.95 + 4 + (r - tl * 0.95 - 4) * Math.pow(ends, 0.6) ; r = Math.max(r, tl * 0.95 + 4); double rt = tl * 0.95 + 1.5, sg = 0;       // the ends of the bundle sag a little under their weight
       double ruf = tl * 0.3 * Math.pow(Math.abs(Math.sin(Math.PI * u * L / (tl * 1.15) + 2.2 * Math.sin(u * L * 0.05))), 0.8) * (0.6 + 0.4 * Math.sin(u * L * 0.09 + tl));       // the loose lower edge hangs in ruffles, as in the photos
       double hg = 0 * tl * Math.abs(uy) * (1 + 0.15 * FW * Math.sin(FT * 1.1 + u * 3)), hs = hg * (0.6 + 0.4 * Math.sin(Math.PI * u));       // on a slanted spar the roll hangs from its ties: gravity lets it drop below the spar, more in the middle
-      top[i] = new double[] { cx - nx * rt, cy - ny * rt + sg * 0.5 + hs }; bot[i] = new double[] { cx + nx * r + sw0 * (0.3 + 0.7 * Math.sin(Math.PI * ((u * L / gap) % 1.0))) * Math.sin(FT * 1.3 + u * L * 0.04), cy + ny * r + hs + ruf * (1 + 0.3 * fin * Math.sin(FT * 1.9 + u * L * 0.06)) + sg + th * 0.2 * Math.sin(Math.PI * ((u * L / gap) % 1.0)) * Math.abs(ux) };       // gravity: the loose lower edge hangs straight down whatever the angle of the spar, and the cloth sags between the ties
+      double dgB = hs + ruf * (1 + 0.3 * fin * Math.sin(FT * 1.9 + u * L * 0.06)) + sg + th * 0.2 * Math.sin(Math.PI * ((u * L / gap) % 1.0)) * Math.abs(ux), dgT = sg * 0.5 + hs, swx = sw0 * (0.3 + 0.7 * Math.sin(Math.PI * ((u * L / gap) % 1.0))) * Math.sin(FT * 1.3 + u * L * 0.04);
+      top[i] = new double[] { cx - nx * rt + GX * dgT, cy - ny * rt + GY * dgT }; bot[i] = new double[] { cx + nx * r + GY * swx + GX * dgB, cy + ny * r - GX * swx + GY * dgB };       // gravity: the loose lower edge hangs straight down (in the world) whatever the angle of the spar or of the ship, and the cloth sags between the ties
     }
     double[][] P = new double[2 * (N + 1)][]; for (int i = 0; i <= N; i++) { P[i] = top[i]; P[2 * N + 1 - i] = bot[i]; }
     int si = b.length > 6 ? (int) b[6] : -1; double[] stint = si >= 0 && m.sct != null && si < m.sct.length && m.sct[si] != null && m.sct[si].length >= 3 ? m.sct[si] : null;       // the roll is cut from the sail's own cloth: its texture, its tint
@@ -190,7 +194,7 @@ public final class GfxMast {
       line(dr, tx - 3, ty, bx - 3, by, 5, c(12, 8, 5), 45, tf); line(dr, tx + 3, ty, bx + 3, by, 4, c(12, 8, 5), 30, tf);
       ropeRun(dr, new double[][] { { tx, ty }, { (tx + bx) / 2 + 0.8, (ty + by) / 2 }, { bx, by } }, 2.6, tf);
       { double ph = d * 0.37, ang = (0.12 + 0.35 * FW) * Math.sin(FT * 2.1 + ph), ln = 8 + 4 * Math.sin(ph * 3);       // the loose end of each gasket hangs straight down and swings
-        double[][] tail = new double[5][]; for (int j = 0; j < 5; j++) { double v = j / 4.0, a = ang * v * v; tail[j] = new double[] { bx + Math.sin(a) * ln * v, by + 1 + Math.cos(a) * ln * v }; } ropeRun(dr, tail, 1.6, tf); } }
+        double[][] tail = new double[5][]; for (int j = 0; j < 5; j++) { double v = j / 4.0, a = ang * v * v; double sd = Math.sin(a) * ln * v, dn = 1 + Math.cos(a) * ln * v; tail[j] = new double[] { bx + GY * sd + GX * dn, by - GX * sd + GY * dn }; } ropeRun(dr, tail, 1.6, tf); } }
     if (ropes && !CLEW_ROPES) for (int e2 = 0; e2 < 2; e2++) { double sgn = e2 == 0 ? -1 : 1;       // when the sail is furled its corners (clews) are hauled right up to the yardarms
       double[] ya = e2 == 0 ? new double[] { b[0] + nx * cen * 0.9, b[1] + ny * cen * 0.9 } : new double[] { b[2] + nx * cen * 0.9, b[3] + ny * cen * 0.9 };
       double xm = (b[0] + b[2]) / 2, hl = L / 2;
