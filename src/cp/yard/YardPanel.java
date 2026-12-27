@@ -471,7 +471,7 @@ public abstract class YardPanel extends YardDraw {
       else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side) || YardProfile.cur.gunWhy(nt) != null) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
     }
     { Map<String, Object> m = item("mounts", selMount);
-      if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Port follows the band's bend: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); m.put("tilt", !on); refresh(true); } } }
+      if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Ports of ALL guns on this band follow its slope: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); double bn = n(m, "band"); for (Object o : list("mounts")) { Map<String, Object> q = O(o); if (q != null && q.get("band") != null && n(q, "band") == bn) q.put("tilt", !on); } refresh(true); } } }
     { Map<String, Object> m = item("mounts", selMount); if (m != null) { boolean rev = n(m, "dir", 1) < 0; if (y.btn("Faces: " + (rev ? "the STERN (reversed)" : "the BOW (default)"), Yui.BTN, rev)) { pushUndo(snap()); m.put("dir", rev ? 1.0 : -1.0); refresh(true); } } }
     if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
   }

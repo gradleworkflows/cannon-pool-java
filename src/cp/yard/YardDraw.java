@@ -295,7 +295,9 @@ public abstract class YardDraw extends YardTools {
   static int blockTexOf(Block bl) { if (bl.tex != Integer.MIN_VALUE) return bl.tex; Data.Mat m = MATS.get(bl.mat); return m != null && m.tex != Integer.MIN_VALUE ? m.tex : -1; }
   /** how a gun stands in the yard: the carriage turns with the slope of the floor under it, and the barrel keeps to its stops measured from that footing. {upx, upy, aim} */
   public static double[] gunPose(Design d, Design.Mount m, Band bd) {
-    double aim = dockAim(m.type, bd); if (bd != null || d == null || Data.CANNONS[m.type] == null) return new double[] { 0, -1, aim, 0 };
+    double aim = dockAim(m.type, bd);
+    if (bd != null && m.tilt) { double tx = 20, ty = Bands.yAt(bd, m.x + 10) - Bands.yAt(bd, m.x - 10), l = Math.hypot(tx, ty); if (l > 1e-9) return new double[] { ty / l, -tx / l, aim, 0 }; }       // a port in a side band leans with the band (the button in the cannon settings turns this off), as it does at sea
+    if (bd != null || d == null || Data.CANNONS[m.type] == null) return new double[] { 0, -1, aim, 0 };
     double[] fp = Nav.footPose(d, m.x, m.y, Math.max(12, Data.CANNONS[m.type].len * 0.4)); double sl = fp[0], l = Math.hypot(1, sl), deg = Math.toDegrees(Math.atan(sl));
     return new double[] { sl / l, -1 / l, Data.clampAimRel(aim + deg, Data.CANNONS[m.type], deg), fp[1] };
   }
