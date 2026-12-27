@@ -17,9 +17,12 @@ public class YardModeShot {
     if (mode.contains("lay")) { y.tool = "edit"; y.zoom = 0.5; for (int i = 0; i < 3; i++) frame(); java.util.List<Plans.Sl> sl = Plans.slices(y); System.out.println("slices " + sl.size()); if (sl.size() > 2) Plans.focus(y, sl.get(2)); }
     if (mode.contains("auto")) { y.autoRigAll(); for (int i = 0; i < 3; i++) frame(); }
     if (mode.contains("rat")) { y.tool = "view"; y.zoom = mode.contains("low") ? 4.5 : mode.contains("high") ? 4.5 : mode.contains("auto") ? 1.5 : 2.4; for (int i = 0; i < 2; i++) frame(); cp.Mast mm = y.td.masts.get(1); y.ox = 640 - mm.x * y.zoom; y.oy = mode.contains("low") ? 440 - 320 * y.zoom : mode.contains("high") ? 330 + 330 * y.zoom * 0 + (-(-300)) * 0 - (-300) * y.zoom + 0 : mode.contains("auto") ? 560 - (mm.y + 20) * y.zoom : 420 - (mm.y - 110) * y.zoom; } 
+    if (mode.contains("tool=")) y.cutaway = false;
     if (mode.contains("hide")) y.rigHide = true;
     if (mode.contains("tool=")) { y.setTool(mode.substring(mode.indexOf("tool=") + 5).split(" ")[0]); y.fitView(); for (int i = 0; i < 6; i++) frame(); }
+    if (mode.contains("zoom=")) { String[] zz = mode.substring(mode.indexOf("zoom=") + 5).split(" ")[0].split(","); y.zoom = Double.parseDouble(zz[0]); y.ox = 580 - Double.parseDouble(zz[1]) * y.zoom; y.oy = 360 - Double.parseDouble(zz[2]) * y.zoom; for (int i = 0; i < 4; i++) frame(); }
     for (int i = 0; i < 8; i++) frame();
+    if (mode.contains("info")) System.out.println(y.infoText(new boolean[1]));
     javax.imageio.ImageIO.write(frame(), "png", new java.io.File(a[0]));
   }
 }

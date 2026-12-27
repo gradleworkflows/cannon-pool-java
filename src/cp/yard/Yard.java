@@ -239,6 +239,14 @@ public class Yard extends YardMulti {
     if (derive() || icPr == null) { icPr = Dsg.problems(d, td); icAc = Dsg.ammoCapacity(d);
       icHang = 0; for (boolean v : cAtt.paint) if (!v) icHang++; for (boolean v : cAtt.rails) if (!v) icHang++; for (boolean v : cAtt.ropes) if (!v) icHang++;
       icNb = 0; for (boolean v : cBattIn) if (!v) icNb++; icMp = Dsg.mountProblem(d); }
+    if (cKey != null && !cKey.equals(icBuryKey)) { icBuryKey = cKey;
+      StringBuilder bu = new StringBuilder(); int nbu = 0;      // structure blocks that lie (almost) inside the hull or another block: they add nothing but weight and clutter in the cutaway
+      for (int i = 0; i < td.blocks.size(); i++) { Block bi = td.blocks.get(i); if (!bi.st || bi.pts == null || bi.pts.length < 3) continue; double[] bb = bbox(bi.pts); int in = 0, tot = 0;
+        for (int gx = 0; gx < 14; gx++) for (int gy = 0; gy < 14; gy++) { double x = bb[0] + (gx + 0.5) / 14 * (bb[2] - bb[0]), y = bb[1] + (gy + 0.5) / 14 * (bb[3] - bb[1]); if (!Geo.pointInPolyAny(bi.pts, x, y)) continue; tot++;
+          for (int j = 0; j < td.blocks.size(); j++) { if (j == i || td.blocks.get(j).pts == null) continue; if (j > i && td.blocks.get(j).st) continue; if (Geo.pointInPolyAny(td.blocks.get(j).pts, x, y)) { in++; break; } } }
+        if (tot > 20 && in > 0.85 * tot) { nbu++; if (nbu <= 3) bu.append("block ").append(i + 1).append(" (").append(Math.round(100.0 * in / tot)).append("% inside)  "); } }
+      icBury = nbu == 0 ? "" : "NOTE: " + nbu + " structure block(s) lie almost fully inside the hull or another block: " + bu + "- they only add weight and a mess of outlines in the cutaway. Delete them, or redraw them as paint (decoration).\n"; }
+
     StringBuilder sb = new StringBuilder(); Dsg.Problems pr = icPr; int[] ac = icAc;
     sb.append("Blocks ").append(count("blocks")).append("/").append(MAX_BLOCKS).append("   Cannons ").append(count("mounts")).append("/").append(MAX_MOUNTS).append('\n');
     int nm = 0, ns = 0; for (Mast k : td.masts) if (!(k.rig.equals("square") || k.rig.equals("lateen") || k.rig.equals("gaff"))) ns++; else nm++;
@@ -247,6 +255,7 @@ public class Yard extends YardMulti {
     int hang = icHang, nb = icNb;
     if (hang > 0) sb.append("WARNING: ").append(hang).append(" part(s) hang in the air (red) and fall off at sea.\n");
     { int po = paintOut().size(); if (po > 0) sb.append("WARNING: ").append(po).append(" paint block(s) stick out of the hull (red outline): the overhang is cut off. You can keep going.\n"); }
+    if (icBury != null && !icBury.isEmpty()) sb.append(icBury);
     if (nb > 0) sb.append("WARNING: ").append(nb).append(" battery(ies) stick out of the hull (red): they hold nothing.\n");
     sb.append("Ammo space ").append(ac[3]).append("  (batteries ").append(ac[0]).append(", structures ").append(ac[1]).append(", base ").append(ac[2]).append(")\n\n");
     Analysis.Result an = analysis(); boolean fresh = anKey != null && anKey.equals(anNow); String al = anLine(); if (!al.isEmpty()) sb.append(al).append('\n');
@@ -283,7 +292,7 @@ public class Yard extends YardMulti {
     canSail = floatOk && fresh && mp.isEmpty() && !pr.empty && !pr.disconnected && !pr.overlap && !pr.folded && count("mounts") > 0 && qp.isEmpty();
     return sb.toString();
   }
-  String icKey; Dsg.Problems icPr; int[] icAc; int icHang, icNb; String icMp;
+  String icKey; Dsg.Problems icPr; int[] icAc; int icHang, icNb; String icMp, icBury = "", icBuryKey;
   public boolean canSail;
   // ---- the float test: runs on a worker thread so dragging never stalls; the result belongs to the design text it was made from
   public static boolean SYNC_ANALYSIS = false;
