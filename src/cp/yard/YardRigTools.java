@@ -262,6 +262,19 @@ public abstract class YardRigTools extends YardRig {
       }
       Rig.RopeInfo info = ri();
       if (ropeSel >= 0 && ropeSel < ropes.size() && ropeSel < info.ropes.size()) { double[] m = ropeMid(info, ropeSel); if (Math.hypot(lp[0] - m[0], lp[1] - m[1]) < 12 / zoom) { pushUndo(snap()); ropes.remove(ropeSel); ropeSel = -1; infoKey = ""; refresh(true); return true; } }
+      if (!ropeDraw && !in.shift) {      // SELECT mode: a click anywhere near a rope (or inside a ladder) picks the nearest one; clicking the same place again takes the next one under it; empty space lets go
+        double tol = 12 / zoom; List<int[]> cand = new ArrayList<>(); List<Double> cd = new ArrayList<>();
+        for (int i = 0; i < ropes.size() && i < info.ropes.size(); i++) {
+          Map<String, Object> r = O(ropes.get(i)); Rig.IRope o = info.ropes.get(i); double[] ra = rEnd(r, 0), rb = rEnd(r, 1);
+          double[] A = { ra[0] + o.da[0], ra[1] + o.da[1] }, B = { rb[0] + o.db[0], rb[1] + o.db[1] }; double dd = distSeg(lp[0], lp[1], A, B)[0];
+          if ("rat".equals(s(r, "t", "line"))) dd = Math.max(0, dd - 0.5 * Math.max(8, n(r, "w", 12)) * 0.6);
+          if (dd < tol) { int k = 0; while (k < cd.size() && cd.get(k) <= dd) k++; cand.add(k, new int[] { i }); cd.add(k, dd); }
+        }
+        if (cand.isEmpty()) { if (ropeSel >= 0) { ropeSel = -1; infoKey = ""; } return true; }
+        int pick = cand.get(0)[0]; for (int k = 0; k < cand.size(); k++) if (cand.get(k)[0] == ropeSel) { pick = cand.get((k + 1) % cand.size())[0]; break; }
+        ropeSel = pick; infoKey = ""; if (cand.size() > 1) flash("Click again here for the next rope under the mouse (" + cand.size() + " here)"); else if (ropeCtl(pick) == null) flash("This rope does not end on a sail ring, so it has no tension arrow");
+        return true;
+      }
       if (!in.shift) {
         int bi = -1; double bdd = 1e9;
         for (int i = 0; i < ropes.size() && i < info.ropes.size(); i++) if (i != ropeSel) { double[] m = ropeMid(info, i); double dd = Math.hypot(lp[0] - m[0], lp[1] - m[1]); if (dd < 9 / zoom && dd < bdd) { bdd = dd; bi = i; } }

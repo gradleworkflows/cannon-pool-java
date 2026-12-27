@@ -231,7 +231,9 @@ public abstract class YardRigPanel extends YardRigTools {
   }
   void ropePanel(Yui y) {
     y.title("Ropes");
-    y.hint("Click to start a rope, click again to end it. Click the middle of a rope to select it (its tension arrow appears); click the red cross on the selected rope to remove it. Very short ropes are fine. Auto-rig does the usual lines for you.");
+    y.hint("Click near a rope to select it (its tension arrow appears); in DRAW mode click to start a rope, click again to end it; click the red cross on the selected rope to remove it. Very short ropes are fine. Auto-rig does the usual lines for you.");
+    if (y.btn(ropeDraw ? "Click mode: DRAW new ropes (click to switch to SELECT)" : "Click mode: SELECT ropes (click to switch to DRAW)")) { ropeDraw = !ropeDraw; rope = null; }
+    y.hint(ropeDraw ? "DRAW: click to start a rope, click again to end it." : "SELECT: click near any rope to pick it (click again to cycle through ropes on top of each other; click empty space to let go). Hold SHIFT and click to start a new rope.");
     y.head("ROPE TYPE");
     y.hint("Line: any rope. Shroud: a thicker tarred rope that holds the mast sideways (carries 25% more). Ratlines: a rope ladder (two side lines with rungs); place it like a rope: click where it starts (it can start on the side of the hull), click where it ends. It is only a ladder: it holds nothing. Set its width below.\nRopes can be tied anywhere along a spar (gaff, boom, yard), at the ends of the crosstrees and on the rim of a crow's nest.");
     String[] TYL = { "line", "shroud", "rat" }, TYN = { "Line", "Shroud", "Ratlines" };

@@ -76,7 +76,7 @@ public abstract class YardRig extends YardPanel {
   static boolean in(String[] a, String s) { for (String x : a) if (x.equals(s)) return true; return false; }
   public boolean catOk(Map<String, Object> k, String t) { return k != null && rigsOf(t) != null && in(rigsOf(t), s(k, "rig", "square")); }
   public String groupOf(Map<String, Object> k) { String r = s(k, "rig", "square"); return in(R_MAST, r) ? "mast" : in(R_SPRIT, r) ? "sprit" : "air"; }
-  public String newRig = "square", newSpec = "sprit", newAir = "staysail", ropeType = "line"; public double ratW = 12;
+  public String newRig = "square", newSpec = "sprit", newAir = "staysail", ropeType = "line"; public boolean ropeDraw = false; public double ratW = 12;
   public String newOf(String t) { String v = t.equals("mast") ? newRig : t.equals("sprit") ? newSpec : newAir; return in(rigsOf(t), v) ? v : rigsOf(t)[0]; }
 
   static boolean ropeSailR(String r) { return r.equals("staysail") || r.equals("jibsail"); }
