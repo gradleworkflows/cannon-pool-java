@@ -83,7 +83,7 @@ public abstract class YardDraw extends YardTools {
     if (cutaway && fort == null) for (Block bl : td.blocks) {       // the cut edge of the hull: the planking seen in section, a thick timber rim with a light edge
       double[] tim = { 92, 58, 30 }; outline(bl.pts, 8, new double[] { 24, 16, 10 }, 255, tf); outline(bl.pts, 6, tim, 255, tf); outline(bl.pts, 1.4, new double[] { 150, 108, 64 }, 255, tf);
     }
-    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS) Plans.drawLines(this, tf);
+    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS && (tool.equals("edit") || tool.equals("addv") || tool.equals("delv") || tool.equals("multi"))) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
@@ -101,6 +101,7 @@ public abstract class YardDraw extends YardTools {
         if (sl) for (double x : new double[] { bd.x0, bd.x1 }) dot(dtf(x, Bands.yAt(bd, x)), 5, col);
       }
       for (int i = 0; i < count("batts"); i++) {
+        if (!tool.equals("batt") && !tool.equals("edit") && !tool.equals("multi")) break;      // the ammo-store boxes only show while you work on them
         Map<String, Object> r = item("batts", i); double[] a = dtf(n(r, "x0"), n(r, "y0")), b = dtf(n(r, "x1"), n(r, "y1")); boolean sl = i == bsel && tool.equals("batt"); double th = sl ? 3 : 2; double[] col = sl ? new double[] { 255, 240, 90 } : C_GOLD;
         ln(a[0], a[1], b[0], a[1], th, col, 255, null); ln(b[0], a[1], b[0], b[1], th, col, 255, null); ln(b[0], b[1], a[0], b[1], th, col, 255, null); ln(a[0], b[1], a[0], a[1], th, col, 255, null);
         if (sl) for (double[] q : new double[][] { { a[0], a[1] }, { b[0], a[1] }, { b[0], b[1] }, { a[0], b[1] }, { (a[0] + b[0]) / 2, a[1] }, { (a[0] + b[0]) / 2, b[1] }, { a[0], (a[1] + b[1]) / 2 }, { b[0], (a[1] + b[1]) / 2 } }) ring(q[0], q[1], 4, col, 255);
