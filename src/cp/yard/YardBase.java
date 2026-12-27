@@ -66,6 +66,7 @@ public abstract class YardBase {
   public Map<String, Object> seaItem(int s) { return s < 0 ? null : s < 100 ? item("cranes", s) : item("boats", s - 100); }
   /** the paint tool makes a WATERLINE block: a line across the hull with everything below it painted */
   public boolean pwl;
+  public boolean ropeBelay = false; public int belaySel = -1;
   public int sel = -1, psel = -1, bsel = -1, rsel = -1, band = -1, bpoint = -1, tpoint = -1, win = -1, selMount = -1, selMast = -1, selSail = 0, ropeSel = -1, gun = 0, bcol = 0, bkind = 0, btrim = 0, sedit = 0, sedge = 0, spsel = -1, sparA = -1;
   public String mat = "oak", spreset = "Sterncastle", ppreset = "Panel", pmode = "edit";
   public boolean bpt, btp, multiOn, uiHover;
@@ -232,6 +233,7 @@ public abstract class YardBase {
     if (isMulti()) { msDelete(); return; }
     if (tool.equals("mount") && selMount >= 0) { deleteCannon(); return; }
     if (tool.equals("bands") && band >= 0 && item("bands", band) != null) { pushUndo(snap()); dropBand(band); band = -1; refresh(true); return; }
+    if (tool.equals("rope") && ropeBelay) { if (belaySel >= 0 && belaySel < list("belays").size()) { pushUndo(snap()); list("belays").remove(belaySel); belaySel = -1; refresh(true); } else flash("Click a belay point first"); return; }
     if (tool.equals("rope")) { if (ropeSel >= 0 && item("ropes", ropeSel) != null) { pushUndo(snap()); list("ropes").remove(ropeSel); ropeSel = -1; refresh(true); } else flash("Click a rope first (its middle) to select it"); return; }
     if (delMast()) return;
     if (tool.equals("anchor")) { deleteAnchor(); return; }

@@ -117,6 +117,17 @@ public final class GfxMast {
   static boolean CLEW_ROPES;
   /** the spars of the ship (each mast and the bowsprit as a segment {x0,y0,x1,y1}, ship-local): where a line from a yard can be belayed besides the deck; set by whoever draws the masts, null = just the deck at the foot of the mast */
   public static List<double[]> SUP;
+  /** the belay points the designer set (bitts, cleats): the furling lines of the sails end on the nearest one below their yard, else they find the spar or the deck themselves */
+  public static List<double[]> BEL;
+  static double[] belay(double x, double y0) {
+    double[] best = null, bd = null; double bs = 1e18; if (BEL == null) return null;
+    for (double[] b : BEL) { if (b[1] < y0 - 2) continue; double sc = Math.hypot(b[0] - x, (b[1] - y0) * 0.35); if (sc < bs) { bs = sc; best = b; } }
+    return best;
+  }
+  static void bitt(Painter dr, double x, double y, Tf tf) {
+    double[][] P = { { x - 4, y }, { x - 4, y - 7 }, { x + 4, y - 7 }, { x + 4, y } }; double[] a = tf.at(x - 4, y), b = tf.at(x - 4, y - 7), c2 = tf.at(x + 4, y - 7), d2 = tf.at(x + 4, y), e = tf.at(x - 6, y - 7), f = tf.at(x + 6, y - 7);
+    ropeRun(dr, new double[][] { { x - 4, y }, { x - 4, y - 7 } }, 2.4, tf); ropeRun(dr, new double[][] { { x + 4, y }, { x + 4, y - 7 } }, 2.4, tf); ropeRun(dr, new double[][] { { x - 6, y - 6 }, { x + 6, y - 6 } }, 2.0, tf);
+  }
   public static List<double[]> supports(List<Mast> ms, double f) {
     ArrayList<double[]> o = new ArrayList<>(); for (Mast k : ms) { if (k == null || !k.alive || Sails.isRopeSail(k)) continue; double[] t = Sails.mastTip(k, f); o.add(new double[] { k.x, k.y, t[0], t[1] }); } return o;
   }
@@ -160,9 +171,9 @@ public final class GfxMast {
         double lx = e == 0 ? cl[4] : cl[6], ly = e == 0 ? cl[5] : cl[7];       // the leechline: from the middle of the side edge up to a block at the yardarm and down to the deck: it hauls the side of the sail up to the yard when furling
         double lbx = e == 0 ? yl + 0.07 * hl : yr - 0.07 * hl, ll = Math.hypot(lbx - lx, yy + 3 - ly);
         ropeRun(dr, hang(lx, ly, lbx, yy + 3, ll * (0.02 + 0.12 * tens), 10), 1.5, tf);
-        { double lx2 = xm + sgn * (12 + 0.12 * hl), ly2 = Math.max(yy + 15, supY(lx2, yy + 15, m.y)); ropeRun(dr, hang(lbx, yy + 3, lx2, ly2, 3, 14), 1.5, tf); toBow(dr, m, lx2, ly2, 1.5, tf); }
-        double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, supY(fx, by + 12, m.y));       // and on down from the block to the deck by the mast
-        ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); toBow(dr, m, fx, fy, 1.7, tf); } }
+        { double lx2 = xm + sgn * (12 + 0.12 * hl), ly2 = Math.max(yy + 15, supY(lx2, yy + 15, m.y)); double[] bp = belay(lx2, yy + 15); if (bp != null) { lx2 = bp[0]; ly2 = bp[1]; } ropeRun(dr, hang(lbx, yy + 3, lx2, ly2, 3, 14), 1.5, tf); if (bp != null) bitt(dr, bp[0], bp[1], tf); else toBow(dr, m, lx2, ly2, 1.5, tf); }
+        double fx = xm + sgn * (6 + 0.1 * hl), fy = Math.max(by + 12, supY(fx, by + 12, m.y)); double[] bp2 = belay(fx, by + 12); if (bp2 != null) { fx = bp2[0]; fy = bp2[1]; }       // and on down from the block to the deck by the mast
+        ropeRun(dr, hang(bx, by, fx, fy, Math.min(10, (fy - by) * 0.03 + 2), 14), 1.7, tf); if (bp2 != null) bitt(dr, fx, fy, tf); else toBow(dr, m, fx, fy, 1.7, tf); } }
   }
   /** how thick the roll is at a place along the spar: the sqrt of how much cloth hangs there (a triangle has none at its point), 1 for a plain sail */
   static double pmul(double[] b, double u) {

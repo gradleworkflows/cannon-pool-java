@@ -11,7 +11,7 @@ public class FurlShot {
     SoftRaster sr = new SoftRaster(1400, 800); sr.clear(150, 200, 235); sr.view(700, 400, 1); Batch2 b = new Batch2();
     final double fx = only >= 0 ? cx : 250, fy = only >= 0 ? cy : -150; final double zz = z;
     Gfx.Tf tf = (x, y) -> new double[] { 700 + (x - fx) * zz, 400 + (y - fy) * zz };
-    GfxMast.SUP = GfxMast.supports(d.masts, 1); for (int i = 0; i < d.masts.size(); i++) { if (only >= 0 && i != only) continue; GfxMast.mast(b, d.masts.get(i), 1, tf, 1.0, null, fu, 0, new ArrayList<>()); }
+    GfxMast.SUP = GfxMast.supports(d.masts, 1); if (System.getenv("BEL") != null) { Mast m0 = d.masts.get(0); double[] t = Sails.mastTip(m0, 1); d.belays.add(new double[] { m0.x + (t[0] - m0.x) * 0.2, m0.y + (t[1] - m0.y) * 0.2 }); } GfxMast.BEL = d.belays; for (int i = 0; i < d.masts.size(); i++) { if (only >= 0 && i != only) continue; GfxMast.mast(b, d.masts.get(i), 1, tf, 1.0, null, fu, 0, new ArrayList<>()); }
     sr.draw(b, null); javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File(a[0]));
     for (int i = 0; i < d.masts.size(); i++) { Mast m = d.masts.get(i); System.out.println(i + " x=" + m.x + " y=" + m.y + " h=" + m.h + " sails=" + (m.cs == null ? 0 : m.cs.length)); }
   }

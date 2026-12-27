@@ -61,6 +61,7 @@ public final class Dsg {
     if (m.get("masts") != null) for (Object o : L(m.get("masts"))) { Map<String, Object> k = O(o); k.put("x", -n(k, "x")); }
     if (m.get("windows") != null) for (Object o : L(m.get("windows"))) { Map<String, Object> w = O(o); w.put("x", -n(w, "x")); w.put("fl", !b(w, "fl")); if (w.get("a") != null) w.put("a", -n(w, "a")); }
     if (m.get("wstrips") != null) for (Object o : L(m.get("wstrips"))) { Map<String, Object> w = O(o); w.put("pts", mirrorPts(w.get("pts"), false)); w.put("fl", !b(w, "fl")); }
+    if (m.get("belays") != null) for (Object o : L(m.get("belays"))) { Map<String, Object> r = O(o); r.put("x", -n(r.get("x"), 0)); }
     if (m.get("ropes") != null) for (Object o : L(m.get("ropes"))) { Map<String, Object> r = O(o); List<Object> a = L(r.get("a")), b = L(r.get("b")); a.set(0, -n(a.get(0), 0)); b.set(0, -n(b.get(0), 0)); }
     mirrorInterior(m);
     return m;

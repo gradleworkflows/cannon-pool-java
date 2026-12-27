@@ -179,7 +179,7 @@ public abstract class YardDraw extends YardTools {
     Gfx.LIT = drag == null ? litFor(t) : null; try { L.run(); } finally { Gfx.LIT = null; }
     if (!t.masts.isEmpty() || !t.ropes.isEmpty()) {
       Rig.RopeInfo ri = Rig.ropeInfo(t.blocks, t.masts, t.ropes, 1);
-      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(t); try { GfxMast.SUP = GfxMast.supports(t.masts, 1); GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.SUP = null; GfxMast.HULL = null; } }
+      for (int i = 0; i < t.masts.size(); i++) { Mast k = t.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(t); try { GfxMast.SUP = GfxMast.supports(t.masts, 1); GfxMast.BEL = t.belays; GfxMast.mast(dr, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; GfxMast.HULL = null; } }
     }
     for (Design.Mount m : t.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < t.bands.size() ? t.bands.get(m.band) : null; double[] gp = gunPose(t, m, bd); GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, z, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 1) : null); }
   }
@@ -274,7 +274,8 @@ public abstract class YardDraw extends YardTools {
   public void fortInterior(Gfx.Tf tf) {}
   public void drawRigging(Gfx.Tf tf) {
     Rig.RopeInfo ri = td.ropes.isEmpty() && td.masts.isEmpty() ? null : Rig.ropeInfo(td.blocks, td.masts, td.ropes, 1);
-    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(td); try { GfxMast.SUP = GfxMast.supports(td.masts, 1); GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.SUP = null; GfxMast.HULL = null; } }
+    for (int i = 0; i < td.masts.size(); i++) { Mast k = td.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls; if (k.hin > 0 && !cutaway) GfxMast.HULL = hullOutline(td); try { GfxMast.SUP = GfxMast.supports(td.masts, 1); GfxMast.BEL = td.belays; GfxMast.mast(ui.rects, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), cutaway, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; GfxMast.HULL = null; } }
+    if (tool.equals("rope")) for (int bi = 0; bi < td.belays.size(); bi++) { double[] b = td.belays.get(bi), q = tf.at(b[0], b[1]); ring(q[0], q[1], bi == belaySel ? 9 : 6, bi == belaySel ? new double[] { 255, 230, 120 } : new double[] { 120, 220, 255 }, 255); ring(q[0], q[1], 2, new double[] { 120, 220, 255 }, 255); }      // the belay points, shown while the Ropes tool is on
     double[][] ratM = null; int[] ratAt = new int[td.ropes.size()]; java.util.Arrays.fill(ratAt, -1); {
       java.util.ArrayList<double[]> rp0 = new java.util.ArrayList<>(), rq0 = new java.util.ArrayList<>(); java.util.ArrayList<Double> rw0 = new java.util.ArrayList<>();
       for (int i = 0; ri != null && i < td.ropes.size(); i++) { Design.Rope r = td.ropes.get(i); if (!"rat".equals(r.t)) continue; Rig.IRope o = ri.ropes.get(i); ratAt[i] = rp0.size();

@@ -254,6 +254,13 @@ public abstract class YardRigTools extends YardRig {
 
   @Override public boolean ropePress(double[] lp) {
     List<Object> ropes = list("ropes");
+    if (ropeBelay) {      // BELAY mode: click a bitt to select it; click the hull or a spar to set a new one. A belay point can never be in the air.
+      List<Object> bl = list("belays"); int bi = -1; double bd = 11 / zoom;
+      for (int i = 0; i < bl.size(); i++) { Map<String, Object> b = O(bl.get(i)); double dd = Math.hypot(lp[0] - n(b, "x", 0), lp[1] - n(b, "y", 0)); if (dd < bd) { bd = dd; bi = i; } }
+      if (bi >= 0) { belaySel = bi; return true; }
+      Snap sn = ropeSnap(lp, null); if (sn.t.equals("free")) { flash("A belay point must be on the hull or on a spar, never in the air"); return true; }
+      pushUndo(snap()); Map<String, Object> nb = new LinkedHashMap<>(); nb.put("x", (double) Math.round(sn.x)); nb.put("y", (double) Math.round(sn.y)); bl.add(nb); belaySel = bl.size() - 1; refresh(true); return true;
+    }
     if (rope == null) {
       Ctl ctl = ropeSel >= 0 ? ropeCtl(ropeSel) : null;
       if (ctl != null) {
