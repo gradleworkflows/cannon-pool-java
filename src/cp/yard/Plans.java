@@ -125,8 +125,8 @@ public final class Plans {
   /** bright green lines across the hull in the side view: where each empty-hull slice cuts it */
   public static void drawLines(YardDraw y, Gfx.Tf tf) {
     double[] green = { 60, 255, 90 };
-    for (Sl s : slices(y)) { if (s.deck) continue; double[] xr = hullSpan(y, s.y); y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, s.custom ? 3 : 2.2, green, 255, tf);
-      double[] a = y.dtf(xr[0] - 14, s.y), b = y.dtf(xr[1] + 14, s.y); y.ring(a[0], a[1], 4, green, 255); y.ring(b[0], b[1], 4, green, 255); y.ui.text(b[0] + 8, b[1] - 8, 11, (s.custom ? "CUT " : "SLICE ") + (s.idx + 1), green, false); }
+    double lastLy = -1e9; for (Sl s : slices(y)) { if (s.deck) continue; double[] xr = hullSpan(y, s.y); y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, s.custom ? 3 : 2.2, green, 255, tf);
+      double[] a = y.dtf(xr[0] - 14, s.y), b = y.dtf(xr[1] + 14, s.y); y.ring(a[0], a[1], 4, green, 255); y.ring(b[0], b[1], 4, green, 255); boolean crowd = Math.abs(b[1] - lastLy) < 15; lastLy = b[1]; y.ui.text(b[0] + 8, b[1] - 8, 11, (s.custom ? (crowd ? "C" : "CUT ") : (crowd ? "S" : "SLICE ")) + (s.idx + 1), green, false); }
   }
   /** add a cut line in the middle of the tallest stretch of hull between the decks, cuts and the hull's ends */
   public static void addCut(YardTools y) {

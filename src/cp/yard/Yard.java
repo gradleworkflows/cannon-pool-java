@@ -210,6 +210,7 @@ public class Yard extends YardMulti {
     if (y.btn("FLIP up-down", Yui.BLUE2, false)) flipSelected("v");
     int sg = y.grid(new String[] { "Size -10%", "Size +10%", "Size x0.5", "Size x1.5" }, 2, -1); if (sg == 0) scaleSelected(0.9); if (sg == 1) scaleSelected(1.1); if (sg == 2) scaleSelected(0.5); if (sg == 3) scaleSelected(2);
     if (y.btn(multiOn ? "MULTI-SELECT ON (M)" : "MULTI-SELECT off (M)", multiOn ? Yui.GREEN : Yui.BLUE2, false)) toggleMulti();
+    if (y.btn(rigHide ? "RIGGING hidden (click to show)" : "RIGGING shown (click to hide)", rigHide ? Yui.BLUE2 : Yui.GREEN, false)) { rigHide = !rigHide; flash(rigHide ? "Masts, sails and ropes are hidden while you edit the hull (the Rigging tools show them again)" : "Masts, sails and ropes shown"); }
     if (y.btn("CUTAWAY (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
     int g = y.grid(new String[] { "Undo (Ctrl+Z / " + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
@@ -555,7 +556,8 @@ public class Yard extends YardMulti {
       if (cbtn(ui, LX + 6, y, hw, 26, "FLIP L/R", Yui.BLUE2, false, 10)) flipSelected("h"); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "FLIP U/D", Yui.BLUE2, false, 10)) flipSelected("v"); y += 30;
       if (cbtn(ui, LX + 6, y, hw, 26, "SIZE -10%", Yui.BLUE2, false, 10)) scaleSelected(0.9); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE +10%", Yui.BLUE2, false, 10)) scaleSelected(1.1); y += 30;
       if (cbtn(ui, LX + 6, y, hw, 26, "SIZE x0.5", Yui.BLUE2, false, 10)) scaleSelected(0.5); if (cbtn(ui, LX + 10 + hw, y, hw, 26, "SIZE x1.5", Yui.BLUE2, false, 10)) scaleSelected(2); y += 30;
-      if (cbtn(ui, LX + 6, y, LW - 12, 26, multiOn ? "MULTI-SELECT ON" : "MULTI-SELECT off", multiOn ? Yui.GREEN : Yui.BLUE2, false, 10)) toggleMulti(); }
+      if (cbtn(ui, LX + 6, y, LW - 12, 26, multiOn ? "MULTI-SELECT ON" : "MULTI-SELECT off", multiOn ? Yui.GREEN : Yui.BLUE2, false, 10)) toggleMulti(); y += 30;
+      if (cbtn(ui, LX + 6, y, LW - 12, 26, rigHide ? "RIGGING hidden" : "RIGGING shown", rigHide ? Yui.BLUE2 : Yui.GREEN, false, 10)) { rigHide = !rigHide; flash(rigHide ? "Masts, sails and ropes are hidden while you edit the hull (the Rigging tools show them again)" : "Masts, sails and ropes shown"); } }
   }
   double[] t(String tl) { return tl.equals("view") ? new double[] { 90, 74, 138 } : Yui.BTN; }
   void drawStatus(Ui ui) {

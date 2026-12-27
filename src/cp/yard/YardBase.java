@@ -66,7 +66,7 @@ public abstract class YardBase {
   public Map<String, Object> seaItem(int s) { return s < 0 ? null : s < 100 ? item("cranes", s) : item("boats", s - 100); }
   /** the paint tool makes a WATERLINE block: a line across the hull with everything below it painted */
   public boolean pwl;
-  public boolean ropeBelay = false; public int belaySel = -1;
+  public boolean rigHide = false, ropeBelay = false; public int belaySel = -1;
   public int sel = -1, psel = -1, bsel = -1, rsel = -1, band = -1, bpoint = -1, tpoint = -1, win = -1, selMount = -1, selMast = -1, selSail = 0, ropeSel = -1, gun = 0, bcol = 0, bkind = 0, btrim = 0, sedit = 0, sedge = 0, spsel = -1, sparA = -1;
   public String mat = "oak", spreset = "Sterncastle", ppreset = "Panel", pmode = "edit";
   public boolean bpt, btp, multiOn, uiHover;
@@ -187,7 +187,7 @@ public abstract class YardBase {
   public void fitView() {
     double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (double[][] P : allBlockPts()) for (double[] p : P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-    for (Mast k : td.masts) { double[] tp = Sails.mastTip(k, 1); for (double[] p : new double[][] { { k.x, k.y }, tp }) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
+    if (!rigHide || tool.equals("mast") || tool.equals("sprit") || tool.equals("air") || tool.equals("rope")) for (Mast k : td.masts) { double[] tp = Sails.mastTip(k, 1); for (double[] p : new double[][] { { k.x, k.y }, tp }) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } }
     if (fort != null && fortFitsIsland()) { x0 = Math.min(x0, -fort.islandW / 2 + 100); x1 = Math.max(x1, fort.islandW / 2 - 100); y0 = Math.min(y0, -fort.islandH - 150); y1 = Math.max(y1, 120); }
     if (x0 > x1) { x0 = -150; x1 = 150; y0 = -60; y1 = 60; }
     double aw = Yard.RX - Yard.LX - Yard.LW - 80; zoom = clamp(Math.min(aw / Math.max(60, x1 - x0), 460 / Math.max(60, y1 - y0)), DZ_MIN, 1.6); ox = Yard.areaCx() - ((x0 + x1) / 2) * zoom; oy = 380 - ((y0 + y1) / 2) * zoom;

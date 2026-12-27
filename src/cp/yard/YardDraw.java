@@ -138,7 +138,7 @@ public abstract class YardDraw extends YardTools {
     }
     if (tool.equals("win") && wmode == 0 && item("windows", win) != null) { Design.Win w = td.windows.get(win); double[][] P = GfxShip.windowPoly(w.x, w.y, w.w, w.h, (int) w.s, 4); double[][] Q = new double[P.length][]; for (int i = 0; i < P.length; i++) Q[i] = tf.at(P[i][0], P[i][1]); outline(Q, 1.6, new double[] { 255, 210, 90 }, 255, null); }
     if (tool.equals("bands") && band >= 0 && band < td.bands.size()) drawBandGuides();
-    cachedDraw("rig", () -> drawRigging(tf));
+    if (!rigHide || isRigTool(tool) || tool.equals("rope")) cachedDraw("rig", () -> drawRigging(tf));
     GfxShip.CUT = cutaway && fort == null;
     try {
     if (GfxShip.CUT && Carriage.has("truck")) for (Design.Mount m : td.mounts) {          // the carriages of the broadside guns, seen from inside
