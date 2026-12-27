@@ -351,6 +351,7 @@ public class Yard extends YardMulti {
   // ---- one frame
   /** step the editor with this frame's input */
   public void update(double dt) {
+    HMIN = 36 / Math.max(0.05, zoom);
     layout();
     if (flash > 0) flash -= dt; if (blocked > 0) blocked -= dt;
     if (host != null) { String[] got = host.takeImports(); if (got != null && got.length > 0) { Forge.imported = 0; int added = host.importPaths(gal, got); if (Forge.imported > 0) flash("Imported " + Forge.imported + " gun design(s) into the artillery forge"); thumbs.clear(); galOpen = true; galMsg = added > 0 ? "Imported " + added + " new or newer ship(s) from " + got.length + " file(s)" : "Nothing new in the " + got.length + " file(s) (already in the gallery, or not ship files)"; } }

@@ -202,11 +202,17 @@ public abstract class YardBase {
   }
   public static double[] bbox(double[][] pts) { double a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (double[] p : pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); e = Math.max(e, p[1]); } return new double[] { a, b, c, e }; }
   /** 8 handles around the block's bounding box: {hx, hy, x, y} */
+  /** the smallest spread the 8 stretch handles keep (about 36 screen pixels, set every frame): a very small or thin block gets its handles pushed out to the sides, so they never sit on its corner points or inside it, where a grab would move the block instead of resizing it */
+  public static double HMIN = 0;
   public static List<double[]> stretchHandles(double[][] pts) {
-    double[] b = bbox(pts); ArrayList<double[]> out = new ArrayList<>();
-    for (int hx = -1; hx <= 1; hx++) for (int hy = -1; hy <= 1; hy++) { if (hx == 0 && hy == 0) continue; out.add(new double[] { hx, hy, hx < 0 ? b[0] : hx > 0 ? b[2] : (b[0] + b[2]) / 2, hy < 0 ? b[1] : hy > 0 ? b[3] : (b[1] + b[3]) / 2 }); }
+    double[] b = bbox(pts); ArrayList<double[]> out = new ArrayList<>(); double[] v = b.clone();
+    if (v[2] - v[0] < HMIN) { double c = (v[0] + v[2]) / 2; v[0] = c - HMIN / 2; v[2] = c + HMIN / 2; }
+    if (v[3] - v[1] < HMIN) { double c = (v[1] + v[3]) / 2; v[1] = c - HMIN / 2; v[3] = c + HMIN / 2; }
+    for (int hx = -1; hx <= 1; hx++) for (int hy = -1; hy <= 1; hy++) { if (hx == 0 && hy == 0) continue; out.add(new double[] { hx, hy, hx < 0 ? v[0] : hx > 0 ? v[2] : (v[0] + v[2]) / 2, hy < 0 ? v[1] : hy > 0 ? v[3] : (v[1] + v[3]) / 2 }); }
     return out;
   }
+  /** how far a stretch handle sits from the true bounding-box edge it moves (0 for any normal block): the grab keeps this offset, so the block does not jump */
+  public static double[] handleOff(double[][] pts, double[] h) { double[] b = bbox(pts); double ex = h[0] < 0 ? b[0] : h[0] > 0 ? b[2] : (b[0] + b[2]) / 2, ey = h[1] < 0 ? b[1] : h[1] > 0 ? b[3] : (b[1] + b[3]) / 2; return new double[] { h[2] - ex, h[3] - ey }; }
   public void addPreset(String name) {
     if (fort != null) { fortAdd(name); return; }
     if (count("blocks") >= MAX_BLOCKS) { flash("Block limit reached (" + MAX_BLOCKS + ")"); return; }

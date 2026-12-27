@@ -258,7 +258,7 @@ public abstract class YardTools extends YardBase {
     if (bi >= 0) { sel = bi; Drag dr = new Drag(); dr.type = "v"; dr.idx = bi; dr.k = bk; dr.orig = snap(); dr.pts0 = Geo.copy(pts(bi)); drag = dr; infoKey = ""; return; }
     if (sel >= 0 && blk(sel) != null) {
       double[][] P = pts(sel);
-      for (double[] h : stretchHandles(P)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.type = "s"; dr.idx = sel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(P); dr.orig = snap(); dr.pts0 = Geo.copy(P); drag = dr; return; }
+      for (double[] h : stretchHandles(P)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.type = "s"; dr.idx = sel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(P); { double[] of = handleOff(P, h); dr.x0 = of[0]; dr.y0 = of[1]; } dr.orig = snap(); dr.pts0 = Geo.copy(P); drag = dr; return; }
     }
     int hit = -1; for (int i = 0; i < count("blocks"); i++) if (pointInPolyAny(pts(i), lp[0], lp[1])) hit = i;
     sel = hit; if (hit >= 0) { Drag dr = new Drag(); dr.type = "m"; dr.idx = hit; dr.g = lp; dr.orig = snap(); dr.pts0 = Geo.copy(pts(hit)); drag = dr; } infoKey = "";
@@ -391,7 +391,7 @@ public abstract class YardTools extends YardBase {
     if (bi >= 0) { psel = bi; Drag dr = new Drag(); dr.paint = true; dr.type = "v"; dr.idx = bi; dr.k = bk; dr.orig = snap(); dr.pts0 = Geo.copy(ppts(bi)); drag = dr; infoKey = ""; return; }
     if (psel >= 0 && item("paint", psel) != null) {
       double[][] Q = ppts(psel);
-      for (double[] h : stretchHandles(Q)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.paint = true; dr.type = "s"; dr.idx = psel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(Q); dr.orig = snap(); dr.pts0 = Geo.copy(Q); drag = dr; return; }
+      for (double[] h : stretchHandles(Q)) if (Math.hypot(lp[0] - h[2], lp[1] - h[3]) < RV) { Drag dr = new Drag(); dr.paint = true; dr.type = "s"; dr.idx = psel; dr.hx = (int) h[0]; dr.hy = (int) h[1]; dr.bb = bbox(Q); { double[] of = handleOff(Q, h); dr.x0 = of[0]; dr.y0 = of[1]; } dr.orig = snap(); dr.pts0 = Geo.copy(Q); drag = dr; return; }
     }
     int hit = -1;
     for (int i = 0; i < P.size(); i++) { Map<String, Object> bl = O(P.get(i)); if (pointInPolyAny(ppts(i), lp[0], lp[1]) && (hit < 0 || (zOf(bl) == 0 ? 0 : 1) >= (zOf(item("paint", hit)) == 0 ? 0 : 1))) hit = i; }
@@ -698,7 +698,7 @@ public abstract class YardTools extends YardBase {
       final double fx = x, fy = y;
       res = fitToward(dr.idx, u -> { double[][] r = Geo.copy(dr.pts0); r[dr.k] = new double[] { p0[0] + (fx - p0[0]) * u, p0[1] + (fy - p0[1]) * u }; return r; }, PA);
     } else if (dr.type.equals("s")) {
-      double[] b = dr.bb; double sx = 1, sy = 1, ax = 0, ay = 0; double gx = free ? lp[0] : snap5(lp[0]), gy = free ? lp[1] : snap5(lp[1]);
+      double[] b = dr.bb; double sx = 1, sy = 1, ax = 0, ay = 0; double gx = free ? lp[0] - dr.x0 : snap5(lp[0] - dr.x0), gy = free ? lp[1] - dr.y0 : snap5(lp[1] - dr.y0);
       if (dr.hx != 0) { ax = dr.hx > 0 ? b[0] : b[2]; double hx = dr.hx > 0 ? b[2] : b[0]; sx = (gx - ax) / (hx - ax); }
       if (dr.hy != 0) { ay = dr.hy > 0 ? b[1] : b[3]; double hy = dr.hy > 0 ? b[3] : b[1]; sy = (gy - ay) / (hy - ay); }
       if (!Double.isFinite(sx) || sx < 0.15) sx = 0.15; if (!Double.isFinite(sy) || sy < 0.15) sy = 0.15;
