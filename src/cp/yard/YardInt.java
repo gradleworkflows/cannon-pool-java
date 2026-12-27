@@ -96,7 +96,7 @@ final class YardInt {
   void enter() { chargedInit = false; lockRoom = -1; glide = false; y.settleDrag(); on = true; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.psel = -1; y.band = -1; y.selMount = -1; y.multiOn = false; y.infoKey = ""; }
   void exit() { y.settleDrag(); dr = null; on = false; pend = null; y.infoKey = ""; }
   void flipKey() { Map<String, Object> o = selItem(); if (o != null && "bed".equals(selK)) { y.pushUndo(y.snap()); o.put("flip", !b(o, "flip")); y.refresh(true); } else flipNext = !flipNext; }
-  void cancel() { rpts.clear(); pend = null; selK = null; selI = -1; mount = -1; }
+  void cancel() { rpts.clear(); pend = null; selK = null; selI = -1; mount = -1; grp.clear(); boxA = boxB = null; }
 
   // ------------------------------------------------------------------ typed helpers
   static Design.Deck deckOf(Map<String, Object> m) {
@@ -340,6 +340,55 @@ final class YardInt {
   }
 
   // ------------------------------------------------------------------ mouse
+  // ------------------------------------------------------------------ handy things: group selection, copy, paste, duplicate
+  final ArrayList<String> grp = new ArrayList<>();                 // the group: "kind:index" (Shift+click, Shift+drag a box); the main selection stays selK/selI
+  double[] boxA, boxB;                                             // the box being dragged
+  final ArrayList<Object[]> clip = new ArrayList<>(); double[] clipAt;     // copied things: {kind, map}
+  boolean inGrp(String k, int i) { return grp.contains(k + ":" + i); }
+  void grpToggle(String k, int i) { String s = k + ":" + i; if (!grp.remove(s)) grp.add(s); }
+  static final String[] IKINDS = { "deck", "beam", "wall", "bed", "stair", "room", "furn" };
+  /** the middle of a thing, to pick it with a box and to place a copy */
+  double[] anchorOf(String k, Map<String, Object> o) {
+    if (o.get("a") instanceof List && o.get("b") instanceof List) { double[] a = Js.pt(o.get("a")), b = Js.pt(o.get("b")); return new double[] { (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 }; }
+    if (o.get("pts") instanceof List && k.equals("room")) { double[][] P = Js.pts(o.get("pts")); double sx = 0, sy = 0; for (double[] p : P) { sx += p[0]; sy += p[1]; } return P.length == 0 ? new double[] { 0, 0 } : new double[] { sx / P.length, sy / P.length }; }
+    double x = o.get("x") instanceof Number ? n(o, "x") : (n(o, "x0") + n(o, "x1")) / 2, yy = o.get("y") instanceof Number ? n(o, "y") : (n(o, "y0") + n(o, "y1")) / 2; return new double[] { x, yy };
+  }
+  /** move a thing by (dx, dy): every position it has */
+  static void shiftBy(String k, Map<String, Object> o, double dx, double dy) {
+    for (String s : new String[] { "x", "x0", "x1" }) if (o.get(s) instanceof Number) o.put(s, n(o, s) + dx);
+    for (String s : new String[] { "y", "y0", "y1" }) if (o.get(s) instanceof Number) o.put(s, n(o, s) + dy);
+    for (String s : new String[] { "a", "b" }) if (o.get(s) instanceof List && ((List<?>) o.get(s)).size() == 2) { double[] p = Js.pt(o.get(s)); o.put(s, Js.pt(p[0] + dx, p[1] + dy)); }
+    for (String s : new String[] { "pts", "tp", "plan" }) if (o.get(s) instanceof List) { List<Object> nl = new ArrayList<>(); for (Object q : (List<?>) o.get(s)) { double[] p = Js.pt(q); nl.add(Js.pt(p[0] + dx, k.equals("deck") ? p[1] : p[1] + dy)); } o.put(s, nl); }
+  }
+  /** the things in the group (the main selection too when there is a group) as {kind, index} */
+  List<Object[]> picked() {
+    List<Object[]> r = new ArrayList<>();
+    if (grp.isEmpty()) { if (selK != null && selItem() != null) r.add(new Object[] { selK, selI }); return r; }
+    for (String s : grp) { int c = s.indexOf(':'); String k = s.substring(0, c); int i = Integer.parseInt(s.substring(c + 1)); if (item(k, i) != null) r.add(new Object[] { k, i }); }
+    return r;
+  }
+  void copy() {
+    List<Object[]> p = picked(); if (p.isEmpty()) { y.flash("Select something first (Shift+click or Shift+drag a box adds more)"); return; }
+    clip.clear(); for (Object[] q : p) clip.add(new Object[] { q[0], O(Js.clone(item((String) q[0], (Integer) q[1]))) });
+    Map<String, Object> f = (Map<String, Object>) clip.get(0)[1]; clipAt = anchorOf((String) clip.get(0)[0], f); y.flash("Copied " + clip.size() + " thing" + (clip.size() == 1 ? "" : "s") + " (Ctrl+V pastes at the mouse)");
+  }
+  void paste(double[] at) {
+    if (clip.isEmpty()) { y.flash("Nothing copied yet (Ctrl+C)"); return; }
+    double dx = Math.round(at[0] - clipAt[0]), dy = Math.round(at[1] - clipAt[1]); y.pushUndo(y.snap()); grp.clear(); boolean decks = false;
+    for (Object[] c : clip) { String k = (String) c[0]; Map<String, Object> o = O(Js.clone((Map<String, Object>) c[1])); shiftBy(k, o, dx, dy); List<Object> l = lst(k); l.add(o); grp.add(k + ":" + (l.size() - 1)); if (k.equals("deck")) decks = true; }
+    if (decks) Sea.syncDecks(y.d); if (grp.size() == 1) { String s = grp.get(0); selK = s.substring(0, s.indexOf(':')); selI = Integer.parseInt(s.substring(s.indexOf(':') + 1)); grp.clear(); } else { selK = null; selI = -1; }
+    y.refresh(true); y.flash("Pasted " + clip.size());
+  }
+  void dup() { copy(); if (clip.isEmpty()) return; paste(new double[] { clipAt[0] + 16, clipAt[1] }); }
+  void selectBox(double[] a, double[] b, boolean add) {
+    double lx = Math.min(a[0], b[0]), hx = Math.max(a[0], b[0]), ly = Math.min(a[1], b[1]), hy = Math.max(a[1], b[1]); if (!add) grp.clear();
+    for (String k : IKINDS) { List<Object> l = lst(k); for (int i = 0; i < l.size(); i++) { Map<String, Object> o = O(l.get(i)); if (o == null) continue; double[] c = anchorOf(k, o); if (c[0] >= lx && c[0] <= hx && c[1] >= ly && c[1] <= hy && !inGrp(k, i)) grp.add(k + ":" + i); } }
+    selK = null; selI = -1; y.flash(grp.size() + " selected: drag one to move them all, Del deletes, Ctrl+C copies");
+  }
+  void drawGroup(Gfx.Tf tf) {
+    for (Object[] q : picked()) if (!grp.isEmpty()) { Map<String, Object> o = item((String) q[0], (Integer) q[1]); double[] c = anchorOf((String) q[0], o), s = y.dtf(c[0], c[1]); y.ring(s[0], s[1], 7, new double[] { 255, 230, 90 }, 255); }
+    if (boxA != null && boxB != null) y.outline(new double[][] { boxA, { boxB[0], boxA[1] }, boxB, { boxA[0], boxB[1] } }, 1.6, new double[] { 255, 230, 120 }, 230, tf);
+  }
   void press(double mx, double my) {
     y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my); boolean shift = y.in.shift;
     if (tool.equals("sel")) {
@@ -355,6 +404,14 @@ final class YardInt {
       }
       if (hd != null) { dr = new IDrag(); dr.k = selK; dr.i = selI; dr.h = hd; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; Map<String, Object> so = selItem(); if (so != null) dr.o0 = O(Js.clone(so)); return; }
       Object[] h = hit(d, lp[0], lp[1]);
+      if (shift) {                                                              // Shift+click adds or removes a thing from the group; Shift+drag on empty space draws a box
+        if (h != null && !h[0].equals("mount")) { if (grp.isEmpty() && selK != null && selItem() != null) grp.add(selK + ":" + selI); grpToggle((String) h[0], (Integer) h[1]); selK = (String) h[0]; selI = (Integer) h[1]; mount = -1; return; }
+        if (h == null) { boxA = lp; boxB = lp; dr = new IDrag(); dr.k = "box"; dr.moved = true; return; }
+      }
+      if (h != null && !h[0].equals("mount") && grp.size() > 1 && inGrp((String) h[0], (Integer) h[1])) {          // drag a thing of the group: they all move
+        dr = new IDrag(); dr.k = "gmove"; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1];
+        for (Object[] q : picked()) dr.att.add(new Object[] { q[0], q[1], O(Js.clone(item((String) q[0], (Integer) q[1]))) }); return; }
+      if (!shift) grp.clear();
       if (h == null) { selK = null; selI = -1; mount = -1; unfocusGun(); }
       else if (h[0].equals("mount")) { int was = mount; mount = (Integer) h[1]; if (was != mount) focusGun(mount); selK = null; selI = -1; Map<String, Object> mm = gunMap(mount); if (mm != null && mm.get("band") == null) { dr = new IDrag(); dr.k = "mount"; dr.i = mount; dr.h = "move"; dr.snap = y.snap(); dr.gx = lp[0]; dr.gy = lp[1]; dr.o0 = O(Js.clone(mm)); } }
       else {
@@ -401,6 +458,10 @@ final class YardInt {
   }
   void drag(double mx, double my) {
     IDrag r = dr; if (r == null) return; y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my);
+    if (r.k.equals("box")) { boxB = lp; return; }
+    if (r.k.equals("gmove")) { double dx = Math.round(lp[0] - r.gx), dy = Math.round(lp[1] - r.gy); r.moved = true;
+      for (Object[] a : r.att) { Map<String, Object> o = item((String) a[0], (Integer) a[1]); if (o == null) continue; Map<String, Object> c = O(Js.clone((Map<String, Object>) a[2])); shiftBy((String) a[0], c, dx, dy); o.clear(); o.putAll(c); }
+      y.refresh(true); return; }
     if (r.k.equals("open")) { r.moved = true; dragOpen(r, lp); y.refresh(true); return; }
     if (r.k.equals("mount")) { Map<String, Object> mm = gunMap(r.i); if (mm == null) { dr = null; return; } if (!r.moved && Math.hypot(lp[0] - r.gx, lp[1] - r.gy) < 3 / y.zoom) return; r.moved = true;
       double x = Math.round(n(r.o0, "x") + lp[0] - r.gx), sy = Nav.surfaceNear(d, x, n(r.o0, "y") + lp[1] - r.gy, 40); if (!Double.isNaN(sy) && Math.abs(Nav.footSlope(d, x, sy)) > Nav.MAX_PLACE_SLOPE) { y.flash("Too steep: a gun would slide off a floor leaning more than about 35 degrees"); return; } if (!Double.isNaN(sy)) { mm.put("x", x); mm.put("y", Math.round(sy * 10) / 10.0); y.refresh(true); } return; }          // an opening belongs to a hull block, not to the stairs list
@@ -452,6 +513,8 @@ final class YardInt {
   }
   void release() {
     IDrag r = dr; dr = null; if (r == null || !r.moved) return;
+    if (r.k.equals("box")) { double[] a = boxA, b = boxB; boxA = boxB = null; if (a != null && b != null) selectBox(a, b, true); return; }
+    if (r.k.equals("gmove")) { y.pushUndo(r.snap); Sea.syncDecks(y.d); y.refresh(true); return; }
     if (r.k.equals("open") || r.k.equals("mount")) { y.pushUndo(r.snap); y.refresh(true); return; }
     y.sync(); Design d = y.td; Map<String, Object> o = item(r.k, r.i); if (o == null) return; String bad = "";
     switch (r.k) {
@@ -489,6 +552,9 @@ final class YardInt {
     y.pushUndo(r.snap); y.refresh(true);
   }
   void delete() {
+    if (grp.size() > 1) { y.pushUndo(y.snap()); List<Object[]> p = picked(); p.sort((u, v) -> ((Integer) v[1]).compareTo((Integer) u[1]));
+      for (Object[] q : p) { List<Object> l = lst((String) q[0]); int i = (Integer) q[1]; if (i >= 0 && i < l.size()) l.remove(i); }
+      grp.clear(); selK = null; selI = -1; Sea.syncDecks(y.d); y.refresh(true); return; }
     Map<String, Object> o = selItem(); if (o == null) { y.flash("Select a deck, beam, wall, bed or stair first"); return; }
     y.pushUndo(y.snap()); lst(selK).remove(selI); selK = null; selI = -1; y.refresh(true);
   }
@@ -691,6 +757,7 @@ final class YardInt {
     } else GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
     if (!rooms()) drawHullGuides(d, tf, parts);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
+    drawGroup(tf);
     if (mount >= 0 && mount < d.mounts.size()) {                         // what really limits the selected gun, even when it is not a deck or beam (the map above shows only those)
       String wk = heatKey + "|w" + mount; if (!wk.equals(weakKey)) { weakKey = wk; weakPos = null; weakWhat = "";
         try { Struct.Support sp = Struct.gunSupport(y.td, mount); Struct.Weak w = sp.weak; if (w != null && sp.ratio > 0.7) { Struct.Model M = Struct.structOfDesign(y.td);
@@ -768,6 +835,10 @@ final class YardInt {
     if (rooms() && u.btn("Lighting preview: " + (night ? "NIGHT" : "DAY"), Yui.BTN, night)) night = !night;
     if (!rooms() && u.btn("Stress colours: " + (showStress ? "SHOWN" : "HIDDEN"), Yui.BTN, showStress)) showStress = !showStress;
     if (!rooms()) u.hint("Green is safe, yellow loaded, orange near the limit, red overloaded.", Yui.HINT, 10.5);
+    u.head("SELECT AND COPY");
+    { int hg = u.grid(new String[] { "Copy (Ctrl+C)", "Paste (Ctrl+V)", "Duplicate (D)", "Delete (Del)" }, 2, -1);
+      if (hg == 0) copy(); if (hg == 1) paste(y.dinv(640, 400)); if (hg == 2) dup(); if (hg == 3) delete(); }
+    u.hint("Shift+click adds things to the selection, Shift+drag a box picks everything inside; drag one of them to move them all. Esc clears.", Yui.HINT, 10.5);
     u.head("TOOLS");
     String[] ids = new String[(rooms() ? ROOM_TOOLS : TOOLS).length], sh = new String[ids.length]; int on = -1; String longText = "";
     for (int i = 0; i < ids.length; i++) { String[] t = (rooms() ? ROOM_TOOLS : TOOLS)[i]; ids[i] = t[0]; sh[i] = shortName(t[0]); if (tool.equals(t[0])) { on = i; longText = t[1]; } }

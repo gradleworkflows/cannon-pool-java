@@ -369,6 +369,7 @@ public class Yard extends YardMulti {
     }
     boolean overUi = Ui.in(in.mx, in.my, 0, 0, 1280, PY) || Ui.in(in.mx, in.my, 0, 720 - SBAR - 4, 1280, SBAR + 4) || Ui.in(in.mx, in.my, LX, PY, LW + 8, PH) || Ui.in(in.mx, in.my, RX - 8, PY, RW + 8, PH) || Ui.in(in.mx, in.my, RX, PY, RW, PH) || Yui.menuHit(in.mx, in.my); uiHover = overUi || galOpen;
     if (galOpen) { drag = null; Yui.menu = null; return; }
+    if (ctxAuto && Yui.menu == null) { ctxAuto = false; multiOn = false; ms = new MS(); infoKey = ""; }
     boolean swallow = false;
     if (Yui.menu != null && in.pressed && !overUi) { Yui.menu = null; swallow = true; }
     boolean I = ig.on, H = I && ig.hullTool();          // H: the interior editor's hull tool uses the normal hull handlers
@@ -380,14 +381,16 @@ public class Yard extends YardMulti {
     if (I) ig.tick(dt);
     if (in.key(K_FIT)) fitView();
     boolean mdown = in.down && !panning;
-    if (mdown && !prevDown && !uiHover && !swallow) { if (I && !H) ig.press(in.mx, in.my); else onPress(in.mx, in.my); }
-    else if (mdown && (I && !H ? ig.dr != null : drag != null)) { if (I && !H) ig.drag(in.mx, in.my); else onDrag(in.mx, in.my); }
+    if (mdown && !prevDown && !uiHover && !swallow) { pressAt = new double[] { in.mx, in.my }; dragLive = false; if (I && !H) ig.press(in.mx, in.my); else onPress(in.mx, in.my); }
+    else if (mdown && (I && !H ? ig.dr != null : drag != null)) {
+      if (!dragLive && pressAt != null && Math.hypot(in.mx - pressAt[0], in.my - pressAt[1]) >= DRAG_DEAD) dragLive = true;       // the hand shakes a pixel or two when it clicks: that must not move anything
+      if (dragLive || pressAt == null) { if (I && !H) ig.drag(in.mx, in.my); else onDrag(in.mx, in.my); } }
     else if (!mdown && (I && !H ? ig.dr != null : drag != null)) { if (I && !H) ig.release(); else onRelease(); }
     prevDown = mdown;
     if (in.key((char) 46) || in.key((char) 8)) { if (I && !H) ig.delete(); else deleteSelected(); }
     if (!I && in.key(K_MULTI)) toggleMulti();
-    if (in.ctrl && in.key('C')) copySelected(); else if (in.ctrl && in.key('V')) pasteAtMouse(in.mx, in.my); else if ((in.ctrl && in.key('Z')) || in.key(K_UNDO)) undo();
-    if (!I && !in.ctrl && in.key(K_DUP)) duplicateSelected();
+    if (in.ctrl && in.key('C')) { if (I && !H) ig.copy(); else copySelected(); } else if (in.ctrl && in.key('V')) { if (I && !H) ig.paste(dinv(in.mx, in.my)); else pasteAtMouse(in.mx, in.my); } else if ((in.ctrl && in.key('Z')) || in.key(K_UNDO)) undo();
+    if (!I && !in.ctrl && in.key(K_DUP)) duplicateSelected(); if (I && !H && !in.ctrl && in.key(K_DUP)) ig.dup();
     if (I && in.key('F')) ig.flipKey();
     if (I && ig.tool.equals("room") && in.key((char) 13)) ig.closeRoom(td);
     if (in.key((char) 27)) { if (I && !H) ig.cancel(); else { sel = -1; psel = -1; rope = null; ropeSel = -1; } infoKey = ""; }
@@ -431,7 +434,7 @@ public class Yard extends YardMulti {
     if (hit != null) {                                           // like Blender: right-click picks what is under the cursor (unless it is already in the selection)
       boolean already = ms.count() > 0 && msHit(lp, ms) != null;
       if (!already) { ms = new MS(); ms.g((String) hit[0]).add((Integer) hit[1]); }
-      if (!multiOn && !tool.equals("multi")) multiOn = true;
+      if (!multiOn && !tool.equals("multi")) { multiOn = true; ctxAuto = true; }       // only for this menu: it is switched off again when the menu closes
       infoKey = "";
     }
     Yui.Menu m = new Yui.Menu(); m.id = "ctx"; m.w = 232; int sc = ms.count();
@@ -448,7 +451,9 @@ public class Yard extends YardMulti {
     m.head("VIEW"); m.item("tool:view", "View mode (hide guides)", tool.equals("view"));
     Yui.openMenu(m, in.mx + 4, in.my + 4);
   }
+  boolean ctxAuto; double[] pressAt; boolean dragLive; static final double DRAG_DEAD = 5;       // a click that moves less than this many pixels is a click, not a drag
   void contextPick(String k) {
+    if (ctxAuto && k.equals("multi")) { ctxAuto = false; return; }         // the player asked for multi-select himself: keep it
     if (k.startsWith("tool:")) { setTool(k.substring(5)); return; }
     switch (k) {
       case "multi": toggleMulti(); break;

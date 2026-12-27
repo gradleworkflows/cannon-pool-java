@@ -23,6 +23,28 @@ public abstract class YardMulti extends YardRigPanel {
     public void toggle(String k, int i) { ArrayList<Integer> l = a.get(k); int j = l.indexOf(i); if (j >= 0) l.remove(j); else l.add(i); }
   }
   public static boolean DBG = false;
+  @Override int multiSelCount() { return ms.count(); }
+  /** keys that are about WHERE a thing is (not its look or kind): never copied to the others of a multi-selection */
+  static final java.util.Set<String> POS_KEYS = new java.util.HashSet<>(java.util.Arrays.asList("x", "y", "z", "x0", "x1", "y0", "y1", "pts", "plan", "ea", "eb", "tp", "a", "b", "band", "s0", "s1"));
+  /** with several things selected, the settings panel of their kind works on the first one and every change is copied to the others of that kind */
+  @Override void multiPanel(Yui y) {
+    y.title("Selection: " + ms.count() + " thing" + (ms.count() == 1 ? "" : "s")); multiButtons(y);
+    String[] kinds = { "b", "m", "w", "r", "p", "n" }, tools = { "edit", "mount", "win", "rail", "paint", "bands" }, lists = { "blocks", "mounts", "windows", "rails", "paint", "bands" }; int ki = -1;
+    String want = tool.equals("paint") ? "p" : tool.equals("mount") ? "m" : tool.equals("win") ? "w" : tool.equals("rail") ? "r" : tool.equals("bands") ? "n" : tool.equals("edit") || tool.equals("struct") || tool.equals("addv") || tool.equals("delv") ? "b" : null;
+    for (int i = 0; i < kinds.length; i++) if (ms.g(kinds[i]).size() > 0 && (want == null ? ki < 0 : kinds[i].equals(want))) ki = i;
+    if (ki < 0) { y.hint("Pick a tool of what you selected (Cannons for guns, Windows, Side bands, Paint, Edit for blocks) to change the settings of all of them at once."); return; }
+    java.util.ArrayList<Integer> ids = ms.g(kinds[ki]); int prim = ids.get(0); String lk = lists[ki]; Map<String, Object> pm = item(lk, prim); if (pm == null) return;
+    y.sep(); y.head("CHANGES GO TO ALL " + ids.size() + " SELECTED (" + lk + ")");
+    String oldTool = tool; int oSel = sel, oPsel = psel, oMount = selMount, oWin = win, oBand = band, oRsel = rsel;
+    tool = tools[ki]; switch (ki) { case 0: sel = prim; break; case 1: selMount = prim; break; case 2: win = prim; break; case 3: rsel = prim; break; case 4: psel = prim; break; default: band = prim; }
+    Map<String, Object> bm = O(Js.parse(Js.str(pm)));
+    try { toolBody(y); } finally { tool = oldTool; if (sel == prim) sel = oSel; if (psel == prim) psel = oPsel; if (selMount == prim) selMount = oMount; if (win == prim) win = oWin; if (band == prim) band = oBand; if (rsel == prim) rsel = oRsel; }
+    Map<String, Object> pm2 = item(lk, prim); if (pm2 == null || bm == null) return; boolean any = false;
+    for (String k : new java.util.ArrayList<>(pm2.keySet())) { if (POS_KEYS.contains(k)) continue; String nv = Js.str(pm2.get(k)), ov = bm.containsKey(k) ? Js.str(bm.get(k)) : null; if (nv.equals(ov)) continue;
+      for (int j = 1; j < ids.size(); j++) { Map<String, Object> o = item(lk, ids.get(j)); if (o != null) { o.put(k, Js.clone(pm2.get(k))); any = true; } } }
+    for (String k : bm.keySet()) if (!pm2.containsKey(k) && !POS_KEYS.contains(k)) for (int j = 1; j < ids.size(); j++) { Map<String, Object> o = item(lk, ids.get(j)); if (o != null && o.remove(k) != null) any = true; }
+    if (any) refresh(true);
+  }
   public MS ms = new MS();
   static final class MD { MS sel; double y1, x1; boolean add; }
 

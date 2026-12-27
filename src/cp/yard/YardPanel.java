@@ -244,8 +244,15 @@ public abstract class YardPanel extends YardDraw {
 
   /** the panel of the active tool */
   void toolPanel(Yui y) {
-    boolean multiBar = multiOn && !tool.equals("multi") && !tool.equals("view");
-    if (multiBar) { y.title("Multi-select is ON"); y.hint("Mouse selects / moves groups in this tool too. Press M or the button to go back to normal editing."); multiButtons(y); return; }
+    boolean multiBar = (multiOn || tool.equals("multi")) && !tool.equals("view") && multiSelCount() > 0;
+    if (multiBar) { multiPanel(y); return; }
+    if (multiOn && !tool.equals("multi") && !tool.equals("view")) { y.title("Multi-select is ON"); y.hint("Mouse selects / moves groups in this tool too. Drag a box or click things to select them, then change their settings here: the change goes to every selected thing of that kind. Press M or the button to go back to normal editing."); multiButtons(y); return; }
+    toolBody(y);
+  }
+  /** how many things the multi-selection holds (the multi-select code is in YardMulti) */
+  int multiSelCount() { return 0; }
+  void multiPanel(Yui y) {}
+  void toolBody(Yui y) {
     switch (tool) {
       case "view": y.title("View mode"); y.hint("Shows the ship the way it looks at sea: the grid, waterline, gun-segment outlines, battery outlines, selections and handles are all hidden. Nothing is edited in this mode (pan and zoom still work). Pick any other tool to go back to editing."); break;
       case "edit": case "addv": case "delv": layersPanel(y); hullPanel(y); y.sep(); lookPanel(y); break;
