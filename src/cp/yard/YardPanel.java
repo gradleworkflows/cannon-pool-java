@@ -225,6 +225,7 @@ public abstract class YardPanel extends YardDraw {
   void setDepth(Map<String, Object> t, int v) { v = Math.max(-99, Math.min(99, v)); pushUndo(snap()); t.put("d", (double) v); refresh(true); depthFor = ""; }
   void lookPanel(Yui y) {
     boolean[] ib = { false }; Map<String, Object> t = lookTarget(ib);
+    if (t == null) { y.hint("Select something (a block, a band or a paint block) to see its look: wood, colour, draw depth."); return; }
     y.title("Look (selected block / band / paint)");
     depthRow(y, t, tool.equals("paint") ? (t != null && n(t, "z", 1) == 0 ? -1 : 1) : 0, tool.equals("paint") ? "paint block" : tool.equals("bands") ? "band" : "block");
     if (y.btn("Wood texture: next")) cycleTex(1); if (y.btn("Wood texture: previous")) cycleTex(-1);
@@ -257,7 +258,7 @@ public abstract class YardPanel extends YardDraw {
       case "part": fortHook(y, 1); break;
       case "ends": y.title("Bow and stern"); y.hint("Place the two purple dots: first the BOW, then the STERN (one at each end of the ship). Guns face the bow by default, and in the sandbox the bow points at the enemy. Click a dot to move it, Ctrl+click removes it."); y.label("Bow: " + (d.get("bow") != null ? "set" : "not set") + "   Stern: " + (d.get("stern") != null ? "set" : "not set"), Yui.WHITE); if (y.btn("Clear both markers", Yui.RED, false)) { pushUndo(snap()); d.remove("bow"); d.remove("stern"); refresh(true); }
         y.sep(); endPanel(y); break;
-      case "bands": bandPanel(y); y.sep(); lookPanel(y); break;
+      case "bands": if (item("bands", band) == null) bandIntro(y); else { bandPanel(y); y.sep(); lookPanel(y); } break;
       case "win": winPanel(y); break;
       case "anchor": anchorPanel(y); break;
       case "bell": bellPanel(y); break;
@@ -274,8 +275,8 @@ public abstract class YardPanel extends YardDraw {
     y.hint("Edit: drag white dots to reshape, orange squares to stretch, the middle to move.\n+ / - Vertex: click an edge / a corner.");
     y.head("ADD BLOCK");
     String[] ks = (fort != null ? YardFort.PRESETS : PRESETS).keySet().toArray(new String[0]); int g = y.grid(ks, 2, -1); if (g >= 0) addPreset(ks[g]);
+    if (blk(sel) == null) { if (fort == null) thickness(y); y.hint("Click a block to see its own settings (material, timber, look)."); return; }
     y.head("MATERIAL (of the selected block)"); matButtons(y, true);
-    if (fort == null) thickness(y);
     timberPick(y, "TIMBER (selected block)", "tmb_hull");
     if (y.btn("Delete block (Del)", Yui.RED, false)) deleteSelected();
   }
@@ -283,6 +284,7 @@ public abstract class YardPanel extends YardDraw {
     y.title("Structures");
     y.hint("Pick a shape, then click near the hull: it is placed against it (touching, never inside), as close to the click as it fits. It has weight like any hull block. Click a structure to select it; the Edit tool reshapes it.");
     String[] ks = STRUCTS.keySet().toArray(new String[0]); int on = Arrays.asList(ks).indexOf(spreset); int g = y.grid(ks, 2, on); if (g >= 0) { spreset = ks[g]; setTool("struct"); }
+    if (blk(sel) == null) { y.head("MATERIAL (new structures)"); matButtons(y, true); y.hint("Click a structure to see its own settings."); return; }
     y.head("MATERIAL (new structure / selected)"); matButtons(y, true);
     timberPick(y, "TIMBER (selected structure)", "tmb_struct");
     if (y.btn("Edit this structure (Edit tool)")) { if (sel < 0) flash("Click a structure first"); else setTool("edit"); }
@@ -296,6 +298,7 @@ public abstract class YardPanel extends YardDraw {
     y.head("NEW SHAPE"); String[] sk = PAINT_SHAPES.keySet().toArray(new String[0]); g = y.grid(sk, 2, Arrays.asList(sk).indexOf(ppreset)); if (g >= 0) ppreset = sk[g];
     if (y.btn("Next click makes a WATERLINE: " + (pwl ? "ON" : "off"), Yui.BTN, pwl)) pwl = !pwl;
     y.hint("WATERLINE: a click on the hull draws a line across it at that height and paints EVERYTHING below the line down to the keel (a copper or white bottom). Drag the line's vertices to follow a curved or stepped waterline, and use + Vertex to add more points on it. Pick a plain colour or a texture below like for any paint block.");
+    if (item("paint", psel) == null && !(band >= 0 && band < td.bands.size())) { y.hint("Click a paint block to see its settings (layer, stack, colour, follow a band)."); return; }
     y.head("PAINT THAT FOLLOWS A SIDE BAND");
     y.hint("Colours the hull from a side band's edge up (or down) to the edge of the hull, bending with the band, so a painted stripe never overlaps the gun-port band. Select a side band in the Side bands tool first. Thickness 'to the hull edge' is only limited by the ship.");
     if (band >= 0 && band < td.bands.size()) {
@@ -326,9 +329,17 @@ public abstract class YardPanel extends YardDraw {
     for (String k : matList()) if (y.btn(MATS.get(k).name, Yui.BTN, k.equals(pmat))) { mat = k; if (p != null) { pushUndo(snap()); p.put("mat", k); refresh(true); } }
     if (y.btn("Delete paint block (Del)", Yui.RED, false)) deleteSelected();
   }
+  /** what the bands tool shows while no band is selected: only what a NEW band needs */
+  void bandIntro(Yui y) {
+    y.title("Side + decoration bands");
+    y.hint("Click the hull to put a new band. Click a band to select it: its settings (colour, gun ports, trim, curve, ends...) appear here only then.");
+    y.head("NEW BAND");
+    if (y.btn("New bands: " + KIND_NAMES[bkind])) bkind = (bkind + 1) % 5;
+  }
   void battPanel(Yui y) {
     y.title("Batteries (ammo stores)");
     y.hint("Click inside the hull (or a structure) to put a battery. Drag its sides or corners to extend it, drag the inside to move it, Ctrl+click or Delete removes it.\nThe yellow outline is only visible here in the shipyard. The bigger the batteries (and the structures: sterncastle, galleries...), the more ammunition the ship carries.");
+    if (item("batts", bsel) == null) { y.hint("Click a battery to resize or remove it."); return; }
     String[] l = { "Battery wider (+10)", "Battery narrower (-10)", "Battery taller (+10)", "Battery shorter (-10)" }; int g = y.grid(l, 2, -1);
     if (g == 0) withBatt(r -> { r.put("x1", n(r, "x1") + 10); if (n(r, "x1") - n(r, "x0") > BATT_MAXSZ) r.put("x1", n(r, "x0") + BATT_MAXSZ); });
     if (g == 1) withBatt(r -> r.put("x1", Math.max(n(r, "x0") + BATT_MINSZ, n(r, "x1") - 10)));
@@ -370,7 +381,8 @@ public abstract class YardPanel extends YardDraw {
     y.title("Balustrades");
     y.hint("Click a deck or sterncastle top and drag along it: pillars stand on the surface. Drag a rail's end ring to resize, drag its body to move, Ctrl+click removes, Shift+click adds to a multi-selection. No weight.");
     Map<String, Object> r = item("rails", rsel); Map<String, Object> t = r != null ? r : rdef; int mode = (int) n(t, "mode", 0);
-    y.head("STYLE (selected rail, or the next one)");
+    if (r == null) { y.hint("Click a balustrade to see its style, colour and draw depth."); return; }
+    y.head("STYLE (selected rail)");
     String[] mn = { "Mode: BOTH END POSTS TALLER", "Mode: ALL PILLARS THE SAME", "Mode: ONLY THE STERN POST TALLER", "Mode: ONLY THE BOW POST TALLER" };
     if (y.btn(mn[mode])) withRail((q, dd) -> { int m = (int) n(q, "mode", 0); q.put("mode", (double) (m == 0 ? 2 : m == 2 ? 3 : m == 3 ? 1 : 0)); });
     String[] l = { "Pillars shorter", "Pillars taller", "Tighter spacing", "Wider spacing", "Stern post shorter", "Stern post taller" }; int g = y.grid(l, 2, -1);
@@ -451,6 +463,7 @@ public abstract class YardPanel extends YardDraw {
     if (y.btn("OPEN THE GUN WIKI (choose a gun)", new double[] { 150, 62, 30 }, false)) wikiOn = true;
     if (y.btn("OPEN THE WEAPON WIKI (muskets, pistols, rifles)", new double[] { 150, 62, 30 }, false)) weaponWikiOn = true;
     rowPanel(y); y.sep();
+    if (item("mounts", selMount) == null) { y.hint("Click a cannon to see its own settings (type, which way it faces, port tilt)."); return; }
     y.head("SELECTED CANNON");
     if (fort != null) { if (y.btn("New and selected guns face: " + (fortDir > 0 ? "RIGHT >" : "< LEFT"))) { fortDir = -fortDir; Map<String, Object> m = item("mounts", selMount); if (m != null) { pushUndo(snap()); m.put("dir", fortDir); refresh(true); } } }
     if (y.btn("Selected cannon: next type")) {
@@ -522,6 +535,7 @@ public abstract class YardPanel extends YardDraw {
     y.title("Windows");
     int wm = y.grid(new String[] { "Single windows", "Window strips" }, 2, wmode); if (wm >= 0 && wm != wmode) { wmode = wm; win = -1; wstrip = -1; }
     if (wmode == 1) { stripPanel(y); return; } y.hint("Click the hull to put a window (new ones copy the last one). Drag to move.");
+    if (item("windows", win) == null) { y.hint("Click a window to see its style, size, turn and depth."); return; }
     int ns = Math.max(1, Art.WIN.size());
     String[] l = { "Window style: previous", "Window style: next (" + ns + " pictures)", "Window narrower", "Window wider", "Window shorter", "Window taller" }; int g = y.grid(l, 2, -1);
     if (g == 0 || g == 1) { final int gw = g; withWin((w, dd) -> { int s = ((int) n(w, "s", 0) + g0(gw) + ns) % ns; w.put("s", (double) s); if (!Art.WIN.isEmpty()) { Art.Win a = Art.WIN.get(s); w.put("h", clamp(Math.round(n(w, "w") * a.h / a.w), 6, 90)); } }); }
