@@ -148,7 +148,7 @@ public abstract class YardRigTools extends YardRig {
   }
 
   // ---- mast tools
-  @Override public boolean rigDragType(String t) { return t.equals("mastH") || t.equals("mastX") || t.equals("svx") || t.equals("sed") || t.equals("spd") || t.equals("rten"); }
+  @Override public boolean rigDragType(String t) { return t.equals("mastH") || t.equals("mastX") || t.equals("svx") || t.equals("sed") || t.equals("spd") || t.equals("rten") || t.equals("rpt"); }
   @Override public void rigReleased(Drag dr) { if (dr.type.equals("spd")) sparCleanup(dr); }
 
   @Override public boolean rigPress(double[] lp, double mx) {
@@ -183,6 +183,10 @@ public abstract class YardRigTools extends YardRig {
       case "svx": case "sed": sailEditDrag(dr, lp); infoKey = ""; return true;
       case "spd": sparDrag(dr, lp); infoKey = ""; return true;
       case "rten": dragRopeTn(dr, lp); return true;
+      case "rpt": {      // one end of the selected rope follows the mouse (it re-attaches to the hull, a spar or a sail; it never lets go into the air)
+        Map<String, Object> r = item("ropes", dr.idx); if (r == null) { drag = null; return true; }
+        Snap sn = ropeSnap(lp, rEnd(r, 1 - dr.e)); if (sn.t.equals("free")) { flash("A rope end must stay on the hull, a spar, a sail or paint"); return true; }
+        List<Object> pt = new ArrayList<>(); pt.add((double) Math.round(sn.x)); pt.add((double) Math.round(sn.y)); r.put(dr.e == 0 ? "a" : "b", pt); infoKey = ""; refresh(true); return true; }
       case "mastH": {
         Map<String, Object> k = mast(dr.idx); if (k == null) { drag = null; return true; }
         double[] dv = Sails.mastDir(tm(k), 1); double along = isFixed(k) ? ((lp[0] - n(k, "x", 0)) * dv[0] + (lp[1] - n(k, "y", 0)) * dv[1]) / (dv[0] * dv[0] + dv[1] * dv[1]) : n(k, "y", 0) - lp[1];
@@ -269,6 +273,12 @@ public abstract class YardRigTools extends YardRig {
       }
       Rig.RopeInfo info = ri();
       if (ropeSel >= 0 && ropeSel < ropes.size() && ropeSel < info.ropes.size()) { double[] m = ropeMid(info, ropeSel); if (Math.hypot(lp[0] - m[0], lp[1] - m[1]) < 12 / zoom) { pushUndo(snap()); ropes.remove(ropeSel); ropeSel = -1; infoKey = ""; refresh(true); return true; } }
+      if (!ropeDraw && !in.shift && ropeSel >= 0 && ropeSel < ropes.size() && ropeSel < ri().ropes.size()) {      // a selected rope: grab one of its ends and drag it, the rest of the rope stays where it is
+        Map<String, Object> sr = O(ropes.get(ropeSel)); Rig.IRope so = ri().ropes.get(ropeSel); double[] ra = rEnd(sr, 0), rb = rEnd(sr, 1);
+        double[][] E2 = { { ra[0] + so.da[0], ra[1] + so.da[1] }, { rb[0] + so.db[0], rb[1] + so.db[1] } }; int ge = -1; double gd = 11 / zoom;
+        for (int e = 0; e < 2; e++) { double dd = Math.hypot(lp[0] - E2[e][0], lp[1] - E2[e][1]); if (dd < gd) { gd = dd; ge = e; } }
+        if (ge >= 0) { Drag dr = new Drag(); dr.type = "rpt"; dr.idx = ropeSel; dr.e = ge; dr.snap = snap(); dr.orig = dr.snap; drag = dr; return true; }
+      }
       if (!ropeDraw && !in.shift) {      // SELECT mode: a click anywhere near a rope (or inside a ladder) picks the nearest one; clicking the same place again takes the next one under it; empty space lets go
         double tol = 12 / zoom; List<int[]> cand = new ArrayList<>(); List<Double> cd = new ArrayList<>();
         for (int i = 0; i < ropes.size() && i < info.ropes.size(); i++) {
