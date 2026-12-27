@@ -89,6 +89,7 @@ public abstract class YardRigPanel extends YardRigTools {
         if (isFixed(k0) || ns == 0) flash("Shapes work on mast sails (square / lateen / gaff)");
         else { if (!Sails.hasCust(tk, si)) { pushUndo(snap()); custSet(selMast, si, custPreset("rect", rg(k0))); refresh(true); } sedit = (sedit + 1) % 6; sparA = -1; infoKey = ""; }
       }
+      { Attach.Result at = attachOf(tk, null); if (at != null && !at.allOk()) { StringBuilder w = new StringBuilder("LOOSE (red): will fall in a fight - "); boolean sp = false; for (boolean b : at.sparOk) if (!b) sp = true; if (sp) w.append("a spar is not on the mast. "); for (int q = 0; q < at.sailOk.length; q++) if (!at.sailOk[q]) w.append("sail " + (q + 1) + " hangs on nothing (drag its top corners onto a spar). "); y.hint(w.toString(), new double[] { 255, 110, 90 }, 10.5); } else if (at != null) y.hint("Everything hangs on something: spars on the mast, sails on spars.", Yui.HINT, 10); }
       y.hint("Editor: MOVE = drag a corner, or drag an edge to curve it. ADD = click an edge. DELETE = click a corner. RING = click a corner to fit (or remove) an iron ring: a place to tie a rope. SPARS = drag a spar end anywhere (it snaps to corners, or stays free: a gaff can be longer than the sail), drag a spar to move it, drag from a corner or from empty cloth to make a new one (up to 8), Ctrl+click removes one.");
     }
     y.head("SAIL SIZE");

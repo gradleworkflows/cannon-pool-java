@@ -107,10 +107,20 @@ public abstract class YardRigTools extends YardRig {
   RD startRd(String type, String snap, int mi, int si, int k, int part) {
     Drag dr = new Drag(); dr.type = type; dr.idx = mi; dr.snap = snap; dr.orig = snap; RD rd = new RD(); rd.mi = mi; rd.si = si; rd.k = k; rd.part = part; dr.extra = rd; drag = dr; return rd;
   }
+  /** what hangs on what, for one mast of the design being edited (null if it cannot be worked out) */
+  Attach.Result attachOf(Mast k, Sails.Shape[] shOut) { try { Mast c = k.copy(); c.pulls = null; c.slackS = null; Sails.Shape sh = Sails.mastShape(c, 1, 0, null, false); if (shOut != null) shOut[0] = sh; return Attach.analyze(c, sh); } catch (RuntimeException e) { return null; } }
+  /** the aid: a corner dragged near a spar of the mast (or the mast itself) sticks to it. It is only an aid: hold shift, or pull it away again, and the corner is free (and loose, and will fall in a fight) */
+  double[] attachSnap(Mast k, double[] w, int si, int corner, double tol) {
+    Sails.Shape[] sh = new Sails.Shape[1]; if (attachOf(k, sh) == null) return null; double best = tol; double[] out = null;
+    double[] own = null, own2 = null; if (corner >= 0 && k.cs != null && si < k.cs.length && k.cs[si] != null && k.cs[si].sp != null) for (Object[] ab : k.cs[si].sp) for (int e = 0; e < 2; e++) if (ab[e] instanceof Integer && (Integer) ab[e] == corner) { double[] p = Sails.custEnd(k.cs[si], Sails.sailFrame(k, si, 1), 1, ab[0]), q = Sails.custEnd(k.cs[si], Sails.sailFrame(k, si, 1), 1, ab[1]); if (p != null && q != null) { own = p; own2 = q; } }
+    for (double[] y : sh[0].yards) { if (own != null && (Math.abs(y[0] - own[0]) < 0.6 && Math.abs(y[1] - own[1]) < 0.6 || Math.abs(y[2] - own[0]) < 0.6 && Math.abs(y[3] - own[1]) < 0.6)) continue;
+      double[] r = distSeg(w[0], w[1], new double[] { y[0], y[1] }, new double[] { y[2], y[3] }); if (r[0] < best) { best = r[0]; out = new double[] { r[1], r[2] }; } }
+    return out;
+  }
   void sailEditDrag(Drag dr, double[] lp) {
     RD rd = (RD) dr.extra; Map<String, Object> k = mast(rd.mi); if (k == null) return; Mast t = tm(k); if (!Sails.hasCust(t, rd.si)) return;
     Map<String, Object> cs = O(L(k.get("cs")).get(rd.si)); Sails.Frame fr = Sails.sailFrame(t, rd.si, 1); Map<String, Object> c2 = O(Js.clone(cs));
-    if (dr.type.equals("svx")) L(c2.get("v")).set(rd.k, Js.pt(r2(clamp((lp[0] + rd.gx - fr.cx) / (fr.W / 2), -4, 4)), r2(clamp((lp[1] + rd.gy - fr.ytop) / fr.H, -2, 3))));
+    if (dr.type.equals("svx")) { double[] w = { lp[0] + rd.gx, lp[1] + rd.gy }; if (!in.shift) { double[] sn = attachSnap(t, w, rd.si, rd.k, 9 / zoom); if (sn != null) w = sn; } L(c2.get("v")).set(rd.k, Js.pt(r2(clamp((w[0] - fr.cx) / (fr.W / 2), -4, 4)), r2(clamp((w[1] - fr.ytop) / fr.H, -2, 3)))); }
     else { SE T = new SE(); T.k = k; T.cs = cs; T.si = rd.si; T.t = t; T.fr = fr; double[] o = custNormal(T, rd.k); double off = (lp[0] - o[0]) * o[2] + (lp[1] - o[1]) * o[3]; kList(c2).set(rd.k, r2(clamp(off / o[4], -0.5, 0.5))); }
     Map<String, Object> k2 = O(Js.clone(k)); L(k2.get("cs")).set(rd.si, c2);
     if (custFolded(k2, rd.si)) { flash("A sail cannot fold over itself"); return; }
@@ -287,6 +297,9 @@ public abstract class YardRigTools extends YardRig {
       Map<String, Object> km = mast(i); if (!catOk(km, tool)) continue; Mast k = td.masts.get(i); boolean sel = i == selMast;
       double[] b = dtf(k.x, k.y), t = dtf(Sails.mastTip(k, 1)[0], Sails.mastTip(k, 1)[1]);
       ring(b[0], b[1], 5, sel ? C_YEL : C_WHITE, 255);
+      { Sails.Shape[] sh0 = new Sails.Shape[1]; Attach.Result at = Sails.isRopeSail(k) || Sails.isFixed(k) ? null : attachOf(k, sh0);       // anything that hangs on nothing is shown in red: it will fall in a fight
+        if (at != null) { for (int q = 0; q < at.sparOk.length; q++) if (!at.sparOk[q]) { double[] y = sh0[0].yards.get(q), p0 = dtf(y[0], y[1]), p1 = dtf(y[2], y[3]); ln(p0[0], p0[1], p1[0], p1[1], 5, C_REDL, 230, null); ring(p0[0], p0[1], 8, C_REDL, 255); ring(p1[0], p1[1], 8, C_REDL, 255); }
+          for (int q = 0; q < at.sailOk.length; q++) if (!at.sailOk[q]) { double[][] pl = sh0[0].sails.get(q); for (int e = 0; e < pl.length; e++) { double[] p0 = dtf(pl[e][0], pl[e][1]), p1 = dtf(pl[(e + 1) % pl.length][0], pl[(e + 1) % pl.length][1]); ln(p0[0], p0[1], p1[0], p1[1], 2.5, C_REDL, 220, null); } } } }
       if (sel && Sails.nSails(k) > 0) {
         Mast c = k.copy(); c.pulls = null; c.slackS = null; Sails.Shape sh = Sails.mastShape(c, 1, 0, null, false); int si = Math.min(selSail, Sails.nSails(k) - 1); double[] yd = null;
         for (double[] q : sh.yards) if ((int) q[5] == si) { yd = q; break; }
