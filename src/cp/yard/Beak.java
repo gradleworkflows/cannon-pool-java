@@ -52,7 +52,7 @@ public final class Beak {
   static double[] pts1(Object o) { List<Object> l = L(o); double[] r = new double[l == null ? 0 : l.size()]; for (int i = 0; i < r.length; i++) r[i] = ((Number) l.get(i)).doubleValue(); return r; }
   /** the look of one part in the era's way: gilded carving and rails (gold texture), the body painted or left as wood (plank textures with a paint tint) */
   static Map<String, Object> block(List<Object> pts, String part, double[] tint) {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("pts", pts); m.put("mat", "oak"); m.put("z", 1.0); m.put("free", true); m.put("gen", TAG); m.put("gp", part);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("pts", pts); m.put("mat", "oak"); m.put("z", 1.0); m.put("free", true); if (part.startsWith("in_")) m.put("ins", true); m.put("gen", TAG); m.put("gp", part);
     boolean gilt = part.startsWith("rail") || part.startsWith("bal") || part.equals("handrail") || part.equals("seat") || part.equals("grate");
     double tx; double[] tn = null;
     if (gilt) tx = 36;
@@ -62,6 +62,15 @@ public final class Beak {
     String grp = gilt ? "gilt" : part.equals("sprit") ? "spar" : "body"; Map<String, Object> qq = cur; if (qq != null) { if (qq.get("t_" + grp) != null) tx = n(qq, "t_" + grp); if (qq.get("c_" + grp) != null) { double[] c = pts1(qq.get("c_" + grp)); if (c.length >= 3) tn = c; else tn = null; } }
     m.put("tex", tx); if (tn != null) { List<Object> t = new ArrayList<>(); for (double v : tn) t.add(v); m.put("tint", t); }
     return m;
+  }
+  /** the stem timber: in a real ship the structure of the head goes into the hull. It follows the front of the hull from the deck down to the keel; seen only in the cutaway */
+  static void inner(Map<String, Object> d, List<Object> pl) {
+    Map<String, Object> q = p(d); double s = sgn(d), ay = n(q, "ay", 0), ax = n(q, "ax", 0), u = Math.max(200, bounds(d)[1] - bounds(d)[0]) / 70, bh = Math.max(10, n(q, "bh", 36));
+    double y0 = ay - bh * 1.2, y1 = ay; for (double yy = ay; yy < ay + 3000; yy += 6) { if (Double.isNaN(stemX(d, s, yy))) break; y1 = yy; }
+    if (y1 - y0 < 30) return; int N = 24; List<Object> pg = new ArrayList<>();
+    for (int i = 0; i <= N; i++) { double yy = y0 + (y1 - y0) * i / N, x = stemX(d, s, yy); if (Double.isNaN(x)) x = ax; pg.add(pt2(new double[] { x - s * u * 0.5, yy })); }
+    for (int i = N; i >= 0; i--) { double yy = y0 + (y1 - y0) * i / N, x = stemX(d, s, yy); if (Double.isNaN(x)) x = ax; pg.add(pt2(new double[] { x - s * u * 1.9, yy })); }
+    pl.add(block(pg, "in_stem", new double[] { 80, 54, 32 }));
   }
   public static double[] tip(Map<String, Object> d) { Map<String, Object> q = p(d); double s = sgn(d); return new double[] { n(q, "ax", 0) + s * n(q, "len", 100), n(q, "ay", 0) - n(q, "rise", 30) }; }
   public static double[] spritTip(Map<String, Object> d) { Map<String, Object> q = p(d); double s = sgn(d), a = Math.toRadians(n(q, "sang", 26)); double[] h = spritHeel(d); return new double[] { h[0] + s * Math.cos(a) * n(q, "slen", 200), h[1] - Math.sin(a) * n(q, "slen", 200) }; }
@@ -73,7 +82,8 @@ public final class Beak {
    *  head timbers standing on the upper cheek; head rails lying across the timbers; the head grating on top; the beakhead bulkhead closing the forecastle; the bowsprit above. */
   public static void build(Map<String, Object> d) {
     scheme = (int) n(p(d), "scheme", 0); cur = has(d) ? p(d) : null; List<Object> bl = L(d, "blocks", true); bl.removeIf(o -> TAG.equals(O(o).get("gen"))); List<Object> pl = L(d, "paint", true); pl.removeIf(o -> TAG.equals(O(o).get("gen"))); if (!has(d)) return;
-    Map<String, Object> q = p(d); double s = sgn(d), ax = n(q, "ax", 0), ay = n(q, "ay", 0), len = Math.max(20, n(q, "len", 100)), bh = Math.max(10, n(q, "bh", 36)), curve = n(q, "curve", 0.5), kd = Math.max(20, n(q, "kneeDrop", 90)), kt = Math.max(4, n(q, "kneeT", 14));
+    Map<String, Object> q = p(d); inner(d, pl);
+    double s = sgn(d), ax = n(q, "ax", 0), ay = n(q, "ay", 0), len = Math.max(20, n(q, "len", 100)), bh = Math.max(10, n(q, "bh", 36)), curve = n(q, "curve", 0.5), kd = Math.max(20, n(q, "kneeDrop", 90)), kt = Math.max(4, n(q, "kneeT", 14));
     double[] T = tip(d); double[] wood = { 120, 84, 52 }, dark = { 92, 62, 38 }, gold = { 214, 170, 78 };
     // the knee of the head: from the stem low down, sweeping forward and up to the figure seat
     double[] B = { hullX(d, s, ay + kd, ax - s * 30) - s * 3, ay + kd }; double[] C = { B[0] + (T[0] - B[0]) * (0.5 + 0.3 * curve), B[1] + (T[1] - B[1]) * (0.5 - 0.4 * curve) };
