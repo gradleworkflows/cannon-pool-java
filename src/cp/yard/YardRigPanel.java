@@ -182,6 +182,20 @@ public abstract class YardRigPanel extends YardRigTools {
         int idx = s < 0 ? nest : s < cross.size() ? cross.get(s) : -1; if (idx < 0) continue; final int fi = idx; double kh = n(k, "h", 100);
         posSlider(y, "xt" + s, labs[s + 1], 0.2 * kh, kh, 0.5, n(O(xl.get(idx)), "f", 0.6) * kh, (mi, si, kk, v) -> xtEdit(mi, q -> { List<Object> l = L(q.get("xt")); if (l != null && fi < l.size()) O(l.get(fi)).put("f", clamp(v / n(q, "h", 100), 0.2, 1)); return null; }));
       }
+      for (int s2 = -1; s2 <= 1; s2++) {                                         // what each joint is: automatic, crosstrees only, or a top (platform)
+        int idx = s2 < 0 ? nest : s2 < cross.size() ? cross.get(s2) : -1; if (idx < 0 || s2 < 0) continue; final int fi = idx; int kd0 = (int) n(O(xl.get(idx)), "kd", 0);
+        if (y.btn(labs[s2 + 1] + ": " + new String[] { "auto (top on the lowest)", "crosstrees only", "top platform" }[kd0] + " (click)")) xtEdit(selMast, q -> { List<Object> l = L(q.get("xt")); if (l != null && fi < l.size()) { int nx = ((int) n(O(l.get(fi)), "kd", 0) + 1) % 3; if (nx == 0) O(l.get(fi)).remove("kd"); else O(l.get(fi)).put("kd", (double) nx); } return null; });
+      }
+      y.head("MAST ERA AND WOOD COLOUR");
+      y.hint("The era sets how the stages, tops and nest are built: 1500s-1600s round fighting tops, 1700s square tops with netting, 1800s iron-banded.", Yui.HINT, 10.5);
+      if (y.btn("Mast era: " + cp.draw.MastBuild.ERAS[Math.max(0, Math.min(2, (int) n(k, "ms", 1)))] + " (click for next)")) withMast((kk, dd) -> kk.put("ms", (double) (((int) n(kk, "ms", 1) + 1) % 3)));
+      { List<Object> mc = L(k.get("mc")); double[] c0 = mc != null && mc.size() >= 3 ? Js.pt3(mc) : null; double[] cur = c0 != null ? c0.clone() : new double[] { 120, 84, 50 }; String[] cn = { "R", "G", "B" };
+        y.swatch(c0, c0 != null ? "wood colour rgb(" + (int) c0[0] + "," + (int) c0[1] + "," + (int) c0[2] + ")" : "wood colour: the ship's timber");
+        for (int i = 0; i < 3; i++) { double nv = y.slider("mc" + i, cn[i], cur[i], 0, 255, 1, "%.0f");
+          if (y.sliderStarted) slSnap = snap();
+          if (y.sliderChanged) { cur[i] = nv; ArrayList<Object> t = new ArrayList<>(); for (double v : cur) t.add((double) Math.round(v)); k.put("mc", t); refresh(false); infoKey = ""; }
+          if (y.sliderEnded && slSnap != null) { String after = snap(); if (!after.equals(slSnap)) pushUndo(slSnap); slSnap = null; refresh(true); } }
+        if (c0 != null && y.btn("Wood colour: back to the ship's timber")) withMast((kk, dd) -> kk.remove("mc")); }
       if (y.btn("Mast and nest: " + (selMast >= 0 && mast(selMast) != null && n(mast(selMast), "ml", 0) > 0 ? "IN FRONT of the sails" : "BEHIND the sails") + " (click to flip)")) withMast((kk, dd) -> { if (n(kk, "ml", 0) > 0) kk.remove("ml"); else kk.put("ml", 1.0); });
       if (y.btn("Mast fittings: plain / rope / iron / both")) withMast((kk, dd) -> { if (isFixed(kk) || isRopeSail(kk)) { flash("Fittings go on a mast"); return; } int st = ((int) n(kk, "sty", 0) + 1) % 4; if (st == 0) kk.remove("sty"); else kk.put("sty", (double) st); flash("Fittings: " + new String[] { "plain", "rope bindings", "iron bands", "rope + iron" }[st]); });
       y.head("SAILS ON THIS MAST");
