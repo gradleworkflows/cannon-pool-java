@@ -152,4 +152,54 @@ public final class MastBuild {
     for (double f : new double[] { 0.28, 0.72 }) { double bx = bw + (tw - bw) * f; line(dr, cx - bx - 0.4, x.y - hh * f, cx + bx + 0.4, x.y - hh * f, 1.8, IRON, 255, tf); }
     line(dr, cx - tw * 1.06, x.y - hh, cx + tw * 1.06, x.y - hh, 2.6, lt, 255, tf); line(dr, cx - tw, x.y - hh - 1.8, cx + tw, x.y - hh - 1.8, 0.8, dk, 255, tf);
   }
+
+  public static final String[] BJOINTS = { "by order", "8 Bowsprit cap and saddle (heel lashing, chain, fid)", "9 Bees and wythe (jib-boom to flying jib-boom)" };
+  /** a bowsprit built in parts: bowsprit, jib-boom, flying jib-boom, with the joint between them. Returns false when the bowsprit has no joints (the plain pole is drawn then). */
+  public static boolean sprit(Painter dr, Mast m, double[][] pole, Tf tf, double[] POLE) {
+    if (!Sails.isSpar(m) || m.bj == null || m.bj.isEmpty() || pole == null || pole.length < 4) return false;
+    ArrayList<double[]> js = new ArrayList<>(m.bj); js.sort((a, b) -> Double.compare(a[0], b[0])); int nj = Math.min(2, js.size());
+    double[] W = POLE, dark = rgb(W, 0.6), hi = rgb(W, 1.45); double[] ts = new double[nj + 2]; double[] sc = new double[nj + 1]; ts[0] = 0; ts[nj + 1] = 1; for (int i = 0; i < nj; i++) ts[i + 1] = Math.max(0.2, Math.min(0.95, js.get(i)[0])); sc[0] = 1; for (int i = 1; i <= nj; i++) sc[i] = i == 1 ? 0.62 : 0.42;
+    for (int i = 0; i <= nj; i++) {                                           // each part, drawn from the outer one in, so the inner one's end lies over the heel of the next
+      int q = nj - i; double t0 = q == 0 ? 0 : Math.max(0, ts[q] - 0.12), t1 = ts[q + 1];
+      double[][] poly = band(pole, t0, t1, sc[q]);
+      if (!GfxCloth.sparFill(dr, poly, "mast", W, tf, pole[0][0], pole[0][1], 1, 0, 255)) poly(dr, poly, W, 255, tf);
+      line(dr, poly[0][0], poly[0][1], poly[3][0], poly[3][1], 1.0, dark, 255, tf); line(dr, poly[1][0], poly[1][1], poly[2][0], poly[2][1], 1.0, dark, 255, tf);
+    }
+    for (int i = 0; i < nj; i++) { int jt = (int) js.get(i)[1]; if (jt != 8 && jt != 9) jt = i == 0 ? 8 : 9; spritJoint(dr, pole, ts[i + 1], sc[i], sc[i + 1], jt, tf, W, dark, hi); }
+    return true;
+  }
+  /** the part of the pole between t0 and t1 (0 = heel, 1 = tip), its width scaled to s about the centre line: {left base, right base, right tip, left tip} like the pole itself */
+  static double[][] band(double[][] p, double t0, double t1, double s) {
+    double[] a0 = lerp(p[0], p[3], t0), a1 = lerp(p[0], p[3], t1), b0 = lerp(p[1], p[2], t0), b1 = lerp(p[1], p[2], t1);
+    double[] c0 = { (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2 }, c1 = { (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2 };
+    return new double[][] { { c0[0] + (a0[0] - c0[0]) * s, c0[1] + (a0[1] - c0[1]) * s }, { c0[0] + (b0[0] - c0[0]) * s, c0[1] + (b0[1] - c0[1]) * s }, { c1[0] + (b1[0] - c1[0]) * s, c1[1] + (b1[1] - c1[1]) * s }, { c1[0] + (a1[0] - c1[0]) * s, c1[1] + (a1[1] - c1[1]) * s } };
+  }
+  static double[] lerp(double[] a, double[] b, double t) { return new double[] { a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t }; }
+  /** the joint at t between a part of width scale sIn (inner, thicker) and sOut (outer): 8 = cap and saddle, 9 = bees and wythe */
+  static void spritJoint(Painter dr, double[][] p, double t, double sIn, double sOut, int jt, Tf tf, double[] W, double[] dark, double[] hi) {
+    double[] a = lerp(p[0], p[3], t), b = lerp(p[1], p[2], t), c = { (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 };
+    double[] a0 = lerp(p[0], p[3], 0), b0 = lerp(p[1], p[2], 0), a1 = lerp(p[0], p[3], 1), b1 = lerp(p[1], p[2], 1); double[] cb = { (a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2 }, ct = { (a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2 };
+    double L = Math.hypot(ct[0] - cb[0], ct[1] - cb[1]); if (L < 1) return; final double ux = (ct[0] - cb[0]) / L, uy = (ct[1] - cb[1]) / L; final boolean fl = ux > 0;      // n points up on the screen
+    final double nx = fl ? uy : -uy, ny = fl ? -ux : ux;
+    double hw = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 * sIn, hwo = hw * sOut / Math.max(0.01, sIn);
+    java.util.function.BiFunction<Double, Double, double[]> P = (al, ac) -> new double[] { c[0] + ux * al + nx * ac, c[1] + uy * al + ny * ac };       // along the axis, across it (+ up)
+    java.util.function.BiConsumer<double[][], double[]> fill = (q, col) -> { poly(dr, q, col, 255, tf); for (int i = 0; i < q.length; i++) { double[] u = q[i], v = q[(i + 1) % q.length]; line(dr, u[0], u[1], v[0], v[1], 0.8, dark, 255, tf); } };
+    if (jt == 8) {
+      double cl = hw * 1.5, ch = hw * 1.45;                                                              // the cap: a heavy block on the end of the bowsprit
+      fill.accept(new double[][] { P.apply(-cl, -ch), P.apply(cl * 0.4, -ch), P.apply(cl * 0.4, ch), P.apply(-cl, ch) }, rgb(W, 0.85));
+      fill.accept(new double[][] { P.apply(-cl * 0.5, ch), P.apply(cl * 0.3, ch), P.apply(cl * 0.3, ch + hw * 0.7), P.apply(-cl * 0.5, ch + hw * 0.7) }, rgb(W, 0.7));       // the saddle the jib-boom rests in
+      for (int q = 0; q < 4; q++) { double al = -hw * 3.2 + q * hw * 0.7; fill2(dr, tf, P.apply(al, -hwo * 1.25), P.apply(al, hwo * 1.25 + hw * 0.7), 2.0, new double[] { 196, 160, 98 }); }       // the heel lashing: turns of rope round the boom heel
+      double[] ch0 = P.apply(-hw * 2.6, -hwo), ch1 = P.apply(-cl * 0.8, -ch);                                         // the heel chain
+      for (int q = 0; q <= 4; q++) { double[] z = lerp(ch0, ch1, q / 4.0); circle(dr, z[0], z[1], 0.9, IRON, 255, tf, 6); }
+      double[] f0 = P.apply(-cl * 0.1, -ch * 0.9), f1 = P.apply(-cl * 0.1, ch * 0.9); line(dr, f0[0], f0[1], f1[0], f1[1], 1.4, IRON, 255, tf);       // the fid through the cap
+    } else {
+      double bl = hw * 3.0, bh = hw * 0.8;                                                               // the bees: two cheek blocks bolted on the sides of the bowsprit end, with a sheave each
+      fill.accept(new double[][] { P.apply(-bl, -hw), P.apply(hw * 0.6, -hw), P.apply(hw * 0.6, -hw - bh), P.apply(-bl, -hw - bh * 0.4) }, rgb(W, 0.8));
+      fill.accept(new double[][] { P.apply(-bl, hw), P.apply(hw * 0.6, hw), P.apply(hw * 0.6, hw + bh), P.apply(-bl, hw + bh * 0.4) }, rgb(W, 0.8));
+      for (double al : new double[] { -bl * 0.45, 0 }) { double[] z = P.apply(al, hw + bh * 0.5); circle(dr, z[0], z[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); double[] z2 = P.apply(al, -hw - bh * 0.5); circle(dr, z2[0], z2[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); }
+      for (double al : new double[] { hw * 0.9, hw * 1.7 }) fill2(dr, tf, P.apply(al, -hwo * 1.3), P.apply(al, hwo * 1.3), 2.6, IRON);                       // the wythe: iron hoops that bind the flying jib-boom to the jib-boom
+      fill2(dr, tf, P.apply(-bl * 0.9, -hw * 1.1), P.apply(-bl * 0.9, hw * 1.1), 2.2, IRON);
+    }
+  }
+  static void fill2(Painter dr, Tf tf, double[] a, double[] b, double th, double[] col) { line(dr, a[0], a[1], b[0], b[1], th, col, 255, tf); }
 }

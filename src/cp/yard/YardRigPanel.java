@@ -226,6 +226,15 @@ public abstract class YardRigPanel extends YardRigTools {
         y.hint("Real bowsprits rise at different angles, and many start inside the hull: put the foot inside the hull and set the heel so the spar comes out of the stem.", Yui.HINT, 10.5);
         posSlider(y, "bsa", "Angle above the horizontal", 0, 70, 1, 90 - Math.toDegrees(Sails.BOW_LEAN + n(k, "ang", 0)), (mi, si, kk, v) -> { double a = Math.toRadians(90 - v) - Sails.BOW_LEAN; if (Math.abs(a) < 1e-4) kk.remove("ang"); else kk.put("ang", a); });
         posSlider(y, "bsh", "Heel inside the hull", 0, 150, 5, n(k, "hin", 0), (mi, si, kk, v) -> { if (v <= 0) kk.remove("hin"); else kk.put("hin", v); });
+        y.head("BOWSPRIT PARTS AND JOINTS");
+        y.hint("A big bowsprit is built in parts: the bowsprit, then the jib-boom, then the flying jib-boom. Each joint is either a cap and saddle with heel lashing, chain and fid, or bees and wythe.", Yui.HINT, 10.5);
+        { List<Object> bj = L(k.get("bj")); int nb = bj == null ? 0 : bj.size();
+          if (y.btn("Parts: " + (nb == 0 ? "one plain pole" : nb == 1 ? "bowsprit + jib-boom" : "bowsprit + jib-boom + flying jib-boom") + " (click)")) withMast((kk, dd) -> { List<Object> l = L(kk.get("bj")); int c = l == null ? 0 : l.size(); ArrayList<Object> nl = new ArrayList<>();
+            for (int q = 0; q < (c + 1) % 3; q++) { LinkedHashMap<String, Object> mq = new LinkedHashMap<>(); mq.put("f", q == 0 ? 0.55 : 0.82); if (q < c) { Map<String, Object> o = O(l.get(q)); mq.put("f", o.get("f")); if (o.get("jt") != null) mq.put("jt", o.get("jt")); } nl.add(mq); }
+            if (nl.isEmpty()) kk.remove("bj"); else kk.put("bj", nl); });
+          for (int q = 0; bj != null && q < bj.size() && q < 2; q++) { final int fq = q; Map<String, Object> o = O(bj.get(q)); int jt0 = (int) n(o, "jt", 0);
+            posSlider(y, "bjf" + q, "Joint " + (q + 1) + " position", 10, 95, 1, n(o, "f", 0.55) * 100, (mi, si, kk, v) -> { List<Object> l = L(kk.get("bj")); if (l != null && fq < l.size()) O(l.get(fq)).put("f", v / 100.0); });
+            if (y.btn("Joint " + (q + 1) + ": " + cp.draw.MastBuild.BJOINTS[Math.max(0, Math.min(2, jt0 == 0 ? 0 : jt0 - 7))] + " (click)")) withMast((kk, dd) -> { List<Object> l = L(kk.get("bj")); if (l != null && fq < l.size()) { int cur = (int) n(O(l.get(fq)), "jt", 0); int nx = cur == 0 ? 8 : cur == 8 ? 9 : 0; if (nx == 0) O(l.get(fq)).remove("jt"); else O(l.get(fq)).put("jt", (double) nx); } }); } }
       }
       if (sp && isSpar(k) && y.btn("Add sprit topsail on this bowsprit")) {
         String why = canAddRig("sprittop");
