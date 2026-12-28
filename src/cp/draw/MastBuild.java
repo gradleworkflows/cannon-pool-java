@@ -19,9 +19,9 @@ public final class MastBuild {
   public static final String[] JOINTS = { "by era", "1 Fidded doubling (cap, trestle-trees, fid)", "2 Cross-tree and trestle-tree fid joint", "3 Continuous pole with shoulder / stop", "4 Step-and-cap joint (stepped heel, ring cap)", "5 Double iron collar / clasp hoop", "6 Lashed / woolded overlap", "7 Scarfed and hooped extension" };
   /** the joint type used at joint k (0 = lowest) */
   static int jtOf(Mast m, Rig.XtPt x, int k) { if (x != null && x.jt > 0 && x.jt <= 7) return x.jt; int e = era(m); return e == 0 ? (k == 0 ? 1 : 6) : e == 1 ? (k == 0 ? 1 : 2) : (k == 0 ? 1 : 5); }
-  static double ratioOf(int jt) { return jt == 3 ? 0.80 : jt == 7 ? 0.92 : jt == 5 ? 0.82 : 0.72; }
+  static double ratioOf(int jt) { return jt == 3 ? 0.86 : jt == 7 ? 0.92 : jt == 5 ? 0.82 : 0.72; }
   static double fwdOf(int jt) { return jt == 3 || jt == 7 ? 0 : jt == 5 ? 0.35 : 1.0; }
-  static double mhOf(int jt, double pw) { return jt == 1 || jt == 2 || jt == 4 ? Math.max(9, pw * 1.5) : jt == 6 ? Math.max(5, pw) : 3; }
+  static double mhOf(int jt, double pw) { return jt == 2 ? Math.max(15, pw * 2.4) : jt == 1 ? Math.max(9, pw * 1.5) : jt == 4 ? Math.max(16, pw * 2.4) : jt == 5 ? Math.max(18, pw * 2.7) : jt == 6 ? Math.max(5, pw) : 0; }
   static double ovOf(int jt, double pw, double len) { double o = jt == 1 ? pw * 4.5 : jt == 2 ? pw * 3 : jt == 4 ? pw * 3.4 : jt == 5 ? pw * 2.4 : jt == 6 ? pw * 8 : 0; return Math.min(o, len * 0.3); }
   static ArrayList<Rig.XtPt> joints(Mast m) { ArrayList<Rig.XtPt> js = new ArrayList<>(); for (Rig.XtPt x : Rig.xtPts(m)) if (!x.nest) js.add(x); js.sort((a, b) -> Double.compare(b.y, a.y)); return js; }
   static double kThickOf(Mast m) { int e = era(m); return e == 0 ? 1.18 : e == 1 ? 1.0 : 0.88; }
@@ -41,9 +41,9 @@ public final class MastBuild {
       double a = yLo[i], b = yHi[i]; if (a - b < 4) continue; double cx = CX[i], sc = SC[i]; int jh = i < n - 1 ? jt[i] : 0, jl = i > 0 ? jt[i - 1] : 0;
       double fT = (m.y - b) / m.h, fL = (m.y - a) / m.h;
       double wT = 2 * pw * (1 - 0.53 * fT) * kThick * sc, wL = 2 * pw * (1 - 0.53 * fL) * kThick * sc;
-      double ov = i == 0 ? 0 : ovOf(jl, pw, a - b);                            // the heel of this stage goes down beside the head of the one below
-      double[][] sl = { { cx - wL / 2, a + ov }, { cx + wL / 2, a + ov }, { cx + wT / 2, b + 4 }, { cx - wT / 2, b + 4 } };
-      if (jl == 7) { sl[0][1] = a; sl[1][1] = a; }
+      double ov = i == 0 ? 0 : jl == 1 || jl == 2 ? mhOf(jl, pw) - 2 : jl == 4 ? mhOf(jl, pw) - 6.5 : jl == 5 ? 13 : ovOf(jl, pw, a - b);       // the heel of a fidded stage rests on top of the trestle-trees (a step block under it for type 4)                            // the heel of this stage goes down beside the head of the one below
+      double topY = jh == 3 || jh == 7 ? b : b + 4;                              // a continuous pole or a scarf has no gap at the joint
+      double[][] sl = { { cx - wL / 2, a + ov }, { cx + wL / 2, a + ov }, { cx + wT / 2, topY }, { cx - wT / 2, topY } };
       if (!GfxCloth.sparFill(dr, sl, "mast", i == 0 ? W : rgb(W, 1.04), tf, cx, m.y, 1, 0, 255)) poly(dr, sl, W, 255, tf);
       line(dr, sl[0][0], sl[0][1], sl[3][0], sl[3][1], 1.2, dark, 255, tf); line(dr, sl[1][0], sl[1][1], sl[2][0], sl[2][1], 1.2, dark, 255, tf);
       if (i > 0) heel(dr, m, tf, W, dark, e, jl, cx, CX[i - 1], a, ov, wL, SC[i - 1], pw, kThick, m.y, m.h);
@@ -68,39 +68,36 @@ public final class MastBuild {
       line(dr, cx - cwj, b - ch * 0.6, cx + cwj, b - ch * 0.6, 1.4, hi, 255, tf); for (int sg = -1; sg <= 1; sg += 2) circle(dr, cx + sg * cwj * 0.85, b, 1.1, hi, 255, tf, 6);
       circle(dr, cx + cwj * 0.5, b - ch * 0.6 - 2.2, Math.max(1.2, pw * 0.22), IRON, 255, tf, 8);                                                      // the top-rope sheave in the head of the stage above
       if (jt == 4) poly(dr, new double[][] { { cx - cwj - 1, b - ch * 0.6 }, { cx + cwj + 1, b - ch * 0.6 }, { cx + cwj + 1, b - ch * 0.6 - 2.6 }, { cx - cwj - 1, b - ch * 0.6 - 2.6 } }, IRON, 255, tf);       // the ring cap on top
-    } else if (jt == 5) {                                                      // double iron collar: two hoops with clasp lugs
-      for (double dy : new double[] { 0, 5.5 }) { poly(dr, new double[][] { { cx - wT * 0.5 - 1.2, b + dy + 3 }, { cx + wT * 0.5 + 1.2, b + dy + 3 }, { cx + wT * 0.5 + 1.2, b + dy }, { cx - wT * 0.5 - 1.2, b + dy } }, IRON, 255, tf); }
-      for (int sg = -1; sg <= 1; sg += 2) circle(dr, cx + sg * (wT * 0.5 + 1.8), b + 3, 1.3, IRON, 255, tf, 6);
-    } else if (jt == 6) {                                                      // lashed: a small round head and the rope bands
-      poly(dr, new double[][] { { cx - wT * 0.55, b + 4 }, { cx + wT * 0.55, b + 4 }, { cx + wT * 0.4, b - 3 }, { cx - wT * 0.4, b - 3 } }, dark, 255, tf);
-      for (int q = 0; q < 3; q++) GfxCloth.band(dr, "rope", cx, b + 6 + q * 3.6, 1, 0, wT * 1.1, 2.4, tf, 255);
-    } else if (jt == 3) {                                                      // the shoulder: the pole steps down here, an iron band holds the stop
-      poly(dr, new double[][] { { cx - wT * 0.5 - 2.4, b + 6 }, { cx + wT * 0.5 + 2.4, b + 6 }, { cx + wT * 0.5 + 0.6, b }, { cx - wT * 0.5 - 0.6, b } }, rgb(W, 0.9), 255, tf);
-      poly(dr, new double[][] { { cx - wT * 0.5 - 2.6, b + 8.5 }, { cx + wT * 0.5 + 2.6, b + 8.5 }, { cx + wT * 0.5 + 2.6, b + 6 }, { cx - wT * 0.5 - 2.6, b + 6 } }, IRON, 255, tf);
-    } else if (jt == 7) {                                                      // hoops round the scarf
-      for (double dy : new double[] { 3, 9 }) poly(dr, new double[][] { { cx - wT * 0.5 - 1, b + dy + 2.2 }, { cx + wT * 0.5 + 1, b + dy + 2.2 }, { cx + wT * 0.5 + 1, b + dy }, { cx - wT * 0.5 - 1, b + dy } }, IRON, 255, tf);
+    } else if (jt == 5) {                                                      // the collars are drawn with the heel of the stage above (they go round both spars)
+    } else if (jt == 6) {                                                      // lashed: nothing on the head, the bands are drawn with the heel
+    } else if (jt == 3) {                                                      // a subtle shoulder: the pole steps down a little, one iron collar where the rigging attaches
+      poly(dr, new double[][] { { cx - wT * 0.5 - 1.3, b + 2.6 }, { cx + wT * 0.5 + 1.3, b + 2.6 }, { cx + wT * 0.5 + 1.3, b }, { cx - wT * 0.5 - 1.3, b } }, IRON, 255, tf);
     }
   }
 
   /** the heel of a stage and what holds it to the head below (fid and fid-hole, tenon, step, hoop, lashing, scarf) */
   static void heel(Painter dr, Mast m, Tf tf, double[] W, double[] dark, int e, int jt, double cx, double cxLow, double a, double ov, double wL, double scLow, double pw, double kThick, double my, double mhgt) {
-    double ys = a + ov * 0.55, hwid = wL * 0.5;
+    double hwid = wL * 0.5, bot = a + ov;
+    double xl = Math.min(cx, cxLow) - Math.max(wL, 2 * pw * kThick * scLow) / 2, xr = Math.max(cx, cxLow) + Math.max(wL, 2 * pw * kThick * scLow) / 2;
     if (jt == 1 || jt == 2) {
-      poly(dr, new double[][] { { cx - wL * 0.18, ys - 1.8 }, { cx + wL * 0.18, ys - 1.8 }, { cx + wL * 0.18, ys + 1.8 }, { cx - wL * 0.18, ys + 1.8 } }, rgb(W, 0.3), 255, tf);       // the fid-hole through the heel
-      poly(dr, new double[][] { { cx - hwid - 1.6, ys - 1.0 }, { cx + hwid + 1.6, ys - 0.6 }, { cx + hwid + 1.6, ys + 0.8 }, { cx - hwid - 1.6, ys + 1.0 } }, e == 2 ? IRON : rgb(W, 1.45), 255, tf);       // the fid: a wedge pin of iron or hardwood
-      poly(dr, new double[][] { { cx - wL * 0.22, a + ov }, { cx + wL * 0.22, a + ov }, { cx + wL * 0.22, a + ov + 4 }, { cx - wL * 0.22, a + ov + 4 } }, rgb(W, 0.8), 255, tf);       // the heel tenon: square, it sits on the trestle-trees
+      poly(dr, new double[][] { { cx - wL * 0.2, bot - 7 }, { cx + wL * 0.2, bot - 7 }, { cx + wL * 0.2, bot - 3.6 }, { cx - wL * 0.2, bot - 3.6 } }, rgb(W, 0.3), 255, tf);       // the fid-hole through the heel
+      poly(dr, new double[][] { { cx - hwid - 2.4, bot - 3.4 }, { cx + hwid + 2.4, bot - 3.0 }, { cx + hwid + 2.4, bot - 0.2 }, { cx - hwid - 2.4, bot - 0.2 } }, e == 2 ? IRON : rgb(W, 1.45), 255, tf);       // the fid: a pin through the heel, lying flush on top of the trestle-trees
+      line(dr, cx - hwid - 2.4, bot - 3.4, cx + hwid + 2.4, bot - 3.0, 0.7, dark, 255, tf);
     } else if (jt == 4) {
-      poly(dr, new double[][] { { cx, a + ov - ov * 0.4 }, { cx + hwid, a + ov - ov * 0.4 }, { cx + hwid, a + ov }, { cx, a + ov } }, rgb(W, 0.35), 255, tf);       // the stepped heel: a notch that sits on the head below
-      poly(dr, new double[][] { { cx - hwid - 0.8, ys - 1.4 }, { cx + hwid + 0.8, ys - 1.4 }, { cx + hwid + 0.8, ys + 1.4 }, { cx - hwid - 0.8, ys + 1.4 } }, e == 2 ? IRON : rgb(W, 0.4), 255, tf);
-    } else if (jt == 5) {
-      poly(dr, new double[][] { { cx - hwid - 1.2, a + ov - 3 }, { cx + hwid + 1.2, a + ov - 3 }, { cx + hwid + 1.2, a + ov }, { cx - hwid - 1.2, a + ov } }, IRON, 255, tf);
-      for (int sg = -1; sg <= 1; sg += 2) circle(dr, cx + sg * (hwid + 1.8), a + ov - 1.5, 1.3, IRON, 255, tf, 6);
+      poly(dr, new double[][] { { cx - wL * 0.75, bot }, { cx + wL * 0.75, bot }, { cx + wL * 0.75, bot + 4.5 }, { cx - wL * 0.75, bot + 4.5 } }, rgb(W, 0.7), 255, tf);       // a wooden step block on the trestle-trees: the flat heel stands on it
+      line(dr, cx - wL * 0.75, bot, cx + wL * 0.75, bot, 1.0, dark, 255, tf); line(dr, cx - wL * 0.75, bot + 4.5, cx + wL * 0.75, bot + 4.5, 0.8, dark, 255, tf);
+      poly(dr, new double[][] { { cx - hwid - 0.8, a + ov * 0.4 - 1.4 }, { cx + hwid + 0.8, a + ov * 0.4 - 1.4 }, { cx + hwid + 0.8, a + ov * 0.4 + 1.4 }, { cx - hwid - 0.8, a + ov * 0.4 + 1.4 } }, e == 2 ? IRON : rgb(W, 0.4), 255, tf);
+    } else if (jt == 5) {                                                      // two iron collars round both spars; the heel passes through them and ends on a small stop under the lower one
+      for (double dy : new double[] { 1.0, 6.5 }) { poly(dr, new double[][] { { xl - 1.3, a + dy }, { xr + 1.3, a + dy }, { xr + 1.3, a + dy + 3.0 }, { xl - 1.3, a + dy + 3.0 } }, IRON, 255, tf);
+        for (int sg = -1; sg <= 1; sg += 2) circle(dr, sg < 0 ? xl - 2.0 : xr + 2.0, a + dy + 1.5, 1.4, IRON, 255, tf, 6); }
+      poly(dr, new double[][] { { cx - wL * 0.8, bot }, { cx + wL * 0.8, bot }, { cx + wL * 0.8, bot + 3.4 }, { cx - wL * 0.8, bot + 3.4 } }, IRON, 255, tf);       // the stop / heel rest
     } else if (jt == 6) {
-      double xl = Math.min(cx, cxLow) - Math.max(wL, 2 * pw * kThick * scLow) / 2, xr = Math.max(cx, cxLow) + Math.max(wL, 2 * pw * kThick * scLow) / 2;
       for (double yy = a + 2; yy < a + ov; yy += 4.4) GfxCloth.band(dr, "rope", (xl + xr) / 2, yy, 1, 0, xr - xl + 0.6, 2.6, tf, 255);       // the long lashing: many turns of rope round both spars
-    } else if (jt == 7) {
-      line(dr, cx - hwid, a + wL * 1.6, cx + hwid, a - wL * 1.6, 1.0, dark, 255, tf);                                                       // the scarf: the long diagonal seam
-      line(dr, cx - hwid, a + wL * 1.6 + 1.4, cx + hwid, a - wL * 1.6 + 1.4, 0.6, rgb(W, 1.4), 255, tf);
+    } else if (jt == 7) {                                                      // the scarf: a long diagonal cut where the two spars meet, with iron hoops directly over the seam
+      double sl = wL * 1.5, ww = wL * 0.5;
+      poly(dr, new double[][] { { cx - ww, a + sl }, { cx + ww, a - sl }, { cx + ww, a - sl + 2.8 }, { cx - ww, a + sl + 2.8 } }, rgb(W, 0.3), 255, tf);
+      line(dr, cx - ww, a + sl - 0.8, cx + ww, a - sl - 0.8, 0.7, rgb(W, 1.45), 255, tf);
+      for (double f : new double[] { -0.62, 0, 0.62 }) poly(dr, new double[][] { { cx - ww - 1.2, a + sl * f - 1.3 }, { cx + ww + 1.2, a + sl * f - 1.3 }, { cx + ww + 1.2, a + sl * f + 1.3 }, { cx - ww - 1.2, a + sl * f + 1.3 } }, IRON, 255, tf);
     }
   }
   /** how far forward the axis of stage k stands from the lower mast's axis */
@@ -111,6 +108,7 @@ public final class MastBuild {
   public static void joint(Painter dr, Mast m, Rig.XtPt x, boolean lowest, Tf tf, double[] YARD) {
     int e = era(m); double[] W = woodOf(m, YARD); double pwh = (m.pw != 0 ? m.pw : 7) / 2, w = x.w;
     double cx = axisX(m, x.y); if (x.nest) { nest(dr, m, x, tf, W, e, cx); return; }
+    { ArrayList<Rig.XtPt> jj = joints(m); int kk = 0; for (Rig.XtPt q : jj) if (q.y > x.y + 0.5) kk++; int jtt = jtOf(m, x, kk); if (jtt == 3 || jtt == 6 || jtt == 7) return; }       // a continuous pole, a lashed overlap and a scarf have no platform and no braces
     int kd = x.kd; boolean isTop = kd == 2 || (kd == 0 && lowest && x.jt != 2);
     double[] dk = rgb(W, 0.62), lt = rgb(W, 1.3), mid = rgb(W, 1.0);
     for (int sg = -1; sg <= 1; sg += 2) { line(dr, cx + sg * pwh, x.y + Math.min(20, w * 0.9), cx + sg * w * 0.92, x.y + 1, 2.0, rgb(W, 0.85), 255, tf); }       // the trestletrees / brackets from the mast
@@ -158,9 +156,9 @@ public final class MastBuild {
   public static boolean sprit(Painter dr, Mast m, double[][] pole, Tf tf, double[] POLE) {
     if (!Sails.isSpar(m) || m.bj == null || m.bj.isEmpty() || pole == null || pole.length < 4) return false;
     ArrayList<double[]> js = new ArrayList<>(m.bj); js.sort((a, b) -> Double.compare(a[0], b[0])); int nj = Math.min(2, js.size());
-    double[] W = POLE, dark = rgb(W, 0.6), hi = rgb(W, 1.45); double[] ts = new double[nj + 2]; double[] sc = new double[nj + 1]; ts[0] = 0; ts[nj + 1] = 1; for (int i = 0; i < nj; i++) ts[i + 1] = Math.max(0.2, Math.min(0.95, js.get(i)[0])); sc[0] = 1; for (int i = 1; i <= nj; i++) sc[i] = i == 1 ? 0.62 : 0.42;
-    for (int i = 0; i <= nj; i++) {                                           // each part, drawn from the outer one in, so the inner one's end lies over the heel of the next
-      int q = nj - i; double t0 = q == 0 ? 0 : Math.max(0, ts[q] - 0.12), t1 = ts[q + 1];
+    double[] W = POLE, dark = rgb(W, 0.6), hi = rgb(W, 1.45); double[] ts = new double[nj + 2]; double[] sc = new double[nj + 1]; ts[0] = 0; ts[nj + 1] = 1; for (int i = 0; i < nj; i++) ts[i + 1] = Math.max(0.2, Math.min(0.95, js.get(i)[0])); sc[0] = 1; for (int i = 1; i <= nj; i++) { int jti = (int) js.get(i - 1)[1]; if (jti != 8 && jti != 9) jti = i == 1 ? 8 : 9; sc[i] = Math.min(sc[i - 1] * 0.7, jti == 9 ? 0.40 : 0.62); }
+    for (int i = 0; i <= nj; i++) {                                           // each part, from the thick bowsprit out: the thinner part lies over the end of the one before
+      int q = i; double t0 = q == 0 ? 0 : Math.max(0, ts[q] - 0.12), t1 = ts[q + 1];
       double[][] poly = band(pole, t0, t1, sc[q]);
       if (!GfxCloth.sparFill(dr, poly, "mast", W, tf, pole[0][0], pole[0][1], 1, 0, 255)) poly(dr, poly, W, 255, tf);
       line(dr, poly[0][0], poly[0][1], poly[3][0], poly[3][1], 1.0, dark, 255, tf); line(dr, poly[1][0], poly[1][1], poly[2][0], poly[2][1], 1.0, dark, 255, tf);
@@ -193,12 +191,17 @@ public final class MastBuild {
       for (int q = 0; q <= 4; q++) { double[] z = lerp(ch0, ch1, q / 4.0); circle(dr, z[0], z[1], 0.9, IRON, 255, tf, 6); }
       double[] f0 = P.apply(-cl * 0.1, -ch * 0.9), f1 = P.apply(-cl * 0.1, ch * 0.9); line(dr, f0[0], f0[1], f1[0], f1[1], 1.4, IRON, 255, tf);       // the fid through the cap
     } else {
-      double bl = hw * 3.0, bh = hw * 0.8;                                                               // the bees: two cheek blocks bolted on the sides of the bowsprit end, with a sheave each
-      fill.accept(new double[][] { P.apply(-bl, -hw), P.apply(hw * 0.6, -hw), P.apply(hw * 0.6, -hw - bh), P.apply(-bl, -hw - bh * 0.4) }, rgb(W, 0.8));
-      fill.accept(new double[][] { P.apply(-bl, hw), P.apply(hw * 0.6, hw), P.apply(hw * 0.6, hw + bh), P.apply(-bl, hw + bh * 0.4) }, rgb(W, 0.8));
-      for (double al : new double[] { -bl * 0.45, 0 }) { double[] z = P.apply(al, hw + bh * 0.5); circle(dr, z[0], z[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); double[] z2 = P.apply(al, -hw - bh * 0.5); circle(dr, z2[0], z2[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); }
-      for (double al : new double[] { hw * 0.9, hw * 1.7 }) fill2(dr, tf, P.apply(al, -hwo * 1.3), P.apply(al, hwo * 1.3), 2.6, IRON);                       // the wythe: iron hoops that bind the flying jib-boom to the jib-boom
-      fill2(dr, tf, P.apply(-bl * 0.9, -hw * 1.1), P.apply(-bl * 0.9, hw * 1.1), 2.2, IRON);
+      double bl = hw * 3.0, bh = hw * 0.8;                                                               // the bees: two cheek blocks on the sides of the jib-boom end, with a sheave each
+      fill.accept(new double[][] { P.apply(-bl, -hw), P.apply(-hw * 0.4, -hw), P.apply(-hw * 0.4, -hw - bh), P.apply(-bl, -hw - bh * 0.4) }, rgb(W, 0.8));
+      fill.accept(new double[][] { P.apply(-bl, hw), P.apply(-hw * 0.4, hw), P.apply(-hw * 0.4, hw + bh), P.apply(-bl, hw + bh * 0.4) }, rgb(W, 0.8));
+      for (double al : new double[] { -bl * 0.7, -bl * 0.3 }) { double[] z = P.apply(al, hw + bh * 0.5); circle(dr, z[0], z[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); double[] z2 = P.apply(al, -hw - bh * 0.5); circle(dr, z2[0], z2[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); }
+      double hf = hwo;                                                                                     // the wythe: a figure-8 iron ring at the tip of the jib-boom, one loop round it, one round the heel of the thinner flying jib-boom
+      double r1 = hw * 1.15, r2 = Math.max(1.6, hf * 1.5), c1 = 0, c2 = hw * 0.15;
+      for (int q = 0; q < 2; q++) { double r = q == 0 ? r1 : r2, off = q == 0 ? -hw * 0.45 : hw * 0.6;
+        double[][] lp = { P.apply(-2.6, off - r), P.apply(2.6, off - r), P.apply(2.6, off + r), P.apply(-2.6, off + r) };
+        for (int z = 0; z < 4; z++) { double[] u = lp[z], v = lp[(z + 1) % 4]; line(dr, u[0], u[1], v[0], v[1], 1.5, IRON, 255, tf); } }       // two loops, one round each spar
+      double[] x0 = P.apply(-2.6, -hw * 0.45 + r1), x1 = P.apply(2.6, hw * 0.6 - r2), x2 = P.apply(-2.6, hw * 0.6 - r2), x3 = P.apply(2.6, -hw * 0.45 + r1);                  // the crossing in the middle of the 8
+      line(dr, x0[0], x0[1], x1[0], x1[1], 1.6, IRON, 255, tf); line(dr, x2[0], x2[1], x3[0], x3[1], 1.6, IRON, 255, tf);
     }
   }
   static void fill2(Painter dr, Tf tf, double[] a, double[] b, double th, double[] col) { line(dr, a[0], a[1], b[0], b[1], th, col, 255, tf); }
