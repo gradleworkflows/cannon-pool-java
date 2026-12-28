@@ -716,6 +716,29 @@ final class YardInt {
         y.ln(a[0], a[1], b[0], b[1], 1, new double[] { 120, 230, 255 }, 150, tf);
         for (double[] q : new double[][] { a, b }) { double[] s = y.dtf(q[0], q[1]); y.ring(s[0], s[1], 5, new double[] { 120, 230, 255 }, 255); } } }
   }
+  /** the masts and the bowsprit as timbers: the part above the deck, and the part that goes down inside the hull (mast step on the keel; the bowsprit heel back to the foremast) */
+  void drawMastsIn(Design d, Gfx.Tf tf, Batch2 dr0) {
+    double[] pole = { 150, 110, 70 }; Mast fore = null;
+    for (Mast m : d.masts) if (m.rig.equals("square") && m.x > (fore == null ? -1e9 : fore.x)) fore = m;
+    for (Mast m : d.masts) {
+      if (m.rig.equals("sprittop")) continue;
+      double w = Math.max(3.5, m.pw) * 0.5; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || m.rig.equals("sprit") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
+      double[] bx = { m.x, m.y }, tb;
+      if (spr) { double fx = fore != null ? fore.x : m.x - 80; double dx = tip[0] - m.x, dy = tip[1] - m.y; double t = dx != 0 ? (m.x - fx) / dx : 0; bx = new double[] { m.x - dx * t * (1 + 0.0), m.y - dy * t }; tb = tip; }
+      else { double yb = hullBottomAt(d, m.x, m.y); bx = new double[] { m.x, yb }; tb = tip; }
+      double dx = tb[0] - bx[0], dy = tb[1] - bx[1], l = Math.hypot(dx, dy); if (l < 1) continue; double nx = -dy / l * w, ny = dx / l * w;
+      double[][] q = { { bx[0] + nx, bx[1] + ny }, { tb[0] + nx * 0.6, tb[1] + ny * 0.6 }, { tb[0] - nx * 0.6, tb[1] - ny * 0.6 }, { bx[0] - nx, bx[1] - ny } };
+      if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf);
+      y.outline(q, 1, new double[] { 40, 28, 16 }, 220, tf);
+    }
+  }
+  /** the lowest hull point under (x, y0): where a mast steps on the keel */
+  static double hullBottomAt(Design d, double x, double y0) {
+    double best = y0;
+    for (Block bl : d.blocks) for (int i = 0; i < bl.pts.length; i++) { double[] p = bl.pts[i], q = bl.pts[(i + 1) % bl.pts.length];
+      if ((p[0] - x) * (q[0] - x) <= 0 && p[0] != q[0]) { double yy = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (yy > best) best = yy; } }
+    return best - 4;
+  }
   void draw(Ui ui) {
     y.ui = ui; y.sync(); settleMaterials(); Design d = y.td; Gfx.Tf tf = y.tf(); Batch2 dr0 = ui.rects; Nav nv = nav();
     ui.rect(0, 0, 1280, 720, new double[] { 13, 21, 33 }, 255);
@@ -746,6 +769,7 @@ final class YardInt {
       List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
       for (Design.Paint p : d.paint) if (p.free) for (double[][] pc : (p.ins ? java.util.Collections.singletonList(p.pts) : Geo.clipOutside(p.pts, hp))) { Body.PaintRt q = new Body.PaintRt(); q.free = true; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; fr.add(q); }
       if (!fr.isEmpty()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
+    drawMastsIn(d, tf, dr0);
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
