@@ -28,7 +28,19 @@ public final class Gfx {
     double k = clamp(255 * shade, 0, 255); dr.tex(map(tf, P), "stex:" + w, k, k, k, alpha, new double[] { u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1] });
   }
   public static void poly(Painter dr, double[][] P, double[] col, double alpha, Tf tf) { dr.fill(map(tf, P), col[0], col[1], col[2], alpha); }
+  /** every wooden or iron edge and bar is drawn with the real picture, not a flat colour (set false to compare) */
+  public static boolean texLines = true;
+  static boolean edgeTex(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, Tf tf) {
+    double mx = Math.max(col[0], Math.max(col[1], col[2])), mn = Math.min(col[0], Math.min(col[1], col[2]));
+    boolean wood = mx < 175 && col[0] > col[2] + 12 && col[0] >= col[1] && mx > 20, iron = mx < 170 && mx - mn < 22 && mx > 25;
+    if (!wood && !iron) return false;
+    double dx = x2 - x1, dy = y2 - y1, l = Jx.hypot(dx, dy); if (l < 0.05) return false;
+    if (iron) return GfxCloth.band(dr, "metal", (x1 + x2) / 2, (y1 + y2) / 2, -dy / l, dx / l, th, l + 0.5, tf, 255);
+    double nx = -dy / l * th / 2, ny = dx / l * th / 2;
+    return GfxCloth.sparFill(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, "mast", col, tf, x1, y1, 1, 0, 255);
+  }
   public static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
+    if (texLines && alpha >= 250 && th >= 0.7 && edgeTex(dr, x1, y1, x2, y2, th, col, tf)) return;
     if (tf != null) { double[] a = tf.at(x1, y1), b = tf.at(x2, y2); double[] o0 = tf.at(0, 0), u0 = tf.at(1, 0); double k = Jx.hypot(u0[0] - o0[0], u0[1] - o0[1]); x1 = a[0]; y1 = a[1]; x2 = b[0]; y2 = b[1]; th *= k; }
     double dx = x2 - x1, dy = y2 - y1, l = Jx.hypot(dx, dy); if (l == 0) l = 1; double nx = (-dy / l) * th / 2, ny = (dx / l) * th / 2;
     poly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, col, alpha, null);
