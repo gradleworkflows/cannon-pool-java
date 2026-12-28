@@ -58,24 +58,9 @@ public final class GfxMast {
     Tf tf = tf0;
     if (m.phi != 0) { final double c = Math.cos(m.phi), sn = Math.sin(m.phi), bx = m.x, by = m.y; tf = (x, y) -> { double X = x - bx, Y = y - by, rx = bx + X * c - Y * sn, ry = by + X * sn + Y * c; return tf0 != null ? tf0.at(rx, ry) : new double[] { rx, ry }; }; }
     if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && m.sty != 0) mastFittings(dr, m, tf);
-    if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && !m.rig.equals("sprittop")) sections(dr, m, tf, YARD);
-    for (Rig.XtPt x : Rig.xtPts(m)) {
-      double pwh = (m.pw != 0 ? m.pw : 7) / 2;
-      if (x.nest) { Art.Can A = Art.can("nest"); if (A != null && Gfx.sprite(dr, "nest", m.x, x.y, 0, 1, false, Math.max(2 * x.w, (m.pw != 0 ? m.pw : 7) * 5) / A.w, tf, 255, null)) continue; }
-      else { Art.Can A = Art.can("top"); if (A != null && Gfx.sprite(dr, "top", m.x, x.y, 0, 1, false, (2 * x.w) / A.w, tf, 255, null)) continue; }
-      if (!x.nest) {
-        line(dr, x.x0, x.y, x.x1, x.y, 3.6, rgb(YARD, 1), 255, tf);
-        for (int sg = -1; sg <= 1; sg += 2) line(dr, m.x + sg * pwh, x.y + Math.min(16, x.w * 0.9), m.x + sg * x.w * 0.9, x.y + 1, 1.8, rgb(YARD, 0.85), 255, tf);
-        for (int sg = -1; sg <= 1; sg += 2) circle(dr, m.x + sg * x.w, x.y, 2.2, rgb(YARD, 1.3), 255, tf, 8);
-      } else {
-        double hh = Math.max(11, x.w * 0.9), bw = x.w * 0.78;
-        poly(dr, new double[][] { { m.x - bw, x.y }, { m.x + bw, x.y }, { m.x + x.w, x.y - hh }, { m.x - x.w, x.y - hh } }, rgb(YARD, 1.05), 255, tf);
-        for (int q = -2; q <= 2; q++) line(dr, m.x + q * bw / 2.4, x.y, m.x + q * x.w / 2.4, x.y - hh, 0.8, rgb(YARD, 0.6), 255, tf);
-        line(dr, m.x - x.w, x.y - hh, m.x + x.w, x.y - hh, 2.2, rgb(YARD, 1.35), 255, tf);
-        line(dr, m.x - bw, x.y - hh * 0.5, m.x + bw * 1.1, x.y - hh * 0.5, 1.2, rgb(YARD, 0.55), 255, tf);
-        line(dr, m.x - bw, x.y, m.x + bw, x.y, 2.4, rgb(YARD, 0.7), 255, tf);
-      }
-    }
+    if (!Sails.isRopeSail(m) && !Sails.isFixed(m) && !m.rig.equals("sprittop")) MastBuild.stages(dr, m, tf, YARD);
+    { ArrayList<Rig.XtPt> pj = Rig.xtPts(m); double lowY = -1e18; for (Rig.XtPt x : pj) if (!x.nest && x.y > lowY) lowY = x.y;
+      for (Rig.XtPt x : pj) MastBuild.joint(dr, m, x, !x.nest && x.y == lowY, tf, YARD); }
   }
   /** a cloth outline that is not convex (the scalloped foot of a half-furled sail) cut into thin vertical slabs, each of them near enough to convex to be filled alone */
   static ArrayList<double[][]> slabs(double[][] s) {

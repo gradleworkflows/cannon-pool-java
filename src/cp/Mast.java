@@ -9,7 +9,7 @@ public final class Mast {
   /** depth across the beam (the bow / stern views): 0 = the centreline, + toward the viewer's right when looking at the bow */
   public double z;
   /** a crosstree or crow's nest */
-  public static final class Xt { public double f, wf; public boolean nest; }
+  public static final class Xt { public double f, wf; public boolean nest; /** 0 auto, 1 crosstrees only, 2 top (platform) */ public int kd; }
   /** a free-shaped sail: corners (u, w), edge bulges, optional spars (each end = corner index or free point), iron rings */
   public static final class Cust {
     public double[][] v; public double[] k; public ArrayList<Object[]> sp; public int[] rg;
@@ -25,6 +25,7 @@ public final class Mast {
   /** per sail, at sea: the two lower corners, which are tied, the cloth area, its drive factor */
   public static final class SailRt { public double[][] c; public boolean[] att, tied0; public double area, f; }   // tied0: the corners that had a sheet or tack when the ship was made
 
+  /** the era of the staged mast: 0 1500s-1600s, 1 1700s, 2 1800s; mc = the wood colour override (RGB) */ public int ms = 1; public double[] mc;
   public double x, y, h; public String rig = "square"; public int tiers = 1;
   public double pw = 7, sw = 1; public double[] ss, ys, sx, sv, so, swh, stx; public int sty, ml; public boolean flip; public double rg = 1; public int wood = Integer.MIN_VALUE;
   public double phi, om, rust = 1, hin, ang; public Cust[] cs; /** studding (side) sails: per tier, bit 1 = a sail fore of the course, bit 2 = aft of it */ public int[] stud; public ArrayList<Xt> xt;
@@ -40,10 +41,10 @@ public final class Mast {
     Mast m = new Mast(); m.z = num(j, "z", 0); m.x = num(j, "x", 0); m.y = num(j, "y", 0); m.h = num(j, "h", 0); m.rig = str(j, "rig", "square"); m.tiers = (int) num(j, "tiers", 1); if (m.tiers == 0) m.tiers = 1;
     double pw = num(j, "pw", 0); m.pw = pw != 0 ? pw : 7; double sw = num(j, "sw", 0); m.sw = sw != 0 ? sw : 1; m.ss = numArr(j.get("ss")); m.ys = numArr(j.get("ys")); m.sx = numArr(j.get("sx")); m.sv = numArr(j.get("sv")); m.so = numArr(j.get("so"));
     m.flip = bool(j, "flip"); double rg = num(j, "rg", 0); m.rg = rg != 0 ? rg : 1; if (has(j, "wood")) m.wood = (int) num(j, "wood"); m.sty = (int) num(j, "sty", 0); m.ml = num(j, "ml", 0) > 0 ? 1 : 0; m.swh = numArr(j.get("swh")); m.stx = numArr(j.get("stx"));
-    m.phi = num(j, "phi", 0); m.hin = num(j, "hin", 0); m.ang = num(j, "ang", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
+    m.ms = has(j, "ms") ? (int) num(j, "ms") : 1; if (has(j, "mc")) m.mc = numArr(j.get("mc")); m.phi = num(j, "phi", 0); m.hin = num(j, "hin", 0); m.ang = num(j, "ang", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
     if (has(j, "cs")) { JsonValue c = j.get("cs"); m.cs = new Cust[c.size]; int i = 0; for (JsonValue q = c.child; q != null; q = q.next) m.cs[i++] = Cust.from(q); }
     if (has(j, "stud")) { double[] sd = Jx.arr(j.get("stud")); if (sd != null) { m.stud = new int[sd.length]; for (int i = 0; i < sd.length; i++) m.stud[i] = Double.isNaN(sd[i]) ? 0 : (int) sd[i] & 3; } }
-    if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); m.xt.add(x); } }
+    if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); x.kd = (int) num(q, "kd", 0); m.xt.add(x); } }
     if (has(j, "sct")) { m.sct = Jx.pts(j.get("sct")); if (m.sct != null) for (int i = 0; i < m.sct.length; i++) if (m.sct[i] != null && m.sct[i].length < 3) m.sct[i] = null; }   // a null / empty entry means "no tint for that sail"
     if (has(j, "sailGone")) m.sailGone = bool(j, "sailGone"); if (has(j, "tear")) m.tear = num(j, "tear", 0);
     Sails.ensureStud(m);
@@ -52,6 +53,6 @@ public final class Mast {
   /** a copy of the design-level fields (live state is not copied, the way the JS spreads {x, y, h, rig...}) */
   public Mast copy() {
     Mast m = new Mast(); m.z = z; m.x = x; m.y = y; m.h = h; m.rig = rig; m.tiers = tiers; m.pw = pw; m.sw = sw; m.ss = ss; m.ys = ys; m.sx = sx; m.sv = sv; m.so = so; m.flip = flip; m.rg = rg; m.wood = wood; m.sty = sty; m.ml = ml; m.swh = swh; m.stx = stx;
-    m.phi = phi; m.hin = hin; m.ang = ang; m.om = om; m.rust = rust; m.cs = cs; m.stud = stud; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; m.sgone = sgone; m.ccut = ccut; m.ybr = ybr; return m;
+    m.ms = ms; m.mc = mc; m.phi = phi; m.hin = hin; m.ang = ang; m.om = om; m.rust = rust; m.cs = cs; m.stud = stud; m.xt = xt; m.sct = sct; m.sailGone = sailGone; m.cutH = cutH; m.tear = tear; m.pulls = pulls; m.slackS = slackS; m.sgone = sgone; m.ccut = ccut; m.ybr = ybr; return m;
   }
 }

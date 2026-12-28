@@ -19,10 +19,10 @@ public final class Rig {
   public static final class RopeInfo { public ArrayList<IRope> ropes = new ArrayList<>(); public ArrayList<Mast> masts = new ArrayList<>(); }
 
   public static ArrayList<Mast.Xt> xtList(Mast k) { return k != null && !isFixed(k) && !isRopeSail(k) && k.xt != null ? k.xt : new ArrayList<>(); }
-  public static final class XtPt { public double y, x0, x1, w, f; public boolean nest; }
+  public static final class XtPt { public double y, x0, x1, w, f; public boolean nest; public int kd; }
   public static ArrayList<XtPt> xtPts(Mast k) {
     ArrayList<XtPt> r = new ArrayList<>();
-    for (Mast.Xt q : xtList(k)) { XtPt p = new XtPt(); double wf = q.wf != 0 ? q.wf : XT_WF; p.w = Math.max(6, wf * k.h); p.y = k.y - clamp(q.f, 0.2, 1) * k.h; p.x0 = k.x - p.w; p.x1 = k.x + p.w; p.f = q.f; p.nest = q.nest; if (k.cutH > 0 && k.y - p.y > k.cutH) continue; r.add(p); }
+    for (Mast.Xt q : xtList(k)) { XtPt p = new XtPt(); double wf = q.wf != 0 ? q.wf : XT_WF; p.w = Math.max(6, wf * k.h); p.y = k.y - clamp(q.f, 0.2, 1) * k.h; p.x0 = k.x - p.w; p.x1 = k.x + p.w; p.f = q.f; p.nest = q.nest; p.kd = q.kd; if (k.cutH > 0 && k.y - p.y > k.cutH) continue; r.add(p); }
     return r;
   }
   public static double[][] attachPoints(Mast k) {
