@@ -729,12 +729,16 @@ final class YardInt {
         if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
         double[][] bit = { { m.x - w * 3 - 6, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w + 22 }, { m.x - w * 3 - 6, m.y + w + 22 } };   // a bitt: the post the heel is held by
         Gfx.poly(dr0, bit, new double[] { 120, 86, 54 }, 255, tf); y.outline(bit, 1, dark, 220, tf); continue; }
-      double yb = hullBottomAt(d, m.x, m.y), wl = w * 1.12;                          // the lower mast is a little thicker at the foot
-      double[][] q = { { m.x - wl, yb }, { m.x + wl, yb }, { m.x + w, m.y }, { m.x - w, m.y } };
+      double sl = (tip[0] - m.x) / Math.max(1, m.y - tip[1]);                         // the rake: x per y going up; the mast goes on down inside the hull along the same line
+      double yb = hullBottomAt(d, m.x - sl * 40, m.y), wl = w * 1.12; for (int k = 0; k < 2; k++) yb = hullBottomAt(d, m.x - sl * (yb - m.y), m.y);
+      double xb = m.x + sl * (yb - m.y);
+      double[][] q = { { xb - wl, yb }, { xb + wl, yb }, { m.x + w, m.y }, { m.x - w, m.y } };
       if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
-      for (Design.Deck dk : d.decks) if (dk.y > m.y + 2 && dk.y < yb - 4 && dk.x0 <= m.x && dk.x1 >= m.x) {      // the partners: a framed collar where the mast passes each deck
-        double[][] c = { { m.x - w - 5, dk.y - 4 }, { m.x + w + 5, dk.y - 4 }, { m.x + w + 5, dk.y + 4 }, { m.x - w - 5, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
-      double[][] st = { { m.x - w * 3.2, yb }, { m.x + w * 3.2, yb }, { m.x + w * 2.4, yb - 9 }, { m.x - w * 2.4, yb - 9 } };                      // the step: a heavy block on the keelson
+      for (double yy = m.y + 34; yy < yb - 16; yy += 38) { double fx = m.x + sl * (yy - m.y), ww = w + (wl - w) * (yy - m.y) / Math.max(1, yb - m.y);        // wooldings: dark rope bands round the mast
+        double[][] bd = { { fx - ww - 1, yy }, { fx + ww + 1, yy }, { fx + ww + 1, yy + 4 }, { fx - ww - 1, yy + 4 } }; Gfx.poly(dr0, bd, new double[] { 48, 34, 22 }, 255, tf); }
+      for (Design.Deck dk : d.decks) if (dk.y > m.y + 2 && dk.y < yb - 4 && dk.x0 <= m.x && dk.x1 >= m.x) { double fx = m.x + sl * (dk.y - m.y);      // the partners: a framed collar where the mast passes each deck
+        double[][] c = { { fx - w - 5, dk.y - 4 }, { fx + w + 5, dk.y - 4 }, { fx + w + 5, dk.y + 4 }, { fx - w - 5, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
+      double[][] st = { { xb - w * 3.2, yb }, { xb + w * 3.2, yb }, { xb + w * 2.4, yb - 9 }, { xb - w * 2.4, yb - 9 } };                      // the step: a heavy block on the keelson
       Gfx.poly(dr0, st, new double[] { 100, 70, 42 }, 255, tf); y.outline(st, 1.2, dark, 230, tf);
     }
     Rig.RopeInfo ri = d.masts.isEmpty() ? null : Rig.ropeInfo(d.blocks, d.masts, d.ropes, 1);
