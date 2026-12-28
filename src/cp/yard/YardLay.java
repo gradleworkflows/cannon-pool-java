@@ -8,14 +8,14 @@ import java.util.*;
 /** The layers editor of the shipyard: the ship as a stack of SIDE VIEWS across its beam (z), like the layers of an image editor.
  *  Layer z = a cut through the ship, parallel to the keel, z px from the centre line: the hull is only there where it is wider than z, so the outer layers are small slices
  *  of the hull and the centre layer is the whole side view. You edit one layer at a time; the layer behind it (towards the centre) shows through with a transparency you set;
- *  any layer can be hidden. Below, a plan view (from above) shows where the layers cut the ship; click a line to pick a layer, drag it to move it.
+ *  any layer can be hidden. There is no top view on purpose: layers are only side views, stacked.
  *  Phase 1 (this file): the layers, their hull slices, ghosts, decks and walls shown in them. Next: the interior editor merged in (walls in x, y and z, z-doors and z-openings), crew walking through the layers.
  *  Data: d["layers"] = [ { z, hid? } ] */
 public final class YardLay {
   final Yard y; public boolean on;
   public int sel = 0; double ghostA = 0.35, zoomK = 1, msgT; boolean showBehind = true, showFront = false, showDecks = true, showWalls = true, sure; int nGen = 5; String msg = "", drag, before; boolean dirty;
   final HashMap<String, String> txt = new HashMap<>();
-  static final double LX = 14, LW = 252, RX = 1000, RW = 266, CX = 278, CY = 56, CW = 710, CH = 372, SX = 278, SY = 436, SW = 710, SH = 268, PY = 52, PH = 656;
+  static final double LX = 14, LW = 252, RX = 1000, RW = 266, CX = 278, CY = 56, CW = 710, CH = 648, SX = 278, SY = 436, SW = 710, SH = 268, PY = 52, PH = 656;
   static final int NX = 150, NY = 80;
   static final double[] BG = { 12, 26, 48 }, CYAN = { 110, 210, 255 }, ORANGE = { 255, 170, 80 }, YEL = { 255, 230, 90 }, WOOD = { 150, 108, 74 };
 
@@ -68,20 +68,11 @@ public final class YardLay {
   // ------------------------------------------------------------------ input
   public void update(double dt) {
     YIn in = y.in; if (msgT > 0) msgT -= dt; in.textFocus = Yui.focusId != null && Yui.focusId.startsWith("lay");
-    List<Map<String, Object>> o = order(); if (o.isEmpty()) { generate(nGen, false); return; } sel = Math.max(0, Math.min(sel, o.size() - 1)); grid(); layout(); layoutPlan(beamMax());
+    List<Map<String, Object>> o = order(); if (o.isEmpty()) { generate(nGen, false); return; } sel = Math.max(0, Math.min(sel, o.size() - 1)); grid(); layout(); 
     if (in.key((char) 27)) { on = false; return; }
     if (in.key('[')) sel = Math.max(0, sel - 1); if (in.key(']')) sel = Math.min(o.size() - 1, sel + 1);
     if ((in.ctrl && in.key('Z')) || in.key('U')) { y.undo(); sel = Math.min(sel, Math.max(0, order().size() - 1)); return; }
     if (Ui.in(in.mx, in.my, CX, CY, CW, CH) && in.wheel != 0) { zoomK = Math.max(0.5, Math.min(4, zoomK * Math.pow(1.0015, -in.wheel))); in.wheel = 0; }
-    if (in.pressed && !in.rpressed && Ui.in(in.mx, in.my, SX, SY, SW, SH)) {
-      int best = -1; double bd = 9; for (int i = 0; i < o.size(); i++) { double zz = n(o.get(i), "z", 0); for (int s = -1; s <= 1; s += 2) { double dd = Math.abs(in.my - (zc - s * zz * zs)); if (dd < bd) { bd = dd; best = i; } } }
-      if (best >= 0) { sel = best; drag = "z"; before = y.snap(); dirty = false; }
-    }
-    if (drag != null) {
-      if (!in.down) { if (dirty) { y.pushUndo(before); y.refresh(true); } drag = null; dirty = false; return; }
-      Map<String, Object> m = o.get(sel); double z = Math.round(Math.abs(zc - in.my) / zs); double lo = 0, hi = 1e9; for (Map<String, Object> q : o) if (q != m) { double qz = n(q, "z", 0); if (qz < n(m, "z", 0)) lo = Math.max(lo, qz + 1); else hi = Math.min(hi, qz - 1); }
-      m.put("z", Math.max(lo, Math.min(hi, z))); dirty = true;
-    }
   }
   void setZ(List<Map<String, Object>> o, double nz) {
     Map<String, Object> m = o.get(sel); double lo = 0, hi = 1e9; for (Map<String, Object> q : o) if (q != m) { double qz = n(q, "z", 0); if (qz < n(m, "z", 0)) lo = Math.max(lo, qz + 1); else hi = Math.min(hi, qz - 1); }
@@ -104,11 +95,11 @@ public final class YardLay {
 
   // ------------------------------------------------------------------ drawing
   public void draw(Ui ui) {
-    YIn in = y.in; List<Map<String, Object>> o = order(); if (o.isEmpty()) return; sel = Math.max(0, Math.min(sel, o.size() - 1)); grid(); layout(); layoutPlan(beamMax());
+    YIn in = y.in; List<Map<String, Object>> o = order(); if (o.isEmpty()) return; sel = Math.max(0, Math.min(sel, o.size() - 1)); grid(); layout(); 
     ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255); ui.rect(0, 0, 1280, 720, BG, 200);
     ui.heading(640, 8, 24, "LAYERS", Yui.TITLE, true); ui.text(14, 34, 12, "Side views across the ship. The layer behind shows through.", new double[] { 200, 186, 150 }, false);
     if (btn(ui, 1120, 12, 144, 32, "BACK TO SHIPYARD", Yui.GREEN, 12)) { on = false; return; }
-    drawCanvas(ui, o); drawPlan(ui, o);
+    drawCanvas(ui, o);
     Yui.flat = true; Yui l = new Yui(ui), r = new Yui(ui); leftPanel(l, o); rightPanel(r, o); Yui.flat = false;
     if (msgT > 0) ui.text(640, 704, 14, msg, new double[] { 255, 224, 150 }, true); Yui.drawMenu(ui, in);
   }
@@ -135,16 +126,6 @@ public final class YardLay {
   }
   void segIn(Ui ui, double[] a, double[] b, double zc, double[] col, double w) {
     double px = Double.NaN, py = 0; int k = 14; for (int i = 0; i <= k; i++) { double x = a[0] + (b[0] - a[0]) * i / k, yy = a[1] + (b[1] - a[1]) * i / k; if (hwAt(x, yy) >= zc) { if (!Double.isNaN(px)) ui.line(sx(px), sy(py), sx(x), sy(yy), w, col, 220); px = x; py = yy; } else px = Double.NaN; }
-  }
-  void drawPlan(Ui ui, List<Map<String, Object>> o) {
-    ui.panel(SX - 6, SY - 4, SW + 12, SH + 8, 238); ui.rect(SX, SY, SW, SH, new double[] { 8, 20, 40 }, 255);
-    ui.text(SX + 10, SY + 6, 12, "PLAN VIEW (from above): where the layers cut the ship. Click a line to pick it, drag to move it.", Yui.HEAD, false);
-    int k = NX; double[][] p = new double[2 * k][]; for (int i = 0; i < k; i++) { double w = 0; for (int j = 0; j < NY; j++) w = Math.max(w, hw[i][j]); double px = sx(gx0 + i * gdx); p[i] = new double[] { px, zc - w * zs }; p[2 * k - 1 - i] = new double[] { px, zc + w * zs }; }
-    ui.rects.fill(p, WOOD[0], WOOD[1], WOOD[2], 70); ui.rect(CX, zc, CW, 1, CYAN, 90);
-    for (int i = 0; i < o.size(); i++) { Map<String, Object> q = o.get(i); double zz = n(q, "z", 0); boolean s = i == sel, h = flag(q, "hid"); double[] col = s ? YEL : CYAN;
-      for (int sg = -1; sg <= 1; sg += 2) { double yy = zc - sg * zz * zs; ui.line(CX + 8, yy, CX + CW - 8, yy, s ? 2.6 : 1.3, col, (h ? 60 : sg > 0 ? 230 : 110)); }
-      ui.text(CX + CW - 28, zc - zz * zs - 13, 10, "L" + (i + 1) + (zz == 0 ? "" : " z" + fmt(zz)), col, true); }
-    boolean sternLeft = y.td.fwdSign() > 0; ui.text(SX + 10, SY + SH - 18, 11, sternLeft ? "<- STERN" : "BOW ->", new double[] { 170, 190, 215 }, false); ui.text(SX + SW - 70, SY + SH - 18, 11, sternLeft ? "BOW ->" : "<- STERN", new double[] { 170, 190, 215 }, false);
   }
   void leftPanel(Yui l, List<Map<String, Object>> o) {
     YIn in = y.in; l.begin(in, LX, PY, LW, PH); l.title("LAYERS (outside to centre)");
