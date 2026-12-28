@@ -412,6 +412,49 @@
     }
    ]
   },
+  "truck_cap": {
+   "note": "cap square over a trunnion: drawn after the barrel so the iron strap shows in front of the trunnion stub that pokes out of the wooden cheek. Origin = trunnion as in truck.",
+   "vars": {
+    "H": "D*1.55",
+    "FX": "L*0.2",
+    "RX": "-L*0.5",
+    "FR": "D*0.62",
+    "RR": "D*0.42"
+   },
+   "parts": [
+    {
+     "id": "cap square",
+   "mat": "metal:iron",
+   "edge": 0.35,
+   "ops": [
+    {"s": "arc", "x": 0, "y": "-D*0.49", "r0": "D*0.14", "r1": "D*0.24", "a0": 0, "a1": 180},
+    {"s": "rect", "x": "-D*0.24", "y": "-D*0.66", "w": "D*0.1", "h": "D*0.17"},
+    {"s": "rect", "x": "D*0.14", "y": "-D*0.66", "w": "D*0.1", "h": "D*0.17"},
+    {"s": "rect", "x": "-D*0.3", "y": "-D*0.68", "w": "D*0.6", "h": "D*0.07"}
+   ]
+  },
+  {
+   "id": "cap square pins",
+     "mat": "metal:steel",
+     "tint": [
+      255,
+      255,
+      255
+     ],
+     "ops": [
+      {
+       "s": "dots",
+       "x0": "D*0.12",
+       "y0": "-D*0.4",
+       "x1": "D*0.6",
+       "y1": "-D*0.4",
+       "n": 2,
+       "r": "D*0.03"
+      }
+     ]
+    }
+   ]
+  },
   "rammer": {
    "note": "hand tool, origin = the grip, x towards the business end. L = length, D = shaft thickness (px of crew space).",
    "parts": [

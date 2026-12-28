@@ -213,6 +213,7 @@ public final class YardWiki {
     if (trk) { Art.Can A = Art.can(mk); double dirn = 1; double L = A.w * 0.72, D = A.th;
       final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, "truck", L, D, 0, 0, dirn, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
+    if (trk && cp.draw.Carriage.has("truck_cap")) { Art.Can A = Art.can(mk); final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, "truck_cap", A.w * 0.72, A.th, 0, 0, 1, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }      // the cap square goes over the trunnion, in front of the barrel
   }
   /** a drafting ground line with hatching under it, a centre line over the gun and a length dimension */
   static void ground(Ui ui, double bx, double gx0, double gx1, double gy1, double cx, double gy0) {
