@@ -443,7 +443,8 @@ public final class GfxShip {
   public static void paintOne(Painter dr, PaintRt p, double a, Tf tf, double[] m) {
     if (p.host != null && !p.host.alive) return;
     Look lk = new Look(); lk.tex = p.tex; lk.tint = p.tint; lk.m = m; lk.inner = p.inner; lk.fresh = p.fresh;
-    Gfx.block(dr, p.pts, p.mat != null ? p.mat : "oak", 1, tf, a, lk);
+    HullLight sv = Gfx.LIT; if (p.free) Gfx.LIT = null;        // a free piece (the beakhead) hangs outside the hull: the hull's light map does not apply there
+    try { Gfx.block(dr, p.pts, p.mat != null ? p.mat : "oak", 1, tf, p.free ? 255 : a, lk); } finally { Gfx.LIT = sv; }
   }
   // ---------- draw depth: every part has a number (z); higher is drawn later = in front. Equal numbers: hull, bands, paint, balustrades, windows.
   public static final int NO_D = Integer.MIN_VALUE, K_BLOCK = 0, K_BAND = 1, K_PAINT = 2, K_RAIL = 3, K_WIN = 4, K_INNER = 5;

@@ -37,10 +37,10 @@ public abstract class YardDraw extends YardTools {
   }
   long prSig = Long.MIN_VALUE, poSig = Long.MIN_VALUE; List<Body.PaintRt> prCache; List<Integer> poCache;
   List<Body.PaintRt> paintRt() { long sg = paintSig(); if (prCache != null && sg == prSig) return prCache; prSig = sg; return prCache = paintRt0(); }
-  List<Body.PaintRt> paintRt0() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : Geo.clipToUnion(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
+  List<Body.PaintRt> paintRt0() { ArrayList<Body.PaintRt> r = new ArrayList<>(); List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); for (Design.Paint p : td.paint) for (double[][] pc : (p.free ? java.util.Collections.singletonList(p.pts) : Geo.clipToUnion(p.pts, hp))) { Body.PaintRt q = new Body.PaintRt(); q.free = p.free; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; r.add(q); } return r; }
   /** the paint blocks that stick out past the hull */
   public List<Integer> paintOut() { long sg = paintSig(); if (poCache != null && sg == poSig) return poCache; poSig = sg; return poCache = paintOut0(); }
-  List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { if (td.paint.get(i).wl || td.paint.get(i).fb >= 0) continue; double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
+  List<Integer> paintOut0() { List<double[][]> hp = new ArrayList<>(); for (Block bl : td.blocks) hp.add(bl.pts); List<Integer> r = new ArrayList<>(); for (int i = 0; i < td.paint.size(); i++) { if (td.paint.get(i).wl || td.paint.get(i).fb >= 0 || td.paint.get(i).free) continue; double[][] pp = td.paint.get(i).pts; double out = Geo.outsideArea(pp, hp); if (out > Math.max(60, 0.12 * Math.abs(Geo.polyArea(pp)))) r.add(i); } return r; }
   List<Body.WinRt> winRt() { ArrayList<Body.WinRt> r = new ArrayList<>(); for (Design.Win w : td.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; r.add(q); } return r; }
 
   /** a piece of the picture that depends on the design, the zoom and the pan only: cut once, then pasted until one of them changes */
@@ -172,7 +172,7 @@ public abstract class YardDraw extends YardTools {
   /** a ship as it looks (no editor guides) into any Ui, for the gallery */
   public void shipPicture(Ui u, Design t, Gfx.Tf tf, double z) {
     Batch2 dr = u.rects; double[] tm = Gfx.texMatrix(tf);
-    List<Body.PaintRt> pr = new ArrayList<>(); for (Design.Paint p : t.paint) { Body.PaintRt q = new Body.PaintRt(); q.pts = p.pts; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; pr.add(q); }
+    List<Body.PaintRt> pr = new ArrayList<>(); for (Design.Paint p : t.paint) { Body.PaintRt q = new Body.PaintRt(); q.free = p.free; q.pts = p.pts; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; pr.add(q); }
     GfxShip.Layers L = new GfxShip.Layers();
     List<Body.Blk> bandBlocks = null; if (!t.bands.isEmpty()) { ArrayList<Body.Blk> bs = new ArrayList<>(); for (Body.ExpPart e : Body.expand(t.blocks)) { Body.Blk b = new Body.Blk(); b.pts = e.pts; b.mat = e.mat; b.wood = e.wood; b.tex = e.tex; b.cl = e.cl; b.tint = e.tint; b.inner = e.inner; b.src = e.src; b.d = e.d; b.alive = true; b.hp = b.maxHp = 1; bs.add(b); } bandBlocks = bs; }
     List<Body.WinRt> wr = new ArrayList<>(); for (Design.Win w : t.windows) { Body.WinRt q = new Body.WinRt(); q.x = w.x; q.y = w.y; q.w = w.w; q.h = w.h; q.s = w.s; q.fl = w.fl; q.d = w.d; q.a = w.a; wr.add(q); }

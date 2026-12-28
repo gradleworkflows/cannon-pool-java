@@ -182,6 +182,7 @@ public final class Sea {
     }
     for (int j = 0; j < ropes.size(); j++) if (rOk[j]) for (int m : ri.ropes.get(j).mm) if (!mOk[m]) { rOk[j] = false; break; }
     List<Object> rb = railsBuild(d); boolean[] railOk = new boolean[rb.size()]; for (int i = 0; i < railOk.length; i++) railOk[i] = !L(O(rb.get(i)).get("pillars")).isEmpty();
+    for (int i = 0; i < paint.size(); i++) if (paint.get(i).free) pOk[i] = true;
     Att a = new Att(); a.paint = pOk; a.masts = mOk; a.rails = railOk; a.ropes = rOk;
     for (boolean v : pOk) if (!v) a.bad++; for (boolean v : mOk) if (!v) a.bad++; for (boolean v : railOk) if (!v) a.bad++; for (boolean v : rOk) if (!v) a.bad++;
     return a;
