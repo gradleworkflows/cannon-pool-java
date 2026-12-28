@@ -483,12 +483,18 @@ public abstract class YardPanel extends YardDraw {
     if (fort != null) { if (y.btn("New and selected guns face: " + (fortDir > 0 ? "RIGHT >" : "< LEFT"))) { fortDir = -fortDir; Map<String, Object> m = item("mounts", selMount); if (m != null) { pushUndo(snap()); m.put("dir", fortDir); refresh(true); } } }
     if (y.btn("Selected cannon: next type")) {
       Map<String, Object> m = item("mounts", selMount); if (m == null) flash("Click a cannon first (Cannons tool)");
-      else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !CANNONS[nt].side) || YardProfile.cur.gunWhy(nt) != null) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
+      else { int nt = ((int) n(m, "type") + 1) % CANNONS.length; while (CANNONS[nt] == null || (m.get("band") != null && !bandGunOk(m, nt)) || YardProfile.cur.gunWhy(nt) != null) nt = (nt + 1) % CANNONS.length; pushUndo(snap()); m.put("type", (double) nt); refresh(true); }
     }
     { Map<String, Object> m = item("mounts", selMount);
       if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Ports of ALL guns on this band follow its slope: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); double bn = n(m, "band"); for (Object o : list("mounts")) { Map<String, Object> q = O(o); if (q != null && q.get("band") != null && n(q, "band") == bn) q.put("tilt", !on); } refresh(true); } } }
     { Map<String, Object> m = item("mounts", selMount); if (m != null) { boolean rev = n(m, "dir", 1) < 0; if (y.btn("Faces: " + (rev ? "the STERN (reversed)" : "the BOW (default)"), Yui.BTN, rev)) { pushUndo(snap()); m.put("dir", rev ? 1.0 : -1.0); refresh(true); } } }
     if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
+  }
+  /** can this gun type sit in the port of this side-band mount? broadside guns only, no wiki giants: the port must fit the gun and the barrel must not be longer than a ship's side allows */
+  public boolean bandGunOk(Map<String, Object> m, int nt) {
+    Data.Cannon t = CANNONS[nt]; if (t == null || !t.side || t.len > 130) return false;
+    int bi = (int) n(m, "band"); if (bi < 0 || bi >= td.bands.size()) return true;
+    double bt = Bands.tAt(td.bands.get(bi), n(m, "x")); return Data.portSize(t) <= bt - 2 + 0.01 || Data.portSize(t) <= Data.portSize(CANNONS[(int) n(m, "type")]);
   }
   /** a labelled number: type it (Enter / click away) or use the - / + buttons */
   void numRow(Yui y, String id, String label, Map<String, Object> t, String key, double def, double step, double lo, double hi) {

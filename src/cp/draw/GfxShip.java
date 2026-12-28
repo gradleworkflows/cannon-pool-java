@@ -164,6 +164,7 @@ public final class GfxShip {
       double[][] open = null; double[] plane = null, shd = null;
       if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.94, b0 * 0.94, 0); double e0 = Math.min(hs * 0.8, L * 0.55); plane = new double[] { bx + dx * e0, by + dy * e0, dx, dy }; shd = new double[4]; for (int k = 0; k < 4; k++) shd[k] = Math.min(hs * (0.2 + 0.3 * k) + 1, L * (0.15 + 0.16 * k) + 1); Gfx.CLIPSH = shd; Gfx.CLIPO = new double[] { bx, by, dx, dy }; }
       Gfx.CLIP = open; Gfx.CLIPPL = plane;
+      Gfx.LNOM = full ? 0 : tl;
       boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
       Gfx.CLIP = null; Gfx.CLIPPL = null; Gfx.CLIPSH = null;
       if (!artOk) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }; if (open != null) { for (double[][] pc : new double[][][] { Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, true), Gfx.clipConvex(Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, false), open) }) if (pc.length >= 3) poly(dr, pc, rgb(barrel, 1), GA, tf); } else poly(dr, qd, rgb(barrel, 1), GA, tf); }

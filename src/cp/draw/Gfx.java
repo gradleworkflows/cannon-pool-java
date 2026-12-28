@@ -269,12 +269,15 @@ public final class Gfx {
     com.badlogic.gdx.utils.ShortArray sa = new com.badlogic.gdx.math.EarClippingTriangulator().computeTriangles(f, 0, m * 2); int[] t = new int[sa.size]; for (int i = 0; i < t.length; i++) t[i] = sa.items[i];
     GUNTRI.put(key, new Object[] { sig, t }); return t;
   }
+  public static double LNOM;   // the nominal barrel length of the gun being drawn (set by GfxShip.cannon, used once)
   public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint) { return gunArt(dr, key, bx, by, dx, dy, L, wid, tf, alpha, tint, false); }
   /** full: the whole picture of the barrel, breech and all (L = its whole length, the trunnion at (bx,by) with 40% of the barrel behind it); otherwise only the part from the pivot out, with a rounded end where the hull hides the rest */
   public static boolean gunArt(Painter dr, String key, double bx, double by, double dx, double dy, double L, double wid, Tf tf, double alpha, double[] tint, boolean full) {
     Art.Can A = Art.can(key); if (A == null || !(A.pu > 0)) return false;
     double side = dx >= 0 ? 1 : -1, nx = -dy * side, ny = dx * side, sa = Math.max(0.01, L) / (A.w - A.pu), sp = wid / A.th;
-    if (full) { sa = Math.max(0.01, L) / A.w; bx = bx - dx * 0.4 * L + dx * A.pu * sa; by = by - dy * 0.4 * L + dy * A.pu * sa; }
+    if (!full && LNOM > 0) { double sg = Math.sqrt(LNOM / (A.w - A.pu) * sp); sa = sg; sp = sg; double sh = L - (A.w - A.pu) * sg; bx += dx * sh; by += dy * sh; }      // raised guns slide back into the port instead of being squashed: the picture keeps its proportions, the muzzle stays where it was
+    LNOM = 0;
+    if (full) { double sg = Math.sqrt(Math.max(0.01, L) / A.w * (wid / A.th)); sa = sg; sp = sg; double Lw = A.w * sg; bx = bx - dx * 0.4 * Lw + dx * A.pu * sa; by = by - dy * 0.4 * Lw + dy * A.pu * sa; }      // the whole barrel keeps the proportions of its picture: length and width of the game gun are split evenly, so it is never squashed
     double[] P0 = pt(tf, bx, by), Pi = pt(tf, bx + dx * sa, by + dy * sa), Pj = pt(tf, bx + nx * sp, by + ny * sp);
     double ax = Pi[0] - P0[0], ay = Pi[1] - P0[1], cx = Pj[0] - P0[0], cy = Pj[1] - P0[1];
     double tx = P0[0] - ax * A.pu - cx * A.cy, ty = P0[1] - ay * A.pu - cy * A.cy;
