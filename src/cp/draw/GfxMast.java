@@ -248,7 +248,7 @@ public final class GfxMast {
     }
     else if (MastBuild.sprit(dr, m, shF.pole, tf, POLEf)) { }       // a bowsprit built in parts (bowsprit, jib-boom, flying jib-boom)
     else if (!MastBuild.staged(m) && !GfxCloth.sparFill(dr, shF.pole, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, shF.pole, rgb(POLEf, 1), 255, tf);       // a staged mast is drawn stage by stage (MastBuild), not as one plain pole
-    if (!MastBuild.staged(m) && !Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, shF.pole, 1.4, rgb(POLEf, 0.55), 255, tf);
+    if (!MastBuild.staged(m) && !(Sails.isSpar(m) && m.bj != null && !m.bj.isEmpty()) && !Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, shF.pole, 1.4, rgb(POLEf, 0.55), 255, tf);
     fittings(dr, m, tf, YARDf);
     };
     if (m.ml == 0) poleAndNest.run();      // behind the sails (a sail looks forward and hides its mast and nest), unless the mast is set in front of them

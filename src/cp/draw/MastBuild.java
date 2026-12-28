@@ -182,6 +182,13 @@ public final class MastBuild {
       if (!GfxCloth.sparFill(dr, poly, "mast", W, tf, pole[0][0], pole[0][1], 1, 0, 255)) poly(dr, poly, W, 255, tf);
       line(dr, poly[0][0], poly[0][1], poly[3][0], poly[3][1], 1.0, dark, 255, tf); line(dr, poly[1][0], poly[1][1], poly[2][0], poly[2][1], 1.0, dark, 255, tf);
     }
+    if (nj >= 1) { int jl = (int) js.get(nj - 1)[1]; if (jl != 8 && jl != 9) jl = nj == 1 ? 8 : 9;
+      if (jl == 9) {                                                          // the flying jib-boom: a thinner spar run out beyond the tip, through the wythe
+        double[][] ext = band(pole, 0.97, 1.3, sc[nj] * 0.62);
+        if (!GfxCloth.sparFill(dr, ext, "mast", rgb(W, 1.04), tf, pole[0][0], pole[0][1], 1, 0, 255)) poly(dr, ext, W, 255, tf);
+        line(dr, ext[0][0], ext[0][1], ext[3][0], ext[3][1], 0.9, dark, 255, tf); line(dr, ext[1][0], ext[1][1], ext[2][0], ext[2][1], 0.9, dark, 255, tf);
+        double[] e = { (ext[2][0] + ext[3][0]) / 2, (ext[2][1] + ext[3][1]) / 2 }; circle(dr, e[0], e[1], Math.max(1.2, Math.hypot(ext[2][0] - ext[3][0], ext[2][1] - ext[3][1]) * 0.7), rgb(W, 0.8), 255, tf, 10);       // the button on the tip
+      } }
     for (int i = 0; i < nj; i++) { int jt = (int) js.get(i)[1]; if (jt != 8 && jt != 9) jt = i == 0 ? 8 : 9; spritJoint(dr, pole, ts[i + 1], sc[i], sc[i + 1], jt, tf, W, dark, hi); }
     return true;
   }
