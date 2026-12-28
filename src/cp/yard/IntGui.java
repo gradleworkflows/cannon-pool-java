@@ -43,6 +43,7 @@ final class IntGui {
       if (cb(ui, x, 22, ">", Yui.BTN, false, 12) && at + 1 < ord.size()) { Lay.setActive(d, ord.get(at + 1)); g.cancel(); y.refresh(false); } x += 28;
       if (cb(ui, x, 70, g.lyBehind ? "GHOSTS" : "ghosts", Yui.BTN, g.lyBehind, 11)) g.lyBehind = !g.lyBehind; x += 74;
     }
+    if (cb(ui, x, 66, g.showGuns ? "GUNS on" : "GUNS off", Yui.BTN, g.showGuns, 11)) g.showGuns = !g.showGuns; x += 70;
     if (cb(ui, x, 72, snapOn ? "SNAP on" : "SNAP off", Yui.BTN, snapOn, 11)) snapOn = !snapOn; x += 76;
     if (!g.rooms()) { if (cb(ui, x, 62, "STRESS", Yui.BTN, g.showStress, 11)) g.showStress = !g.showStress; x += 66; }
     else { if (cb(ui, x, 56, g.night ? "NIGHT" : "DAY", Yui.BTN, g.night, 11)) g.night = !g.night; x += 60; }
