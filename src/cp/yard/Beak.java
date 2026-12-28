@@ -81,9 +81,10 @@ public final class Beak {
       double u2 = Math.max(200, bounds(d)[1] - bounds(d)[0]) / 70, sag = n(q, "sag", 0.3); double[] Th = { ax + s * len * 0.85, T[1] }, Ch = { ax + s * len * 1.0, B[1] + (T[1] - B[1]) * 0.55 }; double[] R0 = { hullX(d, s, ay - bh * 0.2, ax) - s * 24, ay - bh * 0.2 };
       double[] Cu = { R0[0] + (Th[0] - R0[0]) * 0.55, R0[1] + (Th[1] - R0[1]) * 0.55 + Math.abs(Th[0] - R0[0]) * sag * 0.5 };
       // the knee of the head is not a plate: it is many curved bars side by side, from the upper edge (rail side) to the outer cutwater, all meeting at the scroll
-      int nbar = (int) Math.max(2, Math.min(10, n(q, "bars", 6)));
-      for (int i = 0; i < nbar; i++) { double f = i / (nbar - 1.0); double[] P0 = { R0[0] + (B[0] - R0[0]) * f, R0[1] + (B[1] - R0[1]) * f }, Cf = { Cu[0] + (Ch[0] - Cu[0]) * f, Cu[1] + (Ch[1] - Cu[1]) * f };
-        pl.add(block(strip(P0, Cf, Th, u2 * (i == nbar - 1 ? 1.2 : 0.5), u2 * 0.3), i == nbar - 1 ? "knee" : "bar" + i, i == nbar - 1 ? dark : wood)); }
+      int nbar = (int) Math.max(2, Math.min(10, n(q, "bars", 5)));
+      for (int i = 0; i < nbar; i++) { double f = i == nbar - 1 ? 1 : 0.7 * i / Math.max(1, nbar - 2.0); double[] P0 = { R0[0] + (B[0] - R0[0]) * f, R0[1] + (B[1] - R0[1]) * f }, Cf = { Cu[0] + (Ch[0] - Cu[0]) * f, Cu[1] + (Ch[1] - Cu[1]) * f };
+        if (i == nbar - 1) { pl.add(block(strip(B, Ch, Th, u2 * 2.2, u2 * 1.2), "knee", dark)); continue; }
+        double[] E = bez(B, Ch, Th, 0.55 + 0.4 * i / Math.max(1, nbar - 2.0)); pl.add(block(strip(P0, Cf, E, u2 * 0.7, u2 * 0.55), "bar" + i, wood)); }
       int nr = (int) Math.max(1, Math.min(4, n(q, "rails", 3))); double rt3 = Math.max(2, n(q, "railT", u2 * 0.5)); double[][] ra = new double[nr][], re = new double[nr][], rc = new double[nr][];
       for (int k = 0; k < nr; k++) { double f = nr == 1 ? 0 : k / (nr - 1.0); double[] a = { hullX(d, s, ay - bh + k * bh * 1.1, ax) - s * 6, ay - bh * 1.1 + k * bh * 1.0 }; double[] e = bez(R0, Cu, Th, 0.95 - 0.2 * k); e[1] -= u2 * 0.25; ra[k] = a; re[k] = e;
         double[] c = { (a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + Math.abs(e[0] - a[0]) * sag * 0.45 }; rc[k] = c; pl.add(block(strip(a, c, e, rt3 * 1.3, rt3 * 0.8), "rail" + k, gold)); }
