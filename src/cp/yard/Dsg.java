@@ -73,6 +73,7 @@ public final class Dsg {
     }
     if (m.get("beams") != null) for (Object o : L(m.get("beams"))) { Map<String, Object> B = O(o); List<Object> a = L(B.get("a")), b = L(B.get("b")); a.set(0, -n(a.get(0), 0)); b.set(0, -n(b.get(0), 0)); }
     if (m.get("walls") != null) for (Object o : L(m.get("walls"))) { Map<String, Object> B = O(o); List<Object> a = L(B.get("a")), b = L(B.get("b")); a.set(0, -n(a.get(0), 0)); b.set(0, -n(b.get(0), 0)); }
+    if (m.get("stations") != null) for (Object o : L(m.get("stations"))) { Map<String, Object> S = O(o); S.put("x", -n(S, "x")); }
     if (m.get("beds") != null) for (Object o : L(m.get("beds"))) { Map<String, Object> B = O(o); B.put("x", -n(B, "x")); B.put("flip", !b(B, "flip")); }
     if (m.get("stairs") != null) for (Object o : L(m.get("stairs"))) { Map<String, Object> S = O(o); S.put("x0", -n(S, "x0")); S.put("x1", -n(S, "x1")); }
     if (m.get("furn") != null) for (Object o : L(m.get("furn"))) { Map<String, Object> S = O(o); S.put("x", -n(S, "x")); S.put("flip", !b(S, "flip")); }

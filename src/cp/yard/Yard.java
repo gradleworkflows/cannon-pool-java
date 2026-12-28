@@ -35,7 +35,7 @@ public class Yard extends YardMulti {
     Map<String, Object> starter();                       // the ship to begin with when nothing was saved
   }
   public Host host;
-  public final YardFort ft = new YardFort(this); final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardWiki wk = new YardWiki(this); public final YardSailWiki sw = new YardSailWiki(this); public final YardWeaponWiki ww = new YardWeaponWiki(this);
+  public final YardFort ft = new YardFort(this); final YardInt ig = new YardInt(this); final YardForge fg = new YardForge(this); public final YardLay ly = new YardLay(this); public final YardWiki wk = new YardWiki(this); public final YardSailWiki sw = new YardSailWiki(this); public final YardWeaponWiki ww = new YardWeaponWiki(this);
   Nav navC; String navCK;
   /** the crew quarters of the design being edited (cached until the design changes) */
   public Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
@@ -212,6 +212,7 @@ public class Yard extends YardMulti {
     if (y.btn(multiOn ? "MULTI-SELECT ON (M)" : "MULTI-SELECT off (M)", multiOn ? Yui.GREEN : Yui.BLUE2, false)) toggleMulti();
     if (y.btn(rigHide ? "RIGGING hidden (click to show)" : "RIGGING shown (click to hide)", rigHide ? Yui.BLUE2 : Yui.GREEN, false)) { rigHide = !rigHide; flash(rigHide ? "Masts, sails and ropes are hidden while you edit the hull (the Rigging tools show them again)" : "Masts, sails and ropes shown"); }
     if (y.btn("CUTAWAY (decks, beams, crew quarters)", new double[] { 138, 90, 26 }, false)) ig.enter();
+    if (y.btn("LAYERS (the ship as a stack of cross-sections)", new double[] { 40, 110, 130 }, false)) { settleDrag(); ly.enter(); }
     if (y.btn("ARTILLERY FORGE (design and cast cannons)", new double[] { 150, 62, 30 }, false)) fg.enter();
     int g = y.grid(new String[] { "Undo (Ctrl+Z / " + K_UNDO + ")", "Fit ship (" + K_FIT + ")", "Zoom +", "Zoom -" }, 2, -1);
     if (g == 0) undo(); if (g == 1) fitView(); if (g == 2) zoomAt(1.3, areaCx(), 380); if (g == 3) zoomAt(1 / 1.3, areaCx(), 380);
@@ -367,6 +368,7 @@ public class Yard extends YardMulti {
     if (host != null) { String[] got = host.takeImports(); if (got != null && got.length > 0) { Forge.imported = 0; int added = host.importPaths(gal, got); if (Forge.imported > 0) flash("Imported " + Forge.imported + " gun design(s) into the artillery forge"); thumbs.clear(); galOpen = true; galMsg = added > 0 ? "Imported " + added + " new or newer ship(s) from " + got.length + " file(s)" : "Nothing new in the " + got.length + " file(s) (already in the gallery, or not ship files)"; } }
     in.textFocus = Yui.focusId != null;
     if (fg.on) { fg.update(dt); return; }
+    if (ly.on) { ly.update(dt); return; }
     if (wikiOn) { wk.enter(); wk.update(dt); return; }
     if (sailWikiOn) { sw.enter(); sw.update(dt); return; }
     if (weaponWikiOn) { ww.enter(); ww.update(dt); return; }
@@ -411,6 +413,7 @@ public class Yard extends YardMulti {
   public void draw(Ui ui) {
     lastUi = ui; layout();
     if (fg.on) { fg.draw(ui); return; }
+    if (ly.on) { ly.draw(ui); return; }
     if (wikiOn) { wk.enter(); wk.draw(ui); return; }
     if (sailWikiOn) { sw.enter(); sw.draw(ui); return; }
     if (weaponWikiOn) { ww.enter(); ww.draw(ui); return; }
