@@ -15,7 +15,7 @@ final class YardInt {
   static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
   static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
-  String mode = "build"; boolean showStress = false, night = false, showGuns = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
+  String mode = "build"; boolean showStress = false, night = false, showGuns = true, showRig = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
   boolean lyBehind = true, lyAll = true, lyFront = false, lySure; double lyA = 0.4; int lyN = 5; String lyTxt = "5", lyZT = ""; int lyZi = -2;
   final HashMap<String, Design> lyCache = new HashMap<>(); String lyCacheKey = "";
@@ -716,21 +716,30 @@ final class YardInt {
         y.ln(a[0], a[1], b[0], b[1], 1, new double[] { 120, 230, 255 }, 150, tf);
         for (double[] q : new double[][] { a, b }) { double[] s = y.dtf(q[0], q[1]); y.ring(s[0], s[1], 5, new double[] { 120, 230, 255 }, 255); } } }
   }
-  /** the masts and the bowsprit as timbers: the part above the deck, and the part that goes down inside the hull (mast step on the keel; the bowsprit heel back to the foremast) */
+  /** the rig as a visual aid: the real masts with their sails set (GfxMast), and under the deck the part that goes into the hull: mast, partners at each deck, step block on the keel; the bowsprit heel back to the foremast */
   void drawMastsIn(Design d, Gfx.Tf tf, Batch2 dr0) {
-    double[] pole = { 150, 110, 70 }; Mast fore = null;
+    if (!showRig) return;
+    double[] pole = { 150, 110, 70 }, dark = { 40, 28, 16 }; Mast fore = null;
     for (Mast m : d.masts) if (m.rig.equals("square") && m.x > (fore == null ? -1e9 : fore.x)) fore = m;
-    for (Mast m : d.masts) {
-      if (m.rig.equals("sprittop")) continue;
-      double w = Math.max(3.5, m.pw) * 0.5; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || m.rig.equals("sprit") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
-      double[] bx = { m.x, m.y }, tb;
-      if (spr) { double fx = fore != null ? fore.x : m.x - 80; double dx = tip[0] - m.x, dy = tip[1] - m.y; double t = dx != 0 ? (m.x - fx) / dx : 0; bx = new double[] { m.x - dx * t * (1 + 0.0), m.y - dy * t }; tb = tip; }
-      else { double yb = hullBottomAt(d, m.x, m.y); bx = new double[] { m.x, yb }; tb = tip; }
-      double dx = tb[0] - bx[0], dy = tb[1] - bx[1], l = Math.hypot(dx, dy); if (l < 1) continue; double nx = -dy / l * w, ny = dx / l * w;
-      double[][] q = { { bx[0] + nx, bx[1] + ny }, { tb[0] + nx * 0.6, tb[1] + ny * 0.6 }, { tb[0] - nx * 0.6, tb[1] - ny * 0.6 }, { bx[0] - nx, bx[1] - ny } };
-      if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf);
-      y.outline(q, 1, new double[] { 40, 28, 16 }, 220, tf);
+    for (Mast m : d.masts) {                                                     // the parts inside the hull
+      if (m.rig.equals("sprittop") || m.rig.equals("jibsail") || m.rig.equals("staysail")) continue;
+      double w = Math.max(3.5, m.pw) * 1.0; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
+      if (spr) { double fx = fore != null ? fore.x : m.x - 80, dx = tip[0] - m.x, dy = tip[1] - m.y, t = dx != 0 ? (m.x - fx) / dx : 0; double[] bx = { m.x - dx * t, m.y - dy * t };
+        double l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w; double[][] q = { { bx[0] + nx, bx[1] + ny }, { m.x + nx, m.y + ny }, { m.x - nx, m.y - ny }, { bx[0] - nx, bx[1] - ny } };
+        if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
+        double[][] bit = { { m.x - w * 3 - 6, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w + 22 }, { m.x - w * 3 - 6, m.y + w + 22 } };   // a bitt: the post the heel is held by
+        Gfx.poly(dr0, bit, new double[] { 120, 86, 54 }, 255, tf); y.outline(bit, 1, dark, 220, tf); continue; }
+      double yb = hullBottomAt(d, m.x, m.y), wl = w * 1.12;                          // the lower mast is a little thicker at the foot
+      double[][] q = { { m.x - wl, yb }, { m.x + wl, yb }, { m.x + w, m.y }, { m.x - w, m.y } };
+      if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
+      for (Design.Deck dk : d.decks) if (dk.y > m.y + 2 && dk.y < yb - 4 && dk.x0 <= m.x && dk.x1 >= m.x) {      // the partners: a framed collar where the mast passes each deck
+        double[][] c = { { m.x - w - 5, dk.y - 4 }, { m.x + w + 5, dk.y - 4 }, { m.x + w + 5, dk.y + 4 }, { m.x - w - 5, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
+      double[][] st = { { m.x - w * 3.2, yb }, { m.x + w * 3.2, yb }, { m.x + w * 2.4, yb - 9 }, { m.x - w * 2.4, yb - 9 } };                      // the step: a heavy block on the keelson
+      Gfx.poly(dr0, st, new double[] { 100, 70, 42 }, 255, tf); y.outline(st, 1.2, dark, 230, tf);
     }
+    Rig.RopeInfo ri = d.masts.isEmpty() ? null : Rig.ropeInfo(d.blocks, d.masts, d.ropes, 1);
+    for (int i = 0; ri != null && i < d.masts.size(); i++) { Mast k = d.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls;      // the real masts and sails, sails set
+      try { GfxMast.SUP = GfxMast.supports(d.masts, 1); GfxMast.BEL = d.belays; GfxMast.mast(dr0, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; } }
   }
   /** the lowest hull point under (x, y0): where a mast steps on the keel */
   static double hullBottomAt(Design d, double x, double y0) {
