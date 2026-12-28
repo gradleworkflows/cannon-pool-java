@@ -724,13 +724,14 @@ final class YardInt {
     for (Mast m : d.masts) {                                                     // the parts inside the hull
       if (m.rig.equals("sprittop") || m.rig.equals("jibsail") || m.rig.equals("staysail")) continue;
       double w = Math.max(3.5, m.pw) * 1.0; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
-      if (spr) { double fx = fore != null ? fore.x : m.x - 80, dx = tip[0] - m.x, dy = tip[1] - m.y, t = dx != 0 ? (m.x - fx) / dx : 0; double[] bx = { m.x - dx * t, m.y - dy * t };
+      if (spr) { double fx = fore != null ? fore.x : m.x - 80, dx = tip[0] - m.x, dy = tip[1] - m.y, t = dx != 0 ? (m.x - fx) / dx : 0; double[] bx = { m.x - dx * t, m.y - dy * t }; { double lt = 0; for (double u = 0; u <= 1.0001; u += 0.02) if (insideHull(d, m.x - dx * t * u, m.y - dy * t * u)) lt = u; else if (u > 0.1 && lt < u - 0.1) break; if (lt <= 0) continue; bx = new double[] { m.x - dx * t * lt, m.y - dy * t * lt }; }
         double l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w; double[][] q = { { bx[0] + nx, bx[1] + ny }, { m.x + nx, m.y + ny }, { m.x - nx, m.y - ny }, { bx[0] - nx, bx[1] - ny } };
         if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
         double[][] bit = { { m.x - w * 3 - 6, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w + 22 }, { m.x - w * 3 - 6, m.y + w + 22 } };   // a bitt: the post the heel is held by
         Gfx.poly(dr0, bit, new double[] { 120, 86, 54 }, 255, tf); y.outline(bit, 1, dark, 220, tf); continue; }
       double sl = (tip[0] - m.x) / Math.max(1, m.y - tip[1]);                         // the rake: x per y going up; the mast goes on down inside the hull along the same line
-      double yb = hullBottomAt(d, m.x - sl * 40, m.y), wl = w * 1.12; for (int k = 0; k < 2; k++) yb = hullBottomAt(d, m.x - sl * (yb - m.y), m.y);
+      double yb = m.y; for (double yy = m.y + 2; yy < m.y + 900; yy += 2) { if (insideHull(d, m.x + sl * (yy - m.y), yy)) yb = yy; else if (yb > m.y && yy > yb + 6) break; }   // down the axis while it is inside the hull
+      if (yb <= m.y + 6) continue; yb -= 2; double wl = w * 1.12;
       double xb = m.x + sl * (yb - m.y);
       double[][] q = { { xb - wl, yb }, { xb + wl, yb }, { m.x + w, m.y }, { m.x - w, m.y } };
       if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
@@ -745,6 +746,8 @@ final class YardInt {
     for (int i = 0; ri != null && i < d.masts.size(); i++) { Mast k = d.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls;      // the real masts and sails, sails set
       try { GfxMast.SUP = GfxMast.supports(d.masts, 1); GfxMast.BEL = d.belays; GfxMast.mast(dr0, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; } }
   }
+  /** is the point inside the hull (any block)? */
+  static boolean insideHull(Design d, double x, double yy) { for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, x, yy)) return true; return false; }
   /** the lowest hull point under (x, y0): where a mast steps on the keel */
   static double hullBottomAt(Design d, double x, double y0) {
     double best = y0;
