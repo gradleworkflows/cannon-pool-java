@@ -186,6 +186,10 @@ public abstract class YardRigPanel extends YardRigTools {
         int idx = s2 < 0 ? nest : s2 < cross.size() ? cross.get(s2) : -1; if (idx < 0 || s2 < 0) continue; final int fi = idx; int kd0 = (int) n(O(xl.get(idx)), "kd", 0);
         if (y.btn(labs[s2 + 1] + ": " + new String[] { "auto (top on the lowest)", "crosstrees only", "top platform" }[kd0] + " (click)")) xtEdit(selMast, q -> { List<Object> l = L(q.get("xt")); if (l != null && fi < l.size()) { int nx = ((int) n(O(l.get(fi)), "kd", 0) + 1) % 3; if (nx == 0) O(l.get(fi)).remove("kd"); else O(l.get(fi)).put("kd", (double) nx); } return null; });
       }
+      y.head("JOINT BETWEEN THE STAGES");
+      y.hint("How each stage is joined to the one below. Pick for each joint: fidded doubling with cap and trestle-trees, a light cross-tree joint, a continuous pole with a shoulder, a stepped heel with a ring cap, iron collars, a lashed overlap, or a scarf with hoops.", Yui.HINT, 10.5);
+      for (int s3 = 0; s3 <= 1; s3++) { int idx = s3 < cross.size() ? cross.get(s3) : -1; if (idx < 0) continue; final int fi = idx; int jt0 = (int) n(O(xl.get(idx)), "jt", 0);
+        if (y.btn(labs[s3 + 1].replace("Crosstrees", "Joint") + ": " + cp.draw.MastBuild.JOINTS[Math.max(0, Math.min(7, jt0))] + " (click)")) xtEdit(selMast, q -> { List<Object> l = L(q.get("xt")); if (l != null && fi < l.size()) { int nx = ((int) n(O(l.get(fi)), "jt", 0) + 1) % 8; if (nx == 0) O(l.get(fi)).remove("jt"); else O(l.get(fi)).put("jt", (double) nx); } return null; }); }
       y.head("MAST ERA AND WOOD COLOUR");
       y.hint("The era sets how the stages, tops and nest are built: 1500s-1600s round fighting tops, 1700s square tops with netting, 1800s iron-banded.", Yui.HINT, 10.5);
       if (y.btn("Mast era: " + cp.draw.MastBuild.ERAS[Math.max(0, Math.min(2, (int) n(k, "ms", 1)))] + " (click for next)")) withMast((kk, dd) -> kk.put("ms", (double) (((int) n(kk, "ms", 1) + 1) % 3)));

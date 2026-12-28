@@ -9,7 +9,7 @@ public final class Mast {
   /** depth across the beam (the bow / stern views): 0 = the centreline, + toward the viewer's right when looking at the bow */
   public double z;
   /** a crosstree or crow's nest */
-  public static final class Xt { public double f, wf; public boolean nest; /** 0 auto, 1 crosstrees only, 2 top (platform) */ public int kd; }
+  public static final class Xt { public double f, wf; public boolean nest; /** 0 auto, 1 crosstrees only, 2 top (platform) */ public int kd; /** the joint type below this joint's stage: 0 by era, 1..7 */ public int jt; }
   /** a free-shaped sail: corners (u, w), edge bulges, optional spars (each end = corner index or free point), iron rings */
   public static final class Cust {
     public double[][] v; public double[] k; public ArrayList<Object[]> sp; public int[] rg;
@@ -44,7 +44,7 @@ public final class Mast {
     m.ms = has(j, "ms") ? (int) num(j, "ms") : 1; if (has(j, "mc")) m.mc = numArr(j.get("mc")); m.phi = num(j, "phi", 0); m.hin = num(j, "hin", 0); m.ang = num(j, "ang", 0); m.om = num(j, "om", 0); double ru = num(j, "rust", 0); m.rust = ru != 0 ? ru : 1;
     if (has(j, "cs")) { JsonValue c = j.get("cs"); m.cs = new Cust[c.size]; int i = 0; for (JsonValue q = c.child; q != null; q = q.next) m.cs[i++] = Cust.from(q); }
     if (has(j, "stud")) { double[] sd = Jx.arr(j.get("stud")); if (sd != null) { m.stud = new int[sd.length]; for (int i = 0; i < sd.length; i++) m.stud[i] = Double.isNaN(sd[i]) ? 0 : (int) sd[i] & 3; } }
-    if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); x.kd = (int) num(q, "kd", 0); m.xt.add(x); } }
+    if (has(j, "xt")) { m.xt = new ArrayList<>(); for (JsonValue q = j.get("xt").child; q != null; q = q.next) { Xt x = new Xt(); x.f = num(q, "f", 0); x.wf = num(q, "wf", 0); x.nest = bool(q, "nest"); x.kd = (int) num(q, "kd", 0); x.jt = (int) num(q, "jt", 0); m.xt.add(x); } }
     if (has(j, "sct")) { m.sct = Jx.pts(j.get("sct")); if (m.sct != null) for (int i = 0; i < m.sct.length; i++) if (m.sct[i] != null && m.sct[i].length < 3) m.sct[i] = null; }   // a null / empty entry means "no tint for that sail"
     if (has(j, "sailGone")) m.sailGone = bool(j, "sailGone"); if (has(j, "tear")) m.tear = num(j, "tear", 0);
     Sails.ensureStud(m);
