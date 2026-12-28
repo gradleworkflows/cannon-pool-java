@@ -742,6 +742,10 @@ final class YardInt {
       }
     }
     if (!d.bands.isEmpty()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
+    { // the beakhead and other free outside parts: only what is outside the hull (what goes inside is cut: it is seen from outside only)
+      List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
+      for (Design.Paint p : d.paint) if (p.free) for (double[][] pc : Geo.clipOutside(p.pts, hp)) { Body.PaintRt q = new Body.PaintRt(); q.free = true; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; fr.add(q); }
+      if (!fr.isEmpty()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
