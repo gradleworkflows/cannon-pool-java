@@ -83,9 +83,9 @@ public abstract class YardBase {
   public final List<Object> blocks() { return L(d, "blocks", true); }
   public final Map<String, Object> blk(int i) { List<Object> l = blocks(); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
   public final double[][] pts(int i) { Map<String, Object> b = blk(i); return b == null ? null : Js.pts(b.get("pts")); }
-  public final List<Object> list(String k) { return L(d, k, true); }
-  public final Map<String, Object> item(String k, int i) { List<Object> l = L(d.get(k)); return l != null && i >= 0 && i < l.size() ? O(l.get(i)) : null; }
-  public final int count(String k) { List<Object> l = L(d.get(k)); return l == null ? 0 : l.size(); }
+  public final List<Object> list(String k) { return L(Lay.isKey(k) ? Lay.activeItems(d) : d, k, true); }
+  public final Map<String, Object> item(String k, int i) { List<Object> l = L((Lay.isKey(k) ? Lay.activeItems(d) : d).get(k)); return l != null && i >= 0 && i < l.size() ? O(l.get(i)) : null; }
+  public final int count(String k) { List<Object> l = L((Lay.isKey(k) ? Lay.activeItems(d) : d).get(k)); return l == null ? 0 : l.size(); }
   public final String snap() { return Js.str(d); }
   /** cannons whose type is gone (a forge design that was deleted, a save made with forged guns) are taken off the ship */
   final void purgeMounts() {
@@ -93,7 +93,7 @@ public abstract class YardBase {
     for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); double ty = m == null ? -1 : n(m, "type", -1); if (m != null && ty == Data.OLD_BASILISK) { ty = Data.POCKET_PISTOL; m.put("type", ty); } if (m == null || !(ty >= 0 && ty < Data.CANNONS.length) || Data.CANNONS[(int) ty] == null) { M.remove(i); gone++; } }
     if (gone > 0) { selMount = -1; flash(gone + " cannon(s) of a gun that no longer exists were removed from the ship"); }
   }
-  public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(d)); } finally { d.remove("railsBuilt"); } }
+  public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(Lay.activeView(d))); } finally { d.remove("railsBuilt"); } }
   /** things worked out from the design alone, once per change instead of once per frame (sync, what hangs in the air, which batteries stick out) */
   protected String cKey; protected Sea.Att cAtt; protected boolean[] cBattIn = new boolean[0];
   protected final boolean derive() {

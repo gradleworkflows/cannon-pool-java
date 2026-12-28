@@ -55,6 +55,8 @@ public abstract class YardTools extends YardBase {
     double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18; for (int i = 0; i < count("blocks"); i++) for (double[] p : pts(i)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
     return x1 > x0 ? new double[] { x0, x1, top, bot } : null;
   }
+  /** the widest half-beam of the hull (the outermost a depth layer can be) */
+  public double maxHalfBeam() { double[] bx = hullBox(); if (bx == null) return 60; double m = 0; for (int i = 0; i <= 20; i++) for (int j = 0; j <= 12; j++) m = Math.max(m, stationHalf(false, bx[0] + (bx[1] - bx[0]) * i / 20, bx[2] + (bx[3] - bx[2]) * j / 12)); return m; }
   public static final String[] END_KEYS = { "bow", "stern" };
   Map<String, Object> sectMap(boolean make) { Map<String, Object> m = O(d.get("sect")); if (m == null && make) { m = new LinkedHashMap<>(); d.put("sect", m); } return m; }
   /** does this end keep its two sides apart (a ship lopsided on purpose)? */

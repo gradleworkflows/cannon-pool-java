@@ -67,6 +67,7 @@ public final class Dsg {
     return m;
   }
   public static void mirrorInterior(Map<String, Object> m) {
+    if (m.get("layers") != null) for (Object lo : L(m.get("layers"))) { Map<String, Object> it = O(O(lo).get("items")); if (it != null) mirrorInterior(it); }
     if (m.get("decks") != null) for (Object o : L(m.get("decks"))) {
       Map<String, Object> D = O(o); double a = -n(D, "x1"), b = -n(D, "x0"); D.put("x0", a); D.put("x1", b);
       if (D.get("pts") != null) D.put("pts", mirrorPts(D.get("pts"), true)); if (D.get("tp") != null) D.put("tp", mirrorPts(D.get("tp"), true));

@@ -17,6 +17,8 @@ final class YardInt {
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false, night = false;      // structural mode: the green / orange / red load map on decks, beams and anchors
   boolean rooms() { return mode.equals("rooms"); }
+  boolean lyBehind = true, lyAll = true, lyFront = false, lySure; double lyA = 0.4; int lyN = 5; String lyTxt = "5", lyZT = ""; int lyZi = -2;
+  final HashMap<String, Design> lyCache = new HashMap<>(); String lyCacheKey = "";
   boolean layerGhost = false;       // off: the layers are the plan boxes of the main shipyard now
   /** the layers (decks) from the highest down */
   int[] layerOrder(Design d) { Integer[] o = new Integer[d.decks.size()]; for (int i = 0; i < o.length; i++) o[i] = i; Arrays.sort(o, (a, b) -> Double.compare(dkC(d.decks.get(a), (d.decks.get(a).x0 + d.decks.get(a).x1) / 2), dkC(d.decks.get(b), (d.decks.get(b).x0 + d.decks.get(b).x1) / 2))); int[] r = new int[o.length]; for (int i = 0; i < r.length; i++) r[i] = o[i]; return r; }
@@ -94,7 +96,7 @@ final class YardInt {
   }
   boolean hullTool() { return on && (tool.equals("hull") || tool.equals("ammo")); }
   void enter() { chargedInit = false; lockRoom = -1; glide = false; y.settleDrag(); on = true; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.psel = -1; y.band = -1; y.selMount = -1; y.multiOn = false; y.infoKey = ""; }
-  void exit() { y.settleDrag(); dr = null; on = false; pend = null; y.infoKey = ""; }
+  void exit() { y.settleDrag(); dr = null; on = false; if (Lay.onOther(y.d)) { Lay.setActive(y.d, Lay.center(y.d)); y.refresh(false); } pend = null; y.infoKey = ""; }
   void flipKey() { Map<String, Object> o = selItem(); if (o != null && "bed".equals(selK)) { y.pushUndo(y.snap()); o.put("flip", !b(o, "flip")); y.refresh(true); } else flipNext = !flipNext; }
   void cancel() { rpts.clear(); pend = null; selK = null; selI = -1; mount = -1; grp.clear(); boxA = boxB = null; }
 
@@ -748,6 +750,7 @@ final class YardInt {
     if (rooms()) for (int i = 0; i < d.batts.size(); i++) { Design.Batt bt = d.batts.get(i); double[] c = { 255, 210, 70 }; double[][] q = { { bt.x0, bt.y0 }, { bt.x1, bt.y0 }, { bt.x1, bt.y1 }, { bt.x0, bt.y1 } };
       Gfx.poly(dr0, q, c, 45, tf); y.outline(q, tool.equals("ammo") && i == y.bsel ? 3 : 1.4, c, 220, tf); double[] s0 = y.dtf((bt.x0 + bt.x1) / 2, (bt.y0 + bt.y1) / 2); ui.text(s0[0], s0[1], 11, storeName(bt.kind), new double[] { 255, 255, 255 }, true); }
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
+    drawLayerGhosts(tf, dr0, parts);
     GfxInside.papers(dr0, d.rooms, tf, 255);
     if (layerGhost && !rooms() && "deck".equals(selK) && selI >= 0 && selI < d.decks.size() && d.decks.size() > 1) {
       int up = layerAbove(d, selI); List<Design.Deck> others = new ArrayList<>(), cur1 = new ArrayList<>(), gh = new ArrayList<>(); for (int i = 0; i < d.decks.size(); i++) (i == selI ? cur1 : i == up ? gh : others).add(d.decks.get(i));
@@ -807,6 +810,54 @@ final class YardInt {
   }
 
   // ------------------------------------------------------------------ the panels
+  // ------------------------------------------------------------------ depth layers (side views across the ship)
+  Design lyDesign(int i) {
+    String k = Js.str(y.d); if (!k.equals(lyCacheKey)) { lyCache.clear(); lyCacheKey = k; }
+    String ck = "L" + i; Design g = lyCache.get(ck); if (g == null) { try { g = Design.parse(Js.str(Lay.view(y.d, i))); } catch (RuntimeException e) { return null; } lyCache.put(ck, g); } return g;
+  }
+  static boolean[] allOk(int n) { boolean[] r = new boolean[n]; Arrays.fill(r, true); return r; }
+  /** the other layers, seen through: each layer further back is fainter */
+  void drawLayerGhosts(Gfx.Tf tf, Batch2 dr0, List<Body.ExpPart> parts) {
+    Map<String, Object> dd = y.d; if (!Lay.has(dd) || Lay.count(dd) < 2 || !lyBehind && !lyFront) return;
+    int act = Lay.active(dd); double za = Lay.z(dd, act); List<Integer> ord = Lay.order(dd); List<Integer> behind = new ArrayList<>(), front = new ArrayList<>();
+    for (int i : ord) { if (i == act || b(Lay.layer(dd, i), "hid")) continue; if (Lay.z(dd, i) < za) behind.add(i); else if (Lay.z(dd, i) > za) front.add(0, i); }   // nearest first
+    if (lyBehind) ghostSet(behind, tf, dr0, parts);
+    if (lyFront) ghostSet(front, tf, dr0, parts);
+  }
+  void ghostSet(List<Integer> near, Gfx.Tf tf, Batch2 dr0, List<Body.ExpPart> parts) {
+    int cnt = lyAll ? near.size() : Math.min(1, near.size());
+    for (int k = cnt - 1; k >= 0; k--) { Design g = lyDesign(near.get(k)); if (g == null) continue; double a = 255 * lyA / (1 + 0.45 * k);
+      GfxInside.interior(dr0, g.decks, g.beams, g.walls, tf, a, parts, null); GfxInside.furniture(dr0, g.furn, tf, a); GfxInside.stairs(dr0, g.stairs, tf, a, allOk(g.stairs.size())); GfxInside.beds(dr0, g.beds, tf, a, allOk(g.beds.size()), g); }
+  }
+  static String lfmt(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v); }
+  void layersPanel(Yui u) {
+    Map<String, Object> dd = y.d; u.head("LAYERS (across the ship)");
+    if (!Lay.has(dd)) {
+      u.hint("The ship is one side view now. Layers are side views stacked across the ship, nearest the middle last. Each one is edited just like this. Your interior is copied into every new layer.", Yui.HINT, 10.5);
+      if (u.btn("MAKE 5 LAYERS (copy this interior into each)", Yui.BTN, false)) { y.pushUndo(y.snap()); double hm = Math.max(30, y.maxHalfBeam()); Lay.make(dd, new double[] { Math.round(hm * 0.9), Math.round(hm * 0.9 * 0.75), Math.round(hm * 0.9 * 0.5), Math.round(hm * 0.9 * 0.25), 0 }); y.refresh(true); cancel(); }
+      return; }
+    int act = Lay.active(dd), cen = Lay.center(dd); List<Integer> ord = Lay.order(dd);
+    for (int i : ord) { Map<String, Object> m = Lay.layer(dd, i); double z = Lay.z(dd, i); String s = (b(m, "hid") ? "[hidden] " : "") + "z " + lfmt(z) + (i == cen ? "  (centre: the game ship)" : ""); if (u.btn(s, Yui.BTN, i == act)) { if (i != act) { Lay.setActive(dd, i); cancel(); y.refresh(false); } } }
+    int g = u.grid(new String[] { "ADD LAYER", "DELETE LAYER" }, 2, -1);
+    if (g == 0) {
+      double za = Lay.z(dd, act), nz = Double.NaN; double nb = act == cen ? 1e18 : -1e18;
+      for (int i = 0; i < Lay.count(dd); i++) { double z = Lay.z(dd, i); if (act == cen ? (z > za && z < nb) : (z < za && z > nb)) nb = z; }
+      if (act == cen) nz = nb > 1e17 ? 20 : Math.round((za + nb) / 2); else nz = nb < -1e17 ? Math.round(za / 2) : Math.round((za + nb) / 2);
+      if (Double.isNaN(nz) || Math.abs(nz - za) < 1 || (act != cen && nb > -1e17 && Math.abs(nz - nb) < 1)) y.flash("No room for another layer here"); else { y.pushUndo(y.snap()); int ni = Lay.add(dd, nz, act); Lay.setActive(dd, ni); cancel(); y.refresh(true); y.flash("Layer added at z " + lfmt(nz) + " (a copy of the one you were on)"); }
+    }
+    if (g == 1) { if (act == cen) y.flash("The centre layer is the ship itself: it cannot be deleted"); else { y.pushUndo(y.snap()); Lay.remove(dd, act); cancel(); y.refresh(true); } }
+    Map<String, Object> am = Lay.layer(dd, Lay.active(dd)); act = Lay.active(dd);
+    if (act != cen) {
+      u.head("this layer: depth z (distance from the centre line)"); String fid = "lay_z"; if (!Yui.focusIs(fid) || lyZi != act) { lyZT = lfmt(Lay.z(dd, act)); lyZi = act; } lyZT = u.field(fid, lyZT, 8);
+      if (u.fieldEnded) { try { double nz = Math.round(Double.parseDouble(lyZT.trim().replace(',', '.'))); boolean clash = nz <= 0; for (int i = 0; i < Lay.count(dd); i++) if (i != act && Math.abs(Lay.z(dd, i) - nz) < 1) clash = true; if (clash) y.flash("z must be above 0 and not the same as another layer"); else { y.pushUndo(y.snap()); am.put("z", nz); y.refresh(true); } } catch (NumberFormatException e) { y.flash("Type a number"); } }
+      if (u.btn(b(am, "hid") ? "SHOW this layer as a ghost" : "HIDE this layer (no ghost)", Yui.BTN, b(am, "hid"))) { if (b(am, "hid")) am.remove("hid"); else am.put("hid", Boolean.TRUE); }
+    }
+    u.head("GHOSTS");
+    lyA = u.slider("lay_ghost", "see-through", lyA, 0.05, 1.0, 0.05, "%.2f");
+    int gg = u.grid(new String[] { lyBehind ? "behind: ON" : "behind: off", lyFront ? "in front: ON" : "in front: off" }, 2, -1); if (gg == 0) lyBehind = !lyBehind; if (gg == 1) lyFront = !lyFront;
+    if (u.btn(lyAll ? "ALL layers (each fainter): ON" : "ALL layers: off (only the next one)", Yui.BTN, lyAll)) lyAll = !lyAll;
+    if (act != cen) u.hint("You are on a layer behind the centre one: the game still uses the centre layer. Fit-out buttons work on the centre layer only. Copy (Ctrl+C) here and paste on another layer to move things across.", Yui.HINT, 10.5);
+  }
   void leftPanel(Yui u, double x, double yy, double w, double h) {
     y.yui = u; u.scroll = scroll; u.begin(y.in, x, yy, w, h); Design d = y.td;
     u.title("CUTAWAY");
@@ -814,8 +865,8 @@ final class YardInt {
     u.head("MODE");
     { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
-    // (the layers live under the bow and stern views, in the shipyard's plan boxes, not here)
-    if (!rooms() && !d.decks.isEmpty()) {
+    layersPanel(u);
+    if (!rooms() && !d.decks.isEmpty() && !Lay.onOther(y.d)) {
       u.head("FIT OUT THE SHIP");
       if (u.btn("Furnish all floors (rooms, bulkheads, furniture)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Furnisher.auto(y.d); y.refresh(true); y.flash(rep); }
       if (u.btn("Quarters: stairs and bunks (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Quarters.auto(y.d); y.refresh(true); y.flash(rep); }
