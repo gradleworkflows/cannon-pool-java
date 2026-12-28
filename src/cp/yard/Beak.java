@@ -35,7 +35,7 @@ public final class Beak {
     Map<String, Object> q = p(d), m = defaults(d, sgn(d)); double L = Math.max(200, bounds(d)[1] - bounds(d)[0]);
     for (String key : new String[] { "ax", "ay", "scheme" }) if (q.get(key) != null) m.put(key, q.get(key));
     if (k == 0) { m.put("len", (double) Math.round(L * 0.13)); m.put("rise", (double) Math.round(L * 0.012)); m.put("curve", 0.12); m.put("kneeDrop", (double) Math.round(L * 0.075)); m.put("kneeT", 6.0); m.put("fill", true); m.put("frame", true); m.put("posts", 6.0); m.put("bal", 10.0); m.put("tipT", (double) Math.round(L * 0.016)); m.put("railT", (double) Math.round(L * 0.005)); m.put("cheeks", false); m.put("timbers", 0.0); m.put("grate", false); m.put("bh", (double) Math.round(L * 0.03)); m.put("sang", 20.0); m.put("slen", (double) Math.round(L * 0.24)); m.put("sheel", (double) Math.round(L * 0.06)); }
-    if (k == 1) { m.put("horn", true); m.put("len", (double) Math.round(L * 0.09)); m.put("rise", (double) Math.round(L * 0.05)); m.put("curve", 0.3); m.put("sag", 0.3); m.put("rails", 3.0); m.put("timbers", 3.0); m.put("kneeDrop", (double) Math.round(L * 0.08)); m.put("bh", (double) Math.round(L * 0.03)); m.put("sang", 31.0); m.put("slen", (double) Math.round(L * 0.3)); m.put("sheel", (double) Math.round(L * 0.03)); m.put("railT", (double) Math.round(L * 0.007)); m.put("sT", (double) Math.round(L * 0.012)); }
+    if (k == 1) { m.put("horn", true); m.put("len", (double) Math.round(L * 0.09)); m.put("rise", (double) Math.round(L * 0.05)); m.put("curve", 0.3); m.put("sag", 0.55); m.put("rails", 3.0); m.put("timbers", 3.0); m.put("kneeDrop", (double) Math.round(L * 0.08)); m.put("bh", (double) Math.round(L * 0.03)); m.put("sang", 31.0); m.put("slen", (double) Math.round(L * 0.3)); m.put("sheel", (double) Math.round(L * 0.03)); m.put("railT", (double) Math.round(L * 0.007)); m.put("sT", (double) Math.round(L * 0.012)); }
     if (k == 2) { m.put("len", (double) Math.round(L * 0.1)); m.put("rise", (double) Math.round(L * 0.012)); m.put("curve", 0.05); m.put("rails", 0.0); m.put("timbers", 0.0); m.put("cheeks", false); m.put("grate", false); m.put("bulk", false); m.put("seat", false); m.put("kneeDrop", (double) Math.round(L * 0.08)); m.put("kneeT", 9.0); m.put("sang", 9.0); m.put("slen", (double) Math.round(L * 0.22)); m.put("sheel", (double) Math.round(L * 0.03)); m.put("sT", 7.0); m.put("fill", true); m.put("bh", (double) Math.round(L * 0.05)); }
     m.put("style", (double) k); d.put("beak", m); build(d);
   }
@@ -78,19 +78,19 @@ public final class Beak {
     // the knee of the head: from the stem low down, sweeping forward and up to the figure seat
     double[] B = { hullX(d, s, ay + kd, ax - s * 30) - s * 3, ay + kd }; double[] C = { B[0] + (T[0] - B[0]) * (0.5 + 0.3 * curve), B[1] + (T[1] - B[1]) * (0.5 - 0.4 * curve) };
     if (b(q, "horn")) { // the short enclosed head of the 1700s (Santisima Trinidad): a flared cutwater plate, three sweeping rails, wide upright boards, a scroll on top
-      double u2 = Math.max(200, bounds(d)[1] - bounds(d)[0]) / 70, sag = n(q, "sag", 0.3); double[] R0 = { hullX(d, s, ay - bh * 0.2, ax) - s * 24, ay - bh * 0.2 };
-      double[] Cu = { R0[0] + (T[0] - R0[0]) * 0.55, R0[1] + (T[1] - R0[1]) * 0.55 + Math.abs(T[0] - R0[0]) * sag * 0.5 };
+      double u2 = Math.max(200, bounds(d)[1] - bounds(d)[0]) / 70, sag = n(q, "sag", 0.3); double[] Th = { ax + s * len * 0.85, T[1] }, Ch = { ax + s * len * 1.0, B[1] + (T[1] - B[1]) * 0.55 }; double[] R0 = { hullX(d, s, ay - bh * 0.2, ax) - s * 24, ay - bh * 0.2 };
+      double[] Cu = { R0[0] + (Th[0] - R0[0]) * 0.55, R0[1] + (Th[1] - R0[1]) * 0.55 + Math.abs(Th[0] - R0[0]) * sag * 0.5 };
       // the knee of the head is not a plate: it is many curved bars side by side, from the upper edge (rail side) to the outer cutwater, all meeting at the scroll
       int nbar = (int) Math.max(2, Math.min(10, n(q, "bars", 6)));
-      for (int i = 0; i < nbar; i++) { double f = i / (nbar - 1.0); double[] P0 = { R0[0] + (B[0] - R0[0]) * f, R0[1] + (B[1] - R0[1]) * f }, Cf = { Cu[0] + (C[0] - Cu[0]) * f, Cu[1] + (C[1] - Cu[1]) * f };
-        pl.add(block(strip(P0, Cf, T, u2 * (i == nbar - 1 ? 1.2 : 0.5), u2 * 0.3), i == nbar - 1 ? "knee" : "bar" + i, i == nbar - 1 ? dark : wood)); }
+      for (int i = 0; i < nbar; i++) { double f = i / (nbar - 1.0); double[] P0 = { R0[0] + (B[0] - R0[0]) * f, R0[1] + (B[1] - R0[1]) * f }, Cf = { Cu[0] + (Ch[0] - Cu[0]) * f, Cu[1] + (Ch[1] - Cu[1]) * f };
+        pl.add(block(strip(P0, Cf, Th, u2 * (i == nbar - 1 ? 1.2 : 0.5), u2 * 0.3), i == nbar - 1 ? "knee" : "bar" + i, i == nbar - 1 ? dark : wood)); }
       int nr = (int) Math.max(1, Math.min(4, n(q, "rails", 3))); double rt3 = Math.max(2, n(q, "railT", u2 * 0.5)); double[][] ra = new double[nr][], re = new double[nr][], rc = new double[nr][];
-      for (int k = 0; k < nr; k++) { double f = nr == 1 ? 0 : k / (nr - 1.0); double[] a = { hullX(d, s, ay - bh + k * bh * 1.1, ax) - s * 6, ay - bh * 1.1 + k * bh * 1.0 }; double[] e = bez(R0, Cu, T, 0.95 - 0.2 * k); e[1] -= u2 * 0.25; ra[k] = a; re[k] = e;
+      for (int k = 0; k < nr; k++) { double f = nr == 1 ? 0 : k / (nr - 1.0); double[] a = { hullX(d, s, ay - bh + k * bh * 1.1, ax) - s * 6, ay - bh * 1.1 + k * bh * 1.0 }; double[] e = bez(R0, Cu, Th, 0.95 - 0.2 * k); e[1] -= u2 * 0.25; ra[k] = a; re[k] = e;
         double[] c = { (a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + Math.abs(e[0] - a[0]) * sag * 0.45 }; rc[k] = c; pl.add(block(strip(a, c, e, rt3 * 1.3, rt3 * 0.8), "rail" + k, gold)); }
       int nt = (int) Math.max(0, Math.min(6, n(q, "timbers", 3)));
       for (int i = 0; i < nt; i++) { double t = 0.12 + 0.62 * (i + 0.5) / nt; double[] top = bez(ra[0], rc[0], re[0], t), bt = bez(ra[nr - 1], rc[nr - 1], re[nr - 1], t); bt[1] += u2 * 0.5; top[1] -= u2 * 0.3;
         double[] mid = { top[0], (top[1] + bt[1]) / 2 }; pl.add(block(strip(top, mid, new double[] { top[0], bt[1] }, u2 * 1.1, u2 * 1.1), "timber" + i, wood)); }
-      List<Object> cp = new ArrayList<>(); for (int i = 0; i < 12; i++) { double an = i * Math.PI / 6; cp.add(pt2(new double[] { T[0] + Math.cos(an) * u2 * 0.55, T[1] - u2 * 0.6 + Math.sin(an) * u2 * 0.55 })); } pl.add(block(cp, "seat", gold));
+      List<Object> cp = new ArrayList<>(); for (int i = 0; i < 12; i++) { double an = i * Math.PI / 6; cp.add(pt2(new double[] { Th[0] + Math.cos(an) * u2 * 0.55, Th[1] - u2 * 0.6 + Math.sin(an) * u2 * 0.55 })); } pl.add(block(cp, "seat", gold));
       if (b(q, "sprit")) { double[] h = spritHeel(d), e = spritTip(d), m = { (h[0] + e[0]) / 2, (h[1] + e[1]) / 2 }; double sT = Math.max(2, n(q, "sT", 8)); pl.add(block(strip(h, m, e, sT, sT * 0.45), "sprit", new double[] { 138, 98, 60 })); }
       return;
     }
