@@ -10,6 +10,24 @@ import static cp.draw.Gfx.*;
 public final class MastBuild {
   public static final String[] ERAS = { "1500s-1600s", "1700s", "1800s" };
   static final double[] IRON = { 66, 66, 72 };
+  /** every fitting is filled with the real picture: iron with the metal texture, wood with the mast grain (flat colour only if the picture is missing) */
+  /** thick bars (platform, braces, trestle-trees, hoops) get the texture too; hair lines stay plain */
+  static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
+    double dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx * dx + dy * dy);
+    if (th < 1.4 || alpha < 250 || l < 0.01) { Gfx.line(dr, x1, y1, x2, y2, th, col, alpha, tf); return; }
+    double nx = -dy / l * th / 2, ny = dx / l * th / 2;
+    poly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, col, alpha, tf);
+  }
+  static void poly(Painter dr, double[][] P, double[] col, double alpha, Tf tf) {
+    boolean iron = col == IRON || (col[0] == IRON[0] && col[1] == IRON[1] && col[2] == IRON[2]);
+    if (alpha >= 250 && P.length >= 3) {
+      if (iron) {                                                              // the metal picture is one band: stretch it over the part (axis-aligned bounding box)
+        double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+        if (x1 - x0 > 1.5 && y1 - y0 > 1.5 && P.length == 4 && Math.abs(P[0][1] - P[1][1]) < 0.01) { GfxCloth.band(dr, "metal", (x0 + x1) / 2, (y0 + y1) / 2, 1, 0, x1 - x0, y1 - y0, tf, 255); return; }
+      } else if (GfxCloth.sparFill(dr, P, "mast", col, tf, P[0][0], P[0][1], 1, 0, 255)) return;
+    }
+    Gfx.poly(dr, P, col, alpha, tf);
+  }
   static double[] woodOf(Mast m, double[] YARD) { return m.mc != null && m.mc.length >= 3 ? new double[] { m.mc[0], m.mc[1], m.mc[2] } : YARD; }
   /** a mast with at least one joint (not a nest) is drawn stage by stage */
   public static boolean staged(Mast m) { if (Sails.isRopeSail(m) || Sails.isFixed(m) || m.rig.equals("sprittop")) return false; for (Rig.XtPt q : Rig.xtPts(m)) if (!q.nest) return true; return false; }
