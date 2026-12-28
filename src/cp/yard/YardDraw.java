@@ -106,6 +106,7 @@ public abstract class YardDraw extends YardTools {
         ln(a[0], a[1], b[0], a[1], th, col, 255, null); ln(b[0], a[1], b[0], b[1], th, col, 255, null); ln(b[0], b[1], a[0], b[1], th, col, 255, null); ln(a[0], b[1], a[0], a[1], th, col, 255, null);
         if (sl) for (double[] q : new double[][] { { a[0], a[1] }, { b[0], a[1] }, { b[0], b[1] }, { a[0], b[1] }, { (a[0] + b[0]) / 2, a[1] }, { (a[0] + b[0]) / 2, b[1] }, { a[0], (a[1] + b[1]) / 2 }, { b[0], (a[1] + b[1]) / 2 } }) ring(q[0], q[1], 4, col, 255);
       }
+      if (tool.equals("beak")) { double[][] hs = beakHandles(); double[] hc = { 255, 230, 120 }; for (int i = 0; i < hs.length; i++) { if (i == 2 && !b(Beak.p(d), "sprit")) continue; double[] q = dtf(hs[i][0], hs[i][1]); dot(q, 7, hc); ui.text(q[0] + 10, q[1] - 16, 11, new String[] { "bow joint", "head tip", "bowsprit tip" }[i], hc, false); } }
       if (tool.equals("rail")) for (int i = 0; i < count("rails"); i++) { Map<String, Object> r = item("rails", i); for (double x : new double[] { n(r, "x0"), n(r, "x1") }) { double[] t = topAt(x); if (t == null) continue; double[] q = dtf(x, t[0] - n(r, "h")); ring(q[0], q[1], 8.5, C_DARK, 255); ring(q[0], q[1], 5.5, i == rsel ? C_YEL : C_WHITE, 255); } }
     }
     for (int i = 0; i < count("anchors"); i++) {                           // the anchors hang at their hawse, ring up, shank down along the hull

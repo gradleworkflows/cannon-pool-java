@@ -10,7 +10,7 @@ import java.util.*;
 
 /** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
 public abstract class YardTools extends YardBase {
-  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "mount", "bands", "win", "anchor", "bell", "sea", "mast", "sprit", "air", "rope", "ends" };
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "beak", "mount", "bands", "win", "anchor", "bell", "sea", "mast", "sprit", "air", "rope", "ends" };
   public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
   { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
   public String infoKey = "";
@@ -234,6 +234,7 @@ public abstract class YardTools extends YardBase {
     if (tool.equals("mount")) { mountPress(lp, mx); return; }
     if (tool.equals("paint")) { paintPress(lp); return; }
     if (tool.equals("rail")) { railPress(lp); return; }
+    if (tool.equals("beak")) { beakPress(lp); return; }
     if (tool.equals("batt")) { battPress(lp); return; }
     if (tool.equals("struct")) { structPress(lp); return; }
     if (tool.equals("addv")) {
@@ -298,6 +299,20 @@ public abstract class YardTools extends YardBase {
     if (best >= 0) return new int[] { best, end };
     for (int i = 0; i < rs.size(); i++) { Map<String, Object> r = O(rs.get(i)); if (lp[0] >= n(r, "x0") - 3 && lp[0] <= n(r, "x1") + 3) { double[] t = topAt(lp[0]); if (t != null && lp[1] <= t[0] + 5 && lp[1] >= t[0] - n(r, "h") - n(r, "eh") - 5) best = i; } }
     return new int[] { best, -1 };
+  }
+  /** the beakhead builder's handles: 0 where it joins the bow, 1 the tip of the head, 2 the tip of the bowsprit */
+  public double[][] beakHandles() { if (!Beak.has(d)) return new double[0][]; Map<String, Object> q = Beak.p(d); return new double[][] { { n(q, "ax"), n(q, "ay") }, Beak.tip(d), Beak.spritTip(d) }; }
+  public void beakPress(double[] lp) {
+    double[][] hs = beakHandles(); int hit = -1; double bd = 14 / zoom; for (int i = 0; i < hs.length; i++) { if (i == 2 && !b(Beak.p(d), "sprit")) continue; double k = Math.hypot(hs[i][0] - lp[0], hs[i][1] - lp[1]); if (k < bd) { bd = k; hit = i; } }
+    if (hit < 0) { flash(Beak.has(d) ? "Drag a ring: the bow joint, the tip of the head or the tip of the bowsprit" : "Press BUILD A BEAKHEAD on the right"); return; }
+    Drag dr = new Drag(); dr.type = "bkh"; dr.e = hit; dr.snap = snap(); drag = dr;
+  }
+  public void beakDrag(Drag dr, double[] lp) {
+    Map<String, Object> q = Beak.p(d); if (q == null) { drag = null; return; } double s = Beak.sgn(d), x = snap5(lp[0]), yy = snap5(lp[1]);
+    if (dr.e == 0) { q.put("ax", x); q.put("ay", yy); }
+    else if (dr.e == 1) { q.put("len", Math.max(20, s * (x - n(q, "ax")))); q.put("rise", n(q, "ay") - yy); }
+    else { double[] h = Beak.spritHeel(d); double dx = s * (lp[0] - h[0]), dy = h[1] - lp[1]; q.put("sang", Math.round(Math.max(5, Math.min(60, Math.toDegrees(Math.atan2(dy, Math.max(1, dx)))))) * 1.0); q.put("slen", Math.max(40, Math.round(Math.hypot(dx, dy)))); }
+    Beak.build(d); infoKey = "";
   }
   public void railPress(double[] lp) {
     int[] h = railHit(lp);
@@ -685,6 +700,7 @@ public abstract class YardTools extends YardBase {
       sync(); Band tb = td.bands.get(dr.idx); for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == dr.idx) m.put("y", Bands.yAt(tb, n(m, "x"))); }
       return;
     }
+    if (dr.type.equals("bkh")) { beakDrag(dr, lp); return; }
     if (dr.type.equals("rend") || dr.type.equals("rmove")) {
       Map<String, Object> r = item("rails", dr.idx); if (r == null) { drag = null; return; }
       if (dr.type.equals("rmove")) { double dx = snap5(lp[0] - dr.gx), w = dr.x1 - dr.x0, nx = clamp(dr.x0 + dx, -limX, limX - w); r.put("x0", nx); r.put("x1", nx + w); }
@@ -734,6 +750,7 @@ public abstract class YardTools extends YardBase {
       if (dr.fresh) { Map<String, Object> r = item("rails", dr.idx); if (r != null && n(r, "x1") - n(r, "x0") < 30) r.put("x1", Math.min(limX, n(r, "x0") + 60)); }
       if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return;
     }
+    if (dr.type.equals("bkh")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }
     if (dr.type.equals("mount")) { if (dr.moved) pushUndo(dr.snap); refresh(true); return; }
     if (dr.type.equals("wsp") || dr.type.equals("wsm")) { Map<String, Object> st = item("wstrips", dr.idx); if (st != null && dr.fresh && !dr.moved) { double[][] P = Js.pts(st.get("pts")); P[1] = new double[] { P[0][0] + 90, P[0][1] }; st.put("pts", Js.ptsList(P)); } if (!snap().equals(dr.snap)) { pushUndo(dr.snap); } refresh(true); return; }
     if (dr.type.equals("win")) { if (!snap().equals(dr.snap)) { pushUndo(dr.snap); refresh(true); } return; }

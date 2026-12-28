@@ -260,6 +260,7 @@ public abstract class YardPanel extends YardDraw {
       case "paint": paintPanel(y); y.sep(); lookPanel(y); break;
       case "batt": battPanel(y); break;
       case "rail": railPanel(y); break;
+      case "beak": beakPanel(y); break;
       case "mount": gunPanel(y); break;
       case "fort": fortHook(y, 0); break;
       case "part": fortHook(y, 1); break;
@@ -391,6 +392,34 @@ public abstract class YardPanel extends YardDraw {
     if (y.btn("Widths back to automatic", Yui.BLUE2, false)) { pushUndo(snap()); for (String k : new String[] { "blocks", "rails" }) for (int i = 0; i < count(k); i++) { Map<String, Object> m = item(k, i); if (m != null) m.remove("zw"); } refresh(true); }
     List<Object> r = endProfile(st, false, false); double[] bx = hullBox(); double top = r.isEmpty() ? 0 : Js.pt(r.get(0))[1]; double wmax = 0; for (Object o : r) wmax = Math.max(wmax, Js.pt(o)[0]);
     y.label((st ? "Stern" : "Bow") + ": beam " + Math.round(wmax * 2) + ", " + r.size() + " points" + (bx != null ? ", hull height " + Math.round(bx[3] - bx[2]) : ""), Yui.WHITE);
+  }
+  // ---- the beakhead builder
+  String[] bkLab = { "bow x", "bow y" };
+  double[] bkRow(Yui y, String id, String[] lab, double[] val) {
+    String[] ids = new String[lab.length], tx = new String[lab.length]; for (int i = 0; i < lab.length; i++) { ids[i] = "bk_" + id + i; if (!Yui.focusIs(ids[i])) numTxt.put(ids[i], IntGui.f(val[i])); tx[i] = numTxt.get(ids[i]); }
+    String[] r = y.fields(ids, lab, tx, 8); for (int i = 0; i < r.length; i++) numTxt.put(ids[i], r[i]);
+    if (y.fieldEnded && y.fieldIdx >= 0) { try { return new double[] { y.fieldIdx, Double.parseDouble(r[y.fieldIdx].trim().replace(',', '.')) }; } catch (NumberFormatException e) { flash("Type a number"); } } return null;
+  }
+  void bkSet(String key, double v) { String before = snap(); Beak.p(d).put(key, v); Beak.build(d); pushUndo(before); refresh(true); }
+  void beakPanel(Yui y) {
+    y.title("Beakhead");
+    if (!Beak.has(d)) {
+      y.hint("The beakhead: the knee of the head, the head rails, the bulkhead and the round bowsprit, built from a few numbers.");
+      if (y.btn("BUILD A BEAKHEAD", Yui.GREEN, false)) { String before = snap(); Beak.make(d); pushUndo(before); refresh(true); }
+      return; }
+    Map<String, Object> q = Beak.p(d); y.hint("Drag the three rings on the ship, or type numbers. Everything rebuilds at once.", Yui.HINT, 10.5);
+    y.head("WHERE IT JOINS THE BOW"); double[] r = bkRow(y, "a", new String[] { "x", "y" }, new double[] { n(q, "ax"), n(q, "ay") }); if (r != null) bkSet(r[0] == 0 ? "ax" : "ay", Math.round(r[1]));
+    if (y.btn("Move to the front of the hull")) { String before = snap(); double s = Beak.sgn(d); double[] bw = Beak.bowPoint(d, s); q.put("ax", bw[0]); q.put("ay", bw[1]); Beak.build(d); pushUndo(before); refresh(true); }
+    y.head("THE HEAD"); r = bkRow(y, "b", new String[] { "length", "rise" }, new double[] { n(q, "len"), n(q, "rise") }); if (r != null) bkSet(r[0] == 0 ? "len" : "rise", Math.round(r[1]));
+    r = bkRow(y, "c", new String[] { "knee thick", "knee drop" }, new double[] { n(q, "kneeT"), n(q, "kneeDrop") }); if (r != null) bkSet(r[0] == 0 ? "kneeT" : "kneeDrop", Math.round(r[1]));
+    double cv = y.slider("bk_curve", "curve", n(q, "curve", 0.5), 0, 1, 0.05, "%.2f"); if (y.sliderStarted) numTxt.put("bk_before", snap()); if (y.sliderChanged) { q.put("curve", cv); Beak.build(d); infoKey = ""; } if (y.sliderEnded) { String b = numTxt.get("bk_before"); if (b != null && !b.equals(snap())) pushUndo(b); refresh(true); }
+    y.head("HEAD RAILS"); int g = y.grid(new String[] { "- rail", "+ rail" }, 2, -1); if (g == 0) bkSet("rails", Math.max(0, n(q, "rails", 2) - 1)); if (g == 1) bkSet("rails", Math.min(3, n(q, "rails", 2) + 1));
+    y.label((int) n(q, "rails", 2) + " rails", Yui.HEAD); r = bkRow(y, "d", new String[] { "rail thick", "bulkhead h" }, new double[] { n(q, "railT"), n(q, "bh") }); if (r != null) bkSet(r[0] == 0 ? "railT" : "bh", Math.round(r[1]));
+    if (y.btn(b(q, "bulk") ? "Bulkhead: ON" : "Bulkhead: off", Yui.BTN, b(q, "bulk"))) { String before = snap(); q.put("bulk", !b(q, "bulk")); Beak.build(d); pushUndo(before); refresh(true); }
+    y.head("BOWSPRIT"); if (y.btn(b(q, "sprit") ? "Bowsprit: ON" : "Bowsprit: off", Yui.BTN, b(q, "sprit"))) { String before = snap(); q.put("sprit", !b(q, "sprit")); Beak.build(d); pushUndo(before); refresh(true); }
+    if (b(q, "sprit")) { r = bkRow(y, "e", new String[] { "angle", "length" }, new double[] { n(q, "sang"), n(q, "slen") }); if (r != null) bkSet(r[0] == 0 ? "sang" : "slen", Math.round(Math.max(r[0] == 0 ? 5 : 40, Math.min(r[0] == 0 ? 60 : 2000, r[1]))));
+      r = bkRow(y, "f", new String[] { "thick", "heel back" }, new double[] { n(q, "sT"), n(q, "sheel") }); if (r != null) bkSet(r[0] == 0 ? "sT" : "sheel", Math.round(r[1])); }
+    y.sep(); if (y.btn("Remove the beakhead", Yui.RED, false)) { String before = snap(); Beak.remove(d); pushUndo(before); refresh(true); }
   }
   void railPanel(Yui y) {
     y.title("Balustrades");

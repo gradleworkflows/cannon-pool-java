@@ -503,7 +503,7 @@ public class Yard extends YardMulti {
   public String ws = "HULL";
   static final String[][] WS = {
     { "HULL", "edit", "Edit / stretch", "addv", "+ Vertex (click edge)", "delv", "- Vertex (click point)", "struct", "Structures", "batt", "Batteries (ammo)", "multi", "Select several" },
-    { "DECOR", "paint", "Paint blocks", "rail", "Balustrade" },
+    { "DECOR", "paint", "Paint blocks", "rail", "Balustrade", "beak", "Beakhead" },
     { "FITTINGS", "mount", "Cannons", "bands", "Side bands", "win", "Windows", "anchor", "Anchors", "bell", "Bells", "sea", "Boats & cranes", "ends", "Bow / stern dots" },
     { "RIGGING", "mast", "Masts", "sprit", "Bowsprit rigs", "air", "Free sails", "rope", "Ropes" },
     { "VIEW", "view", "View mode (hide guides)" } };
