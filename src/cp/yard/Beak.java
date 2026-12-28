@@ -26,7 +26,7 @@ public final class Beak {
   public static Map<String, Object> defaults(Map<String, Object> d, double s) {
     double[] bw = bowPoint(d, s); double[] bb = bounds(d); double L = Math.max(200, bb[1] - bb[0]); Map<String, Object> m = new LinkedHashMap<>();
     m.put("ax", bw[0]); m.put("ay", bw[1]); m.put("len", (double) Math.round(L * 0.12)); m.put("rise", (double) Math.round(L * 0.045)); m.put("curve", 0.5); m.put("rails", 2.0); m.put("railT", 7.0); m.put("kneeT", 16.0); m.put("kneeDrop", (double) Math.round(L * 0.07));
-    m.put("bh", (double) Math.round(L * 0.04)); m.put("bulk", true); m.put("cheeks", true); m.put("grate", true); m.put("seat", true); m.put("timbers", 4.0); m.put("sprit", true); m.put("sang", 24.0); m.put("slen", (double) Math.round(L * 0.2)); m.put("sT", 8.0); m.put("sheel", (double) Math.round(L * 0.05)); return m;
+    m.put("bh", (double) Math.round(L * 0.04)); m.put("bulk", true); m.put("cheeks", true); m.put("grate", true); m.put("seat", true); m.put("timbers", 4.0); m.put("sprit", false); m.put("sang", 24.0); m.put("slen", (double) Math.round(L * 0.2)); m.put("sT", 8.0); m.put("sheel", (double) Math.round(L * 0.05)); return m;
   }
   public static final String[] STYLES = { "Long galleon 1500-1600s", "Short and enclosed 1700s", "Round / clipper bow 1800s" };
   /** set the numbers for one historical style, keeping the bow joint where it is */
@@ -89,7 +89,7 @@ public final class Beak {
       for (int k = 0; k < nr; k++) { double f = nr == 1 ? 0 : k / (nr - 1.0); double[] a = { hullX(d, s, ay - bh + k * bh * 1.1, ax) - s * 6, ay - bh * 1.1 + k * bh * 1.0 }; double[] e = bez(R0, Cu, Th, 0.95 - 0.2 * k); e[1] -= u2 * 0.25; ra[k] = a; re[k] = e;
         double[] c = { (a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + Math.abs(e[0] - a[0]) * sag * 0.45 }; rc[k] = c; pl.add(block(strip(a, c, e, rt3 * 1.3, rt3 * 0.8), "rail" + k, gold)); }
       int nt = (int) Math.max(0, Math.min(6, n(q, "timbers", 3)));
-      for (int i = 0; i < nt; i++) { double t = 0.12 + 0.62 * (i + 0.5) / nt; double[] top = bez(ra[0], rc[0], re[0], t), bt = bez(ra[nr - 1], rc[nr - 1], re[nr - 1], t); bt[1] += u2 * 0.5; { double[] sh = spritHeel(d), st = spritTip(d); double fx = (top[0] - sh[0]) / (st[0] - sh[0]); if (fx > 0 && fx < 1 && b(q, "sprit")) top[1] = sh[1] + (st[1] - sh[1]) * fx + n(q, "sT", 8) * 0.3; else top[1] -= u2 * 0.3; }
+      for (int i = 0; i < nt; i++) { double t = 0.12 + 0.62 * (i + 0.5) / nt; double[] top = bez(ra[0], rc[0], re[0], t), bt = bez(ra[nr - 1], rc[nr - 1], re[nr - 1], t); bt[1] += u2 * 0.5; { double[] sh = spritHeel(d), st = spritTip(d); double fx = (top[0] - sh[0]) / (st[0] - sh[0]); if (fx > 0 && fx < 1) top[1] = sh[1] + (st[1] - sh[1]) * fx + n(q, "sT", 8) * 0.3; else top[1] -= u2 * 0.3; }
         double[] mid = { top[0], (top[1] + bt[1]) / 2 }; pl.add(block(strip(top, mid, new double[] { top[0], bt[1] }, u2 * 1.1, u2 * 1.1), "timber" + i, wood)); }
       // the rails go on along the hull side as gilded wales, tapering and curling at the end
       double wl = n(q, "wale", Math.max(200, bounds(d)[1] - bounds(d)[0]) * 0.13);
