@@ -13,7 +13,7 @@ import java.util.*;
  *  Data: d["layers"] = [ { z, hid? } ] */
 public final class YardLay {
   final Yard y; public boolean on;
-  public int sel = 0; double ghostA = 0.35, zoomK = 1, msgT; boolean showBehind = true, showFront = false, showDecks = true, showWalls = true, sure; int nGen = 5; String msg = "", drag, before; boolean dirty;
+  public boolean allBehind = false; public int sel = 0; double ghostA = 0.35, zoomK = 1, msgT; boolean showBehind = true, showFront = false, showDecks = true, showWalls = true, sure; int nGen = 5; String msg = "", drag, before; boolean dirty;
   final HashMap<String, String> txt = new HashMap<>();
   static final double LX = 14, LW = 252, RX = 1000, RW = 266, CX = 278, CY = 56, CW = 710, CH = 648, SX = 278, SY = 436, SW = 710, SH = 268, PY = 52, PH = 656;
   static final int NX = 150, NY = 80;
@@ -113,7 +113,8 @@ public final class YardLay {
     for (double g = Math.floor(bx[2] / 50) * 50 - 100; g <= bx[3] + 100; g += 50) { double py = sy(g); if (py > CY && py < CY + CH) ui.rect(CX, py, CW, 1, new double[] { 60, 110, 170 }, 40); }
     Map<String, Object> m = o.get(sel); double z = n(m, "z", 0);
     List<double[][]> behind = null, front = null;
-    if (showBehind && sel + 1 < o.size() && !flag(o.get(sel + 1), "hid")) { behind = slice(n(o.get(sel + 1), "z", 0)); fillRuns(ui, behind, CYAN, ghostA * 150, null, 0, 0); }
+    if (showBehind && allBehind) for (int i = o.size() - 1; i > sel; i--) { if (flag(o.get(i), "hid")) continue; int k = i - sel; List<double[][]> r = slice(n(o.get(i), "z", 0)); double f = ghostA * 150 / (1 + 0.45 * (k - 1)); fillRuns(ui, r, CYAN, f, CYAN, Math.min(255, f + 40), 1.2); if (i == sel + 1) behind = r; }
+    else if (showBehind && sel + 1 < o.size() && !flag(o.get(sel + 1), "hid")) { behind = slice(n(o.get(sel + 1), "z", 0)); fillRuns(ui, behind, CYAN, ghostA * 150, null, 0, 0); }
     if (showFront && sel > 0 && !flag(o.get(sel - 1), "hid")) { front = slice(n(o.get(sel - 1), "z", 0)); fillRuns(ui, front, ORANGE, ghostA * 150, null, 0, 0); }
     fillRuns(ui, slice(z), WOOD, flag(m, "hid") ? 60 : 150, new double[] { 235, 215, 170 }, 255, 2.2);
     if (behind != null) fillRuns(ui, behind, CYAN, 0, CYAN, 110 + 145 * ghostA, 2); if (front != null) fillRuns(ui, front, ORANGE, 0, ORANGE, 110 + 145 * ghostA, 2);
@@ -134,6 +135,7 @@ public final class YardLay {
     l.hint("ADD puts a layer between this one and the next one towards the centre."); l.sep();
     l.head("GHOSTS (see through)"); ghostA = l.slider("lay_ghost", "see-through", ghostA, 0.05, 1.0, 0.05, "%.2f");
     g = l.grid(new String[] { showBehind ? "behind: ON" : "behind: off", showFront ? "front: ON" : "front: off" }, 2, -1); if (g == 0) showBehind = !showBehind; if (g == 1) showFront = !showFront;
+    if (l.btn(allBehind ? "ALL layers behind: ON (fading)" : "ALL layers behind: off", Yui.BTN, allBehind)) allBehind = !allBehind;
     g = l.grid(new String[] { showDecks ? "decks: ON" : "decks: off", showWalls ? "walls: ON" : "walls: off" }, 2, -1); if (g == 0) showDecks = !showDecks; if (g == 1) showWalls = !showWalls;
     l.sep(); l.head("MAKE LAYERS"); l.hint("Replaces all layers with an even set, from the outside of the hull to the centre (Undo brings them back).");
     double v = numRow(l, "ngen", "how many layers (1-24)", nGen); if (!Double.isNaN(v)) nGen = (int) Math.max(1, Math.min(24, v));
