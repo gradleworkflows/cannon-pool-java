@@ -200,12 +200,18 @@ public final class YardWiki {
   void picture(Ui ui, Data.Cannon t, double bx, double by, double bw, double bh) {
     ArrayList<String> keys = new ArrayList<>(); for (String k : new String[] { t.art0, t.wikiArt != null && Art.can(t.wikiArt) != null ? t.wikiArt : t.art, t.art2, t.art3 }) if (k != null && Art.can(k) != null) keys.add(k);
     if (keys.isEmpty() && t.sideArt != null && Art.can(t.sideArt) != null) keys.add(t.sideArt);
+    int ti = java.util.Arrays.asList(Data.CANNONS).indexOf(t); boolean core = ti >= 1 && ti <= 5 && t.sideArt != null && Art.can(t.sideArt) != null;      // the broadside guns of the ships: their own side picture, put on a full truck carriage
+    if (core) { keys.clear(); keys.add(t.sideArt); }
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
+    String mk = t.sideArt; boolean trk = core && cp.draw.Carriage.has("truck");
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    if (trk) { Art.Can A = Art.can(mk); double L = A.w * 0.72, D = A.th; y1 = 1.7 * D; x0 = Math.min(x0, -0.64 * L); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
     double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - 4 - y1 * sc;
     double gx0 = ox + x0 * sc, gx1 = ox + x1 * sc, gy0 = oy + y0 * sc, gy1 = oy + y1 * sc, cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
     ground(ui, bx, gx0, gx1, gy1, cx, gy0);
+    if (trk) { Art.Can A = Art.can(mk); double dirn = 1; double L = A.w * 0.72, D = A.th;
+      final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, "truck", L, D, 0, 0, dirn, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
   }
   /** a drafting ground line with hatching under it, a centre line over the gun and a length dimension */
@@ -218,8 +224,8 @@ public final class YardWiki {
   }
   static void glow(Ui ui, double cx, double cy, double rx, double ry, double[] c, double a) {
     int n = 28; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { cx + Math.cos(i * 2 * Math.PI / n) * rx, cy + Math.sin(i * 2 * Math.PI / n) * ry }; ui.rects.fillConvex(p, c[0], c[1], c[2], a); }
-  static double anchorX(Data.Cannon t, String k, Art.Can A) { return k.equals(t.art) && !Double.isNaN(A.bx) ? A.bx : A.px; }
-  static double anchorY(Data.Cannon t, String k, Art.Can A) { return k.equals(t.art) && !Double.isNaN(A.bx) ? A.by : A.py; }
+  static double anchorX(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.pu; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.bx : A.px; }
+  static double anchorY(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.cy; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.by : A.py; }
 
   boolean shotList;
   public double off; int offFor = -1; boolean dragSlider;
