@@ -412,49 +412,6 @@
     }
    ]
   },
-  "truck_cap": {
-   "note": "cap square over a trunnion: drawn after the barrel so the iron strap shows in front of the trunnion stub that pokes out of the wooden cheek. Origin = trunnion as in truck.",
-   "vars": {
-    "H": "D*1.55",
-    "FX": "L*0.2",
-    "RX": "-L*0.5",
-    "FR": "D*0.62",
-    "RR": "D*0.42"
-   },
-   "parts": [
-    {
-     "id": "cap square",
-   "mat": "metal:iron",
-   "edge": 0.35,
-   "ops": [
-    {"s": "arc", "x": 0, "y": "-D*0.49", "r0": "D*0.14", "r1": "D*0.24", "a0": 0, "a1": 180},
-    {"s": "rect", "x": "-D*0.24", "y": "-D*0.66", "w": "D*0.1", "h": "D*0.17"},
-    {"s": "rect", "x": "D*0.14", "y": "-D*0.66", "w": "D*0.1", "h": "D*0.17"},
-    {"s": "rect", "x": "-D*0.3", "y": "-D*0.68", "w": "D*0.6", "h": "D*0.07"}
-   ]
-  },
-  {
-   "id": "cap square pins",
-     "mat": "metal:steel",
-     "tint": [
-      255,
-      255,
-      255
-     ],
-     "ops": [
-      {
-       "s": "dots",
-       "x0": "D*0.12",
-       "y0": "-D*0.4",
-       "x1": "D*0.6",
-       "y1": "-D*0.4",
-       "n": 2,
-       "r": "D*0.03"
-      }
-     ]
-    }
-   ]
-  },
   "rammer": {
    "note": "hand tool, origin = the grip, x towards the business end. L = length, D = shaft thickness (px of crew space).",
    "parts": [
@@ -3348,6 +3305,334 @@
        "r1": "D*1.3",
        "a0": -60,
        "a1": 200
+      }
+     ]
+    }
+   ]
+  },
+  "truck_front": {
+   "note": "the near side of the truck carriage, drawn AFTER the barrel: the barrel lies between the two cheeks, the near cheek, the wheels and the cap square are in front of it and the trunnion pokes out of the wood. Same origin and size as truck.",
+   "vars": {
+    "H": "D*1.55",
+    "FX": "L*0.2",
+    "RX": "-L*0.5",
+    "FR": "D*0.62",
+    "RR": "D*0.42"
+   },
+   "parts": [
+    {
+     "id": "cheek",
+     "mat": "wood:36",
+     "tint": [
+      150,
+      108,
+      74
+     ],
+     "ts": 0.22,
+     "grain": 0,
+     "edge": 0.55,
+     "ops": [
+      {
+       "s": "poly",
+       "p": [
+        [
+         "L*0.27",
+         "-H+D*0.5"
+        ],
+        [
+         "L*0.27",
+         "D*0.16"
+        ],
+        [
+         "-L*0.04",
+         "D*0.16"
+        ],
+        [
+         "-L*0.04",
+         "-D*0.14"
+        ],
+        [
+         "-L*0.22",
+         "-D*0.14"
+        ],
+        [
+         "-L*0.22",
+         "-D*0.44"
+        ],
+        [
+         "-L*0.42",
+         "-D*0.44"
+        ],
+        [
+         "-L*0.42",
+         "-D*0.74"
+        ],
+        [
+         "-L*0.62",
+         "-D*0.74"
+        ],
+        [
+         "-L*0.62",
+         "-H+D*0.62"
+        ],
+        [
+         "-L*0.3",
+         "-H+D*0.5"
+        ]
+       ]
+      },
+      {
+       "s": "circle",
+       "x": 0,
+       "y": "D*0.16",
+       "r": "D*0.46",
+       "op": "cut"
+      },
+      {
+       "s": "poly",
+       "op": "cut",
+       "p": [
+        [
+         "L*0.17",
+         "-D*0.8"
+        ],
+        [
+         "L*0.1",
+         "-D*0.1"
+        ],
+        [
+         "L*0.05",
+         "-D*0.1"
+        ],
+        [
+         "L*0.02",
+         "-D*0.8"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cheek planks",
+     "mat": "wood:28",
+     "tint": [
+      60,
+      40,
+      25
+     ],
+     "alpha": 0.6,
+     "ops": [
+      {
+       "s": "bar",
+       "x0": "-L*0.6",
+       "y0": "-D*0.74",
+       "x1": "L*0.25",
+       "y1": "-D*0.74",
+       "w": "D*0.06"
+      },
+      {
+       "s": "bar",
+       "x0": "-L*0.4",
+       "y0": "-D*0.44",
+       "x1": "L*0.25",
+       "y1": "-D*0.44",
+       "w": "D*0.06"
+      }
+     ]
+    },
+    {
+     "id": "straps",
+     "mat": "metal:iron",
+     "edge": 0.3,
+     "ops": [
+      {
+       "s": "rect",
+       "x": "L*0.2",
+       "y": "-D*0.38",
+       "w": "D*0.2",
+       "h": "D*1.0"
+      },
+      {
+       "s": "rect",
+       "x": "-L*0.3",
+       "y": "-D*0.5",
+       "w": "D*0.16",
+       "h": "D*0.6"
+      },
+      {
+       "s": "rect",
+       "x": "-L*0.1",
+       "y": "D*0.0",
+       "w": "D*0.16",
+       "h": "D*0.3"
+      }
+     ]
+    },
+    {
+     "id": "rivets",
+     "mat": "metal:steel",
+     "tint": [
+      255,
+      255,
+      255
+     ],
+     "ops": [
+      {
+       "s": "dots",
+       "x0": "L*0.2",
+       "y0": "-D*0.0",
+       "x1": "L*0.2",
+       "y1": "-D*0.78",
+       "n": 3,
+       "r": "D*0.035"
+      },
+      {
+       "s": "dots",
+       "x0": "-L*0.3",
+       "y0": "-D*0.34",
+       "x1": "-L*0.3",
+       "y1": "-D*0.66",
+       "n": 2,
+       "r": "D*0.03"
+      }
+     ]
+    },
+    {
+     "id": "front truck",
+     "mat": "wood:23",
+     "tint": [
+      150,
+      112,
+      80
+     ],
+     "ts": 0.3,
+     "grain": 90,
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "circle",
+       "x": "FX",
+       "y": "-H+FR",
+       "r": "FR"
+      }
+     ]
+    },
+    {
+     "id": "front rim",
+     "mat": "metal:iron",
+     "ops": [
+      {
+       "s": "arc",
+       "x": "FX",
+       "y": "-H+FR",
+       "r0": "FR*0.88",
+       "r1": "FR",
+       "a0": 0,
+       "a1": 360
+      },
+      {
+       "s": "circle",
+       "x": "FX",
+       "y": "-H+FR",
+       "r": "FR*0.22"
+      }
+     ]
+    },
+    {
+     "id": "rear truck",
+     "mat": "wood:23",
+     "tint": [
+      150,
+      112,
+      80
+     ],
+     "ts": 0.3,
+     "grain": 90,
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "circle",
+       "x": "RX",
+       "y": "-H+RR",
+       "r": "RR"
+      }
+     ]
+    },
+    {
+     "id": "rear rim",
+     "mat": "metal:iron",
+     "ops": [
+      {
+       "s": "arc",
+       "x": "RX",
+       "y": "-H+RR",
+       "r0": "RR*0.86",
+       "r1": "RR",
+       "a0": 0,
+       "a1": 360
+      },
+      {
+       "s": "circle",
+       "x": "RX",
+       "y": "-H+RR",
+       "r": "RR*0.24"
+      }
+     ]
+    },
+    {
+     "id": "cap square",
+     "mat": "metal:iron",
+     "edge": 0.35,
+     "ops": [
+      {
+       "s": "arc",
+       "x": 0,
+       "y": "D*0.16",
+       "r0": "D*0.14",
+       "r1": "D*0.25",
+       "a0": 0,
+       "a1": 180
+      },
+      {
+       "s": "rect",
+       "x": "-D*0.25",
+       "y": "-D*0.02",
+       "w": "D*0.11",
+       "h": "D*0.18"
+      },
+      {
+       "s": "rect",
+       "x": "D*0.14",
+       "y": "-D*0.02",
+       "w": "D*0.11",
+       "h": "D*0.18"
+      },
+      {
+       "s": "rect",
+       "x": "-D*0.32",
+       "y": "-D*0.04",
+       "w": "D*0.64",
+       "h": "D*0.07"
+      }
+     ]
+    },
+    {
+     "id": "cap square pins",
+     "mat": "metal:steel",
+     "tint": [
+      255,
+      255,
+      255
+     ],
+     "ops": [
+      {
+       "s": "dots",
+       "x0": "-D*0.2",
+       "y0": "D*0.02",
+       "x1": "D*0.2",
+       "y1": "D*0.02",
+       "n": 2,
+       "r": "D*0.03"
       }
      ]
     }
