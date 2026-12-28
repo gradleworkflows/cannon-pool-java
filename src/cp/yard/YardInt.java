@@ -726,27 +726,32 @@ final class YardInt {
       double w = Math.max(3.5, m.pw) * 1.0; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
       if (spr) { double fx = fore != null ? fore.x : m.x - 80, dx = tip[0] - m.x, dy = tip[1] - m.y, t = dx != 0 ? (m.x - fx) / dx : 0; double[] bx = { m.x - dx * t, m.y - dy * t }; { double lt = 0; for (double u = 0; u <= 1.0001; u += 0.02) if (insideHull(d, m.x - dx * t * u, m.y - dy * t * u)) lt = u; else if (u > 0.1 && lt < u - 0.1) break; if (lt <= 0) continue; bx = new double[] { m.x - dx * t * lt, m.y - dy * t * lt }; }
         double l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w; double[][] q = { { bx[0] + nx, bx[1] + ny }, { m.x + nx, m.y + ny }, { m.x - nx, m.y - ny }, { bx[0] - nx, bx[1] - ny } };
-        if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
+        hp(d, dr0, tf, q, pole, true, m.x, m.y, 1);
         double[][] bit = { { m.x - w * 3 - 6, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w - 1 }, { m.x - w * 3 + 4, m.y + w + 22 }, { m.x - w * 3 - 6, m.y + w + 22 } };   // a bitt: the post the heel is held by
-        Gfx.poly(dr0, bit, new double[] { 120, 86, 54 }, 255, tf); y.outline(bit, 1, dark, 220, tf); continue; }
+        hp(d, dr0, tf, bit, new double[] { 120, 86, 54 }, false, 0, 0, 1); continue; }
       double sl = (tip[0] - m.x) / Math.max(1, m.y - tip[1]);                         // the rake: x per y going up; the mast goes on down inside the hull along the same line
-      double yb = m.y; for (double yy = m.y + 2; yy < m.y + 900; yy += 2) { if (insideHull(d, m.x + sl * (yy - m.y), yy)) yb = yy; else if (yb > m.y && yy > yb + 6) break; }   // down the axis while it is inside the hull
+      double yb = m.y; for (double yy = m.y + 2; yy < m.y + 900; yy += 2) { if (insideHull(d, m.x + sl * (yy - m.y), yy)) yb = yy; else if (yb > m.y && yy > yb + 24) break; }   // down the axis while it is inside the hull
       if (yb <= m.y + 6) continue; yb -= 2; double wl = w * 1.12;
       double xb = m.x + sl * (yb - m.y);
       double[][] q = { { xb - wl, yb }, { xb + wl, yb }, { m.x + w, m.y }, { m.x - w, m.y } };
-      if (!GfxCloth.sparFill(dr0, q, "mast", pole, tf, m.x, m.y, 1, 0, 255)) Gfx.poly(dr0, q, pole, 255, tf); y.outline(q, 1, dark, 220, tf);
+      hp(d, dr0, tf, q, pole, true, m.x, m.y, 1);
       for (double yy = m.y + 34; yy < yb - 16; yy += 38) { double fx = m.x + sl * (yy - m.y), ww = w + (wl - w) * (yy - m.y) / Math.max(1, yb - m.y);        // wooldings: dark rope bands round the mast
-        double[][] bd = { { fx - ww - 1, yy }, { fx + ww + 1, yy }, { fx + ww + 1, yy + 4 }, { fx - ww - 1, yy + 4 } }; Gfx.poly(dr0, bd, new double[] { 48, 34, 22 }, 255, tf); }
+        double[][] bd = { { fx - ww - 1, yy }, { fx + ww + 1, yy }, { fx + ww + 1, yy + 4 }, { fx - ww - 1, yy + 4 } }; hp(d, dr0, tf, bd, new double[] { 48, 34, 22 }, false, 0, 0, 0); }
       for (Design.Deck dk : d.decks) if (dk.y > m.y + 2 && dk.y < yb - 4 && dk.x0 <= m.x && dk.x1 >= m.x) { double fx = m.x + sl * (dk.y - m.y);      // the partners: a framed collar where the mast passes each deck
         double cw = w + 5; while (cw > w && !(insideHull(d, fx - cw, dk.y) && insideHull(d, fx + cw, dk.y))) cw -= 1;
-        double[][] c = { { fx - cw, dk.y - 4 }, { fx + cw, dk.y - 4 }, { fx + cw, dk.y + 4 }, { fx - cw, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
+        double[][] c = { { fx - cw, dk.y - 4 }, { fx + cw, dk.y - 4 }, { fx + cw, dk.y + 4 }, { fx - cw, dk.y + 4 } }; hp(d, dr0, tf, c, new double[] { 110, 78, 48 }, false, 0, 0, 1); }
       double hw = w * 3.2; while (hw > wl && !(insideHull(d, xb - hw, yb - 1.5) && insideHull(d, xb + hw, yb - 1.5))) hw *= 0.92;              // the block never goes past the hull side (the bow narrows)
       double[][] st = { { xb - hw, yb }, { xb + hw, yb }, { xb + hw * 0.75, yb - 9 }, { xb - hw * 0.75, yb - 9 } };                      // the step: a heavy block on the keelson
-      Gfx.poly(dr0, st, new double[] { 100, 70, 42 }, 255, tf); y.outline(st, 1.2, dark, 230, tf);
+      hp(d, dr0, tf, st, new double[] { 100, 70, 42 }, false, 0, 0, 1.2);
     }
     Rig.RopeInfo ri = d.masts.isEmpty() ? null : Rig.ropeInfo(d.blocks, d.masts, d.ropes, 1);
     for (int i = 0; ri != null && i < d.masts.size(); i++) { Mast k = d.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls;      // the real masts and sails, sails set
       try { GfxMast.SUP = GfxMast.supports(d.masts, 1); GfxMast.BEL = d.belays; GfxMast.mast(dr0, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; } }
+  }
+  /** an inner part (inside the hull only): cut to the hull so that nothing can stick out, whatever the slope of the hull side or of the mast */
+  void hp(Design d, Batch2 dr0, Gfx.Tf tf, double[][] q, double[] col, boolean wood, double ox, double oy, double lw) {
+    List<double[][]> hl = new ArrayList<>(); for (Block bl : d.blocks) hl.add(bl.pts);
+    for (double[][] pc : Geo.clipToUnion(q, hl)) { if (!(wood && GfxCloth.sparFill(dr0, pc, "mast", col, tf, ox, oy, 1, 0, 255))) Gfx.poly(dr0, pc, col, 255, tf); if (lw > 0) y.outline(pc, lw, new double[] { 40, 28, 16 }, 220, tf); }
   }
   /** is the point inside the hull (any block)? */
   static boolean insideHull(Design d, double x, double yy) { for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, x, yy)) return true; return false; }
