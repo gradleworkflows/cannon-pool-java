@@ -161,7 +161,7 @@ public abstract class YardBase {
   public int badness(Map<String, Object> dd) { Sea.Att a = Sea.attachInfo(dd); int no = 0; for (boolean v : a.paint) if (!v) no++; for (boolean v : a.rails) if (!v) no++; for (boolean v : a.ropes) if (!v) no++; return (Sea.disconnected(dd) ? 100 : 0) + no; }
 
   public void refresh(boolean saveIt) {
-    reseatMounts();
+    reseatMounts(); if (!Lay.onOther(d)) Sea.syncBandDecks(d);
     boolean pushed = undoN != seenN, skip = noGate; seenN = undoN; noGate = false;
     if (saveIt && pushed && !skip && !undo.isEmpty() && fort == null) {            // an edit may not leave anything floating that was not floating before: it is taken back
       Map<String, Object> before = O(Js.parse(undo.get(undo.size() - 1)));

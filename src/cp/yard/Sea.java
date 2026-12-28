@@ -54,6 +54,32 @@ public final class Sea {
       if (ok && b - a > 10) { D.x0 = Math.round(a); D.x1 = Math.round(b); O(decks.get(i)).put("x0", D.x0); O(decks.get(i)).put("x1", D.x1); }
     }
   }
+  // ---------- decks that follow a side band: guns in its ports always stand on a floor
+  /** decks with "bnd" (a band index) and "bdy" (how far the deck top lies below the band's centre line) follow that band's curve: move or bend the band and the deck goes with it */
+  public static void syncBandDecks(Map<String, Object> d) {
+    List<Object> decks = L(d.get("decks")); if (decks == null) return; boolean any = false; for (Object o : decks) if (O(o).get("bnd") != null) { any = true; break; } if (!any) return;
+    Design td = typed(d); List<Band> bs = td.bands;
+    for (int i = 0; i < decks.size(); i++) {
+      Map<String, Object> m = O(decks.get(i)); if (m.get("bnd") == null) continue; int bi = (int) n(m.get("bnd"), -1);
+      if (bi < 0 || bi >= bs.size()) { m.remove("bnd"); m.remove("bdy"); continue; }                  // the band is gone: the deck keeps where it is
+      Band bd = bs.get(bi); double x0 = n(m, "x0", 0), x1 = n(m, "x1", 0), off = n(m, "bdy", 0), t = n(m, "t", Interior.DECK_T0); if (x1 <= x0) continue;
+      int k = (int) Math.max(1, Math.ceil((x1 - x0) / 36)); double top0 = Bands.yAt(bd, x0) + off; List<Object> pts = new ArrayList<>(); boolean flat = true;
+      for (int j = 0; j <= k; j++) { double x = Math.round(x0 + (x1 - x0) * j / k); double dy = Math.round((Bands.yAt(bd, x) + off - top0) * 10) / 10.0; if (Math.abs(dy) > 0.4) flat = false; List<Object> q = new ArrayList<>(); q.add(x); q.add(dy); pts.add(q); }
+      m.put("y", (double) Math.round(top0 * 10) / 10.0); if (flat) m.remove("pts"); else m.put("pts", pts);
+    }
+  }
+  /** a floor under every gun band that has guns and none yet; returns how many were made */
+  public static int bandDecksAuto(Map<String, Object> d) {
+    Design td = typed(d); List<Object> decks = L(d, "decks", true), mounts = L(d.get("mounts")); if (mounts == null) return 0; int made = 0;
+    for (int bi = 0; bi < td.bands.size(); bi++) {
+      List<double[]> g = new ArrayList<>(); double lo = 1e9, hi = -1e9;
+      for (Design.Mount m : td.mounts) if (m.band == bi) { Data.Cannon c = Data.CANNONS[m.type]; double foot = c == null ? 8 : Math.min(Interior.DECK_REACH - 4, 0.5 * c.wid + 5); g.add(new double[] { m.y + foot - Bands.yAt(td.bands.get(bi), m.x) }); lo = Math.min(lo, m.x); hi = Math.max(hi, m.x); }
+      if (g.isEmpty()) continue; boolean has = false; for (Object o : decks) if ((int) n(O(o).get("bnd"), -1) == bi) has = true; if (has) continue;
+      g.sort((a, b) -> Double.compare(a[0], b[0])); double off = Math.round(g.get(g.size() / 2)[0]);
+      Map<String, Object> m = new LinkedHashMap<>(); m.put("x0", (double) Math.round(lo - 14)); m.put("x1", (double) Math.round(hi + 14)); m.put("y", 0.0); m.put("t", Interior.DECK_T0); m.put("w", 0.0); m.put("full", false); m.put("bnd", (double) bi); m.put("bdy", off); decks.add(m); made++;
+    }
+    if (made > 0) syncBandDecks(d); return made;
+  }
   public static void pruneInterior(Map<String, Object> d) {
     syncDecks(d); Design td = typed(d); List<Object> decks = L(d.get("decks")), beams = L(d.get("beams"));
     if (decks != null) {

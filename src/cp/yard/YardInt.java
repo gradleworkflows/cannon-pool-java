@@ -482,10 +482,11 @@ final class YardInt {
       case "deck": {
         Design.Deck D = d.decks.get(r.i);
         if (r.h.equals("move")) {
-          double dy = Math.round(lp[1] - r.gy); o.put("y", (double) Math.round(n(r.o0, "y") + dy));
+          double dy = Math.round(lp[1] - r.gy); if (o.get("bnd") != null) o.put("bdy", n(r.o0, "bdy") + dy); else o.put("y", (double) Math.round(n(r.o0, "y") + dy));
           for (Object[] a : r.att) { Map<String, Object> src = O(a[2]); Map<String, Object> t = item(((String) a[0]).startsWith("stair") ? "stair" : "bed", (Integer) a[1]); if (t == null) continue;
             if (a[0].equals("bed")) t.put("y", n(src, "y") + dy); else if (a[0].equals("stairlo")) t.put("y0", n(src, "y0") + dy); else t.put("y1", n(src, "y1") + dy); }
         } else if (r.h.charAt(0) == 'p' || r.h.charAt(0) == 't') {
+          o.remove("bnd"); o.remove("bdy");                                                  // bending a deck by hand cuts it loose from its band
           String key = r.h.charAt(0) == 'p' ? "pts" : "tp"; int k = Integer.parseInt(r.h.substring(1)); List<Object> arr = L(o.get(key)); if (arr == null || k >= arr.size()) return; List<Object> pk = L(arr.get(k));
           if (key.equals("pts")) pk.set(1, clamp(Math.round(lp[1] - (n(o, "y") + n(o, "t") / 2)), -120, 120));
           else { double yc = dkC(D, n(pk.get(0), 0)), T = clamp(2 * (yc - lp[1]), INT_TMIN, INT_TMAX); pk.set(1, (double) Math.round(T - n(o, "t"))); }
@@ -496,7 +497,7 @@ final class YardInt {
           Design.Deck D2 = deckOf(o); double[] sl = Interior.hullSpanAtY(d.blocks, dkC(D2, D2.x0)), sr = Interior.hullSpanAtY(d.blocks, dkC(D2, D2.x1));
           o.put("full", sl != null && sr != null && D2.x0 - sl[0] < 8 && sr[1] - D2.x1 < 8);
         }
-        Sea.syncDecks(y.d); break; }
+        Sea.syncDecks(y.d); Sea.syncBandDecks(y.d); break; }
       case "beam": case "wall": {
         double[] p = snap(d, lp[0], lp[1], false);
         if ((r.h.equals("a") || r.h.equals("b")) && r.k.equals("wall")) o.remove("doors");
@@ -858,6 +859,21 @@ final class YardInt {
     if (u.btn(lyAll ? "ALL layers (each fainter): ON" : "ALL layers: off (only the next one)", Yui.BTN, lyAll)) lyAll = !lyAll;
     if (act != cen) u.hint("You are on a layer behind the centre one: the game still uses the centre layer. Fit-out buttons work on the centre layer only. Copy (Ctrl+C) here and paste on another layer to move things across.", Yui.HINT, 10.5);
   }
+  String bdT = ""; int bdI = -2;
+  void bandDeckPanel(Yui u, Design d) {
+    u.head("DECKS AND GUN BANDS");
+    u.hint("A deck can follow a side band: move or bend the band and the deck goes with it, so the guns keep a floor under them. Moving that deck up or down changes its distance from the band.", Yui.HINT, 10.5);
+    if (u.btn("FLOORS UNDER ALL GUN BANDS (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); int made = Sea.bandDecksAuto(y.d); y.refresh(true); y.flash(made == 0 ? "Every gun band already has its floor" : made + " floor(s) made, each follows its band"); }
+    Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o == null) { u.hint("Select a deck to make it follow a band.", Yui.HINT, 10.5); return; }
+    int bi = (int) n(o.get("bnd"), -1); List<Integer> cand = new ArrayList<>(); for (int i = 0; i < d.bands.size(); i++) { boolean gun = false; for (Design.Mount m : d.mounts) if (m.band == i) gun = true; if (gun) cand.add(i); }
+    if (cand.isEmpty()) for (int i = 0; i < d.bands.size(); i++) if (d.bands.get(i).par < 0) cand.add(i);
+    if (bi >= 0 && !cand.contains(bi)) cand.add(bi);
+    if (u.btn(bi < 0 ? "This deck follows: no band (click to pick)" : "This deck follows: band " + (bi + 1) + " (click for the next)", Yui.BTN, bi >= 0)) {
+      int ni = -1; int at = cand.indexOf(bi); if (at + 1 < cand.size()) ni = cand.get(at + 1); if (bi < 0 && !cand.isEmpty()) ni = cand.get(0);
+      y.pushUndo(y.snap()); if (ni < 0) { o.remove("bnd"); o.remove("bdy"); } else { Design.Deck D = d.decks.get(selI); double xm = (D.x0 + D.x1) / 2; o.put("bnd", (double) ni); o.put("bdy", Math.round(Interior.dkTop(D, xm) - Bands.yAt(d.bands.get(ni), xm))); } y.refresh(true); }
+    if (bi >= 0) { u.head("deck top below the band centre (px)"); String fid = "int_bdy"; if (!Yui.focusIs(fid) || bdI != selI) { bdT = String.valueOf((long) n(o, "bdy", 0)); bdI = selI; } bdT = u.field(fid, bdT, 8);
+      if (u.fieldEnded) { try { double v = Math.round(Double.parseDouble(bdT.trim().replace(',', '.'))); y.pushUndo(y.snap()); o.put("bdy", v); y.refresh(true); } catch (NumberFormatException e) { y.flash("Type a number"); } } }
+  }
   void leftPanel(Yui u, double x, double yy, double w, double h) {
     y.yui = u; u.scroll = scroll; u.begin(y.in, x, yy, w, h); Design d = y.td;
     u.title("CUTAWAY");
@@ -866,6 +882,7 @@ final class YardInt {
     { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
     u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
     layersPanel(u);
+    if (!rooms() && !Lay.onOther(y.d)) bandDeckPanel(u, d);
     if (!rooms() && !d.decks.isEmpty() && !Lay.onOther(y.d)) {
       u.head("FIT OUT THE SHIP");
       if (u.btn("Furnish all floors (rooms, bulkheads, furniture)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Furnisher.auto(y.d); y.refresh(true); y.flash(rep); }
