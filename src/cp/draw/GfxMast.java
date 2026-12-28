@@ -246,8 +246,8 @@ public final class GfxMast {
       for (double[][] h : HULL) for (Geo.Part hp : Geo.convexPartsNC(copy2(h))) { ArrayList<double[][]> nx = new ArrayList<>(); for (double[][] q : pcs) { if (Geo.satGap(q, hp.pts) >= -0.2) nx.add(q); else for (double[][] r : Cut.convexDiff(q, hp.pts)) if (Math.abs(Geo.polyArea(r)) > 0.3) nx.add(r); } pcs = nx; }
       for (double[][] q : pcs) if (!GfxCloth.sparFill(dr, q, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, q, rgb(POLEf, 1), 255, tf);
     }
-    else if (!GfxCloth.sparFill(dr, shF.pole, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, shF.pole, rgb(POLEf, 1), 255, tf);
-    if (!Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, shF.pole, 1.4, rgb(POLEf, 0.55), 255, tf);
+    else if (!MastBuild.staged(m) && !GfxCloth.sparFill(dr, shF.pole, "mast", POLEf, tf, m.x, m.y, 1, 0, 255)) poly(dr, shF.pole, rgb(POLEf, 1), 255, tf);       // a staged mast is drawn stage by stage (MastBuild), not as one plain pole
+    if (!MastBuild.staged(m) && !Sails.isRopeSail(m) && !(m.hin > 0 && HULL != null && !HULL.isEmpty())) ribbonLoop(dr, shF.pole, 1.4, rgb(POLEf, 0.55), 255, tf);
     fittings(dr, m, tf, YARDf);
     };
     if (m.ml == 0) poleAndNest.run();      // behind the sails (a sail looks forward and hides its mast and nest), unless the mast is set in front of them

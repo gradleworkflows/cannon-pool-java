@@ -11,6 +11,8 @@ public final class MastBuild {
   public static final String[] ERAS = { "1500s-1600s", "1700s", "1800s" };
   static final double[] IRON = { 66, 66, 72 };
   static double[] woodOf(Mast m, double[] YARD) { return m.mc != null && m.mc.length >= 3 ? new double[] { m.mc[0], m.mc[1], m.mc[2] } : YARD; }
+  /** a mast with at least one joint (not a nest) is drawn stage by stage */
+  public static boolean staged(Mast m) { if (Sails.isRopeSail(m) || Sails.isFixed(m) || m.rig.equals("sprittop")) return false; for (Rig.XtPt q : Rig.xtPts(m)) if (!q.nest) return true; return false; }
   static int era(Mast m) { return Math.max(0, Math.min(2, m.ms)); }
 
   /** the stages of the pole (not the sails): drawn before the joints */
@@ -21,6 +23,8 @@ public final class MastBuild {
     double[] yLo = new double[n], yHi = new double[n];
     for (int i = 0; i < n; i++) { yLo[i] = i == 0 ? m.y : js.get(i - 1).y; yHi[i] = i == js.size() ? top : js.get(i).y; }
     double kThick = e == 0 ? 1.18 : e == 1 ? 1.0 : 0.88;                      // the galleon's masts were stubbier and thicker
+    double mh = Math.max(9, pw * 1.5);                                         // the masthead of a stage stands above the joint's platform (trestletrees): the cap sits on top, the stage above passes through it
+    for (int i = 0; i < n; i++) { if (i < n - 1) yHi[i] -= mh; if (i > 0) yLo[i] -= mh; }
     double off = pw * kThick * 0.8; double[] CX = new double[n]; for (int i = 0; i < n; i++) CX[i] = m.x + off * i;       // seen from the side each upper stage stands a little forward of the one below: it passes through the cap in front of the lower masthead
     for (int i = 0; i < n; i++) {                                              // bottom to top: each stage is drawn over the heel of the next one
       double a = yLo[i], b = yHi[i]; if (a - b < 4) continue; double cx = CX[i];
@@ -31,9 +35,11 @@ public final class MastBuild {
       double[][] sl = { { cx - (i == 0 ? wL * grow : wL * grow * 0.78) / 2, a + ov }, { cx + (i == 0 ? wL * grow : wL * grow * 0.78) / 2, a + ov }, { cx + (wT * grow + 0.4 * wT) / 2, b + 4 }, { cx - (wT * grow + 0.4 * wT) / 2, b + 4 } };
       if (!GfxCloth.sparFill(dr, sl, "mast", i == 0 ? W : rgb(W, 1.04), tf, cx, m.y, 1, 0, 255)) poly(dr, sl, W, 255, tf);
       line(dr, sl[0][0], sl[0][1], sl[3][0], sl[3][1], 1.2, dark, 255, tf); line(dr, sl[1][0], sl[1][1], sl[2][0], sl[2][1], 1.2, dark, 255, tf);
-      if (i > 0 && ov > 4) {                                                   // the fid: the iron pin through the heel of the stage above
-        line(dr, cx - wL * 0.5, a + ov * 0.55, cx + wL * 0.5, a + ov * 0.55, 1.6, e == 2 ? IRON : rgb(W, 0.4), 255, tf);
-        line(dr, cx - wL * 0.5, a + ov, cx + wL * 0.5, a + ov, 1.0, dark, 255, tf); }
+      if (i > 0 && ov > 4) {                                                   // the fid: an iron pin through the heel of the stage above, and the squared foot of the heel
+        double hx = cx - wL * grow * 0.39, hx1 = cx + wL * grow * 0.39;
+        line(dr, hx, a + ov, hx1, a + ov, 1.3, dark, 255, tf);
+        circle(dr, cx, a + ov * 0.5, Math.max(1.3, pw * 0.2), e == 2 ? IRON : rgb(W, 0.35), 255, tf, 8);
+        line(dr, cx - wL * grow * 0.5, a + ov * 0.5, cx + wL * grow * 0.5, a + ov * 0.5, 0.9, rgb(W, 0.35), 255, tf); }
       if (i == 0 && e >= 0) {                                                  // wooldings: rope bands round the lower mast
         double gap = Math.max(14, pw * 3.4); for (double yy = a - gap; yy > b + 24; yy -= gap) { double ww = pw * (1 - 0.53 * (m.y - yy) / m.h) * kThick * grow / 2 + 0.8;
           if (e == 2) poly(dr, new double[][] { { cx - ww, yy }, { cx + ww, yy }, { cx + ww, yy + 2.2 }, { cx - ww, yy + 2.2 } }, IRON, 255, tf);
@@ -43,11 +49,12 @@ public final class MastBuild {
       double b = yHi[i], a = yLo[i]; if (a - b < 4) continue; double cx = CX[i]; boolean tip = i == n - 1;
       double fT = (m.y - b) / m.h, wT = pw * (1 - 0.53 * fT) * kThick, grow = 1.0 + 0.95 * (n - i - 1) / Math.max(1, n - 1) * (n > 1 ? 1 : 0);
       if (!tip) {
-        double hl = Math.min(a - b, 0.14 * m.h) * 0.8, cw = wT * grow * 0.5 + wT * 0.55;
+        double hl = Math.min(a - b, 0.14 * m.h) * 0.8, cw = wT * grow * 0.5 + wT * 0.95, ch = Math.max(5, pw * 0.9);
         for (int sg = -1; sg <= 1; sg += 2) { double bx = cx + sg * wT * grow * 0.5; poly(dr, new double[][] { { bx, b + 4 }, { bx + sg * wT * 0.32, b + 6 }, { bx + sg * wT * 0.32, b + 4 + hl }, { bx, b + 6 + hl } }, rgb(W, 0.8), 255, tf); }
-        if (e == 0) { poly(dr, new double[][] { { cx - cw, b + 5 }, { cx + cw, b + 5 }, { cx + cw * 0.8, b - 5 }, { cx - cw * 0.8, b - 5 } }, dark, 255, tf); }       // a round masthead block
-        else poly(dr, new double[][] { { cx - cw, b + 4 }, { cx + cw, b + 4 }, { cx + cw, b - 3 }, { cx - cw, b - 3 } }, e == 2 ? IRON : dark, 255, tf);
-        line(dr, cx - cw, b - 3, cx + cw, b - 3, 1.4, hi, 255, tf); for (int sg = -1; sg <= 1; sg += 2) circle(dr, cx + sg * cw * 0.7, b + 0.5, 1.0, hi, 255, tf, 6);
+        if (e == 0) { poly(dr, new double[][] { { cx - cw, b + ch * 0.6 }, { cx + cw, b + ch * 0.6 }, { cx + cw * 0.82, b - ch * 0.6 }, { cx - cw * 0.82, b - ch * 0.6 } }, dark, 255, tf); }       // a round masthead block
+        else poly(dr, new double[][] { { cx - cw, b + ch * 0.6 }, { cx + cw, b + ch * 0.6 }, { cx + cw, b - ch * 0.6 }, { cx - cw, b - ch * 0.6 } }, e == 2 ? IRON : dark, 255, tf);
+        poly(dr, new double[][] { { cx + cw * 0.2, b + ch * 0.6 }, { cx + cw * 0.78, b + ch * 0.6 }, { cx + cw * 0.78, b - ch * 0.6 }, { cx + cw * 0.2, b - ch * 0.6 } }, rgb(W, 0.35), 255, tf);       // the hole of the cap: the stage above goes through it, in front
+        line(dr, cx - cw, b - ch * 0.6, cx + cw, b - ch * 0.6, 1.4, hi, 255, tf); for (int sg = -1; sg <= 1; sg += 2) circle(dr, cx + sg * cw * 0.85, b, 1.1, hi, 255, tf, 6);
       } else { double r = Math.max(2.6, wT * 0.7); circle(dr, cx, b - 1, r, rgb(W, 1.25), 255, tf, 10); line(dr, cx - r, b - 1, cx + r, b - 1, 0.8, dark, 255, tf); line(dr, cx, b - r - 1, cx, b - r - 6, 1.0, dark, 255, tf); }   // the truck on the very top
     }
   }
