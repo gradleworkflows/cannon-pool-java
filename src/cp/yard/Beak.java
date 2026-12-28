@@ -96,8 +96,6 @@ public final class Beak {
       for (int k = 0; k < nr; k++) { double[] a = ra[k], e = { a[0] - s * wl, a[1] + wl * (0.07 + 0.01 * k) }, c = { (a[0] + e[0]) / 2, a[1] + wl * 0.01 }; pl.add(block(strip(a, c, e, rt3 * 1.2, rt3 * 0.6), "wale" + k, gold)); }
       // a stem cap: the hull face between the top and the foot of the head is covered, so the knee starts out of the hull without a step
       { List<Object> sc = new ArrayList<>(); int N = 8; for (int i = 0; i <= N; i++) { double yy = R0[1] + (B[1] - R0[1]) * i / N; sc.add(pt2(new double[] { hullX(d, s, yy, ax) + s * u2 * 0.35, yy })); } for (int i = N; i >= 0; i--) { double yy = R0[1] + (B[1] - R0[1]) * i / N; sc.add(pt2(new double[] { hullX(d, s, yy, ax) - s * u2 * 0.7, yy })); } pl.add(block(sc, "cap", dark)); }
-      // a stay from the bowsprit to the foot of the head
-      if (b(q, "sprit")) { double[] sh = spritHeel(d), st = spritTip(d); double[] sp = { sh[0] + (st[0] - sh[0]) * 0.85, sh[1] + (st[1] - sh[1]) * 0.85 }; double[] bs = { B[0] + s * u2, B[1] - u2 }; pl.add(block(strip(sp, new double[] { (sp[0] + bs[0]) / 2, (sp[1] + bs[1]) / 2 }, bs, u2 * 0.35, u2 * 0.35), "stay", dark)); }
       List<Object> cp = new ArrayList<>(); for (int i = 0; i < 12; i++) { double an = i * Math.PI / 6; cp.add(pt2(new double[] { Th[0] + Math.cos(an) * u2 * 0.55, Th[1] - u2 * 0.6 + Math.sin(an) * u2 * 0.55 })); } pl.add(block(cp, "seat", gold));
       if (b(q, "sprit")) { double[] h = spritHeel(d), e = spritTip(d), m = { (h[0] + e[0]) / 2, (h[1] + e[1]) / 2 }; double sT = Math.max(2, n(q, "sT", 8)); pl.add(block(strip(h, m, e, sT, sT * 0.45), "sprit", new double[] { 138, 98, 60 })); }
       return;
