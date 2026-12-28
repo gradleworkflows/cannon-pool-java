@@ -80,8 +80,10 @@ public final class Beak {
     if (b(q, "horn")) { // the short enclosed head of the 1700s (Santisima Trinidad): a flared cutwater plate, three sweeping rails, wide upright boards, a scroll on top
       double u2 = Math.max(200, bounds(d)[1] - bounds(d)[0]) / 70, sag = n(q, "sag", 0.3); double[] R0 = { hullX(d, s, ay - bh * 0.2, ax) - s * 24, ay - bh * 0.2 };
       double[] Cu = { R0[0] + (T[0] - R0[0]) * 0.55, R0[1] + (T[1] - R0[1]) * 0.55 + Math.abs(T[0] - R0[0]) * sag * 0.5 };
-      List<Object> fp = new ArrayList<>(); fp.add(pt2(R0)); for (int i = 1; i <= 10; i++) fp.add(pt2(bez(R0, Cu, T, i / 10.0))); double[] Tb = { T[0] - s * u2 * 0.5, T[1] + u2 * 0.8 };
-      for (int i = 1; i <= 10; i++) fp.add(pt2(bez(Tb, C, B, i / 10.0))); fp.add(pt2(new double[] { B[0] - s * 6, B[1] })); pl.add(block(fp, "fill", wood));
+      // the knee of the head is not a plate: it is many curved bars side by side, from the upper edge (rail side) to the outer cutwater, all meeting at the scroll
+      int nbar = (int) Math.max(2, Math.min(10, n(q, "bars", 6)));
+      for (int i = 0; i < nbar; i++) { double f = i / (nbar - 1.0); double[] P0 = { R0[0] + (B[0] - R0[0]) * f, R0[1] + (B[1] - R0[1]) * f }, Cf = { Cu[0] + (C[0] - Cu[0]) * f, Cu[1] + (C[1] - Cu[1]) * f };
+        pl.add(block(strip(P0, Cf, T, u2 * (i == nbar - 1 ? 1.2 : 0.5), u2 * 0.3), i == nbar - 1 ? "knee" : "bar" + i, i == nbar - 1 ? dark : wood)); }
       int nr = (int) Math.max(1, Math.min(4, n(q, "rails", 3))); double rt3 = Math.max(2, n(q, "railT", u2 * 0.5)); double[][] ra = new double[nr][], re = new double[nr][], rc = new double[nr][];
       for (int k = 0; k < nr; k++) { double f = nr == 1 ? 0 : k / (nr - 1.0); double[] a = { hullX(d, s, ay - bh + k * bh * 1.1, ax) - s * 6, ay - bh * 1.1 + k * bh * 1.0 }; double[] e = bez(R0, Cu, T, 0.95 - 0.2 * k); e[1] -= u2 * 0.25; ra[k] = a; re[k] = e;
         double[] c = { (a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + Math.abs(e[0] - a[0]) * sag * 0.45 }; rc[k] = c; pl.add(block(strip(a, c, e, rt3 * 1.3, rt3 * 0.8), "rail" + k, gold)); }
