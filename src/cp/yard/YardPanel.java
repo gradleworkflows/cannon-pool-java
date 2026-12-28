@@ -400,6 +400,21 @@ public abstract class YardPanel extends YardDraw {
     String[] r = y.fields(ids, lab, tx, 8); for (int i = 0; i < r.length; i++) numTxt.put(ids[i], r[i]);
     if (y.fieldEnded && y.fieldIdx >= 0) { try { return new double[] { y.fieldIdx, Double.parseDouble(r[y.fieldIdx].trim().replace(',', '.')) }; } catch (NumberFormatException e) { flash("Type a number"); } } return null;
   }
+  final java.util.HashMap<String, String> bkHex = new java.util.HashMap<>();
+  static final int[] BK_TEX = { -2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 33, 36 };
+  void bkPut(Runnable r) { String before = snap(); r.run(); Beak.build(d); pushUndo(before); refresh(true); }
+  /** the look of one group of beakhead parts: texture (cycle) and paint colour (hex), or back to the era default */
+  void bkLook(Yui y, String g, String title) {
+    Map<String, Object> q = Beak.p(d); y.head(title); int cur = q.get("t_" + g) != null ? (int) n(q, "t_" + g) : -2; int ix = 0; for (int i = 0; i < BK_TEX.length; i++) if (BK_TEX[i] == cur) ix = i;
+    String nm = cur == -2 ? "era default" : cur < cp.draw.Art.WOOD.size() ? cp.draw.Art.wood(cur).name : "?";
+    int k = y.grid(new String[] { "< texture", "texture >", "era default" }, 3, -1); y.label("Texture: " + nm, Yui.HINT);
+    if (k == 0 || k == 1) { int nx = BK_TEX[(ix + (k == 0 ? BK_TEX.length - 1 : 1)) % BK_TEX.length]; bkPut(() -> { if (nx == -2) q.remove("t_" + g); else q.put("t_" + g, (double) nx); }); }
+    if (k == 2) bkPut(() -> { q.remove("t_" + g); q.remove("c_" + g); bkHex.remove(g); });
+    String hx = bkHex.get(g); if (hx == null || !Yui.focusIs("bk_hex_" + g)) { double[] c = q.get("c_" + g) != null ? Beak.pts1(q.get("c_" + g)) : null; hx = c != null && c.length >= 3 ? String.format("#%02x%02x%02x", (int) c[0], (int) c[1], (int) c[2]) : "#"; }
+    hx = y.field("bk_hex_" + g, hx, 7); bkHex.put(g, hx);
+    if (y.fieldEnded || y.btn("Apply paint colour")) { String c = normHex(hx); if (c == null) flash("Use a hex colour like #3a5fa8"); else { int rgb = Integer.parseInt(c.substring(1), 16); bkPut(() -> { java.util.List<Object> t = new java.util.ArrayList<>(); t.add((double) (rgb >> 16 & 255)); t.add((double) (rgb >> 8 & 255)); t.add((double) (rgb & 255)); q.put("c_" + g, t); }); } }
+    int sw = y.swatches(HEXES, 4, -1); if (sw >= 0) { String c = new String[] { "#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020" }[sw]; int rgb = Integer.parseInt(c.substring(1), 16); bkPut(() -> { java.util.List<Object> t = new java.util.ArrayList<>(); t.add((double) (rgb >> 16 & 255)); t.add((double) (rgb >> 8 & 255)); t.add((double) (rgb & 255)); q.put("c_" + g, t); }); bkHex.remove(g); }
+  }
   void bkSet(String key, double v) { String before = snap(); Beak.p(d).put(key, v); Beak.build(d); pushUndo(before); refresh(true); }
   void beakPanel(Yui y) {
     y.title("Beakhead");
@@ -408,6 +423,7 @@ public abstract class YardPanel extends YardDraw {
       for (int k = 0; k < 3; k++) if (y.btn("BUILD: " + Beak.STYLES[k], Yui.GREEN, false)) { String before = snap(); Beak.make(d); Beak.style(d, k); pushUndo(before); refresh(true); }
       return; }
     y.head("PAINT OF THE ERA"); for (int k = 0; k < 3; k++) if (y.btn(Beak.SCHEMES[k], Yui.BTN, (int) n(Beak.p(d), "scheme") == k)) bkSet("scheme", k);
+    bkLook(y, "body", "BODY (wedge, posts, band)"); bkLook(y, "gilt", "GILDED (balusters, rails)"); bkLook(y, "spar", "BOWSPRIT");
     y.head("HISTORICAL STYLE"); for (int k = 0; k < 3; k++) if (y.btn(Beak.STYLES[k], Yui.BTN, (int) n(Beak.p(d), "style") == k && Beak.p(d).containsKey("style"))) { String before = snap(); Beak.style(d, k); pushUndo(before); refresh(true); }
     Map<String, Object> q = Beak.p(d); y.hint("Drag the three rings on the ship, or type numbers. Everything rebuilds at once.", Yui.HINT, 10.5);
     y.head("WHERE IT JOINS THE BOW"); double[] r = bkRow(y, "a", new String[] { "x", "y" }, new double[] { n(q, "ax"), n(q, "ay") }); if (r != null) bkSet(r[0] == 0 ? "ax" : "ay", Math.round(r[1]));

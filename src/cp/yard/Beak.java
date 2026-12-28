@@ -48,7 +48,8 @@ public final class Beak {
   }
   static List<Object> pt2(double[] q) { List<Object> l = new ArrayList<>(); l.add((double) Math.round(q[0] * 10) / 10.0); l.add((double) Math.round(q[1] * 10) / 10.0); return l; }
   public static final String[] SCHEMES = { "Natural wood + gold", "Blue + gold (French royal)", "Red + gold (Spanish / English)" };
-  static int scheme = 0;
+  static int scheme = 0; static Map<String, Object> cur = null;
+  static double[] pts1(Object o) { List<Object> l = L(o); double[] r = new double[l == null ? 0 : l.size()]; for (int i = 0; i < r.length; i++) r[i] = ((Number) l.get(i)).doubleValue(); return r; }
   /** the look of one part in the era's way: gilded carving and rails (gold texture), the body painted or left as wood (plank textures with a paint tint) */
   static Map<String, Object> block(List<Object> pts, String part, double[] tint) {
     Map<String, Object> m = new LinkedHashMap<>(); m.put("pts", pts); m.put("mat", "oak"); m.put("z", 1.0); m.put("free", true); m.put("gen", TAG); m.put("gp", part);
@@ -58,6 +59,7 @@ public final class Beak {
     else if (part.equals("sprit")) tx = 10;
     else if (scheme == 0) tx = part.equals("knee") || part.startsWith("post") || part.startsWith("cheek") ? 6 : 7;
     else { tx = 3; tn = scheme == 1 ? new double[] { 70, 105, 175 } : new double[] { 178, 62, 46 }; if (part.startsWith("post") || part.equals("knee")) tn = new double[] { tn[0] * 0.8, tn[1] * 0.8, tn[2] * 0.8 }; }
+    String grp = gilt ? "gilt" : part.equals("sprit") ? "spar" : "body"; Map<String, Object> qq = cur; if (qq != null) { if (qq.get("t_" + grp) != null) tx = n(qq, "t_" + grp); if (qq.get("c_" + grp) != null) { double[] c = pts1(qq.get("c_" + grp)); if (c.length >= 3) tn = c; else tn = null; } }
     m.put("tex", tx); if (tn != null) { List<Object> t = new ArrayList<>(); for (double v : tn) t.add(v); m.put("tint", t); }
     return m;
   }
@@ -70,7 +72,7 @@ public final class Beak {
    *  the knee of the head (cutwater) rising to the figure seat; two cheeks (knees between the hull and the knee of the head, the hawse holes between them);
    *  head timbers standing on the upper cheek; head rails lying across the timbers; the head grating on top; the beakhead bulkhead closing the forecastle; the bowsprit above. */
   public static void build(Map<String, Object> d) {
-    scheme = (int) n(p(d), "scheme", 0); List<Object> bl = L(d, "blocks", true); bl.removeIf(o -> TAG.equals(O(o).get("gen"))); List<Object> pl = L(d, "paint", true); pl.removeIf(o -> TAG.equals(O(o).get("gen"))); if (!has(d)) return;
+    scheme = (int) n(p(d), "scheme", 0); cur = has(d) ? p(d) : null; List<Object> bl = L(d, "blocks", true); bl.removeIf(o -> TAG.equals(O(o).get("gen"))); List<Object> pl = L(d, "paint", true); pl.removeIf(o -> TAG.equals(O(o).get("gen"))); if (!has(d)) return;
     Map<String, Object> q = p(d); double s = sgn(d), ax = n(q, "ax", 0), ay = n(q, "ay", 0), len = Math.max(20, n(q, "len", 100)), bh = Math.max(10, n(q, "bh", 36)), curve = n(q, "curve", 0.5), kd = Math.max(20, n(q, "kneeDrop", 90)), kt = Math.max(4, n(q, "kneeT", 14));
     double[] T = tip(d); double[] wood = { 120, 84, 52 }, dark = { 92, 62, 38 }, gold = { 214, 170, 78 };
     // the knee of the head: from the stem low down, sweeping forward and up to the figure seat
