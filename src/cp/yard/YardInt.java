@@ -738,8 +738,10 @@ final class YardInt {
       for (double yy = m.y + 34; yy < yb - 16; yy += 38) { double fx = m.x + sl * (yy - m.y), ww = w + (wl - w) * (yy - m.y) / Math.max(1, yb - m.y);        // wooldings: dark rope bands round the mast
         double[][] bd = { { fx - ww - 1, yy }, { fx + ww + 1, yy }, { fx + ww + 1, yy + 4 }, { fx - ww - 1, yy + 4 } }; Gfx.poly(dr0, bd, new double[] { 48, 34, 22 }, 255, tf); }
       for (Design.Deck dk : d.decks) if (dk.y > m.y + 2 && dk.y < yb - 4 && dk.x0 <= m.x && dk.x1 >= m.x) { double fx = m.x + sl * (dk.y - m.y);      // the partners: a framed collar where the mast passes each deck
-        double[][] c = { { fx - w - 5, dk.y - 4 }, { fx + w + 5, dk.y - 4 }, { fx + w + 5, dk.y + 4 }, { fx - w - 5, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
-      double[][] st = { { xb - w * 3.2, yb }, { xb + w * 3.2, yb }, { xb + w * 2.4, yb - 9 }, { xb - w * 2.4, yb - 9 } };                      // the step: a heavy block on the keelson
+        double cw = w + 5; while (cw > w && !(insideHull(d, fx - cw, dk.y) && insideHull(d, fx + cw, dk.y))) cw -= 1;
+        double[][] c = { { fx - cw, dk.y - 4 }, { fx + cw, dk.y - 4 }, { fx + cw, dk.y + 4 }, { fx - cw, dk.y + 4 } }; Gfx.poly(dr0, c, new double[] { 110, 78, 48 }, 255, tf); y.outline(c, 1, dark, 220, tf); }
+      double hw = w * 3.2; while (hw > wl && !(insideHull(d, xb - hw, yb - 1.5) && insideHull(d, xb + hw, yb - 1.5))) hw *= 0.92;              // the block never goes past the hull side (the bow narrows)
+      double[][] st = { { xb - hw, yb }, { xb + hw, yb }, { xb + hw * 0.75, yb - 9 }, { xb - hw * 0.75, yb - 9 } };                      // the step: a heavy block on the keelson
       Gfx.poly(dr0, st, new double[] { 100, 70, 42 }, 255, tf); y.outline(st, 1.2, dark, 230, tf);
     }
     Rig.RopeInfo ri = d.masts.isEmpty() ? null : Rig.ropeInfo(d.blocks, d.masts, d.ropes, 1);
@@ -785,7 +787,6 @@ final class YardInt {
       List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
       for (Design.Paint p : d.paint) if (p.free) for (double[][] pc : (p.ins ? java.util.Collections.singletonList(p.pts) : Geo.clipOutside(p.pts, hp))) { Body.PaintRt q = new Body.PaintRt(); q.free = true; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; fr.add(q); }
       if (!fr.isEmpty()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
-    drawMastsIn(d, tf, dr0);
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
@@ -798,6 +799,7 @@ final class YardInt {
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
     drawLayerGhosts(tf, dr0, parts);
     GfxInside.papers(dr0, d.rooms, tf, 255);
+    drawMastsIn(d, tf, dr0);                                                // after the rooms, so the masts show through the cabins
     if (layerGhost && !rooms() && "deck".equals(selK) && selI >= 0 && selI < d.decks.size() && d.decks.size() > 1) {
       int up = layerAbove(d, selI); List<Design.Deck> others = new ArrayList<>(), cur1 = new ArrayList<>(), gh = new ArrayList<>(); for (int i = 0; i < d.decks.size(); i++) (i == selI ? cur1 : i == up ? gh : others).add(d.decks.get(i));
       GfxInside.interior(dr0, others, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 60, parts, null);
