@@ -250,7 +250,8 @@ public abstract class YardBase {
     if (tool.equals("rail")) { if (rsel >= 0 && item("rails", rsel) != null) { pushUndo(snap()); list("rails").remove(rsel); rsel = -1; refresh(true); } return; }
     if (tool.equals("paint")) { if (psel >= 0 && item("paint", psel) != null) { pushUndo(snap()); list("paint").remove(psel); psel = -1; refresh(true); } return; }
     if (sel < 0) return;
-    pushUndo(snap()); blocks().remove(sel); sel = -1; refresh(true);
+    pushUndo(snap()); blocks().remove(sel); for (Object po : list("paint")) { Map<String, Object> pm = O(po); if (pm.get("hb") != null) { int hb = (int) n(pm, "hb"); if (hb == sel) pm.remove("hb"); else if (hb > sel) pm.put("hb", (double) (hb - 1)); } }       // a waterline paint keeps its own hull block
+    sel = -1; refresh(true);
   }
   public void deleteCannon() { if (item("mounts", selMount) == null) { flash("Click a cannon first (Cannons tool), then delete it"); return; } pushUndo(snap()); list("mounts").remove(selMount); selMount = -1; refresh(true); }
   public void deleteStrip() { if (item("wstrips", wstrip) == null) { flash("Click a window strip first, then delete it"); return; } pushUndo(snap()); list("wstrips").remove(wstrip); wstrip = -1; refresh(true); }

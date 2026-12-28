@@ -424,7 +424,7 @@ public abstract class YardTools extends YardBase {
       if (P.size() >= MAX_PAINT) { flash("Paint block limit reached (" + MAX_PAINT + ")"); return; }
       if (!okBlock(-1, wp, true, false)) { flash("Cannot put a waterline there"); return; }
       Map<String, Object> pv = item("paint", psel); pushUndo(snap()); LinkedHashMap<String, Object> wb = new LinkedHashMap<>(); wb.put("pts", ptsList(wp)); wb.put("mat", pv != null && pv.get("mat") != null ? pv.get("mat") : mat);
-      wb.put("tex", pv != null && pv.get("tex") != null ? pv.get("tex") : (Object) (-1.0)); wb.put("z", 1.0); wb.put("wl", 1.0); if (pv != null && pv.get("tint") != null) wb.put("tint", Js.clone(pv.get("tint")));
+      wb.put("tex", pv != null && pv.get("tex") != null ? pv.get("tex") : (Object) (-1.0)); wb.put("z", 1.0); wb.put("wl", 1.0); { int hbi = -1; double ba = -1; for (int bi2 = 0; bi2 < td.blocks.size(); bi2++) { double[][] bp = td.blocks.get(bi2).pts; if (bp != null && pointInPolyAny(bp, lp[0], lp[1]) && Math.abs(polyArea(bp)) > ba) { ba = Math.abs(polyArea(bp)); hbi = bi2; } } if (hbi >= 0) wb.put("hb", (double) hbi); } if (pv != null && pv.get("tint") != null) wb.put("tint", Js.clone(pv.get("tint")));
       P.add(wb); psel = P.size() - 1; pwl = false; refresh(true); return;
     }
     double[][] pts = new double[sh.length][]; for (int i = 0; i < pts.length; i++) pts[i] = new double[] { Math.round(sh[i][0] + lp[0]), Math.round(sh[i][1] + lp[1]) }; pts = normalizePoly(pts);
