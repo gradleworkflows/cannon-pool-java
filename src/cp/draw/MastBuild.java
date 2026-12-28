@@ -14,7 +14,8 @@ public final class MastBuild {
   /** thick bars (platform, braces, trestle-trees, hoops) get the texture too; hair lines stay plain */
   static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
     double dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx * dx + dy * dy);
-    if (th < 1.4 || alpha < 250 || l < 0.01) { Gfx.line(dr, x1, y1, x2, y2, th, col, alpha, tf); return; }
+    boolean darkWood = col != IRON && Math.max(col[0], Math.max(col[1], col[2])) < 150 && col[0] >= col[2];       // the dark edge lines of wooden parts are wood too
+    if ((th < 1.4 && !(darkWood && th >= 0.7)) || alpha < 250 || l < 0.01) { Gfx.line(dr, x1, y1, x2, y2, th, col, alpha, tf); return; }
     if (col == IRON && GfxCloth.band(dr, "metal", (x1 + x2) / 2, (y1 + y2) / 2, -dy / l, dx / l, th, l + 0.6, tf, 255)) return;       // iron bar at any angle: the metal band picture laid along it
     double nx = -dy / l * th / 2, ny = dx / l * th / 2;
     poly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, col, alpha, tf);
