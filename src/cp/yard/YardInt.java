@@ -44,7 +44,7 @@ final class YardInt {
   String selK; int selI = -1; int mount = -1; boolean ipt, itp, flipNext, showNav;
   double[] pend; IDrag dr; Struct.Heat heat; double[] weakPos; String weakKey, weakWhat = "", heatKey, repKey, navKey; Struct.Support[] rep; Nav nav; double scroll, rscroll;
 
-  YardInt(Yard y) { this.y = y; }
+  final IntGui gui; YardInt(Yard y) { this.y = y; gui = new IntGui(this); }
 
   // ------------------------------------------------------------------ the room registry, the camera glide and the furniture
   int lockRoom = -1; String furnType = "mess_table"; boolean glide; double gox, goy, gz; LinkedHashMap<String, Double> charged = new LinkedHashMap<>(); boolean chargedInit;
@@ -65,6 +65,7 @@ final class YardInt {
   void unlockRoom() { lockRoom = -1; if (tool.equals("furn")) tool = "room"; double a = y.ox, b = y.oy, c = y.zoom; y.fitView(); glideTo(y.ox, y.oy, y.zoom); y.ox = a; y.oy = b; y.zoom = c; }
   /** called every frame by the yard while the interior editor is open */
   public void tick(double dt) {
+    gui.keys();
     if (!glide) return;
     if (y.in.wheel != 0 || y.in.mid || (y.in.space && y.in.down)) { glide = false; return; }
     double k = 1 - Math.exp(-9 * dt); y.ox += (gox - y.ox) * k; y.oy += (goy - y.oy) * k; y.zoom += (gz - y.zoom) * k;
@@ -113,7 +114,7 @@ final class YardInt {
 
   /** magnet to guns, beam ends, deck ends, the hull skin and deck faces; otherwise a 2 px grid */
   double[] snap(Design d, double x, double yy, boolean free) {
-    double R = 9 / y.zoom; if (free) return new double[] { x, yy };
+    double R = 9 / y.zoom; if (free || !gui.snapOn || y.in.alt) return new double[] { x, yy };
     double[] best = null; double bd = R;
     for (Design.Mount m : d.mounts) { double k = Math.hypot(m.x - x, m.y - yy); if (k < bd) { bd = k; best = new double[] { m.x, m.y }; } }
     for (Design.Beam B : d.beams) for (double[] q : new double[][] { B.a, B.b }) { double k = Math.hypot(q[0] - x, q[1] - yy); if (k < bd) { bd = k; best = new double[] { q[0], q[1] }; } }
@@ -832,7 +833,7 @@ final class YardInt {
   }
   static String lfmt(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.ROOT, "%.1f", v); }
   void layersPanel(Yui u) {
-    Map<String, Object> dd = y.d; u.head("LAYERS (across the ship)");
+    Map<String, Object> dd = y.d;
     if (!Lay.has(dd)) {
       u.hint("The ship is one side view now. Layers are side views stacked across the ship, nearest the middle last. Each one is edited just like this. Your interior is copied into every new layer.", Yui.HINT, 10.5);
       if (u.btn("MAKE 5 LAYERS (copy this interior into each)", Yui.BTN, false)) { y.pushUndo(y.snap()); double hm = Math.max(30, y.maxHalfBeam()); Lay.make(dd, new double[] { Math.round(hm * 0.9), Math.round(hm * 0.9 * 0.75), Math.round(hm * 0.9 * 0.5), Math.round(hm * 0.9 * 0.25), 0 }); y.refresh(true); cancel(); }
@@ -861,99 +862,17 @@ final class YardInt {
   }
   String bdT = ""; int bdI = -2;
   void bandDeckPanel(Yui u, Design d) {
-    u.head("DECKS AND GUN BANDS");
-    u.hint("A deck can follow a side band: move or bend the band and the deck goes with it, so the guns keep a floor under them. Moving that deck up or down changes its distance from the band.", Yui.HINT, 10.5);
-    if (u.btn("FLOORS UNDER ALL GUN BANDS (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); int made = Sea.bandDecksAuto(y.d); y.refresh(true); y.flash(made == 0 ? "Every gun band already has its floor" : made + " floor(s) made, each follows its band"); }
-    Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o == null) { u.hint("Select a deck to make it follow a band.", Yui.HINT, 10.5); return; }
+    u.head("FOLLOWS A SIDE BAND");
+    if (u.btn("Floors under all gun bands (auto)", Yui.BTN, false)) { y.pushUndo(y.snap()); int made = Sea.bandDecksAuto(y.d); y.refresh(true); y.flash(made == 0 ? "Every gun band already has its floor" : made + " floor(s) made, each follows its band"); }
+    Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o == null) { return; }
     int bi = (int) n(o.get("bnd"), -1); List<Integer> cand = new ArrayList<>(); for (int i = 0; i < d.bands.size(); i++) { boolean gun = false; for (Design.Mount m : d.mounts) if (m.band == i) gun = true; if (gun) cand.add(i); }
     if (cand.isEmpty()) for (int i = 0; i < d.bands.size(); i++) if (d.bands.get(i).par < 0) cand.add(i);
     if (bi >= 0 && !cand.contains(bi)) cand.add(bi);
-    if (u.btn(bi < 0 ? "This deck follows: no band (click to pick)" : "This deck follows: band " + (bi + 1) + " (click for the next)", Yui.BTN, bi >= 0)) {
+    if (u.btn(bi < 0 ? "Follows: no band (click to pick)" : "Follows: band " + (bi + 1) + " (click: next)", Yui.BTN, bi >= 0)) {
       int ni = -1; int at = cand.indexOf(bi); if (at + 1 < cand.size()) ni = cand.get(at + 1); if (bi < 0 && !cand.isEmpty()) ni = cand.get(0);
       y.pushUndo(y.snap()); if (ni < 0) { o.remove("bnd"); o.remove("bdy"); } else { Design.Deck D = d.decks.get(selI); double xm = (D.x0 + D.x1) / 2; o.put("bnd", (double) ni); o.put("bdy", Math.round(Interior.dkTop(D, xm) - Bands.yAt(d.bands.get(ni), xm))); } y.refresh(true); }
     if (bi >= 0) { u.head("deck top below the band centre (px)"); String fid = "int_bdy"; if (!Yui.focusIs(fid) || bdI != selI) { bdT = String.valueOf((long) n(o, "bdy", 0)); bdI = selI; } bdT = u.field(fid, bdT, 8);
       if (u.fieldEnded) { try { double v = Math.round(Double.parseDouble(bdT.trim().replace(',', '.'))); y.pushUndo(y.snap()); o.put("bdy", v); y.refresh(true); } catch (NumberFormatException e) { y.flash("Type a number"); } } }
-  }
-  void leftPanel(Yui u, double x, double yy, double w, double h) {
-    y.yui = u; u.scroll = scroll; u.begin(y.in, x, yy, w, h); Design d = y.td;
-    u.title("CUTAWAY");
-    u.hint("The normal editor is hidden. The hull is see-through and the guns stand on their decks: build the floors, posts and crew quarters, and set how each gun is lashed down.");
-    u.head("MODE");
-    { int mg = u.grid(new String[] { "STRUCT", "ROOMS" }, 2, rooms() ? 1 : 0); if (mg >= 0) setMode(mg == 1 ? "rooms" : "build"); }
-    u.hint(rooms() ? "Walls, doors, openings, room zones, stores and furniture." : "Hull, decks, beams, beds and stairs.", Yui.HINT, 10.5);
-    layersPanel(u);
-    if (!rooms() && !Lay.onOther(y.d)) bandDeckPanel(u, d);
-    if (!rooms() && !d.decks.isEmpty() && !Lay.onOther(y.d)) {
-      u.head("FIT OUT THE SHIP");
-      if (u.btn("Furnish all floors (rooms, bulkheads, furniture)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Furnisher.auto(y.d); y.refresh(true); y.flash(rep); }
-      if (u.btn("Quarters: stairs and bunks (automatic)", Yui.BTN, false)) { y.pushUndo(y.snap()); String rep = Quarters.auto(y.d); y.refresh(true); y.flash(rep); }
-      u.hint("The first button fills every floor with the rooms and furniture such a ship would have (great cabin aft, galley forward, stores in the hold). The second adds the stairs and bunk beds. Both replace what was there; Undo (U) brings it back. See the result here in the cutaway.", Yui.HINT, 10.5); }
-    if (!rooms() && mount >= 0 && mount < y.td.mounts.size() && y.td.mounts.get(mount).band == Design.NOBAND) {
-      Design.Mount gm = y.td.mounts.get(mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = gunMap(mount);
-      if (gt != null && mm != null) {
-        u.head("GUN MOUNTING");
-        u.hint(gt.name + ": " + (Loose.wheeled(gt) ? "on a carriage with wheels (rolls when loose)" : "on a timber bed (slides when loose)") + ". Drag the gun to move it along a floor.", Yui.HINT, 10.5);
-        boolean fr = gm.free; if (u.btn("Tied down: " + (fr ? "NO (free standing)" : "YES"), Yui.BTN, !fr)) { y.pushUndo(y.snap()); if (fr) mm.remove("free"); else mm.put("free", true); y.refresh(true); }
-        if (!gm.free) {
-          double cur = gm.rope; int ci = -1; for (int i = 0; i < Loose.ROPES.length; i++) if (Loose.ROPES[i] == cur) ci = i;
-          if (u.btn("Rope: " + (cur > 0 ? (int) cur + " cm" : "auto (" + (int) Loose.ropeD(gm, gt) + " cm)") + "   (next)", Yui.BTN, false)) setGunRope(ci + 1 >= Loose.ROPES.length ? 0 : Loose.ROPES[ci + 1]);
-          int g2 = u.grid(new String[] { "Fewer lashings", "More lashings" }, 2, -1); if (g2 >= 0) { y.pushUndo(y.snap()); int nt = Math.max(0, Math.min(3, gm.ties + (g2 == 1 ? 1 : -1))); if (nt == 0) mm.remove("ties"); else mm.put("ties", (double) nt); y.refresh(true); }
-          double hs = Loose.holdsSin(gm, gt); u.hint(String.format(Locale.ROOT, "Extra lashings: %d.  Tackles hold to about %.0f degrees of heel (waves add to it); each shot loads the breeching rope to %.0f%% of what it can take.", gm.ties, Math.toDegrees(Math.asin(Math.min(1, hs))), 100 * Interior.gunRecoil(gt) / Loose.breechCap(gm, gt)), hs < 0.35 ? new double[] { 255, 150, 90 } : Yui.HINT, 10.5);
-          double fs = Math.abs(Nav.footSlope(y.td, gm.x, gm.y)); if (fs > 0.35) u.hint(String.format(Locale.ROOT, "The floor under it leans %.0f degrees%s.", Math.toDegrees(Math.atan(fs)), fs > Nav.MAX_PLACE_SLOPE ? ": too steep, it will slide off" : ": the ropes carry that load too"), fs > Nav.MAX_PLACE_SLOPE ? new double[] { 255, 120, 90 } : Yui.HINT, 10.5);
-        } else u.hint("Nothing holds it: it kicks back when fired and rolls with every wave.", new double[] { 255, 150, 90 }, 10.5);
-      }
-    }
-    if (rooms() && u.btn("Lighting preview: " + (night ? "NIGHT" : "DAY"), Yui.BTN, night)) night = !night;
-    if (!rooms() && u.btn("Stress colours: " + (showStress ? "SHOWN" : "HIDDEN"), Yui.BTN, showStress)) showStress = !showStress;
-    if (!rooms()) u.hint("Green is safe, yellow loaded, orange near the limit, red overloaded.", Yui.HINT, 10.5);
-    u.head("SELECT AND COPY");
-    { int hg = u.grid(new String[] { "Copy (Ctrl+C)", "Paste (Ctrl+V)", "Duplicate (D)", "Delete (Del)" }, 2, -1);
-      if (hg == 0) copy(); if (hg == 1) paste(y.dinv(640, 400)); if (hg == 2) dup(); if (hg == 3) delete(); }
-    u.hint("Shift+click adds things to the selection, Shift+drag a box picks everything inside; drag one of them to move them all. Esc clears.", Yui.HINT, 10.5);
-    u.head("TOOLS");
-    String[] ids = new String[(rooms() ? ROOM_TOOLS : TOOLS).length], sh = new String[ids.length]; int on = -1; String longText = "";
-    for (int i = 0; i < ids.length; i++) { String[] t = (rooms() ? ROOM_TOOLS : TOOLS)[i]; ids[i] = t[0]; sh[i] = shortName(t[0]); if (tool.equals(t[0])) { on = i; longText = t[1]; } }
-    { int tg = u.grid(sh, 2, on); if (tg >= 0) { tool = ids[tg]; pend = null; y.infoKey = ""; y.tool = tool.equals("ammo") ? "batt" : "edit"; y.sel = -1; y.bsel = -1; } }
-    u.hint(longText, new double[] { 255, 224, 170 }, 11);
-    Map<String, Object> so = selItem();
-    boolean struct = tool.equals("deck") || tool.equals("beam") || tool.equals("stair") || tool.equals("wall") || (tool.equals("sel") && so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall") || selK.equals("stair")));
-    if (tool.equals("hull")) hullPanel(u);
-    if (tool.equals("ammo")) storePanel(u);
-    if (struct || tool.equals("sel")) {
-      u.head("MATERIAL");
-      if (u.btn(woodName(wood) + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intwood"; m.w = 262; for (int i = 0; i < Timbers.STRUCT_MATS.size(); i++) m.item("w" + i, woodName(i) + (YardProfile.cur.matWhy(i) != null ? "  (not here)" : ""), i == wood, YardProfile.cur.matWhy(i) == null); Yui.openMenu(m, x + w + 4, 150); }
-      Timbers.Timber tm = Timbers.structOf(wood); u.hint(String.format(Locale.ROOT, "hardness x%.2f, weight x%.2f, cost x%.2f%s", tm.h, tm.dens / Timbers.structOf(Timbers.OAK).dens, tm.cost, tm.note != null && !tm.note.isEmpty() ? "\n" + tm.note : ""), Yui.HINT, 10.5);
-      if (tool.equals("stair") || (tool.equals("sel") && "stair".equals(selK))) {
-        u.head("STAIR STYLE"); int sk = stairKind; if (tool.equals("sel") && so != null) sk = (int) n(so, "kind");
-        if (u.btn(cp.draw.GfxInside.STAIR_KINDS[Math.max(0, Math.min(7, sk))] + "   (change)", Yui.BTN, false)) { Yui.Menu m = new Yui.Menu(); m.id = "intstair"; m.w = 262; for (int i = 0; i < cp.draw.GfxInside.STAIR_KINDS.length; i++) m.item("k" + i, cp.draw.GfxInside.STAIR_KINDS[i] + (YardProfile.cur.stairWhy(i) != null ? "  (not here)" : ""), i == sk, YardProfile.cur.stairWhy(i) == null); Yui.openMenu(m, x + w + 4, 150); }
-      }
-      u.head("THICKNESS");
-      int g = u.grid(new String[] { "Thinner", "Thicker" }, 2, -1); if (g == 0) thick(-1); if (g == 1) thick(1);
-      u.hint("Deck " + (int) dT + " px   Beam " + (int) bT + " px   Wall " + (int) wT + " px" + (so != null && (selK.equals("deck") || selK.equals("beam") || selK.equals("wall")) ? "\nSelected: " + (int) n(so, "t") + " px" : ""));
-    }
-    if (!rooms() && (tool.equals("sel") && "deck".equals(selK) || ipt || itp)) {
-      u.head("DECK SHAPE");
-      if (u.btn("Curve points", Yui.BTN, ipt)) { ipt = !ipt; if (ipt) itp = false; tool = "sel"; }
-      if (u.btn("Thickness points", Yui.BTN, itp)) { itp = !itp; if (itp) ipt = false; tool = "sel"; }
-      if (u.btn("Flatten the selected deck", Yui.BTN, false)) { Map<String, Object> o = "deck".equals(selK) ? selItem() : null; if (o != null) { y.pushUndo(y.snap()); o.remove("pts"); o.remove("tp"); Sea.syncDecks(y.d); y.refresh(true); } }
-    }
-    if (tool.equals("bed") || tool.equals("hammock")) {
-      u.head("BEDS");
-      if (u.btn(flipNext ? "New beds: head to the left" : "New beds: head to the right", Yui.BTN, false)) flipNext = !flipNext;
-      u.hint("Four crew sleep in each bunk bed. Every ship needs stairs from its bunks to the top deck.", Yui.HINT, 10.5);
-    }
-    if (rooms()) roomsPanel(u, d);
-    u.head("CREW");
-    if (u.btn("Show walking paths", Yui.BTN, showNav)) showNav = !showNav;
-    Nav nv = nav(); int cap = nv.bunks();
-    if (y.fort != null) u.hint("The garrison is set on the ISLAND tab of the fort yard: it is how many of the bunks are manned.");
-    else if (cap > 0) { double cur = d.crew >= 0 ? Math.min(d.crew, cap) : cap; double nvv = u.slider("crew", "Crew", cur, 0, cap, 1, "%.0f"); if (u.sliderStarted) y.pushUndo(y.snap()); if (u.sliderChanged) { if (nvv >= cap) y.d.remove("crew"); else y.d.put("crew", nvv); y.refresh(true); } }
-    u.head("ACTIONS");
-    if (u.btn("Remove the selected item (Del)", Yui.RED, false)) delete();
-    if (u.btn("Clear whole interior", Yui.BROWN, false)) clearAll();
-    int gg = u.grid(new String[] { "Undo (" + Yard.K_UNDO + ")", "Fit ship (" + Yard.K_FIT + ")" }, 2, -1); if (gg == 0) y.undo(); if (gg == 1) y.fitView();
-    if (u.btn("BACK TO THE SHIPYARD", new double[] { 90, 74, 138 }, false)) exit();
-    u.end(); scroll = u.scroll;
   }
   /** the hold stores: a battery is an ammunition space; its type says what is kept in it */
   void storePanel(Yui u) {
@@ -1014,18 +933,10 @@ final class YardInt {
     for (String[] t : Design.STORE_TYPES) if (t[2].equals("1")) { boolean has = false; for (Design.Batt b : d.batts) if (t[0].equals(b.kind)) has = true; if (!has) sb.append(sb.length() > 0 ? ", " : "").append(t[1]); }
     return sb.toString();
   }
-  void rightPanel(Yui u) {
-    u.scroll = rscroll; u.begin(y.in, Yard.RX, Yard.PY, Yard.RW, Yard.PH); boolean[] ok = { true }; String t = info(ok);
-    u.hint(t, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11);
-    u.sep();
-    if (y.fort != null) { if (u.btn("BACK TO THE FORT YARD", new double[] { 90, 74, 138 }, false)) exit(); u.end(); rscroll = u.scroll; return; }
-    boolean can = y.canSailNow();
-    if (u.btn(can ? "SET SAIL" : "SET SAIL (fix problems first)", can ? new double[] { 168, 96, 26 } : new double[] { 60, 60, 70 }, false) && can && y.host != null) y.host.sail(O(Js.clone(y.d)));
-    if (u.btn("BACK TO THE SHIPYARD", new double[] { 90, 74, 138 }, false)) exit();
-    u.end(); rscroll = u.scroll;
-  }
   void pick() {
     if ("intstair".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; if (k != null && k.startsWith("k")) setStairKind(Integer.parseInt(k.substring(1))); }
+    if ("introom".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; if (k != null && k.startsWith("r")) { roomType = k.substring(1); Map<String, Object> rso = selItem(); if (rso != null && "room".equals(selK)) { y.pushUndo(y.snap()); rso.put("type", roomType); y.refresh(true); } } }
+    if ("introomsel".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; Map<String, Object> rso = selItem(); if (k != null && k.startsWith("r") && rso != null && "room".equals(selK)) { y.pushUndo(y.snap()); rso.put("type", k.substring(1)); y.refresh(true); } }
     if ("intwood".equals(Yui.pickId)) { String k = Yui.pickKey; Yui.pickId = null; Yui.pickKey = null; if (k != null && k.startsWith("w")) setWood(Integer.parseInt(k.substring(1))); }
   }
 }

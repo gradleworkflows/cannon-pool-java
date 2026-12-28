@@ -40,6 +40,7 @@ public class Yard extends YardMulti {
   /** the crew quarters of the design being edited (cached until the design changes) */
   public Nav quarters() { String k = Js.str(d); if (navC == null || !k.equals(navCK)) { navCK = k; navC = new Nav(td); } return navC; }
   public void interiorOn() { ig.enter(); }
+  public void testSelect(String k, int i, String tool) { ig.selK = k; ig.selI = i; ig.tool = tool; }
   public void forgeOn() { fg.enter(); }
   public boolean forgeIsOn() { return fg.on; }
   public boolean interiorIsOn() { return ig.on; }
@@ -55,10 +56,10 @@ public class Yard extends YardMulti {
   public static double LX = 8, PY = 8, PH = 704;
   /** the main shipyard screen: a header bar with workspace tabs, a left tool shelf, a right properties column and a status bar (the interior editor keeps its two carved panels) */
   public static final double HDR = 34, SBAR = 24, SHELF_W = 150;
-  static double mainRW = 292, intLW = 232, intRW = 252; static Boolean laidInterior;
+  static double mainRW = 292, intLW = 104, intRW = 284; static Boolean laidInterior;
   void layout() {
     boolean I = ig.on; if (laidInterior == null || laidInterior != I) { if (laidInterior != null) { if (laidInterior) { intLW = LW; intRW = RW; } else mainRW = RW; } laidInterior = I;
-      if (I) { LX = 8; PY = 8; PH = 704; LW = intLW; RW = intRW; } else { LX = 6; PY = HDR + 4; PH = 720 - PY - SBAR - 4; LW = SHELF_W; RW = mainRW; } RX = 1280 - 8 - RW; }
+      if (I) { IntGui.place(); LW = intLW; RW = intRW; } else { LX = 6; PY = HDR + 4; PH = 720 - PY - SBAR - 4; LW = SHELF_W; RW = mainRW; } RX = 1280 - 8 - RW; }
   }
   /** the side panels can be pulled wider or narrower by their inner edge (like the panels of a modelling program); the drawing area in between follows */
   public static double LW = 232, RW = 252, RX = 1280 - 8 - RW;
@@ -420,8 +421,7 @@ public class Yard extends YardMulti {
     if (sailWikiOn) { sw.enter(); sw.draw(ui); return; }
     if (weaponWikiOn) { ww.enter(); ww.draw(ui); return; }
     if (ig.on) {
-      Yui l = new Yui(ui), r = new Yui(ui); ig.draw(ui); Yui.flat = true; ig.leftPanel(l, LX, PY, LW, PH); ig.rightPanel(r); Yui.flat = false;
-      if (flash > 0) ui.text(640, 690, 14, flashMsg, new double[] { 255, 230, 140 }, true);
+      ig.draw(ui); ig.gui.draw(ui);
       Yui.drawMenu(ui, in); ig.pick(); return;
     }
     ui.rect(0, 0, 1280, 720, fort != null ? new double[] { 52, 96, 140 } : new double[] { 18, 52, 84 }, 255);

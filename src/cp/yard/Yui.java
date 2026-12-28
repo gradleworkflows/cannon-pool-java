@@ -128,6 +128,29 @@ public final class Yui {
     }
     cur += h + 1; return text;
   }
+  /** a collapsible section header: click it to fold or unfold; returns the new open state */
+  public boolean sect(String title, boolean open) {
+    double h = 20; if (vis(h)) { double x = px + MX, y = y0(), w = inner(); boolean hot = hover && Ui.in(in.mx, in.my, x, y, w, h);
+      ui.rect(x, y, w, h - 2, hot ? new double[] { 60, 78, 104 } : new double[] { 44, 58, 80 }, 255); ui.text(x + 5, y + 3, 12, (open ? "v  " : ">  ") + title, HEAD, false);
+      if (hot && in.pressed) { in.pressed = false; open = !open; } }
+    cur += h + 2; return open;
+  }
+  /** a row of small labelled fields side by side; returns the texts, fieldIdx = the field that just lost the keyboard (-1 none) */
+  public int fieldIdx = -1;
+  public String[] fields(String[] ids, String[] labels, String[] texts, int maxLen) {
+    double h = 22; fieldEnded = false; fieldIdx = -1; String[] r = texts.clone(); int nn = ids.length;
+    if (vis(h)) {
+      double gap = 4, w = (inner() - gap * (nn - 1)) / nn, y = y0();
+      for (int i = 0; i < nn; i++) { double x = px + MX + i * (w + gap); boolean foc = ids[i].equals(focusId); double lw = Ui.textWidth(labels[i], 10) + 8;
+        ui.inset(x, y, w, h - 2, foc); ui.text(x + 4, y + 5, 10, labels[i], new double[] { 150, 170, 200 }, false); ui.text(x + lw, y + 4, 12, r[i] + (foc && (System.currentTimeMillis() / 400) % 2 == 0 ? "|" : ""), WHITE, false);
+        if (in.pressed && hover) { if (Ui.in(in.mx, in.my, x, y, w, h)) { focusId = ids[i]; in.pressed = false; } else if (foc) { focusId = null; fieldEnded = true; fieldIdx = i; } }
+        if (ids[i].equals(focusId)) { in.textFocus = true;
+          for (int k = 0; k < in.typed.length(); k++) { char c = in.typed.charAt(k); if (c >= 32 && c < 127 && r[i].length() < maxLen) r[i] += c; }
+          if (in.edge.contains(8) && r[i].length() > 0) r[i] = r[i].substring(0, r[i].length() - 1);
+          if (in.edge.contains(10) || in.edge.contains(9)) { focusId = null; fieldEnded = true; fieldIdx = i; } } }
+    }
+    cur += h + 1; return r;
+  }
   // ---- floating menus: the one shared pop-up (drop-down lists and the right-click menu); drawn last by drawMenu so it sits on top
   public static final class Menu {
     public String id; public boolean fresh = true; public double x, y, w = 250, scroll; public final ArrayList<String[]> rows = new ArrayList<>();   // {kind (i item / h header / s separator), key, label, on (1/0), enabled (1/0)}
