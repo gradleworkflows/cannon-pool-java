@@ -33,7 +33,7 @@ public final class Beak {
   public static void style(Map<String, Object> d, int k) {
     if (!has(d)) { make(d); }
     Map<String, Object> q = p(d), m = defaults(d, sgn(d)); double L = Math.max(200, bounds(d)[1] - bounds(d)[0]);
-    for (String key : new String[] { "ax", "ay" }) m.put(key, q.get(key));
+    for (String key : new String[] { "ax", "ay", "scheme" }) if (q.get(key) != null) m.put(key, q.get(key));
     if (k == 0) { m.put("len", (double) Math.round(L * 0.13)); m.put("rise", (double) Math.round(L * 0.012)); m.put("curve", 0.12); m.put("kneeDrop", (double) Math.round(L * 0.075)); m.put("kneeT", 6.0); m.put("fill", true); m.put("frame", true); m.put("posts", 6.0); m.put("bal", 10.0); m.put("tipT", (double) Math.round(L * 0.016)); m.put("railT", (double) Math.round(L * 0.005)); m.put("cheeks", false); m.put("timbers", 0.0); m.put("grate", false); m.put("bh", (double) Math.round(L * 0.03)); m.put("sang", 20.0); m.put("slen", (double) Math.round(L * 0.24)); m.put("sheel", (double) Math.round(L * 0.06)); }
     if (k == 1) { m.put("len", (double) Math.round(L * 0.055)); m.put("rise", (double) Math.round(L * 0.02)); m.put("curve", 0.25); m.put("rails", 1.0); m.put("timbers", 2.0); m.put("kneeDrop", (double) Math.round(L * 0.06)); m.put("bh", (double) Math.round(L * 0.055)); m.put("sang", 17.0); m.put("slen", (double) Math.round(L * 0.17)); m.put("kneeT", 14.0); }
     if (k == 2) { m.put("len", (double) Math.round(L * 0.1)); m.put("rise", (double) Math.round(L * 0.012)); m.put("curve", 0.05); m.put("rails", 0.0); m.put("timbers", 0.0); m.put("cheeks", false); m.put("grate", false); m.put("bulk", false); m.put("seat", false); m.put("kneeDrop", (double) Math.round(L * 0.08)); m.put("kneeT", 9.0); m.put("sang", 9.0); m.put("slen", (double) Math.round(L * 0.22)); m.put("sheel", (double) Math.round(L * 0.03)); m.put("sT", 7.0); m.put("fill", true); m.put("bh", (double) Math.round(L * 0.05)); }
@@ -47,8 +47,19 @@ public final class Beak {
     List<Object> out = new ArrayList<>(); for (int i = 0; i <= N; i++) out.add(pt2(L[i])); for (int i = N; i >= 0; i--) out.add(pt2(R[i])); return out;
   }
   static List<Object> pt2(double[] q) { List<Object> l = new ArrayList<>(); l.add((double) Math.round(q[0] * 10) / 10.0); l.add((double) Math.round(q[1] * 10) / 10.0); return l; }
+  public static final String[] SCHEMES = { "Natural wood + gold", "Blue + gold (French royal)", "Red + gold (Spanish / English)" };
+  static int scheme = 0;
+  /** the look of one part in the era's way: gilded carving and rails (gold texture), the body painted or left as wood (plank textures with a paint tint) */
   static Map<String, Object> block(List<Object> pts, String part, double[] tint) {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("pts", pts); m.put("mat", "oak"); m.put("tex", -1.0); m.put("z", 1.0); m.put("free", true); m.put("gen", TAG); m.put("gp", part); if (tint != null) { List<Object> t = new ArrayList<>(); for (double v : tint) t.add(v); m.put("tint", t); } return m;
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("pts", pts); m.put("mat", "oak"); m.put("z", 1.0); m.put("free", true); m.put("gen", TAG); m.put("gp", part);
+    boolean gilt = part.startsWith("rail") || part.startsWith("bal") || part.equals("handrail") || part.equals("seat") || part.equals("grate");
+    double tx; double[] tn = null;
+    if (gilt) tx = 36;
+    else if (part.equals("sprit")) tx = 10;
+    else if (scheme == 0) tx = part.equals("knee") || part.startsWith("post") || part.startsWith("cheek") ? 6 : 7;
+    else { tx = 3; tn = scheme == 1 ? new double[] { 70, 105, 175 } : new double[] { 178, 62, 46 }; if (part.startsWith("post") || part.equals("knee")) tn = new double[] { tn[0] * 0.8, tn[1] * 0.8, tn[2] * 0.8 }; }
+    m.put("tex", tx); if (tn != null) { List<Object> t = new ArrayList<>(); for (double v : tn) t.add(v); m.put("tint", t); }
+    return m;
   }
   public static double[] tip(Map<String, Object> d) { Map<String, Object> q = p(d); double s = sgn(d); return new double[] { n(q, "ax", 0) + s * n(q, "len", 100), n(q, "ay", 0) - n(q, "rise", 30) }; }
   public static double[] spritTip(Map<String, Object> d) { Map<String, Object> q = p(d); double s = sgn(d), a = Math.toRadians(n(q, "sang", 26)); double[] h = spritHeel(d); return new double[] { h[0] + s * Math.cos(a) * n(q, "slen", 200), h[1] - Math.sin(a) * n(q, "slen", 200) }; }
@@ -59,7 +70,7 @@ public final class Beak {
    *  the knee of the head (cutwater) rising to the figure seat; two cheeks (knees between the hull and the knee of the head, the hawse holes between them);
    *  head timbers standing on the upper cheek; head rails lying across the timbers; the head grating on top; the beakhead bulkhead closing the forecastle; the bowsprit above. */
   public static void build(Map<String, Object> d) {
-    List<Object> bl = L(d, "blocks", true); bl.removeIf(o -> TAG.equals(O(o).get("gen"))); List<Object> pl = L(d, "paint", true); pl.removeIf(o -> TAG.equals(O(o).get("gen"))); if (!has(d)) return;
+    scheme = (int) n(p(d), "scheme", 0); List<Object> bl = L(d, "blocks", true); bl.removeIf(o -> TAG.equals(O(o).get("gen"))); List<Object> pl = L(d, "paint", true); pl.removeIf(o -> TAG.equals(O(o).get("gen"))); if (!has(d)) return;
     Map<String, Object> q = p(d); double s = sgn(d), ax = n(q, "ax", 0), ay = n(q, "ay", 0), len = Math.max(20, n(q, "len", 100)), bh = Math.max(10, n(q, "bh", 36)), curve = n(q, "curve", 0.5), kd = Math.max(20, n(q, "kneeDrop", 90)), kt = Math.max(4, n(q, "kneeT", 14));
     double[] T = tip(d); double[] wood = { 120, 84, 52 }, dark = { 92, 62, 38 }, gold = { 214, 170, 78 };
     // the knee of the head: from the stem low down, sweeping forward and up to the figure seat

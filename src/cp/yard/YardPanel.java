@@ -407,6 +407,7 @@ public abstract class YardPanel extends YardDraw {
       y.hint("The beakhead: the knee of the head, the head rails, the bulkhead and the round bowsprit, built from a few numbers.");
       for (int k = 0; k < 3; k++) if (y.btn("BUILD: " + Beak.STYLES[k], Yui.GREEN, false)) { String before = snap(); Beak.make(d); Beak.style(d, k); pushUndo(before); refresh(true); }
       return; }
+    y.head("PAINT OF THE ERA"); for (int k = 0; k < 3; k++) if (y.btn(Beak.SCHEMES[k], Yui.BTN, (int) n(Beak.p(d), "scheme") == k)) bkSet("scheme", k);
     y.head("HISTORICAL STYLE"); for (int k = 0; k < 3; k++) if (y.btn(Beak.STYLES[k], Yui.BTN, (int) n(Beak.p(d), "style") == k && Beak.p(d).containsKey("style"))) { String before = snap(); Beak.style(d, k); pushUndo(before); refresh(true); }
     Map<String, Object> q = Beak.p(d); y.hint("Drag the three rings on the ship, or type numbers. Everything rebuilds at once.", Yui.HINT, 10.5);
     y.head("WHERE IT JOINS THE BOW"); double[] r = bkRow(y, "a", new String[] { "x", "y" }, new double[] { n(q, "ax"), n(q, "ay") }); if (r != null) bkSet(r[0] == 0 ? "ax" : "ay", Math.round(r[1]));
