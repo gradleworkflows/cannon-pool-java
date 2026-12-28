@@ -28,6 +28,16 @@ public final class Beak {
     m.put("ax", bw[0]); m.put("ay", bw[1]); m.put("len", (double) Math.round(L * 0.12)); m.put("rise", (double) Math.round(L * 0.045)); m.put("curve", 0.5); m.put("rails", 2.0); m.put("railT", 7.0); m.put("kneeT", 16.0); m.put("kneeDrop", (double) Math.round(L * 0.07));
     m.put("bh", (double) Math.round(L * 0.04)); m.put("bulk", true); m.put("cheeks", true); m.put("grate", true); m.put("seat", true); m.put("timbers", 4.0); m.put("sprit", true); m.put("sang", 24.0); m.put("slen", (double) Math.round(L * 0.2)); m.put("sT", 8.0); m.put("sheel", (double) Math.round(L * 0.05)); return m;
   }
+  public static final String[] STYLES = { "Long galleon 1500-1600s", "Short and enclosed 1700s", "Round / clipper bow 1800s" };
+  /** set the numbers for one historical style, keeping the bow joint where it is */
+  public static void style(Map<String, Object> d, int k) {
+    if (!has(d)) { make(d); }
+    Map<String, Object> q = p(d), m = defaults(d, sgn(d)); double L = Math.max(200, bounds(d)[1] - bounds(d)[0]);
+    for (String key : new String[] { "ax", "ay" }) m.put(key, q.get(key));
+    if (k == 1) { m.put("len", (double) Math.round(L * 0.055)); m.put("rise", (double) Math.round(L * 0.02)); m.put("curve", 0.25); m.put("rails", 1.0); m.put("timbers", 2.0); m.put("kneeDrop", (double) Math.round(L * 0.06)); m.put("bh", (double) Math.round(L * 0.055)); m.put("sang", 17.0); m.put("slen", (double) Math.round(L * 0.17)); m.put("kneeT", 14.0); }
+    if (k == 2) { m.put("len", (double) Math.round(L * 0.1)); m.put("rise", (double) Math.round(L * 0.012)); m.put("curve", 0.05); m.put("rails", 0.0); m.put("timbers", 0.0); m.put("cheeks", false); m.put("grate", false); m.put("bulk", false); m.put("seat", false); m.put("kneeDrop", (double) Math.round(L * 0.08)); m.put("kneeT", 9.0); m.put("sang", 9.0); m.put("slen", (double) Math.round(L * 0.22)); m.put("sheel", (double) Math.round(L * 0.03)); m.put("sT", 7.0); m.put("fill", true); m.put("bh", (double) Math.round(L * 0.05)); }
+    m.put("style", (double) k); d.put("beak", m); build(d);
+  }
   static double[] bounds(Map<String, Object> d) { double a = 1e9, c = -1e9; for (Object o : L(d.get("blocks"))) for (double[] q : pts(O(o).get("pts"))) { a = Math.min(a, q[0]); c = Math.max(c, q[0]); } return new double[] { a, c }; }
   /** a tapered strip along a quadratic curve a -> c -> e, as a polygon */
   static List<Object> strip(double[] a, double[] c, double[] e, double w0, double w1) {
@@ -53,6 +63,7 @@ public final class Beak {
     double[] T = tip(d); double[] wood = { 120, 84, 52 }, dark = { 92, 62, 38 }, gold = { 214, 170, 78 };
     // the knee of the head: from the stem low down, sweeping forward and up to the figure seat
     double[] B = { hullX(d, s, ay + kd, ax - s * 30) - s * 3, ay + kd }; double[] C = { B[0] + (T[0] - B[0]) * (0.5 + 0.3 * curve), B[1] + (T[1] - B[1]) * (0.5 - 0.4 * curve) };
+    if (b(q, "fill")) { List<Object> fp = new ArrayList<>(); double yt = ay - bh * 0.6; fp.add(pt2(new double[] { hullX(d, s, yt, ax) - s * 6, yt })); fp.add(pt2(new double[] { T[0], T[1] })); for (int i = 1; i <= 8; i++) fp.add(pt2(bez(T, C, B, i / 8.0))); fp.add(pt2(new double[] { B[0] - s * 6, B[1] })); bl.add(block(fp, "fill", wood)); }
     bl.add(block(strip(B, C, T, kt, kt * 0.5), "knee", dark));
     // the cheeks: two knees fitted against the hull and the knee of the head (the hawse holes come out between them)
     if (b(q, "cheeks")) for (int k = 0; k < 2; k++) {
