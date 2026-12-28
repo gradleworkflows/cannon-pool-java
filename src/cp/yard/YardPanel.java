@@ -400,21 +400,25 @@ public abstract class YardPanel extends YardDraw {
     String[] r = y.fields(ids, lab, tx, 8); for (int i = 0; i < r.length; i++) numTxt.put(ids[i], r[i]);
     if (y.fieldEnded && y.fieldIdx >= 0) { try { return new double[] { y.fieldIdx, Double.parseDouble(r[y.fieldIdx].trim().replace(',', '.')) }; } catch (NumberFormatException e) { flash("Type a number"); } } return null;
   }
-  final java.util.HashMap<String, String> bkHex = new java.util.HashMap<>();
   static final int[] BK_TEX = { -2, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 33, 36 };
   void bkPut(Runnable r) { String before = snap(); r.run(); Beak.build(d); pushUndo(before); refresh(true); }
-  /** the look of one group of beakhead parts: texture (cycle) and paint colour (hex), or back to the era default */
+  /** the look of one group of beakhead parts: texture (cycle) and paint colour (R, G, B sliders), or back to the era default */
   void bkLook(Yui y, String g, String title) {
     Map<String, Object> q = Beak.p(d); y.head(title); int cur = q.get("t_" + g) != null ? (int) n(q, "t_" + g) : -2; int ix = 0; for (int i = 0; i < BK_TEX.length; i++) if (BK_TEX[i] == cur) ix = i;
     String nm = cur == -2 ? "era default" : cur < cp.draw.Art.WOOD.size() ? cp.draw.Art.wood(cur).name : "?";
     int k = y.grid(new String[] { "< texture", "texture >", "era default" }, 3, -1); y.label("Texture: " + nm, Yui.HINT);
     if (k == 0 || k == 1) { int nx = BK_TEX[(ix + (k == 0 ? BK_TEX.length - 1 : 1)) % BK_TEX.length]; bkPut(() -> { if (nx == -2) q.remove("t_" + g); else q.put("t_" + g, (double) nx); }); }
-    if (k == 2) bkPut(() -> { q.remove("t_" + g); q.remove("c_" + g); bkHex.remove(g); });
-    String hx = bkHex.get(g); if (hx == null || !Yui.focusIs("bk_hex_" + g)) { double[] c = q.get("c_" + g) != null ? Beak.pts1(q.get("c_" + g)) : null; hx = c != null && c.length >= 3 ? String.format("#%02x%02x%02x", (int) c[0], (int) c[1], (int) c[2]) : "#"; }
-    hx = y.field("bk_hex_" + g, hx, 7); bkHex.put(g, hx);
-    if (y.fieldEnded || y.btn("Apply paint colour")) { String c = normHex(hx); if (c == null) flash("Use a hex colour like #3a5fa8"); else { int rgb = Integer.parseInt(c.substring(1), 16); bkPut(() -> { java.util.List<Object> t = new java.util.ArrayList<>(); t.add((double) (rgb >> 16 & 255)); t.add((double) (rgb >> 8 & 255)); t.add((double) (rgb & 255)); q.put("c_" + g, t); }); } }
-    int sw = y.swatches(HEXES, 4, -1); if (sw >= 0) { String c = new String[] { "#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020" }[sw]; int rgb = Integer.parseInt(c.substring(1), 16); bkPut(() -> { java.util.List<Object> t = new java.util.ArrayList<>(); t.add((double) (rgb >> 16 & 255)); t.add((double) (rgb >> 8 & 255)); t.add((double) (rgb & 255)); q.put("c_" + g, t); }); bkHex.remove(g); }
+    if (k == 2) bkPut(() -> { q.remove("t_" + g); q.remove("c_" + g); });
+    double[] c0 = q.get("c_" + g) != null ? Beak.pts1(q.get("c_" + g)) : null; double[] cur3 = c0 != null && c0.length >= 3 ? c0.clone() : new double[] { 255, 255, 255 };
+    y.swatch(c0 != null && c0.length >= 3 ? c0 : null, c0 != null && c0.length >= 3 ? "paint colour" : "paint colour: none (natural texture)");
+    String[] cn = { "R", "G", "B" };
+    for (int c = 0; c < 3; c++) { double nv = y.slider("bkc_" + g + c, cn[c], cur3[c], 0, 255, 1, "%.0f");
+      if (y.sliderStarted) bkSnap = snap();
+      if (y.sliderChanged) { cur3[c] = nv; java.util.List<Object> t = new java.util.ArrayList<>(); for (double v : cur3) t.add((double) Math.round(v)); q.put("c_" + g, t); Beak.build(d); infoKey = ""; }
+      if (y.sliderEnded && bkSnap != null) { pushUndo(bkSnap); bkSnap = null; refresh(true); } }
+    int sw = y.swatches(HEXES, 4, -1); if (sw >= 0) { double[] cc = hexRgb(new String[] { "#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020" }[sw]); bkPut(() -> { java.util.List<Object> t = new java.util.ArrayList<>(); for (double v : cc) t.add(v); q.put("c_" + g, t); }); }
   }
+  String bkSnap = null, railSnap = null;
   void bkSet(String key, double v) { String before = snap(); Beak.p(d).put(key, v); Beak.build(d); pushUndo(before); refresh(true); }
   void beakPanel(Yui y) {
     y.title("Beakhead");
@@ -458,10 +462,11 @@ public abstract class YardPanel extends YardDraw {
     g = y.grid(new String[] { "Bow post shorter", "Bow post taller" }, 2, -1);
     if (g == 0) withRail((q, dd) -> q.put("eh2", clamp((q.get("eh2") != null ? n(q, "eh2") : n(q, "eh", 10)) - 2, 0, MAX_POST_EH)));
     if (g == 1) withRail((q, dd) -> q.put("eh2", clamp((q.get("eh2") != null ? n(q, "eh2") : n(q, "eh", 10)) + 2, 0, MAX_POST_EH)));
-    y.head("COLOUR (hex)"); String col = s(t, "col", "#a0703c"); y.swatch(hexRgb(col), null);
-    if (rdefHex == null || !Yui.focusIs("rail_hex")) rdefHex = col;
-    rdefHex = y.field("rail_hex", rdefHex, 7); if (y.fieldEnded) applyHex(rdefHex);
-    if (y.btn("Apply colour")) applyHex(rdefHex);
+    y.head("COLOUR"); String col = s(t, "col", "#a0703c"); double[] rc = hexRgb(col); y.swatch(rc, null); String[] rn = { "R", "G", "B" };
+    for (int c = 0; c < 3; c++) { double nv = y.slider("railc" + c, rn[c], rc[c], 0, 255, 1, "%.0f");
+      if (y.sliderStarted) railSnap = snap();
+      if (y.sliderChanged) { double[] z = rc.clone(); z[c] = nv; t.put("col", hex2(z)); }
+      if (y.sliderEnded && railSnap != null) { pushUndo(railSnap); railSnap = null; refresh(true); } }
     int sw = y.swatches(HEXES, 4, -1); if (sw >= 0) applyHex(new String[] { "#a0703c", "#5a3c22", "#e8dcc0", "#8a2f26", "#c9a24a", "#2f4f7a", "#2f6a46", "#202020" }[sw]);
     depthRow(y, t, 3, "balustrade");
     if (y.btn("Delete balustrade (Del)", Yui.RED, false)) deleteSelected();
