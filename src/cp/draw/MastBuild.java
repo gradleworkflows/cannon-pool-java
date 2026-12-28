@@ -24,6 +24,7 @@ public final class MastBuild {
       if (iron) {                                                              // the metal picture is one band: stretch it over the part (axis-aligned bounding box)
         double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
         if (x1 - x0 > 1.5 && y1 - y0 > 1.5 && P.length == 4 && Math.abs(P[0][1] - P[1][1]) < 0.01) { GfxCloth.band(dr, "metal", (x0 + x1) / 2, (y0 + y1) / 2, 1, 0, x1 - x0, y1 - y0, tf, 255); return; }
+        if (GfxCloth.sparFill(dr, P, "metal", col, tf, P[0][0], P[0][1], 9, 0, 255)) return;
       } else if (GfxCloth.sparFill(dr, P, "mast", col, tf, P[0][0], P[0][1], 1, 0, 255)) return;
     }
     Gfx.poly(dr, P, col, alpha, tf);
@@ -204,7 +205,7 @@ public final class MastBuild {
       double cl = hw * 1.5, ch = hw * 1.45;                                                              // the cap: a heavy block on the end of the bowsprit
       fill.accept(new double[][] { P.apply(-cl, -ch), P.apply(cl * 0.4, -ch), P.apply(cl * 0.4, ch), P.apply(-cl, ch) }, rgb(W, 0.85));
       fill.accept(new double[][] { P.apply(-cl * 0.5, ch), P.apply(cl * 0.3, ch), P.apply(cl * 0.3, ch + hw * 0.7), P.apply(-cl * 0.5, ch + hw * 0.7) }, rgb(W, 0.7));       // the saddle the jib-boom rests in
-      for (int q = 0; q < 4; q++) { double al = -hw * 3.2 + q * hw * 0.7; fill2(dr, tf, P.apply(al, -hwo * 1.25), P.apply(al, hwo * 1.25 + hw * 0.7), 2.0, new double[] { 196, 160, 98 }); }       // the heel lashing: turns of rope round the boom heel
+      for (int q = 0; q < 4; q++) { double al = -hw * 3.2 + q * hw * 0.7; double[] r0 = P.apply(al, -hwo * 1.25), r1b = P.apply(al, hwo * 1.25 + hw * 0.7); double rl = Math.hypot(r1b[0] - r0[0], r1b[1] - r0[1]); if (!GfxCloth.band(dr, "rope", (r0[0] + r1b[0]) / 2, (r0[1] + r1b[1]) / 2, (r1b[0] - r0[0]) / rl, (r1b[1] - r0[1]) / rl, rl, 2.6, tf, 255)) fill2(dr, tf, r0, r1b, 2.0, new double[] { 196, 160, 98 }); }       // the heel lashing: turns of rope round the boom heel
       double[] ch0 = P.apply(-hw * 2.6, -hwo), ch1 = P.apply(-cl * 0.8, -ch);                                         // the heel chain
       for (int q = 0; q <= 4; q++) { double[] z = lerp(ch0, ch1, q / 4.0); circle(dr, z[0], z[1], 0.9, IRON, 255, tf, 6); }
       double[] f0 = P.apply(-cl * 0.1, -ch * 0.9), f1 = P.apply(-cl * 0.1, ch * 0.9); line(dr, f0[0], f0[1], f1[0], f1[1], 1.4, IRON, 255, tf);       // the fid through the cap
@@ -215,11 +216,11 @@ public final class MastBuild {
       for (double al : new double[] { -bl * 0.7, -bl * 0.3 }) { double[] z = P.apply(al, hw + bh * 0.5); circle(dr, z[0], z[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); double[] z2 = P.apply(al, -hw - bh * 0.5); circle(dr, z2[0], z2[1], Math.max(1.1, hw * 0.24), IRON, 255, tf, 8); }
       double hf = hwo;                                                                                     // the wythe: a figure-8 iron ring at the tip of the jib-boom, one loop round it, one round the heel of the thinner flying jib-boom
       double r1 = hw * 1.15, r2 = Math.max(1.6, hf * 1.5), c1 = 0, c2 = hw * 0.15;
-      for (int q = 0; q < 2; q++) { double r = q == 0 ? r1 : r2, off = q == 0 ? -hw * 0.45 : hw * 0.6;
-        double[][] lp = { P.apply(-2.6, off - r), P.apply(2.6, off - r), P.apply(2.6, off + r), P.apply(-2.6, off + r) };
-        for (int z = 0; z < 4; z++) { double[] u = lp[z], v = lp[(z + 1) % 4]; line(dr, u[0], u[1], v[0], v[1], 1.5, IRON, 255, tf); } }       // two loops, one round each spar
+      for (int q = 0; q < 2; q++) { double r = q == 0 ? r1 : r2, off = q == 0 ? -hw * 0.45 : hw * 0.6; double[] pr = null;
+        for (int z = 0; z <= 16; z++) { double an = z * Math.PI * 2 / 16, al = Math.cos(an) * Math.max(3.4, hw * 0.8), ac = off + Math.sin(an) * r * 1.12; double[] pt = P.apply(al, ac);
+          if (pr != null) { Gfx.line(dr, pr[0], pr[1], pt[0], pt[1], 1.5, new double[] { 20, 20, 24 }, 255, tf); Gfx.line(dr, pr[0], pr[1], pt[0], pt[1], 0.8, new double[] { 128, 128, 138 }, 255, tf); } pr = pt; } }       // two round loops, one round each spar
       double[] x0 = P.apply(-2.6, -hw * 0.45 + r1), x1 = P.apply(2.6, hw * 0.6 - r2), x2 = P.apply(-2.6, hw * 0.6 - r2), x3 = P.apply(2.6, -hw * 0.45 + r1);                  // the crossing in the middle of the 8
-      line(dr, x0[0], x0[1], x1[0], x1[1], 1.6, IRON, 255, tf); line(dr, x2[0], x2[1], x3[0], x3[1], 1.6, IRON, 255, tf);
+      for (double[][] cr : new double[][][] { { x0, x1 }, { x2, x3 } }) { Gfx.line(dr, cr[0][0], cr[0][1], cr[1][0], cr[1][1], 1.5, new double[] { 20, 20, 24 }, 255, tf); Gfx.line(dr, cr[0][0], cr[0][1], cr[1][0], cr[1][1], 0.8, new double[] { 128, 128, 138 }, 255, tf); }
     }
   }
   static void fill2(Painter dr, Tf tf, double[] a, double[] b, double th, double[] col) { line(dr, a[0], a[1], b[0], b[1], th, col, 255, tf); }
