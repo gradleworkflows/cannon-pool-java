@@ -15,6 +15,7 @@ public final class MastBuild {
   static void line(Painter dr, double x1, double y1, double x2, double y2, double th, double[] col, double alpha, Tf tf) {
     double dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx * dx + dy * dy);
     if (th < 1.4 || alpha < 250 || l < 0.01) { Gfx.line(dr, x1, y1, x2, y2, th, col, alpha, tf); return; }
+    if (col == IRON && GfxCloth.band(dr, "metal", (x1 + x2) / 2, (y1 + y2) / 2, -dy / l, dx / l, th, l + 0.6, tf, 255)) return;       // iron bar at any angle: the metal band picture laid along it
     double nx = -dy / l * th / 2, ny = dx / l * th / 2;
     poly(dr, new double[][] { { x1 + nx, y1 + ny }, { x2 + nx, y2 + ny }, { x2 - nx, y2 - ny }, { x1 - nx, y1 - ny } }, col, alpha, tf);
   }
@@ -24,7 +25,6 @@ public final class MastBuild {
       if (iron) {                                                              // the metal picture is one band: stretch it over the part (axis-aligned bounding box)
         double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
         if (x1 - x0 > 1.5 && y1 - y0 > 1.5 && P.length == 4 && Math.abs(P[0][1] - P[1][1]) < 0.01) { GfxCloth.band(dr, "metal", (x0 + x1) / 2, (y0 + y1) / 2, 1, 0, x1 - x0, y1 - y0, tf, 255); return; }
-        if (GfxCloth.sparFill(dr, P, "metal", col, tf, P[0][0], P[0][1], 9, 0, 255)) return;
       } else if (GfxCloth.sparFill(dr, P, "mast", col, tf, P[0][0], P[0][1], 1, 0, 255)) return;
     }
     Gfx.poly(dr, P, col, alpha, tf);
@@ -218,9 +218,9 @@ public final class MastBuild {
       double r1 = hw * 1.15, r2 = Math.max(1.6, hf * 1.5), c1 = 0, c2 = hw * 0.15;
       for (int q = 0; q < 2; q++) { double r = q == 0 ? r1 : r2, off = q == 0 ? -hw * 0.45 : hw * 0.6; double[] pr = null;
         for (int z = 0; z <= 16; z++) { double an = z * Math.PI * 2 / 16, al = Math.cos(an) * Math.max(3.4, hw * 0.8), ac = off + Math.sin(an) * r * 1.12; double[] pt = P.apply(al, ac);
-          if (pr != null) { Gfx.line(dr, pr[0], pr[1], pt[0], pt[1], 1.5, new double[] { 20, 20, 24 }, 255, tf); Gfx.line(dr, pr[0], pr[1], pt[0], pt[1], 0.8, new double[] { 128, 128, 138 }, 255, tf); } pr = pt; } }       // two round loops, one round each spar
+          if (pr != null) line(dr, pr[0], pr[1], pt[0], pt[1], 2.6, IRON, 255, tf); pr = pt; } }       // two round loops, one round each spar
       double[] x0 = P.apply(-2.6, -hw * 0.45 + r1), x1 = P.apply(2.6, hw * 0.6 - r2), x2 = P.apply(-2.6, hw * 0.6 - r2), x3 = P.apply(2.6, -hw * 0.45 + r1);                  // the crossing in the middle of the 8
-      for (double[][] cr : new double[][][] { { x0, x1 }, { x2, x3 } }) { Gfx.line(dr, cr[0][0], cr[0][1], cr[1][0], cr[1][1], 1.5, new double[] { 20, 20, 24 }, 255, tf); Gfx.line(dr, cr[0][0], cr[0][1], cr[1][0], cr[1][1], 0.8, new double[] { 128, 128, 138 }, 255, tf); }
+      for (double[][] cr : new double[][][] { { x0, x1 }, { x2, x3 } }) line(dr, cr[0][0], cr[0][1], cr[1][0], cr[1][1], 2.6, IRON, 255, tf);
     }
   }
   static void fill2(Painter dr, Tf tf, double[] a, double[] b, double th, double[] col) { line(dr, a[0], a[1], b[0], b[1], th, col, 255, tf); }
