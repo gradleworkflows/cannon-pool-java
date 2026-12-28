@@ -186,7 +186,7 @@ public final class Data {
   public static final Cannon[] CANNONS = new Cannon[12 + 16 + 1 + 23 + 27];       // 0..11 the stock guns, 12..27 the guns cast in the artillery forge (Forge.java), 28.. stock guns added later (so saved ships with forged guns keep their numbers)
   static Cannon C(int i, String n, double dr, double mass, double hp, double len, double wid, double dmg, double spd, double reload, double cost, double cal, double space, double decks) { Cannon c = new Cannon(n, dr, mass, hp, len, wid, dmg, spd, reload, cost, cal, space, decks); c.index = i; CANNONS[i] = c; return c; }
   static {
-    C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1).objs[0] = "BallSmall";
+    { Cannon c = C(0, "Swivel gun", 0.193, 0.001, 35, 28, 6, 0.85, 0.8, 0.75, 100, 0.7, 14, 1); c.objs[0] = "BallSmall"; c.sideArt = "gun_swivel"; }
     { Cannon c = C(1, "Culverin", 0.187, 0.025, 60, 38, 8, 1.00, 1.0, 1.00, 200, 1.0, 16, 1); c.art = "culverin"; c.sideArt = "gun_culverin"; }
     { Cannon c = C(2, "Long gun", 0.19, 0.035, 85, 50, 10, 1.30, 1.28, 1.50, 380, 1.2, 18, 1); c.sideArt = "gun_long"; }
     { Cannon c = C(3, "Carronade", 0.432, 0.02, 75, 26, 15, 1.90, 0.62, 0.90, 280, 1.5, 22, 1); c.rec = 1.2; c.objs[2] = "BallChain4"; c.blastName = "carronade"; c.sideArt = "gun_carronade"; c.sk = 1.5; }

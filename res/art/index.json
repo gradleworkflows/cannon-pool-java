@@ -12,7 +12,7 @@
    "my": 0,
    "bot": 0,
    "file": "CANNON_ART_gun_culverin.png"
-  },
+  }, "gun_swivel": {"w": 213, "h": 48, "pu": 115.18, "cy": 24.73, "th": 29.0, "px": 0, "py": 0, "mx": 1, "my": 0, "bot": 0, "file": "CANNON_ART_gun_swivel.png"},
   "gun_bombard": {
    "w": 246,
    "h": 68,

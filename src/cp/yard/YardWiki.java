@@ -200,20 +200,20 @@ public final class YardWiki {
   void picture(Ui ui, Data.Cannon t, double bx, double by, double bw, double bh) {
     ArrayList<String> keys = new ArrayList<>(); for (String k : new String[] { t.art0, t.wikiArt != null && Art.can(t.wikiArt) != null ? t.wikiArt : t.art, t.art2, t.art3 }) if (k != null && Art.can(k) != null) keys.add(k);
     if (keys.isEmpty() && t.sideArt != null && Art.can(t.sideArt) != null) keys.add(t.sideArt);
-    int ti = java.util.Arrays.asList(Data.CANNONS).indexOf(t); boolean core = ti >= 1 && ti <= 5 && t.sideArt != null && Art.can(t.sideArt) != null;      // the broadside guns of the ships: their own side picture, put on a full truck carriage
+    int ti = java.util.Arrays.asList(Data.CANNONS).indexOf(t); boolean core = ti >= 0 && ti <= 5 && t.sideArt != null && Art.can(t.sideArt) != null;      // the broadside guns of the ships: their own side picture, put on a full truck carriage
     if (core) { keys.clear(); keys.add(t.sideArt); }
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
-    String mk = t.sideArt; boolean trk = core && cp.draw.Carriage.has("truck");
+    String mk = t.sideArt; String cname = ti == 0 ? "swivel" : "truck"; double lf = ti == 0 ? 1.0 : 0.72; boolean trk = core && cp.draw.Carriage.has(cname);
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    if (trk) { Art.Can A = Art.can(mk); double L = A.w * 0.72, D = A.th; y1 = (trunY(mk) + 1.75) * D; x0 = Math.min(x0, -0.64 * L); }
+    if (trk) { Art.Can A = Art.can(mk); double L = A.w * lf, D = A.th; y1 = (trunY(mk) + (ti == 0 ? 2.35 : 1.75)) * D; x0 = Math.min(x0, (ti == 0 ? -1.12 : -0.64) * L); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
     double sc = Math.min(3, Math.min((bw - 30) / (x1 - x0), (bh - 10) / (y1 - y0))), ox = bx + (bw - (x1 - x0) * sc) / 2 - x0 * sc, oy = by + bh - 4 - y1 * sc;
     double gx0 = ox + x0 * sc, gx1 = ox + x1 * sc, gy0 = oy + y0 * sc, gy1 = oy + y1 * sc, cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
     ground(ui, bx, gx0, gx1, gy1, cx, gy0);
-    if (trk) { Art.Can A = Art.can(mk); double dirn = 1; double L = A.w * 0.72, D = A.th;
-      final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, "truck", L, D, 0, trunY(mk) * D, dirn, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }
+    if (trk) { Art.Can A = Art.can(mk); double dirn = 1; double L = A.w * lf, D = A.th;
+      final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, cname, L, D, 0, trunY(mk) * D, dirn, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); ui.image("can:" + k, ox - ax * sc, oy - ay * sc, A.w * sc, A.h * sc, 255); }
-    if (trk && cp.draw.Carriage.has("truck_front")) { Art.Can A = Art.can(mk); final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, "truck_front", A.w * 0.72, A.th, 0, trunY(mk) * A.th, 1, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }      // the near cheek, wheels and cap square go in front of the barrel (z), the trunnion pokes out of the wood
+    if (trk && cp.draw.Carriage.has(cname + "_front")) { Art.Can A = Art.can(mk); final double fx = ox, fy = oy, fs = sc; cp.draw.Carriage.draw(ui.rects, cname + "_front", A.w * lf, A.th, 0, trunY(mk) * A.th, 1, 0, -1, (u, v) -> new double[] { fx + fs * u, fy + fs * v }, 255, null); }      // the near cheek, wheels and cap square go in front of the barrel (z), the trunnion pokes out of the wood
   }
   /** a drafting ground line with hatching under it, a centre line over the gun and a length dimension */
   static void ground(Ui ui, double bx, double gx0, double gx1, double gy1, double cx, double gy0) {

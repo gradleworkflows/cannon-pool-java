@@ -786,7 +786,7 @@ final class YardInt {
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
     if (Carriage.has("truck")) for (Design.Mount m : d.mounts) {          // the carriages of the broadside guns, under the barrels
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
-      double[] gp = YardDraw.gunPose(d, m, bd); Carriage.draw(dr0, "truck", ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
+      double[] gp = YardDraw.gunPose(d, m, bd); Carriage.drawGun(dr0, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
     try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
     finally { Gfx.GA = 255; }
     drawGunRopes(d, tf);

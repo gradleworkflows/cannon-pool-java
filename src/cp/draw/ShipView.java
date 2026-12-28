@@ -146,7 +146,7 @@ public final class ShipView {
     for (Gun cn : b.cannons) {
       if (!cn.alive || cn.band == Design.NOBAND) continue; Data.Cannon t = Data.CANNONS[cn.type]; if (t.sideArt == null) continue;
       double side = (Math.cos(Math.toRadians(cn.aim)) >= 0 ? 1 : -1) * flip * Math.cos(Math.toRadians(cn.phi));      // turning round: the carriage narrows sideways to a sliver and opens out the other way
-      Carriage.draw(dyn, "truck", t.len, t.wid, cn.mx, cn.my, side, 0, -1, tf, 255, null);
+      Carriage.drawGun(dyn, t, t.len, t.wid, cn.mx, cn.my, side, 0, -1, tf, 255, null);
     }
   }
   /** the top end of every stair that comes out on the weather deck: a slightly raised plank frame marks the opening (it is set in the shipyard with the stair) */
