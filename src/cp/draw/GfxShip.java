@@ -14,6 +14,8 @@ public final class GfxShip {
   public static boolean CUT;
   /** guns pulled in (not fight time): lidded ports show their closed lid and no barrel */
   public static boolean STOW;
+  /** how rusty the next gun is drawn (0..1), set by the caller */
+  public static double RUST;
   public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port" };
   public static final class Bnd { public double t; public double[] col; public int pass; public int shape, lid; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
@@ -172,7 +174,7 @@ public final class GfxShip {
       if (!full) { double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1); open = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.94, b0 * 0.94, 0); double e0 = Math.min(hs * 0.8, L * 0.55); plane = new double[] { bx + dx * e0, by + dy * e0, dx, dy }; shd = new double[4]; for (int k = 0; k < 4; k++) shd[k] = Math.min(hs * (0.2 + 0.3 * k) + 1, L * (0.15 + 0.16 * k) + 1); Gfx.CLIPSH = shd; Gfx.CLIPO = new double[] { bx, by, dx, dy }; }
       Gfx.CLIP = open; Gfx.CLIPPL = plane;
       Gfx.LNOM = full ? 0 : tl;
-      boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : null, full);
+      boolean artOk = t.sideArt != null && Gfx.gunArt(dr, t.sideArt, bx, by, dx, dy, L, t.wid * (Jx.tr(t.sk) ? t.sk : 1), tf, GA, team == 1 ? c(255, 205, 195) : RUST > 0.02 ? c(255, 250 - 70 * RUST, 250 - 150 * RUST) : null, full);
       Gfx.CLIP = null; Gfx.CLIPPL = null; Gfx.CLIPSH = null;
       if (!artOk) { double[][] qd = new double[][] { { gx - dx * 3 + nx * w, gy - dy * 3 + ny * w }, { gx + dx * L + nx * (w - 1), gy + dy * L + ny * (w - 1) }, { gx + dx * L - nx * (w - 1), gy + dy * L - ny * (w - 1) }, { gx - dx * 3 - nx * w, gy - dy * 3 - ny * w } }; if (open != null) { for (double[][] pc : new double[][][] { Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, true), Gfx.clipConvex(Gfx.clipHalf(qd, plane[0], plane[1], dx, dy, false), open) }) if (pc.length >= 3) poly(dr, pc, rgb(barrel, 1), GA, tf); } else poly(dr, qd, rgb(barrel, 1), GA, tf); }
       if (!artOk) line(dr, gx + dx * (L - 3), gy + dy * (L - 3), gx + dx * L, gy + dy * L, t.wid + 2, rgb(barrel, 1.4), GA, tf);
@@ -185,7 +187,7 @@ public final class GfxShip {
     if (t.forged) poly(dr, new double[][] { { bx + sx * (8 + t.wid * 0.3), by + sy * (8 + t.wid * 0.3) }, { px + sx * (6 + t.wid * 0.25), py + sy * (6 + t.wid * 0.25) }, { px - sx * (6 + t.wid * 0.25), py - sy * (6 + t.wid * 0.25) }, { bx - sx * (8 + t.wid * 0.3), by - sy * (8 + t.wid * 0.3) } }, rgb(wood, 1), GA, tf);
     if (t.art != null && Art.can(t.art) != null) {
       Art.Can A = Art.can(t.art); double s = tl / Jx.hypot(A.mx - A.px, A.my - A.py); double nat = t.art.equals("mallet") || t.art.equals("rodman") || t.art.equals("basilisk") || t.art.equals("jaivana") || t.art.equals("pocketpistol") || t.art.equals("tsar") || t.art.equals("pumhart") || t.art.equals("dardanelles") || t.art.equals("dulle_griet") || t.art.equals("paixhans") || t.art.equals("dahlgren20") || t.art.equals("dahlgren32") || t.art.equals("dahlgren8") || t.art.equals("dahlgren8r") || t.art.equals("dahlgren11") || t.art.equals("dahlgren_r20") || t.art.equals("dahlgren_r30") || t.art.equals("dahlgren_r50") || t.art.equals("dahlgren_r80") || t.art.equals("dahlgren_r150") || t.art.equals("dahlgren_r12in") || t.art.startsWith("dahlgren_h") || t.art.startsWith("dahlgren10") || t.art.startsWith("dahlgren9") || t.art.startsWith("dahlgren13") || t.art.startsWith("dahlgren15") || t.art.startsWith("paix_") || t.art.startsWith("thanjavur") ? -1 : 1;
-      double[] tn = team == 1 ? c(255, 205, 195) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
+      double[] tn = team == 1 ? c(255, 205, 195) : RUST > 0.02 ? c(255, 250 - 70 * RUST, 250 - 150 * RUST) : null; boolean mr = (dx >= 0 ? 1 : -1) != nat;
       boolean ok = true; for (String k : new String[] { t.art0, t.art, t.art2, t.art3 }) if (k != null && Art.can(k) == null) ok = false;
       if (ok) {
         double mm = mr ? -1 : 1, el0 = Jx.hypot(A.mx - A.px, A.my - A.py), lx0 = mm * (A.mx - A.px) / el0, ly0 = (A.my - A.py) / el0;
