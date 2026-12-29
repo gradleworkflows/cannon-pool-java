@@ -44,4 +44,14 @@ public final class Lay {
     Map<String, Object> m = new LinkedHashMap<>(); m.put("z", z); m.put("items", copyItems(items(d, copyFrom))); all(d).add(m); return count(d) - 1;
   }
   public static void remove(Map<String, Object> d, int i) { int a = active(d); all(d).remove(i); d.put("lact", (double) (a == i ? center(d) : a > i ? a - 1 : a)); }
+  /** layer roles. WALL = the outermost layer (its mirror is the other side of the ship): the planked outside, only gun holes, nothing stands on it. BASE = the inside of the hull (the centre is always base). CASTLE = the hanging sterncastle structure. Only "castle" is stored (d.layers[i].role); the wall is always the outermost layer. */
+  public static final String WALL = "wall", BASE = "base", CASTLE = "castle";
+  public static int outer(Map<String, Object> d) { int best = -1; double bz = -1e18; for (int i = 0; i < count(d); i++) if (z(d, i) > bz) { bz = z(d, i); best = i; } return best; }
+  public static String role(Map<String, Object> d, int i) {
+    if (!has(d) || i == center(d)) return BASE; if (count(d) >= 2 && i == outer(d)) return WALL;
+    Map<String, Object> m = layer(d, i); Object o = m == null ? null : m.get("role"); return CASTLE.equals(o) ? CASTLE : BASE;
+  }
+  public static void setCastle(Map<String, Object> d, int i, boolean on) { Map<String, Object> m = layer(d, i); if (m == null || role(d, i).equals(WALL) || i == center(d)) return; if (on) m.put("role", CASTLE); else m.remove("role"); }
+  /** how many layers of a role the whole ship has: every layer except the centre exists twice (both sides) */
+  public static int total(Map<String, Object> d, String role) { if (!has(d)) return role.equals(BASE) ? 1 : 0; int n = 0; for (int i = 0; i < count(d); i++) if (role(d, i).equals(role)) n += i == center(d) ? 1 : 2; return n; }
 }

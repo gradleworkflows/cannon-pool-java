@@ -908,7 +908,8 @@ final class YardInt {
       if (u.btn("MAKE 5 LAYERS (copy this interior into each)", Yui.BTN, false)) { y.pushUndo(y.snap()); double hm = Math.max(30, y.maxHalfBeam()); Lay.make(dd, new double[] { Math.round(hm * 0.9), Math.round(hm * 0.9 * 0.75), Math.round(hm * 0.9 * 0.5), Math.round(hm * 0.9 * 0.25), 0 }); y.refresh(true); cancel(); }
       return; }
     int act = Lay.active(dd), cen = Lay.center(dd); List<Integer> ord = Lay.order(dd);
-    for (int i : ord) { Map<String, Object> m = Lay.layer(dd, i); double z = Lay.z(dd, i); String s = (b(m, "hid") ? "[hidden] " : "") + "z " + lfmt(z) + (i == cen ? "  (centre: the game ship)" : ""); if (u.btn(s, Yui.BTN, i == act)) { if (i != act) { Lay.setActive(dd, i); cancel(); y.refresh(false); } } }
+    for (int i : ord) { Map<String, Object> m = Lay.layer(dd, i); double z = Lay.z(dd, i); String s = (b(m, "hid") ? "[hidden] " : "") + Lay.role(dd, i).toUpperCase() + "  z " + lfmt(z) + (i == cen ? "  (centre: the game ship)" : ""); if (u.btn(s, Yui.BTN, i == act)) { if (i != act) { Lay.setActive(dd, i); cancel(); y.refresh(false); } } }
+    u.hint("Layers in the whole ship (both sides): " + Lay.total(dd, Lay.BASE) + " base, " + Lay.total(dd, Lay.CASTLE) + " sterncastle, " + Lay.total(dd, Lay.WALL) + " outer wall. The outermost layer is the wall: planked outside with gun holes, nothing stands on it.", Yui.HINT, 10.5);
     int g = u.grid(new String[] { "ADD LAYER", "DELETE LAYER" }, 2, -1);
     if (g == 0) {
       double za = Lay.z(dd, act), nz = Double.NaN; double nb = act == cen ? 1e18 : -1e18;
@@ -918,6 +919,8 @@ final class YardInt {
     }
     if (g == 1) { if (act == cen) y.flash("The centre layer is the ship itself: it cannot be deleted"); else { y.pushUndo(y.snap()); Lay.remove(dd, act); cancel(); y.refresh(true); } }
     Map<String, Object> am = Lay.layer(dd, Lay.active(dd)); act = Lay.active(dd);
+    if (act != cen && Lay.role(dd, act).equals(Lay.WALL)) u.hint("This is the outer wall layer. It is fixed: only the gun holes belong here.", Yui.HINT, 10.5);
+    else if (act != cen) { boolean cs = Lay.role(dd, act).equals(Lay.CASTLE); if (u.btn(cs ? "Role: STERNCASTLE (click: base)" : "Role: BASE (click: sterncastle)", Yui.BTN, cs)) { y.pushUndo(y.snap()); Lay.setCastle(dd, act, !cs); } }
     if (act != cen) {
       u.head("this layer: depth z (distance from the centre line)"); String fid = "lay_z"; if (!Yui.focusIs(fid) || lyZi != act) { lyZT = lfmt(Lay.z(dd, act)); lyZi = act; } lyZT = u.field(fid, lyZT, 8);
       if (u.fieldEnded) { try { double nz = Math.round(Double.parseDouble(lyZT.trim().replace(',', '.'))); boolean clash = nz <= 0; for (int i = 0; i < Lay.count(dd); i++) if (i != act && Math.abs(Lay.z(dd, i) - nz) < 1) clash = true; if (clash) y.flash("z must be above 0 and not the same as another layer"); else { y.pushUndo(y.snap()); am.put("z", nz); y.refresh(true); } } catch (NumberFormatException e) { y.flash("Type a number"); } }
