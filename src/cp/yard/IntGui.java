@@ -98,6 +98,7 @@ final class IntGui {
   // ------------------------------------------------------------------ the toolbox
   void toolbox(Yui u) {
     double x = Yard.LX, w = Yard.LW, y0 = Yard.PY, h = Yard.PH; Ui ui = u.ui; y.flatRect(ui, x, y0, w, h);
+    if (y.fort == null) { Palette.draw(y, ui, x + 6, y0 + 8, w - 12); return; }
     String[][] T = g.rooms() ? YardInt.ROOM_TOOLS : YardInt.TOOLS; String[][] ord = new String[T.length][]; int k = 0; for (String[] t : T) if (t[0].equals("sel")) ord[k++] = t; for (String[] t : T) if (!t[0].equals("sel")) ord[k++] = t;
     double by = y0 + 8; for (int i = 0; i < ord.length; i++) { String id = ord[i][0]; if (y.cbtn(ui, x + 6, by, w - 12, 30, (i + 1) + "  " + name(id), Yui.BTN, g.tool.equals(id), 10)) setTool(id); by += 34; }
   }

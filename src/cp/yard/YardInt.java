@@ -603,6 +603,7 @@ final class YardInt {
   static double[][] ring(double cx, double cy, double r) { double[][] q = new double[28][]; for (int i = 0; i < q.length; i++) { double a = Math.PI * 2 * i / q.length; q[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return q; }
   /** does this gun stand on the layer being edited? */
   /** a port gun stands on the deck under it: the carriage rests on the deck top and leans with the deck's slope (the band's slope when there is no deck under it) */
+  boolean isDragging() { return dr != null; }
   static double[] restPose(Design d, Design.Mount m, Band bd) {
     double[] gp = YardDraw.gunPose(d, m, bd); if (bd == null || Data.CANNONS[m.type] == null) return gp; int k = Interior.gunDeck(d, m); if (k < 0) return gp;
     Design.Deck D = d.decks.get(k); double hw = Math.max(12, Data.CANNONS[m.type].len * 0.4);

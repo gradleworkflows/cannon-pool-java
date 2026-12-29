@@ -136,6 +136,8 @@ public abstract class YardBase {
   // ---- keeping everything consistent after an edit
   /** hooks the later parts fill in: masts follow the deck, ports slide along their bands */
   public void reseatMasts() {}
+  /** a drag is going on: the guns are not judged until the button is let go */
+  protected boolean busyDragging() { return drag != null; }
   public final void reseatMounts() {
     if (Lay.onOther(d) && Lay.hasOwn(d, Lay.active(d))) { sync(); return; }       // a sterncastle layer has its own structures: the ship's guns and windows stand on the main hull, do not judge them against this layer
     if (fort != null) { sync(); if (selMount >= count("mounts")) selMount = -1; return; }       // a fort's guns stand where they were put (on a floor, a wall top, a roof)
@@ -155,7 +157,9 @@ public abstract class YardBase {
     }
     d.put("mounts", keepM);
     if (band >= count("bands")) band = -1; if (selMount >= keepM.size()) selMount = -1;
-    sync(); reseatMasts();
+    sync(); if (fort == null && !busyDragging()) { ArrayList<String> why = new ArrayList<>(); List<Integer> bad = Poke.bad(td, why);       // a gun can not stand through a roof or a deck: it is taken off
+      if (!bad.isEmpty() && td.mounts.size() == keepM.size()) { for (int i = bad.size() - 1; i >= 0; i--) keepM.remove((int) bad.get(i)); d.put("mounts", keepM); selMount = -1; sync(); flash("You can't put a cannon through " + why.get(0) + ": the cannon was deleted. Place it where the barrel is in the open or in its port."); } }
+    reseatMasts();
   }
   public static double portSize(Data.Cannon c) { return c.wid + 8; }
 

@@ -55,8 +55,8 @@ public class Yard extends YardMulti {
   public static double ZOOMK = 1, PANK = 1; public static char K_FIT = 'H', K_MULTI = 'M', K_UNDO = 'U', K_DUP = 'D';
   public static double LX = 8, PY = 8, PH = 704;
   /** the main shipyard screen: a header bar with workspace tabs, a left tool shelf, a right properties column and a status bar (the interior editor keeps its two carved panels) */
-  public static final double HDR = 34, SBAR = 24, SHELF_W = 150;
-  static double mainRW = 292, intLW = 104, intRW = 284; static Boolean laidInterior;
+  public static final double HDR = 34, SBAR = 24, SHELF_W = 176;
+  static double mainRW = 292, intLW = 176, intRW = 284; static Boolean laidInterior;
   void layout() {
     boolean I = ig.on; if (laidInterior == null || laidInterior != I) { if (laidInterior != null) { if (laidInterior) { intLW = LW; intRW = RW; } else mainRW = RW; } laidInterior = I;
       if (I) { IntGui.place(); LW = intLW; RW = intRW; } else { LX = 6; PY = HDR + 4; PH = 720 - PY - SBAR - 4; LW = SHELF_W; RW = mainRW; } RX = 1280 - 8 - RW; }
@@ -536,11 +536,12 @@ public class Yard extends YardMulti {
     else { newSure = false; loadShip(Dsg.blankDesign(), "New ship: clean hull. The old one is in Undo (U), or in the gallery if you saved it"); }
   }
   public void zoomTo(double k, double cx, double cy) { zoomAt(k, cx, cy); }
+  @Override protected boolean busyDragging() { return super.busyDragging() || ig.isDragging(); }
   void drawHeader(Ui ui) {
     ui.rect(0, 0, 1280, HDR, Ui.CHROME, 255); ui.rect(0, HDR - 2, 1280, 2, Ui.RULE, 255); ui.rect(0, HDR - 4, 1280, 1, Ui.RULE_LO, 255);
     if (fort != null) { drawFortHeader(ui); return; }
     ui.heading(10, 8, 17, "SHIPYARD", Yui.TITLE, false);
-    double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
+    ui.text(132, 11, 11, "one editor: all tools are in the list on the left", Yui.HINT, false);
     String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
     double[] wd = { 52, 40, 28, 28, 48, 68, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
     if (Lay.has(d) && Lay.count(d) >= 2) {                          // one editor: the layer chooser is in both screens. This screen is the outside (the near wall layer); the arrow goes to the layers inside
@@ -572,7 +573,15 @@ public class Yard extends YardMulti {
     }
   }
   void drawShelf(Ui ui) {
-    flatRect(ui, LX, PY, LW, PH); String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255);
+    flatRect(ui, LX, PY, LW, PH); if (fort == null) { String w2 = wsOfTool(tool); if (w2 != null) ws = w2; }
+    if (fort == null) { double yp = Palette.draw(this, ui, LX + 6, PY + 8, LW - 12);
+      if (!ws.equals("HULL") && !ws.equals("DECOR")) return; double y = yp + 4; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "TRANSFORM", Yui.HEAD, true); y += 20; double hw = (LW - 16) / 2;
+      if (cbtn(ui, LX + 6, y, hw, 24, "FLIP L/R", Yui.BLUE2, false, 10)) flipSelected("h"); if (cbtn(ui, LX + 10 + hw, y, hw, 24, "FLIP U/D", Yui.BLUE2, false, 10)) flipSelected("v"); y += 27;
+      if (cbtn(ui, LX + 6, y, hw, 24, "SIZE -10%", Yui.BLUE2, false, 10)) scaleSelected(0.9); if (cbtn(ui, LX + 10 + hw, y, hw, 24, "SIZE +10%", Yui.BLUE2, false, 10)) scaleSelected(1.1); y += 27;
+      if (cbtn(ui, LX + 6, y, LW - 12, 24, multiOn ? "MULTI-SELECT ON" : "MULTI-SELECT off", multiOn ? Yui.GREEN : Yui.BLUE2, false, 10)) toggleMulti(); y += 27;
+      if (cbtn(ui, LX + 6, y, LW - 12, 24, rigHide ? "RIGGING hidden" : "RIGGING shown", rigHide ? Yui.BLUE2 : Yui.GREEN, false, 10)) { rigHide = !rigHide; flash(rigHide ? "Masts, sails and ropes are hidden while you edit the hull (the Rigging tools show them again)" : "Rigging shown"); }
+      return; }
+    String[] g = wsGroup(ws); double y = PY + 8; ui.text(LX + LW / 2, y, 12, g[0] + " TOOLS", Yui.HEAD, true); y += 20; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255);
     for (int i = 1; i < g.length; i += 2) { if (cbtn(ui, LX + 6, y, LW - 12, 28, g[i + 1], t(g[i]), tool.equals(g[i]), 11)) { setTool(g[i]); } y += 32; }
     if (ws.equals("HULL") && fort == null) {       // the inside tools are on the same shelf: one click goes in, on the layer you were on
       y += 4; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "INSIDE (layers)", Yui.HEAD, true); y += 20;
