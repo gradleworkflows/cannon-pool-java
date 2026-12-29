@@ -910,6 +910,7 @@ final class YardInt {
     int act = Lay.active(dd), cen = Lay.center(dd); List<Integer> ord = Lay.order(dd);
     for (int i : ord) { Map<String, Object> m = Lay.layer(dd, i); double z = Lay.z(dd, i); String s = (b(m, "hid") ? "[hidden] " : "") + Lay.role(dd, i).toUpperCase() + "  z " + lfmt(z) + (i == cen ? "  (centre: the game ship)" : ""); if (u.btn(s, Yui.BTN, i == act)) { if (i != act) { Lay.setActive(dd, i); cancel(); y.refresh(false); } } }
     u.hint("Layers in the whole ship (both sides): " + Lay.total(dd, Lay.BASE) + " base, " + Lay.total(dd, Lay.CASTLE) + " sterncastle, " + Lay.total(dd, Lay.WALL) + " outer wall. The outermost layer is the wall: planked outside with gun holes, nothing stands on it.", Yui.HINT, 10.5);
+    try { double[] bx = y.hullBox(); if (bx != null) for (LayerAdvice.Note nt : LayerAdvice.advise(dd, bx[1] - bx[0], bx[3] - bx[2], y.maxHalfBeam(), Design.WALL_PX * y.td.thick)) u.hint((nt.level == 0 ? "OK: " : nt.level == 1 ? "! " : "!! ") + nt.text, nt.level == 0 ? new double[] { 170, 225, 160 } : nt.level == 1 ? new double[] { 245, 215, 110 } : new double[] { 250, 135, 110 }, 10.5); } catch (RuntimeException e) { }
     int g = u.grid(new String[] { "ADD LAYER", "DELETE LAYER" }, 2, -1);
     if (g == 0) {
       double za = Lay.z(dd, act), nz = Double.NaN; double nb = act == cen ? 1e18 : -1e18;
