@@ -248,7 +248,12 @@ public class Yard extends YardMulti {
         for (int gx = 0; gx < 14; gx++) for (int gy = 0; gy < 14; gy++) { double x = bb[0] + (gx + 0.5) / 14 * (bb[2] - bb[0]), y = bb[1] + (gy + 0.5) / 14 * (bb[3] - bb[1]); if (!Geo.pointInPolyAny(bi.pts, x, y)) continue; tot++;
           for (int j = 0; j < td.blocks.size(); j++) { if (j == i || td.blocks.get(j).pts == null) continue; if (j > i && td.blocks.get(j).st) continue; if (Geo.pointInPolyAny(td.blocks.get(j).pts, x, y)) { in++; break; } } }
         if (tot > 20 && in > 0.85 * tot) { nbu++; if (nbu <= 3) bu.append("block ").append(i + 1).append(" (").append(Math.round(100.0 * in / tot)).append("% inside)  "); } }
-      icBury = nbu == 0 ? "" : "NOTE: " + nbu + " structure block(s) lie almost fully inside the hull or another block: " + bu + "- they only add weight and a mess of outlines in the cutaway. Delete them, or redraw them as paint (decoration).\n"; }
+      int nw = 0; StringBuilder wl = new StringBuilder();       // furniture, beds and stairs standing inside the solid wood wall of the hull: they must be moved in
+      for (int i = 0; i < td.furn.size(); i++) { Design.Furn f = td.furn.get(i); Furniture.Type ft = Furniture.of(f.t); if (ft == null || ft.hang) continue; if (!td.inFree(f.x - ft.w * 0.4, f.y - 3) || !td.inFree(f.x + ft.w * 0.4, f.y - 3)) { nw++; if (wl.length() < 60) wl.append("furniture ").append(i + 1).append("  "); } }
+      for (int i = 0; i < td.beds.size(); i++) { Design.Bed bd = td.beds.get(i); if (!td.inFree(bd.x, bd.y - 3)) { nw++; if (wl.length() < 60) wl.append("bed ").append(i + 1).append("  "); } }
+      for (int i = 0; i < td.stairs.size(); i++) { Design.Stair st = td.stairs.get(i); if (!td.inFree(st.x0, st.y0 - 2) || !td.inFree(st.x1, st.y1 - 2)) { nw++; if (wl.length() < 60) wl.append("stair ").append(i + 1).append("  "); } }
+      String wallNote = nw == 0 ? "" : "NOTE: " + nw + " item(s) stand inside the solid hull wall: " + wl + "- move them in, or make the wall thinner (the hull thickness slider).\n";
+      icBury = wallNote + (nbu == 0 ? "" : "NOTE: " + nbu + " structure block(s) lie almost fully inside the hull or another block: " + bu + "- they only add weight and a mess of outlines in the cutaway. Delete them, or redraw them as paint (decoration).\n"); }
 
     StringBuilder sb = new StringBuilder(); Dsg.Problems pr = icPr; int[] ac = icAc;
     sb.append("Blocks ").append(count("blocks")).append("/").append(MAX_BLOCKS).append("   Cannons ").append(count("mounts")).append("/").append(MAX_MOUNTS).append('\n');

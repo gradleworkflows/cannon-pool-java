@@ -196,7 +196,7 @@ final class YardInt {
   void finishRoom(Design d, double[][] P) {
     double ar = 0; for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; ar += a[0] * b[1] - b[0] * a[1]; } if (Math.abs(ar) / 2 < 400) { y.flash("That room is too small"); return; }
     double cx = 0, cy = 0; for (double[] q : P) { cx += q[0]; cy += q[1]; } cx /= P.length; cy /= P.length;
-    boolean in = false; for (Block bl : d.blocks) if (Geo.pointInPolyAny(bl.pts, cx, cy)) { in = true; break; } if (!in) { y.flash("A room belongs inside the hull"); return; }
+    boolean in = d.inFree(cx, cy); if (!in) { y.flash("A room belongs inside the hull, not inside its solid wall"); return; }
     if (d.rooms.size() >= 60) { y.flash("Most rooms allowed: 60"); return; }
     y.pushUndo(y.snap()); Map<String, Object> nr = new LinkedHashMap<>(); nr.put("pts", Js.ptsList(P)); nr.put("type", roomType);
     y.list("rooms").add(nr); selK = "room"; selI = y.count("rooms") - 1; tool = "sel"; y.refresh(true);
@@ -706,7 +706,16 @@ final class YardInt {
     int g = u.grid(new String[] { "Previous piece", "Next piece" }, 2, -1); if (g == 0 && n > 0) y.sel = (y.sel <= 0 ? n : y.sel) - 1; if (g == 1 && n > 0) y.sel = (y.sel + 1) % n;
     if (u.btn("JOIN to the pieces next to it (within " + (int) JOIN + " px)")) joinPieces();
     if (u.btn("Delete this piece", Yui.RED, false)) y.deleteSelected();
+    if (u.btn("LIFT items out of the hull wall")) liftFromWall();
     y.thickness(u);
+  }
+  /** furniture and beds that stand inside the solid wall (after it was made thicker) are set back on the floor that is now free: the nearest floor or deck above them */
+  void liftFromWall() {
+    Design d = y.td; int moved = 0; y.pushUndo(y.snap());
+    List<Object> fl = y.list("furn"); for (int i = 0; i < fl.size() && i < d.furn.size(); i++) { Design.Furn f = d.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || t.hang) continue;
+      if (d.inFree(f.x - t.w * 0.4, f.y - 3) && d.inFree(f.x + t.w * 0.4, f.y - 3)) continue; double sy = Nav.surfaceNear(d, f.x, f.y - 40, 70); if (Double.isNaN(sy) || sy >= f.y) continue; O(fl.get(i)).put("y", Math.round(sy * 10) / 10.0); moved++; }
+    List<Object> bl = y.list("beds"); for (int i = 0; i < bl.size() && i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); if (d.inFree(b.x, b.y - 3)) continue; double sy = Nav.surfaceNear(d, b.x, b.y - 40, 70); if (Double.isNaN(sy) || sy >= b.y) continue; O(bl.get(i)).put("y", Math.round(sy * 10) / 10.0); moved++; }
+    y.flash(moved == 0 ? "Nothing to lift" : moved + " item(s) lifted out of the wall"); y.refresh(true);
   }
   static String storeName(String k) { for (String[] t : Design.STORE_TYPES) if (t[0].equals(k)) return t[1]; return "Ammo store"; }
   void drawOpenings(Design d, Gfx.Tf tf, Batch2 dr0) {

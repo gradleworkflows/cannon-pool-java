@@ -21,14 +21,14 @@ public final class Interior {
   /** [top, bottom] of the hull at x, or null */
   public static double[] hullColumn(Design d, double x) {
     double top = 1e9, bot = -1e9;
-    for (Block bl : d.blocks) { double[] sp = vSpan(bl.pts, x); if (sp != null) { top = Math.min(top, sp[0]); bot = Math.max(bot, sp[1]); } }
+    for (Block bl : d.blocks) { double[] sp = bl.innerSpan(x); if (sp != null) { top = Math.min(top, sp[0]); bot = Math.max(bot, sp[1]); } }
     return bot > top ? new double[] { top, bot } : null;
   }
   /** the underside of every hull piece at x that is not resting on another piece: {floor y, ceiling y (the piece's own top), block index}. A structure (castle, poop, a second hull joined above the first) is walked like a deck */
   public static List<double[]> blockFloors(Design d, double x) {
     List<double[]> r = new ArrayList<>();
     for (int i = 0; i < d.blocks.size(); i++) {
-      double[] sp = vSpan(d.blocks.get(i).pts, x); if (sp == null || sp[1] - sp[0] < 30) continue;
+      double[] sp = d.blocks.get(i).innerSpan(x); if (sp == null || sp[1] - sp[0] < 30) continue;
       boolean under = false; for (int j = 0; j < d.blocks.size() && !under; j++) if (j != i && Geo.pointInPolyAny(d.blocks.get(j).pts, x, sp[1] + 3)) under = true;
       if (under) {                                                        // a structure standing on another piece: its floor is the top of what carries it
         double ty = -1e9; for (int j = 0; j < d.blocks.size(); j++) { if (j == i) continue; double[] s2 = vSpan(d.blocks.get(j).pts, x); if (s2 != null && s2[0] <= sp[1] + 3 && s2[1] > sp[1] && s2[0] > ty) ty = s2[0]; }
@@ -135,7 +135,7 @@ public final class Interior {
   }
   public static double[] hullSpanAtY(List<Block> blocks, double y) {
     double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
-    for (Block bl : blocks) { double[][] P = bl.pts; for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; if ((a[1] - y) * (b[1] - y) > 0 || a[1] == b[1]) continue; double x = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+    for (Block bl : blocks) { double[][] P = bl.pts; for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; if ((a[1] - y) * (b[1] - y) > 0 || a[1] == b[1]) continue; double x = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); double t = bl.wallT(i, y); if (t > 0) { double[] nw = bl.inward(i); if (Math.abs(nw[0]) > 0.02) x += Math.signum(nw[0]) * t / Math.max(0.35, Math.abs(nw[0])); } lo = Math.min(lo, x); hi = Math.max(hi, x); } }
     return hi > lo ? new double[] { lo, hi } : null;
   }
   /** the block of a list that carries a point (mounts etc.) */

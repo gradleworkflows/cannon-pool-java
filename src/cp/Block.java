@@ -16,6 +16,22 @@ public final class Block {
   public double zw;
   /** stretches of the outer wall of a structure that are open: {edge, t0, t1}, edge i runs from pts[i] to pts[i+1], t along it (0..1) */
   public double[][] open;
+  /** the solid wood wall along the inside of the hull skin (set by Design.prepareWalls): base thickness, keel shape, which edges are skin, the size cap, the height range */
+  public double wt, ws, tcap, wy0, whh; public boolean[] skin;
+  /** the wall's thickness (px) on this edge at height yy; 0 where the edge is not hull skin */
+  public double wallT(int edge, double yy) { if (wt <= 0 || skin == null || edge >= skin.length || !skin[edge]) return 0; return Math.min(tcap, wt * (1 + 2 * ws * Math.max(0, Math.min(1, (yy - wy0) / whh)))); }
+  /** the inward unit normal of an edge */
+  public double[] inward(int edge) { double[] a = pts[edge], b = pts[(edge + 1) % pts.length]; double dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-9) return new double[] { 0, 0 }; double ar = 0; for (int i = 0; i < pts.length; i++) { double[] p = pts[i], q = pts[(i + 1) % pts.length]; ar += p[0] * q[1] - q[0] * p[1]; } double sg = ar > 0 ? 1 : -1; return new double[] { -dy / l * sg, dx / l * sg }; }
+  /** the vertical span of the free space inside the wall at x: {top, bottom} or null (the bottom is raised by the thickness of the wall under the floor) */
+  public double[] innerSpan(double x) {
+    double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY; int n = pts.length;
+    for (int i = 0; i < n; i++) { double[] a = pts[i], b = pts[(i + 1) % n]; if ((a[0] - x) * (b[0] - x) > 0) continue;
+      if (a[0] == b[0]) { lo = Math.min(lo, Math.min(a[1], b[1])); hi = Math.max(hi, Math.max(a[1], b[1])); continue; }
+      double y = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); double t = wallT(i, y); double[] nw = inward(i);
+      if (t > 0 && Math.abs(nw[1]) > 0.02) { double dy = nw[1] * t / Math.max(0.35, Math.abs(nw[1])) * (Math.abs(nw[1]) < 0.35 ? 1 : 1); y += Math.signum(nw[1]) * t / Math.max(0.35, Math.abs(nw[1])); }
+      lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    return hi > lo ? new double[] { lo, hi } : null;
+  }
 
   public static Block from(JsonValue j) {
     Block b = new Block();

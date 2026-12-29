@@ -231,7 +231,23 @@ public final class Design {
       d.rails.add(r);
     }
     d.thick = num(j, "thick", 1); d.wallShape = Math.max(0, Math.min(1, num(j, "wallShape", 0.4))); d.broken = bool(j, "_broken"); d.fort = bool(j, "fort"); d.garrison = (int) num(j, "garrison", 0);
+    d.prepareWalls();
     return d;
+  }
+  /** tell every hull piece how thick its solid wood wall is and which of its edges are skin (not joined to another piece, not opened): decks, floors and furniture stay inside it */
+  public void prepareWalls() {
+    for (int bi = 0; bi < blocks.size(); bi++) { Block b = blocks.get(bi); int n = b.pts == null ? 0 : b.pts.length; if (n < 3) continue;
+      double y0 = 1e9, y1 = -1e9, ar = 0; for (int i = 0; i < n; i++) { y0 = Math.min(y0, b.pts[i][1]); y1 = Math.max(y1, b.pts[i][1]); double[] q = b.pts[(i + 1) % n]; ar += b.pts[i][0] * q[1] - q[0] * b.pts[i][1]; }
+      b.wt = 9 * hullThick(); b.ws = wallShape; b.wy0 = y0; b.whh = Math.max(1, y1 - y0); b.tcap = 0.2 * Math.sqrt(Math.abs(ar) / 2); b.skin = new boolean[n];
+      for (int i = 0; i < n; i++) { double[] a = b.pts[i], e = b.pts[(i + 1) % n]; double l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l < 0.5) continue; boolean op = false; if (b.open != null) for (double[] o : b.open) if ((int) o[0] == i && o[2] - o[1] > 0.02) op = true; if (op) continue;
+        double[] nw = b.inward(i); double mx = (a[0] + e[0]) / 2 - nw[0] * 1.5, my = (a[1] + e[1]) / 2 - nw[1] * 1.5; boolean sh = false; for (int k = 0; k < blocks.size() && !sh; k++) if (k != bi && blocks.get(k).pts != null && Geo.pointInPolyAny(blocks.get(k).pts, mx, my)) sh = true; b.skin[i] = !sh; } }
+  }
+  /** is this point free space: inside the hull and not inside the solid wall */
+  public boolean inFree(double x, double y) {
+    for (Block bl : blocks) { if (bl.pts == null || !Geo.pointInPolyAny(bl.pts, x, y)) continue; boolean free = true; int n = bl.pts.length;
+      for (int i = 0; i < n && free; i++) { double t = bl.wallT(i, y); if (t <= 0) continue; double[] a = bl.pts[i], e = bl.pts[(i + 1) % n]; double dx = e[0] - a[0], dy = e[1] - a[1], l2 = dx * dx + dy * dy; if (l2 < 1e-9) continue; double u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)); if (Math.hypot(x - (a[0] + dx * u), y - (a[1] + dy * u)) < t) free = false; }
+      if (free) return true; }
+    return false;
   }
   static Iterable<JsonValue> list(JsonValue j, String k) { JsonValue a = j.get(k); ArrayList<JsonValue> r = new ArrayList<>(); if (a != null && !a.isNull()) for (JsonValue c = a.child; c != null; c = c.next) r.add(c); return r; }
   public static Design parse(String json) { return from(new JsonReader().parse(json)); }
