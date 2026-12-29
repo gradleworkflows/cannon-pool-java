@@ -542,7 +542,10 @@ public class Yard extends YardMulti {
     double x = 132; for (String[] g : WS) { if (cbtn(ui, x, 4, 80, 26, g[0], new double[] { 90, 74, 52 }, ws.equals(g[0]), 12)) { ws = g[0]; if (!g[0].equals(wsOfTool(tool))) setTool(g[1]); } x += 84; }
     String[] lab = { "UNDO", "FIT", "+", "-", "COPY", "GALLERY", "FORGE", newSure ? "SURE?" : "NEW", "LOBBY", canSail ? "SET SAIL" : "SET SAIL" };
     double[] wd = { 52, 40, 28, 28, 48, 68, 58, 48, 52, 78 }; double tot = 0; for (double w : wd) tot += w + 4; double bx = 1280 - 6 - tot + 4;
-    if (cbtn(ui, bx - 90, 4, 86, 26, "CUTAWAY", new double[] { 138, 90, 26 }, false, 11)) { settleDrag(); ig.enter(); }       // the cutaway and the interior editor are one: see-through hull, decks, beams, stairs, rooms, side bands faint to line the decks up
+    if (Lay.has(d) && Lay.count(d) >= 2) {                          // one editor: the layer chooser is in both screens. This screen is the outside (the near wall layer); the arrow goes to the layers inside
+      ui.rect(bx - 186, 4, 66, 26, new double[] { 22, 34, 54 }, 255); ui.text(bx - 153, 11, 11, "OUTSIDE", Yui.TITLE, true);
+      if (cbtn(ui, bx - 116, 4, 112, 26, "INSIDE LAYERS >", new double[] { 138, 90, 26 }, false, 11)) { settleDrag(); ig.enter(); List<Integer> ord = Lay.order(d); if (ord.size() > 1) { Lay.setActive(d, ord.get(1)); refresh(false); } }
+    } else if (cbtn(ui, bx - 90, 4, 86, 26, "CUTAWAY", new double[] { 138, 90, 26 }, false, 11)) { settleDrag(); ig.enter(); }       // the cutaway and the interior editor are one: see-through hull, decks, beams, stairs, rooms, side bands faint to line the decks up
     for (int i = 0; i < lab.length; i++) {
       double[] col = i == 9 ? (canSail ? new double[] { 168, 96, 26 } : new double[] { 70, 70, 78 }) : i == 6 ? new double[] { 150, 62, 30 } : i == 5 || i == 4 ? Yui.GREEN : Yui.BTN;
       if (cbtn(ui, bx, 4, wd[i], 26, lab[i], col, false, 11)) {

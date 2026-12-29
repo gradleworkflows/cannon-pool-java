@@ -13,10 +13,10 @@ public class LayerShot {
     java.lang.reflect.Method m = Yard.class.getDeclaredMethod("loadShip", Map.class, String.class); m.setAccessible(true); m.invoke(y, sh.get(0).design, "Loaded"); for (int i = 0; i < 6; i++) frame();
     String mode = a.length > 1 ? a[1] : "";
     if (mode.contains("cut")) y.cutaway = true;
-    java.util.Map<String,Object> dd = y.d; cp.yard.Lay.make(dd, new double[] { 160, 100, 0 }); y.interiorOn(); for (int i = 0; i < 4; i++) frame();
-    cp.yard.Lay.setCastle(dd, 1, true); cp.yard.Lay.setActive(dd, 1); y.refresh(true); int nb = y.count("blocks"); y.refresh(true);
+    java.util.Map<String,Object> dd = y.d; cp.yard.Lay.make(dd, new double[] { 160, 100, 0 }); if (!a[0].equals("-1")) y.interiorOn(); for (int i = 0; i < 4; i++) frame();
+    if (!a[0].equals("-1")) { cp.yard.Lay.setCastle(dd, 1, true); cp.yard.Lay.setActive(dd, 1); } y.refresh(true); int nb = y.count("blocks"); y.refresh(true);
     System.out.println("castle layer blocks: " + nb + " -> " + y.count("blocks") + "   centre blocks: " + ((java.util.List<?>) dd.get("blocks")).size() + "   role " + cp.yard.Lay.role(dd, 1));
-    String[] zz = a[1].split(","); cp.yard.Lay.setActive(dd, Integer.parseInt(a[0])); y.refresh(true); y.zoom = Double.parseDouble(zz[0]); y.ox = 580 - Double.parseDouble(zz[1]) * y.zoom; y.oy = 360 - Double.parseDouble(zz[2]) * y.zoom;
+    String[] zz = a[1].split(","); if (!a[0].equals("-1")) cp.yard.Lay.setActive(dd, Integer.parseInt(a[0])); y.refresh(true); y.zoom = Double.parseDouble(zz[0]); y.ox = 580 - Double.parseDouble(zz[1]) * y.zoom; y.oy = 360 - Double.parseDouble(zz[2]) * y.zoom;
     for (int i = 0; i < 6; i++) frame(); javax.imageio.ImageIO.write(frame(), "png", new java.io.File(a[2])); System.exit(0);
   }
 }

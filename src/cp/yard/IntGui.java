@@ -38,7 +38,8 @@ final class IntGui {
     Map<String, Object> d = y.d;
     if (Lay.has(d)) {
       List<Integer> ord = Lay.order(d); int act = Lay.active(d), at = ord.indexOf(act);
-      if (cb(ui, x, 22, "<", Yui.BTN, false, 12) && at > 0) { Lay.setActive(d, ord.get(at - 1)); g.cancel(); y.refresh(false); } x += 24;
+      boolean toOut = at > 0 && ord.size() >= 2 && Lay.role(d, ord.get(at - 1)).equals(Lay.WALL);   // the wall layer is the outside: that is the shipyard screen
+      if (cb(ui, x, 22, "<", Yui.BTN, false, 12) && at > 0) { if (toOut) g.exit(); else { Lay.setActive(d, ord.get(at - 1)); g.cancel(); y.refresh(false); } } x += 24;
       ui.rect(x, 4, 98, 26, new double[] { 22, 34, 54 }, 255); ui.text(x + 49, 10, 12, "LAYER z " + YardInt.lfmt(Lay.z(d, act)) + (act == Lay.center(d) ? " *" : ""), Yui.TITLE, true); x += 100;
       if (cb(ui, x, 22, ">", Yui.BTN, false, 12) && at + 1 < ord.size()) { Lay.setActive(d, ord.get(at + 1)); g.cancel(); y.refresh(false); } x += 28;
       if (cb(ui, x, 70, g.lyBehind ? "GHOSTS" : "ghosts", Yui.BTN, g.lyBehind, 11)) g.lyBehind = !g.lyBehind; x += 74;
