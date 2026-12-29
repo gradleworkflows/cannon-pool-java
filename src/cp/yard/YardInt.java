@@ -213,7 +213,11 @@ final class YardInt {
   static double edgeT(double[][] P, int e, double x, double yy) { double[] p = P[e], q = P[(e + 1) % P.length]; double dx = q[0] - p[0], dy = q[1] - p[1], l2 = dx * dx + dy * dy; return l2 < 1e-9 ? 0 : clamp(((x - p[0]) * dx + (yy - p[1]) * dy) / l2, 0, 1); }
   /** the Opening tool: click an edge of a structure to open a stretch of its wall; its two end points slide along the edge; Shift+click an end point to close the opening again */
   void pressOpen(Design d, double[] lp, boolean shift) {
-    double R = 10 / y.zoom; int nb = y.count("blocks");
+    double R = 10 / y.zoom; int nb = y.count("blocks"); boolean ctrl = y.in != null && y.in.ctrl;
+    if (shift || ctrl) for (int bi = 0; bi < nb; bi++) {                       // Shift / Ctrl+click anywhere on an open stretch closes that stretch
+      Map<String, Object> bm = y.blk(bi); if (bm == null) continue; List<Object> ol = openList(bi); if (ol == null) continue; double[][] P = y.pts(bi);
+      for (int k = 0; k < ol.size(); k++) { double[] o = openAt(ol, k); if ((int) o[0] >= P.length) continue; double[] qa = edgePt(P, (int) o[0], o[1]), qb = edgePt(P, (int) o[0], o[2]);
+        if (distSeg(lp[0], lp[1], qa, qb)[0] < R * 1.3) { y.pushUndo(y.snap()); ol.remove(k); if (ol.isEmpty()) bm.remove("open"); y.refresh(true); y.flash("Opening closed"); return; } } }
     for (int bi = 0; bi < nb; bi++) {
       Map<String, Object> bm = y.blk(bi); if (bm == null) continue; List<Object> ol = openList(bi); if (ol == null) continue; double[][] P = y.pts(bi);
       for (int k = 0; k < ol.size(); k++) { double[] o = openAt(ol, k); if ((int) o[0] >= P.length) continue;
@@ -228,15 +232,17 @@ final class YardInt {
     int bb = -1, be = -1; double bd = R * 1.6;
     for (int bi = 0; bi < nb; bi++) { Map<String, Object> bm = y.blk(bi); if (bm == null) continue; double[][] P = y.pts(bi); for (int e = 0; e < P.length; e++) { double r = distSeg(lp[0], lp[1], P[e], P[(e + 1) % P.length])[0]; if (r < bd) { bd = r; bb = bi; be = e; } } }
     if (bb < 0) { y.flash("Click the edge of a hull piece or structure (castle, poop deck, gallery...) to open its wall"); return; }
-    double[][] P = y.pts(bb); double len = edgeLen(P, be), t = edgeT(P, be, lp[0], lp[1]), h = Math.min(0.5, 45 / Math.max(1, len)), t0 = Math.max(0, t - h), t1 = Math.min(1, t + h);
+    double[][] P = y.pts(bb); double len = edgeLen(P, be), t = edgeT(P, be, lp[0], lp[1]), h = Math.min(0.5, 12 / Math.max(1, len)), t0 = Math.max(0, t - h), t1 = Math.min(1, t + h);
     List<Object> ol = openList(bb); if (ol != null) for (int k = 0; k < ol.size(); k++) { double[] o = openAt(ol, k); if ((int) o[0] == be && o[1] < t1 + 0.0001 && o[2] > t0 - 0.0001) { y.flash("This stretch is already open: drag its end points"); return; } }
     if ((t1 - t0) * len < 6) { y.flash("Not enough wall there"); return; }
     y.pushUndo(y.snap()); List<Object> el = new ArrayList<>(); el.add((double) be); el.add(t0); el.add(t1); y.blk(bb).computeIfAbsent("open", kk -> new ArrayList<Object>()); L(y.blk(bb).get("open")).add(el); y.refresh(true);
+    int kn = L(y.blk(bb).get("open")).size() - 1; dr = new IDrag(); dr.k = "open"; dr.i = bb; dr.h = "b" + kn; dr.gx = t; dr.gy = 1; dr.snap = null;       // keep the button down and drag: the stretch grows from where you clicked to where you let go
   }
   void dragOpen(IDrag r, double[] lp) {
     double[][] P = y.pts(r.i); List<Object> ol = openList(r.i); int k = Integer.parseInt(r.h.substring(1)); if (P == null || ol == null || k >= ol.size()) return; double[] o = openAt(ol, k); int e = (int) o[0]; if (e >= P.length) return;
     double len = edgeLen(P, e), minT = 6 / Math.max(1, len), t = edgeT(P, e, lp[0], lp[1]), lo = 0, hi = 1;
     for (int j = 0; j < ol.size(); j++) { if (j == k) continue; double[] q = openAt(ol, j); if ((int) q[0] != e) continue; if (q[2] <= o[1] + 1e-6) lo = Math.max(lo, q[2]); else if (q[1] >= o[2] - 1e-6) hi = Math.min(hi, q[1]); }
+    if (r.gy == 1) { double ta = r.gx, t0 = Math.min(ta, t), t1 = Math.max(ta, t); if (t1 - t0 < minT) { t0 = Math.max(lo, ta - minT / 2); t1 = Math.min(hi, t0 + minT); } setOpen(r.i, k, e, Math.max(lo, t0), Math.min(hi, t1)); return; }
     if (r.h.charAt(0) == 'a') setOpen(r.i, k, e, clamp(t, lo, o[2] - minT), o[2]); else setOpen(r.i, k, e, o[1], clamp(t, o[1] + minT, hi));
   }
   // ------------------------------------------------------------------ adding
@@ -522,7 +528,7 @@ final class YardInt {
     IDrag r = dr; dr = null; if (r == null || !r.moved) return;
     if (r.k.equals("box")) { double[] a = boxA, b = boxB; boxA = boxB = null; if (a != null && b != null) selectBox(a, b, true); return; }
     if (r.k.equals("gmove")) { y.pushUndo(r.snap); Sea.syncDecks(y.d); y.refresh(true); return; }
-    if (r.k.equals("open") || r.k.equals("mount")) { y.pushUndo(r.snap); y.refresh(true); return; }
+    if (r.k.equals("open") || r.k.equals("mount")) { if (r.snap != null) y.pushUndo(r.snap); y.refresh(true); return; }
     y.sync(); Design d = y.td; Map<String, Object> o = item(r.k, r.i); if (o == null) return; String bad = "";
     switch (r.k) {
       case "deck": {
@@ -697,7 +703,7 @@ final class YardInt {
       case "bed": sb.append("Bunk bed: click a floor or a deck. It needs a flat floor and ").append((int) Nav.BED_H).append(" px of headroom. F turns the next one round.\n"); break;
       case "furn": sb.append(lockRoom < 0 ? "Open a room from the REGISTER in the left panel: the camera goes to it.\n" : "Furniture: click a floor in the room to place the chosen piece. Click a piece to move it. F mirrors the next one.\n"); break;
       case "room": sb.append(roomRect ? "Room (rectangle): click two opposite corners.\n" : "Room zone: click its corners one by one (any shape); click the first corner again, or press Enter, to close it.\nBunk beds go inside crew quarters, the captain's cabin, the wardroom, the quartermaster's room or the cockpit.\n"); break;
-      case "open": sb.append("Wall opening: click the edge of a structure to open a stretch of its wall to the hull.\nDrag the two end points along the edge; Shift+click an end point to close it again.\nAn opening that faces down with only sea below is a hole to the outside.\n"); break;
+      case "open": sb.append("Wall opening: click the edge of a structure to open a stretch of its wall to the hull.\nPress on the edge and drag to choose the stretch (a plain click gives a short one). Drag the two end points to change it. Shift+click (or Ctrl+click) anywhere on the stretch closes it.\nAn opening that faces down with only sea below is a hole to the outside.\n"); break;
       case "stair": sb.append(pend != null ? "Click the top of the stair, on the floor above or the top deck. (Esc cancels)\n" : "Stairs: click the foot on a floor, then the top on a higher floor or the top deck.\nEvery ship needs stairs: the crew come up from their bunks by them.\n"); break;
       default: sb.append("Select: click a deck, beam, bed, stair or room; drag the handles.\n"); break;
     }
@@ -1048,7 +1054,8 @@ final class YardInt {
       u.hint("Materials come from the shop (Goods). Removing a piece gives its materials back.");
     }
     String miss = missing(d); u.hint(miss.isEmpty() ? "All required rooms are there." : "Missing: " + miss, miss.isEmpty() ? new double[] { 174, 240, 184 } : new double[] { 255, 200, 140 }, 11);
-    if (tool.equals("open")) u.hint("Opening tool: click the edge of a castle or other structure to open a stretch of its wall to the hull.", Yui.HINT, 10.5);
+    if (tool.equals("open")) { u.hint("Opening tool: press on the edge of a castle or other structure and DRAG along it to open exactly that stretch. Shift+click on a stretch closes it.", Yui.HINT, 10.5);
+      if (u.btn("Close ALL openings", Yui.RED, false)) { y.pushUndo(y.snap()); for (int bi = 0; bi < y.count("blocks"); bi++) { Map<String, Object> bm = y.blk(bi); if (bm != null) bm.remove("open"); } y.refresh(true); y.flash("All openings closed"); } }
   }
   static String shortName(String id) {
     switch (id) { case "hull": return "Hull shape"; case "wthick": return "Wall thickness"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }

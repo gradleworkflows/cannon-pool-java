@@ -654,11 +654,14 @@ public abstract class YardPanel extends YardDraw {
   }
   static int g0(int g) { return g == 0 ? -1 : 1; }
 
+  int bandTab;
   void bandPanel(Yui y) {
     y.title("Side + decoration bands");
-    y.hint("GUN SEGMENT = a short invisible band for special guns (e.g. near the sterncastle): red outline in the shipyard only; guns on it are always visible. Bend / taper it like any band.\nClick the hull to add a coloured strip. Side bands have gun ports; decoration bands (up to " + MAX_DECO + ") are thinner and hold no guns. Click a band to select / drag it.");
+    y.hint("Click a band in the picture, then use the tabs.");
     Map<String, Object> bd = item("bands", band);
     if (bd != null) { int wr = (int) n(bd, "wrap", 3); String[] wn = { "wraps round: neither end", "wraps round: BOW view only", "wraps round: STERN view only", "wraps round: BOW and STERN views" }; if (y.btn("This band " + wn[wr & 3])) { pushUndo(snap()); bd.put("wrap", Double.valueOf((wr + 1) & 3)); refresh(true); } }
+    y.sep(); int g = -1; final int nc = Gfx.BAND_COLS.length; { int tb = y.grid(new String[] { "Kind + colour", "Gun ports", "Side details", "Sub-bands + trim", "Shape + delete" }, 2, bandTab); if (tb >= 0) bandTab = tb; } y.sep();
+    if (bandTab == 0) {
     y.head("KIND");
     if (y.btn("New bands: " + KIND_NAMES[bkind])) bkind = (bkind + 1) % 5;
     if (y.btn("This band: " + (bd != null ? KIND_NAMES[bandKind(bd)] : "..."))) {
@@ -667,16 +670,19 @@ public abstract class YardPanel extends YardDraw {
         for (int s = 1; s < 5 && !done; s++) { if (setBandKind(bd, (cur + s) % 5)) done = true; else { d = O(Js.parse(snap)); bd = item("bands", band); } }
         if (done) { String after = snap(); d = O(Js.parse(snap)); pushUndo(snap); d = O(Js.parse(after)); refresh(true); } }
     }
-    int g = y.grid(new String[] { "Teeth longer", "Teeth shorter", "Teeth taller", "Teeth lower" }, 2, -1);
+    g = y.grid(new String[] { "Teeth longer", "Teeth shorter", "Teeth taller", "Teeth lower" }, 2, -1);
     if (g >= 0) { final int gz = g; withBand((b, dd) -> { if (!Js.b(b, "zz")) { flash("Only zigzag bands have tooth settings: set 'This band' to ZIGZAG"); return; }
       if (gz == 0) b.put("zl", Math.min(120, n(b, "zl", ZZ_L) + 2)); if (gz == 1) b.put("zl", Math.max(4, n(b, "zl", ZZ_L) - 2)); if (gz == 2) b.put("zh", Math.min(60, n(b, "zh", ZZ_H) + 1)); if (gz == 3) b.put("zh", Math.max(1, n(b, "zh", ZZ_H) - 1)); }); }
     g = y.grid(new String[] { "Band thicker", "Band thinner", "< Band colour", "Band colour >" }, 2, -1);
-    int nc = Gfx.BAND_COLS.length;
+
     if (g == 0) withBand((b, dd) -> { boolean tr = isTrim(b), dc = b.get("dc") != null; b.put("t", Math.min(tr ? TRIM_MAX_T : dc ? 40 : 64, n(b, "t") + (tr ? 2 : dc ? 1 : 4))); });
     if (g == 1) withBand((b, dd) -> { boolean tr = isTrim(b), dc = b.get("dc") != null; b.put("t", Math.max(tr ? TRIM_MIN_T : dc ? DECO_MIN_T : 8, n(b, "t") - (tr ? 2 : dc ? 1 : 4))); });
     if (g == 2 || g == 3) { bcol = (bcol + (g == 2 ? nc - 1 : 1)) % nc; if (bd != null) { pushUndo(snap()); bd.put("c", (double) bcol); refresh(true); } }
     double[] cc = Gfx.BAND_COLS[Math.min(nc - 1, bd != null ? (int) n(bd, "c") : bcol)]; y.swatch(cc, "colour " + ((bd != null ? (int) n(bd, "c") : bcol) + 1) + " / " + nc);
+      y.hint("GUN SEGMENT = a short invisible band for special guns (e.g. near the sterncastle): red outline in the shipyard only; guns on it are always visible. Bend / taper it like any band.\nClick the hull to add a coloured strip. Side bands have gun ports; decoration bands (up to " + MAX_DECO + ") are thinner and hold no guns. Click a band to select / drag it.");
+    }
 
+    if (bandTab == 1) {
     y.head("GUN PORTS OF THIS BAND");
     String[] pn = { "square", "round", "arched", "wide with soft corners" }; int pk0 = bd != null ? (int) n(bd, "pk", 0) & 3 : 0, pf0 = bd != null && bd.get("pf") != null ? (int) n(bd, "pf") : -1;
     g = y.grid(new String[] { "Port shape: " + pn[pk0] + " (next)", "Port shape: previous", "Port frame colour: next", "Port frame colour: previous", "Port frame: same as the band", "Port frame wider / thinner" }, 2, -1);
@@ -705,7 +711,9 @@ public abstract class YardPanel extends YardDraw {
       double lo = 1e9, hi = -1e9; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == band) { lo = Math.min(lo, n(m, "x") - 6); hi = Math.max(hi, n(m, "x") + 6); } }
       if (gg < 2) { double dv = gg == 0 ? -10 : 10; b.put("x0", (double) Math.round(clamp(n(b, "x0") + dv, -limX, Math.min(n(b, "x1") - 20, lo)))); }
       else { double dv = gg == 2 ? 10 : -10; b.put("x1", (double) Math.round(clamp(n(b, "x1") + dv, Math.max(n(b, "x0") + 20, hi), limX))); } }); }
+    }
 
+    if (bandTab == 2) {
     y.head("SIDE DETAILS (hung along this band)");
     String[] vn = { "none", "VERTICAL RIBS", "CHANNELS + CHAIN PLATES", "ENTRY LADDERS" }; int vt0 = bd != null ? (int) n(bd, "vt", 0) & 3 : 0;
     y.hint("Ribs: upright timbers (put them between the ports). Channels: the ledges the shrouds are spread on, with chain plates and deadeyes. Ladders: rails with rungs. They follow the band's curve. When the band has guns, ribs and channels sit exactly in the gaps between them (Step wider = every 2nd or 3rd gap; Start moves where the pattern begins; a ladder goes to the gap nearest its start). Without guns: Step = distance between them (a ladder with step 1 is a single one).");
@@ -744,6 +752,8 @@ public abstract class YardPanel extends YardDraw {
       if (xs.size() < 2) { flash("This band needs at least two guns"); return; }
       double sp = (xs.get(xs.size() - 1) - xs.get(0)) / (xs.size() - 1); sync(); double lo = Bands.polys(td.blocks, td.bands).stream().filter(q -> q.bi == band).flatMapToDouble(q -> java.util.Arrays.stream(q.pts).mapToDouble(p -> p[0])).min().orElse(xs.get(0));
       b.put("vs", (double) Math.round(sp)); double first = xs.get(0) + sp / 2; first = first - Math.floor((first - lo) / sp) * sp; b.put("vp", (double) Math.round(first - lo)); });
+    }
+    if (bandTab == 3) {
     y.head("SUB-BANDS (stripes that follow this band's curve)");
     y.hint("A sub-band hugs the selected band: it copies its curve and its thickness changes, so you never have to align a stripe by hand. Make one above or below, then give it its own colour, thickness and gap. A sub-band can have sub-bands (stacked stripes, like on a ship of the line). Dragging a sub-band slides it away from or onto its parent.");
     g = y.grid(new String[] { "Add sub-band ABOVE", "Add sub-band BELOW", "Gap to parent: wider", "Gap to parent: narrower" }, 2, -1);
@@ -760,7 +770,9 @@ public abstract class YardPanel extends YardDraw {
       if (gg < 2) { int v = (int) n(b, "trim"); for (int q = 0; q < nt; q++) { v = (v + (gg == 0 ? 1 : -1) + nt) % nt; if (YardProfile.cur.trimWhy(Art.TRIM.get(v).name) == null) break; } b.put("trim", (double) v); btrim = v; }
       else turnTrim(b, new double[] { -5, 5, -1, 1 }[gg - 2]); }); }
     if (y.btn("Straight (0 deg)")) withBand((b, dd) -> { if (isTrimSel(b)) turnTrim(b, -n(b, "rt", 0)); });
+    }
 
+    if (bandTab == 4) {
     y.head("END LINES (the band stops there instead of running along the whole hull; drag the round handles, or use these)");
     String ea = bd != null && bd.get("ea") != null ? "ON (x " + (int) n(bd, "ea") + ", click: remove)" : "OFF (click: add)", eb = bd != null && bd.get("eb") != null ? "ON (x " + (int) n(bd, "eb") + ", click: remove)" : "OFF (click: add)";
     g = y.grid(new String[] { "Stern end line: " + ea, "Bow end line: " + eb, "Stern line: toward the stern (-10)", "Stern line: toward the bow (+10)", "Bow line: toward the stern (-10)", "Bow line: toward the bow (+10)" }, 2, -1);
@@ -781,6 +793,7 @@ public abstract class YardPanel extends YardDraw {
     y.hint("ON: click the band to add a thickness point, drag its handle (on the top edge) up / down to make the band thicker / thinner there, Shift+click removes. Ends THICKER/THINNER taper the whole band (stern end / bow end).");
     if (y.btn("Uniform thickness (reset taper + points)")) withBand((b, dd) -> { b.remove("tv"); b.remove("tf"); b.remove("tp"); tpoint = -1; });
     if (y.btn("Delete band (and its guns)", Yui.RED, false)) withBand((b, dd) -> { dropBand(band); band = -1; });
+    }
   }
   void addSub(int side) {
     Map<String, Object> p = item("bands", band); if (p == null) { flash("Select a band first, then add a sub-band to it"); return; }
