@@ -510,6 +510,7 @@ public abstract class YardTools extends YardBase {
     List<Object> M = list("mounts"); list("bands");
     for (int i = 0; i < M.size(); i++) {
       Map<String, Object> m = O(M.get(i)); Cannon cn = CANNONS[(int) n(m, "type")];
+      if (!Lay.onActive(d, n(m, "z", 0))) continue;
       boolean hitM = m.get("band") != null ? Math.hypot(lp[0] - n(m, "x"), lp[1] - n(m, "y")) < portSize(cn) / 2 + 4 : Math.hypot(lp[0] - n(m, "x"), lp[1] - (n(m, "y") - 8)) < 16;
       if (hitM) {
         selMount = i; infoKey = "";
@@ -517,13 +518,18 @@ public abstract class YardTools extends YardBase {
         Drag dr = new Drag(); dr.type = "mount"; dr.idx = i; dr.snap = snap(); dr.sx = mx; drag = dr; return;
       }
     }
+    mountPlace(lp);
+  }
+  /** put a new gun of the chosen type at the click: on a side band (a port) or on top of the hull; on the layer being edited */
+  public void mountPlace(double[] lp) {
+    List<Object> M = list("mounts"); list("bands"); double lz = Lay.activeZ(d);
     boolean inH = inHull(lp[0], lp[1]); int inBand = -1;
     for (int i = 0; i < td.bands.size(); i++) { Band bd = td.bands.get(i); if (Jx.tr(bd.dc)) continue; if (inH && (!bd.gs || (lp[0] >= bd.x0 && lp[0] <= bd.x1)) && (!Jx.def(bd.ea) || lp[0] >= bd.ea) && (!Jx.def(bd.eb) || lp[0] <= bd.eb) && Math.abs(lp[1] - Bands.yAt(bd, lp[0])) <= Bands.tAt(bd, lp[0]) / 2) inBand = i; }
     { String gw = YardProfile.cur.gunWhy(gun); if (gw != null) { flash(gw); return; } }
     if (inBand >= 0) {
       if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
       if (CANNONS[gun].sideSet && !CANNONS[gun].side) { flash(CANNONS[gun].name + " is too big for a gun port: click the deck"); return; }
-      double x = snap5(lp[0]); LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", Bands.yAt(td.bands.get(inBand), x)); nm.put("type", (double) gun); nm.put("band", (double) inBand);
+      double x = snap5(lp[0]); LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", Bands.yAt(td.bands.get(inBand), x)); nm.put("type", (double) gun); nm.put("band", (double) inBand); if (lz != 0) nm.put("z", lz);
       String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
       pushUndo(snap()); M.add(nm); refresh(true); return;
     }
@@ -534,7 +540,7 @@ public abstract class YardTools extends YardBase {
     double[] t = topAt(lp[0]);
     if (t == null || Math.abs(lp[1] - t[0]) > 60) { flash("Click on top of the hull to place a cannon"); return; }
     if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
-    LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", snap5(lp[0])); nm.put("y", t[0]); nm.put("type", (double) gun);
+    LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", snap5(lp[0])); nm.put("y", t[0]); nm.put("type", (double) gun); if (lz != 0) nm.put("z", lz);
     String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }
     pushUndo(snap()); M.add(nm); refresh(true);
   }
@@ -555,7 +561,9 @@ public abstract class YardTools extends YardBase {
   public String mountCheck(Map<String, Object> extra) {
     if (fort != null) return "";
     LinkedHashMap<String, Object> t = new LinkedHashMap<>(); t.put("blocks", d.get("blocks")); t.put("bands", list("bands")); ArrayList<Object> ms = new ArrayList<>(list("mounts")); if (extra != null) ms.add(extra); t.put("mounts", ms);
-    return Dsg.mountProblem(t);
+    String all = Dsg.mountProblem(t); if (extra == null || all.isEmpty()) return all;
+    t.put("mounts", new ArrayList<Object>(list("mounts"))); String before = Dsg.mountProblem(t);   // a problem the ship already had is not the new gun's fault
+    return all.equals(before) ? "" : all;
   }
 
   // ---- bands

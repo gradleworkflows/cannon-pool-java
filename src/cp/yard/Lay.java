@@ -54,4 +54,9 @@ public final class Lay {
   public static void setCastle(Map<String, Object> d, int i, boolean on) { Map<String, Object> m = layer(d, i); if (m == null || role(d, i).equals(WALL) || i == center(d)) return; if (on) m.put("role", CASTLE); else m.remove("role"); }
   /** how many layers of a role the whole ship has: every layer except the centre exists twice (both sides) */
   public static int total(Map<String, Object> d, String role) { if (!has(d)) return role.equals(BASE) ? 1 : 0; int n = 0; for (int i = 0; i < count(d); i++) if (role(d, i).equals(role)) n += i == center(d) ? 1 : 2; return n; }
+  /** the layer a gun at depth z stands on: the layer whose z is nearest to |z| (a gun with z 0 is on the centre layer) */
+  public static int layerOf(Map<String, Object> d, double z) { int best = center(d); double bd = 1e18; for (int i = 0; i < count(d); i++) { double k = Math.abs(Math.abs(z) - z(d, i)); if (k < bd - 1e-9) { bd = k; best = i; } } return best; }
+  public static boolean onActive(Map<String, Object> d, double z) { return !has(d) || layerOf(d, z) == active(d); }
+  /** depth z a new gun gets on the layer being edited (0 on the centre layer) */
+  public static double activeZ(Map<String, Object> d) { return has(d) && onOther(d) ? z(d, active(d)) : 0; }
 }

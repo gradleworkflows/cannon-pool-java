@@ -134,7 +134,7 @@ public final class Dsg {
     for (int a = 0; a < n; a++) {
       int i = order[a]; Design.Mount m = ms.get(i); Cannon t = CANNONS[m.type];
       for (int c = a + 1; c < n; c++) {
-        int j = order[c]; Design.Mount o = ms.get(j); if (o.x - m.x >= 70) break; Cannon u = CANNONS[o.type]; int lo = Math.min(i, j) + 1, hi = Math.max(i, j) + 1;
+        int j = order[c]; Design.Mount o = ms.get(j); if (o.x - m.x >= 70) break; if (Math.round(o.z) != Math.round(m.z)) continue; Cannon u = CANNONS[o.type]; int lo = Math.min(i, j) + 1, hi = Math.max(i, j) + 1;
         if (m.band != Design.NOBAND || o.band != Design.NOBAND) { if (m.band == o.band && Math.abs(o.x - m.x) < ((t.wid + 8) + (u.wid + 8)) / 2 + 2) return "gun ports " + lo + " and " + hi + " overlap"; }
         else if (Math.max(t.space, u.space) >= 24 && Math.abs(o.x - m.x) < (t.space + u.space) / 2) return t.name + " " + (i + 1) + " and " + u.name + " " + (j + 1) + " are too close";
       }

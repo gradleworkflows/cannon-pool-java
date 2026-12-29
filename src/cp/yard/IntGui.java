@@ -110,6 +110,7 @@ final class IntGui {
     props(u, d);
     if (g.tool.equals("hull")) g.hullPanel(u);
     if (g.tool.equals("wthick")) g.wallPanel(u);
+    if (g.tool.equals("gun")) g.gunPanel(u);
     if (g.tool.equals("ammo")) g.storePanel(u);
     if (g.rooms()) g.roomsPanel(u, d);
     u.sep();
@@ -206,6 +207,7 @@ final class IntGui {
       case "furn": return "Click a floor in the open room.  Click a piece to move it.  F mirrors.";
       case "open": return "Click a structure edge; drag the end points; Shift+click an end closes it.";
       case "hull": return "Drag corners, sides or a whole piece.  JOIN makes pieces touch.";
+      case "gun": return "Click a deck (or a gun band) to put the chosen gun. It stands on the layer you are editing and fires through the wall layer in front of it.";
       case "wthick": return "Click the hull wall to make it thicker there.  Shift+click removes a brushed area.";
       case "ammo": return "Click inside the hull for a hold store; drag its sides.";
       default: return hasSel ? "Drag the handles.  Type exact numbers on the right.  Del removes." : "Click a deck, beam, wall, stair, bed or gun.  Shift+click adds; Shift+drag boxes.";
