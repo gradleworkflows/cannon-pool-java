@@ -938,12 +938,12 @@ final class YardInt {
     for (int i : ord) { Map<String, Object> m = Lay.layer(dd, i); double z = Lay.z(dd, i); String s = (b(m, "hid") ? "[hidden] " : "") + Lay.role(dd, i).toUpperCase() + "  z " + lfmt(z) + (i == cen ? "  (centre: the game ship)" : ""); if (u.btn(s, Yui.BTN, i == act)) { if (i != act) { Lay.setActive(dd, i); cancel(); y.refresh(false); } } }
     u.hint("Layers in the whole ship (both sides): " + Lay.total(dd, Lay.BASE) + " base, " + Lay.total(dd, Lay.CASTLE) + " sterncastle, " + Lay.total(dd, Lay.WALL) + " outer wall. The outermost layer is the wall: planked outside with gun holes, nothing stands on it.", Yui.HINT, 10.5);
     try { double[] bx = y.hullBox(); if (bx != null) for (LayerAdvice.Note nt : LayerAdvice.advise(dd, bx[1] - bx[0], bx[3] - bx[2], y.maxHalfBeam(), Design.WALL_PX * y.td.thick)) u.hint((nt.level == 0 ? "OK: " : nt.level == 1 ? "! " : "!! ") + nt.text, nt.level == 0 ? new double[] { 170, 225, 160 } : nt.level == 1 ? new double[] { 245, 215, 110 } : new double[] { 250, 135, 110 }, 10.5); } catch (RuntimeException e) { }
-    int g = u.grid(new String[] { "ADD LAYER", "DELETE LAYER" }, 2, -1);
-    if (g == 0) {
+    int g = u.grid(new String[] { "ADD LAYER", "DELETE LAYER" }, 2, -1); int g2 = u.grid(new String[] { "ADD STERNCASTLE LAYER (empty)" }, 1, -1);
+    if (g == 0 || g2 == 0) {
       double za = Lay.z(dd, act), nz = Double.NaN; double nb = act == cen ? 1e18 : -1e18;
       for (int i = 0; i < Lay.count(dd); i++) { double z = Lay.z(dd, i); if (act == cen ? (z > za && z < nb) : (z < za && z > nb)) nb = z; }
       if (act == cen) nz = nb > 1e17 ? 20 : Math.round((za + nb) / 2); else nz = nb < -1e17 ? Math.round(za / 2) : Math.round((za + nb) / 2);
-      if (Double.isNaN(nz) || Math.abs(nz - za) < 1 || (act != cen && nb > -1e17 && Math.abs(nz - nb) < 1)) y.flash("No room for another layer here"); else { y.pushUndo(y.snap()); int ni = Lay.add(dd, nz, act); Lay.setActive(dd, ni); cancel(); y.refresh(true); y.flash("Layer added at z " + lfmt(nz) + " (a copy of the one you were on)"); }
+      if (Double.isNaN(nz) || Math.abs(nz - za) < 1 || (act != cen && nb > -1e17 && Math.abs(nz - nb) < 1)) y.flash("No room for another layer here"); else { y.pushUndo(y.snap()); int ni = Lay.add(dd, nz, act); if (g2 == 0) Lay.setCastle(dd, ni, true); Lay.setActive(dd, ni); cancel(); y.refresh(true); y.flash("Layer added at z " + lfmt(nz) + " (a copy of the one you were on)"); }
     }
     if (g == 1) { if (act == cen) y.flash("The centre layer is the ship itself: it cannot be deleted"); else { y.pushUndo(y.snap()); Lay.remove(dd, act); cancel(); y.refresh(true); } }
     Map<String, Object> am = Lay.layer(dd, Lay.active(dd)); act = Lay.active(dd);
