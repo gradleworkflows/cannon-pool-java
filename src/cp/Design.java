@@ -189,11 +189,14 @@ public final class Design {
     return base * Math.max(0, r);
   }
   /** a number that changes when the hull's shape changes (what the light map depends on) */
+  /** the sun for the hull shading: compass angle of the light on the side view (deg), height above the horizon (deg), and how strong the shading is (1 = normal) */
+  public double lightAz = 9, lightEl = 51, lightStr = 1;
   public long hullSig() {
     long k = 1469598103934665603L; for (Block b : blocks) if (!b.st && b.pts != null) for (double[] p : b.pts) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
     for (int e = 0; e < 2; e++) if (sect[e][0] != null) for (double[] p : sect[e][0]) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
     for (HSlice h : hullSlices) { k = (k ^ Double.doubleToLongBits(h.y)) * 1099511628211L; if (h.plan != null) for (double[] p : h.plan) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; } }
     for (double[] st : stations) for (double v : st) k = (k ^ Double.doubleToLongBits(v)) * 1099511628211L;
+    k = (k ^ Double.doubleToLongBits(lightAz + 3 * lightEl + 11 * lightStr)) * 1099511628211L;
     k = (k ^ Double.doubleToLongBits(bowTip + 7 * sternTip + 13 * fine + fwdSign())) * 1099511628211L; return k;
   }
   public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
@@ -203,6 +206,7 @@ public final class Design {
     d.stations.sort((u, v) -> Double.compare(u[0], v[0]));
     for (JsonValue c : list(j, "hullSlices")) { HSlice k = new HSlice(); k.y = num(c, "y"); if (c.has("plan")) k.plan = pts(c.get("plan")); d.hullSlices.add(k); }
     for (JsonValue c : list(j, "endPaint")) { EPaint k = new EPaint(); k.e = (int) num(c, "e"); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y0 = num(c, "y0"); k.y1 = num(c, "y1"); k.mat = str(c, "mat", "oak"); k.tint = arr(c.get("tint")); d.endPaint.add(k); }
+    if (j.has("lightAz")) d.lightAz = num(j, "lightAz"); if (j.has("lightEl")) d.lightEl = num(j, "lightEl"); if (j.has("lightStr")) d.lightStr = num(j, "lightStr");
     { JsonValue sc = j.get("sect"); if (sc != null) { if (sc.has("bowTip")) d.bowTip = num(sc, "bowTip"); if (sc.has("sternTip")) d.sternTip = num(sc, "sternTip"); if (sc.has("fine")) d.fine = num(sc, "fine"); String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
     for (JsonValue c : list(j, "blocks")) d.blocks.add(Block.from(c));
     for (JsonValue c : list(j, "bands")) d.bands.add(Band.from(c));

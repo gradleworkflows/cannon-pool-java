@@ -195,6 +195,16 @@ public abstract class YardPanel extends YardDraw {
   }
 
   public double thickEdit = Double.NaN; String thSnap, tintSnap;
+  String sunSnap;
+  /** the sun and the shading strength of the hull (sliders; they only change how the hull is lit, not its shape) */
+  void sun(Yui y) {
+    y.head("SUN AND SHADING");
+    String[] ks = { "lightAz", "lightEl", "lightStr" }; String[] nm = { "Sun direction (deg)", "Sun height (deg)", "Shading strength" }; double[] def = { 9, 51, 1 }, lo = { -180, 10, 0 }, hi = { 180, 88, 3 }, st = { 1, 1, 0.05 }; String[] fm = { "%.0f", "%.0f", "%.2f" };
+    for (int i = 0; i < 3; i++) { double cur = n(d, ks[i], def[i]); double v = y.slider("sun" + i, nm[i], cur, lo[i], hi[i], st[i], fm[i]);
+      if (y.sliderStarted) sunSnap = snap(); if (y.sliderChanged) { d.put(ks[i], v); }
+      if (y.sliderEnded && sunSnap != null) { String sn = snap(); d.put(ks[i], v); pushUndo(sunSnap); sunSnap = null; noGate = true; refresh(true); } }
+    y.hint("Higher sun = flatter, lighter hull. Strength 0 = no shading, 1 = normal, 2-3 = strong. The shading follows the cuts and the height of the hull.");
+  }
   void thickness(Yui y) {
     y.head("HULL THICKNESS (whole ship)");
     double cur = n(d, "thick", 1); if (!(cur >= 0.5 && cur <= 2.5)) cur = 1;
@@ -210,6 +220,7 @@ public abstract class YardPanel extends YardDraw {
     if (y.sliderEnded && thSnap != null) { String sn = snap(); d.put("wallShape", wv); pushUndo(thSnap); thSnap = null; noGate = true; refresh(true); }
     y.label("solid wood fill at the keel " + Math.round(wv * 100) + "%", Yui.TITLE);
     y.hint("The cutaway shows the hull as a solid wood wall inside its outline. The thickness slider above sets how thick it is; this one makes it thicker toward the keel (0 = the same all the way down).");
+    sun(y);
     y.hint("Thicker planking: stronger hull (smaller holes, shots go through less), but heavier and dearer, so the ship rides lower. Thin hulls are light but a big ball can break them in half.");
   }
 
