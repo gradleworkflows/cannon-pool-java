@@ -572,14 +572,24 @@ final class YardInt {
   boolean wallView() { return Lay.has(y.d) && Lay.count(y.d) >= 2 && Lay.role(y.d, Lay.active(y.d)).equals(Lay.WALL); }
   /** the gun holes of the wall layer: a round port with a wooden lip and a dark, deep inside, in front of every gun of the layers behind */
   void drawWallHoles(Design d, Gfx.Tf tf) {
-    Batch2 dr = y.ui.rects;
-    for (Design.Mount m : d.mounts) { Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue; double r = Math.max(9, YardBase.portSize(t) / 2), cx = m.x, cy = m.band != Design.NOBAND ? m.y : m.y - (Jx.tr(t.ph) ? t.ph : 18) * 0.55;
+    Batch2 dr = y.ui.rects; boolean far = far();
+    for (Design.Mount m : d.mounts) { Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue; double hs = Math.max(9, YardBase.portSize(t) / 2), cx = m.x, cy = m.band != Design.NOBAND ? m.y : m.y - (Jx.tr(t.ph) ? t.ph : 18) * 0.55;
+      int kind = 1; if (m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size()) kind = Math.max(0, Math.min(3, d.bands.get(m.band).pk));      // the hole has the shape of the port of its band: square, round, arched or wide
+      double a0 = hs * (kind == 3 ? 1.3 : 1), b0 = hs * (kind == 3 ? 0.8 : 1);
       if (m.band == Design.NOBAND && !insideHull(d, cx, cy)) continue;
-      Gfx.tpoly(dr, ring(cx, cy, r + 3.2), 4, new double[] { 140, 100, 60 }, far() ? 0.8 : 1.25, 255, tf, 0, 1);       // the lip: planks around the port
-      if (far()) { Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, ring(cx, cy, r * 0.86), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, ring(cx, cy - r * 0.18, r * 0.7), new double[] { 190, 220, 240 }, 140, tf); continue; }   // seen from inside: the port is a bright disc of daylight
-      Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
-      Gfx.tpoly(dr, ring(cx + r * 0.10, cy + r * 0.12, r * 0.84), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
-      Gfx.tpoly(dr, ring(cx + r * 0.22, cy + r * 0.25, r * 0.5), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
+      cy = Math.max(cy, hullTopAt(d, cx) + b0 + 7);                    // the wall stands above the gun: the hole is always a closed hole in the wall, it never cuts the top edge
+      Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 + 3.2, b0 + 3.2, 0), 4, new double[] { 140, 100, 60 }, far ? 0.8 : 1.25, 255, tf, 0, 1);       // the lip: planks around the port
+      if (far) { Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 + 0.4, b0 + 0.4, 0), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.86, b0 * 0.86, 0), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.7, b0 * 0.7, b0 * 0.18), new double[] { 190, 220, 240 }, 140, tf); continue; }   // seen from inside: the port is a bright opening of daylight
+      Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 + 0.4, b0 + 0.4, 0), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
+      Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.84, b0 * 0.84, -b0 * 0.12), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
+      Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.5, b0 * 0.5, -b0 * 0.25), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
+  }
+  /** the top of the hull at x (smallest y of any block crossing x) */
+  static double hullTopAt(Design d, double x) {
+    double best = 1e9;
+    for (Block bl : d.blocks) for (int i = 0; i < bl.pts.length; i++) { double[] p = bl.pts[i], q = bl.pts[(i + 1) % bl.pts.length];
+      if ((p[0] - x) * (q[0] - x) <= 0 && p[0] != q[0]) { double yy = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); if (yy < best) best = yy; } }
+    return best;
   }
   static double[][] ring(double cx, double cy, double r) { double[][] q = new double[28][]; for (int i = 0; i < q.length; i++) { double a = Math.PI * 2 * i / q.length; q[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return q; }
   /** does this gun stand on the layer being edited? */

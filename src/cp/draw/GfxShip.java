@@ -235,7 +235,7 @@ public final class GfxShip {
     circle(dr, px, py, 2, SOCK, GA, tf, 8);
   }
   /** a port outline: kind 0 square, 1 round, 2 arched (flat sill, round top), 3 wide; a = half width, b = half height, dv = shift along "up" */
-  static double[][] portPoly(int kind, double bx, double by, double sx, double sy, double upx, double upy, double a, double b, double dv) {
+  public static double[][] portPoly(int kind, double bx, double by, double sx, double sy, double upx, double upy, double a, double b, double dv) {
     double cx = bx + upx * dv, cy = by + upy * dv; ArrayList<double[]> L = new ArrayList<>();
     if (kind == 1) { int n = 40; for (int i = 0; i < n; i++) { double q = i * 2 * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } }
     else if (kind == 2) { L.add(new double[] { cx + sx * a - upx * b, cy + sy * a - upy * b }); int n = 10; for (int i = 0; i <= n; i++) { double q = i * Math.PI / n, u = Math.cos(q) * a, v = Math.sin(q) * b * 0.9 + b * 0.1; L.add(new double[] { cx + sx * u + upx * v, cy + sy * u + upy * v }); } L.add(new double[] { cx - sx * a - upx * b, cy - sy * a - upy * b }); }
