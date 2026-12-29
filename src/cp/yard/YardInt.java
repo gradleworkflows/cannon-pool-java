@@ -837,7 +837,7 @@ final class YardInt {
     if (rooms()) for (int i = 0; i < d.batts.size(); i++) { Design.Batt bt = d.batts.get(i); double[] c = { 255, 210, 70 }; double[][] q = { { bt.x0, bt.y0 }, { bt.x1, bt.y0 }, { bt.x1, bt.y1 }, { bt.x0, bt.y1 } };
       Gfx.poly(dr0, q, c, 45, tf); y.outline(q, tool.equals("ammo") && i == y.bsel ? 3 : 1.4, c, 220, tf); double[] s0 = y.dtf((bt.x0 + bt.x1) / 2, (bt.y0 + bt.y1) / 2); ui.text(s0[0], s0[1], 11, storeName(bt.kind), new double[] { 255, 255, 255 }, true); }
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
-    drawLayerGhosts(tf, dr0, parts);
+    if (!wallView()) drawLayerGhosts(tf, dr0, parts);
     GfxInside.papers(dr0, d.rooms, tf, 255);
     if (!wallView()) drawMastsIn(d, tf, dr0);                                                // after the rooms, so the masts show through the cabins
     if (layerGhost && !rooms() && "deck".equals(selK) && selI >= 0 && selI < d.decks.size() && d.decks.size() > 1) {
@@ -846,8 +846,8 @@ final class YardInt {
       GfxInside.interior(dr0, cur1, d.beams, d.walls, tf, 255, parts, hot);
       if (!gh.isEmpty()) GfxInside.interior(dr0, gh, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 95, parts, null);
     } else GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
-    GfxCut.wall(dr0, d, tf);                                                // the hull edge: a solid wood wall in front of the rooms and decks, thickness = the hull thickness slider, thicker toward the keel by the fill slider
-    if (!rooms()) drawHullGuides(d, tf, parts);
+    if (!wallView()) GfxCut.wall(dr0, d, tf);                                                // the hull edge: a solid wood wall in front of the rooms and decks, thickness = the hull thickness slider, thicker toward the keel by the fill slider
+    if (!rooms() && !wallView()) drawHullGuides(d, tf, parts);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     drawGroup(tf);
     if (mount >= 0 && mount < d.mounts.size()) {                         // what really limits the selected gun, even when it is not a deck or beam (the map above shows only those)
