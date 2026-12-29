@@ -13,6 +13,7 @@ public class LayerShot {
     java.lang.reflect.Method m = Yard.class.getDeclaredMethod("loadShip", Map.class, String.class); m.setAccessible(true); m.invoke(y, sh.get(0).design, "Loaded"); for (int i = 0; i < 6; i++) frame();
     String mode = a.length > 1 ? a[1] : "";
     if (mode.contains("cut")) y.cutaway = true;
+    if (System.getenv("STATIONS") != null) { cp.yard.Stations.generate(y, Integer.parseInt(System.getenv("STATIONS")), 2); if (System.getenv("BOXCASTLE") != null) { for (Object so : cp.yard.Stations.list(y)) { java.util.Map<String,Object> sm = (java.util.Map<String,Object>) so; if (!Boolean.TRUE.equals(sm.get("castle"))) continue; java.util.List<Object> pf = (java.util.List<Object>) sm.get("prof"); double mx = 0; for (Object po : pf) mx = Math.max(mx, ((double[]) ((java.util.List<Object>) null == null ? cp.yard.Js.pt(po) : null))[1]); for (int ii = 0; ii < pf.size(); ii++) { double[] q = cp.yard.Js.pt(pf.get(ii)); pf.set(ii, cp.yard.Js.pt(q[0], mx)); } } } y.refresh(true); }
     java.util.Map<String,Object> dd = y.d; cp.yard.Lay.make(dd, new double[] { 160, 100, 0 }); if (!a[0].equals("-1")) y.interiorOn(); for (int i = 0; i < 4; i++) frame();
     if (!a[0].equals("-1") && System.getenv("NOCASTLE") == null) { cp.yard.Lay.setCastle(dd, 1, true); cp.yard.Lay.setActive(dd, 1); } y.refresh(true); int nb = y.count("blocks"); y.refresh(true);
     System.out.println("castle layer blocks: " + nb + " -> " + y.count("blocks") + "   centre blocks: " + ((java.util.List<?>) dd.get("blocks")).size() + "   role " + cp.yard.Lay.role(dd, 1));

@@ -143,6 +143,8 @@ public final class Design {
   /** extra empty-hull slices: {y, outline {x, half-breadth}} (the plan views) */
   public static final class HSlice { public double y; public double[][] plan; }
   public final ArrayList<HSlice> hullSlices = new ArrayList<>();
+  /** the cuts (body plan): { x, castle(0/1), y0, hw0, y1, hw1, ... } sorted by x. When there are two or more they decide the beam at every point of the side view (and so the light on the hull) */
+  public final List<double[]> stations = new ArrayList<>();
   public final ArrayList<EPaint> endPaint = new ArrayList<>();
   public double[][][][] sect = new double[2][2][][];
   /** +1 if the bow lies to the right of the stern in the design, -1 if to the left */
@@ -178,6 +180,7 @@ public final class Design {
   }
   /** half the beam of the hull at this point of the side view: the lofted default, corrected by the plan of each hull slice you drew (blended between the slices) */
   public double breadth(double x, double y) {
+    if (stations.size() >= 2) return cp.yard.Stations.halfAt(stations, x, y);
     double base = baseHalf(x, y); if (hullSlices.isEmpty()) return base;
     HSlice lo = null, hi = null; double rl = 1, rh = 1;
     for (HSlice h : hullSlices) { if (h.plan == null || h.plan.length < 2) continue; double bh = baseHalf(x, h.y), ph = planHalf(h.plan, x), r = bh > 0.5 && ph >= 0 ? ph / bh : 1;
@@ -190,11 +193,14 @@ public final class Design {
     long k = 1469598103934665603L; for (Block b : blocks) if (!b.st && b.pts != null) for (double[] p : b.pts) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
     for (int e = 0; e < 2; e++) if (sect[e][0] != null) for (double[] p : sect[e][0]) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; }
     for (HSlice h : hullSlices) { k = (k ^ Double.doubleToLongBits(h.y)) * 1099511628211L; if (h.plan != null) for (double[] p : h.plan) { k = (k ^ Double.doubleToLongBits(p[0])) * 1099511628211L; k = (k ^ Double.doubleToLongBits(p[1])) * 1099511628211L; } }
+    for (double[] st : stations) for (double v : st) k = (k ^ Double.doubleToLongBits(v)) * 1099511628211L;
     k = (k ^ Double.doubleToLongBits(bowTip + 7 * sternTip + 13 * fine + fwdSign())) * 1099511628211L; return k;
   }
   public int fwdSign() { return bow != null && stern != null && bow[0] < stern[0] ? -1 : 1; }
   public static Design from(JsonValue j) {
     Design d = new Design(); d.raw = j; d.voodoo = j.getBoolean("voodoo", false) || j.getString("name", "").toLowerCase().matches(".*vo+do+.*"); double[] bw = arr(j.get("bow")), st = arr(j.get("stern")); if (bw != null && bw.length >= 2) d.bow = bw; if (st != null && st.length >= 2) d.stern = st;
+    for (JsonValue c : list(j, "stations")) { JsonValue pr = c.get("prof"); if (pr == null || pr.size < 2) continue; double[] a = new double[2 + 2 * pr.size]; a[0] = num(c, "x"); a[1] = c.getBoolean("castle", false) ? 1 : 0; int n = 0; for (JsonValue q = pr.child; q != null; q = q.next, n++) { a[2 + 2 * n] = q.getDouble(0); a[3 + 2 * n] = q.getDouble(1); } d.stations.add(a); }
+    d.stations.sort((u, v) -> Double.compare(u[0], v[0]));
     for (JsonValue c : list(j, "hullSlices")) { HSlice k = new HSlice(); k.y = num(c, "y"); if (c.has("plan")) k.plan = pts(c.get("plan")); d.hullSlices.add(k); }
     for (JsonValue c : list(j, "endPaint")) { EPaint k = new EPaint(); k.e = (int) num(c, "e"); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y0 = num(c, "y0"); k.y1 = num(c, "y1"); k.mat = str(c, "mat", "oak"); k.tint = arr(c.get("tint")); d.endPaint.add(k); }
     { JsonValue sc = j.get("sect"); if (sc != null) { if (sc.has("bowTip")) d.bowTip = num(sc, "bowTip"); if (sc.has("sternTip")) d.sternTip = num(sc, "sternTip"); if (sc.has("fine")) d.fine = num(sc, "fine"); String[] ks = { "bow", "stern" }; for (int e = 0; e < 2; e++) { JsonValue r = sc.get(ks[e]), l = sc.get(ks[e] + "L"); if (r != null && r.size >= 2) d.sect[e][0] = pts(r); d.sect[e][1] = l != null && l.size >= 2 ? pts(l) : d.sect[e][0]; } } }
