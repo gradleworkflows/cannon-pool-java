@@ -204,6 +204,12 @@ public abstract class YardPanel extends YardDraw {
     if (y.sliderChanged) { d.put("thick", v); }
     if (y.sliderEnded && thSnap != null) { String sn = snap(); d.put("thick", v); pushUndo(thSnap.equals(sn) ? thSnap : thSnap); thSnap = null; noGate = true; refresh(true); }
     y.label("thickness " + String.format("%.1f", v) + "x", Yui.TITLE);
+    double ws = n(d, "wallShape", 0.4); if (!(ws >= 0 && ws <= 1)) ws = 0.4; double wv = y.slider("wallShape", null, Math.round(ws * 100), 0, 100, 1, "%.0f") / 100;
+    if (y.sliderStarted && thSnap == null) thSnap = snap();
+    if (y.sliderChanged) { d.put("wallShape", wv); }
+    if (y.sliderEnded && thSnap != null) { String sn = snap(); d.put("wallShape", wv); pushUndo(thSnap); thSnap = null; noGate = true; refresh(true); }
+    y.label("solid wood fill at the keel " + Math.round(wv * 100) + "%", Yui.TITLE);
+    y.hint("The cutaway shows the hull as a solid wood wall inside its outline. The thickness slider above sets how thick it is; this one makes it thicker toward the keel (0 = the same all the way down).");
     y.hint("Thicker planking: stronger hull (smaller holes, shots go through less), but heavier and dearer, so the ship rides lower. Thin hulls are light but a big ball can break them in half.");
   }
 

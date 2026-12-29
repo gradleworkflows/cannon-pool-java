@@ -120,6 +120,7 @@ public final class Design {
   public final ArrayList<Batt> batts = new ArrayList<>();
   public final ArrayList<Body.RailRt> rails = new ArrayList<>();      // the balustrades the game builds (railsBuild), decoration only
   public double thick = 1;                // planking thickness (0.5 .. 2.5)
+  public double wallShape = 0.4;          // the solid wood edge of the hull in the cutaway: 0 = even thickness, 1 = three times as thick at the keel as at the top
   public boolean idzRun;                  // a live copy of the interior at sea
   public boolean broken;                  // exported flag: the hull pieces do not touch
   public JsonValue raw;                   // the untouched JSON
@@ -229,7 +230,7 @@ public final class Design {
       for (JsonValue q : list(c, "pillars")) { Body.PillarRt p = new Body.PillarRt(); p.j = (int) num(q, "j", 0); p.x = num(q, "x"); p.y = num(q, "y"); p.h = num(q, "h"); p.end = bool(q, "end"); if (has(q, "link")) p.link = new double[] { num(q.get("link"), "x"), num(q.get("link"), "y"), num(q.get("link"), "h") }; r.pillars.add(p); }
       d.rails.add(r);
     }
-    d.thick = num(j, "thick", 1); d.broken = bool(j, "_broken"); d.fort = bool(j, "fort"); d.garrison = (int) num(j, "garrison", 0);
+    d.thick = num(j, "thick", 1); d.wallShape = Math.max(0, Math.min(1, num(j, "wallShape", 0.4))); d.broken = bool(j, "_broken"); d.fort = bool(j, "fort"); d.garrison = (int) num(j, "garrison", 0);
     return d;
   }
   static Iterable<JsonValue> list(JsonValue j, String k) { JsonValue a = j.get(k); ArrayList<JsonValue> r = new ArrayList<>(); if (a != null && !a.isNull()) for (JsonValue c = a.child; c != null; c = c.next) r.add(c); return r; }
@@ -242,7 +243,7 @@ public final class Design {
   }
   /** a copy with the same blocks / mounts / bands but its own deck and beam lists (the live interior of a ship at sea) */
   public Design runCopy() {
-    Design d = new Design(); d.blocks.addAll(blocks); d.mounts.addAll(mounts); d.bands.addAll(bands); d.thick = thick; d.idzRun = true;
+    Design d = new Design(); d.blocks.addAll(blocks); d.mounts.addAll(mounts); d.bands.addAll(bands); d.thick = thick; d.wallShape = wallShape; d.idzRun = true;
     for (Deck k : decks) d.decks.add(k.copy()); for (Beam k : beams) d.beams.add(k.copy()); for (Wall k : walls) d.walls.add(k.copy()); d.beds.addAll(beds); d.stairs.addAll(stairs); d.hdoors.addAll(hdoors); for (Room k : rooms) d.rooms.add(k.copy()); for (Furn k : furn) d.furn.add(k.copy()); d.crew = crew; return d;
   }
 }

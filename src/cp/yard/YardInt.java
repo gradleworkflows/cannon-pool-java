@@ -706,6 +706,7 @@ final class YardInt {
     int g = u.grid(new String[] { "Previous piece", "Next piece" }, 2, -1); if (g == 0 && n > 0) y.sel = (y.sel <= 0 ? n : y.sel) - 1; if (g == 1 && n > 0) y.sel = (y.sel + 1) % n;
     if (u.btn("JOIN to the pieces next to it (within " + (int) JOIN + " px)")) joinPieces();
     if (u.btn("Delete this piece", Yui.RED, false)) y.deleteSelected();
+    y.thickness(u);
   }
   static String storeName(String k) { for (String[] t : Design.STORE_TYPES) if (t[0].equals(k)) return t[1]; return "Ammo store"; }
   void drawOpenings(Design d, Gfx.Tf tf, Batch2 dr0) {
@@ -773,20 +774,6 @@ final class YardInt {
     double[] tm = Gfx.texMatrix(tf);
     for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr0, bl.pts, bl.mat, 1, tf, 95, lk); }
     List<Body.ExpPart> parts = Body.expand(d.blocks);
-    final double RIM = 6;                                                          // the hull edge: a wooden rim in the hull's own texture, with thin black edges (this editor only)
-    for (Body.ExpPart bl : parts) {
-      double ar = 0; for (int i = 0; i < bl.pts.length; i++) { double[] p = bl.pts[i], q = bl.pts[(i + 1) % bl.pts.length]; ar += p[0] * q[1] - q[0] * p[1]; }
-      double sg = ar > 0 ? 1 : -1; Block sb = bl.src >= 0 && bl.src < d.blocks.size() ? d.blocks.get(bl.src) : null;
-      for (int i = 0; i < bl.pts.length; i++) {
-        if (bl.inner != null && i < bl.inner.length && bl.inner[i]) continue;
-        double[] p = bl.pts[i], q = bl.pts[(i + 1) % bl.pts.length]; double dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 0.01) continue;
-        double nx = -dy / l * sg * RIM, ny = dx / l * sg * RIM;                    // inward
-        double[][] quad = { p, q, { q[0] + nx, q[1] + ny }, { p[0] + nx, p[1] + ny } };
-        if (sb != null) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(sb); lk.tint = sb.tint; lk.m = tm; Gfx.block(dr0, quad, sb.mat, 1, tf, 255, lk); }
-        y.ln(p[0] + nx, p[1] + ny, q[0] + nx, q[1] + ny, 1, new double[] { 0, 0, 0 }, 230, tf);
-        y.ln(p[0], p[1], q[0], q[1], 1.4, new double[] { 0, 0, 0 }, 255, tf);
-      }
-    }
     if (!d.bands.isEmpty()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
     { // the beakhead and other free outside parts: only what is outside the hull (what goes inside is cut: it is seen from outside only)
       List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
@@ -811,6 +798,7 @@ final class YardInt {
       GfxInside.interior(dr0, cur1, d.beams, d.walls, tf, 255, parts, hot);
       if (!gh.isEmpty()) GfxInside.interior(dr0, gh, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 95, parts, null);
     } else GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
+    GfxCut.wall(dr0, d, tf);                                                // the hull edge: a solid wood wall in front of the rooms and decks, thickness = the hull thickness slider, thicker toward the keel by the fill slider
     if (!rooms()) drawHullGuides(d, tf, parts);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     drawGroup(tf);
