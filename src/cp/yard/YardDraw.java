@@ -143,11 +143,12 @@ public abstract class YardDraw extends YardTools {
     try {
     if (GfxShip.CUT && Carriage.has("truck")) for (Design.Mount m : td.mounts) {          // the carriages of the broadside guns, seen from inside
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
-      double[] gp = gunPose(td, m, bd); Carriage.drawGun(dr, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
+      double[] gp = YardInt.restPose(td, m, bd); Carriage.drawGun(dr, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
     for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : td.mounts) {
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < td.bands.size() ? td.bands.get(m.band) : null;
       if (bd == null && m.ch != 0 && Data.CANNONS[m.type] != null) { double[] gp = { 0, -1, dockAim(m.type, null), 0 }; if (m.dir < 0) gp[2] = 180 - gp[2]; GfxShip.cannon(dr, m.x, m.y, gp[2], m.type, 0, tf, zoom, 0, -1, new GfxShip.Bnd(Data.portSize(Data.CANNONS[m.type]) + 4, Gfx.BAND_COLS[0], pass)); continue; }   // a chaser sits in a hidden band at the hull's end: same port and barrel as a side gun
-      if (bd != null || pass == 1) { double[] gp = gunPose(td, m, bd); if (GfxShip.CUT && bd != null) gp[2] = Math.cos(Math.toRadians(gp[2])) >= 0 ? 0 : 180; GfxShip.FULL = GfxShip.CUT && bd != null && pass == 2; if (GfxShip.FULL) GfxShip.LEN = 0.45; GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); }
+      if (bd != null || pass == 1) { boolean cutBand = GfxShip.CUT && bd != null; double[] gp = cutBand ? YardInt.restPose(td, m, bd) : gunPose(td, m, bd); boolean sc = GfxShip.CUT, sn = GfxShip.NOFRAME; if (cutBand) { GfxShip.CUT = false; GfxShip.NOFRAME = true; }      // seen from inside: the whole gun stands in the open, as in the inside layers
+        try { GfxShip.cannon(dr, m.x, m.y + gp[3], gp[2], m.type, 0, tf, zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } finally { GfxShip.CUT = sc; GfxShip.NOFRAME = sn; } }
     }
     } finally { GfxShip.CUT = false; GfxShip.FULL = false; }
     if (V) return;
