@@ -137,6 +137,7 @@ public abstract class YardBase {
   /** hooks the later parts fill in: masts follow the deck, ports slide along their bands */
   public void reseatMasts() {}
   public final void reseatMounts() {
+    if (Lay.onOther(d) && Lay.hasOwn(d, Lay.active(d))) { sync(); return; }       // a sterncastle layer has its own structures: the ship's guns and windows stand on the main hull, do not judge them against this layer
     if (fort != null) { sync(); if (selMount >= count("mounts")) selMount = -1; return; }       // a fort's guns stand where they were put (on a floor, a wall top, a roof)
     List<Object> bands = list("bands"); sync();
     List<Object> ws = list("windows"); ArrayList<Object> keepW = new ArrayList<>(); for (Object o : ws) { Map<String, Object> w = O(o); if (inHull(n(w, "x"), n(w, "y"))) keepW.add(o); } d.put("windows", keepW);

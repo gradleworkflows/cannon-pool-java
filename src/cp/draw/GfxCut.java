@@ -76,6 +76,21 @@ public final class GfxCut {
       else if (t == java.awt.geom.PathIterator.SEG_LINETO) cur.add(new double[] { c[0], c[1] });
       else if (t == java.awt.geom.PathIterator.SEG_CLOSE && cur.size() >= 3) { WItem it2 = new WItem(); it2.pts = cur.toArray(new double[0][]); it2.w = w; it2.col = col; it2.sh = sh; it2.ang = ang; it2.shadow = shadow; it2.alpha = alpha; out.add(it2); } }
   }
+  // ---- the far wall seen from inside: dark inner planking with the frames (ribs) standing along it
+  static String fKey = ""; static ArrayList<WItem> fItems = new ArrayList<>();
+  public static void innerFace(Painter dr, Design d, Gfx.Tf tf) {
+    StringBuilder kb = new StringBuilder(); for (Block b : d.blocks) kb.append('#').append(b.wood).append(Arrays.deepHashCode(b.pts)); kb.append(d.bands.size()); for (Band bd : d.bands) kb.append(bd.hashCode()); String key = kb.toString();
+    if (!key.equals(fKey)) { fKey = key; fItems = new ArrayList<>();
+      List<Object[]> shapes = new ArrayList<>(); for (Block b : d.blocks) shapes.add(new Object[] { b.pts, b.wood });
+      try { for (Bands.Poly bp : Bands.polys(d.blocks, d.bands)) if (bp.pts != null && bp.blk >= 0 && bp.blk < d.blocks.size()) shapes.add(new Object[] { bp.pts, d.blocks.get(bp.blk).wood }); } catch (RuntimeException e) { }   // the side bands are hull too
+      for (Object[] sh : shapes) { double[][] bpts = (double[][]) sh[0]; int bwood = (Integer) sh[1]; if (bpts == null || bpts.length < 3) continue; double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : bpts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+        java.awt.geom.Path2D.Double pp = new java.awt.geom.Path2D.Double(); pp.moveTo(bpts[0][0], bpts[0][1]); for (int i = 1; i < bpts.length; i++) pp.lineTo(bpts[i][0], bpts[i][1]); pp.closePath(); java.awt.geom.Area in = new java.awt.geom.Area(pp);
+        cutTo(fItems, in, bpts, bwood, new double[] { 120, 84, 52 }, 0.38, 0, false, 255);                       // the inner skin: planks, dark in the shade of the deck above
+        for (double x = Math.ceil(x0 / 29) * 29; x < x1; x += 29) cutTo(fItems, in, new double[][] { { x - 3, y0 - 2 }, { x + 3, y0 - 2 }, { x + 3, y1 + 2 }, { x - 3, y1 + 2 } }, 4, new double[] { 130, 92, 56 }, 0.7, 90, false, 255);   // a frame (rib) every ~1.1 m
+        for (double x = Math.ceil(x0 / 29) * 29; x < x1; x += 29) cutTo(fItems, in, new double[][] { { x + 3, y0 - 2 }, { x + 7, y0 - 2 }, { x + 7, y1 + 2 }, { x + 3, y1 + 2 } }, 4, new double[] { 20, 12, 6 }, 0.2, 0, true, 80); } }          // its shadow on the planks
+    PORTS = new java.awt.geom.Area();
+    for (WItem it : fItems) { if (it.shadow) Gfx.poly(dr, it.pts, it.col, it.alpha, tf); else Gfx.tpoly(dr, it.pts, it.w, it.col, it.sh, 255, tf, it.ang, 0.5); }
+  }
   static double[] mixp(double[] a, double[] b, double f) { return new double[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f }; }
   static double[] off(double[] q, double[] n, double o) { return new double[] { q[0] + n[0] * o, q[1] + n[1] * o }; }
   static double[] nrm(double dx, double dy, double sg) { double l = Math.hypot(dx, dy); if (l < 1e-9) return new double[] { 0, 0 }; return new double[] { -dy / l * sg, dx / l * sg }; }

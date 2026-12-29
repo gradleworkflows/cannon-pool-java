@@ -39,9 +39,12 @@ final class IntGui {
     if (Lay.has(d)) {
       List<Integer> ord = Lay.order(d); int act = Lay.active(d), at = ord.indexOf(act);
       boolean toOut = at > 0 && ord.size() >= 2 && Lay.role(d, ord.get(at - 1)).equals(Lay.WALL);   // the wall layer is the outside: that is the shipyard screen
-      if (cb(ui, x, 22, "<", Yui.BTN, false, 12) && at > 0) { if (toOut) g.exit(); else { Lay.setActive(d, ord.get(at - 1)); g.cancel(); y.refresh(false); } } x += 24;
-      ui.rect(x, 4, 98, 26, new double[] { 22, 34, 54 }, 255); ui.text(x + 49, 10, 12, "LAYER z " + YardInt.lfmt(Lay.z(d, act)) + (act == Lay.center(d) ? " *" : ""), Yui.TITLE, true); x += 100;
-      if (cb(ui, x, 22, ">", Yui.BTN, false, 12) && at + 1 < ord.size()) { Lay.setActive(d, ord.get(at + 1)); g.cancel(); y.refresh(false); } x += 28;
+      boolean far = g.far(); if (cb(ui, x, 22, "<", Yui.BTN, false, 12) && (far || at > 0)) { if (far) { g.farWall = false; Lay.setActive(d, Lay.center(d)); g.cancel(); y.refresh(false); } else if (toOut) g.exit(); else { Lay.setActive(d, ord.get(at - 1)); g.cancel(); y.refresh(false); } } x += 24;
+      ui.rect(x, 4, 98, 26, new double[] { 22, 34, 54 }, 255); ui.text(x + 49, g.far() ? 11 : 10, g.far() ? 10.5 : 12, (g.far() ? "FAR WALL" : "LAYER z " + YardInt.lfmt(Lay.z(d, act)) + (act == Lay.center(d) ? " *" : "")), Yui.TITLE, true); x += 100;
+      if (cb(ui, x, 22, ">", Yui.BTN, false, 12)) { boolean wallNow = Lay.role(d, act).equals(Lay.WALL);
+        if (g.far() && wallNow) { /* nothing is beyond the far wall */ }
+        else if (at + 1 < ord.size()) { Lay.setActive(d, ord.get(at + 1)); g.cancel(); y.refresh(false); }
+        else if (ord.size() >= 2) { g.farWall = true; Lay.setActive(d, ord.get(0)); g.cancel(); y.refresh(false); } } x += 28;
       if (cb(ui, x, 70, g.lyBehind ? "GHOSTS" : "ghosts", Yui.BTN, g.lyBehind, 11)) g.lyBehind = !g.lyBehind; x += 74;
     }
     if (cb(ui, x, 62, g.showRig ? "RIG on" : "RIG off", Yui.BTN, g.showRig, 11)) g.showRig = !g.showRig; x += 66;

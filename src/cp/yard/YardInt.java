@@ -97,7 +97,7 @@ final class YardInt {
   }
   boolean hullTool() { return on && (tool.equals("hull") || tool.equals("ammo")); }
   void enter() { chargedInit = false; lockRoom = -1; glide = false; y.settleDrag(); on = true; pend = null; selK = null; selI = -1; mount = -1; dr = null; y.tool = "edit"; y.sel = -1; y.psel = -1; y.band = -1; y.selMount = -1; y.multiOn = false; y.infoKey = ""; }
-  void exit() { y.settleDrag(); dr = null; on = false; if (Lay.onOther(y.d)) { Lay.setActive(y.d, Lay.center(y.d)); y.refresh(false); } pend = null; y.infoKey = ""; }
+  void exit() { y.settleDrag(); dr = null; on = false; farWall = false; if (Lay.onOther(y.d)) { Lay.setActive(y.d, Lay.center(y.d)); y.refresh(false); } pend = null; y.infoKey = ""; }
   void flipKey() { Map<String, Object> o = selItem(); if (o != null && "bed".equals(selK)) { y.pushUndo(y.snap()); o.put("flip", !b(o, "flip")); y.refresh(true); } else flipNext = !flipNext; }
   void cancel() { rpts.clear(); pend = null; selK = null; selI = -1; mount = -1; grp.clear(); boxA = boxB = null; }
 
@@ -566,13 +566,17 @@ final class YardInt {
     y.pushUndo(y.snap()); lst(selK).remove(selI); selK = null; selI = -1; y.refresh(true);
   }
   /** is the layer being edited the outer wall (the planked outside)? */
+  /** looking at the far wall from inside (the layer after the centre) */
+  boolean farWall;
+  boolean far() { return farWall && wallView(); }
   boolean wallView() { return Lay.has(y.d) && Lay.count(y.d) >= 2 && Lay.role(y.d, Lay.active(y.d)).equals(Lay.WALL); }
   /** the gun holes of the wall layer: a round port with a wooden lip and a dark, deep inside, in front of every gun of the layers behind */
   void drawWallHoles(Design d, Gfx.Tf tf) {
     Batch2 dr = y.ui.rects;
     for (Design.Mount m : d.mounts) { Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue; double r = Math.max(9, YardBase.portSize(t) / 2), cx = m.x, cy = m.band != Design.NOBAND ? m.y : m.y - (Jx.tr(t.ph) ? t.ph : 18) * 0.55;
       if (m.band == Design.NOBAND && !insideHull(d, cx, cy)) continue;
-      Gfx.tpoly(dr, ring(cx, cy, r + 3.2), 4, new double[] { 140, 100, 60 }, 1.25, 255, tf, 0, 1);       // the lip: planks around the port
+      Gfx.tpoly(dr, ring(cx, cy, r + 3.2), 4, new double[] { 140, 100, 60 }, far() ? 0.8 : 1.25, 255, tf, 0, 1);       // the lip: planks around the port
+      if (far()) { Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, ring(cx, cy, r * 0.86), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, ring(cx, cy - r * 0.18, r * 0.7), new double[] { 190, 220, 240 }, 140, tf); Gfx.tpoly(dr, ring(cx, cy - r * 0.9, r * 0.9), 4, new double[] { 40, 28, 18 }, 0.25, 110, tf, 0, 1); continue; }   // seen from inside: the port is a bright disc of daylight
       Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
       Gfx.tpoly(dr, ring(cx + r * 0.10, cy + r * 0.12, r * 0.84), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
       Gfx.tpoly(dr, ring(cx + r * 0.22, cy + r * 0.25, r * 0.5), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
@@ -819,13 +823,14 @@ final class YardInt {
     for (double x = xa; x <= xb; x += gs) y.ln(x, Math.max(-YardBase.limY, a[1]), x, Math.min(YardBase.limY, b2[1]), 1, white, 14, tf);
     for (double yy = ya; yy <= yb; yy += gs) y.ln(Math.max(-YardBase.limX, a[0]), yy, Math.min(YardBase.limX, b2[0]), yy, 1, white, 14, tf);
     double[] tm = Gfx.texMatrix(tf);
-    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr0, bl.pts, bl.mat, 1, tf, wallView() ? 255 : 95, lk); }
+    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; if (!far()) Gfx.block(dr0, bl.pts, bl.mat, 1, tf, wallView() ? 255 : 95, lk); }
+    if (far()) GfxCut.innerFace(dr0, d, tf);
     List<Body.ExpPart> parts = Body.expand(d.blocks);
-    if (!d.bands.isEmpty()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
+    if (!d.bands.isEmpty() && !far()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
     { // the beakhead and other free outside parts: only what is outside the hull (what goes inside is cut: it is seen from outside only)
       List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
       for (Design.Paint p : d.paint) if (p.free) for (double[][] pc : (p.ins ? java.util.Collections.singletonList(p.pts) : Geo.clipOutside(p.pts, hp))) { Body.PaintRt q = new Body.PaintRt(); q.free = true; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; fr.add(q); }
-      if (!fr.isEmpty()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
+      if (!fr.isEmpty() && !far()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
     if (wallView()) drawWallHoles(d, tf);
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
