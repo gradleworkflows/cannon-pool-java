@@ -600,7 +600,7 @@ final class YardInt {
     double a = Interior.dkTop(D, Math.min(D.x1, m.x + hw)), b = Interior.dkTop(D, Math.max(D.x0, m.x - hw)), w = Math.min(D.x1, m.x + hw) - Math.max(D.x0, m.x - hw); if (w < 4) return gp;
     double sl = Math.max(-0.7, Math.min(0.7, (a - b) / w)), l = Math.hypot(1, sl), deg = Math.toDegrees(Math.atan(sl)), c = Interior.dkTop(D, m.x);
     for (int i = -4; i <= 4; i++) { double xi = Math.max(D.x0, Math.min(D.x1, m.x + hw * i / 4.0)); c = Math.min(c, Interior.dkTop(D, xi) - sl * (xi - m.x)); }       // rests on the highest points under it
-    return new double[] { sl / l, -1 / l, gp[2], c - m.y };
+    return new double[] { sl / l, -1 / l, gp[2], c - Data.CANNONS[m.type].ph() * l - m.y };       // the pivot of the barrel stands one carriage height above the deck
   }
   boolean gOn(Design.Mount m) { return Lay.onActive(y.d, m.z); }
   Map<String, Object> gunMap(int i) { List<Object> l = y.list("mounts"); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
@@ -904,7 +904,7 @@ final class YardInt {
     if (showGuns && Carriage.has("truck")) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue;          // the carriages of the broadside guns, under the barrels
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
       double[] gp = restPose(d, m, bd); Carriage.drawGun(dr0, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
-    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
+    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.FULL = bd != null && pass == 2; GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
     finally { Gfx.GA = 255; }
     if (showGuns) drawGunRopes(d, tf);
     Struct.Support[] r = report();
