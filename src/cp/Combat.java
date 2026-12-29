@@ -29,6 +29,13 @@ public final class Combat {
   static double ballMass(String obj, double rPx) { double rm = rPx / 100; return BALL_DENS.get(obj) * Math.PI * rm * rm; }
 
   // ---------------------------------------------------------------- state of a ship
+  /** the crew run the guns out for a fight and pull them in after it (a gun left out in the spray rusts, and a rusty gun reloads slowly); a gun that is not out cannot fire */
+  public static void runOut(Body b, double dt) {
+    boolean want = b.player ? b.battle : b.fightT > 0; if (!b.player) b.fightT = Math.max(0, b.fightT - dt);
+    for (Body.Gun c : b.cannons) { if (!c.alive) continue;
+      double tgt = want && !c.off && !c.dummy ? 1 : 0; if (c.outP < tgt) c.outP = Math.min(tgt, c.outP + dt / 2.5); else if (c.outP > tgt) c.outP = Math.max(tgt, c.outP - dt / 2.5);
+      if (c.outP > 0.5 && !b.debris) c.rust = Math.min(1, c.rust + dt / 900); if (c.outP < 0.95 && c.cd < 0.3) c.cd = 0.3; if (c.rust > 0 && c.cd > 0) c.cd += dt * 0.5 * c.rust; }
+  }
   public static double hullFrac(Body b) { double h = 0; for (Blk bl : b.blocks) if (bl.alive) h += bl.hp; return b.maxHp > 0 ? h / b.maxHp : 0; }
   public static boolean fullyUnder(Body b) {
     boolean any = false;

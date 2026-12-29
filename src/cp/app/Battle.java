@@ -41,7 +41,7 @@ public final class Battle {
   public boolean fleet;
   /** the minimum power (0..1 of the power bar) a shot needs; releasing the button before that fires nothing */
   public static double FIRE_MIN = 0.10;
-  boolean prevSalv, prevBell, prevBellFog; public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
+  boolean prevSalv, prevBell, prevBellFog, prevBattle; public Inventory invt = new Inventory(); int dragSlot = -1; public boolean holdOpen; double[] dragAt = new double[2];
   public boolean avail(int slot) { int t = invt.slots[slot]; return t >= 0 && t != Data.KEG && World.S.inv[t] > 0; }
   /** the endless mode: waves of enemies (Game.enemyByWave must be filled) */
   public Battle(Design mine, int[] inv, int invCap) { Game.initEndless(mine, inv, invCap); vs = false; start(); cam = new Cam(1); }
@@ -251,6 +251,7 @@ public final class Battle {
     Factions.load(cp.draw.Art.text("factions_map.json")); Factions.REGION = campaign && voy != null && voy.sea != null && !voy.sea.isEmpty() ? voy.sea : null;
     { boolean yE = in.flagKey && !prevFlagKey; prevFlagKey = in.flagKey; if (yE && !paused && S.player != null && !S.over) Factions.next(S); }
     { boolean gE = in.gunSel && !prevGunSel; prevGunSel = in.gunSel; if (gE && !paused && S.player != null && S.player.squad != null && !S.over) gunSelKey(S); }
+    { boolean btE = in.battleKey && !prevBattle; prevBattle = in.battleKey; if (btE && !paused && S.player != null) { S.player.battle = !S.player.battle; S.say(S.player.battle ? "Battle stations! Run out the guns!" : "Stand down. Guns pulled in, lids shut."); } }
     { boolean bE = in.bell && !prevBell, fE = in.bellFog && !prevBellFog; prevBell = in.bell; prevBellFog = in.bellFog; if ((bE || fE) && !paused && S.player != null) ringKey(S, fE); }
     if (!S.lootGot.isEmpty()) { if (Roster.R != null) cp.Loot.award(new java.util.ArrayList<>(S.lootGot), invt); S.lootGot.clear(); }
     if (!paused) cp.audio.BattleAudio.step(S, cam.cx, 640 / Math.max(0.05, cam.z));

@@ -290,6 +290,7 @@ public final class Game {
         if (Math.abs(dx) < 500 && b.hullFrac() < Raid.MAXHP) th = 0;                                  // a crippled ship stops running: it lets the enemy come alongside (and the boarders)
         Body.Ai A = b.ai; A.t = A.t - dt; if (A.t <= 0) { A.t = 0.5; Combat.aiBoard(b, tg); Combat.aiThink(b, tg); } if (A.board > 0) Combat.aiBoardAct(S, b, tg, dt);
         A.gap = A.gap - dt;
+        b.fightT = 3;
         for (Body.Gun c : b.cannons) if (c.alive) c.cd -= dt * S.catchUp;
         double dist = Math.abs(dx);
         List<Body.AiGun> list;
@@ -309,6 +310,7 @@ public final class Game {
         }
       }
       if (b.player && !b.fixed) for (Body.Gun c : b.cannons) c.cd -= dt * S.catchUp;
+      Combat.runOut(b, dt);
       if (!b.debris && !b.sunk) Inside.updateInside(b, dt);
       if (!b.debris && !b.sunk) { if (b.linkCheck) { b.linkCheck = false; Break.integrity(b); } Break.hangStep(b, dt); }
       if (!b.debris && !b.sunk) Flags.update(S, b, dt);
