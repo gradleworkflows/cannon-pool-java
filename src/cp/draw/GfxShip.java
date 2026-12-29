@@ -16,7 +16,7 @@ public final class GfxShip {
   public static boolean STOW;
   /** how rusty the next gun is drawn (0..1), set by the caller */
   public static double RUST;
-  public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port" };
+  public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port", "sweep port (oar, shut)", "cable port (open, rope)", "ballast port (big, shut)", "musket loophole (slit)" };
   public static final class Bnd { public double t; public double[] col; public int pass; public int shape, lid; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
     public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; lid = bd.lid; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
@@ -155,19 +155,20 @@ public final class GfxShip {
     double sx = -upy, sy = upx;
     if (bnd != null) {
       boolean old = false;       // square ports keep the plain look they always had
-      double hs = Math.min(Data.portSize(t) + (old || !(t.sideArt != null && Jx.tr(t.sk)) ? 0 : t.wid * (t.sk - 1)), bnd.t - 2) / 2;
+      double hs = Math.min(Data.portSize(t) * (bnd.lid == 5 ? 0.55 : bnd.lid == 6 ? 0.85 : bnd.lid == 7 ? 1.5 : bnd.lid == 8 ? 0.45 : 1) + (old || !(t.sideArt != null && Jx.tr(t.sk)) ? 0 : t.wid * (t.sk - 1)), bnd.t - 2) / 2;
       if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       else if (bnd.pass != 2) {
-        double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
+        double a0 = hs * (bnd.shape == 3 ? 1.3 : 1) * (bnd.lid == 8 ? 1.6 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1) * (bnd.lid == 8 ? 0.35 : 1), fw = bnd.fw;
         if (!NOFRAME) portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
         if (!CUT && !NOFRAME && lidClosed(bnd)) { lid(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf); }
         else if (!CUT && !NOFRAME) {
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);
+        if (bnd.lid == 6) { line(dr, bx - sx * a0 * 0.9, by - sy * a0 * 0.9 + 1, bx + sx * a0 * 0.9, by + sy * a0 * 0.9 + 1, 3.2, c(150, 126, 84), GA, tf); line(dr, bx - sx * a0 * 0.9, by - sy * a0 * 0.9 + 1, bx + sx * a0 * 0.9, by + sy * a0 * 0.9 + 1, 1, c(96, 78, 50), GA, tf); }       // the cable runs out through it
         }                   // the lit lower part of the opening: the top is in shadow
       }
       if (bnd.pass == 1) return;
-      if (!CUT && !NOFRAME && lidClosed(bnd)) return;
+      if (!CUT && !NOFRAME && (lidClosed(bnd) || bnd.lid == 6 || bnd.lid == 8)) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
       double[][] open = null; double[] plane = null, shd = null;
@@ -253,7 +254,8 @@ public final class GfxShip {
   }
   /** the frame round a port: plain colour, golden trim (bevelled rings) or wooden planks (a wood colour with the joints between the planks) */
   /** the lid is shut: a lidded port while the guns are stowed, a dummy port always */
-  static boolean lidClosed(Bnd b) { return b.lid == 4 || (b.lid > 0 && b.lid != 2 && STOW) || (b.lid == 2 && STOW); }
+  static boolean noGun(int lid) { return lid >= 4; }
+  static boolean lidClosed(Bnd b) { return b.lid == 4 || b.lid == 5 || b.lid == 7 || (b.lid > 0 && b.lid != 2 && STOW) || (b.lid == 2 && STOW); }
   /** a closed lid in the port: planks, hinge at the top, a flap for the scuttle type, a painted look for the dummy */
   static void lid(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, Tf tf) {
     double[] w = c(124, 88, 52);
