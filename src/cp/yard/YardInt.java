@@ -582,7 +582,10 @@ final class YardInt {
       if (far) { Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 + 0.4, b0 + 0.4, 0), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.86, b0 * 0.86, 0), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.7, b0 * 0.7, b0 * 0.18), new double[] { 190, 220, 240 }, 140, tf); continue; }   // seen from inside: the port is a bright opening of daylight
       Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 + 0.4, b0 + 0.4, 0), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
       Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.84, b0 * 0.84, -b0 * 0.12), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
-      Gfx.tpoly(dr, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0 * 0.5, b0 * 0.5, -b0 * 0.25), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
+      { double[][] win = Gfx.map(tf, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0, b0, 0)); ClipPainter cp2 = new ClipPainter(dr, win); Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null;     // what stands behind the hole: the gun, seen through it only
+        double[] gp = restPose(d, m, bd); boolean sn = GfxShip.NOFRAME; GfxShip.NOFRAME = true;
+        try { if (bd != null && Carriage.has("truck") && t.sideArt != null) Carriage.drawGun(cp2, t, t.len * 0.5, t.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null);
+          GfxShip.FULL = bd != null; GfxShip.cannon(cp2, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 2) : null); } finally { GfxShip.NOFRAME = sn; GfxShip.FULL = false; } } }
   }
   /** the top of the hull at x (smallest y of any block crossing x) */
   static double hullTopAt(Design d, double x) {
