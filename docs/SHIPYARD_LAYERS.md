@@ -11,3 +11,8 @@
 
 ## Built (Dec 25)
 Interior editor, STRUCT mode: left panel **LAYERS (top first)** lists the decks as layers (length of the deck and of the hull at that height), click to select; **Show the layer above** toggle (default ON): the other layers fade (alpha 60), the selected layer is solid with beams/walls, the layer directly above is drawn faint over it (alpha 95). Dashed cyan lines = the two ends of the whole hull + "hull length N m"; yellow ticks = hull ends at the selected layer's height + "hull here N m". Code: `YardInt.leftPanel`, `layerOrder`, `layerAbove`, `drawHullGuides`. Check: `./build.sh LayerShot /tmp/lay 1`. (IntShot has 3 older failures that were failing before this change.)
+
+## Gun ports in battle (design, agreed 2026-12-29)
+- A port has a TYPE: full-lidded, half-port (buckler), scuttle-lidded, unlidded (open), open-topped notch, heavy cannon port, carronade port, swivel socket, musket loophole, sweep port, cable port, ballast port, dummy/false port.
+- Open types let a cannonball fly in: it can hit and break the gun and crew behind the hole. Closed lids and dummy ports act as plain wall.
+- Guns are run OUT in a fight and pulled IN when it is not fight time (so they do not rust); the player orders it ("battle stations" on/off). Run-out guns that stay outside rust. Lids open for run-out, shut when stowed.
