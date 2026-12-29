@@ -156,6 +156,9 @@ public final class YardSec {
     if (showDecks) { double[] A = arr(m); double x = A[0]; for (Design.Deck D : y.td.decks) { if (x < Math.min(D.x0, D.x1) || x > Math.max(D.x0, D.x1)) continue; double yy = Interior.dkC(D, x), hw = Stations.halfOf(A, yy); if (hw <= 0) continue;
       ui.line(sx(-hw), sy(yy), sx(hw), sy(yy), 2, new double[] { 200, 230, 255 }, 190); ui.text(sx(hw) + 4, sy(yy) - 12, 10, "deck", new double[] { 200, 230, 255 }, false); } }
     List<Object> P = prof(m); for (int i = 0; i < P.size(); i++) { double[] q = pt(P.get(i)); for (int s = -1; s <= 1; s += 2) { double px = sx(s * q[1]), py = sy(q[0]); boolean on = i == selPt, hot = Math.hypot(in.mx - px, in.my - py) < 11; ui.rect(px - 4.5, py - 4.5, 9, 9, on ? YEL : (hot ? new double[] { 255, 255, 255 } : new double[] { 30, 40, 60 }), 255); ui.rect(px - 3, py - 3, 6, 6, on ? new double[] { 255, 120, 40 } : (s > 0 ? new double[] { 120, 220, 255 } : new double[] { 120, 160, 200 }), 255); } }
+    { double[] A2 = arr(m); double hw = 0, ymin = 1e9, ymax = -1e9, yw = 0; for (Object pp : prof(m)) { double[] q = pt(pp); if (q[1] > hw) { hw = q[1]; yw = q[0]; } ymin = Math.min(ymin, q[0]); ymax = Math.max(ymax, q[0]); }
+      double PXM = Data.PX_PER_M; double[] RC = { 190, 215, 240 }; if (hw > 0) { double py = sy(yw) - 16; ui.line(sx(-hw), py, sx(hw), py, 1.5, RC, 220); ui.line(sx(-hw), py - 6, sx(-hw), py + 6, 1.5, RC, 220); ui.line(sx(hw), py - 6, sx(hw), py + 6, 1.5, RC, 220); ui.text(sx(0), py - 16, 12, String.format(Locale.ROOT, "width of this cut: %.1f m", 2 * hw / PXM), RC, true);
+        double vx = sx(hw) + 26; ui.line(vx, sy(ymin), vx, sy(ymax), 1.5, RC, 220); ui.line(vx - 6, sy(ymin), vx + 6, sy(ymin), 1.5, RC, 220); ui.line(vx - 6, sy(ymax), vx + 6, sy(ymax), 1.5, RC, 220); ui.text(vx + 8, (sy(ymin) + sy(ymax)) / 2 - 6, 11, String.format(Locale.ROOT, "%.1f m", (ymax - ymin) / PXM), RC, false); } }
     ui.text(CX + 10, CY + 8, 13, "LAYER " + (sel + 1) + " of " + o.size() + "   x = " + fmt(n(m, "x", 0)) + (flag(m, "castle") ? "   CASTLE" : "") + (flag(m, "hid") ? "   (hidden)" : ""), Yui.HEAD, false);
     ui.text(CX + CW - 300, CY + 8, 11, "wheel zoom | click outline: add | Del: remove | [ ] layer", new double[] { 170, 190, 215 }, false);
     ui.text(CX + CW / 2, CY + CH - 16, 11, "behind (towards the stern) = cyan, in front (towards the bow) = orange", new double[] { 150, 170, 200 }, true);
@@ -164,14 +167,19 @@ public final class YardSec {
     ui.panel(SX - 6, SY - 4, SW + 12, SH + 8, 238); ui.rect(SX, SY, SW, SH, new double[] { 8, 20, 40 }, 255);
     ui.text(SX + 10, SY + 6, 12, "SIDE VIEW: every layer along the hull. Click one to pick it, drag a line to move it.", Yui.HEAD, false);
     double[] bx = stripBox(o); double top = 1e9, bot = -1e9; for (Map<String, Object> q : o) for (Object p : prof(q)) { double v = pt(p)[0]; top = Math.min(top, v); bot = Math.max(bot, v); }
-    double ss = Math.min((SW - 40) / (bx[1] - bx[0]), (SH - 70) / Math.max(1, bot - top)); double ox = SX + 20, oy = SY + 40 - top * ss + ((SH - 70) - (bot - top) * ss) / 2;
+    double ss = Math.min((SW - 40) / (bx[1] - bx[0]), (SH - 120) / Math.max(1, bot - top)); double ox = SX + 20, oy = SY + 66 - top * ss + ((SH - 120) - (bot - top) * ss) / 2;
     List<Map<String, Object>> a = new ArrayList<>(o); a.sort((u, v) -> Double.compare(n(u, "x", 0), n(v, "x", 0)));
     int k = a.size(); double[][] sil = new double[2 * k][]; for (int i = 0; i < k; i++) { List<Object> P = prof(a.get(i)); double px = ox + (n(a.get(i), "x", 0) - bx[0]) * ss; sil[i] = new double[] { px, oy + pt(P.get(0))[0] * ss }; sil[2 * k - 1 - i] = new double[] { px, oy + pt(P.get(P.size() - 1))[0] * ss }; }
     ui.rects.fill(sil, WOOD[0], WOOD[1], WOOD[2], 70);
     for (int i = 0; i < k; i++) { Map<String, Object> q = a.get(i); List<Object> P = prof(q); double px = ox + (n(q, "x", 0) - bx[0]) * ss, y0 = oy + pt(P.get(0))[0] * ss, y1 = oy + pt(P.get(P.size() - 1))[0] * ss; boolean s = q == o.get(sel), c = flag(q, "castle"), h = flag(q, "hid");
       double[] col = s ? YEL : (c ? ORANGE : CYAN); ui.line(px, y0, px, y1, s ? 3 : 1.5, col, h ? 70 : 230); ui.rect(px - 3, y0 - 3, 6, 6, col, h ? 90 : 255); ui.text(px, y1 + 6, 10, "L" + (o.indexOf(q) + 1), col, true); }
+    { double xmin = n(a.get(0), "x", 0), xmax = n(a.get(k - 1), "x", 0), PXM = Data.PX_PER_M, ry = SY + 38; double[] RC = { 190, 215, 240 };      // the guide line: how long the side view is, in metres
+      double px0 = ox + (xmin - bx[0]) * ss, px1 = ox + (xmax - bx[0]) * ss; ui.line(px0, ry, px1, ry, 1.5, RC, 200); ui.line(px0, ry - 6, px0, ry + 6, 1.5, RC, 220); ui.line(px1, ry - 6, px1, ry + 6, 1.5, RC, 220);
+      for (double t = 0; t * PXM <= xmax - xmin + 1e-6; t += 5) { double px = ox + (xmin + t * PXM - bx[0]) * ss; boolean big = t % 10 == 0; ui.line(px, ry, px, ry + (big ? 6 : 3), 1, RC, 200); if (big && t > 0 && (xmax - xmin) / PXM - t > 3) ui.text(px, ry + 7, 9, (long) t + " m", RC, true); }
+      ui.text((px0 + px1) / 2, ry - 15, 11, String.format(Locale.ROOT, "hull length %.1f m", (xmax - xmin) / PXM), RC, true);
+      double sxp = ox + (n(o.get(sel), "x", 0) - bx[0]) * ss; ui.rect(sxp - 3, ry - 3, 6, 6, YEL, 255); ui.text(SX + SW - 12 - 215, SY + 23, 11, String.format(Locale.ROOT, "this cut: %.1f m from the left end", (n(o.get(sel), "x", 0) - xmin) / PXM), YEL, false); }
     boolean sternLeft = y.td.fwdSign() > 0; ui.text(SX + 10, SY + SH - 18, 11, sternLeft ? "<- STERN" : "BOW ->", new double[] { 170, 190, 215 }, false); ui.text(SX + SW - 70, SY + SH - 18, 11, sternLeft ? "BOW ->" : "<- STERN", new double[] { 170, 190, 215 }, false);
-    ui.text(SX + SW / 2, SY + SH - 18, 11, "orange = castle", ORANGE, true);
+    ui.text(SX + SW / 2 - 110, SY + SH - 18, 11, "orange = castle", ORANGE, true);
   }
   void leftPanel(Yui l, List<Map<String, Object>> o) {
     YIn in = y.in; l.begin(in, LX, PY, LW, PH); l.title("LAYERS (bow to stern)");
