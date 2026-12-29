@@ -576,7 +576,7 @@ final class YardInt {
     for (Design.Mount m : d.mounts) { Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue; double r = Math.max(9, YardBase.portSize(t) / 2), cx = m.x, cy = m.band != Design.NOBAND ? m.y : m.y - (Jx.tr(t.ph) ? t.ph : 18) * 0.55;
       if (m.band == Design.NOBAND && !insideHull(d, cx, cy)) continue;
       Gfx.tpoly(dr, ring(cx, cy, r + 3.2), 4, new double[] { 140, 100, 60 }, far() ? 0.8 : 1.25, 255, tf, 0, 1);       // the lip: planks around the port
-      if (far()) { Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, ring(cx, cy, r * 0.86), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, ring(cx, cy - r * 0.18, r * 0.7), new double[] { 190, 220, 240 }, 140, tf); Gfx.tpoly(dr, ring(cx, cy - r * 0.9, r * 0.9), 4, new double[] { 40, 28, 18 }, 0.25, 110, tf, 0, 1); continue; }   // seen from inside: the port is a bright disc of daylight
+      if (far()) { Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 60, 42, 26 }, 0.45, 255, tf, 0, 1); Gfx.poly(dr, ring(cx, cy, r * 0.86), new double[] { 150, 195, 225 }, 255, tf); Gfx.poly(dr, ring(cx, cy - r * 0.18, r * 0.7), new double[] { 190, 220, 240 }, 140, tf); continue; }   // seen from inside: the port is a bright disc of daylight
       Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
       Gfx.tpoly(dr, ring(cx + r * 0.10, cy + r * 0.12, r * 0.84), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
       Gfx.tpoly(dr, ring(cx + r * 0.22, cy + r * 0.25, r * 0.5), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
@@ -851,7 +851,7 @@ final class YardInt {
       GfxInside.interior(dr0, cur1, d.beams, d.walls, tf, 255, parts, hot);
       if (!gh.isEmpty()) GfxInside.interior(dr0, gh, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 95, parts, null);
     } else GfxInside.interior(dr0, d.decks, rooms() ? new ArrayList<Design.Beam>() : d.beams, d.walls, tf, 255, parts, hot);
-    if (!wallView()) GfxCut.wall(dr0, d, tf);                                                // the hull edge: a solid wood wall in front of the rooms and decks, thickness = the hull thickness slider, thicker toward the keel by the fill slider
+    if (!wallView() || far()) GfxCut.wall(dr0, d, tf);                                                // the hull edge: a solid wood wall in front of the rooms and decks, thickness = the hull thickness slider, thicker toward the keel by the fill slider
     if (!rooms() && !wallView()) drawHullGuides(d, tf, parts);
     if (!rooms() && showStress) for (double[] an : hm.anchors) { double[] q = y.dtf(an[0], an[1]); double[] c = an[2] > 1 ? new double[] { 240, 60, 50 } : an[2] > 0.8 ? new double[] { 245, 140, 50 } : an[2] > 0.5 ? new double[] { 230, 200, 70 } : new double[] { 70, 190, 110 }; y.ring(q[0], q[1], 3.5, c, 230); }
     drawGroup(tf);
