@@ -27,10 +27,12 @@ public final class Lay {
   /** layer indexes from the outside (largest z) to the centre */
   public static List<Integer> order(Map<String, Object> d) { List<Integer> r = new ArrayList<>(); for (int i = 0; i < count(d); i++) r.add(i); r.sort((a, b) -> Double.compare(z(d, b), z(d, a))); return r; }
   static Map<String, Object> copyItems(Map<String, Object> src) { Map<String, Object> m = new LinkedHashMap<>(); for (String k : KEYS) { List<Object> l = L(src.get(k)); m.put(k, l == null ? new ArrayList<Object>() : (List<Object>) Js.clone(l)); } return m; }
+  /** a new base layer: the decks, beams, walls, stairs, beds, anchors and doors of the layer it is made from, but no rooms and no furniture (those are set per layer) */
+  static Map<String, Object> copyBase(Map<String, Object> src) { Map<String, Object> m = copyItems(src); m.put("rooms", new ArrayList<Object>()); m.put("furn", new ArrayList<Object>()); return m; }
   /** the interior map of a layer (the design map itself for the centre); a layer that has none yet gets a copy of the centre's */
   public static Map<String, Object> items(Map<String, Object> d, int i) {
     if (!has(d) || i == center(d) || i < 0) return d;
-    Map<String, Object> m = layer(d, i); Map<String, Object> it = O(m.get("items")); if (it == null) { it = copyItems(d); m.put("items", it); } return it;
+    Map<String, Object> m = layer(d, i); Map<String, Object> it = O(m.get("items")); if (it == null) { it = copyBase(d); m.put("items", it); } return it;
   }
   public static Map<String, Object> activeItems(Map<String, Object> d) { return onOther(d) ? items(d, active(d)) : d; }
   /** the design map as the layer `i` sees it (a shallow copy with that layer's interior in place), for parsing into a typed Design */
@@ -41,11 +43,11 @@ public final class Lay {
   public static Map<String, Object> activeView(Map<String, Object> d) { return view(d, active(d)); }
   /** make `n` layers from the hull's outside to the centre; the interior of the centre is copied into every one */
   public static void make(Map<String, Object> d, double[] zs) {
-    List<Object> out = new ArrayList<>(); for (double z : zs) { Map<String, Object> m = new LinkedHashMap<>(); m.put("z", z); if (z != 0) m.put("items", copyItems(d)); out.add(m); }
+    List<Object> out = new ArrayList<>(); for (double z : zs) { Map<String, Object> m = new LinkedHashMap<>(); m.put("z", z); if (z != 0) m.put("items", copyBase(d)); out.add(m); }
     d.put("layers", out); d.put("lact", (double) center(d));
   }
   public static int add(Map<String, Object> d, double z, int copyFrom) {
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("z", z); m.put("items", copyItems(items(d, copyFrom))); all(d).add(m); return count(d) - 1;
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("z", z); m.put("items", copyBase(items(d, copyFrom))); all(d).add(m); return count(d) - 1;
   }
   public static void remove(Map<String, Object> d, int i) { int a = active(d); all(d).remove(i); d.put("lact", (double) (a == i ? center(d) : a > i ? a - 1 : a)); }
   /** layer roles. WALL = the outermost layer (its mirror is the other side of the ship): the planked outside, only gun holes, nothing stands on it. BASE = the inside of the hull (the centre is always base). CASTLE = the hanging sterncastle structure. Only "castle" is stored (d.layers[i].role); the wall is always the outermost layer. */

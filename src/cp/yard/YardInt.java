@@ -943,7 +943,7 @@ final class YardInt {
       double za = Lay.z(dd, act), nz = Double.NaN; double nb = act == cen ? 1e18 : -1e18;
       for (int i = 0; i < Lay.count(dd); i++) { double z = Lay.z(dd, i); if (act == cen ? (z > za && z < nb) : (z < za && z > nb)) nb = z; }
       if (act == cen) nz = nb > 1e17 ? 20 : Math.round((za + nb) / 2); else nz = nb < -1e17 ? Math.round(za / 2) : Math.round((za + nb) / 2);
-      if (Double.isNaN(nz) || Math.abs(nz - za) < 1 || (act != cen && nb > -1e17 && Math.abs(nz - nb) < 1)) y.flash("No room for another layer here"); else { y.pushUndo(y.snap()); int ni = Lay.add(dd, nz, act); if (g2 == 0) Lay.setCastle(dd, ni, true); Lay.setActive(dd, ni); cancel(); y.refresh(true); y.flash("Layer added at z " + lfmt(nz) + " (a copy of the one you were on)"); }
+      if (Double.isNaN(nz) || Math.abs(nz - za) < 1 || (act != cen && nb > -1e17 && Math.abs(nz - nb) < 1)) y.flash("No room for another layer here"); else { y.pushUndo(y.snap()); int ni = Lay.add(dd, nz, act); if (g2 == 0) Lay.setCastle(dd, ni, true); Lay.setActive(dd, ni); cancel(); y.refresh(true); y.flash("Layer added at z " + lfmt(nz) + " (decks, beams, walls and stairs copied; no rooms or furniture)"); }
     }
     if (g == 1) { if (act == cen) y.flash("The centre layer is the ship itself: it cannot be deleted"); else { y.pushUndo(y.snap()); Lay.remove(dd, act); cancel(); y.refresh(true); } }
     Map<String, Object> am = Lay.layer(dd, Lay.active(dd)); act = Lay.active(dd);
