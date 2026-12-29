@@ -127,7 +127,8 @@ public final class Dsg {
         if (t.side == false && t.sideSet) return nm + " is too big for a gun port: put it on deck";
         if (Bands.tAt(bd, m.x) < t.wid + 8) return nm + " needs a band at least " + fmt(t.wid + 8) + " px thick where it sits";
         boolean on = false; for (Block bl : d.blocks) if (pointInPolyAny(bl.pts, m.x, m.y)) { on = true; break; } if (!on) return nm + " is not on the hull";
-      } else if (t.decks > 1 && hullDepthAt(d, m.x) < t.decks * DECK_PX) return nm + " needs " + fmt(t.decks) + " decks of hull under it (" + fmt(t.decks * DECK_PX) + " px)";
+      } else if (!d.inFree(m.x, m.y - 6)) return nm + " is inside the solid hull wall: solid wood cannot hold a gun (move it in, or make the wall thinner)";
+      else if (t.decks > 1 && hullDepthAt(d, m.x) < t.decks * DECK_PX) return nm + " needs " + fmt(t.decks) + " decks of hull under it (" + fmt(t.decks * DECK_PX) + " px)";
     }
     Integer[] order = new Integer[n]; for (int i = 0; i < n; i++) order[i] = i; Arrays.sort(order, (a, b) -> Double.compare(ms.get(a).x, ms.get(b).x));
     for (int a = 0; a < n; a++) {

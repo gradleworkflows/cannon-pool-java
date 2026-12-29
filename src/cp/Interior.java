@@ -135,7 +135,7 @@ public final class Interior {
   }
   public static double[] hullSpanAtY(List<Block> blocks, double y) {
     double lo = Double.POSITIVE_INFINITY, hi = Double.NEGATIVE_INFINITY;
-    for (Block bl : blocks) { double[][] P = bl.pts; for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; if ((a[1] - y) * (b[1] - y) > 0 || a[1] == b[1]) continue; double x = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); double t = bl.wallT(i, y); if (t > 0) { double[] nw = bl.inward(i); if (Math.abs(nw[0]) > 0.02) x += Math.signum(nw[0]) * t / Math.max(0.35, Math.abs(nw[0])); } lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+    for (Block bl : blocks) { double[][] P = bl.pts; for (int i = 0; i < P.length; i++) { double[] a = P[i], b = P[(i + 1) % P.length]; if ((a[1] - y) * (b[1] - y) > 0 || a[1] == b[1]) continue; double x = a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); double t = bl.wallT(i, x, y); if (t > 0) { double[] nw = bl.inward(i); if (Math.abs(nw[0]) > 0.02) x += Math.signum(nw[0]) * t / Math.max(0.35, Math.abs(nw[0])); } lo = Math.min(lo, x); hi = Math.max(hi, x); } }
     return hi > lo ? new double[] { lo, hi } : null;
   }
   /** the block of a list that carries a point (mounts etc.) */

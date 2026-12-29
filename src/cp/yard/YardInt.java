@@ -12,7 +12,7 @@ import java.util.*;
 /** The interior editor of the shipyard (js: dockint.js): decks, beams, the supports under the guns, and the crew quarters (bunk beds and stairs).
  *  The yard hands it the mouse, the panels and the drawing while it is on; the normal editor is hidden, the hull turns see-through and the guns become ghosts. */
 final class YardInt {
-  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "sel", "Select / edit (click, then drag the handles)" } };
+  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "wthick", "Wall thickness: click the hull wall to make it thicker there (Shift+click takes a brushed area away)" }, { "sel", "Select / edit (click, then drag the handles)" } };
   static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false, night = false, showGuns = true, showRig = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
@@ -435,6 +435,7 @@ final class YardInt {
     switch (tool) {
       case "deck": addDeck(d, lp[1]); pend = null; break;
       case "hdoor": addHDoor(d, lp); break;
+      case "wthick": brushWall(d, lp, shift); break;
       case "bed": addBed(d, lp); break;
       case "hammock": addBed(d, lp, true); break;
       case "open": pressOpen(d, lp, shift); break;
@@ -709,6 +710,25 @@ final class YardInt {
     if (u.btn("LIFT items out of the hull wall")) liftFromWall();
     y.thickness(u);
   }
+  double brushR = 60, brushK = 3;
+  /** the wall thickness brush: a click on the wall adds a thick area there (radius and strength from the panel); Shift+click removes the nearest brushed area */
+  void brushWall(Design d, double[] lp, boolean shift) {
+    List<Object> pl = y.list("wpatch");
+    if (shift) { int bi = -1; double bd = 1e9; for (int i = 0; i < d.wpatch.size(); i++) { double[] q = d.wpatch.get(i); double dd = Math.hypot(lp[0] - q[0], lp[1] - q[1]); if (dd < Math.max(12, q[2]) && dd < bd) { bd = dd; bi = i; } } if (bi < 0) { y.flash("No brushed area here"); return; } y.pushUndo(y.snap()); pl.remove(bi); y.refresh(true); return; }
+    boolean near = false; for (Block bl : d.blocks) { if (bl.pts == null) continue; for (int i = 0; i < bl.pts.length && !near; i++) { double[] a = bl.pts[i], e = bl.pts[(i + 1) % bl.pts.length]; double dx = e[0] - a[0], dy = e[1] - a[1], l2 = dx * dx + dy * dy; if (l2 < 1e-9) continue; double u = Math.max(0, Math.min(1, ((lp[0] - a[0]) * dx + (lp[1] - a[1]) * dy) / l2)); if (Math.hypot(lp[0] - a[0] - dx * u, lp[1] - a[1] - dy * u) < 14 + brushR * 0.3) near = true; } }
+    if (!near) { y.flash("Click on the hull wall"); return; }
+    y.pushUndo(y.snap()); List<Object> q = new ArrayList<>(); q.add(Math.round(lp[0] * 10) / 10.0); q.add(Math.round(lp[1] * 10) / 10.0); q.add(brushR); q.add(brushK); pl.add(q); y.refresh(true);
+  }
+  void wallPanel(Yui u) {
+    u.head("WALL THICKNESS BRUSH");
+    u.hint("The hull wall is thin by default. Make all of it thicker with the hull thickness slider, or brush the places that need it (a gun deck, the bow, the keel). Click the wall to add a thick area; Shift+click an area to take it away. Nothing (a gun, a bed, furniture) may stand inside the wood.");
+    brushR = Math.max(20, Math.min(200, u.slider("brushR", null, Math.round(brushR), 20, 200, 5, "%.0f")));
+    u.label("brush radius " + Math.round(brushR) + " px", Yui.TITLE);
+    brushK = Math.max(1.5, Math.min(6, u.slider("brushK", null, Math.round(brushK * 10), 15, 60, 1, "%.0f") / 10));
+    u.label("thicker by x" + String.format("%.1f", brushK), Yui.TITLE);
+    u.hint(y.td.wpatch.size() + " brushed area(s)."); if (!y.td.wpatch.isEmpty() && u.btn("Remove all brushed areas", Yui.RED, false)) { y.pushUndo(y.snap()); y.list("wpatch").clear(); y.refresh(true); }
+    y.thickness(u);
+  }
   /** furniture and beds that stand inside the solid wall (after it was made thicker) are set back on the floor that is now free: the nearest floor or deck above them */
   void liftFromWall() {
     Design d = y.td; int moved = 0; y.pushUndo(y.snap());
@@ -971,7 +991,7 @@ final class YardInt {
     if (tool.equals("open")) u.hint("Opening tool: click the edge of a castle or other structure to open a stretch of its wall to the hull.", Yui.HINT, 10.5);
   }
   static String shortName(String id) {
-    switch (id) { case "hull": return "Hull shape"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }
+    switch (id) { case "hull": return "Hull shape"; case "wthick": return "Wall thickness"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }
   }
   static int roomCount(Design d, String type) { int c = 0; for (Design.Room r : d.rooms) if (r.type.equals(type)) c++; return c; }
   /** the required rooms and hold stores the ship does not have yet (a hint for now: sailing is not blocked) */
