@@ -12,9 +12,12 @@ public final class GfxShip {
   static final double RAD = Math.PI / 180;
   /** the cutaway view: a gun port is an open hole (nothing dark behind it), the gun inside shows through it */
   public static boolean CUT;
-  public static final class Bnd { public double t; public double[] col; public int pass; public int shape; public double[] frame, frame0; public double fw = 2; public int style, wood;
+  /** guns pulled in (not fight time): lidded ports show their closed lid and no barrel */
+  public static boolean STOW;
+  public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port" };
+  public static final class Bnd { public double t; public double[] col; public int pass; public int shape, lid; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
-    public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
+    public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; lid = bd.lid; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
 
   /** how much of its length the next gun shows: a gun that is turning round is foreshortened (set by the caller, read and reset by cannon()) */
   public static double LEN = 1;
@@ -155,12 +158,14 @@ public final class GfxShip {
       else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
         if (!NOFRAME) portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
-        if (!CUT && !NOFRAME) {
+        if (!CUT && !NOFRAME && lidClosed(bnd)) { lid(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf); }
+        else if (!CUT && !NOFRAME) {
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);
         }                   // the lit lower part of the opening: the top is in shadow
       }
       if (bnd.pass == 1) return;
+      if (!CUT && !NOFRAME && lidClosed(bnd)) return;
       double L = Data.bandBarrel(t, aimDeg) * ls, w = t.wid / 2, side = dx >= 0 ? 1 : -1, gx = bx, gy = by;
       if (full) { L = tl; gx = bx - dx * 0.4 * tl; gy = by - dy * 0.4 * tl; }
       double[][] open = null; double[] plane = null, shd = null;
@@ -245,6 +250,19 @@ public final class GfxShip {
     return L.toArray(new double[0][]);
   }
   /** the frame round a port: plain colour, golden trim (bevelled rings) or wooden planks (a wood colour with the joints between the planks) */
+  /** the lid is shut: a lidded port while the guns are stowed, a dummy port always */
+  static boolean lidClosed(Bnd b) { return b.lid == 4 || (b.lid > 0 && b.lid != 2 && STOW) || (b.lid == 2 && STOW); }
+  /** a closed lid in the port: planks, hinge at the top, a flap for the scuttle type, a painted look for the dummy */
+  static void lid(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, Tf tf) {
+    double[] w = c(124, 88, 52);
+    Gfx.tpoly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), 4, bnd.lid == 4 ? c(150, 112, 70) : w, 0.9, GA, tf, 0, 1);
+    int n = 4; for (int i = 1; i < n; i++) { double f = -1 + 2.0 * i / n; line(dr, bx + sx * a0 * f - upx * b0 * 0.92, by + sy * a0 * f - upy * b0 * 0.92, bx + sx * a0 * f + upx * b0 * 0.92, by + sy * a0 * f + upy * b0 * 0.92, 0.7, rgb(w, 0.32), GA, tf); }
+    line(dr, bx - sx * a0 * 0.9 + upx * b0 * 0.15, by - sy * a0 * 0.9 + upy * b0 * 0.15, bx + sx * a0 * 0.9 + upx * b0 * 0.15, by + sy * a0 * 0.9 + upy * b0 * 0.15, 0.6, rgb(w, 0.3), GA, tf);       // the seam of the half-ports
+    double[] iron = c(60, 58, 56);
+    if (bnd.lid != 2) for (int sd = -1; sd <= 1; sd += 2) line(dr, bx + sx * a0 * 0.55 * sd + upx * b0 * 0.85, by + sy * a0 * 0.55 * sd + upy * b0 * 0.85, bx + sx * a0 * 0.85 * sd + upx * b0 * 0.85, by + sy * a0 * 0.85 * sd + upy * b0 * 0.85, 1.3, iron, GA, tf);     // the hinges at the top
+    if (bnd.lid == 3) poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.28, b0 * 0.28, 0), rgb(w, 0.28), GA, tf);       // the little flap
+    if (bnd.lid == 1 || bnd.lid == 3) { double[] r = { bx - upx * b0 * 0.6, by - upy * b0 * 0.6 }; poly(dr, new double[][] { { r[0] + sx * 1.3, r[1] + sy * 1.3 }, { r[0] - sx * 1.3, r[1] - sy * 1.3 }, { r[0] - sx * 1.3 - upx * 2, r[1] - sy * 1.3 - upy * 2 }, { r[0] + sx * 1.3 - upx * 2, r[1] + sy * 1.3 - upy * 2 } }, iron, GA, tf); }
+  }
   static void portFrame(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, double fw, Tf tf) {
     int k = bnd.shape;
     if (CUT) {       // cutaway: the port is an open hole, only its frame is drawn as a ring (the inside shows through)

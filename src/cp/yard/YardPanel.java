@@ -7,6 +7,7 @@ import static cp.yard.Js.*;
 import cp.*;
 import cp.draw.Art;
 import cp.draw.Gfx;
+import cp.draw.GfxShip;
 import cp.app.Ui;
 import java.util.*;
 
@@ -674,6 +675,11 @@ public abstract class YardPanel extends YardDraw {
       if (gg == 2 || gg == 3) { f = f < 0 ? (gg == 2 ? 0 : nc2 - 1) : f + (gg == 2 ? 1 : -1); if (f < 0 || f >= nc2) b.remove("pf"); else b.put("pf", (double) f); }
       if (gg == 4) b.remove("pf");
       if (gg == 5) { double w = n(b, "pw", 2) + 1; if (w > 5) w = 1; b.put("pw", w); } }); }
+    { int ld0 = bd != null ? (int) n(bd, "lid", 0) : 0; String[] ln = GfxShip.LIDS;
+      g = y.grid(new String[] { "Port lid: " + ln[ld0 % ln.length] + " (next)", "Port lid: previous", "Preview: guns " + (GfxShip.STOW ? "STOWED (pulled in)" : "RUN OUT") }, 1, -1);
+      if (g == 2) GfxShip.STOW = !GfxShip.STOW;
+      if (g == 0 || g == 1) { final int gg = g; withBand((b, dd) -> { int k = ((int) n(b, "lid", 0) + (gg == 0 ? 1 : ln.length - 1)) % ln.length; if (k == 0) b.remove("lid"); else b.put("lid", (double) k); }); }
+      y.hint("Lidded ports: the lid is shut while the guns are pulled in (not fight time) and open for a fight. A dummy port is always shut: a painted fake, no gun behind it, to look more dangerous than the ship is."); }
     String[] fs = { "plain colour", "GOLDEN TRIM", "WOODEN PLANKS" }; int ps0 = bd != null ? (int) n(bd, "pst", 0) % 3 : 0, nw = Math.max(1, Art.WOOD.size());
     g = y.grid(new String[] { "Port frame made of: " + fs[ps0] + " (next)", "Port frame made of: previous", "Frame wood: next", "Frame wood: previous" }, 2, -1);
     if (g >= 0) { final int gg = g, nw2 = nw; withBand((b, dd) -> {

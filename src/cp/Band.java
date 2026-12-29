@@ -13,6 +13,8 @@ public final class Band {
   /** sub-band: index of the band it follows (-1 = none), side (-1 above / +1 below the parent) and gap to the parent edge; parent is linked by Design */
   /** gun ports of this band: shape (0 square, 1 round, 2 arched, 3 wide), frame colour (-1 = the band colour, darkened), frame width (<=0 = default 2) */
   public int pk, pf = -1, pst, pwd; public double pw;
+  /** port lid type: 0 open (no lid), 1 full lid (top-hinged), 2 half-port (shutters round the run-out barrel), 3 scuttle-lidded (lid with a small flap), 4 dummy / false port (painted lid, never opens, no gun behind) */
+  public int lid;
   /** side details hung on the band: kind (0 none, 1 vertical ribs, 2 channels with chain plates, 3 entry ladder), step between them, height, width, first position (x of the first one) */
   /** x of the guns in the ports of this band, sorted (set by Design): ribs and channels then sit exactly between them */ public double[] gx;
   /** look of the details: colour (-1 = the band colour), made of (0 plain, 1 golden trim, 2 wood texture), wood, tint strength */ public int vc = -1, vst, vwd; public double vk = 1;
@@ -29,7 +31,7 @@ public final class Band {
     b.rt = num(j, "rt"); b.zl = num(j, "zl"); b.zh = num(j, "zh"); b.ea = num(j, "ea"); b.eb = num(j, "eb"); b.dc = num(j, "dc");
     b.c = (int) num(j, "c", 0); if (has(j, "tex")) b.tex = (int) num(j, "tex"); if (has(j, "trim")) b.trim = (int) num(j, "trim");
     if (has(j, "d")) b.d = (int) num(j, "d"); b.zz = bool(j, "zz"); b.gs = bool(j, "gs"); b.pts = pts(j.get("pts")); b.tp = pts(j.get("tp"));
-    b.pk = (int) num(j, "pk", 0); b.pf = has(j, "pf") ? (int) num(j, "pf") : -1; b.pw = num(j, "pw", 0); b.vc = has(j, "vc") ? (int) num(j, "vc") : -1; b.vst = (int) num(j, "vst", 0); b.vwd = (int) num(j, "vwd", 0); b.vk = num(j, "vk", 1); b.vl = (int) num(j, "vl", 0); b.vr = num(j, "vr", 6); b.vo = arr(j.get("vo")); b.vt = (int) num(j, "vt", 0); b.vn = Math.max(1, Math.min(4, (int) num(j, "vn", 1))); b.vs = num(j, "vs", 40); b.vh = num(j, "vh", 30); b.vw = num(j, "vw", 3); b.vp = num(j, "vp", 0); b.pst = (int) num(j, "pst", 0); b.pwd = (int) num(j, "pwd", 0);
+    b.pk = (int) num(j, "pk", 0); b.lid = (int) num(j, "lid", 0); b.pf = has(j, "pf") ? (int) num(j, "pf") : -1; b.pw = num(j, "pw", 0); b.vc = has(j, "vc") ? (int) num(j, "vc") : -1; b.vst = (int) num(j, "vst", 0); b.vwd = (int) num(j, "vwd", 0); b.vk = num(j, "vk", 1); b.vl = (int) num(j, "vl", 0); b.vr = num(j, "vr", 6); b.vo = arr(j.get("vo")); b.vt = (int) num(j, "vt", 0); b.vn = Math.max(1, Math.min(4, (int) num(j, "vn", 1))); b.vs = num(j, "vs", 40); b.vh = num(j, "vh", 30); b.vw = num(j, "vw", 3); b.vp = num(j, "vp", 0); b.pst = (int) num(j, "pst", 0); b.pwd = (int) num(j, "pwd", 0);
     if (has(j, "par")) { b.par = (int) num(j, "par"); b.ps = num(j, "ps", 1) < 0 ? -1 : 1; b.pg = num(j, "pg", 0); }
     b.tint = arr(j.get("tint")); if (has(j, "wrap")) b.wrap = (int) num(j, "wrap");
     return b;
