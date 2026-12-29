@@ -201,6 +201,18 @@ public abstract class YardDraw extends YardTools {
     String[] ks = { "bow", "stern" }; for (int i = 0; i < 2; i++) { if (!(d.get(ks[i]) instanceof List)) continue; List<Object> pt = L(d.get(ks[i])); if (pt.size() < 2) continue; double[] q = dtf(n(pt.get(0), 0), n(pt.get(1), 0));
       double[] pur = { 170, 70, 230 }; ring(q[0], q[1], 11, C_DARK, 255); ring(q[0], q[1], 9, pur, 255); ui.text(q[0], q[1] - 26, 12, i == 0 ? "BOW" : "STERN", new double[] { 225, 180, 255 }, true); }
   }
+  /** the layers of the ship seen end-on: each one is a slice across the beam (z), the same on both sides of the centre; the thickness of each in metres and its kind (wall / base / sterncastle) */
+  void drawEndLayers(Gfx.Tf tf, double cx, double T, double B) {
+    if (!Lay.has(d)) return; List<Integer> ord = Lay.order(d); List<Double> zs = new ArrayList<>(); List<Integer> idx = new ArrayList<>();
+    for (int i : ord) { double z = Math.abs(Lay.z(d, i)); boolean dup = false; for (double q : zs) if (Math.abs(q - z) < 0.5) dup = true; if (!dup) { zs.add(z); idx.add(i); } }
+    int n = zs.size(); int act = Lay.active(d);
+    for (int k = 0; k < n; k++) { int li = idx.get(k); double z = zs.get(k), lo = k == 0 ? 0 : (zs.get(k - 1) + z) / 2, hi = k == n - 1 ? z + (z - lo) : (z + zs.get(k + 1)) / 2; String role = Lay.role(d, li); boolean cast = role.equals(Lay.CASTLE), wall = role.equals(Lay.WALL), on = li == act || Math.abs(Lay.z(d, li)) == Math.abs(Lay.z(d, act));
+      double[] col = wall ? new double[] { 255, 170, 90 } : cast ? new double[] { 200, 120, 255 } : new double[] { 110, 220, 255 };
+      for (int sd = -1; sd <= 1; sd += 2) { if (sd > 0 && k == 0) continue; double a = sd * lo, b = sd * hi; if (on) Gfx.poly(ui.rects, new double[][] { { cx + Math.min(a, b), T }, { cx + Math.max(a, b), T }, { cx + Math.max(a, b), B }, { cx + Math.min(a, b), B } }, col, 28, tf);
+        ln(cx + sd * z, T, cx + sd * z, B, wall ? 2 : 1, col, wall ? 190 : 110, tf); }
+      double[] q = dtf(cx + z, T + 38); String nm = wall ? "WALL" : cast ? "CASTLE" : "BASE"; double thick = (hi - lo) * (k == 0 ? 2 : 1) / Data.PX_PER_M; ui.text(q[0], q[1], 10, nm + String.format(java.util.Locale.ROOT, " %.1f m", thick), col, true);
+    }
+  }
   void drawEndVolumes(Gfx.Tf tf) {
     double[] red = { 255, 120, 90 }; double x0 = 1e18, x1 = -1e18, top = 1e18, bot = -1e18;
     for (Block b : td.blocks) for (double[] p : b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); top = Math.min(top, p[1]); bot = Math.max(bot, p[1]); }
@@ -210,6 +222,7 @@ public abstract class YardDraw extends YardTools {
       ln(L, T, R, T, 4, red, 220, tf); ln(L, B, R, B, 4, red, 220, tf); ln(L, T, L, B, 4, red, 220, tf); ln(R, T, R, B, 4, red, 220, tf);
       for (double y = T; y < B; y += 24) ln(cx, y, cx, Math.min(B, y + 12), 1, C_CYAN, 70, tf);        // the symmetry line
       ln(L, OFF_Y, R, OFF_Y, 1, new double[] { 90, 170, 255 }, 120, tf);                               // the waterline, shared with the side view
+      drawEndLayers(tf, cx, T, B);
       double[] lab = dtf(L + 14, T + 20); ui.text(lab[0], lab[1], 14, st ? "STERN VIEW (from behind)" : "BOW VIEW (from the front)", new double[] { 255, 200, 170 }, false);
       if (len > 0) {                                                                                   // the hull cross-section, end-on (editable: drag its points)
         List<Object> pr = endProfile(st, false, false), pl = endProfile(st, true, false); int nr = pr.size(), nl = pl.size(); double[][] hp = new double[nr + nl][]; int k = 0;
