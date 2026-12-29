@@ -528,6 +528,7 @@ public abstract class YardTools extends YardBase {
     { String gw = YardProfile.cur.gunWhy(gun); if (gw != null) { flash(gw); return; } }
     if (inBand >= 0) {
       if (M.size() >= MAX_MOUNTS) { flash("Cannon limit reached (" + MAX_MOUNTS + ")"); return; }
+      { int ld = td.bands.get(inBand).lid; if (ld >= 5 && ld <= 8) { flash("This port is for " + (ld == 5 ? "oars" : ld == 6 ? "ropes and cables" : ld == 7 ? "cargo and ballast (it stays shut)" : "muskets") + ", not for cannons. Change the port lid first."); return; } }
       if (CANNONS[gun].sideSet && !CANNONS[gun].side) { flash(CANNONS[gun].name + " is too big for a gun port: click the deck"); return; }
       double x = snap5(lp[0]); LinkedHashMap<String, Object> nm = new LinkedHashMap<>(); nm.put("x", x); nm.put("y", Bands.yAt(td.bands.get(inBand), x)); nm.put("type", (double) gun); nm.put("band", (double) inBand); if (lz != 0) nm.put("z", lz);
       String why = mountCheck(nm); if (!why.isEmpty()) { flash(why); return; }

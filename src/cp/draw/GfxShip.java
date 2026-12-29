@@ -14,9 +14,17 @@ public final class GfxShip {
   public static boolean CUT;
   /** guns pulled in (not fight time): lidded ports show their closed lid and no barrel */
   public static boolean STOW;
+  /** how far the lid of the next lidded port is up (0 shut .. 1 fully raised); -1 = not animated: STOW decides (shut or fully open) */
+  public static double OPENP = -1;
+  /** how far the two half-port boards are slotted round the barrel (0 away .. 1 in place) */
+  public static double HALFP;
+  /** the shadow a lifted lid throws on the hull: screen offset per unit of lift (from the sun of the design) */
+  public static double SUNX = -0.1, SUNY = 0.9;
+  /** a fitting on the top rail for the next deck gun: 1 bulwark notch, 2 swivel-gun socket (read and reset by cannon()) */
+  public static int RAIL;
   /** how rusty the next gun is drawn (0..1), set by the caller */
   public static double RUST;
-  public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port", "sweep port (oar, shut)", "cable port (open, rope)", "ballast port (big, shut)", "musket loophole (slit)" };
+  public static final String[] LIDS = { "open (no lid)", "full lid (top-hinged)", "half-port (shutters)", "scuttle lid (with a flap)", "dummy / false port", "sweep port (oar, shut)", "cable port (open, rope)", "ballast port (big, shut)", "musket loophole (slit)", "chase window (glazed sash, lifts out)" };
   public static final class Bnd { public double t; public double[] col; public int pass; public int shape, lid; public double[] frame, frame0; public double fw = 2; public int style, wood;
     public Bnd(double t, double[] col, int pass) { this.t = t; this.col = col; this.pass = pass; frame = frame0 = rgb(col, 0.45); }
     public Bnd(Band bd, double t, int pass) { this(t, BAND_COLS[Math.max(0, Math.min(BAND_COLS.length - 1, bd.c))], pass); shape = bd.pk; lid = bd.lid; style = bd.pst; wood = bd.pwd; if (bd.pf >= 0) frame = BAND_COLS[Math.min(BAND_COLS.length - 1, bd.pf)]; if (bd.pw > 0) fw = bd.pw; } }
@@ -149,10 +157,15 @@ public final class GfxShip {
   public static boolean NOFRAME = false;
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
+    int rail = RAIL; RAIL = 0; double ls0 = LEN; cannon0(dr, bx, by, aimDeg, type, team, tf, z, upx, upy, bnd);
+    if (bnd == null && rail > 0 && Data.CANNONS[type] != null) railFit(dr, rail, bx, by, Math.cos(aimDeg * RAD), upx, upy, Data.CANNONS[type], Data.CANNONS[type].len * ls0, tf);       // the notch slab / the socket post, drawn after the gun: the barrel lies in the notch, the gun sits on the post
+  }
+  static void cannon0(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
     if (type == 9 && SCREW > 0) aimDeg -= Math.signum(aimDeg) * 2.4 * SCREW;                                                                              // the screw lifts the breech a little (the angle drops) while it works; the quoin then takes the weight
     double ls = LEN; LEN = 1; boolean full = FULL; FULL = false; double crane = CRANE; CRANE = 0; Cannon t = Data.CANNONS[type]; double tl = t.len * ls; double a = aimDeg * RAD, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
     double[] barrel = team == 0 ? c(74, 78, 88) : c(100, 58, 58), wood = c(120, 84, 48);
     double sx = -upy, sy = upx;
+    LIDWOOD = bnd != null && bnd.style == 2 && bnd.wood >= 0 ? bnd.wood : 7;
     if (bnd != null) {
       boolean old = false;       // square ports keep the plain look they always had
       double hs = Math.min(Data.portSize(t) * (bnd.lid == 5 ? 0.55 : bnd.lid == 6 ? 0.85 : bnd.lid == 7 ? 1.5 : bnd.lid == 8 ? 0.45 : 1) + (old || !(t.sideArt != null && Jx.tr(t.sk)) ? 0 : t.wid * (t.sk - 1)), bnd.t - 2) / 2;
@@ -162,8 +175,12 @@ public final class GfxShip {
         if (!NOFRAME) portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
         if (!CUT && !NOFRAME && lidClosed(bnd)) { lid(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf); }
         else if (!CUT && !NOFRAME) {
+        double lu = lidUp(bnd), hp = HALFP; HALFP = 0;
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);
+        if (bnd.lid == 9 && lu > 0.02) windowSash(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf, lu);
+        else if (lu > 0.02 && lu < 1.001) liftedLid(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf, lu);
+        if (bnd.lid == 2 && hp > 0.02) halfBoards(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, Math.max(2, t.wid * 0.62), hp, tf);
         if (bnd.lid == 6) { line(dr, bx - sx * a0 * 0.9, by - sy * a0 * 0.9 + 1, bx + sx * a0 * 0.9, by + sy * a0 * 0.9 + 1, 3.2, c(150, 126, 84), GA, tf); line(dr, bx - sx * a0 * 0.9, by - sy * a0 * 0.9 + 1, bx + sx * a0 * 0.9, by + sy * a0 * 0.9 + 1, 1, c(96, 78, 50), GA, tf); }       // the cable runs out through it
         }                   // the lit lower part of the opening: the top is in shadow
       }
@@ -255,16 +272,89 @@ public final class GfxShip {
   /** the frame round a port: plain colour, golden trim (bevelled rings) or wooden planks (a wood colour with the joints between the planks) */
   /** the lid is shut: a lidded port while the guns are stowed, a dummy port always */
   static boolean noGun(int lid) { return lid >= 4; }
-  static boolean lidClosed(Bnd b) { return b.lid == 4 || b.lid == 5 || b.lid == 7 || (b.lid > 0 && b.lid != 2 && STOW) || (b.lid == 2 && STOW); }
+  /** the wood of the next lid / board / fitting (the band's frame wood) */
+  static int LIDWOOD;
+  /** a polygon of real planks (tex 4 = the lid wood, Art.METAL_TEX = iron plate), grain along ang; flat colour if the picture is missing */
+  static void wpoly(Painter dr, double[][] P, int tex, double[] flat, double shade, double alpha, Tf tf, double ang, double sc) {
+    int t = tex == 4 ? LIDWOOD : tex; double[] o0 = Gfx.pt(tf, P[0][0], P[0][1]), o1 = Gfx.pt(tf, P[0][0] + 1, P[0][1]); double zs = Math.max(1e-6, Math.hypot(o1[0] - o0[0], o1[1] - o0[1])) * Gfx.PLANK * sc;
+    double ca = Math.cos(ang) * zs, sa = Math.sin(ang) * zs; boolean ok = Gfx.texPoly(dr, P, t, null, shade, alpha, new double[] { ca, sa, -sa, ca, o0[0], o0[1] }, tf);
+    if (!ok) poly(dr, P, rgb(flat, shade), alpha, tf);
+  }
+  static double lidUp(Bnd b) { if ((b.lid < 1 || b.lid > 3) && b.lid != 9) return 0; return OPENP >= 0 ? OPENP : STOW ? 0 : 1; }
+  static boolean lidClosed(Bnd b) { return b.lid == 4 || b.lid == 5 || b.lid == 7 || ((b.lid >= 1 && b.lid <= 3 || b.lid == 9) && lidUp(b) < 0.02); }
+  /** a lid on its way up (or up): hinged at the top, it swings out of the wall; seen from the side it folds toward the hinge and throws a shadow on the planking; a rope hauls it. Half-port: the two boards slot round the barrel afterwards */
+  static void liftedLid(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, Tf tf, double op) {
+    double th = op * 1.38, cs = Math.cos(th), sn = Math.sin(th), lift = sn * b0 * 0.5; double[] w = c(124, 88, 52);
+    double[][] base = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), P = new double[base.length][], S = new double[base.length][];
+    for (int i = 0; i < base.length; i++) { double u = (base[i][0] - bx) * sx + (base[i][1] - by) * sy, v = (base[i][0] - bx) * upx + (base[i][1] - by) * upy; double vv = b0 - (b0 - v) * cs + lift, ht = (b0 - v) * sn * 0.9 + 0.5;
+      P[i] = new double[] { bx + sx * u + upx * vv, by + sy * u + upy * vv }; S[i] = new double[] { P[i][0] + SUNX * ht * 1.5, P[i][1] + SUNY * ht * 1.5 }; }
+    poly(dr, S, c(6, 4, 3), GA * 0.6, tf);                                                                                                // the shadow on the hull
+    wpoly(dr, P, 4, w, 0.92 - 0.2 * op, GA, tf, 0, 1);
+    java.util.function.BiFunction<Double, Double, double[]> M = (u, v) -> { double vv = b0 - (b0 - v) * cs + lift; return new double[] { bx + sx * u + upx * vv, by + sy * u + upy * vv }; };
+    int n = 4; for (int i = 1; i < n; i++) { double f = -1 + 2.0 * i / n; double[] p = M.apply(a0 * f, -b0 * 0.92), q = M.apply(a0 * f, b0 * 0.92); line(dr, p[0], p[1], q[0], q[1], 0.7, rgb(w, 0.32), GA, tf); }
+    double[] iron = c(62, 60, 58); for (double vf : new double[] { 0.62, -0.5 }) { double[] p = M.apply(-a0 * 0.97, b0 * vf), q = M.apply(a0 * 0.97, b0 * vf); line(dr, p[0], p[1], q[0], q[1], 1.9, iron, GA, tf); line(dr, p[0], p[1] + 0.5, q[0], q[1] + 0.5, 0.6, c(150, 150, 152), GA, tf); }
+    if (bnd.lid == 3) { double[] p = M.apply(0.0, b0 * 0.05); circle(dr, p[0], p[1], Math.min(a0, b0) * 0.2, rgb(w, 0.7), GA, tf, 8); }
+    for (int sd = -1; sd <= 1; sd += 2) { double[] h = { bx + sx * a0 * 0.78 * sd + upx * (b0 + 0.6), by + sy * a0 * 0.78 * sd + upy * (b0 + 0.6) }; circle(dr, h[0], h[1], Math.max(1.1, a0 * 0.07), iron, GA, tf, 6); }          // the hinges stay at the top edge
+    double[] r0 = M.apply(0.0, -b0 * 0.9), r1 = { bx + upx * (b0 * 2.6), by + upy * (b0 * 2.6) }; line(dr, r0[0], r0[1], r1[0], r1[1] + 0, 1.3, c(176, 150, 96), GA, tf); circle(dr, r1[0], r1[1], 1.6, c(60, 56, 50), GA, tf, 6);      // the port tackle
+  }
+  /** a glazed cabin-window sash in a chase port: the crew unlatch it and lift it inward, then the gun runs out. op 0 = shut, 1 = lifted out of the way (it shrinks, rises and fades into the dark of the cabin) */
+  static void windowSash(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, Tf tf, double op) {
+    double k = 1 - op * 0.32, lift = op * b0 * 1.1, al = GA * (1 - op * 0.9); double[][] base = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), P = new double[base.length][];
+    for (int i = 0; i < base.length; i++) { double u = ((base[i][0] - bx) * sx + (base[i][1] - by) * sy) * k, v = ((base[i][0] - bx) * upx + (base[i][1] - by) * upy) * k + lift; P[i] = new double[] { bx + sx * u + upx * v, by + sy * u + upy * v }; }
+    poly(dr, P, c(26, 44, 60), al, tf);                                                                                                  // the glass: dark blue-green, lit from the sky
+    double[][] gl = new double[P.length][]; for (int i = 0; i < P.length; i++) gl[i] = new double[] { bx + (P[i][0] - bx) * 0.86 + upx * lift * 0.14, by + (P[i][1] - by) * 0.86 + upy * lift * 0.14 };
+    poly(dr, gl, c(92, 138, 164), al * 0.55, tf);
+    double[] fw = c(150, 106, 62); wpoly(dr, new double[][] { { P[0][0], P[0][1] }, { P[1][0], P[1][1] }, { bx + (P[1][0] - bx) * 0.9 + upx * lift * 0.1, by + (P[1][1] - by) * 0.9 + upy * lift * 0.1 }, { bx + (P[0][0] - bx) * 0.9 + upx * lift * 0.1, by + (P[0][1] - by) * 0.9 + upy * lift * 0.1 } }, 4, fw, 0.95, al, tf, 0, 1);
+    for (int i = 0; i < P.length; i++) { double[] p = P[i], q = P[(i + 1) % P.length]; line(dr, p[0], p[1], q[0], q[1], Math.max(1.4, a0 * 0.1), rgb(fw, 0.85), al, tf); }
+    double[] t0 = { bx + upx * (b0 * k + lift), by + upy * (b0 * k + lift) }, t1 = { bx - upx * (b0 * k - lift), by - upy * (b0 * k - lift) }, l0 = { bx - sx * a0 * k + upx * lift, by - sy * a0 * k + upy * lift }, l1 = { bx + sx * a0 * k + upx * lift, by + sy * a0 * k + upy * lift };
+    line(dr, t0[0], t0[1], t1[0], t1[1], Math.max(1, a0 * 0.07), rgb(fw, 0.85), al, tf); line(dr, l0[0], l0[1], l1[0], l1[1], Math.max(1, a0 * 0.07), rgb(fw, 0.85), al, tf);          // the muntins
+    double[] gv = { bx - sx * a0 * 0.5 * k + upx * (lift - b0 * 0.6 * k), by - sy * a0 * 0.5 * k + upy * (lift - b0 * 0.6 * k) }, gw = { bx + sx * a0 * 0.1 * k + upx * (lift + b0 * 0.5 * k), by + sy * a0 * 0.1 * k + upy * (lift + b0 * 0.5 * k) };
+    line(dr, gv[0], gv[1], gw[0], gw[1], 1.1, c(225, 238, 245), al * 0.5, tf);                                                          // a streak of reflection
+    double[] ir = c(62, 60, 58); double lx = bx + upx * (-b0 * 0.85 * k + lift), ly = by + upy * (-b0 * 0.85 * k + lift), ang = op * Math.PI / 2; line(dr, lx - (sx * Math.cos(ang) + upx * Math.sin(ang)) * a0 * 0.18, ly - (sy * Math.cos(ang) + upy * Math.sin(ang)) * a0 * 0.18, lx + (sx * Math.cos(ang) + upx * Math.sin(ang)) * a0 * 0.18, ly + (sy * Math.cos(ang) + upy * Math.sin(ang)) * a0 * 0.18, 1.8, ir, al, tf);   // the latch turns
+  }
+  /** the half-port boards: an upper and a lower board slide in from above and below and close round the barrel */
+  static void halfBoards(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, double rn, double k, Tf tf) {
+    double[] w = c(118, 82, 48), iron = c(62, 60, 58); double off = (1 - k) * b0 * 1.3;
+    for (int top = 0; top < 2; top++) {
+      double sg = top == 0 ? 1 : -1, y0 = sg * off; ArrayList<double[]> L = new ArrayList<>();
+      L.add(new double[] { -a0, sg * b0 + y0 }); L.add(new double[] { a0, sg * b0 + y0 }); L.add(new double[] { a0, y0 });
+      for (int i = 0; i <= 10; i++) { double an = Math.PI * i / 10; L.add(new double[] { rn * Math.cos(an), y0 + sg * rn * Math.sin(an) }); }
+      L.add(new double[] { -a0, y0 }); double[][] P = new double[L.size()][];
+      for (int i = 0; i < P.length; i++) { double u = L.get(i)[0], v = L.get(i)[1]; P[i] = new double[] { bx + sx * u + upx * v, by + sy * u + upy * v }; }
+      double[][] SH = new double[P.length][]; for (int i = 0; i < P.length; i++) SH[i] = new double[] { P[i][0] + SUNX * 1.6, P[i][1] + SUNY * 1.6 };
+      poly(dr, SH, c(6, 4, 3), GA * 0.35 * Math.min(1, k * 3), tf); wpoly(dr, P, 4, w, 0.88, GA * Math.min(1, k * 3), tf, 0, 1);
+      for (int sd = -1; sd <= 1; sd += 2) { double u = a0 * 0.8 * sd, v = y0 + sg * b0 * 0.7; line(dr, bx + sx * u + upx * v - sx * 1.6, by + sy * u + upy * v - sy * 1.6, bx + sx * u + upx * v + sx * 1.6, by + sy * u + upy * v + sy * 1.6, 1.6, iron, GA * Math.min(1, k * 3), tf); }
+    }
+  }
+  /** a notch in the top rail or a swivel-gun socket: the barrel lies in a U-cut of the rail slab, or sits in an iron yoke on a timberhead post */
+  static void railFit(Painter dr, int kind, double bx, double by, double dx, double upx, double upy, Cannon t, double tl, Tf tf) {
+    double sgn = dx >= 0 ? 1 : -1, sx = -upy * sgn, sy = upx * sgn, ph = t.ph(), wd = Math.max(3, t.wid), w = wd / 2;
+    double[] wood = c(112, 78, 46), iron = c(64, 62, 60);
+    if (kind == 1) {                                         // the rail slab in front of the muzzle, cut in a U round the barrel
+      double dist = Math.min(tl * 0.8, tl - 2), th = Math.max(2.2, wd * 0.6), cap = ph + wd * 1.7;
+      double[][] lo = quad(bx, by, sx, sy, upx, upy, dist, dist + th, 0, ph - w * 1.25), hi = quad(bx, by, sx, sy, upx, upy, dist, dist + th, ph + w * 1.25, cap);
+      wpoly(dr, lo, 4, wood, 0.8, GA, tf, 0, 1); wpoly(dr, hi, 4, wood, 0.95, GA, tf, 0, 1);
+      double[][] capp = quad(bx, by, sx, sy, upx, upy, dist - 1, dist + th + 1, cap, cap + 1.6); wpoly(dr, capp, 4, c(150, 106, 62), 1.0, GA, tf, 0, 1);
+      line(dr, bx + sx * dist + upx * (ph - w * 1.25), by + sy * dist + upy * (ph - w * 1.25), bx + sx * (dist + th) + upx * (ph - w * 1.25), by + sy * (dist + th) + upy * (ph - w * 1.25), 0.8, rgb(wood, 0.4), GA, tf);
+    } else {                                                 // swivel socket: a timberhead post, an iron collar and the yoke under the barrel
+      double pw = wd * 1.3, pt = ph - w;
+      wpoly(dr, quad(bx, by, sx, sy, upx, upy, -pw / 2, pw / 2, 0, pt), 4, wood, 0.9, GA, tf, 0, 1);
+      wpoly(dr, quad(bx, by, sx, sy, upx, upy, -pw / 2 - 1, pw / 2 + 1, pt - 3, pt + 1.2), Art.METAL_TEX, iron, 1.0, GA, tf, 0, 1);
+      for (int sd = -1; sd <= 1; sd += 2) line(dr, bx + sx * sd * pw * 0.45 + upx * pt, by + sy * sd * pw * 0.45 + upy * pt, bx + sx * sd * pw * 0.6 + upx * (ph + w * 0.8), by + sy * sd * pw * 0.6 + upy * (ph + w * 0.8), 1.8, iron, GA, tf);
+    }
+  }
+  static double[][] quad(double bx, double by, double sx, double sy, double upx, double upy, double a, double b, double v0, double v1) {
+    return new double[][] { { bx + sx * a + upx * v0, by + sy * a + upy * v0 }, { bx + sx * b + upx * v0, by + sy * b + upy * v0 }, { bx + sx * b + upx * v1, by + sy * b + upy * v1 }, { bx + sx * a + upx * v1, by + sy * a + upy * v1 } };
+  }
   /** a closed lid in the port: planks, hinge at the top, a flap for the scuttle type, a painted look for the dummy */
   static void lid(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, Tf tf) {
-    double[] w = c(124, 88, 52);
-    Gfx.tpoly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), 4, bnd.lid == 4 ? c(150, 112, 70) : w, 0.9, GA, tf, 0, 1);
+    double[] w = c(124, 88, 52); if (bnd.lid == 9) { windowSash(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, tf, 0); return; }
+    wpoly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), 4, bnd.lid == 4 ? c(150, 112, 70) : w, 0.9, GA, tf, 0, 1);
     int n = 4; for (int i = 1; i < n; i++) { double f = -1 + 2.0 * i / n; line(dr, bx + sx * a0 * f - upx * b0 * 0.92, by + sy * a0 * f - upy * b0 * 0.92, bx + sx * a0 * f + upx * b0 * 0.92, by + sy * a0 * f + upy * b0 * 0.92, 0.7, rgb(w, 0.32), GA, tf); }
     line(dr, bx - sx * a0 * 0.9 + upx * b0 * 0.15, by - sy * a0 * 0.9 + upy * b0 * 0.15, bx + sx * a0 * 0.9 + upx * b0 * 0.15, by + sy * a0 * 0.9 + upy * b0 * 0.15, 0.6, rgb(w, 0.3), GA, tf);       // the seam of the half-ports
     double[] iron = c(60, 58, 56);
     if (bnd.lid != 2) for (int sd = -1; sd <= 1; sd += 2) line(dr, bx + sx * a0 * 0.55 * sd + upx * b0 * 0.85, by + sy * a0 * 0.55 * sd + upy * b0 * 0.85, bx + sx * a0 * 0.85 * sd + upx * b0 * 0.85, by + sy * a0 * 0.85 * sd + upy * b0 * 0.85, 1.3, iron, GA, tf);     // the hinges at the top
-    if (bnd.lid == 3) poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.28, b0 * 0.28, 0), rgb(w, 0.28), GA, tf);       // the little flap
+    if (bnd.lid == 3) { double[][] fl = portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.3, b0 * 0.3, 0); wpoly(dr, fl, 4, w, 0.62, GA, tf, 0, 1); for (int i = 0; i < fl.length; i++) { double[] p = fl[i], q = fl[(i + 1) % fl.length]; line(dr, p[0], p[1], q[0], q[1], 0.9, c(30, 20, 12), GA, tf); } double[] hg = { bx + upx * b0 * 0.3, by + upy * b0 * 0.3 }; line(dr, hg[0] - sx * a0 * 0.22, hg[1] - sy * a0 * 0.22, hg[0] + sx * a0 * 0.22, hg[1] + sy * a0 * 0.22, 1.3, c(62, 60, 58), GA, tf); }       // the little flap
     if (bnd.lid == 1 || bnd.lid == 3) { double[] r = { bx - upx * b0 * 0.6, by - upy * b0 * 0.6 }; poly(dr, new double[][] { { r[0] + sx * 1.3, r[1] + sy * 1.3 }, { r[0] - sx * 1.3, r[1] - sy * 1.3 }, { r[0] - sx * 1.3 - upx * 2, r[1] - sy * 1.3 - upy * 2 }, { r[0] + sx * 1.3 - upx * 2, r[1] + sy * 1.3 - upy * 2 } }, iron, GA, tf); }
   }
   static void portFrame(Painter dr, Bnd bnd, double bx, double by, double sx, double sy, double upx, double upy, double a0, double b0, double fw, Tf tf) {

@@ -109,17 +109,22 @@ public final class ShipView {
       if (!cn.alive) continue;
       double[] base = b.worldOf(cn.mx + (cn.band == Design.NOBAND ? cn.rx : 0), cn.my); if (!GfxCloth.inView(base[0] - 260, base[1] - 260, base[0] + 260, base[1] + 260)) continue;
       Band bd = cn.band != Design.NOBAND && cn.band >= 0 && cn.band < b.bands.size() ? b.bands.get(cn.band) : null;
-      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up, bd }); if (!(b.squad != null && b.squad.showInside)) { GfxShip.STOW = cn.outP < 0.5; GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bd, bt, 1)); GfxShip.STOW = false; } continue; }      // seen from inside there is no dark port: the carriage shows
+      if (bd != null) { double bt = Bands.tAt(bd, cn.mx); double[] col = BAND_COLS[bd.c]; double[] up = cn.tilt ? bandUp(bd, cn.mx, cs, sn) : new double[] { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up, bd }); if (!(b.squad != null && b.squad.showInside)) { portAnim(b, cn); GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bd, bt, 1)); portAnimOff(); } continue; }      // seen from inside there is no dark port: the carriage shows
       if (cn.ch != 0 && Data.CANNONS[cn.type] != null) { double bt = Data.portSize(Data.CANNONS[cn.type]) + 4; double[] col = BAND_COLS[0], up = { sn, -cs }; sideG.add(new Object[] { cn, base, bt, col, up }); if (!(b.squad != null && b.squad.showInside)) GfxShip.cannon(dyn, base[0], base[1], shown(cn), cn.type, b.team, null, 1, up[0], up[1], new GfxShip.Bnd(bt, col, 1)); continue; }
       
-      double[] up = deckUp(b, cn, cs, sn); double sh0 = shown(cn); if (cn.kick > 0) sh0 -= Math.signum(Math.cos(Math.toRadians(sh0))) * cn.kick; GfxShip.RUST = cn.rust; GfxShip.CRANE = cn.crane; GfxShip.CKEY = System.identityHashCode(cn) + ":"; GfxShip.SCREW = cn.type == 9 || Data.CANNONS[cn.type].screw ? GfxShip.screwStep(GfxShip.CKEY, !Double.isNaN(cn.want) && Math.abs(cn.aim - cn.want) > 0.05) : 0; GfxShip.cannon(dyn, base[0], base[1], sh0, cn.type, b.team, null, 1, up[0], up[1], null); GfxShip.RUST = 0;
+      double[] up = deckUp(b, cn, cs, sn); double sh0 = shown(cn); if (cn.kick > 0) sh0 -= Math.signum(Math.cos(Math.toRadians(sh0))) * cn.kick; GfxShip.RUST = cn.rust; GfxShip.RAIL = cn.rail; GfxShip.CRANE = cn.crane; GfxShip.CKEY = System.identityHashCode(cn) + ":"; GfxShip.SCREW = cn.type == 9 || Data.CANNONS[cn.type].screw ? GfxShip.screwStep(GfxShip.CKEY, !Double.isNaN(cn.want) && Math.abs(cn.aim - cn.want) > 0.05) : 0; GfxShip.cannon(dyn, base[0], base[1], sh0, cn.type, b.team, null, 1, up[0], up[1], null); GfxShip.RUST = 0;
     }
     if (b.squad != null && b.idz != null) { hatches(b, tfm); wheel(b, tfm); }
     if (b.squad != null) CrewDraw.drawSquad(dyn, b.squad, a);
     boolean inside = b.squad != null && b.squad.showInside;
-    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; double sh = shown(cn); GfxShip.FULL = inside; GfxShip.STOW = cn.outP < 0.5; GfxShip.RUST = cn.rust; if (cn.outP < 1 && !inside) GfxShip.LEN = Math.max(0.2, cn.outP); GfxShip.cannon(dyn, base[0], base[1], sh, cn.type, b.team, null, 1, up[0], up[1], o.length > 5 ? new GfxShip.Bnd((Band) o[5], (Double) o[2], 2) : new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); GfxShip.STOW = false; GfxShip.RUST = 0; }
+    for (Object[] o : sideG) { Gun cn = (Gun) o[0]; double[] base = (double[]) o[1]; double[] up = (double[]) o[4]; double sh = shown(cn); GfxShip.FULL = inside; portAnim(b, cn); GfxShip.RUST = cn.rust; if (cn.outP < 1 && !inside) GfxShip.LEN = Math.max(0.2, Math.min(1, (cn.outP - 0.25) / 0.75)); GfxShip.cannon(dyn, base[0], base[1], sh, cn.type, b.team, null, 1, up[0], up[1], o.length > 5 ? new GfxShip.Bnd((Band) o[5], (Double) o[2], 2) : new GfxShip.Bnd((Double) o[2], (double[]) o[3], 2)); portAnimOff(); GfxShip.RUST = 0; }
   }
 
+  /** the lid, the half-port boards and the sun of one gun port, from how far the gun is run out: the lid goes up first (0..30%), the gun runs out (25%..100%), the half-boards slot in at the end */
+  static void portAnim(Body b, Gun cn) {
+    double o = cn.outP; GfxShip.OPENP = Math.max(0, Math.min(1, o / 0.3)); GfxShip.HALFP = Math.max(0, Math.min(1, (o - 0.9) / 0.1));
+    Design d = b.design; if (d != null) { double el = Math.toRadians(Math.max(8, Math.min(88, d.lightEl))), az = Math.toRadians(d.lightAz), lz = Math.sin(el); GfxShip.SUNX = -Math.cos(el) * Math.sin(az) / lz; GfxShip.SUNY = Math.cos(el) * Math.cos(az) / lz; } }
+  static void portAnimOff() { GfxShip.OPENP = -1; GfxShip.HALFP = 0; GfxShip.STOW = false; }
   /** the ship seen from inside while the captain is below: the hull goes dark and see-through to its decks, beams, walls, furniture, bunks and stairs */
   void cutaway(Body b, Tf tf) {
     List<ExpPart> parts = Inside.silParts(b);

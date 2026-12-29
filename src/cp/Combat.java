@@ -625,7 +625,7 @@ public final class Combat {
   /** the gun whose OPEN port the point (x, y) lies in, if the ball is small enough to go through it: a port with no lid, or a lidded port while its gun is run out (a dummy port is always shut) */
   static Body.Gun portAt(Body b, double x, double y, double r) {
     for (Body.Gun c : b.cannons) { if (!c.alive || c.band == Design.NOBAND || c.band < 0 || c.band >= b.bands.size() || c.dummy) continue; Band bd = b.bands.get(c.band); Data.Cannon t = CANNONS[c.type]; if (t == null) continue;
-      boolean open = bd.lid == 0 || bd.lid == 6 || bd.lid == 8 || (bd.lid < 4 && c.outP > 0.5); if (!open) continue; double hs = Math.max(9, Data.portSize(t) / 2); double[] pv = b.cannonPos(c);
+      boolean open = bd.lid == 0 || bd.lid == 6 || bd.lid == 8 || ((bd.lid < 4 || bd.lid == 9) && c.outP > 0.5); if (!open) continue; double hs = Math.max(9, Data.portSize(t) / 2); double[] pv = b.cannonPos(c);
       if (r <= hs * 1.1 && Jx.hypot(x - pv[0], y - pv[1]) <= hs * 0.95) return c; }
     return null;
   }

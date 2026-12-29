@@ -16,3 +16,10 @@ Interior editor, STRUCT mode: left panel **LAYERS (top first)** lists the decks 
 - A port has a TYPE: full-lidded, half-port (buckler), scuttle-lidded, unlidded (open), open-topped notch, heavy cannon port, carronade port, swivel socket, musket loophole, sweep port, cable port, ballast port, dummy/false port.
 - Open types let a cannonball fly in: it can hit and break the gun and crew behind the hole. Closed lids and dummy ports act as plain wall.
 - Guns are run OUT in a fight and pulled IN when it is not fight time (so they do not rust); the player orders it ("battle stations" on/off). Run-out guns that stay outside rust. Lids open for run-out, shut when stowed.
+
+## Port animation (O key) and rail fittings
+- `Gun.outP` (0 in, 1 out) drives everything: lid up over 0..30%, gun out 25..100%, half-port boards slot in over 90..100%. Going in is the same backwards. Firing needs outP >= 0.95.
+- Lid types animated: 1 full lid, 2 half-port (main lid + two boards), 3 scuttle lid, 9 chase window (glazed sash lifts inward). Lids use the band's plank wood, iron straps, a port-tackle rope, and throw a shadow on the hull from the design's sun (`lightAz/lightEl`).
+- Types 5 sweep, 6 cable, 7 ballast, 8 loophole never take a cannon (editor refuses; they count as dummy at build).
+- `Mount.rail` (JSON `rail`): 1 = open bulwark notch, 2 = swivel-gun socket. Set in the Cannons panel on a deck gun (top weather deck only; socket only for guns up to 60 cm). Always open.
+- Test: `./build.sh PortAnim outPrefix lid [zoom]` (env RAIL=1/2).

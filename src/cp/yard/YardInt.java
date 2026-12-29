@@ -585,7 +585,7 @@ final class YardInt {
       { double[][] win = Gfx.map(tf, GfxShip.portPoly(kind, cx, cy, 1, 0, 0, -1, a0, b0, 0)); ClipPainter cp2 = new ClipPainter(dr, win); Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null;     // what stands behind the hole: the gun, seen through it only
         double[] gp = restPose(d, m, bd); boolean sn = GfxShip.NOFRAME; GfxShip.NOFRAME = true;
         try { if (bd != null && Carriage.has("truck") && t.sideArt != null) Carriage.drawGun(cp2, t, t.len * 0.5, t.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null);
-          GfxShip.FULL = bd != null; GfxShip.cannon(cp2, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 2) : null); } finally { GfxShip.NOFRAME = sn; GfxShip.FULL = false; } } }
+          GfxShip.FULL = bd != null; GfxShip.RAIL = m.rail; GfxShip.cannon(cp2, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), 2) : null); } finally { GfxShip.NOFRAME = sn; GfxShip.FULL = false; } } }
   }
   /** the top of the hull at x (smallest y of any block crossing x) */
   static double hullTopAt(Design d, double x) {
@@ -904,7 +904,7 @@ final class YardInt {
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
-    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.FULL = bd != null && pass == 2; GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
+    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.FULL = bd != null && pass == 2; GfxShip.RAIL = m.rail; GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
     finally { Gfx.GA = 255; }
     if (showGuns && Carriage.has("truck")) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue;          // the carriages of the broadside guns, under the barrels
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;

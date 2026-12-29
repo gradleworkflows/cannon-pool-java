@@ -16,7 +16,7 @@ public final class Gfx {
 
   public static double[] c(double r, double g, double b) { return new double[] { r, g, b }; }
   public static double[] rgb(double[] c, double k) { return new double[] { Math.round(clamp(c[0] * k, 0, 255)), Math.round(clamp(c[1] * k, 0, 255)), Math.round(clamp(c[2] * k, 0, 255)) }; }
-  static double[] pt(Tf tf, double x, double y) { return tf != null ? tf.at(x, y) : new double[] { x, y }; }
+  public static double[] pt(Tf tf, double x, double y) { return tf != null ? tf.at(x, y) : new double[] { x, y }; }
   public static double[][] map(Tf tf, double[][] P) { if (tf == null) return P; double[][] r = new double[P.length][]; for (int i = 0; i < P.length; i++) r[i] = tf.at(P[i][0], P[i][1]); return r; }
   static double h(double x, double y) { return Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1; }
 

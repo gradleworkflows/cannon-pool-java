@@ -560,8 +560,19 @@ public abstract class YardPanel extends YardDraw {
     { Map<String, Object> m = item("mounts", selMount);
       if (m != null && m.get("band") != null) { boolean on = !Boolean.FALSE.equals(m.get("tilt")); if (y.btn("Ports of ALL guns on this band follow its slope: " + (on ? "ON" : "OFF (level)"), Yui.BTN, on)) { pushUndo(snap()); double bn = n(m, "band"); for (Object o : list("mounts")) { Map<String, Object> q = O(o); if (q != null && q.get("band") != null && n(q, "band") == bn) q.put("tilt", !on); } refresh(true); } } }
     { Map<String, Object> m = item("mounts", selMount); if (m != null) { boolean rev = n(m, "dir", 1) < 0; if (y.btn("Faces: " + (rev ? "the STERN (reversed)" : "the BOW (default)"), Yui.BTN, rev)) { pushUndo(snap()); m.put("dir", rev ? 1.0 : -1.0); refresh(true); } } }
+    { Map<String, Object> m = item("mounts", selMount);
+      if (m != null && m.get("band") == null && fort == null) { int rl = (int) n(m, "rail", 0); String[] rn = { "none (plain deck gun)", "OPEN BULWARK NOTCH (always open)", "SWIVEL-GUN SOCKET (always open)" };
+        if (y.btn("Top rail fitting: " + rn[rl % 3] + " (next)", Yui.BTN, rl != 0)) { int nr = (rl + 1) % 3; String why = railWhy(m, nr); if (why != null) { flash(why); nr = 0; } pushUndo(snap()); if (nr == 0) m.remove("rail"); else m.put("rail", (double) nr); refresh(true); }
+        y.hint("Notches and sockets sit on the top rail (bulwark) of an upper weather deck. They have no lid: they are always open. The swivel socket takes only small guns."); } }
     if (y.btn("Delete selected cannon (Del)", Yui.RED, false)) deleteCannon();
   }
+  /** why a gun can not get this rail fitting (null = it can): only on the top weather deck, swivel sockets only for small guns */
+  String railWhy(Map<String, Object> m, int kind) {
+    if (kind == 0) return null; Data.Cannon t = CANNONS[(int) n(m, "type")]; if (kind == 2 && t.len > 60) return "A swivel socket holds only a small gun (barrel up to 60 cm). Choose a smaller gun or use the notch.";
+    double x = n(m, "x"), y = n(m, "y"); double top = Double.MAX_VALUE; for (Object o : list("decks")) { Map<String, Object> dk = O(o); double x0 = n(dk, "x0", -1e9), x1 = n(dk, "x1", 1e9); if (x >= x0 && x <= x1) top = Math.min(top, n(dk, "y")); }
+    if (top != Double.MAX_VALUE && Math.abs(y - top) > 40) return "Rail fittings go on the top rail of the UPPER weather deck. This gun stands on a lower deck."; return null; }
+  /** does any cannon stand in this band's ports? (such a band can not get an oar / cable / ballast / loophole lid) */
+  boolean hasMountOnBand(Map<String, Object> bd) { int bi = list("bands").indexOf(bd); if (bi < 0) return false; for (Object o : list("mounts")) { Map<String, Object> m = O(o); if (m.get("band") != null && (int) n(m, "band") == bi) return true; } return false; }
   /** can this gun type sit in the port of this side-band mount? broadside guns only, no wiki giants: the port must fit the gun and the barrel must not be longer than a ship's side allows */
   public boolean bandGunOk(Map<String, Object> m, int nt) {
     Data.Cannon t = CANNONS[nt]; if (t == null || !t.side || t.len > 130) return false;
@@ -678,7 +689,7 @@ public abstract class YardPanel extends YardDraw {
     { int ld0 = bd != null ? (int) n(bd, "lid", 0) : 0; String[] ln = GfxShip.LIDS;
       g = y.grid(new String[] { "Port lid: " + ln[ld0 % ln.length] + " (next)", "Port lid: previous", "Preview: guns " + (GfxShip.STOW ? "STOWED (pulled in)" : "RUN OUT") }, 1, -1);
       if (g == 2) GfxShip.STOW = !GfxShip.STOW;
-      if (g == 0 || g == 1) { final int gg = g; withBand((b, dd) -> { int k = ((int) n(b, "lid", 0) + (gg == 0 ? 1 : ln.length - 1)) % ln.length; if (k == 0) b.remove("lid"); else b.put("lid", (double) k); }); }
+      if (g == 0 || g == 1) { final int gg = g; final boolean hasGun = bd != null && hasMountOnBand(bd); withBand((b, dd) -> { int k = ((int) n(b, "lid", 0) + (gg == 0 ? 1 : ln.length - 1)) % ln.length; while (hasGun && k >= 5 && k <= 8) k = (k + (gg == 0 ? 1 : ln.length - 1)) % ln.length; if (k == 0) b.remove("lid"); else b.put("lid", (double) k); }); }
       y.hint("Lidded ports: the lid is shut while the guns are pulled in (not fight time) and open for a fight. A dummy port is always shut: a painted fake, no gun behind it, to look more dangerous than the ship is."); }
     String[] fs = { "plain colour", "GOLDEN TRIM", "WOODEN PLANKS" }; int ps0 = bd != null ? (int) n(bd, "pst", 0) % 3 : 0, nw = Math.max(1, Art.WOOD.size());
     g = y.grid(new String[] { "Port frame made of: " + fs[ps0] + " (next)", "Port frame made of: previous", "Frame wood: next", "Frame wood: previous" }, 2, -1);
