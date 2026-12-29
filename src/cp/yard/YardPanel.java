@@ -657,10 +657,10 @@ public abstract class YardPanel extends YardDraw {
   int bandTab;
   void bandPanel(Yui y) {
     y.title("Side + decoration bands");
-    y.hint("Click a band in the picture, then use the tabs.");
+    y.hint("Click a band, pick a tab.");
     Map<String, Object> bd = item("bands", band);
-    if (bd != null) { int wr = (int) n(bd, "wrap", 3); String[] wn = { "wraps round: neither end", "wraps round: BOW view only", "wraps round: STERN view only", "wraps round: BOW and STERN views" }; if (y.btn("This band " + wn[wr & 3])) { pushUndo(snap()); bd.put("wrap", Double.valueOf((wr + 1) & 3)); refresh(true); } }
-    y.sep(); int g = -1; final int nc = Gfx.BAND_COLS.length; { int tb = y.grid(new String[] { "Kind + colour", "Gun ports", "Side details", "Sub-bands + trim", "Shape + delete" }, 2, bandTab); if (tb >= 0) bandTab = tb; } y.sep();
+    if (bd != null) { int wr = (int) n(bd, "wrap", 3); String[] wn = { "wraps: no end", "wraps: BOW", "wraps: STERN", "wraps: BOW + STERN" }; if (y.btn("Band " + wn[wr & 3])) { pushUndo(snap()); bd.put("wrap", Double.valueOf((wr + 1) & 3)); refresh(true); } }
+    y.sep(); int g = -1; final int nc = Gfx.BAND_COLS.length; { int tb = y.grid(new String[] { "Colour", "Ports", "Details", "Trim", "Shape" }, 3, bandTab); if (tb >= 0) bandTab = tb; } y.sep();
     if (bandTab == 0) {
     y.head("KIND");
     if (y.btn("New bands: " + KIND_NAMES[bkind])) bkind = (bkind + 1) % 5;

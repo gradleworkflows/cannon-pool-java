@@ -9,7 +9,7 @@ final class Palette {
   static final String[][] G = {
     { "SHIP SHAPE", "edit", "Edit / stretch", "O", "addv", "+ Vertex (click edge)", "O", "delv", "- Vertex (click point)", "O", "struct", "Structures", "O", "multi", "Select several", "O" },
     { "INSIDE LAYERS", "sel", "Select / edit", "B", "deck", "Deck", "B", "beam", "Beam", "B", "stair", "Stairs", "B", "hdoor", "Hull door", "B", "gun", "Guns on this layer", "B", "wthick", "Wall thickness", "B" },
-    { "ROOMS + FURNITURE", "room", "Room zone", "R", "ammo", "Hold stores", "R", "furn", "Furniture", "R", "bed", "Bunk bed", "R", "hammock", "Hammock", "R", "wall", "Wall", "R", "door", "Door", "R", "open", "Wall opening", "R" },
+    { "ROOMS", "room", "Room zone", "R", "ammo", "Hold stores", "R", "furn", "Furniture", "R", "bed", "Bunk bed", "R", "hammock", "Hammock", "R", "wall", "Wall", "R", "door", "Door", "R", "open", "Wall opening", "R" },
     { "DECOR", "paint", "Paint blocks", "O", "rail", "Balustrade", "O", "beak", "Beakhead", "O" },
     { "FITTINGS", "mount", "Cannons", "O", "bands", "Side bands", "O", "win", "Windows", "O", "anchor", "Anchors", "O", "bell", "Bells", "O", "sea", "Boats & cranes", "O", "ends", "Bow / stern dots", "O", "batt", "Batteries (ammo)", "O" },
     { "RIGGING", "mast", "Masts", "O", "sprit", "Bowsprit rigs", "O", "air", "Free sails", "O", "rope", "Ropes", "O" },
