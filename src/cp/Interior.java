@@ -120,6 +120,15 @@ public final class Interior {
   public static double beamArea(Beam B) { return beamLen(B) * B.t; }
   /** { mass, cost } of decks and beams */
   public static double[] interiorStats(Design d) {
+    double[] r = ownStats(d);
+    if (d.raw != null && d.raw.has("layers")) for (com.badlogic.gdx.utils.JsonValue l = d.raw.get("layers").child; l != null; l = l.next) {      // the other layers of the ship: each exists on both sides of the centre, so it weighs and costs twice
+      double z = l.getDouble("z", 0); com.badlogic.gdx.utils.JsonValue it = l.get("items"); if (Math.abs(z) < 0.5 || it == null) continue;
+      try { Design sub = Design.from(it); double[] q = ownStats(sub); double bm = 0, bc = 0; double tm = Body.thickMass(d.hullThick());
+        for (Block bl : sub.blocks) { double a = Math.abs(Geo.polyArea(bl.pts)); Timbers.MatInfo m = Timbers.matOf(bl); bm += a * Data.A2M * m.dens * tm; bc += a / 1000 * m.cost * 10 * tm; }
+        r[0] += 2 * (q[0] + bm); r[1] += 2 * (q[1] + bc); } catch (RuntimeException e) { /* a layer that cannot be read adds nothing */ } }
+    return r;
+  }
+  static double[] ownStats(Design d) {
     double mass = 0, cost = 0;
     for (Deck D : d.decks) { Timbers.Timber m = Timbers.structOf(D.w); mass += deckArea(D) * Data.A2M * m.dens; cost += deckArea(D) / 1000 * m.cost * 8; }
     for (Beam B : d.beams) { Timbers.Timber m = Timbers.structOf(B.w); mass += beamArea(B) * Data.A2M * m.dens; cost += beamArea(B) / 1000 * m.cost * 8; }
