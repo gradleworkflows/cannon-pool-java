@@ -708,6 +708,7 @@ final class YardInt {
     if (u.btn("JOIN to the pieces next to it (within " + (int) JOIN + " px)")) joinPieces();
     if (u.btn("Delete this piece", Yui.RED, false)) y.deleteSelected();
     if (u.btn("LIFT items out of the hull wall")) liftFromWall();
+    if (u.btn("Make every deck 9 cm thick (historic)")) { y.pushUndo(y.snap()); for (Object o : y.list("decks")) O(o).put("t", Interior.DECK_T0); y.refresh(true); y.flash("Decks are now 9 cm: the deck beams carry them"); }
     y.thickness(u);
   }
   double brushR = 60, brushK = 3;

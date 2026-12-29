@@ -67,8 +67,8 @@ final class IntGui {
       String kind = sk != null && so != null && (sk.equals("deck") || sk.equals("beam") || sk.equals("wall")) && t.equals("sel") ? sk : t.equals("sel") ? "deck" : t;
       double cur = so != null && t.equals("sel") ? n(so, "t") : g.dt(kind);
       ui.text(x, by + 6, 11, "Thickness", new double[] { 170, 190, 215 }, false); x += 66;
-      if (y.cbtn(ui, x, by, 22, 24, "-", Yui.BTN, false, 12)) g.thick(-1); x += 24; ui.text(x + 14, by + 6, 12, (int) cur + " px", Yui.TITLE, true); x += 34;
-      if (y.cbtn(ui, x, by, 22, 24, "+", Yui.BTN, false, 12)) g.thick(1); x += 30;
+      if (y.cbtn(ui, x, by, 22, 24, "-", Yui.BTN, false, 12)) g.thick(kind.equals("deck") ? -0.5 : -1); x += 24; ui.text(x + 52, by + 6, 12, (Math.rint(cur * 2) / 2.0) + " px = " + Math.round(cur / (Nav.CREW_PX / 1.65) * 100) + " cm", Yui.TITLE, true); x += 108;
+      if (y.cbtn(ui, x, by, 22, 24, "+", Yui.BTN, false, 12)) g.thick(kind.equals("deck") ? 0.5 : 1); x += 30;
     }
     if (t.equals("stair") || (t.equals("sel") && so != null && "stair".equals(sk))) {
       int k = g.stairKind; if (t.equals("sel") && so != null) k = (int) n(so, "kind");
