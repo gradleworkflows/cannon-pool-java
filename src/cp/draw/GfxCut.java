@@ -81,7 +81,7 @@ public final class GfxCut {
   public static void innerFace(Painter dr, Design d, Gfx.Tf tf) {
     StringBuilder kb = new StringBuilder(); for (Block b : d.blocks) kb.append('#').append(b.wood).append(Arrays.deepHashCode(b.pts)); kb.append(d.bands.size()); for (Band bd : d.bands) kb.append(bd.hashCode()); String key = kb.toString();
     if (!key.equals(fKey)) { fKey = key; fItems = new ArrayList<>();
-      List<Object[]> shapes = new ArrayList<>(); for (Block b : d.blocks) shapes.add(new Object[] { b.pts, b.wood });
+      List<Object[]> shapes = new ArrayList<>();   // the blocks themselves are drawn by the editor (textured, darkened); only the side bands are filled in here
       try { for (Bands.Poly bp : Bands.polys(d.blocks, d.bands)) if (bp.pts != null && bp.blk >= 0 && bp.blk < d.blocks.size()) shapes.add(new Object[] { bp.pts, d.blocks.get(bp.blk).wood }); } catch (RuntimeException e) { }   // the side bands are hull too
       for (Object[] sh : shapes) { double[][] bpts = (double[][]) sh[0]; int bwood = (Integer) sh[1]; if (bpts == null || bpts.length < 3) continue; double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (double[] q : bpts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
         java.awt.geom.Path2D.Double pp = new java.awt.geom.Path2D.Double(); pp.moveTo(bpts[0][0], bpts[0][1]); for (int i = 1; i < bpts.length; i++) pp.lineTo(bpts[i][0], bpts[i][1]); pp.closePath(); java.awt.geom.Area in = new java.awt.geom.Area(pp);

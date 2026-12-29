@@ -140,6 +140,8 @@ public final class GfxShip {
                   if (!cut || d0 >= 0) clip[nc++] = p0; if (cut && (d0 >= 0) != (d1 >= 0)) { double f = d0 / (d0 - d1); clip[nc++] = new double[] { p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f }; } }
                 if (nc >= 3) dr.tex(java.util.Arrays.copyOf(clip, nc), "obj:" + t.shell.obj, tn != null ? tn[0] : 255, tn != null ? tn[1] : 255, tn != null ? tn[2] : 255, GA, new double[] { ax, ay, cx, cy, tx, ty }); } }
   }
+  /** no port frame round the guns of the side bands: the holes belong to the outer wall layers only (the inside layers show the gun standing in the open) */
+  public static boolean NOFRAME = false;
   /** a gun: (bx,by) = mount base on the deck, the pivot sits ph "up" along (upx,upy); bnd = the port of a side band (then (bx,by) is the port centre) */
   public static void cannon(Painter dr, double bx, double by, double aimDeg, int type, int team, Tf tf, double z, double upx, double upy, Bnd bnd) {
     if (type == 9 && SCREW > 0) aimDeg -= Math.signum(aimDeg) * 2.4 * SCREW;                                                                              // the screw lifts the breech a little (the angle drops) while it works; the quoin then takes the weight
@@ -152,8 +154,8 @@ public final class GfxShip {
       if (old && bnd.pass != 2) { poly(dr, sq(bx, by, sx, sy, upx, upy, hs + 2), rgb(bnd.col, 0.45), GA, tf); poly(dr, sq(bx, by, sx, sy, upx, upy, hs), DARK, GA, tf); }
       else if (bnd.pass != 2) {
         double a0 = hs * (bnd.shape == 3 ? 1.3 : 1), b0 = hs * (bnd.shape == 3 ? 0.8 : 1), fw = bnd.fw;
-        portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
-        if (!CUT) {
+        if (!NOFRAME) portFrame(dr, bnd, bx, by, sx, sy, upx, upy, a0, b0, fw, tf);
+        if (!CUT && !NOFRAME) {
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0, b0, 0), c(12, 10, 10), GA, tf);
         poly(dr, portPoly(bnd.shape, bx, by, sx, sy, upx, upy, a0 * 0.84, b0 * 0.8, -b0 * 0.14), DARK, GA, tf);
         }                   // the lit lower part of the opening: the top is in shadow

@@ -816,6 +816,7 @@ final class YardInt {
   }
   void draw(Ui ui) {
     y.ui = ui; y.sync(); settleMaterials(); Design d = y.td; Gfx.Tf tf = y.tf(); Batch2 dr0 = ui.rects; Nav nv = nav();
+    GfxShip.NOFRAME = !wallView();                                 // the gun holes (ports) are only on the outer wall layers
     ui.rect(0, 0, 1280, 720, new double[] { 13, 21, 33 }, 255);
     double gs = 20; while (gs * y.zoom < 24) gs *= (gs == 20 ? 2.5 : 2);
     double[] a = y.dinv(0, 0), b2 = y.dinv(1280, 720); double xa = Math.max(-YardBase.limX, Math.ceil(a[0] / gs) * gs), xb = Math.min(YardBase.limX, b2[0]), ya = Math.max(-YardBase.limY, Math.ceil(a[1] / gs) * gs), yb = Math.min(YardBase.limY, b2[1]);
@@ -823,7 +824,7 @@ final class YardInt {
     for (double x = xa; x <= xb; x += gs) y.ln(x, Math.max(-YardBase.limY, a[1]), x, Math.min(YardBase.limY, b2[1]), 1, white, 14, tf);
     for (double yy = ya; yy <= yb; yy += gs) y.ln(Math.max(-YardBase.limX, a[0]), yy, Math.min(YardBase.limX, b2[0]), yy, 1, white, 14, tf);
     double[] tm = Gfx.texMatrix(tf);
-    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; if (!far()) Gfx.block(dr0, bl.pts, bl.mat, 1, tf, wallView() ? 255 : 95, lk); }
+    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; if (far()) { double[] tn = bl.tint == null ? new double[] { 255, 255, 255 } : bl.tint; lk.tint = new double[] { tn[0] * 0.66, tn[1] * 0.66, tn[2] * 0.66 }; } Gfx.block(dr0, bl.pts, bl.mat, 1, tf, wallView() ? 255 : 95, lk); }
     if (far()) GfxCut.innerFace(dr0, d, tf);
     List<Body.ExpPart> parts = Body.expand(d.blocks);
     if (!d.bands.isEmpty() && !far()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them

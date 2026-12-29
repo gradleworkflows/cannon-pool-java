@@ -425,6 +425,7 @@ public class Yard extends YardMulti {
     if (wikiOn) { wk.enter(); wk.draw(ui); return; }
     if (sailWikiOn) { sw.enter(); sw.draw(ui); return; }
     if (weaponWikiOn) { ww.enter(); ww.draw(ui); return; }
+    GfxShip.NOFRAME = false;
     if (ig.on) {
       ig.draw(ui); ig.gui.draw(ui);
       Yui.drawMenu(ui, in); ig.pick(); return;
