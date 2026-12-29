@@ -622,6 +622,13 @@ public final class Combat {
       ball.r = r0; ball.sx = ball.sy = Double.NaN;
     }
   }
+  /** the gun whose OPEN port the point (x, y) lies in, if the ball is small enough to go through it: a port with no lid, or a lidded port while its gun is run out (a dummy port is always shut) */
+  static Body.Gun portAt(Body b, double x, double y, double r) {
+    for (Body.Gun c : b.cannons) { if (!c.alive || c.band == Design.NOBAND || c.band < 0 || c.band >= b.bands.size() || c.dummy) continue; Band bd = b.bands.get(c.band); Data.Cannon t = CANNONS[c.type]; if (t == null) continue;
+      boolean open = bd.lid == 0 || c.outP > 0.5; if (!open) continue; double hs = Math.max(9, Data.portSize(t) / 2); double[] pv = b.cannonPos(c);
+      if (r <= hs * 1.1 && Jx.hypot(x - pv[0], y - pv[1]) <= hs * 0.95) return c; }
+    return null;
+  }
   public static boolean ballHitsBody(Ball ball, Body b) {
     World S = W(); double bx = !Double.isNaN(ball.sx) ? ball.sx : ball.x, by = !Double.isNaN(ball.sx) ? ball.sy : ball.y, r = ball.r;
     double reach = (b.rad != 0 ? b.rad : 200) + 90; if (Math.abs(b.x - bx) > reach || Math.abs(b.y - by) > reach + 80) return false;
@@ -689,6 +696,7 @@ public final class Combat {
       if (r2 != null) { hit = new Hit(); hit.kind = "block"; hit.bl = bl; hit.nx = r2[1]; hit.ny = r2[2]; hit.px = r2[3]; hit.py = r2[4]; break; }
     }
     if (hit == null) return false;
+    if (hit.kind.equals("block")) { Body.Gun pg = portAt(b, hit.px, hit.py, r); if (pg != null) { double[] pv = b.cannonPos(pg), nn = { bx - pv[0], by - pv[1] }; double nl = Math.hypot(nn[0], nn[1]); hit.kind = "cannon"; hit.c = pg; hit.bl = null; hit.nx = nl > 1e-6 ? nn[0] / nl : 0; hit.ny = nl > 1e-6 ? nn[1] / nl : -1; hit.px = pv[0]; hit.py = pv[1]; } }      // the ball struck an open gun port: no planking there, it goes in and meets the gun behind
     if (hit.kind.equals("mast") && ball.ammo.blast == null && ball.ammo.fire == null) {       // a solid ball that breaks the mast goes through it (cut at the hit point), slowed
       double sc0 = clamp(ball.last / 650, 0.25, 2.6) * (ball.team == 1 ? 0.75 : 1), dm0 = ball.ammo.dmg * sc0 * 1.2 * orOne(ball.ammo.mast) * ball.dmul;
       if (hit.k.hp - dm0 <= 0) { double f = passF(dm0, hit.k.hp); if (ball.torn == null) ball.torn = new HashSet<>(); ball.torn.add(hit.k); hitMastAt(b, hit.k, dm0, hit.px, hit.py); ball.vx *= f; ball.vy *= f; S.fx(hit.px, hit.py, 0.4, 0.2, "255;230;170"); return false; }
