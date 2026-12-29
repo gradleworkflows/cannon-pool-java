@@ -9,6 +9,10 @@ import java.util.*;
 public final class Lay {
   private Lay() {}
   public static final String[] KEYS = { "decks", "beams", "walls", "beds", "stairs", "furn", "rooms", "anchors", "hdoors" };
+  /** does layer i own its structures? Only sterncastle layers do: each has its own hull pieces (more than one is allowed), each with its own wall edge */
+  public static boolean hasOwn(Map<String, Object> d, int i) { return has(d) && i != center(d) && i >= 0 && role(d, i).equals(CASTLE) && items(d, i).get("blocks") instanceof List; }
+  /** is `k` stored per layer for the layer being edited? ("blocks" only on a sterncastle layer with its own structures) */
+  public static boolean keyed(Map<String, Object> d, String k) { return isKey(k) || ("blocks".equals(k) && onOther(d) && hasOwn(d, active(d))); }
   static boolean isKey(String k) { for (String s : KEYS) if (s.equals(k)) return true; return false; }
   public static List<Object> all(Map<String, Object> d) { return L(d.get("layers")); }
   public static boolean has(Map<String, Object> d) { List<Object> l = all(d); return l != null && !l.isEmpty(); }
@@ -32,7 +36,7 @@ public final class Lay {
   /** the design map as the layer `i` sees it (a shallow copy with that layer's interior in place), for parsing into a typed Design */
   public static Map<String, Object> view(Map<String, Object> d, int i) {
     if (!has(d) || i == center(d)) return d;
-    Map<String, Object> v = new LinkedHashMap<>(d); Map<String, Object> it = items(d, i); boolean wall = count(d) >= 2 && role(d, i).equals(WALL); for (String k : KEYS) v.put(k, wall || it.get(k) == null ? new ArrayList<Object>() : it.get(k)); v.remove("layers"); return v;
+    Map<String, Object> v = new LinkedHashMap<>(d); Map<String, Object> it = items(d, i); boolean wall = count(d) >= 2 && role(d, i).equals(WALL); for (String k : KEYS) v.put(k, wall || it.get(k) == null ? new ArrayList<Object>() : it.get(k)); if (hasOwn(d, i)) { v.put("blocks", it.get("blocks")); v.put("bands", new ArrayList<Object>()); } v.remove("layers"); return v;
   }
   public static Map<String, Object> activeView(Map<String, Object> d) { return view(d, active(d)); }
   /** make `n` layers from the hull's outside to the centre; the interior of the centre is copied into every one */
@@ -51,7 +55,9 @@ public final class Lay {
     if (!has(d) || i == center(d)) return BASE; if (count(d) >= 2 && i == outer(d)) return WALL;
     Map<String, Object> m = layer(d, i); Object o = m == null ? null : m.get("role"); return CASTLE.equals(o) ? CASTLE : BASE;
   }
-  public static void setCastle(Map<String, Object> d, int i, boolean on) { Map<String, Object> m = layer(d, i); if (m == null || role(d, i).equals(WALL) || i == center(d)) return; if (on) m.put("role", CASTLE); else m.remove("role"); }
+  public static void setCastle(Map<String, Object> d, int i, boolean on) { Map<String, Object> m = layer(d, i); if (m == null || role(d, i).equals(WALL) || i == center(d)) return;
+    if (on) { m.put("role", CASTLE); Map<String, Object> it = items(d, i); if (!(it.get("blocks") instanceof List)) it.put("blocks", Js.clone(L(d.get("blocks")))); }   // starts as a copy of the hull pieces: delete and shape them as this layer's own structures
+    else { m.remove("role"); items(d, i).remove("blocks"); } }
   /** how many layers of a role the whole ship has: every layer except the centre exists twice (both sides) */
   public static int total(Map<String, Object> d, String role) { if (!has(d)) return role.equals(BASE) ? 1 : 0; int n = 0; for (int i = 0; i < count(d); i++) if (role(d, i).equals(role)) n += i == center(d) ? 1 : 2; return n; }
   /** the layer a gun at depth z stands on: the layer whose z is nearest to |z| (a gun with z 0 is on the centre layer) */

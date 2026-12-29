@@ -80,12 +80,12 @@ public abstract class YardBase {
   public final double[] dinv(double sx, double sy) { return new double[] { (sx - ox) / zoom, (sy - oy) / zoom }; }
 
   // ---- tree access
-  public final List<Object> blocks() { return L(d, "blocks", true); }
+  public final List<Object> blocks() { return L(Lay.keyed(d, "blocks") ? Lay.activeItems(d) : d, "blocks", true); }
   public final Map<String, Object> blk(int i) { List<Object> l = blocks(); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
   public final double[][] pts(int i) { Map<String, Object> b = blk(i); return b == null ? null : Js.pts(b.get("pts")); }
-  public final List<Object> list(String k) { return L(Lay.isKey(k) ? Lay.activeItems(d) : d, k, true); }
-  public final Map<String, Object> item(String k, int i) { List<Object> l = L((Lay.isKey(k) ? Lay.activeItems(d) : d).get(k)); return l != null && i >= 0 && i < l.size() ? O(l.get(i)) : null; }
-  public final int count(String k) { List<Object> l = L((Lay.isKey(k) ? Lay.activeItems(d) : d).get(k)); return l == null ? 0 : l.size(); }
+  public final List<Object> list(String k) { return L(Lay.keyed(d, k) ? Lay.activeItems(d) : d, k, true); }
+  public final Map<String, Object> item(String k, int i) { List<Object> l = L((Lay.keyed(d, k) ? Lay.activeItems(d) : d).get(k)); return l != null && i >= 0 && i < l.size() ? O(l.get(i)) : null; }
+  public final int count(String k) { List<Object> l = L((Lay.keyed(d, k) ? Lay.activeItems(d) : d).get(k)); return l == null ? 0 : l.size(); }
   public final String snap() { return Js.str(d); }
   /** cannons whose type is gone (a forge design that was deleted, a save made with forged guns) are taken off the ship */
   final void purgeMounts() {
