@@ -56,7 +56,7 @@ public final class Lay {
     Map<String, Object> m = layer(d, i); Object o = m == null ? null : m.get("role"); return CASTLE.equals(o) ? CASTLE : BASE;
   }
   public static void setCastle(Map<String, Object> d, int i, boolean on) { Map<String, Object> m = layer(d, i); if (m == null || role(d, i).equals(WALL) || i == center(d)) return;
-    if (on) { m.put("role", CASTLE); Map<String, Object> it = items(d, i); if (!(it.get("blocks") instanceof List)) it.put("blocks", Js.clone(L(d.get("blocks")))); }   // starts as a copy of the hull pieces: delete and shape them as this layer's own structures
+    if (on) { m.put("role", CASTLE); Map<String, Object> it = items(d, i); if (!(it.get("blocks") instanceof List)) { it.put("blocks", new ArrayList<Object>()); for (String k : KEYS) it.put(k, new ArrayList<Object>()); } }   // starts empty: draw the structure with the other layers shown as ghosts
     else { m.remove("role"); items(d, i).remove("blocks"); } }
   /** how many layers of a role the whole ship has: every layer except the centre exists twice (both sides) */
   public static int total(Map<String, Object> d, String role) { if (!has(d)) return role.equals(BASE) ? 1 : 0; int n = 0; for (int i = 0; i < count(d); i++) if (role(d, i).equals(role)) n += i == center(d) ? 1 : 2; return n; }
