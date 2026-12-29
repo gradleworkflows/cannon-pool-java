@@ -394,6 +394,7 @@ final class YardInt {
   }
   void press(double mx, double my) {
     y.sync(); Design d = y.td; double[] lp = y.dinv(mx, my); boolean shift = y.in.shift;
+    if (wallView() && !tool.equals("hull") && !tool.equals("wthick")) { y.flash("This is the outer wall layer: only the planked outside and the gun holes. Choose another layer to build inside."); return; }
     if (tool.equals("sel")) {
       String hd = handle(d, lp);
       if (hd != null && hd.matches("[pt]\\d+") && shift) {                       // Shift+click removes a curve point
@@ -564,6 +565,19 @@ final class YardInt {
     Map<String, Object> o = selItem(); if (o == null) { y.flash("Select a deck, beam, wall, bed or stair first"); return; }
     y.pushUndo(y.snap()); lst(selK).remove(selI); selK = null; selI = -1; y.refresh(true);
   }
+  /** is the layer being edited the outer wall (the planked outside)? */
+  boolean wallView() { return Lay.has(y.d) && Lay.count(y.d) >= 2 && Lay.role(y.d, Lay.active(y.d)).equals(Lay.WALL); }
+  /** the gun holes of the wall layer: a round port with a wooden lip and a dark, deep inside, in front of every gun of the layers behind */
+  void drawWallHoles(Design d, Gfx.Tf tf) {
+    Batch2 dr = y.ui.rects;
+    for (Design.Mount m : d.mounts) { Data.Cannon t = Data.CANNONS[m.type]; if (t == null) continue; double r = Math.max(9, YardBase.portSize(t) / 2), cx = m.x, cy = m.band != Design.NOBAND ? m.y : m.y - (Jx.tr(t.ph) ? t.ph : 18) * 0.55;
+      if (m.band == Design.NOBAND && !insideHull(d, cx, cy)) continue;
+      Gfx.tpoly(dr, ring(cx, cy, r + 3.2), 4, new double[] { 140, 100, 60 }, 1.25, 255, tf, 0, 1);       // the lip: planks around the port
+      Gfx.tpoly(dr, ring(cx, cy, r + 0.4), 4, new double[] { 40, 28, 18 }, 0.30, 255, tf, 0, 1);          // the inside wall of the port
+      Gfx.tpoly(dr, ring(cx + r * 0.10, cy + r * 0.12, r * 0.84), 4, new double[] { 30, 20, 14 }, 0.10, 255, tf, 0, 1);   // deep and dark behind it
+      Gfx.tpoly(dr, ring(cx + r * 0.22, cy + r * 0.25, r * 0.5), 4, new double[] { 20, 14, 10 }, 0.05, 150, tf, 0, 1); }
+  }
+  static double[][] ring(double cx, double cy, double r) { double[][] q = new double[28][]; for (int i = 0; i < q.length; i++) { double a = Math.PI * 2 * i / q.length; q[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return q; }
   /** does this gun stand on the layer being edited? */
   boolean gOn(Design.Mount m) { return Lay.onActive(y.d, m.z); }
   Map<String, Object> gunMap(int i) { List<Object> l = y.list("mounts"); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
@@ -805,13 +819,14 @@ final class YardInt {
     for (double x = xa; x <= xb; x += gs) y.ln(x, Math.max(-YardBase.limY, a[1]), x, Math.min(YardBase.limY, b2[1]), 1, white, 14, tf);
     for (double yy = ya; yy <= yb; yy += gs) y.ln(Math.max(-YardBase.limX, a[0]), yy, Math.min(YardBase.limX, b2[0]), yy, 1, white, 14, tf);
     double[] tm = Gfx.texMatrix(tf);
-    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr0, bl.pts, bl.mat, 1, tf, 95, lk); }
+    for (Block bl : d.blocks) { Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(bl); lk.tint = bl.tint; lk.m = tm; Gfx.block(dr0, bl.pts, bl.mat, 1, tf, wallView() ? 255 : 95, lk); }
     List<Body.ExpPart> parts = Body.expand(d.blocks);
     if (!d.bands.isEmpty()) { GfxShip.Layers BL = new GfxShip.Layers(); GfxShip.addDecor(BL, dr0, null, null, null, y.expandedBlocks(), d.bands, tf, y.zoom, 120, tm); Gfx.LIT = null; BL.run(); }       // the side bands and their gun ports, see-through, so the decks can be lined up with them
     { // the beakhead and other free outside parts: only what is outside the hull (what goes inside is cut: it is seen from outside only)
       List<double[][]> hp = new ArrayList<>(); for (Block bl : d.blocks) hp.add(bl.pts); List<Body.PaintRt> fr = new ArrayList<>();
       for (Design.Paint p : d.paint) if (p.free) for (double[][] pc : (p.ins ? java.util.Collections.singletonList(p.pts) : Geo.clipOutside(p.pts, hp))) { Body.PaintRt q = new Body.PaintRt(); q.free = true; q.pts = pc; q.mat = p.mat; q.tex = p.tex; q.tint = p.tint; q.z = p.z; q.d = p.d; fr.add(q); }
       if (!fr.isEmpty()) { GfxShip.Layers FL = new GfxShip.Layers(); GfxShip.addDecor(FL, dr0, fr, null, null, null, null, tf, y.zoom, 255, tm); Gfx.LIT = null; FL.run(); } }
+    if (wallView()) drawWallHoles(d, tf);
     if (hullTool()) drawHullEdit(tf);
     if (!tool.equals("room")) rpts.clear();
     for (int i = 0; i < d.rooms.size(); i++) { Design.Room r = d.rooms.get(i); double[] c = roomCol(r.type); double[][] q = r.pts;
@@ -824,7 +839,7 @@ final class YardInt {
     Struct.Heat hm = heat(); double[][] hot = showStress && !rooms() ? new double[][] { hm.deck, hm.beam } : null;
     drawLayerGhosts(tf, dr0, parts);
     GfxInside.papers(dr0, d.rooms, tf, 255);
-    drawMastsIn(d, tf, dr0);                                                // after the rooms, so the masts show through the cabins
+    if (!wallView()) drawMastsIn(d, tf, dr0);                                                // after the rooms, so the masts show through the cabins
     if (layerGhost && !rooms() && "deck".equals(selK) && selI >= 0 && selI < d.decks.size() && d.decks.size() > 1) {
       int up = layerAbove(d, selI); List<Design.Deck> others = new ArrayList<>(), cur1 = new ArrayList<>(), gh = new ArrayList<>(); for (int i = 0; i < d.decks.size(); i++) (i == selI ? cur1 : i == up ? gh : others).add(d.decks.get(i));
       GfxInside.interior(dr0, others, new ArrayList<Design.Beam>(), new ArrayList<Design.Wall>(), tf, 60, parts, null);

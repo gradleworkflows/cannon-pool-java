@@ -32,7 +32,7 @@ public final class Lay {
   /** the design map as the layer `i` sees it (a shallow copy with that layer's interior in place), for parsing into a typed Design */
   public static Map<String, Object> view(Map<String, Object> d, int i) {
     if (!has(d) || i == center(d)) return d;
-    Map<String, Object> v = new LinkedHashMap<>(d); Map<String, Object> it = items(d, i); for (String k : KEYS) v.put(k, it.get(k) == null ? new ArrayList<Object>() : it.get(k)); v.remove("layers"); return v;
+    Map<String, Object> v = new LinkedHashMap<>(d); Map<String, Object> it = items(d, i); boolean wall = count(d) >= 2 && role(d, i).equals(WALL); for (String k : KEYS) v.put(k, wall || it.get(k) == null ? new ArrayList<Object>() : it.get(k)); v.remove("layers"); return v;
   }
   public static Map<String, Object> activeView(Map<String, Object> d) { return view(d, active(d)); }
   /** make `n` layers from the hull's outside to the centre; the interior of the centre is copied into every one */

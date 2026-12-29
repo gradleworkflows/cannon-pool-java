@@ -179,8 +179,16 @@ final class IntGui {
     if (g.mount >= 0 && g.mount < d.mounts.size()) { Design.Mount gm = d.mounts.get(g.mount); Data.Cannon gt = Data.CANNONS[gm.type]; u.title("GUN " + (g.mount + 1) + (gt != null ? "  " + gt.name : "")); gunPanel(u, d); return; }
     u.title("NOTHING SELECTED"); u.hint("Click a deck, beam, wall, stair, bed or gun to edit it. Its numbers show here.", Yui.HINT, 10.5);
   }
+  /** which layer a gun stands on: click to send it to the next base or sterncastle layer (the wall layer holds no guns) */
+  void layerPick(Yui u, Design.Mount gm, Map<String, Object> mm) {
+    Map<String, Object> dd = g.y.d; if (!Lay.has(dd) || Lay.count(dd) < 2) return;
+    List<Integer> ord = new ArrayList<>(); for (int i : Lay.order(dd)) if (!Lay.role(dd, i).equals(Lay.WALL)) ord.add(0, i);   // centre first, then outwards
+    int cur = Lay.layerOf(dd, gm.z), at = ord.indexOf(cur); if (at < 0 || ord.size() < 2) return;
+    if (u.btn("On layer: " + Lay.role(dd, cur).toUpperCase() + " z " + YardInt.lfmt(Lay.z(dd, cur)) + " (click: next layer)", Yui.BTN, false)) { int nx = ord.get((at + 1) % ord.size()); g.y.pushUndo(g.y.snap()); double nz = Lay.z(dd, nx); if (nz == 0) mm.remove("z"); else mm.put("z", nz); g.y.refresh(true); }
+  }
   void gunPanel(Yui u, Design d) {
     Design.Mount gm = d.mounts.get(g.mount); Data.Cannon gt = Data.CANNONS[gm.type]; Map<String, Object> mm = g.gunMap(g.mount); if (gt == null || mm == null) return; double[] out = new double[1];
+    layerPick(u, gm, mm);
     if (gm.band != Design.NOBAND) { u.hint("A gun in a side band: it moves with the band. Its floor is the deck that follows that band.", Yui.HINT, 10.5); return; }
     int i = row(u, "gun" + g.mount, new String[] { "x", "y" }, new double[] { gm.x, gm.y }, out); if (i >= 0) { final int ii = i; edit(() -> mm.put(ii == 0 ? "x" : "y", Math.round(out[0]))); }
     boolean fr = gm.free; if (u.btn("Tied down: " + (fr ? "NO (free standing)" : "YES"), Yui.BTN, !fr)) edit(() -> { if (fr) mm.remove("free"); else mm.put("free", true); });
