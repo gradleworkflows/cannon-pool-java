@@ -901,11 +901,11 @@ final class YardInt {
       else if (selK.equals("bed") && selI < d.beds.size()) { Design.Bed o = d.beds.get(selI); double h = o.w() / 2 + 3; y.outline(new double[][] { { o.x - h, o.y + 3 }, { o.x + h, o.y + 3 }, { o.x + h, o.y - o.h() - 3 }, { o.x - h, o.y - o.h() - 3 } }, 2, yel, 255, tf); }
     }
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
+    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.FULL = bd != null && pass == 2; GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
+    finally { Gfx.GA = 255; }
     if (showGuns && Carriage.has("truck")) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue;          // the carriages of the broadside guns, under the barrels
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
       double[] gp = restPose(d, m, bd); Carriage.drawGun(dr0, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
-    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.FULL = bd != null && pass == 2; GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
-    finally { Gfx.GA = 255; }
     if (showGuns) drawGunRopes(d, tf);
     Struct.Support[] r = report();
     for (int i = 0; i < d.mounts.size() && i < r.length; i++) {
