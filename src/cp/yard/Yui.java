@@ -52,10 +52,13 @@ public final class Yui {
     for (String l : ls) { if (vis(lh)) ui.text(px + MX, y0(), size, l, col, false); cur += lh; }
     cur += 2;
   }
-  boolean click(double x, double y, double w, double h) { return in.pressed && hover && Ui.in(in.mx, in.my, x, y, w, h) && y >= py && y + h <= py + ph; }
+  boolean click(double x, double y, double w, double h) { return in.pressed && hover && Ui.in(in.mx, in.my, x, y, w, h) && in.my >= py && in.my <= py + ph; }
   boolean hot(double x, double y, double w, double h) { return hover && Ui.in(in.mx, in.my, x, y, w, h); }
 
+  /** tests: every button drawn this frame (label, x, y, w, h) */
+  public static java.util.List<Object[]> TRACE;
   void button(double x, double y, double w, double h, String label, double[] bg, boolean on, double size) {
+    if (TRACE != null) TRACE.add(new Object[] { label, x, y, w, h, y >= py && y + h <= py + ph });
     boolean hot = hot(x, y, w, h), down = hot && in.down;
     ui.plate(x, y, w, h, bg, on, hot, down);
     List<String> ls = wrap(label, w - (w >= 110 ? 22 : 12), size); double inn = w >= 110 && h >= 30 ? 49 * Math.min(0.4, h / 230) * 0.8 + 2 : 3; if (ls.size() > 1) size = Math.max(8.5, Math.min(size, (h - 2 * inn) / ls.size() - 3)); double ty = y + (h - ls.size() * (size + 3)) / 2 + 1 + (down ? 1 : 0);

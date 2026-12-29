@@ -246,10 +246,15 @@ public final class Geo {
   }
 
   /** the parts of a polygon that lie on the ship: its intersection with the union of the hull polygons (any shapes, concave too); each piece as a polygon. The area outside the hull is dropped. */
+  public static java.awt.geom.Area unionArea(java.util.List<double[][]> hull) { java.awt.geom.Area h = new java.awt.geom.Area(); for (double[][] hp : hull) if (hp != null && hp.length >= 3) h.add(new java.awt.geom.Area(path(hp))); return h; }
   public static java.util.List<double[][]> clipToUnion(double[][] poly, java.util.List<double[][]> hull) {
-    java.util.List<double[][]> out = new java.util.ArrayList<>(); if (poly == null || poly.length < 3 || hull == null || hull.isEmpty()) return out;
-    java.awt.geom.Area a = new java.awt.geom.Area(path(poly)), h = new java.awt.geom.Area(); for (double[][] hp : hull) if (hp != null && hp.length >= 3) h.add(new java.awt.geom.Area(path(hp)));
-    a.intersect(h); java.util.List<double[]> cur = new java.util.ArrayList<>(); double[] c = new double[6];
+    if (poly == null || poly.length < 3 || hull == null || hull.isEmpty()) return new java.util.ArrayList<>(); return clipToArea(poly, unionArea(hull));
+  }
+  /** same as clipToUnion with the union of the hull already built (building it is the expensive part) */
+  public static java.util.List<double[][]> clipToArea(double[][] poly, java.awt.geom.Area h) {
+    java.util.List<double[][]> out = new java.util.ArrayList<>(); if (poly == null || poly.length < 3) return out;
+    java.awt.geom.Area a = new java.awt.geom.Area(path(poly));
+    a.intersect((java.awt.geom.Area) h.clone()); java.util.List<double[]> cur = new java.util.ArrayList<>(); double[] c = new double[6];
     for (java.awt.geom.PathIterator it = a.getPathIterator(null, 0.25); !it.isDone(); it.next()) { int t = it.currentSegment(c);
       if (t == java.awt.geom.PathIterator.SEG_MOVETO) { cur = new java.util.ArrayList<>(); cur.add(new double[] { c[0], c[1] }); } else if (t == java.awt.geom.PathIterator.SEG_LINETO) cur.add(new double[] { c[0], c[1] });
       else if (t == java.awt.geom.PathIterator.SEG_CLOSE) { if (cur.size() >= 3) { double[][] pg = cur.toArray(new double[0][]); if (Math.abs(polyArea(pg)) >= 1) out.add(pg); } cur = new java.util.ArrayList<>(); } }

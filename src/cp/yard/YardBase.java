@@ -93,13 +93,17 @@ public abstract class YardBase {
     for (int i = M.size() - 1; i >= 0; i--) { Map<String, Object> m = O(M.get(i)); double ty = m == null ? -1 : n(m, "type", -1); if (m != null && ty == Data.OLD_BASILISK) { ty = Data.POCKET_PISTOL; m.put("type", ty); } if (m == null || !(ty >= 0 && ty < Data.CANNONS.length) || Data.CANNONS[(int) ty] == null) { M.remove(i); gone++; } }
     if (gone > 0) { selMount = -1; flash(gone + " cannon(s) of a gun that no longer exists were removed from the ship"); }
   }
-  public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(Lay.activeView(d))); } finally { d.remove("railsBuilt"); } }
+  public final void sync() { purgeMounts(); d.put("railsBuilt", Sea.railsBuild(d)); try { td = Design.parse(Js.str(Lay.activeView(d))); } finally { d.remove("railsBuilt"); } syncAt = frameNo; snapAt = -1; }
+  /** per-frame caches: the drawing asks for the parsed design and its text many times a frame; they are worked out once, and again after any sync() */
+  public long frameNo, syncAt = -1, snapAt = -1; String snapC;
+  public final void syncOnce() { if (syncAt != frameNo || td == null) sync(); }
+  public final String snapOnce() { if (snapAt != frameNo || snapC == null) { snapC = Js.str(d); snapAt = frameNo; } return snapC; }
   /** things worked out from the design alone, once per change instead of once per frame (sync, what hangs in the air, which batteries stick out) */
   protected String cKey; protected Sea.Att cAtt; protected boolean[] cBattIn = new boolean[0];
   protected final boolean derive() {
-    String k = Js.str(d); if (cKey != null && cKey.equals(k)) return false;
+    String k = snapOnce(); if (cKey != null && cKey.equals(k)) return false;
     sync(); cAtt = Sea.attachInfo(d); java.util.List<Object> bl = list("batts"); cBattIn = new boolean[bl.size()]; for (int i = 0; i < cBattIn.length; i++) cBattIn[i] = Dsg.battInside(d, O(bl.get(i)));
-    cKey = Js.str(d); return true;
+    cKey = snapOnce(); return true;
   }
   public final void restore(String s) { d = O(Js.parse(s)); }
 

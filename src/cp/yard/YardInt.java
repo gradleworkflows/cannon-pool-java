@@ -649,7 +649,7 @@ final class YardInt {
   void clearAll() { y.pushUndo(y.snap()); y.d.put("decks", new ArrayList<Object>()); y.d.put("beams", new ArrayList<Object>()); y.d.put("walls", new ArrayList<Object>()); y.d.put("beds", new ArrayList<Object>()); y.d.put("stairs", new ArrayList<Object>()); y.d.put("rooms", new ArrayList<Object>()); y.d.put("furn", new ArrayList<Object>()); selK = null; selI = -1; y.refresh(true); y.flash("Interior cleared"); }
 
   // ------------------------------------------------------------------ analysis (cached while the design does not change)
-  String key() { return y.snap(); }
+  String key() { return y.snapOnce(); }
   Nav nav() { String k = key(); if (nav == null || !k.equals(navKey)) { navKey = k; nav = new Nav(y.td); } return nav; }
   Struct.Support[] report() {
     if (dr != null && dr.moved && rep != null && rep.length == y.td.mounts.size()) return rep;
@@ -666,7 +666,7 @@ final class YardInt {
 
   /** the readout on the right; ok = no gun problem and the quarters are right */
   String info(boolean[] ok) {
-    y.sync(); Design d = y.td; Struct.Support[] r = report(); StringBuilder sb = new StringBuilder(); Nav nv = nav(); int none = 0, over = 0, marg = 0;
+    y.syncOnce(); Design d = y.td; Struct.Support[] r = report(); StringBuilder sb = new StringBuilder(); Nav nv = nav(); int none = 0, over = 0, marg = 0;
     for (Struct.Support s : r) if (s != null) { if (s.kind.equals("none")) none++; else if (s.ratio > 1) over++; else if (s.ratio > 0.7) marg++; }
     double[] st = Interior.interiorStats(d);
     sb.append("INTERIOR   decks ").append(d.decks.size()).append("/").append(MAX_DECKS).append("   beams ").append(d.beams.size()).append("/").append(MAX_BEAMS).append("   walls ").append(d.walls.size()).append("/").append(MAX_WALLS).append("\n");
@@ -802,6 +802,7 @@ final class YardInt {
     if (!showRig) return;
     double[] pole = { 150, 110, 70 }, dark = { 40, 28, 16 }; Mast fore = null;
     for (Mast m : d.masts) if (m.rig.equals("square") && m.x > (fore == null ? -1e9 : fore.x)) fore = m;
+    String sig = y.cKey + "|" + Lay.active(y.d); if (!sig.equals(innerKey)) { innerCmds = new ArrayList<>(); rec = innerCmds; try {          // the parts inside the hull are worked out once per change of the design, then only drawn
     for (Mast m : d.masts) {                                                     // the parts inside the hull
       if (m.rig.equals("sprittop") || m.rig.equals("jibsail") || m.rig.equals("staysail")) continue;
       double w = Math.max(3.5, m.pw) * 1.0; double[] tip = Sails.mastTip(m, 1); boolean spr = m.rig.equals("jib") || Math.abs(tip[0] - m.x) > Math.abs(tip[1] - m.y);
@@ -825,12 +826,19 @@ final class YardInt {
       double[][] st = { { xb - hw, yb }, { xb + hw, yb }, { xb + hw * 0.75, yb - 9 }, { xb - hw * 0.75, yb - 9 } };                      // the step: a heavy block on the keelson
       hp(d, dr0, tf, st, new double[] { 100, 70, 42 }, false, 0, 0, 1.2);
     }
+    } finally { rec = null; } innerKey = sig; }
+    for (Object[] c : innerCmds) { @SuppressWarnings("unchecked") List<double[][]> pcs = (List<double[][]>) c[0]; double[] col = (double[]) c[1]; boolean wood = (Boolean) c[2]; double ox = (Double) c[3], oy = (Double) c[4], lw = (Double) c[5];
+      for (double[][] pc : pcs) { if (!(wood && GfxCloth.sparFill(dr0, pc, "mast", col, tf, ox, oy, 1, 0, 255))) Gfx.poly(dr0, pc, col, 255, tf); if (lw > 0) y.outline(pc, lw, new double[] { 40, 28, 16 }, 220, tf); } }
     Rig.RopeInfo ri = d.masts.isEmpty() ? null : Rig.ropeInfo(d.blocks, d.masts, d.ropes, 1);
     for (int i = 0; ri != null && i < d.masts.size(); i++) { Mast k = d.masts.get(i).copy(); k.slackS = ri.masts.get(i).slackS; k.pulls = ri.masts.get(i).pulls;      // the real masts and sails, sails set
       try { GfxMast.SUP = GfxMast.supports(d.masts, 1); GfxMast.BEL = d.belays; GfxMast.mast(dr0, k, 1, tf, 0.0, new Sails.Wind(1, 0.75), false, 0, null); } finally { GfxMast.SUP = null; GfxMast.BEL = null; } }
   }
+  private List<Object[]> rec, innerCmds = new ArrayList<>(); private String innerKey = ""; private java.awt.geom.Area hullA; private int hullH;
+  /** the union of the hull pieces as an Area, kept while the pieces do not change (it is expensive to build) */
+  java.awt.geom.Area hullArea(Design d) { int h = 17; for (Block bl : d.blocks) h = h * 31 + java.util.Arrays.deepHashCode(bl.pts); if (hullA == null || h != hullH) { hullH = h; List<double[][]> hl = new ArrayList<>(); for (Block bl : d.blocks) hl.add(bl.pts); hullA = Geo.unionArea(hl); } return hullA; }
   /** an inner part (inside the hull only): cut to the hull so that nothing can stick out, whatever the slope of the hull side or of the mast */
   void hp(Design d, Batch2 dr0, Gfx.Tf tf, double[][] q, double[] col, boolean wood, double ox, double oy, double lw) {
+    if (rec != null) { rec.add(new Object[] { Geo.clipToArea(q, hullArea(d)), col, wood, ox, oy, lw }); return; }
     List<double[][]> hl = new ArrayList<>(); for (Block bl : d.blocks) hl.add(bl.pts);
     for (double[][] pc : Geo.clipToUnion(q, hl)) { if (!(wood && GfxCloth.sparFill(dr0, pc, "mast", col, tf, ox, oy, 1, 0, 255))) Gfx.poly(dr0, pc, col, 255, tf); if (lw > 0) y.outline(pc, lw, new double[] { 40, 28, 16 }, 220, tf); }
   }
@@ -844,7 +852,7 @@ final class YardInt {
     return best - 4;
   }
   void draw(Ui ui) {
-    y.ui = ui; y.sync(); settleMaterials(); Design d = y.td; Gfx.Tf tf = y.tf(); Batch2 dr0 = ui.rects; Nav nv = nav();
+    y.ui = ui; y.syncOnce(); settleMaterials(); Design d = y.td; Gfx.Tf tf = y.tf(); Batch2 dr0 = ui.rects; Nav nv = nav();
     GfxShip.NOFRAME = !wallView();                                 // the gun holes (ports) are only on the outer wall layers
     ui.rect(0, 0, 1280, 720, new double[] { 13, 21, 33 }, 255);
     double gs = 20; while (gs * y.zoom < 24) gs *= (gs == 20 ? 2.5 : 2);

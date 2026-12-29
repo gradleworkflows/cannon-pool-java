@@ -369,6 +369,7 @@ public class Yard extends YardMulti {
   // ---- one frame
   /** step the editor with this frame's input */
   public void update(double dt) {
+    frameNo++;
     HMIN = 36 / Math.max(0.05, zoom);
     layout();
     if (flash > 0) flash -= dt; if (blocked > 0) blocked -= dt;
@@ -525,6 +526,7 @@ public class Yard extends YardMulti {
   String wsOfTool(String t) { for (String[] g : wsList()) for (int i = 1; i < g.length; i += 2) if (g[i].equals(t)) return g[0]; return null; }
   /** a button of the chrome: a plate with a one-line label shrunk to fit; true when it was clicked */
   boolean cbtn(Ui ui, double x, double y, double w, double h, String label, double[] col, boolean on, double size) {
+    if (Yui.TRACE != null) Yui.TRACE.add(new Object[] { label, x, y, w, h, true });
     boolean hot = Yui.menu == null && Ui.in(in.mx, in.my, x, y, w, h), down = hot && in.down; ui.plate(x, y, w, h, col, on, hot, down);
     double tw = Ui.textWidth(label, size); if (tw > w - 8) size = Math.max(7, size * (w - 8) / tw); ui.text(x + w / 2, y + h / 2 - size * 0.55, size, label, Ui.CREAM, true);
     if (hot && in.pressed) { in.pressed = false; return true; } return false;
