@@ -593,6 +593,15 @@ final class YardInt {
   }
   static double[][] ring(double cx, double cy, double r) { double[][] q = new double[28][]; for (int i = 0; i < q.length; i++) { double a = Math.PI * 2 * i / q.length; q[i] = new double[] { cx + r * Math.cos(a), cy + r * Math.sin(a) }; } return q; }
   /** does this gun stand on the layer being edited? */
+  /** a port gun stands on the deck under it: the carriage rests on the deck top and leans with the deck's slope (the band's slope when there is no deck under it) */
+  static double[] restPose(Design d, Design.Mount m, Band bd) {
+    double[] gp = YardDraw.gunPose(d, m, bd); if (bd == null || Data.CANNONS[m.type] == null) return gp; int k = Interior.gunDeck(d, m); if (k < 0) return gp;
+    Design.Deck D = d.decks.get(k); double hw = Math.max(12, Data.CANNONS[m.type].len * 0.4);
+    double a = Interior.dkTop(D, Math.min(D.x1, m.x + hw)), b = Interior.dkTop(D, Math.max(D.x0, m.x - hw)), w = Math.min(D.x1, m.x + hw) - Math.max(D.x0, m.x - hw); if (w < 4) return gp;
+    double sl = Math.max(-0.7, Math.min(0.7, (a - b) / w)), l = Math.hypot(1, sl), deg = Math.toDegrees(Math.atan(sl)), c = Interior.dkTop(D, m.x);
+    for (int i = -4; i <= 4; i++) { double xi = Math.max(D.x0, Math.min(D.x1, m.x + hw * i / 4.0)); c = Math.min(c, Interior.dkTop(D, xi) - sl * (xi - m.x)); }       // rests on the highest points under it
+    return new double[] { sl / l, -1 / l, gp[2], c - m.y };
+  }
   boolean gOn(Design.Mount m) { return Lay.onActive(y.d, m.z); }
   Map<String, Object> gunMap(int i) { List<Object> l = y.list("mounts"); return i >= 0 && i < l.size() ? O(l.get(i)) : null; }
   /** the ropes that hold a deck gun: the breeching rope from its cascabel to a ring bolt behind it, and the tackles to bolts in the deck; a thin rope for a heavy gun shows orange / red */
@@ -894,8 +903,8 @@ final class YardInt {
     Gfx.GA = 255;                                                          // guns are drawn as the real cannons, not as ghosts
     if (showGuns && Carriage.has("truck")) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue;          // the carriages of the broadside guns, under the barrels
       Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; Data.Cannon ct = Data.CANNONS[m.type]; if (bd == null || ct == null || ct.sideArt == null) continue;
-      double[] gp = YardDraw.gunPose(d, m, bd); Carriage.drawGun(dr0, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
-    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = YardDraw.gunPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
+      double[] gp = restPose(d, m, bd); Carriage.drawGun(dr0, ct, ct.len * 0.5, ct.wid, m.x, m.y + gp[3], Math.cos(Math.toRadians(gp[2])) >= 0 ? 1 : -1, 0, -1, tf, 255, null); }
+    if (showGuns) try { for (int pass = 1; pass <= 2; pass++) for (Design.Mount m : d.mounts) { if (!gOn(m)) continue; Band bd = m.band != Design.NOBAND && m.band >= 0 && m.band < d.bands.size() ? d.bands.get(m.band) : null; if (bd != null || pass == 1) { double[] gp = restPose(d, m, bd); GfxShip.cannon(dr0, m.x, m.y + gp[3], gp[2], m.type, 0, tf, y.zoom, gp[0], gp[1], bd != null ? new GfxShip.Bnd(bd, Bands.tAt(bd, m.x), pass) : null); } } }
     finally { Gfx.GA = 255; }
     if (showGuns) drawGunRopes(d, tf);
     Struct.Support[] r = report();
