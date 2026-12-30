@@ -154,7 +154,6 @@ public final class YardSec {
     if (showFront && sel > 0 && !flag(o.get(sel - 1), "hid")) { double[][] p = poly(o.get(sel - 1)); ui.rects.fill(p, ORANGE[0], ORANGE[1], ORANGE[2], ghostA * 150); front = p; }
     double[][] p = poly(m); ui.rects.fill(p, WOOD[0], WOOD[1], WOOD[2], flag(m, "hid") ? 70 : 150); outline(ui, p, 2.5, flag(m, "castle") ? ORANGE : new double[] { 235, 215, 170 }, 255);
     if (behind != null) outline(ui, behind, 2.2, CYAN, 110 + 145 * ghostA); if (front != null) outline(ui, front, 2.2, ORANGE, 110 + 145 * ghostA);
-    if (CutHelp.other) CutHelp.planInset(ui, y, CX + 10, CY + CH - 106, 220, 90, n(m, "x", 0));
     CutHelp.crossMarks(ui, y, n(m, "x", 0), u -> sx(u), v -> sy(v));
     if (CutHelp.tips) { String[] T = { "TIPS", "Drag a square: move a point.", "Click the outline: add a point.", "[ and ]: next / previous layer.", "Wheel: zoom." }; for (int i = 0; i < T.length; i++) ui.text(CX + CW - 200, CY + CH - 100 + i * 15, i == 0 ? 11 : 10.5, T[i], i == 0 ? Yui.HEAD : new double[] { 170, 190, 215 }, false); }
     if (showDecks && CutHelp.decks) { double[] A = arr(m); double x = A[0]; for (Design.Deck D : y.td.decks) { if (x < Math.min(D.x0, D.x1) || x > Math.max(D.x0, D.x1)) continue; double yy = Interior.dkC(D, x), hw = Stations.halfOf(A, yy); if (hw <= 0) continue;
@@ -192,7 +191,7 @@ public final class YardSec {
     l.hint("ADD puts a new layer between this one and the next one towards the stern."); l.sep();
     l.head("GHOSTS (see through)"); ghostA = l.slider("lay_ghost", "see-through", ghostA, 0.05, 1.0, 0.05, "%.2f");
     g = l.grid(new String[] { showBehind ? "behind: ON" : "behind: off", showFront ? "front: ON" : "front: off", showDecks ? "decks: ON" : "decks: off" }, 3, -1); if (g == 0) showBehind = !showBehind; if (g == 1) showFront = !showFront; if (g == 2) showDecks = !showDecks;
-    CutHelp.panel(l, "top view");
+    CutHelp.panel(l, null);
     l.sep(); l.head("MAKE LAYERS FROM THE HULL"); l.hint("Replaces all layers with an even set made from the hull as it is now (Undo brings them back).");
     double v = numRow(l, "ngen", "how many layers (2-" + Stations.MAX + ")", nGen); if (!Double.isNaN(v)) nGen = (int) Math.max(2, Math.min(Stations.MAX, v));
     v = numRow(l, "ncas", "how many are castle (stern end)", nCastle); if (!Double.isNaN(v)) nCastle = (int) Math.max(0, Math.min(nGen - 1, v));
