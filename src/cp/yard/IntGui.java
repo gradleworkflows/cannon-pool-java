@@ -113,7 +113,11 @@ final class IntGui {
   void ldoorPanel(Yui u, Design d) {
     u.sect("LAYER DOORS", true); u.hint("Width of the next doorway you place (metres). A man needs " + Lanes.LANE_M + " m; narrower than that, nobody gets through.");
     YardInt.ldW = Math.round(u.slider("ldw", null, YardInt.ldW, 0.3, 3.0, 0.1, "%.1f m") * 10) / 10.0; int ln = (int) Math.floor(YardInt.ldW / Lanes.LANE_M + 1e-9); u.label(ln > 0 ? ln + (ln == 1 ? " man" : " men") + " side by side" : "too narrow to walk through", ln > 0 ? Yui.WHITE : new double[] { 255, 176, 160 });
-    u.label("STYLE of the next door", Yui.HEAD); int gs = u.grid(cp.draw.DoorArt.NAMES, 2, YardInt.ldKind); if (gs >= 0) YardInt.ldKind = gs;
+    u.label("KIND of door (history)", Yui.HEAD); int[] cs = cp.draw.DoorArt.inCat(0); int cat = cp.draw.DoorArt.cat(YardInt.ldKind);
+    int nc = u.dropdown("ldcat", cp.draw.DoorArt.CATS, cat); if (nc != cat) { cat = nc; YardInt.ldKind = cp.draw.DoorArt.inCat(cat)[0]; }
+    int[] ids = cp.draw.DoorArt.inCat(cat); String[] nm = new String[ids.length]; int cur = 0; for (int i = 0; i < ids.length; i++) { nm[i] = cp.draw.DoorArt.name(ids[i]) + "  " + cp.draw.DoorArt.era(ids[i]); if (ids[i] == YardInt.ldKind) cur = i; }
+    int ni = u.dropdown("ldstyle", nm, cur); YardInt.ldKind = ids[Math.max(0, Math.min(ids.length - 1, ni))];
+    u.hint(cp.draw.DoorArt.name(YardInt.ldKind) + ", used " + cp.draw.DoorArt.era(YardInt.ldKind) + ".");
     if (!d.ldoors.isEmpty() && u.btn("Give every door on this layer this style")) { y.pushUndo(y.snap()); for (Object o : y.list("ldoors")) Js.O(o).put("kind", (double) YardInt.ldKind); y.refresh(true); }
     u.label(d.ldoors.size() + " door(s) on this layer", Yui.WHITE);
   }
