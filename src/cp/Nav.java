@@ -154,8 +154,10 @@ public final class Nav {
     gridN = nodes.size();
   }
 
+  /** men that fit across the passage, one behind the other in depth (0 = nobody can walk through) */
+  public final int lanes;
   public Nav(Design d) {
-    this.d = d; double mn = 1e9, mx = -1e9;
+    this.d = d; this.lanes = Lanes.of(d); double mn = 1e9, mx = -1e9;
     for (Block bl : d.blocks) for (double[] p : bl.pts) { mn = Math.min(mn, p[0]); mx = Math.max(mx, p[0]); }
     if (mn > mx) { mn = 0; mx = -1; }
     // level 0: the hull floor, 1..n: the decks, n + 1: the weather deck

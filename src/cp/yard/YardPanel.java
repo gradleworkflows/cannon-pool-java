@@ -687,8 +687,11 @@ public abstract class YardPanel extends YardDraw {
     if (dummy > 0) { y.label(dummy + " gun(s) in a port that cannot fire", new double[] { 255, 176, 160 }); n++; }
     int ob = 0; for (Design.Mount m : td.mounts) if (m.x < -2000 || m.x > 2000) ob++;
     if (ob > 0) { y.label(ob + " gun(s) far away from the ship", new double[] { 255, 176, 160 }); n++; }
+    double pm = Lanes.depthM(td); int ln = Lanes.of(td);
+    if (pm >= 0 && ln == 0) { y.label(String.format(java.util.Locale.ROOT, "Passage too narrow: %.2f m deep, nobody can walk through (needs %.1f m)", pm, Lanes.LANE_M), new double[] { 255, 176, 160 }); n++; }
     if (n == 0) y.label("All good: no problems found.", new double[] { 174, 240, 184 });
-    y.sep(); y.label("Guns: " + td.mounts.size() + "   Bands: " + td.bands.size() + "   Blocks: " + td.blocks.size(), Yui.WHITE);
+    y.sep(); y.label(Lanes.depthM(td) < 0 ? "Passage: no layers, " + Lanes.DEFAULT + " lanes" : String.format(java.util.Locale.ROOT, "Passage: %.1f m deep = %d lane(s) of men", Lanes.depthM(td), Lanes.of(td)), Yui.WHITE);
+    y.label("Guns: " + td.mounts.size() + "   Bands: " + td.bands.size() + "   Blocks: " + td.blocks.size(), Yui.WHITE);
     if (!bad.isEmpty() && y.btn("Select first bad gun")) { selMount = bad.get(0); setTool("mount"); }
   }
   int bandSec = 0; boolean bsPending;

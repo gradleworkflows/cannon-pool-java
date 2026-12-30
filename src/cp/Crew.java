@@ -758,6 +758,7 @@ public final class Crew {
     double[] q = sq.nav.nodes.get(path[pi]); double dx = q[0] - x, dy = q[1] - y, d = Math.hypot(dx, dy);
     boolean st = sq.stairEdge(path[pi - 1], path[pi]), lad = st && sq.ladderEdge(path[pi - 1], path[pi]); double v = (lad ? STAIR * 0.55 : st ? STAIR : fast ? RUN : WALK) * K() * snowF() * (lad ? 1 : slopeF(dx));
     if (Math.abs(dx) > 0.3 && !lad) face = dx > 0 ? 1 : -1;
+    if (!st && mode != M_PLAYER) { double cf = sq.crowd(this, dx); if (cf <= 0) { act = CrewAnim.A_IDLE; runs = false; return true; } v *= cf; }      // crowded passage: the man behind waits, a thick crowd walks slower
     double s = v * dt; if (d <= s) { x = q[0]; y = q[1]; pi++; } else { x += dx / d * s; y += dy / d * s; }
     phase += (Math.hypot(dx, dy) < 1e-6 ? 0 : Math.min(d, s)) / (13.0 * K()) * Math.PI;
     act = lad ? CrewAnim.A_CLIMB : st ? CrewAnim.A_STAIR : fast ? CrewAnim.A_RUN : CrewAnim.A_WALK; runs = fast; return true;
