@@ -17,7 +17,10 @@ public class LDoorT {
     for (Object o : y.list("ldoors")) ((Map<String,Object>) o).put("kind", 0.0); y.list("ldoors").clear();
     Map<String,Object> first = null; double fy = Double.NaN; for (double yy = bx[2]; yy < bx[3] && Double.isNaN(fy); yy += 5) { double sy = Nav.surfaceNear(y.td, (bx[0] + bx[1]) / 2, yy, 20); if (!Double.isNaN(sy)) fy = sy; }
     for (int k = 0; k < 6; k++) { Map<String,Object> o = new LinkedHashMap<>(); o.put("x", bx[0] + 60 + k * 62.0); o.put("y", fy); o.put("w", k == 3 ? 1.5 : 0.9); o.put("to", 1.0); o.put("kind", (double) k); y.list("ldoors").add(o); }
-    y.refresh(true); y.in = in; for (int i = 0; i < 6; i++) frame(); java.awt.image.BufferedImage im; { y.in = in; y.update(0.016); ui.clear(); y.draw(ui); in.endFrame(); SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t); }
+    { List<Object> it1 = (List<Object>) ((Map<String,Object>) ((Map<String,Object>) ((List<Object>) y.d.get("layers")).get(1)).get("items")).get("beams"); Map<String,Object> bm = new LinkedHashMap<>(); bm.put("a", java.util.Arrays.asList(bx[0] + 100, fy - 30)); bm.put("b", java.util.Arrays.asList(bx[1] - 100, fy - 20)); bm.put("t", 6.0); bm.put("w", 0.0); it1.add(bm); }
+    for (Object o : y.list("ldoors")) { Map<String,Object> m3 = (Map<String,Object>) o; int kk = (int) ((Number) m3.get("kind")).intValue(); }
+    { List<Object> L3 = y.list("ldoors"); String[] ks = { "24", "25", "26", "27" }; for (int i = 0; i < L3.size() && i < 4; i++) ((Map<String,Object>) L3.get(i)).put("kind", Double.parseDouble(ks[i]) - 1); }
+    y.zoom = 3.2; y.ox = 640 - 3.2 * ((bx[0] + 60 + 62 * 1.5)); y.oy = 360 - 3.2 * fy + 40; y.refresh(true); y.in = in; for (int i = 0; i < 6; i++) frame(); java.awt.image.BufferedImage im; { y.in = in; y.update(0.016); ui.clear(); y.draw(ui); in.endFrame(); SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null); im = sr.image(); java.awt.Graphics2D g = im.createGraphics(); ui.fitTexts(); for (Ui.Text t : ui.texts) PFont.draw(g, t); }
     javax.imageio.ImageIO.write(im, "png", new java.io.File("/tmp/doors.png")); System.out.println("frames ok " + fy);
   }
 }

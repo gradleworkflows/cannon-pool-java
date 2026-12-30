@@ -28,6 +28,8 @@ public final class DoorArt {
     { "Screen-Bulkhead Wooden Panel Door", "4", "1650", "1800", "flat", "screen", "" }, { "Copper-Fitted Magazine Door", "4", "1650", "1800", "flat", "copper", "" }, { "Felt-Sealed Light-Room Door", "4", "1700", "1800", "flat", "felt", "" },
     { "Flush Orlop Storeroom Door", "4", "1600", "1800", "flat", "flush", "hasp" }, { "Roundhouse / Quarter-Gallery Privy Door", "4", "1650", "1800", "flat", "panel", "1x2 privy small" }, { "High-Coaming Weather-Deck Door", "4", "1650", "1800", "flat", "panel", "1x2 coaming" },
     { "Sliding Bulkhead Door", "4", "1750", "1800", "flat", "flush", "slide" } };
+  /** set while a door is drawn in the editor: draws what lies behind a glass pane (the next layer), given the pane polygon in design coordinates */
+  public static java.util.function.Consumer<double[][]> BEHIND;
   public static int count() { return S.length; }
   public static String name(int k) { return S[clamp(k)][0]; }
   public static int cat(int k) { return Integer.parseInt(S[clamp(k)][1]); }
@@ -144,7 +146,7 @@ public final class DoorArt {
     String[] o = s[6].split(" "); int cols = 2, rows = 3; for (String t : o) if (t.matches("\\d+x\\d+")) { cols = Integer.parseInt(t.split("x")[0]); rows = Integer.parseInt(t.split("x")[1]); }
     boolean half = has(s, "half"), french = has(s, "french"), bal = has(s, "balcony"); double st = Math.max(2.4, d.wp * 0.11), gy1 = half ? d.tY + d.h * 0.55 : yb - (bal ? d.h * 0.18 : st * 1.6);
     d.wood(d.band(d.x0, d.x1, -1e9, yb), WV, null, 0.95, 0, 0);
-    double gx0 = d.x0 + st, gx1 = d.x1 - st, gy0 = d.tY + st; double[][] G = d.band(gx0, gx1, gy0, gy1); d.fill(G, new double[] { 24, 34, 44 }, 255); d.fill(G, new double[] { 150, 195, 215 }, 90); d.fill(new double[][] { { gx0, gy1 }, { gx0 + (gx1 - gx0) * 0.5, gy1 }, { gx0 + (gx1 - gx0) * 0.9, Math.max(gy0, gy1 - (gy1 - gy0) * 0.55) }, { gx0, Math.max(gy0, gy1 - (gy1 - gy0) * 0.55) } }, new double[] { 235, 245, 250 }, 70);
+    double gx0 = d.x0 + st, gx1 = d.x1 - st, gy0 = d.tY + st; double[][] G = d.band(gx0, gx1, gy0, gy1); d.fill(G, new double[] { 24, 34, 44 }, BEHIND != null ? 150 : 255); if (BEHIND != null) BEHIND.accept(G); d.fill(G, new double[] { 150, 195, 215 }, 90); d.fill(new double[][] { { gx0, gy1 }, { gx0 + (gx1 - gx0) * 0.5, gy1 }, { gx0 + (gx1 - gx0) * 0.9, Math.max(gy0, gy1 - (gy1 - gy0) * 0.55) }, { gx0, Math.max(gy0, gy1 - (gy1 - gy0) * 0.55) } }, new double[] { 235, 245, 250 }, 70);
     for (int i = 1; i < cols; i++) { double mx = gx0 + (gx1 - gx0) * i / cols; d.wood(rect(mx - 0.5, Math.max(gy0, d.lt(mx)), mx + 0.5, gy1), WD, null, 0.9, i, 0); }
     for (int j = 1; j < rows; j++) { double my = gy0 + (gy1 - gy0) * j / rows; d.wood(rect(gx0, my - 0.5, gx1, my + 0.5), WD, null, 0.9, j, 0); }
     if (french) { d.wood(rect(d.cx - 0.7, d.tY, d.cx + 0.7, yb), WD, null, 0.8, 3, 0); d.metal(rect(d.cx - 3, d.tY + d.h * 0.5, d.cx + 3, d.tY + d.h * 0.5 + 0.8), "metal:bronze", 1.0); }

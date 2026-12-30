@@ -312,7 +312,8 @@ final class YardInt {
   /** crew doorways into the next layer: a frame on the deck; green = wide enough for a man (the number is how many walk through side by side), red = too narrow */
   void layerDoors(cp.draw.Painter dr, Design d, Gfx.Tf tf) {
     for (Design.LDoor k : d.ldoors) { int ln = k.lanes(); double[] col = ln > 0 ? new double[] { 120, 230, 150 } : new double[] { 255, 120, 100 }, h = { Design.LDoor.H }; double wpx = Math.max(8, k.w * Data.PX_PER_M);
-      cp.draw.DoorArt.draw(dr, k.x, k.y, k.w, k.kind, tf, 255); if (ln <= 0) { Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x + wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x + wpx / 2, k.y - h[0], k.x - wpx / 2, k.y, 2, col, 255, tf); }
+      final Design.LDoor kd = k; cp.draw.DoorArt.BEHIND = G -> { Design g = kd.to >= 0 && Lay.has(y.d) ? lyDesign(kd.to) : null; if (g == null) return; double[][] win = Gfx.map(tf, G); cp.draw.ClipPainter cp2 = new cp.draw.ClipPainter(dr, win); GfxInside.interior(cp2, g.decks, g.beams, g.walls, tf, 235, null, null); GfxInside.furniture(cp2, g.furn, tf, 235); GfxInside.stairs(cp2, g.stairs, tf, 235, allOk(g.stairs.size())); GfxInside.beds(cp2, g.beds, tf, 235, allOk(g.beds.size()), g); };
+      try { cp.draw.DoorArt.draw(dr, k.x, k.y, k.w, k.kind, tf, 255); } finally { cp.draw.DoorArt.BEHIND = null; } if (ln <= 0) { Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x + wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x + wpx / 2, k.y - h[0], k.x - wpx / 2, k.y, 2, col, 255, tf); }
       double[] q = y.dtf(k.x, k.y - h[0] - 4); y.ui.text(q[0], q[1] - 12, 10, String.format(java.util.Locale.ROOT, "%.1f m  %s", k.w, ln > 0 ? ln + (ln == 1 ? " lane" : " lanes") : "TOO NARROW"), col, true); }
   }
   /** a doorway into the next layer (toward the centre, or outward from the centre) on the deck nearest the click; clicking one removes it */
