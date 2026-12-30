@@ -97,6 +97,7 @@ public final class Art {
       } catch (RuntimeException e) { /* no anchor art in this build: they are drawn as shapes */ }
       try { Atlas.load(text("atlas/atlas.json")); } catch (RuntimeException e) { /* no atlas made: the pictures are drawn bare */ }
       JsonValue rp = r.get("ROPE_TEX"); ropeW = rp.getDouble("w"); ropeH = rp.getDouble("h"); tex("rope", rp.getString("file"), ropeW, ropeH, REPEAT);
+      tex("glass", "GLASS_pane.png", 128, 128, CLAMP);      // the glass pane picture: a pale tint, mostly clear, in a metal frame (the inside of it is used for windows)
       JsonValue wt = r.get("WATER_TEX"); tex("water", wt.getString("file"), wt.getDouble("w"), wt.getDouble("h"), REPEAT);
     }
   }

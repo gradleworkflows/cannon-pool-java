@@ -600,8 +600,10 @@ public abstract class YardPanel extends YardDraw {
     numRow(y, "sw", "EACH WINDOW: WIDTH", t, "w", 14, 1, 2, 80);
     numRow(y, "sh", "EACH WINDOW: HEIGHT", t, "h", 18, 1, 2, 120);
     numRow(y, "sg", "SPACE BETWEEN WINDOWS", t, "gap", 4, 1, 0, 200);
-    int ns = Math.max(1, Art.WIN.size()); int g = y.grid(new String[] { "Style: previous", "Style: next" }, 2, -1);
-    if (g >= 0) withStrip((q) -> q.put("s", (double) (((int) n(q, "s", 0) + (g == 0 ? -1 : 1) + ns) % ns)));
+    int ns = Math.max(1, Art.WIN.size()); int pickS = winKind(y, (int) n(t, "s", 0));
+    if (pickS >= 0) withStrip((q) -> { q.put("s", (double) pickS); if (cp.draw.WinArt.isNew(pickS)) q.put("h", clamp(Math.round(n(q, "w") * cp.draw.WinArt.aspect(pickS - cp.draw.WinArt.FIRST)), 2, 120)); });
+    int g = y.grid(new String[] { "Painted style: previous", "Painted style: next" }, 2, -1);
+    if (g >= 0) withStrip((q) -> { int s0 = (int) n(q, "s", 0); if (s0 >= cp.draw.WinArt.FIRST) s0 = 0; q.put("s", (double) ((s0 + (g == 0 ? -1 : 1) + ns) % ns)); });
     if (y.btn(Js.b(t, "fl") ? "Mirrored (click to flip)" : "Flip windows (mirror)")) withStrip((q) -> q.put("fl", !Js.b(q, "fl")));
     boolean turn = t.get("turn") == null || Js.b(t, "turn");
     if (y.btn(turn ? "Windows turn with the line: ON" : "Windows turn with the line: OFF (upright)", Yui.BTN, turn)) withStrip((q) -> q.put("turn", !(q.get("turn") == null || Js.b(q, "turn"))));
@@ -655,14 +657,23 @@ public abstract class YardPanel extends YardDraw {
     y.hint("Anchors on the ship: " + count("anchors") + " of " + MAX_ANCHORS + "   (total " + totalAnchorKg() + " kg)");
   }
   int totalAnchorKg() { int s = 0; for (int i = 0; i < count("anchors"); i++) s += (int) Anchors.of((int) n(item("anchors", i), "type")).kgAt(n(item("anchors", i), "size", 1)); return s; }
+  /** the historic window picker: category, then style. Returns the new style number (100 and up) or -1 when nothing was picked; cur = the style number now */
+  int winKind(Yui y, int cur) {
+    int k = cp.draw.WinArt.isNew(cur) ? cur - cp.draw.WinArt.FIRST : -1; String[] cats = new String[cp.draw.WinArt.CATS.length + 1]; cats[0] = "Painted stern lights (12 pictures)"; for (int i = 0; i < cp.draw.WinArt.CATS.length; i++) cats[i + 1] = cp.draw.WinArt.CATS[i];
+    y.label("KIND of window (history)", Yui.HEAD); int cc = k < 0 ? 0 : 1 + cp.draw.WinArt.cat(k); int nc = y.dropdown("wkcat", cats, cc); int res = -1;
+    if (nc != cc) { if (nc == 0) return 0; int[] ids = cp.draw.WinArt.inCat(nc - 1); return cp.draw.WinArt.FIRST + ids[0]; }
+    if (nc > 0) { int[] ids = cp.draw.WinArt.inCat(nc - 1); String[] nm = new String[ids.length]; int cur2 = 0; for (int i = 0; i < ids.length; i++) { nm[i] = cp.draw.WinArt.name(ids[i]) + "  " + cp.draw.WinArt.era(ids[i]); if (ids[i] == k) cur2 = i; } int ni = y.dropdown("wkstyle", nm, cur2); if (ni != cur2) res = cp.draw.WinArt.FIRST + ids[Math.max(0, Math.min(ids.length - 1, ni))]; }
+    return res;
+  }
   void winPanel(Yui y) {
     y.title("Windows");
     int wm = y.grid(new String[] { "Single windows", "Window strips" }, 2, wmode); if (wm >= 0 && wm != wmode) { wmode = wm; win = -1; wstrip = -1; }
     if (wmode == 1) { stripPanel(y); return; } y.hint("Click the hull to put a window (new ones copy the last one). Drag to move.");
     if (item("windows", win) == null) { y.hint("Click a window to see its style, size, turn and depth."); return; }
-    int ns = Math.max(1, Art.WIN.size());
+    int ns = Math.max(1, Art.WIN.size()); int curS = (int) n(item("windows", win), "s", 0); int pick = winKind(y, curS);
+    if (pick >= 0) withWin((w, dd) -> { w.put("s", (double) pick); if (cp.draw.WinArt.isNew(pick)) { w.put("h", clamp(Math.round(n(w, "w") * cp.draw.WinArt.aspect(pick - cp.draw.WinArt.FIRST)), 6, 90)); } else if (!Art.WIN.isEmpty()) { Art.Win a = Art.WIN.get(Math.min(pick, Art.WIN.size() - 1)); w.put("h", clamp(Math.round(n(w, "w") * a.h / a.w), 6, 90)); } });
     String[] l = { "Window style: previous", "Window style: next (" + ns + " pictures)", "Window narrower", "Window wider", "Window shorter", "Window taller" }; int g = y.grid(l, 2, -1);
-    if (g == 0 || g == 1) { final int gw = g; withWin((w, dd) -> { int s = ((int) n(w, "s", 0) + g0(gw) + ns) % ns; w.put("s", (double) s); if (!Art.WIN.isEmpty()) { Art.Win a = Art.WIN.get(s); w.put("h", clamp(Math.round(n(w, "w") * a.h / a.w), 6, 90)); } }); }
+    if (g == 0 || g == 1) { final int gw = g; withWin((w, dd) -> { int s0 = (int) n(w, "s", 0); if (s0 >= cp.draw.WinArt.FIRST) s0 = 0; int s = (s0 + g0(gw) + ns) % ns; w.put("s", (double) s); if (!Art.WIN.isEmpty()) { Art.Win a = Art.WIN.get(s); w.put("h", clamp(Math.round(n(w, "w") * a.h / a.w), 6, 90)); } }); }
     if (g == 2) withWin((w, dd) -> w.put("w", Math.max(6, n(w, "w") - 2))); if (g == 3) withWin((w, dd) -> w.put("w", Math.min(60, n(w, "w") + 2)));
     if (g == 4) withWin((w, dd) -> w.put("h", Math.max(6, n(w, "h") - 2))); if (g == 5) withWin((w, dd) -> w.put("h", Math.min(90, n(w, "h") + 2)));
     if (y.btn("Turn window left 5 deg")) withWin((w, dd) -> w.put("a", Math.max(-180, n(w, "a", 0) - 5)));

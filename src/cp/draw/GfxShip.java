@@ -526,7 +526,7 @@ public final class GfxShip {
   }
 
   // ---------- windows
-  static boolean isArchWin(int s) { return s >= 0 && s % 4 == 1; }
+  static boolean isArchWin(int s) { if (WinArt.isNew(s)) return WinArt.shape(s - WinArt.FIRST).equals("arch"); return s >= 0 && s % 4 == 1; }
   public static double[][] windowPoly(double x, double y, double w, double h, int s, double grow, double deg) {
     double[][] P = windowPoly(x, y, w, h, s, grow); if (deg == 0) return P; double c = Math.cos(Math.toRadians(deg)), sn = Math.sin(Math.toRadians(deg));
     for (double[] q : P) { double dx = q[0] - x, dy = q[1] - y; q[0] = x + dx * c - dy * sn; q[1] = y + dx * sn + dy * c; } return P;
@@ -540,6 +540,7 @@ public final class GfxShip {
     int N = Art.WIN.size();
     for (WinRt w : wins) {
       if (w.host != null && !w.host.alive) continue;
+      if (WinArt.isNew((int) w.s)) { WinArt.draw(dr, w.x, w.y, w.w, w.h, (int) w.s - WinArt.FIRST, w.fl, tf, a, w.a); continue; }
       int si = (int) w.s, idx = ((si % N) + N) % N; Art.Win sp = Art.WIN.get(idx);
       double ox = w.fl ? w.x + w.w / 2 : w.x - w.w / 2, ex = (w.fl ? -1 : 1) * w.w / sp.w, oy = w.y - w.h / 2, ey = w.h / sp.h;
       double ca = Math.cos(Math.toRadians(w.a)), sa = Math.sin(Math.toRadians(w.a));
