@@ -101,18 +101,27 @@ public final class YardPlanSc {
     for (double xx = CX; xx < CX + CW; xx += 12) ui.rect(xx, cy0 - 0.5, 6, 1, CYAN, 120);
     if (ghost && sel > 0) { double[][] up = poly(L.get(sel - 1)); ui.rects.fill(up, CYAN[0], CYAN[1], CYAN[2], 40); outline(ui, up, 2, CYAN, 150); }
     if (ghost && sel + 1 < L.size()) { double[][] dn = poly(L.get(sel + 1)); outline(ui, dn, 2, ORANGE, 120); }
+    if (CutHelp.decks) for (Plans.Sl o : L) if (o.deck && o != s && !Plans.HID.contains(Plans.key(o))) outline(ui, poly(o), 1.2, new double[] { 255, 190, 110 }, 90);
     double[][] p = poly(s); ui.rects.fill(p, WOOD[0], WOOD[1], WOOD[2], 150); outline(ui, p, 2.5, new double[] { 235, 215, 170 }, 255);
+    if (CutHelp.guns) for (Design.Mount m : y.td.mounts) if (m.band == Design.NOBAND && m.y <= s.y + 4 && m.y > s.y - 80) { double px = sx(m.x), py = sy(m.z); ui.line(px - 6, py, px + 6, py, 2, new double[] { 255, 200, 120 }, 255); ui.line(px, py - 6, px, py + 6, 2, new double[] { 255, 200, 120 }, 255); }
+    if (CutHelp.masts) for (Mast m : y.td.masts) { double px = sx(m.x), py = sy(m.z); ui.line(px - 6, py - 6, px + 6, py + 6, 2, new double[] { 190, 255, 160 }, 255); ui.line(px - 6, py + 6, px + 6, py - 6, 2, new double[] { 190, 255, 160 }, 255); ui.text(px + 8, py - 6, 10, "mast", new double[] { 190, 255, 160 }, false); }
     List<Object> P = Plans.plan(y, s); for (int i = 0; i < P.size(); i++) { double[] q = Js.pt(P.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double px = sx(q[0]), py = sy(sd * q[1]); boolean on = i == selPt, hot = Math.hypot(in.mx - px, in.my - py) < 11; ui.rect(px - 4.5, py - 4.5, 9, 9, on ? YEL : (hot ? new double[] { 255, 255, 255 } : new double[] { 235, 235, 235 }), 255); } }
     if (rulers) { double PXM = Data.PX_PER_M; double[] RC = { 190, 215, 240 }; double[] bx = y.hullBox(); if (bx != null) { double ry = CY + CH - 22; ui.line(sx(bx[0]), ry, sx(bx[1]), ry, 1.5, RC, 200); for (double t = 0; t * PXM <= bx[1] - bx[0] + 1e-6; t += 5) { double px = sx(bx[0] + t * PXM); ui.line(px, ry, px, ry + (t % 10 == 0 ? 7 : 3), 1, RC, 200); if (t % 10 == 0 && t > 0) ui.text(px, ry + 8, 9, (long) t + " m", RC, true); }
         double hw = 0; for (Object po : P) hw = Math.max(hw, Js.pt(po)[1]); ui.text(sx((bx[0] + bx[1]) / 2), ry - 16, 11, String.format(Locale.ROOT, "hull %.1f m   this cut: beam %.1f m", (bx[1] - bx[0]) / PXM, 2 * hw / PXM), RC, true); } }
     ui.text(CX + 10, CY + 8, 13, s.name + "   y = " + Math.round(s.y) + (s.deck ? "   (a deck)" : s.custom ? "   (your cut)" : "   (required hull slice)"), Yui.HEAD, false);
     ui.text(CX + CW - 300, CY + 8, 11, "wheel zoom | click outline: add | Del: remove | [ ] cut", new double[] { 170, 190, 215 }, false);
     ui.text(CX + 10, CY + 28, 11, "cyan = the cut above, orange = the cut below", new double[] { 150, 170, 200 }, false);
+    if (CutHelp.tips) { String[] T = { "TIPS", "Drag a square: move a point.", "Click the outline: add a point.", "Del or right-click: remove it.", "Hold Shift: no snapping.", "The two end points stay at the ends." }; for (int i = 0; i < T.length; i++) ui.text(CX + 10, CY + CH - 128 + i * 15, i == 0 ? 11 : 10.5, T[i], i == 0 ? Yui.HEAD : new double[] { 170, 190, 215 }, false); }
+    if (CutHelp.other) { double mxw = Ui.in(in.mx, in.my, CX, CY, CW, CH) ? wx(in.mx) : (selPt >= 0 && selPt < P.size() ? Js.pt(P.get(selPt))[0] : (bx0 + bx1) / 2); double lx = sx(mxw); ui.line(lx, CY + 40, lx, CY + CH - 70, 1.2, CutHelp.CYAN, 140);
+      CutHelp.crossInset(ui, y, CX + CW - 188, CY + CH - 156, 176, 130, mxw, s.y); }
   }
   void drawStrip(Ui ui, List<Plans.Sl> L) {
     ui.panel(SX - 6, SY - 4, SW + 12, SH + 8, 238); ui.rect(SX, SY, SW, SH, new double[] { 8, 20, 40 }, 255);
     ui.text(SX + 10, SY + 6, 12, "SIDE VIEW: every cut is a line. Click one to pick it. Drag your own cuts up or down.", Yui.HEAD, false);
-    SideRef.silhouette(ui, y, this::stx, this::sty);
+    if (CutHelp.side) SideRef.silhouette(ui, y, this::stx, this::sty);
+    else for (cp.Block b : y.td.blocks) { double[][] q = new double[b.pts.length][]; for (int i = 0; i < q.length; i++) q[i] = new double[] { stx(b.pts[i][0]), sty(b.pts[i][1]) }; outline(ui, q, 1, new double[] { 150, 170, 200 }, 120); }
+    if (CutHelp.guns) for (Design.Mount m : y.td.mounts) ui.rect(stx(m.x) - 2, sty(m.y) - 2, 4, 4, new double[] { 255, 200, 120 }, 255);
+    if (CutHelp.masts) for (Mast m : y.td.masts) { ui.line(stx(m.x), Math.min(SY + SH - 4, sty(m.y)), stx(m.x), Math.max(SY + 22, sty(m.y - m.h)), 1.5, new double[] { 190, 255, 160 }, 230); }
     for (int i = 0; i < L.size(); i++) { Plans.Sl s = L.get(i); if (Plans.HID.contains(Plans.key(s))) continue; boolean a = i == sel; double[] col = a ? YEL : s.deck ? ORANGE : new double[] { 60, 255, 90 };
       double ly = sty(s.y); ui.line(stx(s.x0) - 14, ly, stx(s.x1) + 14, ly, a ? 3.5 : 1.5, col, a ? 255 : 170); ui.rect(stx(s.x1) + 14 - 3, ly - 3, 6, 6, col, 255);
       if (a) ui.text(stx(s.x1) + 22, ly - 7, 12, s.name, col, false); else ui.text(stx(s.x0) - 20, ly - 6, 9, s.deck ? "D" + s.name.substring(5) : s.custom ? "C" + (s.idx + 1) : "S" + (s.idx + 1), col, true); }
@@ -130,6 +139,7 @@ public final class YardPlanSc {
     l.sep(); l.head("SHOW");
     g = l.grid(new String[] { ghost ? "neighbours: ON" : "neighbours: off", rulers ? "rulers: ON" : "rulers: off", "show all", "hide all but this" }, 2, -1);
     if (g == 0) ghost = !ghost; if (g == 1) rulers = !rulers; if (g == 2) Plans.HID.clear(); if (g == 3) { for (int i = 0; i < L.size(); i++) if (i != sel) Plans.HID.add(Plans.key(L.get(i))); }
+    CutHelp.panel(l, "cross section");
     l.end();
   }
   double numRow(Yui r, String id, String label, double cur) {
