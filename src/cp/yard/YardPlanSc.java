@@ -112,7 +112,7 @@ public final class YardPlanSc {
   void drawStrip(Ui ui, List<Plans.Sl> L) {
     ui.panel(SX - 6, SY - 4, SW + 12, SH + 8, 238); ui.rect(SX, SY, SW, SH, new double[] { 8, 20, 40 }, 255);
     ui.text(SX + 10, SY + 6, 12, "SIDE VIEW: every cut is a line. Click one to pick it. Drag your own cuts up or down.", Yui.HEAD, false);
-    for (cp.Block b : y.td.blocks) { double[][] q = new double[b.pts.length][]; for (int i = 0; i < q.length; i++) q[i] = new double[] { stx(b.pts[i][0]), sty(b.pts[i][1]) }; ui.rects.fill(q, b.st ? 120 : 90, b.st ? 100 : 80, b.st ? 80 : 70, 90); outline(ui, q, 1.2, b.st ? new double[] { 200, 170, 120 } : new double[] { 215, 228, 245 }, 200); }
+    SideRef.silhouette(ui, y, this::stx, this::sty);
     for (int i = 0; i < L.size(); i++) { Plans.Sl s = L.get(i); if (Plans.HID.contains(Plans.key(s))) continue; boolean a = i == sel; double[] col = a ? YEL : s.deck ? ORANGE : new double[] { 60, 255, 90 };
       double ly = sty(s.y); ui.line(stx(s.x0) - 14, ly, stx(s.x1) + 14, ly, a ? 3.5 : 1.5, col, a ? 255 : 170); ui.rect(stx(s.x1) + 14 - 3, ly - 3, 6, 6, col, 255);
       if (a) ui.text(stx(s.x1) + 22, ly - 7, 12, s.name, col, false); else ui.text(stx(s.x0) - 20, ly - 6, 9, s.deck ? "D" + s.name.substring(5) : s.custom ? "C" + (s.idx + 1) : "S" + (s.idx + 1), col, true); }

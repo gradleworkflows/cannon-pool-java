@@ -171,7 +171,7 @@ public final class YardSec {
     double ss = Math.min((SW - 40) / (bx[1] - bx[0]), (SH - 120) / Math.max(1, bot - top)); double ox = SX + 20, oy = SY + 66 - top * ss + ((SH - 120) - (bot - top) * ss) / 2;
     List<Map<String, Object>> a = new ArrayList<>(o); a.sort((u, v) -> Double.compare(n(u, "x", 0), n(v, "x", 0)));
     int k = a.size(); double[][] sil = new double[2 * k][]; for (int i = 0; i < k; i++) { List<Object> P = prof(a.get(i)); double px = ox + (n(a.get(i), "x", 0) - bx[0]) * ss; sil[i] = new double[] { px, oy + pt(P.get(0))[0] * ss }; sil[2 * k - 1 - i] = new double[] { px, oy + pt(P.get(P.size() - 1))[0] * ss }; }
-    ui.rects.fill(sil, WOOD[0], WOOD[1], WOOD[2], 70);
+    { final double fox = ox, foy = oy, fss = ss, fb0 = bx[0]; SideRef.silhouette(ui, y, v -> fox + (v - fb0) * fss, v -> foy + v * fss); }
     for (int i = 0; i < k; i++) { Map<String, Object> q = a.get(i); List<Object> P = prof(q); double px = ox + (n(q, "x", 0) - bx[0]) * ss, y0 = oy + pt(P.get(0))[0] * ss, y1 = oy + pt(P.get(P.size() - 1))[0] * ss; boolean s = q == o.get(sel), c = flag(q, "castle"), h = flag(q, "hid");
       double[] col = s ? YEL : (c ? ORANGE : CYAN); ui.line(px, y0, px, y1, s ? 3 : 1.5, col, h ? 70 : 230); ui.rect(px - 3, y0 - 3, 6, 6, col, h ? 90 : 255); ui.text(px, y1 + 6, 10, "L" + (o.indexOf(q) + 1), col, true); }
     { double xmin = n(a.get(0), "x", 0), xmax = n(a.get(k - 1), "x", 0), PXM = Data.PX_PER_M, ry = SY + 38; double[] RC = { 190, 215, 240 };      // the guide line: how long the side view is, in metres
