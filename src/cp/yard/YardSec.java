@@ -127,8 +127,9 @@ public final class YardSec {
   public void draw(Ui ui) {
     YIn in = y.in; List<Map<String, Object>> o = order(); if (o.size() < 2) return; sel = Math.max(0, Math.min(sel, o.size() - 1)); layout(o);
     ui.rect(0, 0, 1280, 720, new double[] { 18, 52, 84 }, 255); ui.rect(0, 0, 1280, 720, BG, 200);
-    ui.heading(640, 8, 24, "BODY PLAN", Yui.TITLE, true);
-    ui.text(14, 34, 12, "Cross-sections of the hull, bow to stern. They define the shape of the hull.", new double[] { 200, 186, 150 }, false);
+    ui.heading(14, 6, 22, "CROSS SECTIONS", Yui.TITLE, false);
+    ui.text(14, 40, 12, "Hull sections, bow to stern (body plan).", new double[] { 200, 186, 150 }, false);
+    CutTabs.draw(y, ui, 1);
     if (btn(ui, 1120, 12, 144, 32, "BACK TO SHIPYARD", Yui.GREEN, 12)) { on = false; return; }
     drawCanvas(ui, o); drawStrip(ui, o);
     Yui.flat = true; Yui l = new Yui(ui), r = new Yui(ui); leftPanel(l, o); rightPanel(r, o); Yui.flat = false;

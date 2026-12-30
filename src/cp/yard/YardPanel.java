@@ -278,7 +278,6 @@ public abstract class YardPanel extends YardDraw {
         else y.label(mA == null ? "Pick the first point." : "Pick the second point.", Yui.WHITE);
         if (mA != null && y.btn("Clear ruler")) { mA = null; mB = null; } break; }
       case "checks": checksPanel(y); break;
-      case "slices": slicesPanel(y); break;
       case "view": y.title("View mode"); y.hint("Shows the ship the way it looks at sea: the grid, waterline, gun-segment outlines, battery outlines, selections and handles are all hidden. Nothing is edited in this mode (pan and zoom still work). Pick any other tool to go back to editing."); break;
       case "edit": case "addv": case "delv": layersPanel(y); hullPanel(y); y.sep(); lookPanel(y); break;
       case "struct": structPanel(y); y.sep(); lookPanel(y); break;
@@ -306,6 +305,7 @@ public abstract class YardPanel extends YardDraw {
   /** every cut (each deck plan, each hull slice, your own cuts) as a layer, like an image editor: the one picked is worked on, the rest fade, the one above shows faint over it. They sit under the bow and stern views */
   void layersPanel(Yui y) {
     if (!SHOW_END_VIEWS || fort != null) return; List<Plans.Sl> sl = Plans.slices(this); if (sl.isEmpty()) return;
+    if (true) return;
     y.head("LAYERS (the cuts)");
     for (Plans.Sl s : sl) { boolean on = Plans.ACTIVE == s.box; if (y.btn(s.name + "  (y " + Math.round(s.y) + ")", Yui.BTN, on)) { if (on) Plans.ACTIVE = -1; else Plans.focus(this, s); } }
     if (Plans.ACTIVE >= 0 && y.btn("Show all layers alike")) Plans.ACTIVE = -1;
@@ -404,13 +404,9 @@ public abstract class YardPanel extends YardDraw {
     double bt = sectNum("bowTip", 0.12), stp = sectNum("sternTip", 0.85), fn = sectNum("fine", 0.32);
     double nb = y.slider("etb", "Bow tip width", bt, 0.02, 1, 0.01, "%.2f"), ns = y.slider("ets", "Stern tip width", stp, 0.02, 1, 0.01, "%.2f"), nf = y.slider("etf", "Taper length", fn, 0.1, 0.8, 0.01, "%.2f");
     if (nb != bt || ns != stp || nf != fn) { if (y.sliderStarted) pushUndo(snap()); setSectNum("bowTip", nb); setSectNum("sternTip", ns); setSectNum("fine", nf); } if (y.sliderEnded) refresh(true);
-    y.head("PLAN VIEWS (decks)");
-    { int need = Plans.needed(this), cnt = Plans.extraCount(this); double hpx = Plans.heightPx(this); StringBuilder zs = new StringBuilder(); int zi = 0;
-      for (double[] rg : Plans.regions(this)) { zi++; int k = Plans.need(rg); zs.append("\n").append(rg[3] == 0 ? "Hold" : rg[3] == 1 ? "Between decks" : rg[3] == 3 ? "Castle storey" : rg[3] == 4 ? "Above the castle floors" : "Above the weather deck").append(" ").append(Math.round((rg[1] - rg[0]) / Data.PX_PER_M * 10) / 10.0).append(" m (up to ").append(Math.round(rg[2] / Data.PX_PER_M * 10) / 10.0).append(" m): ").append(k == 0 ? "ok" : k + " cutouts needed"); }
-      y.hint("Every deck has a top-down plan under the bow and stern views: drag its points to shape the deck, click the outline to add one, Ctrl+click removes one. Where the hull is taller than its decks account for, you must cut it with empty-hull slices (at least 2 for each such stretch)." + zs);
-      if (y.btn(Plans.custom(this) ? "CUSTOM CUTS: ON (drag the green lines)" : "CUSTOM CUTS: off", Plans.custom(this) ? Yui.GREEN : Yui.BLUE2, false)) { pushUndo(snap()); d.put("planCustom", Boolean.valueOf(!Plans.custom(this))); refresh(true); }
-      if (Plans.custom(this)) { y.hint("Add as many cuts as you need, for example to model a sterncastle in more detail. Each cut shows as a bright green line across the hull in the side view: drag it up or down to place it, Ctrl+click removes it. Its plan appears under the end views."); if (y.btn("+ Add a cut line", Yui.BLUE2, false)) Plans.addCut(this); y.label("Your cuts: " + count("cuts"), Yui.WHITE); }
-      if (need > 0) { y.label("Empty-hull slices: " + cnt + "  (at least " + need + ")", Yui.WHITE); int pg = y.grid(new String[] { "- fewer", "+ more" }, 2, -1); if (pg >= 0) { pushUndo(snap()); d.put("planAdd", Double.valueOf(Math.max(0, Math.min(Plans.MAX_EXTRA - need, Plans.extraAdd(this) + (pg == 1 ? 1 : -1))))); refresh(true); } } }
+    y.head("PLAN CUTS");
+    y.hint("The top-down cuts (decks, hull slices, your own cuts) have their own screen now, next to the side layers and the cross sections.");
+    if (y.btn("Open PLAN CUTS", new double[] { 40, 90, 110 }, false) && this instanceof Yard) CutTabs.open((Yard) this, 2);
     y.head("FACE");
     y.hint("Castles (cyan dots) and balustrades (green dots) show end-on: drag a dot to set their width across the beam, Ctrl+click it to go back to automatic. With the Cannons tool selected, click the end face to place a bow / stern chaser. Pink rectangles are paint on the face (drag, drag a corner, Ctrl+click removes).");
     if (y.btn("Add face paint (" + mat + ")", Yui.BLUE2, false)) { double[] bb = hullBox(); double hh = endHalf(st, false, bb[2] + (bb[3] - bb[2]) * 0.4) * 0.6, yc = bb[2] + (bb[3] - bb[2]) * 0.4; pushUndo(snap()); LinkedHashMap<String, Object> q = new LinkedHashMap<>(); q.put("e", st ? 1.0 : 0.0); q.put("x0", Math.round(-hh)); q.put("x1", Math.round(hh)); q.put("y0", Math.round(yc - 12)); q.put("y1", Math.round(yc + 12)); q.put("mat", mat); list("endPaint").add(q); refresh(true); }
@@ -677,33 +673,6 @@ public abstract class YardPanel extends YardDraw {
     if (n == 0) y.label("All good: no problems found.", new double[] { 174, 240, 184 });
     y.sep(); y.label("Guns: " + td.mounts.size() + "   Bands: " + td.bands.size() + "   Blocks: " + td.blocks.size(), Yui.WHITE);
     if (!bad.isEmpty() && y.btn("Select first bad gun")) { selMount = bad.get(0); setTool("mount"); }
-  }
-  /** SLICES: every deck plan, hull slice and cut of the ship as a layer list, with the side view as the reference */
-  void slicesPanel(Yui y) {
-    y.title("Slices"); sync(); List<Plans.Sl> sl = Plans.slices(this);
-    y.hint("A slice is a top-down cut of the ship. Pick one: the side view shows its line (yellow) and the plan opens under the end views with a small side view over it."); y.sep();
-    if (sl.isEmpty()) { y.hint("No slices yet: build the hull first."); return; }
-    if (Plans.ACTIVE >= sl.size()) Plans.ACTIVE = -1;
-    for (Plans.Sl s : sl) { boolean on = Plans.ACTIVE == s.box, hid = Plans.HID.contains(Plans.key(s));
-      if (y.btn((hid ? "[hidden] " : "") + s.name + "  (y " + Math.round(s.y) + ")", s.deck ? new double[] { 120, 94, 42 } : Yui.BTN, on)) { if (on) Plans.ACTIVE = -1; else { Plans.HID.remove(Plans.key(s)); Plans.focus(this, s); } } }
-    Plans.Sl a = null; for (Plans.Sl s : sl) if (s.box == Plans.ACTIVE) a = s;
-    y.sep();
-    if (a != null) {
-      y.head("THIS SLICE: " + a.name);
-      String k = Plans.key(a); int g = y.grid(new String[] { Plans.HID.contains(k) ? "Show" : "Hide", "Reset outline", "Previous", "Next" }, 2, -1);
-      if (g == 0) { if (!Plans.HID.remove(k)) Plans.HID.add(k); }
-      if (g == 1) { if (a.holder != null && a.holder.get("plan") != null) { pushUndo(snap()); a.holder.remove("plan"); refresh(true); } else flash("This slice has no edited outline"); }
-      if (g == 2 || g == 3) { int to = Math.max(0, Math.min(sl.size() - 1, a.box + (g == 3 ? 1 : -1))); Plans.focus(this, sl.get(to)); }
-      if (a.custom) { int h = y.grid(new String[] { "Up 4", "Down 4", "Delete cut" }, 3, -1);
-        if (h == 0 || h == 1) { pushUndo(snap()); a.holder.put("y", Double.valueOf(a.y + (h == 0 ? -4 : 4))); refresh(true); }
-        if (h == 2) { pushUndo(snap()); list("cuts").remove(a.idx); Plans.ACTIVE = -1; refresh(true); } }
-      else y.hint(a.deck ? "A deck: move it in the cutaway (Structure mode)." : "A required hull slice: it keeps its height. Add your own cuts below.");
-      y.sep(); }
-    if (y.btn("+ Add a cut (tallest gap)", Yui.BLUE2, false)) { if (sl.size() >= 24) flash("Slice limit reached"); else { Plans.addCut(this); Plans.ACTIVE = -1; } }
-    int g2 = y.grid(new String[] { "Show all", "Back to side view" }, 2, -1);
-    if (g2 == 0) { Plans.HID.clear(); Plans.ACTIVE = -1; }
-    if (g2 == 1) fitView();
-    y.hint("Click a yellow/green line in the side view to pick that slice. Drag a custom cut's line to move it; Ctrl+click it deletes it. Drag the points in the plan to shape it.");
   }
   int bandTab;
   void bandPanel(Yui y) {

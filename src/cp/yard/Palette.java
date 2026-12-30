@@ -7,9 +7,10 @@ final class Palette {
   private Palette() {}
   /** group title, then (id, label, side) triples: O = outside screen, B = inside (structure), R = inside (rooms) */
   static final String[][] G = {
-    { "SHIP SHAPE", "edit", "Edit / stretch", "O", "addv", "+ Vertex (click edge)", "O", "delv", "- Vertex (click point)", "O", "struct", "Structures", "O", "slices", "Slices (cuts, plans)", "O", "multi", "Select several", "O" },
+    { "SHIP SHAPE", "edit", "Edit / stretch", "O", "addv", "+ Vertex (click edge)", "O", "delv", "- Vertex (click point)", "O", "struct", "Structures", "O", "multi", "Select several", "O" },
     { "INSIDE LAYERS", "cut", "Open cutaway", "C", "sel", "Select / edit", "B", "deck", "Deck", "B", "beam", "Beam", "B", "stair", "Stairs", "B", "hdoor", "Hull door", "B", "gun", "Guns on this layer", "B", "wthick", "Wall thickness", "B" },
     { "ROOMS", "room", "Room zone", "R", "ammo", "Hold stores", "R", "furn", "Furniture", "R", "bed", "Bunk bed", "R", "hammock", "Hammock", "R", "wall", "Wall", "R", "door", "Door", "R", "open", "Wall opening", "R" },
+    { "CUTS", "cutS", "Side layers (cutaway)", "K0", "cutX", "Cross sections (body plan)", "K1", "cutP", "Plan cuts (top-down)", "K2" },
     { "DECOR", "paint", "Paint blocks", "O", "rail", "Balustrade", "O", "beak", "Beakhead", "O" },
     { "FITTINGS", "mount", "Cannons", "O", "bands", "Side bands", "O", "win", "Windows", "O", "anchor", "Anchors", "O", "bell", "Bells", "O", "sea", "Boats & cranes", "O", "ends", "Bow / stern dots", "O", "batt", "Batteries (ammo)", "O" },
     { "RIGGING", "mast", "Masts", "O", "sprit", "Bowsprit rigs", "O", "air", "Free sails", "O", "rope", "Ropes", "O" },
@@ -19,7 +20,7 @@ final class Palette {
 
   /** the id and group of the tool in hand */
   static String current(Yard y) { return y.ig.on ? y.ig.tool : y.tool; }
-  static boolean mine(Yard y, String side) { if (side.equals("A") || side.equals("C")) return false; return y.ig.on ? (side.equals("B") && !y.ig.rooms() || side.equals("R") && y.ig.gui.g.rooms()) : side.equals("O"); }
+  static boolean mine(Yard y, String side) { if (side.equals("A") || side.equals("C") || side.startsWith("K")) return false; return y.ig.on ? (side.equals("B") && !y.ig.rooms() || side.equals("R") && y.ig.gui.g.rooms()) : side.equals("O"); }
   /** draws the palette at (x, y0) with width w; returns the y under it */
   static double draw(Yard y, Ui ui, double x, double y0, double w) {
     String cur = current(y); boolean inside = y.ig.on;
@@ -48,6 +49,7 @@ final class Palette {
   /** pick a tool; if it belongs to the other screen the view changes first */
   static void pick(Yard y, String id, String side, String group) {
     y.settleDrag();
+    if (side.startsWith("K")) { CutTabs.open(y, side.charAt(1) - '0'); return; }
     if (side.equals("A")) { y.contextPick(id); return; }
     if (side.equals("C")) { if (y.ig.on) y.ig.exit(); else y.ig.enter(); return; }
     if (side.equals("O")) { if (y.ig.on) y.ig.exit(); y.ws = group.equals("SHIP SHAPE") ? "HULL" : group.equals("DECOR") ? "DECOR" : group.equals("RIGGING") ? "RIGGING" : group.equals("VIEW") ? "VIEW" : "FITTINGS"; y.setTool(id); }

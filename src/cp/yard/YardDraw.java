@@ -66,7 +66,7 @@ public abstract class YardDraw extends YardTools {
       double[] lim = { 255, 120, 90 }; ln(-limX, -limY, limX, -limY, 2, lim, 90, tf); ln(-limX, limY, limX, limY, 2, lim, 90, tf); ln(-limX, -limY, -limX, limY, 2, lim, 90, tf); ln(limX, -limY, limX, limY, 2, lim, 90, tf);
     }
     drawWaterPlane(tf);
-    if (!V && fort == null) { if (SHOW_END_VIEWS) { cachedDraw("endvol", () -> drawEndVolumes(tf)); Plans.draw(this, tf); } drawEndMarkers(); }
+    if (!V && fort == null) { if (SHOW_END_VIEWS) { cachedDraw("endvol", () -> drawEndVolumes(tf)); } drawEndMarkers(); }
     double[] tm = Gfx.texMatrix(tf); GfxShip.Layers L = new GfxShip.Layers();
     // the hull and its decoration are cut again only when the design, the zoom, the pan or the mode changes (it took most of the frame, every frame, while nothing moved)
     long dk = Double.doubleToLongBits(ox) * 31 + Double.doubleToLongBits(oy); dk = dk * 31 + Double.doubleToLongBits(zoom); dk = dk * 31 + (V ? 1 : 0) + (fort != null ? 2 : 0) + (drag == null ? 4 : 0) + (cutaway ? 8 : 0);
@@ -81,7 +81,7 @@ public abstract class YardDraw extends YardTools {
       decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
     }
     if (cutaway && fort == null) cachedDraw("cutwall", () -> GfxCut.wall(ui.rects, td, tf));       // the cut edge of the hull: a solid wood wall inside the outline (thickness = the hull thickness slider, shape = the keel fill slider)
-    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS && (tool.equals("edit") || tool.equals("addv") || tool.equals("delv") || tool.equals("multi") || tool.equals("slices"))) Plans.drawLines(this, tf);
+    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS && (tool.equals("edit") || tool.equals("addv") || tool.equals("delv") || tool.equals("multi"))) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {
