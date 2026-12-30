@@ -9,7 +9,7 @@ public class ButtonCheck {
     Method m = Yard.class.getDeclaredMethod("loadShip", Map.class, String.class); m.setAccessible(true); m.invoke(y, sh.get(0).design, "Loaded"); for (int i = 0; i < 4; i++) frame();
     ig = get(y, Yard.class, "ig"); Class<?> yb = Class.forName("cp.yard.YardBase"); String[] p = sc.split(":");
     switch (p[0]) {
-      case "bands": y.setTool("bands"); yb.getDeclaredField("band").set(y, 0); Field ft = Class.forName("cp.yard.YardPanel").getDeclaredField("bandTab"); ft.setAccessible(true); ft.setInt(y, Integer.parseInt(p[1])); break;
+      case "bands": y.setTool("bands"); yb.getDeclaredField("band").set(y, 0); Field ft = Class.forName("cp.yard.YardPanel").getDeclaredField("bandSec"); ft.setAccessible(true); ft.setInt(y, Integer.parseInt(p[1])); break;
       case "mount": y.setTool("mount"); yb.getDeclaredField("selMount").set(y, 3); break;
       case "win": y.setTool("win"); yb.getDeclaredField("win").set(y, 0); break;
       case "edit": y.setTool("edit"); yb.getDeclaredField("sel").set(y, 0); break;
