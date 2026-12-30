@@ -81,7 +81,7 @@ public abstract class YardDraw extends YardTools {
       decorBatch = dd; decorSrc = cKey; decorKey = dk; dr.pasteXf(dd, IDENT);
     }
     if (cutaway && fort == null) cachedDraw("cutwall", () -> GfxCut.wall(ui.rects, td, tf));       // the cut edge of the hull: a solid wood wall inside the outline (thickness = the hull thickness slider, shape = the keel fill slider)
-    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS && (tool.equals("edit") || tool.equals("addv") || tool.equals("delv") || tool.equals("multi"))) Plans.drawLines(this, tf);
+    if (fort != null) fortInterior(tf); if (!V && fort == null && SHOW_END_VIEWS && (tool.equals("edit") || tool.equals("addv") || tool.equals("delv") || tool.equals("multi") || tool.equals("slices"))) Plans.drawLines(this, tf);
     if (!V && fort == null) for (int pi : paintOut()) { double[][] pp = td.paint.get(pi).pts; for (int i = 0; i < pp.length; i++) { double[] q = pp[(i + 1) % pp.length]; ln(pp[i][0], pp[i][1], q[0], q[1], 1.6, new double[] { 255, 70, 60 }, 220, tf); } }
     Sea.Att att = V || fort != null ? null : cAtt;
     if (!V) {

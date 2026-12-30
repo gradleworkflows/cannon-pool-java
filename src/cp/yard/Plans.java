@@ -14,13 +14,16 @@ public final class Plans {
 
   /** the layer being worked on (a plan box number), or -1 = all drawn alike: like the layers of an image editor, the others fade and the one above shows faint over the active one */
   public static int ACTIVE = -1;
+  /** slices the player hid (this session only, a view setting) */
+  public static final Set<String> HID = new HashSet<>();
+  public static String key(Sl s) { return (s.deck ? "d" : s.custom ? "c" : "h") + s.idx; }
   static double fade(Sl s) { return ACTIVE < 0 || s.box == ACTIVE ? 1 : 0.28; }
   /** the plan boxes sit under the bow and stern views: bring one into the middle of the screen */
   public static void focus(YardTools y, Sl s) { ACTIVE = s.box; y.oy = 360 - (boxCy(s.box)) * y.zoom; }
   /** half the height of a plan box (the z extent either side of the centreline) and the drawn gap */
   public static double ph() { return YardBase.limY / 3; }
   public static double top() { return YardDraw.OFF_Y + YardBase.LIM_Y + YardDraw.END_GAP + 140; }
-  public static double boxCy(int i) { return top() + ph() + i * (2 * ph() + 90); }
+  public static double boxCy(int i) { return top() + ph() + i * (2 * ph() + 190); }
 
   /** the vertical zones of the hull: {top y, bottom y, allowed height px, kind (0 hold, 1 between decks, 2 above the top deck)}, from the top down */
   public static List<double[]> regions(YardTools y) {
@@ -62,6 +65,7 @@ public final class Plans {
     for (int k = 0; k < CU.size(); k++) { Map<String, Object> m = O(CU.get(k)); Sl s = new Sl(); s.deck = false; s.custom = true; s.idx = k; s.y = n(m, "y", 0); s.holder = m; s.name = "CUSTOM CUT " + (k + 1); double[] xr = hullSpan(y, s.y); s.x0 = xr[0]; s.x1 = xr[1]; r.add(s); }
     r.sort((a, b) -> Double.compare(a.y, b.y)); for (int i = 0; i < r.size(); i++) r.get(i).box = i; return r;
   }
+  static double[] heightRange(YardTools y) { double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } return hi > lo ? new double[] { lo, hi } : new double[] { 0, 100 }; }
   /** the x extent of the hull (structures left out) at height y */
   static double[] hullSpan(YardTools y, double yy) { double[] bx = y.hullBox(); double lo = 1e18, hi = -1e18; for (double x = bx[0]; x <= bx[1]; x += 4) { boolean in = false; for (cp.Block b : y.td.blocks) if (!b.st && Geo.pointInPolyAny(b.pts, x, yy)) { in = true; break; } if (in) { lo = Math.min(lo, x); hi = Math.max(hi, x); } } return hi > lo ? new double[] { lo, hi } : new double[] { bx[0], bx[1] }; }
 
@@ -83,10 +87,14 @@ public final class Plans {
     List<Sl> sls = slices(y); double[] bx = y.hullBox(); if (bx == null) return; double[] red = { 255, 120, 90 }; cp.Block hb0 = null; for (cp.Block b : y.td.blocks) if (!b.st) { hb0 = b; break; } if (hb0 == null) return;
     double[] tm = Gfx.texMatrix(tf);
     if (ACTIVE >= sls.size()) ACTIVE = -1;
-    for (Sl s : sls) { double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph(); double f = fade(s); int a220 = (int) (220 * f), a240 = (int) (240 * f), a255 = (int) (255 * f);
+    for (Sl s : sls) { if (HID.contains(key(s))) continue; double cy = boxCy(s.box), L = -YardBase.limX, R = YardBase.limX, T = cy - ph(), B = cy + ph(); double f = fade(s); int a220 = (int) (220 * f), a240 = (int) (240 * f), a255 = (int) (255 * f);
       y.ln(L, T, R, T, 4, red, a220, tf); y.ln(L, B, R, B, 4, red, a220, tf); y.ln(L, T, L, B, 4, red, a220, tf); y.ln(R, T, R, B, 4, red, a220, tf);
       for (double x = L; x < R; x += 40) y.ln(x, cy, Math.min(R, x + 20), cy, 1, Yui_CYAN, (int) (70 * f), tf);                       // the centreline
       double[] lab = y.dtf(L + 14, T + 20); y.ui.text(lab[0], lab[1], 14, "PLAN: " + s.name + (s.deck ? "  (deck at " + Math.round(s.y) + ")" : (s.custom ? "  (your cut at " : "  (empty hull at ") + Math.round(s.y) + ")") + (s.deck || s.holder != null ? "" : "  - default shape, drag to edit"), new double[] { 255 * (0.45 + 0.55 * f), 200 * (0.45 + 0.55 * f), 170 * (0.45 + 0.55 * f) }, false);
+      { double[] hy = heightRange(y); double sT = T - 160, sB = T - 40, sc = (sB - sT) / Math.max(1, hy[1] - hy[0]); int sa = (int) (200 * f);        // the side view in miniature, above the box: same x, and the cut at its height
+        for (cp.Block b : y.td.blocks) { double[][] q = new double[b.pts.length][]; for (int i = 0; i < q.length; i++) q[i] = new double[] { b.pts[i][0], sT + (b.pts[i][1] - hy[0]) * sc }; y.outline(q, 2.2, b.st ? new double[] { 200, 170, 120 } : new double[] { 235, 245, 255 }, Math.min(255, sa + 55), tf); }
+        double my = sT + (s.y - hy[0]) * sc; y.ln(bx[0] - 30, my, bx[1] + 30, my, 2.5, new double[] { 255, 235, 80 }, a255, tf); double[] ml = y.dtf(bx[1] + 34, my); y.ui.text(ml[0], ml[1] - 6, 11, s.name, new double[] { 255, 235, 80 }, false);
+        double[] sl0 = y.dtf(bx[0], sB); y.ui.text(sl0[0], sl0[1] + 4, 11, "SIDE VIEW: the yellow line is where this slice cuts", new double[] { 200, 215, 235 }, false); }
       List<Object> p = plan(y, s); int N = p.size(); double[][] poly = new double[2 * N][]; for (int i = 0; i < N; i++) { double[] q = Js.pt(p.get(i)); poly[i] = new double[] { q[0], cy - q[1] }; poly[2 * N - 1 - i] = new double[] { q[0], cy + q[1] }; }
       Gfx.Look lk = new Gfx.Look(); lk.tex = YardDraw.blockTexOf(hb0); lk.tint = hb0.tint; lk.m = tm; Gfx.block(y.ui.rects, poly, hb0.mat, 1, tf, a255, lk); y.outline(poly, 2, new double[] { 245, 215, 150 }, a240, tf);
       { double PXM = Data.PX_PER_M, ry = B - 18; double[] RC = { 190, 215, 240 }; int ra = (int) (210 * f); double hw = 0; for (Object po : p) hw = Math.max(hw, Js.pt(po)[1]);        // the guide lines: how long the side view is, and how wide this cut is, in metres
@@ -108,7 +116,7 @@ public final class Plans {
   /** press anywhere in the plan area: drag a point, click the outline to add one, Ctrl+click a point to remove it */
   public static boolean press(YardTools y, double[] lp) {
     List<Sl> sls = slices(y); double tol = 12 / y.zoom;
-    for (Sl s : sls) { double cy = boxCy(s.box); if (Math.abs(lp[1] - cy) > ph() + 40) continue; if (!y.in.ctrl) ACTIVE = s.box; List<Object> p = plan(y, s); int bi = -1; double bd = tol;
+    for (Sl s : sls) { if (HID.contains(key(s))) continue; double cy = boxCy(s.box); if (Math.abs(lp[1] - cy) > ph() + 40) continue; if (!y.in.ctrl) ACTIVE = s.box; List<Object> p = plan(y, s); int bi = -1; double bd = tol;
       for (int i = 0; i < p.size(); i++) { double[] q = Js.pt(p.get(i)); for (int sd = -1; sd <= 1; sd += 2) { double d = Math.hypot(lp[0] - q[0], lp[1] - (cy + sd * q[1])); if (d < bd) { bd = d; bi = i; } } }
       if (bi >= 0) { if (y.in.ctrl) { if (p.size() > 4 && bi > 0 && bi < p.size() - 1) { y.pushUndo(y.snap()); ensure(y, s).remove(bi); y.refresh(true); } else y.flash("The two ends stay, and at least four points remain"); return true; }
         YardBase.Drag dr = new YardBase.Drag(); dr.type = "plan"; dr.k = s.box; dr.idx = bi; dr.snap = y.snap(); dr.orig = dr.snap; dr.gx = s.y; y.drag = dr; return true; }
@@ -130,19 +138,25 @@ public final class Plans {
   /** bright green lines across the hull in the side view: where each empty-hull slice cuts it */
   public static void drawLines(YardDraw y, Gfx.Tf tf) {
     double[] green = { 60, 255, 90 };
-    double lastLy = -1e9; for (Sl s : slices(y)) { if (s.deck) continue; double[] xr = hullSpan(y, s.y); y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, s.custom ? 3 : 2.2, green, 255, tf);
+    boolean sl = "slices".equals(y.tool);
+    double lastLy = -1e9; for (Sl s : slices(y)) { if (s.deck && !sl) continue; if (sl && HID.contains(key(s))) continue;
+      if (sl) { boolean act = s.box == ACTIVE; double[] xr = hullSpan(y, s.y); double[] col = act ? new double[] { 255, 235, 80 } : s.deck ? new double[] { 255, 190, 110 } : green; y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, act ? 4 : 1.8, col, act ? 255 : 170, tf);
+        double[] b = y.dtf(xr[1] + 14, s.y); y.ring(b[0], b[1], act ? 6 : 4, col, 255); boolean crowd = !act && Math.abs(b[1] - lastLy) < 13; if (!act) lastLy = b[1];
+        String sh = s.deck ? "D" + s.name.substring(5) : s.custom ? "C" + (s.idx + 1) : "S" + (s.idx + 1); y.ui.text(b[0] + 8, b[1] - 8, act ? 13 : 10, act ? "> " + s.name : crowd ? "" : sh, col, false); continue; } double[] xr = hullSpan(y, s.y); y.ln(xr[0] - 14, s.y, xr[1] + 14, s.y, s.custom ? 3 : 2.2, green, 255, tf);
       double[] a = y.dtf(xr[0] - 14, s.y), b = y.dtf(xr[1] + 14, s.y); y.ring(a[0], a[1], 4, green, 255); y.ring(b[0], b[1], 4, green, 255); boolean crowd = Math.abs(b[1] - lastLy) < 15; lastLy = b[1]; y.ui.text(b[0] + 8, b[1] - 8, 11, (s.custom ? (crowd ? "C" : "CUT ") : (crowd ? "S" : "SLICE ")) + (s.idx + 1), green, false); }
   }
   /** add a cut line in the middle of the tallest stretch of hull between the decks, cuts and the hull's ends */
   public static void addCut(YardTools y) {
     double[] bx = y.hullBox(); if (bx == null) return; List<Double> lv = new ArrayList<>(); double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); } lv.add(lo); lv.add(hi);
     for (Sl s : slices(y)) lv.add(s.y); Collections.sort(lv); int bi = 0; double bg = -1; for (int i = 0; i + 1 < lv.size(); i++) if (lv.get(i + 1) - lv.get(i) > bg) { bg = lv.get(i + 1) - lv.get(i); bi = i; }
-    Map<String, Object> m = new LinkedHashMap<>(); m.put("y", Double.valueOf(Math.round((lv.get(bi) + lv.get(bi + 1)) / 2))); y.pushUndo(y.snap()); y.list("cuts").add(m); y.refresh(true);
+    Map<String, Object> m = new LinkedHashMap<>(); m.put("y", Double.valueOf(Math.round((lv.get(bi) + lv.get(bi + 1)) / 2))); y.pushUndo(y.snap()); y.d.put("planCustom", Boolean.TRUE); y.list("cuts").add(m); y.refresh(true);
   }
   /** custom-cut mode: press a green line to drag it up or down (Ctrl+click removes it) */
   public static boolean cutPress(YardTools y, double[] lp) {
-    if (!custom(y) || !"ends".equals(y.tool)) return false; double tol = 9 / y.zoom;
-    for (Sl s : slices(y)) { if (!s.custom) continue; double[] xr = hullSpan(y, s.y); if (lp[0] < xr[0] - 24 || lp[0] > xr[1] + 24 || Math.abs(lp[1] - s.y) > tol) continue;
+    boolean sl = "slices".equals(y.tool); if (!sl && (!custom(y) || !"ends".equals(y.tool))) return false; double tol = 9 / y.zoom;
+    for (Sl s : slices(y)) { if (sl && !HID.contains(key(s)) && !s.custom) { double[] xr = hullSpan(y, s.y); if (lp[0] >= xr[0] - 24 && lp[0] <= xr[1] + 24 && Math.abs(lp[1] - s.y) <= tol) { ACTIVE = s.box; return true; } }
+      if (!s.custom) continue; double[] xr = hullSpan(y, s.y); if (lp[0] < xr[0] - 24 || lp[0] > xr[1] + 24 || Math.abs(lp[1] - s.y) > tol) continue;
+      if (sl) ACTIVE = y.in.ctrl ? -1 : s.box;
       if (y.in.ctrl) { y.pushUndo(y.snap()); y.list("cuts").remove(s.idx); y.refresh(true); return true; }
       YardBase.Drag dr = new YardBase.Drag(); dr.type = "cut"; dr.idx = s.idx; dr.snap = y.snap(); dr.orig = dr.snap; y.drag = dr; return true; }
     return false;
@@ -150,5 +164,6 @@ public final class Plans {
   public static void cutDrag(YardTools y, YardBase.Drag dr, double[] lp) {
     Map<String, Object> m = y.item("cuts", dr.idx); if (m == null) { y.drag = null; return; } double lo = 1e18, hi = -1e18; for (cp.Block b : y.td.blocks) for (double[] p : b.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
     m.put("y", Double.valueOf(Math.max(lo + 4, Math.min(hi - 4, y.in.shift ? lp[1] : y.snap5(lp[1]))))); y.infoKey = "";
+    if ("slices".equals(y.tool)) { y.sync(); for (Sl s : slices(y)) if (s.custom && s.idx == dr.idx) ACTIVE = s.box; }
   }
 }
