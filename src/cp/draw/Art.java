@@ -12,6 +12,9 @@ public final class Art {
   public static final int CLAMP = 0, REPEAT = 1, MIRROR = 2;
   public static final class Tex { public String key, file; public int w, h, wrap; public byte[] png; }
   /** a picture that is not an asset file (a ship's saved snapshot): registered under its key, PNG bytes */
+  /** pictures made while playing that have been replaced: the renderer lets their textures go */
+  public static final java.util.concurrent.ConcurrentLinkedQueue<String> RETIRED = new java.util.concurrent.ConcurrentLinkedQueue<>();
+  public static void retire(String key) { if (key != null && TEX.remove(key) != null) RETIRED.add(key); }
   public static void dynamic(String key, byte[] png, int w, int h) { if (TEX.containsKey(key)) return; Tex t = new Tex(); t.key = key; t.png = png; t.w = w; t.h = h; t.wrap = CLAMP; TEX.put(key, t); }
   /** a picture made by the game (a forged gun), registered or replaced under its key */
   public static void replace(String key, byte[] png, int w, int h) { Tex t = new Tex(); t.key = key; t.png = png; t.w = w; t.h = h; t.wrap = CLAMP; TEX.put(key, t); }

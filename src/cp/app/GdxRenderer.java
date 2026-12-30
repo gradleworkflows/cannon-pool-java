@@ -120,6 +120,7 @@ public final class GdxRenderer {
   // ---- textures ----
   static int pot(int x) { int p = 1; while (p < x) p <<= 1; return p; }
   Texture texture(String key) {
+    for (String rk; (rk = Art.RETIRED.poll()) != null; ) { Texture rt = tex.remove(rk); if (rt != null) rt.dispose(); }
     Texture t = tex.get(key); if (t != null) return t;
     if (key.equals("white")) { Pixmap p = new Pixmap(2, 2, Pixmap.Format.RGBA8888); p.setColor(Color.WHITE); p.fill(); t = new Texture(p); p.dispose(); tex.put(key, t); return t; }
     Art.Tex info = Art.tex(key); if (info == null) return texture("white");

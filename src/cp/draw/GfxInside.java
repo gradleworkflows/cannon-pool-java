@@ -66,6 +66,8 @@ public final class GfxInside {
    *  Called after the furniture. dark = 0 draws only the glow of the flames (a faint one by day). */
   public static void lighting(Painter dr, Design d, Tf tf, double dark, cp.Loose lo) {
     if (d == null) return; double tm = System.nanoTime() * 1e-9;
+    LightField lf = LightField.of(d, HOUR >= 0 ? HOUR : dark > 0.02 ? 23 : 12, 1, lo);
+    if (lf != null) { lf.draw(dr, tf, 0.85 + 0.15 * Math.sin(tm * 9) * Math.sin(tm * 3.1)); flames(dr, d, tf, dark, lo, tm); return; }
     if (dark > 0.02) for (Design.Room r : d.rooms) poly(dr, r.pts, c(6, 9, 24), 255 * Math.min(0.72, dark * 0.72), tf);
     if (d.furn == null) return; int fi = -1; ArrayList<Design.Furn> lit = new ArrayList<>();
     for (Design.Furn f0 : d.furn) { fi++; Furniture.Type t = Furniture.of(f0.t); double[] L = t == null ? null : Furniture.light(t); if (L == null) continue;
@@ -83,6 +85,16 @@ public final class GfxInside {
       double hr = 3.2 * fl; double[][] H = new double[10][]; for (int q = 0; q < 10; q++) H[q] = new double[] { fx + Math.cos(q * Math.PI / 5) * hr, fy + Math.sin(q * Math.PI / 5) * hr }; poly(dr, H, c(255, 236, 170), 150 * str + 60, tf);
     }
     if (lo == null && !lit.isEmpty() && dark > 0.02) furniture(dr, lit, tf, 255);   // the lamps themselves stay bright above the dimming
+  }
+  /** hour of day used for the light inside (negative: night 23 h / day 12 h from the caller's dark flag) */
+  public static double HOUR = -1;
+  /** only the little bright flame of each lamp (the field does the light) */
+  static void flames(Painter dr, Design d, Tf tf, double dark, cp.Loose lo, double tm) {
+    if (d.furn == null) return; int fi = -1;
+    for (Design.Furn f0 : d.furn) { fi++; Furniture.Type t = Furniture.of(f0.t); double[] L = t == null ? null : Furniture.light(t); if (L == null) continue;
+      if (lo != null && lo.nf == d.furn.size() && (lo.fm[fi] == cp.Loose.GONE || lo.out[fi])) continue;
+      boolean lz = lo != null && lo.nf == d.furn.size(); double fx = f0.x + (lz ? lo.fx[fi] : 0), fy0 = f0.y + (lz ? lo.fy[fi] : 0), fy = t.hang ? fy0 + t.h * L[2] : fy0 - t.h * L[2];
+      double fl = 1 - L[3] * (0.12 * Math.sin(tm * 9 + f0.x * 1.7) + 0.08 * Math.sin(tm * 23.1 + f0.y)); double hr = 3.2 * fl; double[][] H = new double[10][]; for (int q = 0; q < 10; q++) H[q] = new double[] { fx + Math.cos(q * Math.PI / 5) * hr, fy + Math.sin(q * Math.PI / 5) * hr }; poly(dr, H, c(255, 236, 170), 150 * L[1] * fl + 60, tf); }
   }
   static final double CELL = 12;
   /** a room's wall cover (wallpaper, wood panelling, marble...) and skirting board: pixel-art tiles repeated over the room, kept inside its outline; drawn over the planks, behind everything else */
