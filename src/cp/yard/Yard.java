@@ -438,7 +438,7 @@ public class Yard extends YardMulti {
     if (viewMode()) { ui.text(640, HDR + 12, 14, "VIEW MODE: pick any tool on the left to edit", new double[] { 255, 230, 140 }, true); }
     Yui l = new Yui(ui), r = new Yui(ui); boolean pr = in.pressed; double wh = in.wheel;
     if (galOpen) { in.pressed = pr; in.wheel = wh; drawGallery(ui); return; }
-    double propH = Math.round(PH * 0.64); Yui.flat = true;
+    double propH = Math.round(PH * 0.78); Yui.flat = true;
     drawShelf(ui);
     leftYui = l; l.scroll = leftScroll; propsPanel(l, RX, PY, RW, propH); leftScroll = l.scroll;
     rightPanel(r, RX, PY + propH + 6, RW, PH - propH - 6);
