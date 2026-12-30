@@ -12,7 +12,7 @@ import java.util.*;
 /** The interior editor of the shipyard (js: dockint.js): decks, beams, the supports under the guns, and the crew quarters (bunk beds and stairs).
  *  The yard hands it the mouse, the panels and the drawing while it is on; the normal editor is hidden, the hull turns see-through and the guns become ghosts. */
 final class YardInt {
-  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "gun", "Gun: click the deck or a gun band to put the chosen gun on this layer" }, { "wthick", "Wall thickness: click the hull wall to make it thicker there (Shift+click takes a brushed area away)" }, { "sel", "Select / edit (click, then drag the handles)" } };
+  static final String[][] TOOLS = { { "hull", "HULL SHAPE: drag corners / sides / a whole piece, join pieces" }, { "deck", "Deck: click the hull (a floor across, like a band)" }, { "beam", "Beam: click, click (Shift = straight)" }, { "stair", "Stairs: click the foot, then the top" }, { "hdoor", "Hull door: click the hull edge (click a door again to remove it)" }, { "ldoor", "Layer door: click a deck to put a crew doorway into the next layer (click one again to remove it)" }, { "gun", "Gun: click the deck or a gun band to put the chosen gun on this layer" }, { "wthick", "Wall thickness: click the hull wall to make it thicker there (Shift+click takes a brushed area away)" }, { "sel", "Select / edit (click, then drag the handles)" } };
   static final String[][] ROOM_TOOLS = { { "room", "Room zone: click two corners; the type is set below" }, { "ammo", "Hold stores (batteries): magazine, lockers..." }, { "furn", "Furniture: place in the room opened from the list" }, { "bed", "Bunk bed: click a floor or deck" }, { "hammock", "Hammock: click a floor (one sailor, slung above the floor)" }, { "wall", "Wall: click, click (upright). Crew cannot pass it" }, { "door", "Door: click a wall to put a doorway in it (Shift+click a doorway removes it)" }, { "open", "Wall opening: click a structure edge; drag the end points; Shift+click a point to close it" }, { "sel", "Select / edit (click, then drag the handles)" } };
   /** "build" (hull, decks, beams, bunks, stairs) or "rooms" (beams hidden: walls, room zones, hold stores, wall openings) */
   String mode = "build"; boolean showStress = false, night = false, showGuns = true, showRig = true;      // structural mode: the green / orange / red load map on decks, beams and anchors
@@ -308,6 +308,22 @@ final class YardInt {
     { Design t2 = Design.parse(Js.str(y.d)); t2.beams.add(B); if (Nav.bedCut(t2) >= 0) { y.flash("A beam cannot go through a bunk bed"); return; } }
     y.pushUndo(y.snap()); Map<String, Object> m = new LinkedHashMap<>(); m.put("a", pt(B.a[0], B.a[1])); m.put("b", pt(B.b[0], B.b[1])); m.put("t", B.t); m.put("w", (double) B.w); y.list("beams").add(m); y.refresh(true);
   }
+  static double ldW = 0.9;
+  /** crew doorways into the next layer: a frame on the deck; green = wide enough for a man (the number is how many walk through side by side), red = too narrow */
+  void layerDoors(cp.draw.Painter dr, Design d, Gfx.Tf tf) {
+    for (Design.LDoor k : d.ldoors) { int ln = k.lanes(); double[] col = ln > 0 ? new double[] { 120, 230, 150 } : new double[] { 255, 120, 100 }, h = { Design.LDoor.H }; double wpx = Math.max(6, Math.min(28, k.w * Data.PX_PER_M * 0.5));
+      Gfx.poly(dr, new double[][] { { k.x - wpx / 2, k.y - h[0] }, { k.x + wpx / 2, k.y - h[0] }, { k.x + wpx / 2, k.y }, { k.x - wpx / 2, k.y } }, new double[] { 20, 30, 40 }, 150, tf);
+      Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x - wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x + wpx / 2, k.y - h[0], k.x + wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x + wpx / 2, k.y - h[0], 2, col, 255, tf);
+      double[] q = y.dtf(k.x, k.y - h[0] - 4); y.ui.text(q[0], q[1] - 12, 10, String.format(java.util.Locale.ROOT, "%.1f m  %s", k.w, ln > 0 ? ln + (ln == 1 ? " lane" : " lanes") : "TOO NARROW"), col, true); }
+  }
+  /** a doorway into the next layer (toward the centre, or outward from the centre) on the deck nearest the click; clicking one removes it */
+  void addLDoor(Design d, double[] lp) {
+    if (!Lay.has(y.d)) { y.flash("There is only one layer. Add a layer first (side view, layers)."); return; }
+    for (int i = 0; i < d.ldoors.size(); i++) { Design.LDoor k = d.ldoors.get(i); if (Math.abs(k.x - lp[0]) < 14 && lp[1] > k.y - Design.LDoor.H - 6 && lp[1] < k.y + 6) { y.pushUndo(y.snap()); y.list("ldoors").remove(i); y.refresh(true); return; } }
+    double sy = Nav.surfaceNear(d, lp[0], lp[1], 40); if (Double.isNaN(sy)) { y.flash("A layer door needs a floor or deck at its foot: click on one"); return; }
+    List<Integer> ord = Lay.order(y.d); int at = ord.indexOf(Lay.active(y.d)), to = at + 1 < ord.size() ? ord.get(at + 1) : at > 0 ? ord.get(at - 1) : -1; if (to < 0) { y.flash("There is no other layer to open into"); return; }
+    y.pushUndo(y.snap()); Map<String, Object> o = new LinkedHashMap<>(); o.put("x", Math.round(lp[0] * 10) / 10.0); o.put("y", Math.round(sy * 10) / 10.0); o.put("w", ldW); o.put("to", (double) to); y.list("ldoors").add(o); y.refresh(true);
+  }
   /** a door in the hull's side at the floor level nearest the click; clicking one removes it */
   void addHDoor(Design d, double[] lp) {
     for (int i = 0; i < d.hdoors.size(); i++) { Design.HDoor k = d.hdoors.get(i); if (Math.abs(k.x - lp[0]) < 14 && lp[1] > k.y - Design.HDoor.H - 6 && lp[1] < k.y + 6) { y.pushUndo(y.snap()); y.list("hdoors").remove(i); y.refresh(true); return; } }
@@ -442,6 +458,7 @@ final class YardInt {
     switch (tool) {
       case "deck": addDeck(d, lp[1]); pend = null; break;
       case "hdoor": addHDoor(d, lp); break;
+      case "ldoor": addLDoor(d, lp); break;
       case "gun": if (Lay.has(y.d) && Lay.role(y.d, Lay.active(y.d)).equals(Lay.WALL)) y.flash("Guns stand on the base layers. The wall layer only gets the holes."); else y.mountPlace(lp); break;
       case "wthick": brushWall(d, lp, shift); break;
       case "bed": addBed(d, lp); break;
@@ -700,6 +717,7 @@ final class YardInt {
       case "wall": sb.append(pend != null ? "Click where it ends. (Esc cancels)\n" : "Wall: click both ends. Upright unless Shift is held.\nCrew cannot walk through a wall; they can through beams.\n"); break;
       case "beam": sb.append(pend != null ? "Click where it ends. (Esc cancels)\n" : "Beam: click both ends (they snap to guns, decks, beams, hull).\nTriangles are far stiffer than posts.\n"); break;
       case "hammock": sb.append("Hammock: click a floor (in a sleeping room or out on a gun deck, as in the old ships). One sailor sleeps in it. Two ropes tie it to the deck or the roof above (at most ").append((int) Nav.HAM_ROPE).append(" px over its ends); it needs ").append((int) Nav.HAM_H).append(" px of headroom but only a narrow strip of floor, so hammocks can be set close together.\n"); break;
+      case "ldoor": sb.append("Layer door: click a deck to put a doorway for crew into the next layer across the beam. Crew can only go from one layer into the next through a doorway. Its width (set on the right) is how many men can go through side by side: each man needs ").append(Lanes.LANE_M).append(" m. Click a door again to remove it.\n"); break;
       case "hdoor": sb.append("Hull door: click the hull edge (the outer side of the planking) where a floor or deck reaches it. The hull edge cannot be crossed anywhere else; the captain walks out through the door, or jumps in through it from outside. Click a door again to remove it.\n"); break;
       case "bed": sb.append("Bunk bed: click a floor or a deck. It needs a flat floor and ").append((int) Nav.BED_H).append(" px of headroom. F turns the next one round.\n"); break;
       case "furn": sb.append(lockRoom < 0 ? "Open a room from the REGISTER in the left panel: the camera goes to it.\n" : "Furniture: click a floor in the room to place the chosen piece. Click a piece to move it. F mirrors the next one.\n"); break;
@@ -903,7 +921,7 @@ final class YardInt {
     }
     GfxInside.furniture(dr0, d.furn, tf, 255); GfxInside.lighting(dr0, d, tf, night ? 1 : 0, null);
     if (rooms() && lockRoom >= 0 && lockRoom < d.rooms.size()) y.outline(d.rooms.get(lockRoom).pts, 3, new double[] { 255, 240, 90 }, 255, tf);
-    GfxInside.beds(dr0, d.beds, tf, 255, nv.bedOk, d); GfxInside.stairs(dr0, d.stairs, tf, 255, nv.stairOk); GfxInside.hullDoors(dr0, d.hdoors, tf, 255);
+    GfxInside.beds(dr0, d.beds, tf, 255, nv.bedOk, d); GfxInside.stairs(dr0, d.stairs, tf, 255, nv.stairOk); GfxInside.hullDoors(dr0, d.hdoors, tf, 255); layerDoors(dr0, d, tf);
     if (showNav) for (int i = 0; i < nv.nodes.size(); i++) { double[] p = nv.nodes.get(i); double[] q = y.dtf(p[0], p[1]); y.ring(q[0], q[1], 1.8, nv.reach[i] ? new double[] { 90, 230, 140 } : new double[] { 255, 120, 90 }, 200); for (Nav.Edge e : nv.adj.get(i)) if (e.to > i) { double[] r2 = nv.nodes.get(e.to); y.ln(p[0], p[1], r2[0], r2[1], 1, nv.reach[i] ? new double[] { 90, 230, 140 } : new double[] { 255, 120, 90 }, 150, tf); } }
     Map<String, Object> so = selItem();
     if (so != null) {
@@ -1067,7 +1085,7 @@ final class YardInt {
       if (u.btn("Close ALL openings", Yui.RED, false)) { y.pushUndo(y.snap()); for (int bi = 0; bi < y.count("blocks"); bi++) { Map<String, Object> bm = y.blk(bi); if (bm != null) bm.remove("open"); } y.refresh(true); y.flash("All openings closed"); } }
   }
   static String shortName(String id) {
-    switch (id) { case "hull": return "Hull shape"; case "wthick": return "Wall thickness"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }
+    switch (id) { case "hull": return "Hull shape"; case "wthick": return "Wall thickness"; case "deck": return "Deck"; case "beam": return "Beam"; case "bed": return "Bunk bed"; case "hammock": return "Hammock"; case "stair": return "Stairs"; case "hdoor": return "Hull door"; case "ldoor": return "Layer door"; case "sel": return "Select"; case "room": return "Room zone"; case "ammo": return "Hold store"; case "furn": return "Furniture"; case "wall": return "Wall"; case "door": return "Door"; case "open": return "Opening"; default: return id; }
   }
   static int roomCount(Design d, String type) { int c = 0; for (Design.Room r : d.rooms) if (r.type.equals(type)) c++; return c; }
   /** the required rooms and hold stores the ship does not have yet (a hint for now: sailing is not blocked) */

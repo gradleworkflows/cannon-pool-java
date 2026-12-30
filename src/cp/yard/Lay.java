@@ -8,7 +8,7 @@ import java.util.*;
  *  d["lact"] = the layer being edited. While another layer is edited, YardBase.list/item/count and the typed copy td read that layer's interior instead. */
 public final class Lay {
   private Lay() {}
-  public static final String[] KEYS = { "decks", "beams", "walls", "beds", "stairs", "furn", "rooms", "anchors", "hdoors" };
+  public static final String[] KEYS = { "decks", "beams", "walls", "beds", "stairs", "furn", "rooms", "anchors", "hdoors", "ldoors" };
   /** does layer i own its structures? Only sterncastle layers do: each has its own hull pieces (more than one is allowed), each with its own wall edge */
   public static boolean hasOwn(Map<String, Object> d, int i) { return has(d) && i != center(d) && i >= 0 && role(d, i).equals(CASTLE) && items(d, i).get("blocks") instanceof List; }
   /** is `k` stored per layer for the layer being edited? ("blocks" only on a sterncastle layer with its own structures) */

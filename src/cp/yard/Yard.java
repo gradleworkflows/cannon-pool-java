@@ -589,7 +589,7 @@ public class Yard extends YardMulti {
     for (int i = 1; i < g.length; i += 2) { if (cbtn(ui, LX + 6, y, LW - 12, 28, g[i + 1], t(g[i]), tool.equals(g[i]), 11)) { setTool(g[i]); } y += 32; }
     if (ws.equals("HULL") && fort == null) {       // the inside tools are on the same shelf: one click goes in, on the layer you were on
       y += 4; ui.rect(LX + 8, y - 3, LW - 16, 1, Ui.RULE_LO, 255); ui.text(LX + LW / 2, y + 2, 12, "INSIDE (layers)", Yui.HEAD, true); y += 20;
-      String[] ids = { "deck", "beam", "stair", "hdoor", "gun", "wthick" }; double hw2 = (LW - 16) / 2;
+      String[] ids = { "deck", "beam", "stair", "hdoor", "ldoor", "gun", "wthick" }; double hw2 = (LW - 16) / 2;
       for (int i = 0; i < ids.length; i++) { double bx2 = LX + 6 + (i % 2) * (hw2 + 4); if (cbtn(ui, bx2, y, hw2, 26, IntGui.name(ids[i]), Yui.BLUE2, false, 10)) { settleDrag(); ig.enter(); ig.gui.setTool(ids[i]); } if (i % 2 == 1) y += 30; }
       if (ids.length % 2 == 1) y += 30;
       if (cbtn(ui, LX + 6, y, LW - 12, 26, "ROOMS, FURNITURE...", Yui.BLUE2, false, 10)) { settleDrag(); ig.enter(); ig.setMode("rooms"); } y += 30;

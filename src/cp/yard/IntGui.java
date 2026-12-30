@@ -110,11 +110,17 @@ final class IntGui {
   }
 
   // ------------------------------------------------------------------ the right column
+  void ldoorPanel(Yui u, Design d) {
+    u.sect("LAYER DOORS", true); u.hint("Width of the next doorway you place (metres). A man needs " + Lanes.LANE_M + " m; narrower than that, nobody gets through.");
+    YardInt.ldW = Math.round(u.slider("ldw", null, YardInt.ldW, 0.3, 3.0, 0.1, "%.1f m") * 10) / 10.0; int ln = (int) Math.floor(YardInt.ldW / Lanes.LANE_M + 1e-9); u.label(ln > 0 ? ln + (ln == 1 ? " man" : " men") + " side by side" : "too narrow to walk through", ln > 0 ? Yui.WHITE : new double[] { 255, 176, 160 });
+    u.label(d.ldoors.size() + " door(s) on this layer", Yui.WHITE);
+  }
   void right(Yui u) {
     u.scroll = rscroll; u.begin(y.in, Yard.RX, Yard.PY, Yard.RW, Yard.PH); Design d = y.td; boolean other = Lay.onOther(y.d);
     props(u, d);
     if (g.tool.equals("hull")) g.hullPanel(u);
     if (g.tool.equals("wthick")) g.wallPanel(u);
+    if (g.tool.equals("ldoor")) ldoorPanel(u, d);
     if (g.tool.equals("gun")) g.gunPanel(u);
     if (g.tool.equals("ammo")) g.storePanel(u);
     if (g.rooms()) g.roomsPanel(u, d);
@@ -221,6 +227,7 @@ final class IntGui {
       case "open": return "Click a structure edge; drag the end points; Shift+click an end closes it.";
       case "hull": return "Drag corners, sides or a whole piece.  JOIN makes pieces touch.";
       case "gun": return "Click a deck (or a gun band) to put the chosen gun. It stands on the layer you are editing and fires through the wall layer in front of it.";
+      case "ldoor": return "Click a deck for a crew doorway into the next layer.";
       case "wthick": return "Click the hull wall to make it thicker there.  Shift+click removes a brushed area.";
       case "ammo": return "Click inside the hull for a hold store; drag its sides.";
       default: return hasSel ? "Drag the handles.  Type exact numbers on the right.  Del removes." : "Click a deck, beam, wall, stair, bed or gun.  Shift+click adds; Shift+drag boxes.";
