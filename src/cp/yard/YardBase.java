@@ -61,7 +61,7 @@ public abstract class YardBase {
   public boolean sailWikiOn;   // the sail wiki (YardSailWiki) is open
   public boolean wikiOn;       // the gun wiki (YardWiki) is open
   public int ancSel = -1, ancType = 1; public double ancSize = 1; public static final int MAX_ANCHORS = 4;
-  public int belSel = -1, belType = 1; public static final int MAX_BELLS = 4;
+  public long bellRingAt = -100000; public int belSel = -1, belType = 1; public static final int MAX_BELLS = 4;
   public int seaSel = -1, seaType = 1;             // the sea gear tool: seaSel < 100 is a crane (index), >= 100 a boat (index - 100)
   public Map<String, Object> seaItem(int s) { return s < 0 ? null : s < 100 ? item("cranes", s) : item("boats", s - 100); }
   /** the paint tool makes a WATERLINE block: a line across the hull with everything below it painted */

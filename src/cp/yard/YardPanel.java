@@ -623,7 +623,7 @@ public abstract class YardPanel extends YardDraw {
   boolean bellHelpOpen, bellListOpen = true, bellTypeOpen = true;
   /** BELLS: what is on the ship, the one picked, and the kinds to hang; the long rules are folded away */
   void bellPanel(Yui y) {
-    y.title("Bells"); y.hint("Click in the air above a deck to hang a bell. Click a bell to pick it. Del removes it.");
+    y.title("Bells"); y.hint("Click above a deck: the bell hangs at the best height by itself (a ghost shows where). Drag a bell to move it. Del removes it.");
     sync(); Map<String, Object> sb = item("bells", belSel);
     bellListOpen = y.sect("ON THE SHIP  (" + count("bells") + " of " + MAX_BELLS + ")", bellListOpen);
     if (bellListOpen) { if (count("bells") == 0) y.hint("No bells yet.");
@@ -634,6 +634,7 @@ public abstract class YardPanel extends YardDraw {
       y.hint(why == null ? "It hangs where a sailor can reach its rope." : "Cannot be rung: " + why, why == null ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11.5);
       int g = y.grid(new String[] { "Lift 4", "Lower 4", "Left 4", "Right 4" }, 4, -1);
       if (g >= 0) { pushUndo(snap()); if (g < 2) sb.put("y", Double.valueOf(n(sb, "y") + (g == 0 ? -4 : 4))); else sb.put("x", Double.valueOf(n(sb, "x") + (g == 2 ? -4 : 4))); refresh(true); }
+      if (y.btn("Ring it (preview)")) bellRingAt = System.currentTimeMillis();
       if (y.btn("Remove this bell", Yui.RED, false)) deleteBell(); }
     bellTypeOpen = y.sect("KINDS TO HANG", bellTypeOpen);
     if (bellTypeOpen) { for (int i = 0; i < Smiths.BELLS.length; i++) { if (i == Smiths.VOODOO_FROM) y.label("VOODOO (only from a raid)", Yui.HEAD); int st = bellsInStore(i);

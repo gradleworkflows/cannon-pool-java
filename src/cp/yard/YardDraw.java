@@ -125,8 +125,13 @@ public abstract class YardDraw extends YardTools {
     for (int i = 0; i < count("bells"); i++) {                              // the bells hang where they were placed; the picked one shows whether a hand can reach its rope
       Map<String, Object> bm = item("bells", i); Design.Bell bl = new Design.Bell(); bl.x = n(bm, "x"); bl.y = n(bm, "y"); bl.type = (int) n(bm, "type"); boolean sl = tool.equals("bell") && i == belSel;
       if (sl) { String why = td == null ? null : Interior.bellWhy(td, bl.x, bl.y, bl.type); double[] c = dtf(bl.x, bl.y); double[] c1 = dtf(bl.x + 1, bl.y); double sc = Math.hypot(c1[0] - c[0], c1[1] - c[1]), h = (Double) Smiths.BELLS[bl.type][3]; ring(c[0], c[1], (h * 0.75 + 4) * sc, why == null ? new double[] { 120, 230, 140 } : new double[] { 240, 90, 70 }, 90); }
-      cp.draw.BellDraw.draw(ui.rects, (px, py) -> dtf(px, py), bl, 255, 0, 1);
+      double rt = (System.currentTimeMillis() - bellRingAt) / 1000.0; double sw = sl && rt < 4.5 ? 0.5 * Math.exp(-rt * 0.8) * Math.sin(rt * 7.5) : 0;
+      cp.draw.BellDraw.draw(ui.rects, (px, py) -> dtf(px, py), bl, 255, sw, 1);
     }
+    if (tool.equals("bell") && drag == null && in.mx > Yard.LX + Yard.LW && in.mx < Yard.RX) {                // a ghost shows where a click would hang the chosen bell
+      double[] lp0 = dinv(in.mx, in.my); double[] f = bellFit(lp0[0], lp0[1], belType);
+      if (f != null && td != null) { Design.Bell gb = new Design.Bell(); gb.x = f[0]; gb.y = f[1]; gb.type = belType; cp.draw.BellDraw.draw(ui.rects, (px, py) -> dtf(px, py), gb, 130, 0, 1); double[] c = dtf(f[0], f[1]); ring(c[0], c[1], 14, new double[] { 120, 255, 150 }, 200); }
+      else if (td != null) { ui.text(in.mx + 14, in.my + 10, 11, "no place here: hang it above a deck", new double[] { 255, 176, 160 }, false); } }
     for (int k = 0; k < 2; k++) { String ln = k == 0 ? "cranes" : "boats"; for (int i = 0; i < count(ln); i++) {   // the sea gear stands where it was placed (the crane shown unfolded so it can be seen)
       Map<String, Object> gm = item(ln, i); Design.Gear g = new Design.Gear(); g.x = n(gm, "x"); g.y = n(gm, "y"); g.type = (int) n(gm, "type"); boolean sl = tool.equals("sea") && seaSel == k * 100 + i;
       if (sl) { String why = td == null ? null : Interior.seaWhy(td, g.x, g.type, seaSel); double[] c = dtf(g.x, g.y - 8), c1 = dtf(g.x + 1, g.y - 8); double sc = Math.hypot(c1[0] - c[0], c1[1] - c[1]); ring(c[0], c[1], 22 * sc, why == null ? new double[] { 120, 230, 140 } : new double[] { 240, 90, 70 }, 90); }

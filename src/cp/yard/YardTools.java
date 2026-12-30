@@ -487,14 +487,20 @@ public abstract class YardTools extends YardBase {
   public static int bellsInStore(int type) { return cp.Roster.R == null || cp.Shop.INFINITE && type < Smiths.VOODOO_FROM ? 99 : cp.Roster.R.stock("bell:" + type); }
   int bellsPlaced(int type, int except) { int n = 0; for (int i = 0; i < count("bells"); i++) if (i != except && (int) n(item("bells", i), "type") == type) n++; return n; }
   /** click a bell to pick it; click on a deck's air to hang the chosen bell there (its body centred on the click): it must be within reach of a hand from the deck below (Interior.bellWhy) */
+  /** the nearest place to (x, y) where a bell of this kind hangs well (straight up or down from the click), or null */
+  public double[] bellFit(double x, double y, int type) {
+    if (td == null) return null;
+    for (double dy = 0; dy <= 150; dy += 3) for (int sg = -1; sg <= 1; sg += 2) { if (dy == 0 && sg == 1) continue; double yy = y + sg * dy; if (Interior.bellWhy(td, x, yy, type) == null) return new double[] { Math.round(x), Math.round(yy) }; }
+    return null;
+  }
   public void bellPress(double[] lp) {
     List<Object> B = list("bells"); int hit = -1; double bd = 1e9;
     for (int i = 0; i < B.size(); i++) { Map<String, Object> b = item("bells", i); double h = (Double) Smiths.BELLS[(int) n(b, "type")][3], d = Math.hypot(n(b, "x") - lp[0], n(b, "y") + 8 - lp[1]); if (d < h / 2 + 12 && d < bd) { bd = d; hit = i; } }
-    if (hit >= 0) { belSel = hit; belType = (int) n(item("bells", hit), "type"); infoKey = ""; return; }
+    if (hit >= 0) { belSel = hit; belType = (int) n(item("bells", hit), "type"); infoKey = ""; Drag dr = new Drag(); dr.type = "bell"; dr.idx = hit; dr.snap = snap(); dr.orig = dr.snap; drag = dr; return; }
     if (B.size() >= MAX_BELLS) { flash("Bell limit reached (" + MAX_BELLS + ")"); return; }
     if (bellsPlaced(belType, -1) >= bellsInStore(belType)) { flash("There is no " + Smiths.BELLS[belType][0] + " in the ship's stores: " + (belType >= Smiths.VOODOO_FROM ? "only a raid on a voodoo ship wins one." : "have a smith cast one (SMITH, tab BELLS)."));  return; }
-    sync(); String why = Interior.bellWhy(td, lp[0], lp[1], belType); if (why != null) { flash(why); return; }
-    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("x", (double) Math.round(lp[0])); nb.put("y", (double) Math.round(lp[1])); nb.put("type", (double) belType); B.add(nb); belSel = B.size() - 1; refresh(true);
+    sync(); double[] fit = bellFit(lp[0], lp[1], belType); if (fit == null) { flash(Interior.bellWhy(td, lp[0], lp[1], belType)); return; }
+    pushUndo(snap()); LinkedHashMap<String, Object> nb = new LinkedHashMap<>(); nb.put("x", fit[0]); nb.put("y", fit[1]); nb.put("type", (double) belType); B.add(nb); belSel = B.size() - 1; refresh(true);
   }
 
   // ---- anchors
@@ -646,6 +652,7 @@ public abstract class YardTools extends YardBase {
   // ---- dragging
   public void onDrag(double mx, double my) {
     Drag dr = drag; double[] lp = dinv(mx, my); sync();
+    if (dr.type.equals("bell")) { Map<String, Object> bm = item("bells", dr.idx); if (bm == null) { drag = null; return; } double[] f = bellFit(lp[0], lp[1], (int) n(bm, "type")); if (f != null) { bm.put("x", f[0]); bm.put("y", f[1]); infoKey = ""; } return; }
     if (dr.type.equals("plan")) { Plans.drag(this, dr, lp); return; }
     if (dr.type.equals("cut")) { Plans.cutDrag(this, dr, lp); return; }
     if (dr.type.equals("endz") || dr.type.equals("endh") || dr.type.equals("endw") || dr.type.equals("endp")) { endDrag(dr, lp); return; }
