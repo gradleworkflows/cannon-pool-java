@@ -93,7 +93,7 @@ public final class Design {
   public static final class Furn { public String t = ""; public double x, y; public boolean flip; public Furn copy() { Furn f = new Furn(); f.t = t; f.x = x; f.y = y; f.flip = flip; return f; } }
   /** a door in the hull's side: the only way through the hull edge besides the hatch stairs; (x, y) = the edge at the floor, face = +1 opens to the right, -1 to the left */
   /** a doorway for crew from this layer into the next one across the beam: w = its width in metres (a man needs Lanes.LANE_M), to = the layer index it opens into */
-  public static final class LDoor { public double x, y, w = 0.9; public int to = -1; public static final double H = 46; public int lanes() { return (int) Math.floor(w / Lanes.LANE_M + 1e-9); } }
+  public static final class LDoor { public double x, y, w = 0.9; public int to = -1, kind; public static final double H = 46; public int lanes() { return (int) Math.floor(w / Lanes.LANE_M + 1e-9); } }
   public static final class HDoor { public double x, y; public int face = 1; public static final double H = 46; }
   public static final class Batt { public double x0, y0, x1, y1; public String kind = ""; }
 
@@ -220,7 +220,7 @@ public final class Design {
     for (JsonValue c : list(j, "walls")) { Wall k = new Wall(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); JsonValue dj = c.get("doors"); if (dj != null) for (JsonValue e : dj) { double[] q = arr(e); if (q != null && q.length >= 2) k.doors.add(new double[] { q[0], q[1] }); } d.walls.add(k); }
     for (JsonValue c : list(j, "beds")) { Bed k = new Bed(); k.x = num(c, "x"); k.y = num(c, "y"); k.flip = bool(c, "flip"); k.hammock = bool(c, "hammock"); d.beds.add(k); }
     for (JsonValue c : list(j, "stairs")) { Stair k = new Stair(); k.x0 = num(c, "x0"); k.y0 = num(c, "y0"); k.x1 = num(c, "x1"); k.y1 = num(c, "y1"); k.w = (int) num(c, "w", 0); k.kind = (int) num(c, "kind", 0); d.stairs.add(k); }
-    for (JsonValue c : list(j, "ldoors")) { LDoor k = new LDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.w = num(c, "w", 0.9); k.to = (int) num(c, "to", -1); d.ldoors.add(k); }
+    for (JsonValue c : list(j, "ldoors")) { LDoor k = new LDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.w = num(c, "w", 0.9); k.to = (int) num(c, "to", -1); k.kind = (int) num(c, "kind", 0); d.ldoors.add(k); }
     for (JsonValue c : list(j, "hdoors")) { HDoor k = new HDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.face = num(c, "face", 1) < 0 ? -1 : 1; d.hdoors.add(k); }
     for (JsonValue c : list(j, "furn")) { Furn f = new Furn(); f.t = str(c, "t", ""); f.x = num(c, "x"); f.y = num(c, "y"); f.flip = bool(c, "flip"); if (Furniture.of(f.t) != null) d.furn.add(f); }
     for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.paper = str(c, "paper", "none"); k.skirt = str(c, "skirt", "none"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }

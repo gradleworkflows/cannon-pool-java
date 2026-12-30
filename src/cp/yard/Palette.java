@@ -8,7 +8,7 @@ final class Palette {
   /** group title, then (id, label, side) triples: O = outside screen, B = inside (structure), R = inside (rooms) */
   static final String[][] G = {
     { "SHIP SHAPE", "edit", "Edit / stretch", "O", "addv", "+ Vertex (click edge)", "O", "delv", "- Vertex (click point)", "O", "struct", "Structures", "O", "multi", "Select several", "O" },
-    { "INSIDE LAYERS", "cut", "Open cutaway", "C", "sel", "Select / edit", "B", "deck", "Deck", "B", "beam", "Beam", "B", "stair", "Stairs", "B", "hdoor", "Hull door", "B", "gun", "Guns on this layer", "B", "wthick", "Wall thickness", "B" },
+    { "INSIDE LAYERS", "cut", "Open cutaway", "C", "sel", "Select / edit", "B", "deck", "Deck", "B", "beam", "Beam", "B", "stair", "Stairs", "B", "hdoor", "Hull door", "B", "ldoor", "Layer door", "B", "gun", "Guns on this layer", "B", "wthick", "Wall thickness", "B" },
     { "ROOMS", "room", "Room zone", "R", "ammo", "Hold stores", "R", "furn", "Furniture", "R", "bed", "Bunk bed", "R", "hammock", "Hammock", "R", "wall", "Wall", "R", "door", "Door", "R", "open", "Wall opening", "R" },
     { "CUTS", "cutS", "Side layers (cutaway)", "K0", "cutX", "Cross sections (body plan)", "K1", "cutP", "Plan cuts (top-down)", "K2" },
     { "DECOR", "paint", "Paint blocks", "O", "rail", "Balustrade", "O", "beak", "Beakhead", "O" },

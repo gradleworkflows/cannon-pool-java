@@ -308,12 +308,11 @@ final class YardInt {
     { Design t2 = Design.parse(Js.str(y.d)); t2.beams.add(B); if (Nav.bedCut(t2) >= 0) { y.flash("A beam cannot go through a bunk bed"); return; } }
     y.pushUndo(y.snap()); Map<String, Object> m = new LinkedHashMap<>(); m.put("a", pt(B.a[0], B.a[1])); m.put("b", pt(B.b[0], B.b[1])); m.put("t", B.t); m.put("w", (double) B.w); y.list("beams").add(m); y.refresh(true);
   }
-  static double ldW = 0.9;
+  static double ldW = 0.9; static int ldKind = 0;
   /** crew doorways into the next layer: a frame on the deck; green = wide enough for a man (the number is how many walk through side by side), red = too narrow */
   void layerDoors(cp.draw.Painter dr, Design d, Gfx.Tf tf) {
-    for (Design.LDoor k : d.ldoors) { int ln = k.lanes(); double[] col = ln > 0 ? new double[] { 120, 230, 150 } : new double[] { 255, 120, 100 }, h = { Design.LDoor.H }; double wpx = Math.max(6, Math.min(28, k.w * Data.PX_PER_M * 0.5));
-      Gfx.poly(dr, new double[][] { { k.x - wpx / 2, k.y - h[0] }, { k.x + wpx / 2, k.y - h[0] }, { k.x + wpx / 2, k.y }, { k.x - wpx / 2, k.y } }, new double[] { 20, 30, 40 }, 150, tf);
-      Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x - wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x + wpx / 2, k.y - h[0], k.x + wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x + wpx / 2, k.y - h[0], 2, col, 255, tf);
+    for (Design.LDoor k : d.ldoors) { int ln = k.lanes(); double[] col = ln > 0 ? new double[] { 120, 230, 150 } : new double[] { 255, 120, 100 }, h = { Design.LDoor.H }; double wpx = Math.max(8, k.w * Data.PX_PER_M);
+      cp.draw.DoorArt.draw(dr, k.x, k.y, k.w, k.kind, tf, 255); if (ln <= 0) { Gfx.line(dr, k.x - wpx / 2, k.y - h[0], k.x + wpx / 2, k.y, 2, col, 255, tf); Gfx.line(dr, k.x + wpx / 2, k.y - h[0], k.x - wpx / 2, k.y, 2, col, 255, tf); }
       double[] q = y.dtf(k.x, k.y - h[0] - 4); y.ui.text(q[0], q[1] - 12, 10, String.format(java.util.Locale.ROOT, "%.1f m  %s", k.w, ln > 0 ? ln + (ln == 1 ? " lane" : " lanes") : "TOO NARROW"), col, true); }
   }
   /** a doorway into the next layer (toward the centre, or outward from the centre) on the deck nearest the click; clicking one removes it */
@@ -322,7 +321,7 @@ final class YardInt {
     for (int i = 0; i < d.ldoors.size(); i++) { Design.LDoor k = d.ldoors.get(i); if (Math.abs(k.x - lp[0]) < 14 && lp[1] > k.y - Design.LDoor.H - 6 && lp[1] < k.y + 6) { y.pushUndo(y.snap()); y.list("ldoors").remove(i); y.refresh(true); return; } }
     double sy = Nav.surfaceNear(d, lp[0], lp[1], 40); if (Double.isNaN(sy)) { y.flash("A layer door needs a floor or deck at its foot: click on one"); return; }
     List<Integer> ord = Lay.order(y.d); int at = ord.indexOf(Lay.active(y.d)), to = at + 1 < ord.size() ? ord.get(at + 1) : at > 0 ? ord.get(at - 1) : -1; if (to < 0) { y.flash("There is no other layer to open into"); return; }
-    y.pushUndo(y.snap()); Map<String, Object> o = new LinkedHashMap<>(); o.put("x", Math.round(lp[0] * 10) / 10.0); o.put("y", Math.round(sy * 10) / 10.0); o.put("w", ldW); o.put("to", (double) to); y.list("ldoors").add(o); y.refresh(true);
+    y.pushUndo(y.snap()); Map<String, Object> o = new LinkedHashMap<>(); o.put("x", Math.round(lp[0] * 10) / 10.0); o.put("y", Math.round(sy * 10) / 10.0); o.put("w", ldW); o.put("to", (double) to); o.put("kind", (double) ldKind); y.list("ldoors").add(o); y.refresh(true);
   }
   /** a door in the hull's side at the floor level nearest the click; clicking one removes it */
   void addHDoor(Design d, double[] lp) {
