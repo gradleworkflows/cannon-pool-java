@@ -16,7 +16,9 @@ public final class Batch2 implements Painter {
   private float[] tmp = new float[64];
 
   public int version;                            // counts clear()s: a renderer re-uploads when it changed
-  public void clear() { n = 0; runs.clear(); cur = null; version++; }
+  /** a light field laid over this mesh, and the map from this mesh's coordinates to the field's picture ({a, b, c, d, e, f}: u = a x + c y + e, v = b x + d y + f); the GL renderer lights it per pixel, with a bump from the picture itself */
+  public LightField lit; public double[] litM;
+  public void clear() { n = 0; runs.clear(); cur = null; version++; lit = null; litM = null; }
   public boolean isEmpty() { return n == 0; }
   /** a finished piece of mesh (its vertices and the picture runs they use), kept to be pasted again when what made it has not changed */
   public static final class Seg { float[] v; int n; String[] tex; int[] cnt; }

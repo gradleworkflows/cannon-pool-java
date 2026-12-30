@@ -67,6 +67,7 @@ public final class GfxInside {
   public static void lighting(Painter dr, Design d, Tf tf, double dark, cp.Loose lo) {
     if (d == null) return; double tm = System.nanoTime() * 1e-9;
     LightField lf = LightField.of(d, HOUR >= 0 ? HOUR : dark > 0.02 ? 23 : 12, 1, lo);
+    if (lf != null && LightField.GL && dr instanceof Batch2 && lf.litL != null) { double[] um = lf.uvMap(tf); if (um != null) { Batch2 b2 = (Batch2) dr; b2.lit = lf; b2.litM = um; flames(dr, d, tf, dark, lo, tm); return; } }
     if (lf != null) { lf.draw(dr, tf, 0.85 + 0.15 * Math.sin(tm * 9) * Math.sin(tm * 3.1)); flames(dr, d, tf, dark, lo, tm); return; }
     if (dark > 0.02) for (Design.Room r : d.rooms) poly(dr, r.pts, c(6, 9, 24), 255 * Math.min(0.72, dark * 0.72), tf);
     if (d.furn == null) return; int fi = -1; ArrayList<Design.Furn> lit = new ArrayList<>();

@@ -64,7 +64,7 @@ public final class GdxRenderer {
   static final class Cached { Mesh mesh; int cap, version = -1, lastUsed; cp.draw.Atlas.Packed pk; }
 
   final String artDir;                       // asset folder of the pictures, e.g. "art"
-  ShaderProgram sh, wsh, ssh, gsh, rsh, ish, nsh; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
+  ShaderProgram lsh, sh, wsh, ssh, gsh, rsh, ish, nsh; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
   float[] curLight = { 1f, 1f, 1f };
@@ -81,6 +81,8 @@ public final class GdxRenderer {
   public GdxRenderer(String artDir) {
     this.artDir = artDir;
     sh = new ShaderProgram(VERT, FRAG); if (!sh.isCompiled()) throw new RuntimeException("shader: " + sh.getLog());
+    try { if (Gdx.files.internal("shaders/lit.frag").exists()) { lsh = new ShaderProgram(VERT.replace("varying float v_mix;\n", "varying float v_mix;\nvarying vec2 v_pos;\n").replace("v_mix = a_mix;", "v_mix = a_mix; v_pos = a_position;"), Gdx.files.internal("shaders/lit.frag").readString("UTF-8"));
+      if (!lsh.isCompiled()) { Gdx.app.error("cp", "light shader: " + lsh.getLog()); lsh = null; } else cp.draw.LightField.GL = true; } } catch (RuntimeException e) { Gdx.app.error("cp", "light shader: " + e); lsh = null; cp.draw.LightField.GL = false; }
     wsh = new ShaderProgram(WVERT, WFRAG); if (!wsh.isCompiled()) { Gdx.app.error("cp", "water shader: " + wsh.getLog()); waterOk = false; }
     try {
       if (Gdx.files.internal("shaders/sky.frag").exists()) { ssh = new ShaderProgram(WVERT, Gdx.files.internal("shaders/sky.frag").readString("UTF-8")); skyOk = ssh.isCompiled(); if (!skyOk) Gdx.app.error("cp", "sky shader: " + ssh.getLog()); }
@@ -217,12 +219,16 @@ public final class GdxRenderer {
     if (b == null || b.n == 0) return;
     Cached c = meshes.get(b); if (c == null) { c = new Cached(); meshes.put(b, c); } c.lastUsed = frameNo; upload(b, c);
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
-    s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    boolean litB = s == sh && lsh != null && b.lit != null && b.litM != null && b.lit.litL != null; if (litB) { s = lsh; s.bind(); }
+    s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh || s == lsh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    if (litB) { double[] lm = b.litM; s.setUniformf("u_lm0", (float) lm[0], (float) lm[2], (float) lm[4]); s.setUniformf("u_lm1", (float) lm[1], (float) lm[3], (float) lm[5]);
+      texture(b.lit.litL).bind(1); texture(b.lit.litD).bind(2); s.setUniformi("u_lmap", 1); s.setUniformi("u_ldir", 2); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0); }
     for (Batch2.Run r : (cp.draw.Atlas.on() && c.pk != null ? c.pk.runs : b.runs)) { if (r.count == 0) continue;
       if (r.tex.equals("@snow")) { drawSnow(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ice")) { drawIce(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
-      texture(r.tex).bind(0); s.setUniformi("u_tex", 0); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
+      Texture rt0 = texture(r.tex); rt0.bind(0); s.setUniformi("u_tex", 0); if (litB) s.setUniformf("u_texel", 1f / rt0.getWidth(), 1f / rt0.getHeight()); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
+    if (litB) sh.bind();
   }
   void drawSnow(Cached c, Batch2.Run r, double alpha) {
     if (nsh == null) return; nsh.bind(); nsh.setUniformMatrix("u_proj", comb); nsh.setUniformf("u_alpha", (float) alpha); nsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]); nsh.setUniformf("u_time", (float) (iceT % 600));

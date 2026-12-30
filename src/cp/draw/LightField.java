@@ -13,7 +13,9 @@ public final class LightField {
   /** off: the old room tint and glow fans */
   public static boolean ON = true, SYNC = false;
   static final double CELL = 3;
-  public String dark, warm; public double x0, y0, w, h; public long sig;
+  /** set by the GL renderer once the per-pixel light shader has compiled: the field is then not drawn as two quads but sampled by the shader */
+  public static boolean GL = false;
+  public String dark, warm, litL, litD; public double x0, y0, w, h; public long sig;
   static final HashMap<Long, LightField> DONE = new HashMap<>(); static final ArrayDeque<Long> ORDER = new ArrayDeque<>(); static final HashSet<Long> BUSY = new HashSet<>(); static LightField last;
 
   static final class Lamp { double x, y, r, str; }
@@ -24,7 +26,7 @@ public final class LightField {
     SkyState sk = SkyState.at(hour); ArrayList<Lamp> lamps = lamps(d, lo); double[] key = keyOf(d, sk, strength, lamps, bx); long sig = Arrays.hashCode(key) * 31L + key.length;
     synchronized (DONE) { LightField f = DONE.get(sig); if (f != null) { last = f; return f; } if (BUSY.contains(sig)) return last; BUSY.add(sig); }
     final double[] bxf = bx; Runnable job = () -> { LightField f = null; try { f = build(d, sk, strength, lamps, bxf, sig); } catch (RuntimeException e) { System.err.println("LightField: " + e); }
-      synchronized (DONE) { BUSY.remove(sig); if (f != null) { DONE.put(sig, f); ORDER.add(sig); last = f; while (ORDER.size() > 3) { LightField o = DONE.remove(ORDER.poll()); if (o != null) { Art.retire(o.dark); Art.retire(o.warm); } } } } };
+      synchronized (DONE) { BUSY.remove(sig); if (f != null) { DONE.put(sig, f); ORDER.add(sig); last = f; while (ORDER.size() > 3) { LightField o = DONE.remove(ORDER.poll()); if (o != null) { Art.retire(o.dark); Art.retire(o.warm); Art.retire(o.litL); Art.retire(o.litD); } } } } };
     if (SYNC) { job.run(); synchronized (DONE) { return DONE.get(sig); } } Thread t = new Thread(job, "lightfield"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start(); return last;
   }
   static ArrayList<Lamp> lamps(Design d, cp.Loose lo) {
@@ -83,6 +85,20 @@ public final class LightField {
       wm.setRGB(i, j, ((int) Math.round(255 * warmA) << 24) | (Math.min(255, wr) << 16) | (Math.min(255, wg) << 8) | Math.min(255, wb)); }
     LightField f = new LightField(); f.x0 = X0; f.y0 = Y0; f.w = W * cell; f.h = H * cell; f.sig = sig; f.dark = "lite:d:" + Long.toHexString(sig); f.warm = "lite:w:" + Long.toHexString(sig);
     try { ByteArrayOutputStream o = new ByteArrayOutputStream(); ImageIO.write(dk, "png", o); Art.dynamic(f.dark, o.toByteArray(), W, H); o = new ByteArrayOutputStream(); ImageIO.write(wm, "png", o); Art.dynamic(f.warm, o.toByteArray(), W, H); } catch (Exception e) { return null; }
+    // ---- the per-pixel light for the GL shader: the colour multiplier (rgb / 1.25) and the way to the strongest light (rg = direction, b = how much of the light it is)
+    BufferedImage mi = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB), di = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+    float[] lampL = new float[W * H]; for (int c = 0; c < W * H; c++) lampL[c] = Math.max(lampR[c], Math.max(lampG[c], lampB[c])); float[] lampS = blur(lampL, W, H, 2);
+    for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; double R = lr[c], G = lg[c], B = lb[c];
+      if (solid[c]) { double sr = 0, sg = 0, sb = 0, n = 0; for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { int u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < W && v < H && !solid[v * W + u]) { sr += lr[v * W + u]; sg += lg[v * W + u]; sb += lb[v * W + u]; n++; } } if (n > 0) { R = sr / n * 0.9; G = sg / n * 0.9; B = sb / n * 0.9; } else { R = G = B = amb * 0.8; } }
+      if (!inside[c] && !solid[c]) { R = G = B = 1.0; }
+      R = Math.max(0.05, 1 - strength + strength * Math.min(1.25, R)); G = Math.max(0.05, 1 - strength + strength * Math.min(1.25, G)); B = Math.max(0.05, 1 - strength + strength * Math.min(1.25, B));
+      mi.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * R / 1.25) << 16) | ((int) Math.round(255 * G / 1.25) << 8) | (int) Math.round(255 * B / 1.25));
+      double gx = lampS[j * W + Math.min(W - 1, i + 1)] - lampS[j * W + Math.max(0, i - 1)], gy = lampS[Math.min(H - 1, j + 1) * W + i] - lampS[Math.max(0, j - 1) * W + i], gl = Math.hypot(gx, gy);
+      double vx = sunL[0] * sunSoft[c] * sunI + moonL[0] * moonSoft[c] * moonI * 2, vy = sunL[1] * sunSoft[c] * sunI + moonL[1] * moonSoft[c] * moonI * 2; if (gl > 1e-5) { double k = Math.min(1.2, lampS[c] * 1.4) / gl; vx += gx * k; vy += gy * k; }
+      double vl = Math.hypot(vx, vy), dx = vl > 1e-4 ? vx / vl : 0, dy = vl > 1e-4 ? vy / vl : 0, st = Math.min(1, vl);
+      di.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * (dx * 0.5 + 0.5)) << 16) | ((int) Math.round(255 * (dy * 0.5 + 0.5)) << 8) | (int) Math.round(255 * st)); }
+    f.litL = "lite:l:" + Long.toHexString(sig); f.litD = "lite:v:" + Long.toHexString(sig);
+    try { ByteArrayOutputStream o = new ByteArrayOutputStream(); ImageIO.write(mi, "png", o); Art.dynamic(f.litL, o.toByteArray(), W, H); o = new ByteArrayOutputStream(); ImageIO.write(di, "png", o); Art.dynamic(f.litD, o.toByteArray(), W, H); } catch (Exception e) { return null; }
     f.cell = cell; return f;
   }
   double cell = CELL;
@@ -113,6 +129,12 @@ public final class LightField {
     return o;
   }
 
+  /** from the coordinates the mesh is drawn in to this field's pictures: u = m0 x + m2 y + m4, v = m1 x + m3 y + m5 */
+  public double[] uvMap(Gfx.Tf tf) {
+    double[] o = tf.at(x0, y0), ex = tf.at(x0 + w, y0), ey = tf.at(x0, y0 + h); double ax = ex[0] - o[0], ay = ex[1] - o[1], bx = ey[0] - o[0], by = ey[1] - o[1], det = ax * by - ay * bx; if (Math.abs(det) < 1e-9) return null;
+    double ia = by / det, ic = -bx / det, ib = -ay / det, id = ax / det;                       // inverse of [[ax, bx], [ay, by]]
+    return new double[] { ia, ib, ic, id, -(ia * o[0] + ic * o[1]), -(ib * o[0] + id * o[1]) };
+  }
   /** lay the field over the ship: the dark picture, then the warm one (flicker: the warm one breathes a little) */
   public void draw(Painter dr, Gfx.Tf tf, double flick) {
     double[] o = tf.at(x0, y0), eu = tf.at(x0 + cell, y0), ev = tf.at(x0, y0 + cell); double[] m = { eu[0] - o[0], eu[1] - o[1], ev[0] - o[0], ev[1] - o[1], o[0], o[1] };
