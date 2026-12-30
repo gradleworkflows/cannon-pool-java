@@ -272,6 +272,12 @@ public abstract class YardPanel extends YardDraw {
   void multiPanel(Yui y) {}
   void toolBody(Yui y) {
     switch (tool) {
+      case "measure": { y.title("Measure"); y.hint("Click two points on the ship. The ruler shows metres (and cm). Click again to start a new one."); y.sep();
+        if (mA != null && mB != null) { double dx = mB[0] - mA[0], dy = mB[1] - mA[1], m = Math.sqrt(dx * dx + dy * dy) / Data.PX_PER_M;
+          y.label(String.format("Length: %.2f m  (%.0f cm)", m, m * 100), Yui.TITLE); y.label(String.format("Across: %.2f m   Up/down: %.2f m", Math.abs(dx) / Data.PX_PER_M, Math.abs(dy) / Data.PX_PER_M), Yui.WHITE); }
+        else y.label(mA == null ? "Pick the first point." : "Pick the second point.", Yui.WHITE);
+        if (mA != null && y.btn("Clear ruler")) { mA = null; mB = null; } break; }
+      case "checks": checksPanel(y); break;
       case "view": y.title("View mode"); y.hint("Shows the ship the way it looks at sea: the grid, waterline, gun-segment outlines, battery outlines, selections and handles are all hidden. Nothing is edited in this mode (pan and zoom still work). Pick any other tool to go back to editing."); break;
       case "edit": case "addv": case "delv": layersPanel(y); hullPanel(y); y.sep(); lookPanel(y); break;
       case "struct": structPanel(y); y.sep(); lookPanel(y); break;
@@ -654,6 +660,23 @@ public abstract class YardPanel extends YardDraw {
   }
   static int g0(int g) { return g == 0 ? -1 : 1; }
 
+  /** SHIP CHECKS: everything that is wrong with the ship, in one list */
+  public String infoText(boolean[] ok) { return ""; }
+  void checksPanel(Yui y) {
+    y.title("Ship checks"); sync();
+    ArrayList<String> why = new ArrayList<>(); List<Integer> bad = Poke.bad(td, why); int n = 0;
+    y.hint("One list of what is wrong. Nothing here changes the ship."); y.sep();
+    boolean[] ok = { true }; String info = infoText(ok);
+    if (!ok[0]) n++; y.label(ok[0] ? "Ship report (notes):" : "Ship report:", Yui.TITLE); y.hint(info, ok[0] ? new double[] { 174, 240, 184 } : new double[] { 255, 176, 160 }, 11);
+    for (int i = 0; i < bad.size(); i++) { y.label("Gun " + (bad.get(i) + 1) + " goes through " + why.get(i), new double[] { 255, 176, 160 }); n++; }
+    int dummy = 0; for (Design.Mount m : td.mounts) if (m.band >= 0 && m.band < td.bands.size() && td.bands.get(m.band).lid >= 5 && td.bands.get(m.band).lid <= 8) dummy++;
+    if (dummy > 0) { y.label(dummy + " gun(s) in a port that cannot fire", new double[] { 255, 176, 160 }); n++; }
+    int ob = 0; for (Design.Mount m : td.mounts) if (m.x < -2000 || m.x > 2000) ob++;
+    if (ob > 0) { y.label(ob + " gun(s) far away from the ship", new double[] { 255, 176, 160 }); n++; }
+    if (n == 0) y.label("All good: no problems found.", new double[] { 174, 240, 184 });
+    y.sep(); y.label("Guns: " + td.mounts.size() + "   Bands: " + td.bands.size() + "   Blocks: " + td.blocks.size(), Yui.WHITE);
+    if (!bad.isEmpty() && y.btn("Select first bad gun")) { selMount = bad.get(0); setTool("mount"); }
+  }
   int bandTab;
   void bandPanel(Yui y) {
     y.title("Side + decoration bands");

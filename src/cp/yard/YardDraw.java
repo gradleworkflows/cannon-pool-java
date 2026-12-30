@@ -167,6 +167,12 @@ public abstract class YardDraw extends YardTools {
     if (tool.equals("mount") && selMount >= 0 && selMount < td.mounts.size()) { Design.Mount m = td.mounts.get(selMount); double[] q = dtf(m.x, m.band != Design.NOBAND ? m.y : m.y - 8); ring(q[0], q[1], 14 * zoom + 4, C_YEL, 70); }
     if (tool.equals("mount")) drawPortGuides();
     if (isMulti()) drawMulti(tf);
+    if (tool.equals("measure") && mA != null) {
+      double[] a = dtf(mA[0], mA[1]), b = mB != null ? dtf(mB[0], mB[1]) : new double[] { in.mx, in.my };
+      ui.line(a[0], a[1], b[0], b[1], 2, C_YEL, 255); ring(a[0], a[1], 4, C_YEL, 255); ring(b[0], b[1], 4, C_YEL, 255);
+      double[] w = mB != null ? mB : dinv(in.mx, in.my); double dx = w[0] - mA[0], dy = w[1] - mA[1], m = Math.sqrt(dx * dx + dy * dy) / Data.PX_PER_M;
+      ui.text((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 16, 13, String.format("%.2f m", m), Yui.WHITE, true);
+    }
   }
   /** a ship as it looks (no editor guides) into any Ui, for the gallery */
   public void shipPicture(Ui u, Design t, Gfx.Tf tf, double z) {

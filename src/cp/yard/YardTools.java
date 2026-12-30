@@ -10,10 +10,12 @@ import java.util.*;
 
 /** The mouse tools of the shipyard that work on the hull and its fittings (js: dock.js onPress / onDrag / onRelease). */
 public abstract class YardTools extends YardBase {
-  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "beak", "mount", "bands", "win", "anchor", "bell", "sea", "mast", "sprit", "air", "rope", "ends" };
+  public static final String[] TOOL_NAMES = { "view", "edit", "addv", "delv", "struct", "batt", "multi", "paint", "rail", "beak", "mount", "bands", "win", "anchor", "bell", "sea", "mast", "sprit", "air", "rope", "ends", "checks", "measure" };
   public final LinkedHashMap<String, Object> rdef = new LinkedHashMap<>();
   { rdef.put("h", 14.0); rdef.put("sp", 9.0); rdef.put("eh", 10.0); rdef.put("mode", 0.0); rdef.put("col", "#a0703c"); }
   public String infoKey = "";
+  /** the MEASURE ruler: two points in design units (26 px = 1 m) */
+  public double[] mA, mB;
 
   public void setTool(String k) {
     settleDrag(); tool = k; rope = null; infoKey = "";
@@ -217,7 +219,8 @@ public abstract class YardTools extends YardBase {
   }
   public void onPress(double mx, double my) {
     { sync(); if (!isMulti() && Plans.cutPress(this, dinv(mx, my))) return; if (!isMulti() && endPress(dinv(mx, my))) return; }
-    if (tool.equals("view")) return;
+    if (tool.equals("view") || tool.equals("checks")) return;
+    if (tool.equals("measure")) { double[] q = dinv(mx, my); if (mA == null || mB != null) { mA = q; mB = null; } else mB = q; return; }
     if (tool.equals("fort")) return;
     if (tool.equals("part")) { double[] q = dinv(mx, my); fortPlace(q[0]); return; }
     sync(); double[] lp = dinv(mx, my); double R = 10 / zoom;
