@@ -103,7 +103,7 @@ public final class LightField {
   }
   double cell = CELL;
   /** the unit vector from a point toward the sun / moon in the side view (x to the right, y down) */
-  static double[] dirOf(float x, float e) { double dx = (x - 0.5) * 2.0, dy = -(0.22 + Math.max(0, e) * 1.3), n = Math.hypot(dx, dy); return new double[] { dx / n, dy / n }; }
+  public static double[] dirOf(float x, float e) { double dx = (x - 0.5) * 2.0, dy = -(0.22 + Math.max(0, e) * 1.3), n = Math.hypot(dx, dy); return new double[] { dx / n, dy / n }; }
   static void seg(boolean[] s, int W, int H, double X0, double Y0, double cell, double ax, double ay, double bx, double by, double r) {
     double len = Math.hypot(bx - ax, by - ay); int n = (int) Math.max(1, Math.ceil(len / (cell * 0.6))); int rr = (int) Math.ceil(r / cell);
     for (int k = 0; k <= n; k++) { double t = (double) k / n, px = ax + (bx - ax) * t, py = ay + (by - ay) * t; int ci = (int) Math.floor((px - X0) / cell), cj = (int) Math.floor((py - Y0) / cell);

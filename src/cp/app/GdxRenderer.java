@@ -67,7 +67,7 @@ public final class GdxRenderer {
   ShaderProgram lsh, sh, wsh, ssh, gsh, rsh, ish, nsh; double iceT; boolean waterOk = true, skyOk = false; final float[] cl0 = new float[48], cl1 = new float[48];
   // time of day (0 day, 1 evening, 2 morning, 3 night, 4 midnight): the light on the ships and sea, and the sky's horizon colour
   cp.draw.SkyState lastSky;
-  float[] curLight = { 1f, 1f, 1f };
+  float[] curLight = { 1f, 1f, 1f }; float[] curSun = { 0f, -1f, 0f }; Batch2 uiB; /** the sun's bump light on all art of the world (not the HUD): on while the light shader works */ public static boolean WORLD_LIT = true;
   final HashMap<String, Texture> tex = new HashMap<>();
   final IdentityHashMap<Batch2, Cached> meshes = new IdentityHashMap<>();
   final VertexAttributes attrs = new VertexAttributes(new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"),
@@ -219,16 +219,17 @@ public final class GdxRenderer {
     if (b == null || b.n == 0) return;
     Cached c = meshes.get(b); if (c == null) { c = new Cached(); meshes.put(b, c); } c.lastUsed = frameNo; upload(b, c);
     if (m == null) comb.set(proj); else { setAffine(model, m); comb.set(proj).mul(model); }
-    boolean litB = s == sh && lsh != null && b.lit != null && b.litM != null && b.lit.litL != null; if (litB) { s = lsh; s.bind(); }
+    boolean litB = s == sh && lsh != null && b.lit != null && b.litM != null && b.lit.litL != null; boolean sunB = !litB && s == sh && lsh != null && WORLD_LIT && b != uiB && curSun[2] > 0.02f; boolean lsB = litB || sunB; if (lsB) { s = lsh; s.bind(); s.setUniformf("u_map", litB ? 1f : 0f); s.setUniformf("u_sun", curSun[0], curSun[1], curSun[2]); }
     s.setUniformMatrix("u_proj", comb); s.setUniformf("u_alpha", (float) alpha); if (s == sh || s == lsh) s.setUniformf("u_light", curLight[0], curLight[1], curLight[2]);
+    if (lsB && !litB) { s.setUniformf("u_lm0", 0f, 0f, 0f); s.setUniformf("u_lm1", 0f, 0f, 0f); texture("white").bind(1); texture("white").bind(2); s.setUniformi("u_lmap", 1); s.setUniformi("u_ldir", 2); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0); }
     if (litB) { double[] lm = b.litM; s.setUniformf("u_lm0", (float) lm[0], (float) lm[2], (float) lm[4]); s.setUniformf("u_lm1", (float) lm[1], (float) lm[3], (float) lm[5]);
       texture(b.lit.litL).bind(1); texture(b.lit.litD).bind(2); s.setUniformi("u_lmap", 1); s.setUniformi("u_ldir", 2); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0); }
     for (Batch2.Run r : (cp.draw.Atlas.on() && c.pk != null ? c.pk.runs : b.runs)) { if (r.count == 0) continue;
       if (r.tex.equals("@snow")) { drawSnow(c, r, alpha); s.bind(); continue; }
       if (r.tex.equals("@ice")) { drawIce(c, r, alpha); s.bind(); continue; }
-      if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh) { sh.bind(); } continue; }
-      Texture rt0 = texture(r.tex); rt0.bind(0); s.setUniformi("u_tex", 0); if (litB) s.setUniformf("u_texel", 1f / rt0.getWidth(), 1f / rt0.getHeight()); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
-    if (litB) sh.bind();
+      if (r.tex.equals("@ground")) { drawGround(c, r, alpha); if (s == sh || s == lsh) { s.bind(); } continue; }
+      Texture rt0 = texture(r.tex); rt0.bind(0); s.setUniformi("u_tex", 0); if (lsB) s.setUniformf("u_texel", 1f / rt0.getWidth(), 1f / rt0.getHeight()); c.mesh.render(s, GL20.GL_TRIANGLES, r.first, r.count); drawCalls++; vertsDrawn += r.count; }
+    if (lsB) sh.bind();
   }
   void drawSnow(Cached c, Batch2.Run r, double alpha) {
     if (nsh == null) return; nsh.bind(); nsh.setUniformMatrix("u_proj", comb); nsh.setUniformf("u_alpha", (float) alpha); nsh.setUniformf("u_light", curLight[0], curLight[1], curLight[2]); nsh.setUniformf("u_time", (float) (iceT % 600));
@@ -289,7 +290,8 @@ public final class GdxRenderer {
     boolean useSky = sv.sky && skyOk; cp.Weather wx = sv.weather; cp.draw.SkyState sky = cp.draw.SkyState.at(sv.hour); if (sv.sky && wx != null) sky = sky.storm(wx.darkness(), wx.flash); lastSky = sky;
     float[] hc = useSky ? sky.hor : new float[] { 150 / 255f, 200 / 255f, 235 / 255f };
     Gdx.gl.glViewport(vx, vy, vw, vh); Gdx.gl.glClearColor(hc[0], hc[1], hc[2], 1); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-    curLight = sv.sky ? sky.light : new float[] { 1f, 1f, 1f };
+    curLight = sv.sky ? sky.light : new float[] { 1f, 1f, 1f }; uiB = ui.rects;
+    { double[] sd = cp.draw.LightField.dirOf(sky.sunV > 0.05f ? sky.sunX : sky.moonX, sky.sunV > 0.05f ? sky.sunE : sky.moonE); float stg = sv.sky ? Math.min(1f, sky.sunV > 0.05f ? sky.sunV : sky.moonV * 0.35f) : 0f; curSun = new float[] { (float) sd[0], (float) sd[1], stg * (1f - 0.8f * (sv.weather != null ? (float) Math.min(1, sv.weather.darkness()) : 0f)) }; }
     Gdx.gl.glEnable(GL20.GL_BLEND); Gdx.gl.glDisable(GL20.GL_DEPTH_TEST); Gdx.gl.glDisable(GL20.GL_CULL_FACE);
     Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     double hw = sv.viewW / 2, hh = sv.viewH / 2;
