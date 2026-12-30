@@ -425,7 +425,7 @@ public final class Squad {
   public double crowd(Crew a, double dx) {
     int lanes = nav.lanes; if (lanes <= 0) return 0; if (Math.abs(dx) < 0.3) return 1; double dir = Math.signum(dx), K = Crew.K(), sp = 4.5 * K, band = 5 * K; int ahead = 0, near = 0;
     for (Crew b : crew) { if (b == a || !b.moving() || Math.abs(a.y - b.y) > band) continue; double gap = (b.x - a.x) * dir; if (gap < -sp || gap > sp) continue; near++;
-      boolean same = b.path[Math.min(b.pi, b.path.length - 1)] >= 0 && (nav.nodes.get(b.path[Math.min(b.pi, b.path.length - 1)])[0] - b.x) * dir > 0; if (same && (gap > 0.01 || Math.abs(gap) <= 0.01 && System.identityHashCode(b) < System.identityHashCode(a))) ahead++; }
+      boolean same = b.path[Math.min(b.pi, b.path.length - 1)] >= 0 && (nav.nodes.get(b.path[Math.min(b.pi, b.path.length - 1)])[0] - b.x) * dir > 0; boolean lowB = System.identityHashCode(b) < System.identityHashCode(a); if (same ? (gap > 0.01 || Math.abs(gap) <= 0.01 && lowB) : (gap > 0 && lowB)) ahead++; }      // oncoming men take lanes too: where it is too narrow for both, one of the two (always the same one) steps aside and waits
     if (ahead >= lanes) return 0; return near == 0 ? 1 : Math.max(0.4, 1 - 0.3 * near / lanes);
   }
   public void update(double dt) {
