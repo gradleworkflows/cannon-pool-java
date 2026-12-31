@@ -6139,6 +6139,552 @@
    "ox": 336.0,
    "oy": 348.0,
    "file": "OBJ_hammock__7.png"
+  },
+  "Furn_day_bed": {
+   "w": 936,
+   "h": 396,
+   "ox": 468.0,
+   "oy": 396.0,
+   "file": "OBJ_furn_day_bed.png"
+  },
+  "Furn_ship_locker": {
+   "w": 360,
+   "h": 720,
+   "ox": 180.0,
+   "oy": 720.0,
+   "file": "OBJ_furn_ship_locker.png"
+  },
+  "Furn_hat_stand": {
+   "w": 198,
+   "h": 900,
+   "ox": 99.0,
+   "oy": 900.0,
+   "file": "OBJ_furn_hat_stand.png"
+  },
+  "Furn_chart_chest": {
+   "w": 612,
+   "h": 288,
+   "ox": 306.0,
+   "oy": 288.0,
+   "file": "OBJ_furn_chart_chest.png"
+  },
+  "Furn_barrel_table": {
+   "w": 324,
+   "h": 396,
+   "ox": 162.0,
+   "oy": 396.0,
+   "file": "OBJ_furn_barrel_table.png"
+  },
+  "Furn_card_table": {
+   "w": 468,
+   "h": 360,
+   "ox": 234.0,
+   "oy": 360.0,
+   "file": "OBJ_furn_card_table.png"
+  },
+  "Furn_globe_stand": {
+   "w": 288,
+   "h": 612,
+   "ox": 144.0,
+   "oy": 612.0,
+   "file": "OBJ_furn_globe_stand.png"
+  },
+  "Furn_grandfather_clock": {
+   "w": 180,
+   "h": 1008,
+   "ox": 90.0,
+   "oy": 1008.0,
+   "file": "OBJ_furn_grandfather_clock.png"
+  },
+  "Furn_spice_cabinet": {
+   "w": 252,
+   "h": 324,
+   "ox": 126.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_spice_cabinet.png"
+  },
+  "Furn_officers_trunk": {
+   "w": 468,
+   "h": 288,
+   "ox": 234.0,
+   "oy": 288.0,
+   "file": "OBJ_furn_officers_trunk.png"
+  },
+  "Furn_lectern": {
+   "w": 252,
+   "h": 612,
+   "ox": 126.0,
+   "oy": 612.0,
+   "file": "OBJ_furn_lectern.png"
+  },
+  "Furn_ladder_back_chair": {
+   "w": 270,
+   "h": 486,
+   "ox": 135.0,
+   "oy": 486.0,
+   "file": "OBJ_furn_ladder_back_chair.png"
+  },
+  "Furn_hanging_mirror": {
+   "w": 252,
+   "h": 360,
+   "ox": 126.0,
+   "oy": 360.0,
+   "file": "OBJ_furn_hanging_mirror.png"
+  },
+  "Furn_day_bed__1": {
+   "w": 624,
+   "h": 264,
+   "ox": 312.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_day_bed__1.png"
+  },
+  "Furn_ship_locker__1": {
+   "w": 240,
+   "h": 480,
+   "ox": 120.0,
+   "oy": 480.0,
+   "file": "OBJ_furn_ship_locker__1.png"
+  },
+  "Furn_hat_stand__1": {
+   "w": 132,
+   "h": 600,
+   "ox": 66.0,
+   "oy": 600.0,
+   "file": "OBJ_furn_hat_stand__1.png"
+  },
+  "Furn_chart_chest__1": {
+   "w": 408,
+   "h": 192,
+   "ox": 204.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_chart_chest__1.png"
+  },
+  "Furn_barrel_table__1": {
+   "w": 216,
+   "h": 264,
+   "ox": 108.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_barrel_table__1.png"
+  },
+  "Furn_card_table__1": {
+   "w": 312,
+   "h": 240,
+   "ox": 156.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_card_table__1.png"
+  },
+  "Furn_globe_stand__1": {
+   "w": 192,
+   "h": 408,
+   "ox": 96.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_globe_stand__1.png"
+  },
+  "Furn_grandfather_clock__1": {
+   "w": 120,
+   "h": 672,
+   "ox": 60.0,
+   "oy": 672.0,
+   "file": "OBJ_furn_grandfather_clock__1.png"
+  },
+  "Furn_spice_cabinet__1": {
+   "w": 168,
+   "h": 216,
+   "ox": 84.0,
+   "oy": 216.0,
+   "file": "OBJ_furn_spice_cabinet__1.png"
+  },
+  "Furn_officers_trunk__1": {
+   "w": 312,
+   "h": 192,
+   "ox": 156.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_officers_trunk__1.png"
+  },
+  "Furn_lectern__1": {
+   "w": 168,
+   "h": 408,
+   "ox": 84.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_lectern__1.png"
+  },
+  "Furn_ladder_back_chair__1": {
+   "w": 180,
+   "h": 324,
+   "ox": 90.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_ladder_back_chair__1.png"
+  },
+  "Furn_hanging_mirror__1": {
+   "w": 168,
+   "h": 240,
+   "ox": 84.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_hanging_mirror__1.png"
+  },
+  "Furn_day_bed__2": {
+   "w": 624,
+   "h": 264,
+   "ox": 312.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_day_bed__2.png"
+  },
+  "Furn_ship_locker__2": {
+   "w": 240,
+   "h": 480,
+   "ox": 120.0,
+   "oy": 480.0,
+   "file": "OBJ_furn_ship_locker__2.png"
+  },
+  "Furn_hat_stand__2": {
+   "w": 132,
+   "h": 600,
+   "ox": 66.0,
+   "oy": 600.0,
+   "file": "OBJ_furn_hat_stand__2.png"
+  },
+  "Furn_chart_chest__2": {
+   "w": 408,
+   "h": 192,
+   "ox": 204.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_chart_chest__2.png"
+  },
+  "Furn_barrel_table__2": {
+   "w": 216,
+   "h": 264,
+   "ox": 108.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_barrel_table__2.png"
+  },
+  "Furn_card_table__2": {
+   "w": 312,
+   "h": 240,
+   "ox": 156.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_card_table__2.png"
+  },
+  "Furn_globe_stand__2": {
+   "w": 192,
+   "h": 408,
+   "ox": 96.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_globe_stand__2.png"
+  },
+  "Furn_grandfather_clock__2": {
+   "w": 120,
+   "h": 672,
+   "ox": 60.0,
+   "oy": 672.0,
+   "file": "OBJ_furn_grandfather_clock__2.png"
+  },
+  "Furn_spice_cabinet__2": {
+   "w": 168,
+   "h": 216,
+   "ox": 84.0,
+   "oy": 216.0,
+   "file": "OBJ_furn_spice_cabinet__2.png"
+  },
+  "Furn_officers_trunk__2": {
+   "w": 312,
+   "h": 192,
+   "ox": 156.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_officers_trunk__2.png"
+  },
+  "Furn_lectern__2": {
+   "w": 168,
+   "h": 408,
+   "ox": 84.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_lectern__2.png"
+  },
+  "Furn_ladder_back_chair__2": {
+   "w": 180,
+   "h": 324,
+   "ox": 90.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_ladder_back_chair__2.png"
+  },
+  "Furn_hanging_mirror__2": {
+   "w": 168,
+   "h": 240,
+   "ox": 84.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_hanging_mirror__2.png"
+  },
+  "Furn_day_bed__3": {
+   "w": 624,
+   "h": 264,
+   "ox": 312.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_day_bed__3.png"
+  },
+  "Furn_ship_locker__3": {
+   "w": 240,
+   "h": 480,
+   "ox": 120.0,
+   "oy": 480.0,
+   "file": "OBJ_furn_ship_locker__3.png"
+  },
+  "Furn_hat_stand__3": {
+   "w": 132,
+   "h": 600,
+   "ox": 66.0,
+   "oy": 600.0,
+   "file": "OBJ_furn_hat_stand__3.png"
+  },
+  "Furn_chart_chest__3": {
+   "w": 408,
+   "h": 192,
+   "ox": 204.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_chart_chest__3.png"
+  },
+  "Furn_barrel_table__3": {
+   "w": 216,
+   "h": 264,
+   "ox": 108.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_barrel_table__3.png"
+  },
+  "Furn_card_table__3": {
+   "w": 312,
+   "h": 240,
+   "ox": 156.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_card_table__3.png"
+  },
+  "Furn_globe_stand__3": {
+   "w": 192,
+   "h": 408,
+   "ox": 96.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_globe_stand__3.png"
+  },
+  "Furn_grandfather_clock__3": {
+   "w": 120,
+   "h": 672,
+   "ox": 60.0,
+   "oy": 672.0,
+   "file": "OBJ_furn_grandfather_clock__3.png"
+  },
+  "Furn_spice_cabinet__3": {
+   "w": 168,
+   "h": 216,
+   "ox": 84.0,
+   "oy": 216.0,
+   "file": "OBJ_furn_spice_cabinet__3.png"
+  },
+  "Furn_officers_trunk__3": {
+   "w": 312,
+   "h": 192,
+   "ox": 156.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_officers_trunk__3.png"
+  },
+  "Furn_lectern__3": {
+   "w": 168,
+   "h": 408,
+   "ox": 84.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_lectern__3.png"
+  },
+  "Furn_ladder_back_chair__3": {
+   "w": 180,
+   "h": 324,
+   "ox": 90.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_ladder_back_chair__3.png"
+  },
+  "Furn_hanging_mirror__3": {
+   "w": 168,
+   "h": 240,
+   "ox": 84.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_hanging_mirror__3.png"
+  },
+  "Furn_day_bed__4": {
+   "w": 624,
+   "h": 264,
+   "ox": 312.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_day_bed__4.png"
+  },
+  "Furn_ship_locker__4": {
+   "w": 240,
+   "h": 480,
+   "ox": 120.0,
+   "oy": 480.0,
+   "file": "OBJ_furn_ship_locker__4.png"
+  },
+  "Furn_hat_stand__4": {
+   "w": 132,
+   "h": 600,
+   "ox": 66.0,
+   "oy": 600.0,
+   "file": "OBJ_furn_hat_stand__4.png"
+  },
+  "Furn_chart_chest__4": {
+   "w": 408,
+   "h": 192,
+   "ox": 204.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_chart_chest__4.png"
+  },
+  "Furn_barrel_table__4": {
+   "w": 216,
+   "h": 264,
+   "ox": 108.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_barrel_table__4.png"
+  },
+  "Furn_card_table__4": {
+   "w": 312,
+   "h": 240,
+   "ox": 156.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_card_table__4.png"
+  },
+  "Furn_globe_stand__4": {
+   "w": 192,
+   "h": 408,
+   "ox": 96.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_globe_stand__4.png"
+  },
+  "Furn_grandfather_clock__4": {
+   "w": 120,
+   "h": 672,
+   "ox": 60.0,
+   "oy": 672.0,
+   "file": "OBJ_furn_grandfather_clock__4.png"
+  },
+  "Furn_spice_cabinet__4": {
+   "w": 168,
+   "h": 216,
+   "ox": 84.0,
+   "oy": 216.0,
+   "file": "OBJ_furn_spice_cabinet__4.png"
+  },
+  "Furn_officers_trunk__4": {
+   "w": 312,
+   "h": 192,
+   "ox": 156.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_officers_trunk__4.png"
+  },
+  "Furn_lectern__4": {
+   "w": 168,
+   "h": 408,
+   "ox": 84.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_lectern__4.png"
+  },
+  "Furn_ladder_back_chair__4": {
+   "w": 180,
+   "h": 324,
+   "ox": 90.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_ladder_back_chair__4.png"
+  },
+  "Furn_hanging_mirror__4": {
+   "w": 168,
+   "h": 240,
+   "ox": 84.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_hanging_mirror__4.png"
+  },
+  "Furn_day_bed__5": {
+   "w": 624,
+   "h": 264,
+   "ox": 312.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_day_bed__5.png"
+  },
+  "Furn_ship_locker__5": {
+   "w": 240,
+   "h": 480,
+   "ox": 120.0,
+   "oy": 480.0,
+   "file": "OBJ_furn_ship_locker__5.png"
+  },
+  "Furn_hat_stand__5": {
+   "w": 132,
+   "h": 600,
+   "ox": 66.0,
+   "oy": 600.0,
+   "file": "OBJ_furn_hat_stand__5.png"
+  },
+  "Furn_chart_chest__5": {
+   "w": 408,
+   "h": 192,
+   "ox": 204.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_chart_chest__5.png"
+  },
+  "Furn_barrel_table__5": {
+   "w": 216,
+   "h": 264,
+   "ox": 108.0,
+   "oy": 264.0,
+   "file": "OBJ_furn_barrel_table__5.png"
+  },
+  "Furn_card_table__5": {
+   "w": 312,
+   "h": 240,
+   "ox": 156.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_card_table__5.png"
+  },
+  "Furn_globe_stand__5": {
+   "w": 192,
+   "h": 408,
+   "ox": 96.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_globe_stand__5.png"
+  },
+  "Furn_grandfather_clock__5": {
+   "w": 120,
+   "h": 672,
+   "ox": 60.0,
+   "oy": 672.0,
+   "file": "OBJ_furn_grandfather_clock__5.png"
+  },
+  "Furn_spice_cabinet__5": {
+   "w": 168,
+   "h": 216,
+   "ox": 84.0,
+   "oy": 216.0,
+   "file": "OBJ_furn_spice_cabinet__5.png"
+  },
+  "Furn_officers_trunk__5": {
+   "w": 312,
+   "h": 192,
+   "ox": 156.0,
+   "oy": 192.0,
+   "file": "OBJ_furn_officers_trunk__5.png"
+  },
+  "Furn_lectern__5": {
+   "w": 168,
+   "h": 408,
+   "ox": 84.0,
+   "oy": 408.0,
+   "file": "OBJ_furn_lectern__5.png"
+  },
+  "Furn_ladder_back_chair__5": {
+   "w": 180,
+   "h": 324,
+   "ox": 90.0,
+   "oy": 324.0,
+   "file": "OBJ_furn_ladder_back_chair__5.png"
+  },
+  "Furn_hanging_mirror__5": {
+   "w": 168,
+   "h": 240,
+   "ox": 84.0,
+   "oy": 240.0,
+   "file": "OBJ_furn_hanging_mirror__5.png"
   }
  },
  "GUI_ART": {

@@ -480,6 +480,110 @@
    "w": 36.7,
    "h": 27.1,
    "anchor": "bottom"
+  },
+  "day_bed": {
+   "file": "day_bed.png",
+   "src_w": 936,
+   "src_h": 396,
+   "w": 52,
+   "h": 22,
+   "anchor": "bottom"
+  },
+  "ship_locker": {
+   "file": "ship_locker.png",
+   "src_w": 360,
+   "src_h": 720,
+   "w": 20,
+   "h": 40,
+   "anchor": "bottom"
+  },
+  "hat_stand": {
+   "file": "hat_stand.png",
+   "src_w": 198,
+   "src_h": 900,
+   "w": 11,
+   "h": 50,
+   "anchor": "bottom"
+  },
+  "chart_chest": {
+   "file": "chart_chest.png",
+   "src_w": 612,
+   "src_h": 288,
+   "w": 34,
+   "h": 16,
+   "anchor": "bottom"
+  },
+  "barrel_table": {
+   "file": "barrel_table.png",
+   "src_w": 324,
+   "src_h": 396,
+   "w": 18,
+   "h": 22,
+   "anchor": "bottom"
+  },
+  "card_table": {
+   "file": "card_table.png",
+   "src_w": 468,
+   "src_h": 360,
+   "w": 26,
+   "h": 20,
+   "anchor": "bottom"
+  },
+  "globe_stand": {
+   "file": "globe_stand.png",
+   "src_w": 288,
+   "src_h": 612,
+   "w": 16,
+   "h": 34,
+   "anchor": "bottom"
+  },
+  "grandfather_clock": {
+   "file": "grandfather_clock.png",
+   "src_w": 180,
+   "src_h": 1008,
+   "w": 10,
+   "h": 56,
+   "anchor": "bottom"
+  },
+  "spice_cabinet": {
+   "file": "spice_cabinet.png",
+   "src_w": 252,
+   "src_h": 324,
+   "w": 14,
+   "h": 18,
+   "anchor": "bottom"
+  },
+  "officers_trunk": {
+   "file": "officers_trunk.png",
+   "src_w": 468,
+   "src_h": 288,
+   "w": 26,
+   "h": 16,
+   "anchor": "bottom"
+  },
+  "lectern": {
+   "file": "lectern.png",
+   "src_w": 252,
+   "src_h": 612,
+   "w": 14,
+   "h": 34,
+   "anchor": "bottom"
+  },
+  "ladder_back_chair": {
+   "file": "ladder_back_chair.png",
+   "src_w": 270,
+   "src_h": 486,
+   "w": 15,
+   "h": 27,
+   "anchor": "bottom"
+  },
+  "hanging_mirror": {
+   "file": "hanging_mirror.png",
+   "src_w": 252,
+   "src_h": 360,
+   "w": 14,
+   "h": 20,
+   "anchor": "bottom"
   }
  }
 }
