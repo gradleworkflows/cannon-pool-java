@@ -931,7 +931,8 @@ public final class Crew {
   public int cookStop, cookNode = -1; public double cookT, cookCool; public String cookAt = "";
   public boolean canCook() { return !dead() && sailor != null && "cook".equals(sailor.job) && job == null && (mode == M_STAND || mode == M_WATCH) && !away() && !sq.alarm && sq.foe == null && foes().isEmpty() && cookCool <= 0; }
   void startCook(int node, String what, double secs) { mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
-  void endCook() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
+  public int workIdx;                                                // which of the galleys is his next (one cook, several galleys: he goes round them)
+  void endCook() { workIdx++; mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
   void cookWork(double dt) {
     if ("bell".equals(cookAt)) { bellWork(dt); return; }
     if ("boat".equals(cookAt)) { boatWork(dt); return; }
