@@ -181,6 +181,22 @@ def skirt_metal(rng, base):
         d = np.hypot(xx - cx, yy - SH // 2); a = np.where((d < 3)[..., None], c * (0.7 + 0.8 * np.clip(1 - np.hypot(xx - cx + 1, yy - SH // 2 + 1) / 3, 0, 1))[..., None], a)
         a = np.where(((d >= 3) & (d < 4))[..., None], c * 0.45, a)
     return a
+
+# ------------------------------------------------------------------ real marble (the user's CC0 texture maps, res/textures/stone)
+def seamless(a):
+    """make a tile repeat without a seam: cross-fade it with itself shifted by half"""
+    h, w = a.shape[:2]; wy = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(h) / h))[:, None, None]; wx = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(w) / w))[None, :, None]
+    b = np.roll(np.roll(a, h // 2, 0), w // 2, 1); m = wy * wx * 0 + np.minimum(np.sin(np.pi * np.arange(h) / h)[:, None, None], 1) ** 0 * 0
+    ax = a * (1 - wx) + np.roll(a, w // 2, 1) * wx; return ax * (1 - wy) + np.roll(ax, h // 2, 0) * wy
+def real_marble(name, w, h, k, span=1.0):
+    """the marble maps tile by themselves: shrink the whole map to one tile, shifted and mirrored a little differently for each variant"""
+    im = Image.open(os.path.join(R, 'res/textures/stone', name + '.jpg')).convert('RGB').resize((N, N), Image.LANCZOS); a = np.asarray(im, float)
+    rng = np.random.default_rng(900 + k); a = np.roll(np.roll(a, int(rng.integers(0, N)), 0), int(rng.integers(0, N)), 1)
+    if k % 2: a = a[:, ::-1]
+    if k % 3 == 2: a = a[::-1]
+    return a[:h, :w]
+def skirt_real(name, k):
+    return real_marble(name, SW, SH, k, 0.22) * (profile(SH, 1.25) * 0.9 + 0.1)[:, None, None]
 # ------------------------------------------------------------------ build
 OUT = []
 def save(i, name, kind, arrs):
@@ -201,12 +217,10 @@ for i, n, b in (('oak', 'Oak boards (upright)', (150, 108, 62)), ('pine', 'Pine 
     save('board_' + i, n, 'wall', V(lambda r, b=b: vboards(r, b), 4, 9))
 for i, n, b, t in (('oak', 'Oak wainscot panels', (150, 108, 62), None), ('mahogany', 'Mahogany wainscot panels', (112, 52, 36), None), ('ironwood_gilt', 'Ironwood panels, gold trim', (92, 62, 48), (214, 176, 70)), ('ebony_gilt', 'Ebony panels, gold trim', (58, 44, 40), (214, 176, 70)), ('teak_brass', 'Teak panels, brass trim', (176, 132, 70), (190, 150, 60))):
     save('panel_' + i, n, 'wall', V(lambda r, b=b, t=t: panel(r, b, t), 2, 11))
-save('marble_white', 'White marble', 'wall', V(lambda r: marble(r, (236, 236, 230), (120, 124, 136)), 6, 21))
-save('marble_black', 'Black marble', 'wall', V(lambda r: marble(r, (40, 40, 46), (210, 210, 216)), 6, 23))
-save('marble_green', 'Green marble', 'wall', V(lambda r: marble(r, (62, 112, 86), (222, 238, 226)), 6, 25))
-save('marble_rose', 'Rose marble', 'wall', V(lambda r: marble(r, (218, 172, 166), (130, 78, 82)), 6, 27))
-save('granite_grey', 'Grey granite', 'wall', V(lambda r: granite(r, (128, 128, 130), [(50, 50, 56), (206, 206, 210), (150, 138, 128)]), 6, 31))
-save('granite_red', 'Red granite', 'wall', V(lambda r: granite(r, (150, 84, 76), [(60, 34, 34), (232, 196, 176), (200, 140, 120)]), 6, 33))
+LUX = ' (ultra-luxury: very rare on ships)'
+for i, n, tx in (('white', 'White marble wall', 'marble_white_1'), ('black', 'Black marble wall', 'marble_black_1'), ('green', 'Green marble wall', 'marble_green_1'), ('golden', 'Golden marble wall', 'marble_golden_1'), ('veined', 'Dark veined marble wall', 'marble_dark_veined_1')):
+    save('marble_' + i, n + LUX, 'wall', [real_marble(tx, N, N, k, 0.34) for k in range(6)])
+save('marble_rose', 'Rose marble wall' + LUX, 'wall', V(lambda r: marble(r, (218, 172, 166), (130, 78, 82)), 6, 27))
 def sk(i, n, arrs): save('skirt_' + i, n, 'skirt', arrs)
 sk('pine', 'Pine skirting', V(lambda r: skirt_wood(r, (212, 176, 120)), 3, 41))
 sk('oak', 'Oak skirting', V(lambda r: skirt_wood(r, (150, 108, 62)), 3, 43))
@@ -216,8 +230,8 @@ sk('ironwood', 'Ironwood skirting', V(lambda r: skirt_wood(r, (92, 62, 48)), 3, 
 sk('ironwood_carved', 'Carved ironwood skirting (voodoo)', V(lambda r: skirt_carved(r, (92, 62, 48)), 2, 51))
 sk('oak_gilt', 'Oak skirting, gold trim', V(lambda r: skirt_gold(r, (150, 108, 62), (222, 184, 78)), 2, 53))
 sk('ebony_gilt', 'Ebony skirting, gold trim', V(lambda r: skirt_gold(r, (58, 44, 40), (222, 184, 78)), 2, 55))
-sk('marble_white', 'White marble skirting', V(lambda r: skirt_stone(r, (236, 236, 230), (120, 124, 136), 'marble'), 4, 57))
-sk('marble_black', 'Black marble skirting', V(lambda r: skirt_stone(r, (40, 40, 46), (210, 210, 216), 'marble'), 4, 59))
+for i, n, tx in (('white', 'White marble skirting', 'marble_white_1'), ('black', 'Black marble skirting', 'marble_black_1'), ('green', 'Green marble skirting', 'marble_green_1'), ('golden', 'Golden marble skirting', 'marble_golden_1'), ('veined', 'Dark veined marble skirting', 'marble_dark_veined_1')):
+    sk('marble_' + i, n, [skirt_real(tx, k) for k in range(4)])
 sk('granite', 'Granite skirting', V(lambda r: skirt_stone(r, (128, 128, 130), [(50, 50, 56), (206, 206, 210)], 'granite'), 4, 61))
 sk('iron', 'Riveted iron skirting', V(lambda r: skirt_metal(r, (100, 104, 114)), 2, 63))
 sk('brass', 'Brass skirting', V(lambda r: skirt_metal(r, (200, 160, 72)), 2, 65))

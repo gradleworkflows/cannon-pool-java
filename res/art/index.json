@@ -3913,6 +3913,174 @@
    "ox": 364.0,
    "oy": 336.0,
    "file": "OBJ_furn_cot_frame.png"
+  },
+  "RT_marble_golden_0": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_0.png"
+  },
+  "RT_marble_golden_1": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_1.png"
+  },
+  "RT_marble_golden_2": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_2.png"
+  },
+  "RT_marble_golden_3": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_3.png"
+  },
+  "RT_marble_golden_4": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_4.png"
+  },
+  "RT_marble_golden_5": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_golden_5.png"
+  },
+  "RT_marble_veined_0": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_0.png"
+  },
+  "RT_marble_veined_1": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_1.png"
+  },
+  "RT_marble_veined_2": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_2.png"
+  },
+  "RT_marble_veined_3": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_3.png"
+  },
+  "RT_marble_veined_4": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_4.png"
+  },
+  "RT_marble_veined_5": {
+   "w": 48,
+   "h": 48,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_marble_veined_5.png"
+  },
+  "RT_skirt_marble_green_0": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_green_0.png"
+  },
+  "RT_skirt_marble_green_1": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_green_1.png"
+  },
+  "RT_skirt_marble_green_2": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_green_2.png"
+  },
+  "RT_skirt_marble_green_3": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_green_3.png"
+  },
+  "RT_skirt_marble_golden_0": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_golden_0.png"
+  },
+  "RT_skirt_marble_golden_1": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_golden_1.png"
+  },
+  "RT_skirt_marble_golden_2": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_golden_2.png"
+  },
+  "RT_skirt_marble_golden_3": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_golden_3.png"
+  },
+  "RT_skirt_marble_veined_0": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_veined_0.png"
+  },
+  "RT_skirt_marble_veined_1": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_veined_1.png"
+  },
+  "RT_skirt_marble_veined_2": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_veined_2.png"
+  },
+  "RT_skirt_marble_veined_3": {
+   "w": 48,
+   "h": 24,
+   "ox": 0.0,
+   "oy": 0.0,
+   "file": "OBJ_rt_skirt_marble_veined_3.png"
   }
  },
  "GUI_ART": {
