@@ -9,6 +9,11 @@ public final class Surgery {
   public static final double LIGHT = 0.75, BAD = 0.4, STAY = 20;
   final Squad sq; public Crew doc, pat; public int phase = -1, cockN = -1, patN = -1, medN = -1; public double t, curtain; public boolean opening; public boolean crate; public static int cured, crates;
   public Surgery(Squad sq) { this.sq = sq; }
+  public Design.Room cockRoom;   // the cockpit of the operation going on (a ship may have several)
+  /** every room of that type in this layer */
+  public ArrayList<Design.Room> rooms(String type) { ArrayList<Design.Room> l = new ArrayList<>(); Design d = sq.dz(); if (d != null) for (Design.Room r : d.rooms) if (type.equals(r.type)) l.add(r); return l; }
+  /** how far the cockpit is for that man (same layer: the walk; other layers: a long way more for each layer between) */
+  double cost(Crew c, Design.Room r) { ArrayList<Integer> in = nodesIn(r); if (in.isEmpty() || !can(c, in.get(in.size() / 2))) return 1e18; double[] p = sq.nav.nodes.get(in.get(in.size() / 2)); return Math.abs(c.x - p[0]) + 2 * Math.abs(c.y - p[1]) + 600.0 * Math.abs(c.layerNo() - sq.layerNo); }
   public Design.Room room(String type) { Design d = sq.dz(); if (d == null) return null; for (Design.Room r : d.rooms) if (type.equals(r.type)) return r; return null; }
   boolean hasDoc() { for (Crew c : sq.mainSq().crew) if (!c.dead() && c.sailor != null && "surgeon".equals(c.sailor.job)) return true; return false; }
   /** does the surgeon replace the passive healing on this ship? */
@@ -16,6 +21,8 @@ public final class Surgery {
   /** can this man walk to that node of this layer (his own layer's walk network, or through the layer doors)? */
   boolean can(Crew c, int node) { int h = c.here(); if (h < 0 || node < 0) return false; if (sq.layers == null || c.sq == sq) return sq.comp[h] == sq.comp[node]; return sq.net.route(c.layerNo(), h, sq.layerNo, node) != null; }
   public boolean busy() { return phase >= 0; }
+  /** is an operation going on in that very room (in any layer)? */
+  boolean busyRoom(Design.Room r) { return phase >= 0 && cockRoom == r; }
   /** the walkable spots inside a room, left to right */
   ArrayList<Integer> nodesIn(Design.Room r) {
     ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < sq.nav.nodes.size(); i++) { if (!sq.nav.reach[i]) continue; double[] p = sq.nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue; if (r.contains(p[0], p[1] - 8)) l.add(i); }
@@ -46,13 +53,15 @@ public final class Surgery {
     return best;
   }
   void begin() {
-    Design.Room cp = room("cockpit"); if (cp == null || !hasDoc()) return; ArrayList<Integer> in = nodesIn(cp); if (in.isEmpty()) return;
+    if (rooms("cockpit").isEmpty() || !hasDoc()) return;
     Crew d = null; for (Crew c : sq.mainSq().crew) if (c.sailor != null && "surgeon".equals(c.sailor.job) && free(c)) { d = c; break; } if (d == null) return;
-    if (!can(d, in.get(0))) return;
+    Design.Room cp = null; double bc = 1e18; for (Squad q : sq.layers == null ? new Squad[] { sq } : sq.layers) { if (q == null) continue; for (Design.Room r : q.surgery.rooms("cockpit")) { if (q.surgery.busyRoom(r)) continue; double c = q.surgery.cost(d, r); if (c < bc) { bc = c; cp = r; if (q.surgery != this) bc = c; } } }
+    if (cp == null) return; boolean mine = false; for (Design.Room r : rooms("cockpit")) if (r == cp) mine = true; if (!mine) return;       // the nearest cockpit that is free: if it is in another layer, that layer's surgery starts it
+    ArrayList<Integer> in = nodesIn(cp); if (in.isEmpty()) return;
     Crew p = null; double worst = LIGHT; for (Crew c : sq.mainSq().crew) { if (c == d || !free(c) || c.inWater) continue; double r = c.hp / c.maxHp; if (r < worst && can(c, in.get(0))) { worst = r; p = c; } }
     if (p == null) return;
     cockN = in.get(Math.min(in.size() - 1, in.size() / 3)); patN = freeSpot(in, cockN, p, d);
-    Design.Room mr = room("surgeon"); medN = -1; if (mr != null) { ArrayList<Integer> mn = nodesIn(mr); if (!mn.isEmpty() && sq.comp[mn.get(0)] == sq.comp[in.get(0)]) medN = mn.get(mn.size() / 2); }
+    cockRoom = cp; Design.Room mr = null; double md = 1e18; for (Design.Room r : rooms("surgeon")) { double dd = Math.abs((r.x0 + r.x1) / 2 - (cp.x0 + cp.x1) / 2) + 2 * Math.abs(r.y1 - cp.y1); if (dd < md) { md = dd; mr = r; } } medN = -1; if (mr != null) { ArrayList<Integer> mn = nodesIn(mr); if (!mn.isEmpty() && sq.comp[mn.get(0)] == sq.comp[in.get(0)]) medN = mn.get(mn.size() / 2); }
     doc = d; pat = p; d.startCare(this, cockN, 1); p.startCare(this, patN, 0); phase = 0; t = 0; crate = false;
   }
 }

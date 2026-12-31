@@ -84,7 +84,7 @@ public final class CrewDraw {
     if (p != null) { lk.prop = p; lk.propLen = m; }
   }
   static void curtain(Painter dr, Squad sq, double[] F, double alpha) {
-    sq = sq.viewSq(); double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
+    sq = sq.viewSq(); double u = sq.surgery.curtain; if (u < 0.01) return; Design.Room r = sq.surgery.cockRoom != null ? sq.surgery.cockRoom : sq.surgery.room("cockpit"); if (r == null) return; double Wr = r.x1 - r.x0, Hr = r.y1 - r.y0;
     if (AnimCfg.curtain().video) { double bx0 = 1e18, bx1 = -1e18, by0 = 1e18, by1 = -1e18; for (Design.Room q : sq.dz().rooms) { bx0 = Math.min(bx0, q.x0); bx1 = Math.max(bx1, q.x1); by0 = Math.min(by0, q.y0); by1 = Math.max(by1, q.y1); } video(dr, F, r, u, sq.surgery.opening, alpha, bx1 - bx0, by1 - by0); return; }
     for (AnimCfg.Piece p : AnimCfg.curtain().pieces) { Art.Obj o = Art.OBJ.get("Curtain_" + p.img); if (o == null) continue; double a = (p.aOpen + (p.aClosed - p.aOpen) * u) * alpha; if (a <= 0.5) continue;
       double[] q = new double[4]; for (int i = 0; i < 4; i++) q[i] = p.open[i] + (p.closed[i] - p.open[i]) * u;

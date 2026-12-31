@@ -104,10 +104,14 @@ public final class Squad {
   }
   /** the cook and the surgeon work where the stove / the cockpit is: that layer is their work place, and they go there when they have nothing else to do */
   void commute() {
-    int stoveL = -1, stoveN = -1, cockL = -1, cockN = -1;
-    for (Squad q : layers) { if (q == null) continue; if (stoveL < 0) { ArrayList<CookSpot> sp = q.cookSpots("stove"); if (!sp.isEmpty()) { stoveL = q.layerNo; stoveN = sp.get(0).node; } }
-      if (cockL < 0) { Design.Room r = q.surgery.room("cockpit"); if (r != null) { ArrayList<Integer> in = q.surgery.nodesIn(r); if (!in.isEmpty()) { cockL = q.layerNo; cockN = in.get(in.size() / 2); } } } }
-    for (Crew c : crew) { c.workLayer = -1; c.workNode = -1; if (c.sailor == null || c.dead()) continue; if ("cook".equals(c.sailor.job) && stoveL >= 0) { c.workLayer = stoveL; c.workNode = stoveN; } else if ("surgeon".equals(c.sailor.job) && cockL >= 0) { c.workLayer = cockL; c.workNode = cockN; } }
+    ArrayList<int[]> stoves = new ArrayList<>(), cocks = new ArrayList<>();       // every galley and every cockpit of the ship: {layer, node}
+    for (Squad q : layers) { if (q == null) continue; for (CookSpot sp : q.cookSpots("stove")) stoves.add(new int[] { q.layerNo, sp.node });
+      for (Design.Room r : q.surgery.rooms("cockpit")) { ArrayList<Integer> in = q.surgery.nodesIn(r); if (!in.isEmpty()) cocks.add(new int[] { q.layerNo, in.get(in.size() / 2) }); } }
+    int ck = 0, sg = 0;
+    for (Crew c : crew) { c.workLayer = -1; c.workNode = -1; if (c.sailor == null || c.dead()) continue; boolean cook = "cook".equals(c.sailor.job), doc = "surgeon".equals(c.sailor.job); if (!cook && !doc) continue;
+      ArrayList<int[]> w = cook ? stoves : cocks; if (w.isEmpty()) continue; int[] pick = null; int k = cook ? ck++ : sg++;
+      if (c.workLayer < 0) { ArrayList<int[]> here = new ArrayList<>(); for (int[] o : w) if (o[0] == c.layerNo()) here.add(o); pick = here.isEmpty() ? w.get(k % w.size()) : here.get(k % here.size()); }
+      c.workLayer = pick[0]; c.workNode = pick[1]; }
   }
   public boolean capUse;                                                          // the player pressed "use": a layer door close by takes him to the next layer
   /** the layer the player is in (the one the inside view shows) */
@@ -398,7 +402,7 @@ public final class Squad {
   }
   CookSpot pickCook(Crew c, String kind) {
     int h = c.here(); if (h < 0) return null; CookSpot best = null; double bd = 1e18;
-    for (CookSpot s : cookSpots(kind)) { if (comp[s.node] != comp[h]) continue; double[] p = nav.nodes.get(s.node); double d = Math.abs(p[0] - c.x) + 2 * Math.abs(p[1] - c.y); if (d < bd) { bd = d; best = s; } }
+    for (CookSpot s : cookSpots(kind)) { if (comp[s.node] != comp[h]) continue; boolean taken = false; for (Crew o : crew) if (o != c && o.mode == Crew.M_COOK && o.cookNode == s.node && o.sq == this) taken = true; if (taken) continue; double[] p = nav.nodes.get(s.node); double d = Math.abs(p[0] - c.x) + 2 * Math.abs(p[1] - c.y); if (d < bd) { bd = d; best = s; } }
     return best;
   }
   /** after the stove: the table, then the pantry, then done */
