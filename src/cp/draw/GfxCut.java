@@ -53,19 +53,26 @@ public final class GfxCut {
         double[] n1 = nrm(c[0] - a[0], c[1] - a[1], sg), n2 = nrm(e[0] - c[0], e[1] - c[1], sg); double mx = n1[0] + n2[0], my = n1[1] + n2[1], ml = Math.hypot(mx, my); if (ml < 1e-6) { mx = n1[0]; my = n1[1]; ml = 1; } mx /= ml; my /= ml;
         double mul = b.patchMul(c[0], c[1]); double dot = Math.max(0.55, mx * n1[0] + my * n1[1]), t = Math.min(tcap * Math.max(1, mul), base * mul * (1 + 2 * shape * ((c[1] - y0) / hh))); N[i] = new double[] { mx, my }; Q[i] = new double[] { c[0] + mx * t / dot, c[1] + my * t / dot }; }
       for (int i = 0; i < n; i++) { int j = (i + 1) % n; double[] a = P[i], e = P[j]; if (Math.hypot(e[0] - a[0], e[1] - a[1]) < 0.5) continue;
-        if (b.open != null) { boolean op = false; for (double[] o : b.open) if ((int) o[0] == re.get(i) && o[2] - o[1] > 0.02) op = true; if (op) continue; }
-        double[] nn = nrm(e[0] - a[0], e[1] - a[1], sg), mid = { (a[0] + e[0]) / 2 - nn[0] * 1.5, (a[1] + e[1]) / 2 - nn[1] * 1.5 }; boolean shared = false;     // a point just outside the edge: inside another piece = a joint, not a skin
+        ArrayList<double[]> cl = closedIv(b, re.get(i)); if (cl.isEmpty()) continue;
+        for (double[] iv : cl) { double[] A = mixp(a, e, iv[0]), E = mixp(a, e, iv[1]), Qa = mixp(Q[i], Q[j], iv[0]), Qe = mixp(Q[i], Q[j], iv[1]); if (Math.hypot(E[0] - A[0], E[1] - A[1]) < 0.5) continue;
+        double[] nn = nrm(E[0] - A[0], E[1] - A[1], sg), mid = { (A[0] + E[0]) / 2 - nn[0] * 1.5, (A[1] + E[1]) / 2 - nn[1] * 1.5 }; boolean shared = false;     // A point just outside the edge: inside another piece = A joint, not A skin
         for (int k = 0; k < d.blocks.size() && !shared; k++) if (k != bi && d.blocks.get(k).pts != null && Geo.pointInPolyAny(d.blocks.get(k).pts, mid[0], mid[1])) shared = true;
         if (shared) continue;
-        double ang = Math.atan2(e[1] - a[1], e[0] - a[0]); double t = Math.max(Math.hypot(Q[i][0] - a[0], Q[i][1] - a[1]), Math.hypot(Q[j][0] - e[0], Q[j][1] - e[1]));
+        double ang = Math.atan2(E[1] - A[1], E[0] - A[0]); double t = Math.max(Math.hypot(Qa[0] - A[0], Qa[1] - A[1]), Math.hypot(Qe[0] - E[0], Qe[1] - E[1]));
         double fl = Math.min(0.2, 2.6 / Math.max(1, t)), fs = Math.min(0.26, 3.4 / Math.max(1, t));          // the lip (lit) and the inner face (in shade), as shares of the thickness
         double[] f0 = { 0, fl, 1 - fs, 1 }; double[] sh = { 1.3, 0.97, 0.55 };
-        for (int k = 0; k < 3; k++) cutTo(out, inside, new double[][] { mixp(a, Q[i], f0[k]), mixp(e, Q[j], f0[k]), mixp(e, Q[j], f0[k + 1]), mixp(a, Q[i], f0[k + 1]) }, w, col, sh[k], ang, false, 255);
-        for (int k = 0; k < 2; k++) { double o0 = k == 0 ? 0 : 3.5, o1 = k == 0 ? 3.5 : 8; cutTo(out, inside, new double[][] { off(Q[i], N[i], o0), off(Q[j], N[j], o0), off(Q[j], N[j], o1), off(Q[i], N[i], o1) }, w, new double[] { 8, 5, 3 }, 1, ang, true, k == 0 ? 70 : 32); }
+        for (int k = 0; k < 3; k++) cutTo(out, inside, new double[][] { mixp(A, Qa, f0[k]), mixp(E, Qe, f0[k]), mixp(E, Qe, f0[k + 1]), mixp(A, Qa, f0[k + 1]) }, w, col, sh[k], ang, false, 255);
+        for (int k = 0; k < 2; k++) { double o0 = k == 0 ? 0 : 3.5, o1 = k == 0 ? 3.5 : 8; cutTo(out, inside, new double[][] { off(Qa, N[i], o0), off(Qe, N[j], o0), off(Qe, N[j], o1), off(Qa, N[i], o1) }, w, new double[] { 8, 5, 3 }, 1, ang, true, k == 0 ? 70 : 32); }
+        }
       } }
     return out;
   }
   /** the piece cut to the hull piece (the area inside the outline), so a corner or a narrow notch never pushes wood outside the hull */
+  /** the parts of a hull piece's edge that are still wall (0..1 along the edge): the opened stretches are cut out, the rest keeps its planking */
+  static ArrayList<double[]> closedIv(Block b, int edge) {
+    ArrayList<double[]> op = new ArrayList<>(), r = new ArrayList<>(); if (b.open != null) for (double[] o : b.open) if ((int) o[0] == edge && o[2] - o[1] > 0.02) op.add(new double[] { o[1], o[2] });
+    op.sort((x, y) -> Double.compare(x[0], y[0])); double cur = 0; for (double[] o : op) { if (o[0] > cur + 0.01) r.add(new double[] { cur, o[0] }); cur = Math.max(cur, o[1]); } if (cur < 0.99) r.add(new double[] { cur, 1 }); return r;
+  }
   static java.awt.geom.Area PORTS = new java.awt.geom.Area();
   static void cutTo(ArrayList<WItem> out, java.awt.geom.Area inside, double[][] q, int w, double[] col, double sh, double ang, boolean shadow, double alpha) {
     java.awt.geom.Path2D.Double pp = new java.awt.geom.Path2D.Double(); pp.moveTo(q[0][0], q[0][1]); for (int i = 1; i < q.length; i++) pp.lineTo(q[i][0], q[i][1]); pp.closePath();

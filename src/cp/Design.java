@@ -255,7 +255,7 @@ public final class Design {
     for (int bi = 0; bi < blocks.size(); bi++) { Block b = blocks.get(bi); int n = b.pts == null ? 0 : b.pts.length; if (n < 3) continue;
       double y0 = 1e9, y1 = -1e9, ar = 0; for (int i = 0; i < n; i++) { y0 = Math.min(y0, b.pts[i][1]); y1 = Math.max(y1, b.pts[i][1]); double[] q = b.pts[(i + 1) % n]; ar += b.pts[i][0] * q[1] - q[0] * b.pts[i][1]; }
       b.wt = WALL_PX * hullThick(); b.ws = wallShape; b.patches = wpatch; b.wy0 = y0; b.whh = Math.max(1, y1 - y0); b.tcap = 0.2 * Math.sqrt(Math.abs(ar) / 2); b.skin = new boolean[n];
-      for (int i = 0; i < n; i++) { double[] a = b.pts[i], e = b.pts[(i + 1) % n]; double l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l < 0.5) continue; boolean op = false; if (b.open != null) for (double[] o : b.open) if ((int) o[0] == i && o[2] - o[1] > 0.02) op = true; if (op) continue;
+      for (int i = 0; i < n; i++) { double[] a = b.pts[i], e = b.pts[(i + 1) % n]; double l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l < 0.5) continue; boolean op = false; if (b.open != null) for (double[] o : b.open) if ((int) o[0] == i && o[1] <= 0.02 && o[2] >= 0.98) op = true; if (op) continue;
         double[] nw = b.inward(i); double mx = (a[0] + e[0]) / 2 - nw[0] * 1.5, my = (a[1] + e[1]) / 2 - nw[1] * 1.5; boolean sh = false; for (int k = 0; k < blocks.size() && !sh; k++) if (k != bi && blocks.get(k).pts != null && Geo.pointInPolyAny(blocks.get(k).pts, mx, my)) sh = true; b.skin[i] = !sh; } }
   }
   /** the gun ports cut through the wall: {x0, y0, x1, y1} around every side gun (the barrel and the carriage need the opening) */
