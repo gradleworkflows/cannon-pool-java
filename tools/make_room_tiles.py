@@ -23,13 +23,34 @@ def fbm(rng, w, h, cx, cy, oct=4):
 def colour(base): return np.array(base[:3], dtype=float)
 def img(a): return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
 # ------------------------------------------------------------------ wood
-def grain(rng, w, h, horizontal=True):
-    """long streaks along the board, ring-like bands, a few pores"""
-    if horizontal: f = fbm(rng, w, h, 2, 14, 3); ring = np.sin((np.arange(h)[:, None] / h * 9 + f * 5) * math.pi * 2) * 0.5 + 0.5
-    else: f = fbm(rng, w, h, 14, 2, 3); ring = np.sin((np.arange(w)[None, :] / w * 9 + f * 5) * math.pi * 2) * 0.5 + 0.5
-    pores = (rng.random((h, w)) < 0.035) * 0.5
-    return 0.7 * f + 0.3 * ring - pores * 0.4
+_BASE = [(150, 108, 62)]; _MAPS = {}
+def set_base(base): _BASE[0] = tuple(base[:3])
+def _pick(base):
+    lum = sum(base) / 3.0; r, g, b = base[:3]
+    if lum < 70: return ['ebony_1']
+    if lum < 100 and r > g + 20: return ['mahogany_1', 'mahogany_2']
+    if lum < 110: return ['walnut_1', 'walnut_2']
+    if lum < 165: return ['oak_1', 'oak_2', 'elm_1']
+    return ['pine_1', 'pine_2', 'pine_3', 'pine_4']
+def _map(name, kind='wood'):
+    if (kind, name) not in _MAPS:
+        a = np.asarray(Image.open(os.path.join(R, 'res/textures', kind, name + '.jpg')).convert('L').resize((512, 512), Image.LANCZOS), float)
+        if np.abs(np.diff(a, axis=1)).mean() > np.abs(np.diff(a, axis=0)).mean(): a = np.rot90(a)         # grain along x
+        _MAPS[(kind, name)] = np.ascontiguousarray(a)
+    return _MAPS[(kind, name)]
+def real_grain(rng, w, h, horizontal=True, kind='wood', names=None, zoom=7):
+    """a w x h light-and-dark map cut from a real map (res/textures): grain along x when horizontal; about 0.5 +- 0.3"""
+    names = names or _pick(_BASE[0]); m = _map(names[int(rng.integers(0, len(names)))], kind)
+    ww, hh = (w, h) if horizontal else (h, w); cw, ch = min(512, int(ww * zoom)), min(512, int(hh * zoom))
+    y0, x0 = int(rng.integers(0, 512 - ch + 1)), int(rng.integers(0, 512 - cw + 1))
+    c = Image.fromarray(np.clip(m[y0:y0 + ch, x0:x0 + cw], 0, 255).astype(np.uint8)).resize((ww, hh), Image.LANCZOS); c = np.asarray(c, float)
+    if ww > 8:                                                                                          # blend the left and right edges so the tile repeats
+        f = np.minimum(np.arange(ww), np.arange(ww)[::-1])[None, :] / 6.0; f = np.clip(f, 0, 1); c = c * f + np.roll(c, ww // 2, 1) * (1 - f)
+    det = c / max(1.0, c.mean()); g = np.clip(0.5 + 0.62 * (det - 1.0), 0.0, 1.0)
+    return g if horizontal else g.T
+def grain(rng, w, h, horizontal=True): return real_grain(rng, w, h, horizontal)
 def planks(rng, base, rows=3, knots=0):
+    set_base(base)
     w = h = N; out = np.zeros((h, w, 3)); ph = h // rows
     for r in range(rows):
         g = grain(rng, w, ph, True); k = 0.86 + rng.random() * 0.22
@@ -47,6 +68,7 @@ def planks(rng, base, rows=3, knots=0):
         out = out * np.where(d < 4, 0.62 + 0.38 * (d / 4) ** 0.7, 1.0)[..., None]
     return out
 def vboards(rng, base, cols=4):
+    set_base(base)
     w = h = N; out = np.zeros((h, w, 3)); bw = w // cols
     for c in range(cols):
         g = grain(rng, bw, h, False); k = 0.86 + rng.random() * 0.22
@@ -55,6 +77,7 @@ def vboards(rng, base, cols=4):
         out[:, c * bw:(c + 1) * bw] = b
     return out
 def panel(rng, base, trim=None):
+    set_base(base)
     w = h = N; yy, xx = np.mgrid[0:h, 0:w]; e = np.minimum(np.minimum(xx, yy), np.minimum(w - 1 - xx, h - 1 - yy))
     g = grain(rng, w, h, True); wood = colour(base)[None, None, :] * (0.88 + 0.24 * g)[..., None]
     out = wood.copy()
@@ -152,6 +175,7 @@ def profile(h, cap=1.2):
     y = np.arange(h) / h; k = 1.0 + 0.2 * np.sin(y * math.pi * 3 + 0.4); k[: h // 8] = cap; k[h // 8: h // 6] = 0.78; k[-h // 8:] = 0.66; k[-1] = 0.5
     return k
 def skirt_wood(rng, base, w=SW, h=SH):
+    set_base(base)
     g = grain(rng, w, h, True); return colour(base)[None, None, :] * ((0.86 + 0.28 * g) * profile(h)[:, None])[..., None]
 def skirt_gold(rng, base, gold):
     a = skirt_wood(rng, base); g = colour(gold)
@@ -175,7 +199,7 @@ def skirt_stone(rng, base, vein, kind):
     a = marble(rng, base, vein, 1.0, SW, SH) if kind == 'marble' else granite(rng, base, vein, SW, SH)
     return a * (profile(SH, 1.25) * 0.9 + 0.1)[:, None, None]
 def skirt_metal(rng, base):
-    c = colour(base); f = fbm(rng, SW, SH, 6, 3, 3); a = c[None, None, :] * ((0.9 + 0.2 * f) * profile(SH, 1.3)[:, None])[..., None]
+    c = colour(base); f = real_grain(rng, SW, SH, True, 'metal', ['brass_1'] if base[0] > 150 else ['iron_2', 'iron_1'], 5); a = c[None, None, :] * ((0.9 + 0.2 * f) * profile(SH, 1.3)[:, None])[..., None]
     yy, xx = np.mgrid[0:SH, 0:SW]
     for cx in (6, 18, 30, 42):
         d = np.hypot(xx - cx, yy - SH // 2); a = np.where((d < 3)[..., None], c * (0.7 + 0.8 * np.clip(1 - np.hypot(xx - cx + 1, yy - SH // 2 + 1) / 3, 0, 1))[..., None], a)
