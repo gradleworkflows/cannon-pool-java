@@ -51,7 +51,18 @@ public final class CrewDraw {
       c.pupDrew = false; if ((c.isCap() ? CaptainSprite.draw(dr, W, c, lk) : CaptainSprite.drawCrew(dr, W, c, lk))) { carried(dr, W, c, alpha, lk.handOut); if (!c.pupDrew) fists(dr, W, c, lk.alpha); continue; }     
       carried(dr, W, c, alpha);
     }
-    curtain(dr, sq, F, alpha);
+    curtain(dr, sq, F, alpha); pots(dr, sq, F, alpha);
+  }
+  /** over every stove in use a small gauge for each pot: how far the dish has cooked (amber), a green tick when it is ready, red as it scorches, grey when it has burnt */
+  static void pots(Painter dr, Squad sq, double[] F, double alpha) {
+    Squad v = sq.viewSq(); if (v.galley.hobs.isEmpty()) return;
+    for (Galley.Hob h : v.galley.hobs) { Galley.Dish d = h.dish; if (d == null || h.node < 0 || h.node >= v.nav.nodes.size()) continue; double y = v.nav.nodes.get(h.node)[1] - 50, x = h.fx + (h.slot == 0 ? -10 : 10) - 7;
+      bar(dr, F, x, y, 14, 3.4, 30, 24, 20, alpha);
+      if (d.state == 2) bar(dr, F, x, y, 14, 3.4, 90, 90, 92, alpha);
+      else { double p = d.progress(); if (d.state == 1) bar(dr, F, x, y, 14, 3.4, 110, 200, 90, alpha); else bar(dr, F, x, y, 14 * p, 3.4, 230, 160, 60, alpha); if (d.scorch > 0.02) bar(dr, F, x, y + 3.6, 14 * Math.min(1, d.scorch), 2, 220, 60, 40, alpha); } }
+  }
+  static void bar(Painter dr, double[] F, double x, double y, double w, double h, double r, double g, double b, double alpha) {
+    double[][] P = { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } }; double[][] Q = new double[4][]; for (int i = 0; i < 4; i++) Q[i] = new double[] { F[0] * P[i][0] + F[2] * P[i][1] + F[4], F[1] * P[i][0] + F[3] * P[i][1] + F[5] }; dr.fill(Q, r, g, b, alpha);
   }
   /** the theatre curtain over the cockpit while the surgeon works (your sprite sheet, cut in a valance and six folds that slide across the room) */
   /** what a sailor holds for the step of the gun service he is playing: the tool is drawn in his fist in place of a sword */

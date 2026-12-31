@@ -23,6 +23,7 @@ public class LifeSim {
       if (Math.abs(t - 90) < dt / 2) { int wn = System.getProperty("multi") != null ? 3 : 1; for (Crew pat : q.crew) { if (wn <= 0) break; if (pat.sailor == null || "surgeon".equals(pat.sailor.job) || pat.hp < pat.maxHp) continue; wn--; { pat.hp = pat.maxHp * 0.35; System.out.println("t=90 wounded " + pat.sailor.name + " (layer " + pat.layerNo() + ")"); } } }
       if (Math.abs(t - 200) < dt / 2) { q.alarm(true); System.out.println("t=200 ALARM"); }
       if (Math.abs(t - 260) < dt / 2) { q.alarm(false); System.out.println("t=260 alarm off"); }
+      if (System.getProperty("urgent") != null && Math.abs(t - 150) < dt / 2) { for (Crew c : q.crew) if (c.kitchen()) { c.dropGalley(); c.cookCool = 70; System.out.println("t=150 the cook is called away for 70 s"); } }
       if (Math.abs(t - minutes * 60 * 0.75) < dt / 2) { Squad.DARK = 1; System.out.println("t=" + Math.round(t) + " night falls"); }
       q.update(dt); for (Squad ly : q.layers == null ? new Squad[] { q } : q.layers) if (ly != null) { maxCur = Math.max(maxCur, ly.surgery.curtain); if (ly.surgery.busy()) { surg++; busyL[Math.min(3, ly.layerNo)]++; } } if (nb > 1) {} int atDoor = 0;
       for (Crew c : q.crew) { if (Double.isNaN(c.x + c.y)) { nan++; continue; } modeT.get(c)[Math.min(15, c.mode)]++; layerT.get(c)[Math.min(3, c.layerNo())]++;
@@ -32,6 +33,8 @@ public class LifeSim {
         if (c.xr != null) atDoor++; }
       maxAtDoor = Math.max(maxAtDoor, atDoor); }
     { int asl = 0, ret = 0; for (Crew c : q.crew) { if (c.mode == Crew.M_SLEEP) asl++; if (c.mode == Crew.M_RETURN) ret++; } System.out.println("at the end: asleep " + asl + ", walking to bed " + ret + " of " + q.crew.size()); }
+    System.out.println("galley: dishes started " + Galley.started + ", served " + Galley.served + " (" + Galley.portions + " portions), burnt " + Galley.burnt + ", stock " + Math.round(q.galley.stock * 10) / 10.0 + ", hunger owed " + Math.round(q.galley.demand * 10) / 10.0);
+    if (System.getProperty("glog") != null) for (String l : Galley.LOG) System.out.println("  G " + l);
     String[] mn = { "sleep", "muster", "stand", "watch", "fight", "flee", "return", "dead", "water", "raid", "fire", "keg", "player", "cook", "care", "x" };
     System.out.println("surgery seconds per layer " + Math.round(busyL[0] * dt) + "/" + Math.round(busyL[1] * dt)); System.out.println("NaN " + nan + ", surgery busy " + surg * dt + " s, max curtain " + maxCur + ", most men on a door route at once " + maxAtDoor);
     System.out.printf("%-12s %-5s %-6s %6s %6s %6s  %s%n", "job", "layer", "cross", "dist", "stillS", "bedL", "seconds per mode");

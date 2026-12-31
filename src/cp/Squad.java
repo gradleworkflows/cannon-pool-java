@@ -391,14 +391,15 @@ public final class Squad {
     if (bosAt == 0) { Crew bo = null; for (Crew c : crew) if (c.sailor != null && "bosun".equals(c.sailor.job) && c.canSail()) { bo = c; break; } if (bo != null && nm > 0) { Mast m = body.masts.get(0); int node = mastNode(m.x, m.y, 40); int h = bo.here(); if (node >= 0 && h >= 0 && comp[h] == comp[node]) bo.startSail(node, 1, m.x); } }
   }
   // ------------------------------------------------------------------ cook duty: the cook works the stove, then the table and the pantry of the galley
-  public static final class CookSpot { public int node; public String what; public double secs, fx; }
+  public static final class CookSpot { public int node, furn; public String what; public double secs, fx; }
+  public final Galley galley = new Galley(this);
   public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
   /** the galley pieces of one kind: {node, x} of each that stands still and has a walkable spot beside it */
   public ArrayList<CookSpot> cookSpots(String kind) {
     ArrayList<CookSpot> l = new ArrayList<>(); Design dz = dz(); if (dz == null) return l;
     for (int i = 0; i < dz.furn.size(); i++) { Design.Furn f = dz.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || !"cook".equals(t.role)) continue;
       String k = t.id.equals("galley_stove") ? "stove" : t.id.equals("kitchen_table") ? "table" : "pantry"; if (!k.equals(kind) || loose != null && i < loose.nf && loose.fm[i] != Loose.REST) continue;
-      int n = nav.nearestWithin(f.x, f.y, Nav.STEP + 2, 6); if (n < 0 || !nav.reach[n]) continue; CookSpot c = new CookSpot(); c.node = n; c.what = k; c.fx = f.x; c.secs = k.equals("stove") ? 18 + rnd.nextDouble() * 14 : 8 + rnd.nextDouble() * 8; l.add(c); }
+      int n = nav.nearestWithin(f.x, f.y, Nav.STEP + 2, 6); if (n < 0 || !nav.reach[n]) continue; CookSpot c = new CookSpot(); c.node = n; c.furn = i; c.what = k; c.fx = f.x; c.secs = k.equals("stove") ? 18 + rnd.nextDouble() * 14 : 8 + rnd.nextDouble() * 8; l.add(c); }
     return l;
   }
   CookSpot pickCook(Crew c, String kind) {
@@ -412,8 +413,8 @@ public final class Squad {
   public String cookSpotsDbg() { return cookSpots("stove").size() + "/" + cookSpots("table").size() + "/" + cookSpots("pantry").size(); }
   double ckT;
   void cookDuty(double dt) {
-    for (Crew c : crew) c.tickCook(dt); ckT -= dt; if (ckT > 0) return; ckT = 1;
-    for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = pickCook(c, "stove"); if (s == null) { c.cookCool = 15; continue; } c.startCook(s.node, "stove", s.secs); }
+    galley.tick(dt); for (Crew c : crew) c.tickCook(dt); ckT -= dt; if (ckT > 0) return; ckT = 1;
+    for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = galley.next(c); if (s == null) { c.cookCool = 8; continue; } c.startCook(s.node, s.what, s.secs); }
   }
   public Loose loose; public final GunService guns = new GunService(this); public final Surgery surgery = new Surgery(this);
   /** a chair a sailor can sit on: where it stands, the floor node beside it, and which design piece it is */

@@ -63,9 +63,10 @@ public final class Salvage {
     if (bb == null) return why;
     int need = seats(bb); double[] st = cp.draw.SeaGearDraw.tip(cc, 1, 0); int node = p.squad.nav.nearestWithin(cc.x, cc.y, 40, 8); if (node < 0) return "Nobody can reach the crane (no deck to walk on there).";
     List<Crew> pool = new ArrayList<>(); for (Crew c : p.squad.crew) if (c.canRow()) { int h = c.here(); if (h >= 0 && p.squad.comp[h] == p.squad.comp[node]) pool.add(c); }
+    if (pool.size() < Math.max(2, need)) for (Crew c : p.squad.crew) if (c.kitchen() && c.sq == p.squad && !pool.contains(c)) { int h = c.here(); if (h >= 0 && p.squad.comp[h] == p.squad.comp[node]) pool.add(c); }      // nobody else is idle: the cook leaves his pots
     final Design.Gear fc = cc; pool.sort(Comparator.comparingDouble(c -> Math.abs(c.x - fc.x) + 2 * Math.abs(c.y - fc.y))); if (pool.size() < 2) return "There are not enough idle hands to man a boat (two at least).";
     Op o = new Op(); o.boat = bb; o.crane = cc; o.bi = bi; o.ci = ci; o.target = f; if (f != null) f.claimed = true; o.rescue = f == null; o.dir = cp.draw.SeaGearDraw.dir(d, cc); o.name = f == null ? "rescue" : f.crate ? "crate" : "barrel";
-    for (int i = 0; i < Math.min(need, pool.size()); i++) { Crew c = pool.get(i); c.startBoat(node, o); o.walking.add(c); }
+    for (int i = 0; i < Math.min(need, pool.size()); i++) { Crew c = pool.get(i); if (c.kitchen()) { c.dropGalley(); } c.startBoat(node, o); o.walking.add(c); }
     S.salv.add(o); if (f == null) return "The boat goes to pick up the men in the water: " + o.walking.size() + " hands (" + Smiths.SEA[cc.type][0].toString().toLowerCase() + (cc.type == 2 ? ", slow to launch" : cc.type == 0 ? ", quick to launch" : "") + ")."; return "The boat goes: " + o.walking.size() + " hands for " + (f.crate ? "a crate" : "a barrel") + " (about " + Math.round(w) + " kg).";
   }
   static boolean opCrane(World S, int ci) { for (Op o : S.salv) if (o.ci == ci && o.state != DONE) return true; return false; }
