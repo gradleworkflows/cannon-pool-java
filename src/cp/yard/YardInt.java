@@ -229,6 +229,10 @@ final class YardInt {
           } }
       }
     }
+    for (int bi = 0; bi < nb; bi++) {                                           // a click on any opened stretch (of any piece, even where two pieces share an edge) closes the nearest one
+      Map<String, Object> bm = y.blk(bi); if (bm == null) continue; List<Object> ol = openList(bi); if (ol == null) continue; double[][] P = y.pts(bi);
+      for (int k = 0; k < ol.size(); k++) { double[] o = openAt(ol, k); if ((int) o[0] >= P.length) continue; double[] qa = edgePt(P, (int) o[0], o[1]), qb = edgePt(P, (int) o[0], o[2]);
+        if (distSeg(lp[0], lp[1], qa, qb)[0] < R * 1.3 && Math.hypot(lp[0] - qa[0], lp[1] - qa[1]) > R && Math.hypot(lp[0] - qb[0], lp[1] - qb[1]) > R) { y.pushUndo(y.snap()); ol.remove(k); if (ol.isEmpty()) bm.remove("open"); y.refresh(true); y.flash("Opening closed (click the edge again to open a new stretch)"); return; } } }
     int bb = -1, be = -1; double bd = R * 1.6;
     for (int bi = 0; bi < nb; bi++) { Map<String, Object> bm = y.blk(bi); if (bm == null) continue; double[][] P = y.pts(bi); for (int e = 0; e < P.length; e++) { double r = distSeg(lp[0], lp[1], P[e], P[(e + 1) % P.length])[0]; if (r < bd) { bd = r; bb = bi; be = e; } } }
     if (bb < 0) { y.flash("Click the edge of a hull piece or structure (castle, poop deck, gallery...) to open its wall"); return; }
