@@ -117,6 +117,8 @@ public final class Squad {
     return s;
   }
   /** builds the other layers' walk networks and a light squad for each; the centre layer is this squad itself */
+  /** the lower layers' squads follow the main one (alarm, enemy, time) so that men sleeping there wake and fight as the rest do */
+  void syncLayers() { if (layers == null) return; for (Squad q : layers) if (q != null && q != this) { q.alarm = alarm; q.alarmT = alarmT; q.foe = foe; q.allHands = allHands; q.t = t; } }
   void makeLayers(Design d, Nav centreNav) {
     LayerNet n = LayerNet.of(d, centreNav); if (n == null) return; net = n; layers = new Squad[n.count()]; layerNo = n.centre; layers[n.centre] = this;
     for (int i = 0; i < n.count(); i++) { if (i == n.centre || n.nav[i] == null) continue; Squad q = new Squad(n.nav[i], body, team, 7L + i); q.net = n; q.layers = layers; q.layerNo = i; layers[i] = q;
@@ -358,7 +360,7 @@ public final class Squad {
   public static final class CookSpot { public int node; public String what; public double secs, fx; }
   public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
   /** the galley pieces of one kind: {node, x} of each that stands still and has a walkable spot beside it */
-  ArrayList<CookSpot> cookSpots(String kind) {
+  public ArrayList<CookSpot> cookSpots(String kind) {
     ArrayList<CookSpot> l = new ArrayList<>(); Design dz = body == null ? null : body.idz; if (dz == null) return l;
     for (int i = 0; i < dz.furn.size(); i++) { Design.Furn f = dz.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || !"cook".equals(t.role)) continue;
       String k = t.id.equals("galley_stove") ? "stove" : t.id.equals("kitchen_table") ? "table" : "pantry"; if (!k.equals(kind) || loose != null && i < loose.nf && loose.fm[i] != Loose.REST) continue;
@@ -446,7 +448,7 @@ public final class Squad {
   public void update(double dt) {
     refreshHoles(dt);
     looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
-    captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
+    syncLayers(); captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);
     ragStep(dt); { ArrayList<Crew> lay = new ArrayList<>(crew); lay.addAll(guests); if (captain != null && !lay.contains(captain)) lay.add(captain); for (Crew c : lay) if (c.rd != null && c.mode != Crew.M_DEAD) { c.x = c.rd.px(); c.y = c.rd.lowest() - 2; } }      // after the bodies have pushed each other, every lying man is where his body is

@@ -743,7 +743,7 @@ public final class Crew {
   public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || sq.layers != null && sq.layers[sq.net.centre] != null && sq.layers[sq.net.centre].showInside || onTop || climbing || jumping || hatchDepth() >= 0 && hatchDepth() < HATCH_SHOW); }
 
   void onAlarm(boolean on) {
-    if (dead() || mode == M_RAID || sq != home) return;
+    if (dead() || mode == M_RAID || away()) return;
     if (on) { wakeAt = (sq.rnd.nextDouble() * 2.5 + tier * 0.15) * (mine() ? Jobs.wake(World.S.jobQ) : 1); if (mode == M_SLEEP && !watch) wait = 0; }
   }
   public void goBed() { mode = M_RETURN; if (!sendTo(bedLayer < 0 ? layerNo() : bedLayer, bedNode)) goTo(bedNode); }
@@ -895,7 +895,7 @@ public final class Crew {
   void standing(double dt) {
     idle(); if (stay > 0 && !sq.alarm && sq.foe == null && !moving()) { stay -= dt; return; } if (stay > 0 && (sq.alarm || sq.foe != null)) stay = 0;
     wait -= dt;
-    if (sq != home && !moving()) { Crew e = nearestFoe(1e9); if (e != null) { tgt = e; mode = M_FIGHT; return; } }       // boarders hunt the defenders down
+    if (away() && !moving()) { Crew e = nearestFoe(1e9); if (e != null) { tgt = e; mode = M_FIGHT; return; } }       // boarders hunt the defenders down
     if (wait <= 0) {                                                       // shuffle a little along the deck now and then
       wait = 2 + sq.rnd.nextDouble() * 5; if (!sq.alarm && sq.foe == null && stam < 0.9 + sq.rnd.nextDouble() * 0.2 && sq.rnd.nextDouble() < 0.5 && takeSeat()) return; int n = sq.pickTop(this); if (n >= 0 && Math.abs(sq.nav.nodes.get(n)[0] - x) < 70 * K()) goTo(n);
     }
@@ -1117,7 +1117,9 @@ public final class Crew {
 
   // ------------------------------------------------------------------ fighting
   /** whoever this sailor fights: the other squad in a rehearsal; the boarders on his own ship; the defenders on the ship he boarded */
-  public List<Crew> foes() { if (sq.foe != null) { if (Squad.DUEL && sq.foe.captain != null && !sq.foe.captain.dead()) { ArrayList<Crew> l = new ArrayList<>(sq.foe.crew); l.add(sq.foe.captain); return l; } return sq.foe.crew; } return home == sq ? sq.guests : sq.defenders(); }
+  /** on another ship (a boarder or one who boards)? A man in another layer of his own ship is not away. */
+  public boolean away() { return sq != home && !(sq.layers != null && sq.layers == home.layers); }
+  public List<Crew> foes() { Squad sq = away() || this.sq.layers == null ? this.sq : this.sq.layers[this.sq.net.centre]; if (sq.foe != null) { if (Squad.DUEL && sq.foe.captain != null && !sq.foe.captain.dead()) { ArrayList<Crew> l = new ArrayList<>(sq.foe.crew); l.add(sq.foe.captain); return l; } return sq.foe.crew; } return !away() ? sq.guests : sq.defenders(); }
   Crew nearestFoe(double range) {
     List<Crew> fl = foes(); if (fl.isEmpty()) return null; Crew best = null; double bd = range;
     for (Crew c : fl) { if (c.dead() || c.mode == M_SLEEP || c.mode == M_WATER) continue; double d = Math.abs(c.x - x) + Math.abs(c.y - y) * 2; if (d < bd) { bd = d; best = c; } }
