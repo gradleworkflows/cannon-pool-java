@@ -123,9 +123,9 @@ public final class Battle {
   /** the sailors' names over their heads (when the view is near enough to read them); the captain's orders name them, so they must be seen */
   void drawCrewNames(World S, Body p) {
     if (p == null || p.squad == null || cam.z < 0.7) return;
-    for (Crew c : p.squad.crew) { if (c.dead() || !c.visible() || c.sailor == null || c.sailor.name == null) continue;
+    for (Crew c : p.squad.crew) { if (c.dead() || !c.visible() || c.sailor == null || c.sailor.name == null || p.squad.net != null && p.squad.showInside && c.layerNo() != p.squad.viewNo()) continue;
       double[] w = p.worldOf(c.x + c.stX, c.y - 36); double sx = 640 + (w[0] - cam.cx) * cam.z, sy = 360 + (w[1] - cam.cy) * cam.z; if (sx < -40 || sx > 1320 || sy < -20 || sy > 740) continue;
-      String t = c.sailor.name + (c.job != null && c.mode == Crew.M_GUN ? (c.job.aim ? " (aiming)" : " (gun)") : ""); ui.text(sx, sy, 9, t, Ui.CREAM, true); }
+      String t = c.sailor.name + (c.layerNo() != p.squad.viewNo() ? " [layer " + (c.layerNo() + 1) + "]" : "") + (c.job != null && c.mode == Crew.M_GUN ? (c.job.aim ? " (aiming)" : " (gun)") : ""); ui.text(sx, sy, 9, t, Ui.CREAM, true); }
   }
   void drawOrders(World S, Body p) {
     ui.plate(OR_X, AB_Y, AB_W, AB_H, new double[] { 43, 95, 143 }, ordersOpen, false, false); ui.text(OR_X + AB_W / 2, AB_Y + 3, 13, "ORDERS", Ui.CREAM, true);
@@ -400,6 +400,10 @@ public final class Battle {
   // ---- the heads-up display: power bar over the ammo inventory, hull / sinking / no-ammo on its left, the rest on its right
   static final double[] GOLDB = { 214, 168, 66 };
   void drawHud(World S, Body p) {
+    if (p.squad != null && p.squad.net != null && p.squad.showInside) {      // which layer of the ship the captain is in, and the door he can take
+      Squad sq = p.squad; int n = 0, at = 0; for (int i = 0; i < sq.net.count(); i++) if (sq.net.nav[i] != null) { if (i == sq.viewNo()) at = n; n++; }
+      Crew cp = sq.captain; String door = cp != null && cp.nearLayerDoor() ? "   -  USE: through the door" : "";
+      ui.text(640, 54, 11, "DECK LAYER " + (at + 1) + " OF " + n + door, Ui.BRASS_HI, true); }
     // power: a wide red bar with a golden border (like the XP bar), just above the ammo inventory
     double px = hbOpen ? BAR_X : LP_X, pw = hbOpen ? BAR_W : LP_W, py = hbOpen ? BAR_Y - 20 : 720 - 24;          // ammo bar hidden: the power bar sits in the bottom-left corner under the hull panel
     if (p.squad == null || p.squad.gunMode == 2) {      // a ship without a crew (or with the guns ordered READY) is fired by hand: the power bar. With a crew the guns fire themselves (the small bars over the guns say what each crew is doing)

@@ -774,6 +774,10 @@ public final class Crew {
     if (xr == null) return false;
     if (!follow(dt, mode != M_SLEEP)) idle(); pose(dt); return xr != null || moving();
   }
+  /** is a layer door within reach (the "use" key takes him through)? */
+  public boolean nearLayerDoor() {
+    if (sq.net == null || moving()) return false; for (LayerNet.Link L : sq.net.links) { int nd = L.la == sq.layerNo ? L.a : L.lb == sq.layerNo ? L.b : -1; if (nd < 0) continue; double[] p = sq.nav.nodes.get(nd); if (Math.hypot(p[0] - x, p[1] - y) < 22 * K()) return true; } return false;
+  }
   /** the player's "use": a layer door within reach takes him through to the other layer */
   public void useLayerDoor() {
     if (sq.net == null || moving() || pm != 0) return; int ly = sq.layerNo; LayerNet.Link best = null; boolean fwd = true; double bd = 22 * K();
