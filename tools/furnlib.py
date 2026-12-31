@@ -102,6 +102,7 @@ class Canvas:
         if len(ys) == 0: return
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; bb = (x0, y0, x1, y1); tex = texfn(bb) if callable(texfn) else texfn
         sub = a[y0:y1, x0:x1]
+        if sub.shape[0] < 3 or sub.shape[1] < 3: return
         if shadow > 0:
             pad = int(K * 1.6); big = Image.fromarray((np.asarray(m) ).astype(np.uint8)).filter(ImageFilter.GaussianBlur(K * 0.55))
             sh = np.asarray(big, np.float32) / 255.0; sh = np.roll(np.roll(sh, int(K * 0.5), 0), int(K * 0.25), 1) * shadow

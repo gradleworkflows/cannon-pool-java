@@ -323,4 +323,4 @@ def main():
         S = Image.new('RGBA', (W, y + rowh + 8), (118, 146, 168, 255))
         for im, (x, y, w, h) in zip(ims, pos): r = im.resize((w, h), Image.LANCZOS); S.alpha_composite(r, (x, y))
         S.save(sheet)
-main()
+if __name__ == "__main__": main()
