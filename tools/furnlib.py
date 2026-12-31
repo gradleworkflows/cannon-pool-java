@@ -86,8 +86,20 @@ class Canvas:
         t = ramp(v, WOODS[sp])
         if vert: t = np.transpose(t, (1, 0, 2))
         return t
+    def _tint(self, kind, name, bb, col, scale):
+        x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0
+        real = tex_fill(kind, name, self.rng, w, h, scale, False, self.pick)
+        if real is None: return None
+        lum = real.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.45, 1.7)
+        return np.array(col, np.float32)[None, None, :] * (0.55 + 0.45 * det[..., None])
     def cloth(self, bb, col, weave=3.0, stripe=None):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
+        base = self._tint('cloth', 'linen' if sum(col) > 520 else ('wool' if self.pick % 2 else 'canvas'), bb, col, 0.35)
+        if base is not None:
+            if stripe is not None:
+                sc, per, wd = stripe; xs = np.arange(w, dtype=np.float32)[None, :]; m = (np.mod(xs, per * K) < wd * K)[..., None]
+                alt = self._tint('cloth', 'wool', bb, sc, 0.35); base = np.where(m, alt, base)
+            return base
         xs = np.arange(w, dtype=np.float32)[None, :]; ys = np.arange(h, dtype=np.float32)[:, None]
         wv = 0.5 + 0.22 * np.sin(xs * (2 * np.pi / (K * 0.06 * weave))) * np.sin(ys * (2 * np.pi / (K * 0.06 * weave))) + 0.12 * (smooth(rng, w, h, 40, 40) - 0.5)
         t = np.array(col, np.float32)[None, None, :] * (0.62 + 0.7 * wv[..., None])
@@ -96,11 +108,15 @@ class Canvas:
         return t
     def leather(self, bb, col):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
+        t = self._tint('leather', 'leather', bb, col, 0.5)
+        if t is not None: return t
         n = smooth(rng, w, h, int(w / (K * 0.35)) + 2, int(h / (K * 0.35)) + 2) * 0.5 + smooth(rng, w, h, int(w / (K * 0.12)) + 2, int(h / (K * 0.12)) + 2) * 0.5
         return np.array(col, np.float32)[None, None, :] * (0.7 + 0.5 * n[..., None])
     def rush(self, bb, vert=False):
         """woven rush / cane seat"""
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng; xs = np.arange(w, dtype=np.float32)[None, :]; ys = np.arange(h, dtype=np.float32)[:, None]; p = K * 0.34
+        real = tex_fill('rush', 'cane' if self.pick % 2 else 'rush', rng, w, h, 0.45, False, self.pick)
+        if real is not None: return real
         a = (np.sin((xs + ys) * 2 * np.pi / p) * 0.5 + 0.5); b = (np.sin((xs - ys) * 2 * np.pi / p) * 0.5 + 0.5); chk = ((np.floor((xs + ys) / p) + np.floor((xs - ys) / p)) % 2)
         v = np.where(chk > 0, a, b) * 0.5 + 0.5 * smooth(rng, w, h, 24, 24); v = np.clip(v, 0, 1)
         return ramp(v, [(0.0, (92, 66, 28)), (0.5, (170, 132, 66)), (1.0, (222, 188, 112))])
