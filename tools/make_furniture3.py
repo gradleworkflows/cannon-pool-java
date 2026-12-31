@@ -387,5 +387,5 @@ OLD = [('mess_table', mk_mess_table), ('galley_dresser', mk_galley_dresser), ('c
  ('chart_table', mk_chart_table), ('bookcase', mk_bookcase), ('writing_desk', mk_writing_desk), ('glazed_cabinet', mk_glazed), ('galley_stove', mk_galley_stove), ('kitchen_table', mk_kitchen_table),
  ('pantry', lambda: cabinet(52.1, 42.3, 68, 'pine', 3, 1, base=2.0)), ('operating_table', mk_operating), ('instrument_table', mk_instrument), ('apothecary', mk_apothecary),
  ('washstand', mk_washstand), ('iron_chest', mk_iron_chest), ('long_table', mk_long_table), ('settle_bench', mk_settle)]
-m.ITEMS = OLD
+m.ITEMS = m.ITEMS + OLD
 m.main()

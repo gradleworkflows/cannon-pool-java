@@ -90,7 +90,7 @@ public final class Design {
   public static final String[][] STORE_TYPES = { { "magazine", "Grand magazine (copper-lined)", "1" }, { "hanging", "Hanging magazine", "0" }, { "filling", "Filling room", "0" }, { "shot", "Shot locker", "0" }, { "spirit", "Spirit room / provisions", "0" } };
   public static String roomName(String type) { for (String[] t : ROOM_TYPES) if (t[0].equals(type)) return t[1]; return "Room"; }
   /** a piece of furniture: type id, position (bottom centre; a hanging piece: top centre), mirrored */
-  public static final class Furn { public String t = ""; public double x, y; public boolean flip; public Furn copy() { Furn f = new Furn(); f.t = t; f.x = x; f.y = y; f.flip = flip; return f; } }
+  public static final class Furn { public String t = ""; public double x, y; public boolean flip; /** which look (wood and cloth) it is drawn in: 0 = the default art, 1..LOOKS-1 = the extra looks (OBJ_ART Furn_<id>__<look>) */ public int look; public static final int LOOKS = 6; public static final String[] LOOK_NAMES = { "Default", "Pine and oak", "Dark walnut", "Mahogany", "Old weathered", "Elm and teak" }; public Furn copy() { Furn f = new Furn(); f.t = t; f.x = x; f.y = y; f.flip = flip; f.look = look; return f; } }
   /** a door in the hull's side: the only way through the hull edge besides the hatch stairs; (x, y) = the edge at the floor, face = +1 opens to the right, -1 to the left */
   /** a doorway for crew from this layer into the next one across the beam: w = its width in metres (a man needs Lanes.LANE_M), to = the layer index it opens into */
   public static final class LDoor { public double x, y, w = 0.9; public int to = -1, kind; public static final double H = 46; public int lanes() { return (int) Math.floor(w / Lanes.LANE_M + 1e-9); } }
@@ -222,7 +222,7 @@ public final class Design {
     for (JsonValue c : list(j, "stairs")) { Stair k = new Stair(); k.x0 = num(c, "x0"); k.y0 = num(c, "y0"); k.x1 = num(c, "x1"); k.y1 = num(c, "y1"); k.w = (int) num(c, "w", 0); k.kind = (int) num(c, "kind", 0); d.stairs.add(k); }
     for (JsonValue c : list(j, "ldoors")) { LDoor k = new LDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.w = num(c, "w", 0.9); k.to = (int) num(c, "to", -1); k.kind = (int) num(c, "kind", 0); d.ldoors.add(k); }
     for (JsonValue c : list(j, "hdoors")) { HDoor k = new HDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.face = num(c, "face", 1) < 0 ? -1 : 1; d.hdoors.add(k); }
-    for (JsonValue c : list(j, "furn")) { Furn f = new Furn(); f.t = str(c, "t", ""); f.x = num(c, "x"); f.y = num(c, "y"); f.flip = bool(c, "flip"); if (Furniture.of(f.t) != null) d.furn.add(f); }
+    for (JsonValue c : list(j, "furn")) { Furn f = new Furn(); f.t = str(c, "t", ""); f.x = num(c, "x"); f.y = num(c, "y"); f.flip = bool(c, "flip"); f.look = Math.max(0, Math.min(Furn.LOOKS - 1, (int) num(c, "look"))); if (Furniture.of(f.t) != null) d.furn.add(f); }
     for (JsonValue c : list(j, "rooms")) { Room k = new Room(); k.type = str(c, "type", "other"); k.paper = str(c, "paper", "none"); k.skirt = str(c, "skirt", "none"); k.pts = c.has("pts") ? pts(c.get("pts")) : new double[][] { { num(c, "x0"), num(c, "y0") }, { num(c, "x1"), num(c, "y0") }, { num(c, "x1"), num(c, "y1") }, { num(c, "x0"), num(c, "y1") } }; if (k.pts == null || k.pts.length < 3) continue; k.box(); d.rooms.add(k); }
     d.crew = (int) num(j, "crew", -1);
     for (JsonValue c : list(j, "masts")) d.masts.add(Mast.from(c));

@@ -314,21 +314,28 @@ ITEMS = [  # id, name, builder, role/notes handled in Furniture.java
     ('buffet_cupboard', buffet_cupboard), ('built_in_berth', built_in_berth), ('cot_frame', cot_frame)]
 
 def main():
-    args = sys.argv[1:]; sheet = None; reg = True
+    args = sys.argv[1:]; sheet = None; reg = True; look = 0
+    if '--look' in args: i = args.index('--look'); look = int(args[i + 1]); del args[i:i + 2]
+    import furnlib; furnlib.set_look(look)
     if '--sheet' in args: i = args.index('--sheet'); sheet = args[i + 1]; del args[i:i + 2]
     if '--noreg' in args: args.remove('--noreg'); reg = False
     todo = [it for it in ITEMS if not args or it[0] in args]; made = {}
     for id_, fn in todo:
-        cv = fn(); im = cv.image(); made[id_] = (im, cv.wg, cv.hg); print(id_, im.size, flush=True)
-        if reg: im.save(os.path.join(R, 'res/art/OBJ_furn_%s.png' % id_))
+        cv = fn(); im = cv.image()
+        if look:                         # the extra looks are drawn at 10 px per game px and kept in 256 colours: small files
+            im = im.resize((int(round(cv.wg * 10)), int(round(cv.hg * 10))), Image.LANCZOS).quantize(256, method=Image.FASTOCTREE, dither=Image.NONE)
+        made[id_] = (im, cv.wg, cv.hg); print(id_, im.size, flush=True)
+        if reg: im.save(os.path.join(R, 'res/art/OBJ_furn_%s%s.png' % (id_, '__%d' % look if look else '')), optimize=True)
     if reg:
         p = os.path.join(R, 'res/art/index.json'); ix = json.load(open(p)); fp = os.path.join(R, 'res/furniture/furniture.json'); fj = json.load(open(fp))
         for id_, (im, wg, hg) in made.items():
-            ix['OBJ_ART']['Furn_' + id_] = {"w": im.size[0], "h": im.size[1], "ox": im.size[0] / 2.0, "oy": float(im.size[1]), "file": "OBJ_furn_%s.png" % id_}
+            sfx = '__%d' % look if look else ''
+            ix['OBJ_ART']['Furn_' + id_ + sfx] = {"w": im.size[0], "h": im.size[1], "ox": im.size[0] / 2.0, "oy": float(im.size[1]), "file": "OBJ_furn_%s%s.png" % (id_, sfx)}
+            if look: continue
             fj['items'][id_] = {"file": "%s.png" % id_, "src_w": im.size[0], "src_h": im.size[1], "w": wg, "h": hg, "anchor": "bottom"}
         json.dump(ix, open(p, 'w'), indent=1); json.dump(fj, open(fp, 'w'), indent=1)
     if sheet:
-        ims = [m[0] for m in made.values()]; sc = 0.5; rows = []; x = 8; y = 8; rowh = 0; W = 2400; pos = []
+        ims = [m[0].convert('RGBA') for m in made.values()]; sc = 0.5; rows = []; x = 8; y = 8; rowh = 0; W = 2400; pos = []
         for im in ims:
             w, h = int(im.width * sc), int(im.height * sc)
             if x + w > W: x = 8; y += rowh + 10; rowh = 0

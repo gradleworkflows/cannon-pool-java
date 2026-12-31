@@ -212,7 +212,7 @@ public final class GfxInside {
   public static void furniture(Painter dr, List<Design.Furn> fl, Tf tf, double a, cp.Loose lo) {
     if (fl == null) return; if (lo != null && lo.nf != fl.size()) lo = null; int fi = -1; double[] o = tf.at(0, 0), ex = tf.at(1, 0), ey = tf.at(0, 1); double[] X = { ex[0] - o[0], ex[1] - o[1] }, Y = { ey[0] - o[0], ey[1] - o[1] };
     for (Design.Furn f0 : fl) { fi++; if (lo != null && lo.fm[fi] == cp.Loose.GONE) continue; Design.Furn f = f0; if (lo != null) { f = f0.copy(); f.x += lo.fx[fi]; f.y += lo.fy[fi]; }
-      Furniture.Type t = Furniture.of(f.t); Art.Obj ob = t == null ? null : Art.OBJ.get("Furn_" + t.id); if (ob == null) continue;
+      Furniture.Type t = Furniture.of(f.t); String fk = t == null ? "" : "Furn_" + t.id + (f.look > 0 ? "__" + f.look : ""); Art.Obj ob = t == null ? null : Art.OBJ.get(fk); if (ob == null && t != null) { fk = "Furn_" + t.id; ob = Art.OBJ.get(fk); } if (ob == null) continue;
       double ta0 = lo == null || lo.nf != fl.size() ? 0 : lo.ta[fi], fa = (lo == null ? 0 : lo.fa[fi]) + ta0, sp = Math.sin(fa), cs = Math.cos(fa), fl2 = f.flip ? -1 : 1;
       double cx = f.x, cy = t.hang ? f.y + t.h / 2 : f.y - t.h / 2; if (ta0 != 0 && !t.hang) { cx += Math.sin(ta0) * t.h / 2; cy = f.y - Math.cos(ta0) * t.h / 2 - Math.abs(Math.sin(ta0)) * t.w / 2 * 0.9; }    // a lamp or candle tips about the edge of its base                                         // the piece's middle
       if (t.hang && lo != null && !Double.isNaN(lo.fpy[fi])) { double py = lo.fpy[fi], L = cy - py; cx = f.x + L * sp; cy = py + L * cs; }   // swung about the hook above
@@ -222,7 +222,7 @@ public final class GfxInside {
       for (int k = 0; k < 4; k++) P[k] = aff(o, X, Y, cx + cr[k][0] * hw[0] * ux[0] + cr[k][1] * hw[1] * uy[0], cy + cr[k][0] * hw[0] * ux[1] + cr[k][1] * hw[1] * uy[1]);
       double[] og = P[fl2 > 0 ? 0 : 1]; double kx = fl2 * (t.w / ob.w), ky = t.h / ob.h;
       double[] m = { kx * (cs * X[0] + sp * Y[0]), kx * (cs * X[1] + sp * Y[1]), ky * (-sp * X[0] + cs * Y[0]), ky * (-sp * X[1] + cs * Y[1]), og[0], og[1] };
-      dr.tex(P, "obj:Furn_" + t.id, 255, 255, 255, a, m);
+      dr.tex(P, "obj:" + fk, 255, 255, 255, a, m);
       if (t.slots > 0 && lo != null && lo.rackN[fi] > 0 && lo.rackKind[fi] >= 0) {                              // the shot lying in the rack's grooves (the game's own ball pictures)
         String bn = cp.GunCrew.KINDS[lo.rackKind[fi]].obj; Art.Obj bo = Art.OBJ.get(bn); boolean bar = Furniture.barRack(t); if (bar) { bn = "BallRound"; bo = Art.OBJ.get(bn); } double bd = bar ? t.w * 0.5 : t.w * Furniture.SLOT_D, bdh = bd;   // a bar shot lies along z: seen end-on it is one ball of the dumbbell
         if (bo != null) for (int sI = 0; sI < Math.min(t.slots, lo.rackN[fi]); sI++) { double[] sp2 = bar ? Furniture.barPos(sI) : Furniture.slotPos(sI); double lx = (fl2 > 0 ? sp2[0] : 1 - sp2[0]) * t.w - hw[0], ly = sp2[1] * t.h - hw[1];

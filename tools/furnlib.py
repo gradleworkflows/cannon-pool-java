@@ -44,10 +44,25 @@ def tex_fill(kind, name, rng, w, h, scale=1.0, vert=False, pick=0):
     oy, ox = int(rng.random() * th), int(rng.random() * tw); ys = (np.arange(h) + oy) % th; xs = (np.arange(w) + ox) % tw
     out = t[ys][:, xs]
     return out
+import colorsys
+LOOKS = [   # look 0 is the default art; 1.. : wood map (species -> species), hue turn of cloth and leather (degrees), texture pick offset
+    {'name': 'Default', 'wood': {}, 'hue': 0, 'pick': 0},
+    {'name': 'Pine and oak', 'wood': {'oak': 'pine', 'mahogany': 'oak', 'walnut': 'oak', 'elm': 'pine', 'teak': 'pine', 'ebony': 'walnut'}, 'hue': 20, 'pick': 1},
+    {'name': 'Dark walnut', 'wood': {'oak': 'walnut', 'mahogany': 'walnut', 'pine': 'walnut', 'elm': 'walnut', 'teak': 'walnut'}, 'hue': -15, 'pick': 1},
+    {'name': 'Mahogany', 'wood': {'oak': 'mahogany', 'pine': 'mahogany', 'walnut': 'mahogany', 'elm': 'mahogany', 'teak': 'mahogany'}, 'hue': 8, 'pick': 1},
+    {'name': 'Old weathered', 'wood': {'oak': 'weathered', 'pine': 'weathered', 'walnut': 'weathered', 'elm': 'weathered', 'teak': 'weathered', 'mahogany': 'weathered'}, 'hue': 45, 'pick': 0},
+    {'name': 'Elm and teak', 'wood': {'oak': 'elm', 'pine': 'teak', 'walnut': 'elm', 'mahogany': 'teak', 'teak': 'elm'}, 'hue': -8, 'pick': 2}]
+LOOK = LOOKS[0]
+def set_look(k):
+    global LOOK; LOOK = LOOKS[k]
+def hue_shift(col):
+    if LOOK['hue'] == 0: return col
+    r, g, b = [c / 255.0 for c in col[:3]]; h, l, sat = colorsys.rgb_to_hls(r, g, b); h = (h + LOOK['hue'] / 360.0) % 1.0
+    return tuple(int(c * 255) for c in colorsys.hls_to_rgb(h, l, sat))
 class Canvas:
     def __init__(self, wg, hg, seed=1):
         self.wg, self.hg = wg, hg; self.W, self.H = int(round(wg * K)), int(round(hg * K))
-        self.rgb = np.zeros((self.H, self.W, 3), np.float32); self.a = np.zeros((self.H, self.W), np.float32); self.rng = np.random.default_rng(seed); self.pick = int(seed) * 7 + int(seed) // 3     # one real texture per piece of furniture (all its parts match)
+        self.rgb = np.zeros((self.H, self.W, 3), np.float32); self.a = np.zeros((self.H, self.W), np.float32); self.rng = np.random.default_rng(seed); self.pick = int(seed) * 7 + int(seed) // 3 + LOOK['pick']     # one real texture per piece of furniture (all its parts match)
     # ---- masks
     def mask(self, fn):
         im = Image.new('L', (self.W, self.H), 0); fn(ImageDraw.Draw(im), K); return im
@@ -69,6 +84,7 @@ class Canvas:
         return self.mask(lambda d, k: d.line([(x0 * k, y0 * k), (x1 * k, y1 * k)], fill=255, width=max(1, int(w * k))))
     # ---- textures
     def wood(self, bb, sp='mahogany', vert=False, tone=1.0, seed=None):
+        sp = LOOK['wood'].get(sp, sp)
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng if seed is None else np.random.default_rng(seed)
         if vert: w, h = h, w
         real = tex_fill('wood', sp, rng, w, h, 1.0, False, self.pick)
@@ -87,12 +103,14 @@ class Canvas:
         if vert: t = np.transpose(t, (1, 0, 2))
         return t
     def _tint(self, kind, name, bb, col, scale):
+        col = hue_shift(col)
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0
         real = tex_fill(kind, name, self.rng, w, h, scale, False, self.pick)
         if real is None: return None
         lum = real.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.45, 1.7)
         return np.array(col, np.float32)[None, None, :] * (0.55 + 0.45 * det[..., None])
     def cloth(self, bb, col, weave=3.0, stripe=None):
+        col = hue_shift(col)
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
         base = self._tint('cloth', 'linen' if sum(col) > 520 else ('wool' if self.pick % 2 else 'canvas'), bb, col, 0.35)
         if base is not None:
