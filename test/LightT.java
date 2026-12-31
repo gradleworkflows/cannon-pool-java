@@ -10,7 +10,7 @@ public class LightT {
     in = new YIn(); y = new Yard(h); for (int i = 0; i < 6; i++) frame();
     List<Dsg.Ship> sh = Dsg.shipsFromText(new String(Files.readAllBytes(Paths.get("/tmp/base_galleon.json"))), "b", new int[1]);
     Method m = Yard.class.getDeclaredMethod("loadShip", Map.class, String.class); m.setAccessible(true); m.invoke(y, sh.get(0).design, "Loaded"); for (int i = 0; i < 6; i++) frame();
-    y.refresh(true); y.interiorOn(); double[] bx = y.hullBox(); y.zoom = 2.6; y.ox = 640 - 2.6 * (bx[0] + bx[1]) / 2; y.oy = 380 - 2.6 * (bx[2] * 0.3 + bx[3] * 0.7); y.refresh(true); for (int i = 0; i < 8; i++) frame(); Thread.sleep(200); for (int i = 0; i < 3; i++) frame();
+    y.refresh(true); y.interiorOn(); double[] bx = y.hullBox(); double Z = System.getenv("Z") == null ? 2.6 : Double.parseDouble(System.getenv("Z")); double CX = System.getenv("CX") == null ? (bx[0] + bx[1]) / 2 : Double.parseDouble(System.getenv("CX")), CY = System.getenv("CY") == null ? bx[2] * 0.3 + bx[3] * 0.7 : Double.parseDouble(System.getenv("CY")); y.zoom = Z; y.ox = 640 - Z * CX; y.oy = 380 - Z * CY; y.refresh(true); for (int i = 0; i < 8; i++) frame(); Thread.sleep(200); for (int i = 0; i < 3; i++) frame();
     y.in = in; y.update(0.016); ui.clear(); y.draw(ui); in.endFrame(); SoftRaster sr = new SoftRaster(1280, 720); sr.clear(18, 52, 84); sr.view(640, 360, 1); sr.draw(ui.rects, null);
     javax.imageio.ImageIO.write(sr.image(), "png", new java.io.File("/tmp/light" + (int) hour + ".png")); System.out.println("lamps " + (y.td.furn == null ? 0 : y.td.furn.size()) + " done");
   }

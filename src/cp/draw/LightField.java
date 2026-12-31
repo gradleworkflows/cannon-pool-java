@@ -59,11 +59,12 @@ public final class LightField {
     for (Design.Wall wl : d.walls) for (double[] e : wl.solid()) seg(solid, W, H, X0, Y0, cell, wl.a[0] + (wl.b[0] - wl.a[0]) * e[0], wl.a[1] + (wl.b[1] - wl.a[1]) * e[0], wl.a[0] + (wl.b[0] - wl.a[0]) * e[1], wl.a[1] + (wl.b[1] - wl.a[1]) * e[1], Math.max(1.2, wl.t / 2));
     for (Design.Win wn : d.windows) rectOpen(solid, W, H, X0, Y0, cell, wn.x - wn.w / 2 - 3, wn.y - wn.h / 2, wn.x + wn.w / 2 + 3, wn.y + wn.h / 2);          // a window is a hole in the wall (3 px each side: through the whole thickness)
     for (Design.HDoor q : d.hdoors) rectOpen(solid, W, H, X0, Y0, cell, q.x - 9, q.y - Design.HDoor.H, q.x + 9, q.y);
+    if (System.getProperty("lf.debug") != null) { try { BufferedImage dbg = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB); for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; dbg.setRGB(i, j, solid[c] ? 0xff5030 : inside[c] ? 0x3050ff : 0x203020); } ImageIO.write(dbg, "png", new java.io.File("/tmp/lf_mask.png")); System.out.println("lf mask " + W + "x" + H + " box " + X0 + "," + Y0 + " cell " + cell); } catch (Exception e) { } }
     // ---- the sun and the moon: marched along their direction
     double[] sunL = dirOf(sk.sunX, sk.sunE), moonL = dirOf(sk.moonX, sk.moonE); float[] sc = sk.sunC; double sunI = Math.min(1, sk.sunV) * 0.95, moonI = Math.min(1, sk.moonV) * 0.22 * (0.3 + 0.7 * sk.moonIll);
     float[] sunLit = new float[W * H], moonLit = new float[W * H];
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; if (solid[c]) continue; if (sunI > 0.01) sunLit[c] = ray(solid, W, H, i, j, sunL) ? 0f : 1f; if (moonI > 0.01) moonLit[c] = ray(solid, W, H, i, j, moonL) ? 0f : 1f; }
-    float[] sunSoft = blur(sunLit, W, H, 2), sunWide = blur(sunLit, W, H, (int) Math.max(3, 22 / cell)), moonSoft = blur(moonLit, W, H, 2);
+    float[] sunSoft = blur(sunLit, W, H, 3), sunWide = blur(sunLit, W, H, (int) Math.max(3, 22 / cell)), moonSoft = blur(moonLit, W, H, 2);
     // ---- the lamps: each marched to every cell in its reach (three sample points, so a shadow edge is soft)
     float[] lampR = new float[W * H], lampG = new float[W * H], lampB = new float[W * H];
     for (Lamp l : lamps) { double[][] off = { { 0, 0 }, { -3, -1.5 }, { 3, 1.5 } }; int i0 = (int) Math.max(0, (l.x - l.r - X0) / cell), i1 = (int) Math.min(W - 1, (l.x + l.r - X0) / cell), j0 = (int) Math.max(0, (l.y - l.r - Y0) / cell), j1 = (int) Math.min(H - 1, (l.y + l.r - Y0) / cell);
@@ -96,6 +97,12 @@ public final class LightField {
       double gx = lampS[j * W + Math.min(W - 1, i + 1)] - lampS[j * W + Math.max(0, i - 1)], gy = lampS[Math.min(H - 1, j + 1) * W + i] - lampS[Math.max(0, j - 1) * W + i], gl = Math.hypot(gx, gy);
       double vx = sunL[0] * sunSoft[c] * sunI + moonL[0] * moonSoft[c] * moonI * 2, vy = sunL[1] * sunSoft[c] * sunI + moonL[1] * moonSoft[c] * moonI * 2; if (gl > 1e-5) { double k = Math.min(1.2, lampS[c] * 1.4) / gl; vx += gx * k; vy += gy * k; }
       double vl = Math.hypot(vx, vy); dxs[c] = (float) (vl > 1e-4 ? vx / vl : 0); dys[c] = (float) (vl > 1e-4 ? vy / vl : 0); sts[c] = (float) Math.min(1, vl); }
+    {   // the hull planking is drawn a little outside the section too: out to 10 px beyond the air the light fades into daylight, so the wall has one brightness all round and no hard edge
+      int D = Math.max(2, (int) Math.ceil(10 / cell)); float[] nr = mr.clone(), ng = mg.clone(), nb = mb.clone();
+      for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; if (inside[c] || solid[c]) continue; double best = 1e9; int bc = -1;
+        for (int b = -D; b <= D; b++) for (int a = -D; a <= D; a++) { int u = i + a, v = j + b; if (u < 0 || v < 0 || u >= W || v >= H) continue; int c2 = v * W + u; if (!inside[c2] || solid[c2]) continue; double dd = Math.hypot(a, b); if (dd < best) { best = dd; bc = c2; } }
+        if (bc >= 0 && best <= D) { double w = 1 - best / (D + 0.5); nr[c] = (float) (mr[c] + (mr[bc] - mr[c]) * w); ng[c] = (float) (mg[c] + (mg[bc] - mg[c]) * w); nb[c] = (float) (mb[c] + (mb[bc] - mb[c]) * w); } }
+      mr = nr; mg = ng; mb = nb; }
     mr = blur(mr, W, H, 2); mg = blur(mg, W, H, 2); mb = blur(mb, W, H, 2); sts = blur(sts, W, H, 1);                       // no hard seams: the hull wall, the deck edges and the outside melt into each other
     int fade = Math.max(3, (int) (14 / cell));
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; double e = Math.min(1, Math.min(Math.min(i, W - 1 - i), Math.min(j, H - 1 - j)) / (double) fade);        // at the picture's border the light comes back to plain daylight
@@ -119,7 +126,7 @@ public final class LightField {
   }
   /** does the way from this cell toward (dx, dy) meet something solid before it leaves the picture? */
   static boolean ray(boolean[] s, int W, int H, int i, int j, double[] L) {
-    double x = i + 0.5, y = j + 0.5; for (int k = 0; k < 4000; k++) { x += L[0] * 0.5; y += L[1] * 0.5; int u = (int) Math.floor(x), v = (int) Math.floor(y); if (u < 0 || v < 0 || u >= W || v >= H) return false; if (s[v * W + u]) return true; } return false;
+    double x = i + 0.5, y = j + 0.5; for (int k = 0; k < 4000; k++) { x += L[0] * 0.5; y += L[1] * 0.5; int u = (int) Math.floor(x), v = (int) Math.floor(y); if (u < 0 || v < 0 || u >= W || v >= H) return false; if (k >= 4 && s[v * W + u]) return true; } return false;       // the first 2 cells are the wall's own skin: no self-shadow teeth along a slanted hull
   }
   /** is the straight way from the lamp to the point free of solid cells? */
   static boolean clear(boolean[] s, int W, int H, double X0, double Y0, double cell, double ax, double ay, double bx, double by) {
