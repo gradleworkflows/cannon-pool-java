@@ -6111,6 +6111,34 @@
    "ox": 336.0,
    "oy": 348.0,
    "file": "OBJ_hammock__5.png"
+  },
+  "BunkBed__6": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__6.png"
+  },
+  "Hammock__6": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__6.png"
+  },
+  "BunkBed__7": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__7.png"
+  },
+  "Hammock__7": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__7.png"
   }
  },
  "GUI_ART": {

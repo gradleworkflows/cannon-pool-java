@@ -109,14 +109,34 @@ class Canvas:
         if real is None: return None
         lum = real.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.45, 1.7)
         return np.array(col, np.float32)[None, None, :] * (0.55 + 0.45 * det[..., None])
+    def fabric(self, bb, name, col=None, scale=0.5, contrast=1.6, hue=0.0):
+        """a real cloth map (res/textures/cloth/<name>.jpg). col=None keeps its own colours (plaid, gingham, knit); else it is recoloured to col keeping the weave light and dark."""
+        x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0
+        f = tex_file('cloth', name, 0)
+        if f is None: return self.cloth(bb, col or (180, 170, 150))
+        real = tex_fill('cloth', name, self.rng, w, h, scale, False, 0)
+        if col is None:
+            if hue:
+                import colorsys
+                v = real / 255.0; mx = v.max(axis=2); mn = v.min(axis=2); d = mx - mn + 1e-6
+                r, g, b = v[..., 0], v[..., 1], v[..., 2]
+                hh = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) / 6.0; hh = (hh + hue / 360.0) % 1.0
+                ss = d / (mx + 1e-6); i = np.floor(hh * 6).astype(int) % 6; ff = hh * 6 - np.floor(hh * 6); p_ = mx * (1 - ss); q = mx * (1 - ff * ss); t = mx * (1 - (1 - ff) * ss)
+                out = np.zeros_like(v); 
+                for k, (a_, b_, c_) in enumerate([(mx, t, p_), (q, mx, p_), (p_, mx, t), (p_, q, mx), (t, p_, mx), (mx, p_, q)]):
+                    m = (i == k); out[..., 0] = np.where(m, a_, out[..., 0]); out[..., 1] = np.where(m, b_, out[..., 1]); out[..., 2] = np.where(m, c_, out[..., 2])
+                return out * 255.0
+            return real
+        lum = real.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.2, 2.2)
+        return np.clip(np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * contrast), 0, 255)
     def cloth(self, bb, col, weave=3.0, stripe=None):
         col = hue_shift(col)
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
-        base = self._tint('cloth', 'linen' if sum(col) > 520 else ('wool' if self.pick % 2 else 'canvas'), bb, col, 0.35)
+        base = self.fabric(bb, ('linen_1', 'knit_1', 'wool_1')[self.pick % 3] if sum(col) > 520 else ('wool_1', 'twill_1', 'canvas_1')[self.pick % 3], col, 0.4, 1.5)
         if base is not None:
             if stripe is not None:
                 sc, per, wd = stripe; xs = np.arange(w, dtype=np.float32)[None, :]; m = (np.mod(xs, per * K) < wd * K)[..., None]
-                alt = self._tint('cloth', 'wool', bb, sc, 0.35); base = np.where(m, alt, base)
+                alt = self.fabric(bb, 'wool_1', sc, 0.4, 1.5); base = np.where(m, alt, base)
             return base
         xs = np.arange(w, dtype=np.float32)[None, :]; ys = np.arange(h, dtype=np.float32)[:, None]
         wv = 0.5 + 0.22 * np.sin(xs * (2 * np.pi / (K * 0.06 * weave))) * np.sin(ys * (2 * np.pi / (K * 0.06 * weave))) + 0.12 * (smooth(rng, w, h, 40, 40) - 0.5)

@@ -24,7 +24,7 @@ public final class Design {
     public double len() { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
     public Beam asBeam() { Beam r = new Beam(); r.a = a.clone(); r.b = b.clone(); r.t = t; r.w = w; return r; } }
   /** a two-tier bunk bed standing on a floor: (x, y) is the middle of its feet; two crew sleep in it */
-  public static final class Bed { public static final String[] LOOK_NAMES = { "Plain linen", "Red wool", "Blue wool", "Green wool", "Striped ticking", "Brown twill" }; public double x, y; public int look; public boolean flip, hammock;      // hammock: one sailor, slung above the floor (smaller than a four-tier bunk)
+  public static final class Bed { public static final String[] LOOK_NAMES = { "Plain linen", "Red wool", "Blue knit", "Green twill", "Red plaid", "Dark plaid", "Brown canvas", "Cream knit" }; public double x, y; public int look; public boolean flip, hammock;      // hammock: one sailor, slung above the floor (smaller than a four-tier bunk)
     public double w() { return hammock ? Nav.HAM_W : Nav.BED_W; } public double h() { return hammock ? Nav.HAM_H : Nav.BED_H; } public int cap() { return hammock ? 1 : Nav.BUNKS; } }
   /** a stair: bottom end (x0, y0) on a floor, top end (x1, y1) on the floor above (or the weather deck) */
   public static final class Stair { public double x0, y0, x1, y1; public int w, kind; /* 0..6, see GfxInside.STAIR_KINDS */ public double len() { return Math.hypot(x1 - x0, y1 - y0); } }
