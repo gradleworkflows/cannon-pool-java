@@ -3,7 +3,7 @@
 Coordinates are in game px (28.2 px = 1 m); a Canvas turns them into a sprite PX output pixels per game px (supersampled SS times)."""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-PX = 14          # output pixels per game px
+PX = 18          # output pixels per game px
 SS = 2           # supersampling
 K = PX * SS      # internal pixels per game px
 
@@ -170,13 +170,20 @@ class Canvas:
             pad = int(K * 1.6); big = Image.fromarray((np.asarray(m) ).astype(np.uint8)).filter(ImageFilter.GaussianBlur(K * 0.55))
             sh = np.asarray(big, np.float32) / 255.0; sh = np.roll(np.roll(sh, int(K * 0.5), 0), int(K * 0.25), 1) * shadow
             self.rgb *= (1 - sh * (self.a > 0.05))[..., None]
-        bl = np.asarray(Image.fromarray((sub * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(K * 0.28 * bevel + 0.01)), np.float32) / 255.0
-        gy, gx = np.gradient(bl); lit = np.clip(1 + (-gx * 0.45 - gy * 0.6) * K * 0.5 * bevel, 0.55, 1.28)
+        im8 = Image.fromarray((sub * 255).astype(np.uint8))
+        bl = np.asarray(im8.filter(ImageFilter.GaussianBlur(K * 0.28 * bevel + 0.01)), np.float32) / 255.0
+        b2 = np.asarray(im8.filter(ImageFilter.GaussianBlur(K * 0.07 * max(bevel, 0.4) + 0.01)), np.float32) / 255.0
+        gy, gx = np.gradient(bl); gy2, gx2 = np.gradient(b2)
+        lit = np.clip(1 + (-gx * 0.45 - gy * 0.6) * K * 0.5 * bevel + (-gx2 * 0.5 - gy2 * 0.8) * K * 0.2 * bevel, 0.5, 1.4)    # a soft roundness plus a crisp edge that catches the light
         ine = np.clip(bl * 1.6, 0, 1)                      # darker towards the very edge (rounded)
         sh2 = lit * (0.82 + 0.18 * ine)
         if cyl is not None:
             cx0, cx1 = cyl; xx = np.linspace(0, 1, x1 - x0)[None, :]; sh2 = sh2 * (0.7 + 0.5 * np.exp(-((xx - 0.33) / 0.22) ** 2) - 0.25 * np.clip((xx - 0.7) / 0.3, 0, 1))
         col = np.clip(tex * sh2[..., None], 0, 255)
+        nm = getattr(texfn, '__name__', ''); spec = 0.7 if nm in ('brass_tex', 'gold_tex') else 0.3 if nm == 'iron_tex' else 0.0
+        if spec:                                           # a bright glint on the metal where the surface faces the light
+            g = np.clip((-gx2 * 0.7 - gy2 * 1.0) * K * 0.35 * max(bevel, 0.6), 0, 1) ** 1.4
+            col = np.clip(col + (g * 255 * spec)[..., None] * np.array([1.0, 0.92, 0.7])[None, None, :], 0, 255)
         al = self.a[y0:y1, x0:x1]; na = sub + al * (1 - sub)
         self.rgb[y0:y1, x0:x1] = np.where(sub[..., None] > 0, col * sub[..., None] + self.rgb[y0:y1, x0:x1] * (1 - sub[..., None]), self.rgb[y0:y1, x0:x1])
         self.a[y0:y1, x0:x1] = na
@@ -185,7 +192,7 @@ class Canvas:
     def image(self):
         out = np.concatenate([np.clip(self.rgb, 0, 255), np.clip(self.a, 0, 1)[..., None] * 255], axis=2).astype(np.uint8)
         im = Image.fromarray(out, 'RGBA').resize((int(round(self.wg * PX)), int(round(self.hg * PX))), Image.LANCZOS)
-        return im
+        return im.filter(ImageFilter.UnsharpMask(radius=1.4, percent=55, threshold=2))
 
 def brass_fitting(cv, x, y, w, h, kind='pull'):
     """a small brass piece: a drop pull (kind='pull'), a keyhole plate, a corner cap, a hinge"""

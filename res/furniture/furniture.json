@@ -3,144 +3,144 @@
  "items": {
   "mess_table": {
    "file": "mess_table.png",
-   "src_w": 750,
-   "src_h": 683,
+   "src_w": 965,
+   "src_h": 878,
    "w": 53.6,
    "h": 48.8,
    "anchor": "bottom"
   },
   "galley_dresser": {
    "file": "galley_dresser.png",
-   "src_w": 699,
-   "src_h": 750,
+   "src_w": 898,
+   "src_h": 965,
    "w": 49.9,
    "h": 53.6,
    "anchor": "bottom"
   },
   "cask": {
    "file": "cask.png",
-   "src_w": 476,
-   "src_h": 455,
+   "src_w": 612,
+   "src_h": 585,
    "w": 34,
    "h": 32.5,
    "anchor": "bottom"
   },
   "dropleaf_table": {
    "file": "dropleaf_table.png",
-   "src_w": 417,
-   "src_h": 297,
+   "src_w": 536,
+   "src_h": 382,
    "w": 29.8,
    "h": 21.2,
    "anchor": "bottom"
   },
   "meat_safe": {
    "file": "meat_safe.png",
-   "src_w": 489,
-   "src_h": 594,
+   "src_w": 628,
+   "src_h": 763,
    "w": 34.9,
    "h": 42.4,
    "anchor": "bottom"
   },
   "plate_rack": {
    "file": "plate_rack.png",
-   "src_w": 501,
-   "src_h": 514,
+   "src_w": 644,
+   "src_h": 661,
    "w": 35.8,
    "h": 36.7,
    "anchor": "bottom"
   },
   "sideboard": {
    "file": "sideboard.png",
-   "src_w": 518,
-   "src_h": 455,
+   "src_w": 666,
+   "src_h": 585,
    "w": 37,
    "h": 32.5,
    "anchor": "bottom"
   },
   "sea_chest": {
    "file": "sea_chest.png",
-   "src_w": 330,
-   "src_h": 197,
+   "src_w": 425,
+   "src_h": 254,
    "w": 23.6,
    "h": 14.1,
    "anchor": "bottom"
   },
   "armchair": {
    "file": "armchair.png",
-   "src_w": 276,
-   "src_h": 414,
+   "src_w": 355,
+   "src_h": 533,
    "w": 19.7,
    "h": 29.6,
    "anchor": "bottom"
   },
   "bachelor_chest": {
    "file": "bachelor_chest.png",
-   "src_w": 333,
-   "src_h": 336,
+   "src_w": 428,
+   "src_h": 432,
    "w": 23.8,
    "h": 24.0,
    "anchor": "bottom"
   },
   "lowboy_table": {
    "file": "lowboy_table.png",
-   "src_w": 266,
-   "src_h": 297,
+   "src_w": 342,
+   "src_h": 382,
    "w": 19.0,
    "h": 21.2,
    "anchor": "bottom"
   },
   "secretary": {
    "file": "secretary.png",
-   "src_w": 365,
-   "src_h": 672,
+   "src_w": 470,
+   "src_h": 864,
    "w": 26.1,
    "h": 48.0,
    "anchor": "bottom"
   },
   "tilt_table": {
    "file": "tilt_table.png",
-   "src_w": 294,
-   "src_h": 284,
+   "src_w": 378,
+   "src_h": 365,
    "w": 21.0,
    "h": 20.3,
    "anchor": "bottom"
   },
   "wing_chair": {
    "file": "wing_chair.png",
-   "src_w": 274,
-   "src_h": 434,
+   "src_w": 353,
+   "src_h": 558,
    "w": 19.6,
    "h": 31.0,
    "anchor": "bottom"
   },
   "dressing_table": {
    "file": "dressing_table.png",
-   "src_w": 424,
-   "src_h": 316,
+   "src_w": 545,
+   "src_h": 407,
    "w": 30.3,
    "h": 22.6,
    "anchor": "bottom"
   },
   "highboy": {
    "file": "highboy.png",
-   "src_w": 353,
-   "src_h": 672,
+   "src_w": 454,
+   "src_h": 864,
    "w": 25.2,
    "h": 48.0,
    "anchor": "bottom"
   },
   "side_chair": {
    "file": "side_chair.png",
-   "src_w": 218,
-   "src_h": 375,
+   "src_w": 281,
+   "src_h": 482,
    "w": 15.6,
    "h": 26.8,
    "anchor": "bottom"
   },
   "writing_table": {
    "file": "writing_table.png",
-   "src_w": 333,
-   "src_h": 297,
+   "src_w": 428,
+   "src_h": 382,
    "w": 23.8,
    "h": 21.2,
    "anchor": "bottom"
@@ -179,304 +179,304 @@
   },
   "stool": {
    "file": "stool.png",
-   "src_w": 182,
-   "src_h": 210,
+   "src_w": 234,
+   "src_h": 270,
    "w": 13,
    "h": 15,
    "anchor": "bottom"
   },
   "domestic_chair": {
    "file": "domestic_chair.png",
-   "src_w": 224,
-   "src_h": 378,
+   "src_w": 288,
+   "src_h": 486,
    "w": 16,
    "h": 27,
    "anchor": "bottom"
   },
   "windsor_chair": {
    "file": "windsor_chair.png",
-   "src_w": 224,
-   "src_h": 378,
+   "src_w": 288,
+   "src_h": 486,
    "w": 16,
    "h": 27,
    "anchor": "bottom"
   },
   "folding_chair": {
    "file": "folding_chair.png",
-   "src_w": 210,
-   "src_h": 336,
+   "src_w": 270,
+   "src_h": 432,
    "w": 15,
    "h": 24,
    "anchor": "bottom"
   },
   "concertina_chair": {
    "file": "concertina_chair.png",
-   "src_w": 238,
-   "src_h": 364,
+   "src_w": 306,
+   "src_h": 468,
    "w": 17,
    "h": 26,
    "anchor": "bottom"
   },
   "mess_bench": {
    "file": "mess_bench.png",
-   "src_w": 616,
-   "src_h": 210,
+   "src_w": 792,
+   "src_h": 270,
    "w": 44,
    "h": 15,
    "anchor": "bottom"
   },
   "built_in_bench": {
    "file": "built_in_bench.png",
-   "src_w": 728,
-   "src_h": 336,
+   "src_w": 936,
+   "src_h": 432,
    "w": 52,
    "h": 24,
    "anchor": "bottom"
   },
   "transom_bench": {
    "file": "transom_bench.png",
-   "src_w": 840,
-   "src_h": 336,
+   "src_w": 1080,
+   "src_h": 432,
    "w": 60,
    "h": 24,
    "anchor": "bottom"
   },
   "captain_dining_table": {
    "file": "captain_dining_table.png",
-   "src_w": 784,
-   "src_h": 378,
+   "src_w": 1008,
+   "src_h": 486,
    "w": 56,
    "h": 27,
    "anchor": "bottom"
   },
   "wardroom_table": {
    "file": "wardroom_table.png",
-   "src_w": 980,
-   "src_h": 392,
+   "src_w": 1260,
+   "src_h": 504,
    "w": 70,
    "h": 28,
    "anchor": "bottom"
   },
   "navigation_table": {
    "file": "navigation_table.png",
-   "src_w": 616,
-   "src_h": 434,
+   "src_w": 792,
+   "src_h": 558,
    "w": 44,
    "h": 31,
    "anchor": "bottom"
   },
   "davenport_desk": {
    "file": "davenport_desk.png",
-   "src_w": 392,
-   "src_h": 434,
+   "src_w": 504,
+   "src_h": 558,
    "w": 28,
    "h": 31,
    "anchor": "bottom"
   },
   "lap_desk": {
    "file": "lap_desk.png",
-   "src_w": 196,
-   "src_h": 112,
+   "src_w": 252,
+   "src_h": 144,
    "w": 14,
    "h": 8,
    "anchor": "bottom"
   },
   "writing_slope": {
    "file": "writing_slope.png",
-   "src_w": 210,
-   "src_h": 126,
+   "src_w": 270,
+   "src_h": 162,
    "w": 15,
    "h": 9,
    "anchor": "bottom"
   },
   "campaign_chest": {
    "file": "campaign_chest.png",
-   "src_w": 392,
-   "src_h": 308,
+   "src_w": 504,
+   "src_h": 396,
    "w": 28,
    "h": 22,
    "anchor": "bottom"
   },
   "buffet_cupboard": {
    "file": "buffet_cupboard.png",
-   "src_w": 532,
-   "src_h": 518,
+   "src_w": 684,
+   "src_h": 666,
    "w": 38,
    "h": 37,
    "anchor": "bottom"
   },
   "built_in_berth": {
    "file": "built_in_berth.png",
-   "src_w": 812,
-   "src_h": 518,
+   "src_w": 1044,
+   "src_h": 666,
    "w": 58,
    "h": 37,
    "anchor": "bottom"
   },
   "cot_frame": {
    "file": "cot_frame.png",
-   "src_w": 728,
-   "src_h": 336,
+   "src_w": 936,
+   "src_h": 432,
    "w": 52,
    "h": 24,
    "anchor": "bottom"
   },
   "captain_desk": {
    "file": "captain_desk.png",
-   "src_w": 592,
-   "src_h": 490,
+   "src_w": 761,
+   "src_h": 630,
    "w": 42.3,
    "h": 35.0,
    "anchor": "bottom"
   },
   "captain_bed": {
    "file": "captain_bed.png",
-   "src_w": 790,
-   "src_h": 640,
+   "src_w": 1015,
+   "src_h": 823,
    "w": 56.4,
    "h": 45.7,
    "anchor": "bottom"
   },
   "peg_rack": {
    "file": "peg_rack.png",
-   "src_w": 584,
-   "src_h": 631,
+   "src_w": 751,
+   "src_h": 812,
    "w": 41.7,
    "h": 45.1,
    "anchor": "bottom"
   },
   "wardrobe": {
    "file": "wardrobe.png",
-   "src_w": 686,
-   "src_h": 790,
+   "src_w": 882,
+   "src_h": 1015,
    "w": 49.0,
    "h": 56.4,
    "anchor": "bottom"
   },
   "nav_desk": {
    "file": "nav_desk.png",
-   "src_w": 616,
-   "src_h": 434,
+   "src_w": 792,
+   "src_h": 558,
    "w": 44,
    "h": 31,
    "anchor": "bottom"
   },
   "chest_of_drawers": {
    "file": "chest_of_drawers.png",
-   "src_w": 514,
-   "src_h": 395,
+   "src_w": 661,
+   "src_h": 508,
    "w": 36.7,
    "h": 28.2,
    "anchor": "bottom"
   },
   "chart_table": {
    "file": "chart_table.png",
-   "src_w": 553,
-   "src_h": 392,
+   "src_w": 711,
+   "src_h": 504,
    "w": 39.5,
    "h": 28.0,
    "anchor": "bottom"
   },
   "bookcase": {
    "file": "bookcase.png",
-   "src_w": 671,
-   "src_h": 790,
+   "src_w": 862,
+   "src_h": 1015,
    "w": 47.9,
    "h": 56.4,
    "anchor": "bottom"
   },
   "writing_desk": {
    "file": "writing_desk.png",
-   "src_w": 514,
-   "src_h": 447,
+   "src_w": 661,
+   "src_h": 574,
    "w": 36.7,
    "h": 31.9,
    "anchor": "bottom"
   },
   "glazed_cabinet": {
    "file": "glazed_cabinet.png",
-   "src_w": 745,
-   "src_h": 750,
+   "src_w": 958,
+   "src_h": 965,
    "w": 53.2,
    "h": 53.6,
    "anchor": "bottom"
   },
   "galley_stove": {
    "file": "galley_stove.png",
-   "src_w": 594,
-   "src_h": 553,
+   "src_w": 763,
+   "src_h": 711,
    "w": 42.4,
    "h": 39.5,
    "anchor": "bottom"
   },
   "kitchen_table": {
    "file": "kitchen_table.png",
-   "src_w": 631,
-   "src_h": 356,
+   "src_w": 812,
+   "src_h": 457,
    "w": 45.1,
    "h": 25.4,
    "anchor": "bottom"
   },
   "pantry": {
    "file": "pantry.png",
-   "src_w": 729,
-   "src_h": 592,
+   "src_w": 938,
+   "src_h": 761,
    "w": 52.1,
    "h": 42.3,
    "anchor": "bottom"
   },
   "operating_table": {
    "file": "operating_table.png",
-   "src_w": 671,
-   "src_h": 316,
+   "src_w": 862,
+   "src_h": 407,
    "w": 47.9,
    "h": 22.6,
    "anchor": "bottom"
   },
   "instrument_table": {
    "file": "instrument_table.png",
-   "src_w": 395,
-   "src_h": 354,
+   "src_w": 508,
+   "src_h": 455,
    "w": 28.2,
    "h": 25.3,
    "anchor": "bottom"
   },
   "apothecary": {
    "file": "apothecary.png",
-   "src_w": 413,
-   "src_h": 514,
+   "src_w": 531,
+   "src_h": 661,
    "w": 29.5,
    "h": 36.7,
    "anchor": "bottom"
   },
   "washstand": {
    "file": "washstand.png",
-   "src_w": 356,
-   "src_h": 353,
+   "src_w": 457,
+   "src_h": 454,
    "w": 25.4,
    "h": 25.2,
    "anchor": "bottom"
   },
   "iron_chest": {
    "file": "iron_chest.png",
-   "src_w": 434,
-   "src_h": 290,
+   "src_w": 558,
+   "src_h": 373,
    "w": 31.0,
    "h": 20.7,
    "anchor": "bottom"
   },
   "long_table": {
    "file": "long_table.png",
-   "src_w": 868,
-   "src_h": 406,
+   "src_w": 1116,
+   "src_h": 522,
    "w": 62.0,
    "h": 29.0,
    "anchor": "bottom"
   },
   "settle_bench": {
    "file": "settle_bench.png",
-   "src_w": 514,
-   "src_h": 379,
+   "src_w": 661,
+   "src_h": 488,
    "w": 36.7,
    "h": 27.1,
    "anchor": "bottom"

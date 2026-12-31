@@ -135,7 +135,6 @@ def mk_plate_rack():
     return cv
 def mk_sideboard():
     cv = cabinet(37, 32.5, 39, 'mahogany', 2, 1)
-    for x in (9.6, 18.5, 27.4): cv.put(cv.ell(x - 1.3, 1.6, x + 1.3, 5.0), lambda bb: cv.flat(bb, (14, 9, 6), 0.1), bevel=0.3)       # empty bottle recesses
     return cv
 def mk_mess_table():
     cv = Canvas(53.6, 48.8, 40); sp = 'pine'

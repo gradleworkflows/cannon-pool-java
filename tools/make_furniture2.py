@@ -13,6 +13,9 @@ def post(cv, cx, y0, y1, prof, sp, shadow=0.4, tone=1.0):
     m = cv.turned(cx, y0, y1, prof); cv.put(m, lambda bb: cv.wood(bb, sp, True, tone), bevel=0.6, shadow=shadow, cyl=(0, 1))
 def slab(cv, x0, y0, x1, y1, sp, r=0.3, vert=False, shadow=0.35, tone=1.0, bevel=1.0):
     cv.put(cv.box(x0, y0, x1, y1, r), lambda bb: cv.wood(bb, sp, vert, tone), bevel=bevel, shadow=shadow)
+    if x1 - x0 > 3 and y1 - y0 > 1.1 and shadow > 0:                                  # a rounded edge: a bright line on top, a dark line under it
+        cv.put(cv.box(x0 + 0.25, y0 + 0.08, x1 - 0.25, y0 + 0.22), lambda bb: cv.flat(bb, (255, 226, 190), 0.1), bevel=0.15)
+        cv.put(cv.box(x0 + 0.25, y1 - 0.28, x1 - 0.25, y1 - 0.1), lambda bb: cv.flat(bb, (18, 9, 5), 0.1), bevel=0.15)
 def rod(cv, x0, y0, x1, y1, w, sp, shadow=0.3, tone=1.0):
     cv.put(cv.line(x0, y0, x1, y1, w), lambda bb: cv.wood(bb, sp, abs(y1 - y0) > abs(x1 - x0), tone), bevel=0.7, shadow=shadow)
 def quad(cv, pts, sp, vert=True, shadow=0.35, tone=1.0, bevel=0.8):
@@ -25,10 +28,20 @@ def panel(cv, x0, y0, x1, y1, sp, inset=0.9, tone=0.78):
     cv.put(cv.box(ix0 - 0.18, iy0 - 0.18, ix1 + 0.18, iy1 + 0.18), lambda bb: cv.flat(bb, (14, 8, 5), 0.1), bevel=0.1)          # the dark groove
     cv.put(cv.box(ix0, iy0, ix1, iy1, 0.1), lambda bb: cv.wood(bb, sp, (iy1 - iy0) > (ix1 - ix0) * 1.3, tone), bevel=1.3, shadow=0.0)
     m = min(0.45, inset * 0.45)
+    if ix1 - ix0 > 6 and iy1 - iy0 > 5: stringing(cv, ix0 + m * 2.2, iy0 + m * 2.2, ix1 - m * 2.2, iy1 - m * 2.2)
+    if ix1 - ix0 > 9 and iy1 - iy0 > 9: rosette(cv, (ix0 + ix1) / 2, (iy0 + iy1) / 2, min(1.6, (ix1 - ix0) * 0.12))
     cv.put(cv.box(ix0 + m, iy0 + m, ix1 - m, iy0 + m * 1.5), lambda bb: cv.flat(bb, (255, 232, 200), 0.1), bevel=0.1)       # moulding highlights
     cv.put(cv.box(ix0 + m, iy0 + m, ix0 + m * 1.5, iy1 - m), lambda bb: cv.flat(bb, (255, 232, 200), 0.1), bevel=0.1)
     cv.put(cv.box(ix0 + m, iy1 - m * 1.5, ix1 - m, iy1 - m), lambda bb: cv.flat(bb, (20, 10, 6), 0.1), bevel=0.1)
     cv.put(cv.box(ix1 - m * 1.5, iy0 + m, ix1 - m, iy1 - m), lambda bb: cv.flat(bb, (20, 10, 6), 0.1), bevel=0.1)
+def stringing(cv, x0, y0, x1, y1, col=(224, 196, 140)):
+    for (a, b, c, d) in ((x0, y0, x1, y0 + 0.12), (x0, y1 - 0.12, x1, y1), (x0, y0, x0 + 0.12, y1), (x1 - 0.12, y0, x1, y1)):
+        cv.put(cv.box(a, b, c, d), lambda bb: cv.flat(bb, col, 0.1), bevel=0.1)
+def rosette(cv, x, y, r, sp='oak'):
+    cv.put(cv.ell(x - r, y - r, x + r, y + r), lambda bb: cv.wood(bb, sp, False, 0.85), bevel=1.6, shadow=0.35)
+    for k in range(8):
+        a = k * np.pi / 4; cv.put(cv.ell(x + np.cos(a) * r * 0.5 - r * 0.28, y + np.sin(a) * r * 0.5 - r * 0.28, x + np.cos(a) * r * 0.5 + r * 0.28, y + np.sin(a) * r * 0.5 + r * 0.28), lambda bb: cv.wood(bb, sp, False, 1.15), bevel=1.2)
+    cv.put(cv.ell(x - r * 0.25, y - r * 0.25, x + r * 0.25, y + r * 0.25), cv.brass_tex, bevel=1.5, shadow=0.2)
 def hinges(cv, x, y0, y1, side=1):
     for y in (y0 + 1.2, y1 - 1.2):
         cv.put(cv.box(x - 0.9 * side if side > 0 else x, y - 0.35, x if side > 0 else x + 0.9, y + 0.35, 0.1), cv.iron_tex, bevel=1.2, shadow=0.3)
@@ -322,8 +335,8 @@ def main():
     todo = [it for it in ITEMS if not args or it[0] in args]; made = {}
     for id_, fn in todo:
         cv = fn(); im = cv.image()
-        if look:                         # the extra looks are drawn at 10 px per game px and kept in 256 colours: small files
-            im = im.resize((int(round(cv.wg * 10)), int(round(cv.hg * 10))), Image.LANCZOS).quantize(256, method=Image.FASTOCTREE, dither=Image.NONE)
+        if look: im = im.resize((int(round(cv.wg * 12)), int(round(cv.hg * 12))), Image.LANCZOS)       # the extra looks are drawn smaller
+        im = im.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE)                       # 256 colours: small files
         made[id_] = (im, cv.wg, cv.hg); print(id_, im.size, flush=True)
         if reg: im.save(os.path.join(R, 'res/art/OBJ_furn_%s%s.png' % (id_, '__%d' % look if look else '')), optimize=True)
     if reg:
