@@ -56,6 +56,7 @@ public final class Roster {
   public static final String[] WARM = { "rum", "brandy", "madeira", "port", "tea", "coffee", "soup", "condensed", "ginger", "butter", "suet", "muttonsuet", "honey" };
   /** how much a job keeps a man in the open (1 on deck all day, less for the men who work below) */
   static double exposure(String job) { if (job == null) return 0.8; switch (job) { case "sailing_master": case "mate": case "bosun": case "quartermaster": return 1; case "gunner": return 0.7; case "carpenter": return 0.6; case "cooper": case "surgeon": return 0.4; default: return 0.3; } }
+  public static double keep = 1;                                  // how well the ship's food furniture keeps the food (1 = barrels only)
   public double citrus = START_CITRUS;
   /** the other foods of the larder, by Food id (units; spoiled by the day, eaten fresh-first) */
   public final LinkedHashMap<String, Double> larder = new LinkedHashMap<>();
@@ -146,8 +147,8 @@ public final class Roster {
   public void tick(double days) { tick(days, null); }
   public void tick(double days, double[] q) {
     if (days <= 0) return; day += days; forgeTick(days); List<Sailor> crew = aboard(); if (q == null) q = Jobs.quality(crew);
-    food -= food * (1 - Math.exp(-Jobs.spoil(q) * days));                                              // barrels: what spoils
-    double rel = Jobs.spoil(q) / 0.008;                                                                  // the cooper's effect on every other food (1 at a normal cooper)
+    food -= food * (1 - Math.exp(-Jobs.spoil(q) * keep * days));                                              // barrels: what spoils
+    double rel = Jobs.spoil(q) / 0.008 * keep;                                                                  // the cooper's effect on every other food (1 at a normal cooper)
     for (Iterator<Map.Entry<String, Double>> it = larder.entrySet().iterator(); it.hasNext(); ) { Map.Entry<String, Double> e = it.next(); Food f = Food.get(e.getKey()); if (f == null) { it.remove(); continue; } double v = e.getValue() * Math.exp(-f.spoil * rel * days); if (v < 1e-4) it.remove(); else e.setValue(v); }
     double need = crew.size() * EAT_PER_DAY * Jobs.meals(q) * Jobs.waste(q) * days, left = need, protect = 0;
     if (left > 0 && !larder.isEmpty()) {                                                                 // the cook serves what spoils fastest first

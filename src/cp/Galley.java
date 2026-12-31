@@ -11,6 +11,7 @@ public final class Galley {
     public double progress() { return Math.min(1, prog / need); } }
   public static final class Hob { public final int furn, slot; public int node; public double fx; public Dish dish; public Crew reserved; Hob(int f, int s) { furn = f; slot = s; } }
   static final Object[][] MENU = { { "stockfish", 50.0, 26.0, 6 }, { "salt pork stew", 70.0, 30.0, 8 }, { "pease pottage", 45.0, 22.0, 8 }, { "burgoo", 40.0, 20.0, 10 }, { "fish chowder", 60.0, 26.0, 6 }, { "biscuit hash", 30.0, 16.0, 5 } };
+  public static final double NEED = 1.0;                  // sailor-days of food a dish takes out of the stores
   public static double PERIOD = 240;                      // seconds an awake man goes on one portion
   public static final ArrayList<String> LOG = new ArrayList<>();
   void log(String s) { if (LOG.size() < 400) LOG.add(String.format("%6.0fs L%d %s", sq.mainSq().t, sq.layerNo, s)); }
@@ -37,7 +38,7 @@ public final class Galley {
       if (d.scorch >= 1) { d.state = 2; burnt++; log(d.name + " BURNT"); if (World.S != null && sq.body != null && sq.body == World.S.player) World.S.say("Cook: the " + d.name + " has burnt!"); } }
   }
   /** is a new dish wanted: the men are hungry, the stock does not cover it, and not too many pots are on */
-  boolean wantDish() { Galley g = ship(); return g.demand - g.stock - pending() > 2.5 && cooking() < 2 * Math.max(1, cooksHere()); }
+  boolean wantDish() { Galley g = ship(); if (sq.stores.has(Stores.FOOD) && sq.stores.total(Stores.FOOD) < NEED) return false; return g.demand - g.stock - pending() > 2.5 && cooking() < 2 * Math.max(1, cooksHere()); }
   double pending() { double p = 0; for (Hob h : hobs) if (h.dish != null && h.dish.state == 0) p += h.dish.portions; return p; }
   int cooksHere() { int n = 0; for (Crew c : sq.crew) if (c.mode == Crew.M_COOK && c.sq == sq && c.sailor != null && "cook".equals(c.sailor.job)) n++; return n; }
 
@@ -48,7 +49,7 @@ public final class Galley {
     for (Hob h : hobs) if (h.dish != null && h.dish.state >= 1 && (h.reserved == null || h.reserved == c)) { double d = Math.abs(h.fx - c.x) - (h.dish.state == 1 ? 400 : 0); if (d < bd) { bd = d; best = h; } }
     if (best != null) { c.cookHob = best; c.cookPlan = "clear"; return at(best, 4 + rnd(c) * 2); }
     if (wantDish()) { Hob free = null; double fd = 1e18; for (Hob h : hobs) if (h.dish == null && h.reserved == null) { double d = Math.abs(h.fx - c.x); if (d < fd) { fd = d; free = h; } }
-      if (free != null) { free.reserved = c; c.cookHob = free; c.cookPlan = "start"; Squad.CookSpot s = sq.pickCook(c, "pantry"); if (s == null) s = sq.pickCook(c, "table"); if (s != null) { s.secs = 5 + rnd(c) * 3; return s; } return at(free, 5); } }
+      if (free != null) { free.reserved = c; c.cookHob = free; c.cookPlan = "start"; Squad.CookSpot s = sq.stores.has(Stores.FOOD) ? sq.stores.nearest(c, Stores.FOOD, NEED, "pantry", 5 + rnd(c) * 3) : sq.pickCook(c, "pantry"); if (s == null && sq.stores.has(Stores.FOOD)) { free.reserved = null; c.cookHob = null; c.cookPlan = ""; return null; } if (s == null) s = sq.pickCook(c, "table"); if (s != null) { s.secs = 5 + rnd(c) * 3; return s; } return at(free, 5); } }
     Hob look = null; double ld = -1; for (Hob h : hobs) if (h.dish != null && h.dish.state == 0 && h.dish.tended > ld) { ld = h.dish.tended; look = h; }
     if (look != null) { c.cookHob = look; c.cookPlan = "stir"; return at(look, ld > 5 ? 4 : 2.5 + rnd(c) * 2); }
     return null;
@@ -58,7 +59,8 @@ public final class Galley {
   public Squad.CookSpot finish(Crew c) {
     Hob h = c.cookHob; String plan = c.cookPlan;
     if ("start".equals(plan) && h != null) {
-      if ("pantry".equals(c.cookAt)) { Squad.CookSpot t = sq.pickCook(c, "table"); if (t != null) { t.secs = 6 + rnd(c) * 4; return t; } return at(h, 5); }
+      if ("pantry".equals(c.cookAt)) { if (c.cookFurn >= 0 && sq.stores.has(Stores.FOOD) && !sq.stores.take(c.cookFurn, NEED)) { h.reserved = null; c.cookPlan = ""; return next(c); }       // he takes the stuff out of the pantry / the cask
+        Squad.CookSpot t = sq.pickCook(c, "table"); if (t != null) { t.secs = 6 + rnd(c) * 4; return t; } return at(h, 5); }
       if ("table".equals(c.cookAt)) return at(h, 5);
       if ("stove".equals(c.cookAt)) { Object[] m = MENU[sq.rnd.nextInt(MENU.length)]; h.dish = new Dish((String) m[0], (Double) m[1], (Double) m[2], (Integer) m[3]); h.reserved = null; started++; log("cook starts " + h.dish.name); c.cookPlan = ""; }
     } else if ("clear".equals(plan) && h != null && h.dish != null) {

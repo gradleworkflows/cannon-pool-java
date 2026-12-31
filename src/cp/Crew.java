@@ -930,20 +930,34 @@ public final class Crew {
   // ------------------------------------------------------------------ cooking (see Squad.cookDuty)
   public int cookStop, cookNode = -1; public double cookT, cookCool; public String cookAt = "";
   public boolean canCook() { return !dead() && sailor != null && "cook".equals(sailor.job) && job == null && (mode == M_STAND || mode == M_WATCH) && !away() && !sq.alarm && sq.foe == null && foes().isEmpty() && cookCool <= 0; }
-  void startCook(int node, String what, double secs) { mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
+  public int cookFurn = -1, haulAmt;                                  // the piece of furniture of the stop he is at (a pantry, a cask), what he carries from cask to pantry
+  void startCook(Squad.CookSpot s) { startCook(s.node, s.what, s.secs); cookFurn = s.furn; }
+  void startCook(int node, String what, double secs) { cookFurn = -1; mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
   public int workIdx;                                                // which of the galleys is his next (one cook, several galleys: he goes round them)
   public Galley.Hob cookHob; public String cookPlan = "";
   /** he leaves the pots (an alarm, a raid, hands wanted for a boat): what he had begun is dropped and the food is left to itself */
-  public void dropGalley() { if (cookHob != null && cookHob.reserved == this) cookHob.reserved = null; cookHob = null; cookPlan = ""; if (mode == M_COOK) endCook(); }
-  public boolean kitchen() { return mode == M_COOK && ("stove".equals(cookAt) || "table".equals(cookAt) || "pantry".equals(cookAt)); }
+  public void dropGalley() { if (cookAt.startsWith("haul")) { haulAmt = 0; carry = false; carryKind = -1; } if (cookHob != null && cookHob.reserved == this) cookHob.reserved = null; cookHob = null; cookPlan = ""; if (mode == M_COOK) endCook(); }
+  public boolean kitchen() { return mode == M_COOK && ("stove".equals(cookAt) || "table".equals(cookAt) || "pantry".equals(cookAt) || cookAt.startsWith("haul")); }
+  int haulDst = -1;
+  /** a man with nothing to do carries food from a cask of the hold to the low pantry */
+  void startHaul(int src, int dst) { Squad.CookSpot s = sq.stores.spot(src, "haul-take", 4); if (s == null) return; haulDst = dst; haulAmt = 0; startCook(s); cookAt = "haul-take"; }
+  void haulWork(double dt) {
+    if (sq.alarm || sq.foe != null || !foes().isEmpty()) { endHaul(true); return; }
+    if (moving()) { follow(dt, false); if (carry) act = CrewAnim.A_HAUL; return; }
+    cookT -= dt; act = CrewAnim.A_GRAB; if (cookT > 0) return;
+    if ("haul-take".equals(cookAt)) { Stores st = sq.stores; double amt = Math.min(12, st.held[cookFurn]); st.held[cookFurn] -= amt; haulAmt = (int) Math.round(amt * 10); carryOn(100); Squad.CookSpot d = st.spot(haulDst, "haul-put", 3); if (d == null) { endHaul(true); return; } startCook(d); cookAt = "haul-put"; carryOn(100); }
+    else { Stores st = sq.stores; st.held[cookFurn] = Math.min(st.cap(cookFurn), st.held[cookFurn] + haulAmt / 10.0); haulAmt = 0; Stores.hauls++; endHaul(false); }
+  }
+  void endHaul(boolean lost) { if (lost && haulAmt > 0 && sq.stores.held.length > 0) { /* what he carried is put down where he stands: lost for now */ } haulAmt = 0; carry = false; carryKind = -1; cookCool = Math.max(cookCool, 15); endCook(); }
   void endCook() { if (cookHob != null && cookHob.reserved == this) cookHob.reserved = null; cookHob = null; cookPlan = ""; workIdx++; mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
   void cookWork(double dt) {
     if ("bell".equals(cookAt)) { bellWork(dt); return; }
     if ("boat".equals(cookAt)) { boatWork(dt); return; }
+    if (cookAt.startsWith("haul")) { haulWork(dt); return; }
     if (sq.alarm || sq.foe != null || !foes().isEmpty()) { endCook(); return; }
     if (moving()) { follow(dt, false); return; }
     cookT -= dt; act = "table".equals(cookAt) ? CrewAnim.A_CHOP : CrewAnim.A_COOK; face = sq.cookFace(this); stam = Math.max(0, stam - 0.001 * dt);
-    if (cookT <= 0) { Squad.CookSpot nx = sq.galley.finish(this); if (nx == null) endCook(); else startCook(nx.node, nx.what, nx.secs); }
+    if (cookT <= 0) { Squad.CookSpot nx = sq.galley.finish(this); if (nx == null) endCook(); else startCook(nx); }
   }
   // ------------------------------------------------------------------ the ship's bell (see ShipBell)
   public int bellIdx, bellI; public double bellT; public ShipBell.Pat bellPat;

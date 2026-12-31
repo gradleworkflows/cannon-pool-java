@@ -9,6 +9,7 @@ public final class Surgery {
   public static final double LIGHT = 0.75, BAD = 0.4, STAY = 20;
   final Squad sq; public Crew doc, pat; public int phase = -1, cockN = -1, patN = -1, medN = -1; public double t, curtain; public boolean opening; public boolean crate; public static int cured, crates;
   public Surgery(Squad sq) { this.sq = sq; }
+  public boolean noMeds;                                       // the cabinet was empty: a bad wound heals slowly
   public Design.Room cockRoom;   // the cockpit of the operation going on (a ship may have several)
   /** every room of that type in this layer */
   public ArrayList<Design.Room> rooms(String type) { ArrayList<Design.Room> l = new ArrayList<>(); Design d = sq.dz(); if (d != null) for (Design.Room r : d.rooms) if (type.equals(r.type)) l.add(r); return l; }
@@ -38,9 +39,9 @@ public final class Surgery {
       case 0: if (there) { phase = 1; t = 0; } break;
       case 1: { pat.hp = Math.min(pat.maxHp, pat.hp + (1.2 + 2.0 * sk) * dt); double r = pat.hp / pat.maxHp;
         if (r >= 0.95) { phase = 5; t = 0; cured++; } else if (r < BAD && curtain > 0.95 && !crate && medN >= 0) { phase = 2; t = 0; doc.goTo(medN); }; break; }
-      case 2: if (!doc.moving()) { t += dt; if (t > 1.6) { crate = true; doc.carryOn(100); doc.goTo(cockN); phase = 3; t = 0; crates++; } } break;
+      case 2: if (!doc.moving()) { t += dt; if (t > 1.6) { if (sq.stores.has(Stores.MED) && !sq.stores.takeMed()) { noMeds = true; crate = true; phase = 4; t = 0; break; } crate = true; doc.carryOn(100); doc.goTo(cockN); phase = 3; t = 0; crates++; } } break;
       case 3: if (!doc.moving()) { t += dt; if (t > 1.0) { crate = true; doc.carry = false; doc.carryKind = -1; phase = 4; t = 0; } } break;
-      case 4: pat.hp = Math.min(pat.maxHp, pat.hp + (3.0 + 4.0 * sk) * dt); if (pat.hp >= 0.97 * pat.maxHp) { phase = 5; t = 0; cured++; } break;
+      case 4: pat.hp = Math.min(pat.maxHp, pat.hp + (noMeds ? 1.2 + 2.0 * sk : 3.0 + 4.0 * sk) * dt); if (pat.hp >= 0.97 * pat.maxHp) { phase = 5; t = 0; cured++; } break;
       case 5: t += dt; if (t > 1.4) { doc.endCare(); pat.endCare(); doc = pat = null; phase = -1; crate = false; t = 2; } break;   // the curtain opens; the sailor goes back
     }
   }
@@ -62,6 +63,6 @@ public final class Surgery {
     if (p == null) return;
     cockN = in.get(Math.min(in.size() - 1, in.size() / 3)); patN = freeSpot(in, cockN, p, d);
     cockRoom = cp; Design.Room mr = null; double md = 1e18; for (Design.Room r : rooms("surgeon")) { double dd = Math.abs((r.x0 + r.x1) / 2 - (cp.x0 + cp.x1) / 2) + 2 * Math.abs(r.y1 - cp.y1); if (dd < md) { md = dd; mr = r; } } medN = -1; if (mr != null) { ArrayList<Integer> mn = nodesIn(mr); if (!mn.isEmpty() && sq.comp[mn.get(0)] == sq.comp[in.get(0)]) medN = mn.get(mn.size() / 2); }
-    doc = d; pat = p; d.startCare(this, cockN, 1); p.startCare(this, patN, 0); phase = 0; t = 0; crate = false;
+    noMeds = false; doc = d; pat = p; d.startCare(this, cockN, 1); p.startCare(this, patN, 0); phase = 0; t = 0; crate = false;
   }
 }

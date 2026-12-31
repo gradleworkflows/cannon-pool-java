@@ -100,7 +100,7 @@ public final class Squad {
       ArrayList<int[]> opt = new ArrayList<>();
       for (int k = 1; k < ty.length; k++) { if (ty[k].equals("TOP")) { if (!top.isEmpty()) opt.add(new int[] { layerNo, top.get(rnd.nextInt(top.size())) }); continue; }
         for (Squad q : layers == null ? new Squad[] { this } : layers) { if (q == null) continue; Design zz = q.dz(); if (zz == null) continue; for (Design.Room r : zz.rooms) if (ty[k].equals(r.type)) { ArrayList<Integer> in = q.surgery.nodesIn(r); if (!in.isEmpty()) opt.add(new int[] { q.layerNo, in.get(rnd.nextInt(in.size())) }); } } }
-      c.choreCool = 25 + rnd.nextDouble() * 35; if (opt.isEmpty()) continue; int[] o = opt.get(rnd.nextInt(opt.size())); if (c.sendTo(o[0], o[1])) { c.choreN = o[1]; c.choreL = o[0]; } }
+      c.choreCool = 25 + rnd.nextDouble() * 35; int[] rs = stores.restock(c); if (rs != null && ("cooper".equals(c.sailor.job) || "purser".equals(c.sailor.job) || rnd.nextDouble() < 0.3)) { c.startHaul(rs[0], rs[1]); continue; } if (opt.isEmpty()) continue; int[] o = opt.get(rnd.nextInt(opt.size())); if (c.sendTo(o[0], o[1])) { c.choreN = o[1]; c.choreL = o[0]; } }
   }
   /** the cook and the surgeon work where the stove / the cockpit is: that layer is their work place, and they go there when they have nothing else to do */
   void commute() {
@@ -138,6 +138,7 @@ public final class Squad {
   public static Squad of(Design d, Body b, int team, long seed) { return of(d, b, team, seed, null); }
   /** crew = the sailors who sail (the player's roster); null makes a fresh random crew, one for every bunk */
   public static Squad of(Design d, Body b, int team, long seed, List<Roster.Sailor> crew) {
+    if (b != null && World.S != null && b == World.S.player && Roster.R != null) { Roster.keep = Stores.keepFactor(d); }
     final boolean given = crew != null; Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav); if (s.layers != null) for (Squad q : s.layers) if (q != null && q != s) n += q.nav.crewCount();
     if (crew == null) { Variants.Roll vr = d.roll != null ? d.roll : b != null && b.design != null ? b.design.roll : null; crew = Roster.randomCrew(n, s.rnd, vr != null ? vr.skillLo : 0.05, vr != null ? vr.skillHi : 0.6); } else n = Math.min(n, crew.size());
     for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (!nav.reach[i]) continue; if (p[2] == Nav.K_TOP) s.top.add(i); else if (p[2] != Nav.K_STAIR) s.low.add(i); }
@@ -392,7 +393,7 @@ public final class Squad {
   }
   // ------------------------------------------------------------------ cook duty: the cook works the stove, then the table and the pantry of the galley
   public static final class CookSpot { public int node, furn; public String what; public double secs, fx; }
-  public final Galley galley = new Galley(this);
+  public final Galley galley = new Galley(this); public final Stores stores = new Stores(this);
   public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
   /** the galley pieces of one kind: {node, x} of each that stands still and has a walkable spot beside it */
   public ArrayList<CookSpot> cookSpots(String kind) {
@@ -414,7 +415,7 @@ public final class Squad {
   double ckT;
   void cookDuty(double dt) {
     galley.tick(dt); for (Crew c : crew) c.tickCook(dt); ckT -= dt; if (ckT > 0) return; ckT = 1;
-    for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = galley.next(c); if (s == null) { c.cookCool = 8; continue; } c.startCook(s.node, s.what, s.secs); }
+    for (Crew c : crew) { if (!c.canCook()) continue; CookSpot s = galley.next(c); if (s == null) { c.cookCool = 8; continue; } c.startCook(s); }
   }
   public Loose loose; public final GunService guns = new GunService(this); public final Surgery surgery = new Surgery(this);
   /** a chair a sailor can sit on: where it stands, the floor node beside it, and which design piece it is */
