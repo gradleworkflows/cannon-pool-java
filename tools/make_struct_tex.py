@@ -98,13 +98,48 @@ def metal(i, name, col):
     for y0 in (47, 111): out[y0:y0 + 1, :] *= 0.66; out[y0 + 1:y0 + 2, :] *= 1.2
     out = rivets(out, (16, 80), 12, 1.9, rng, 1.0, 1.2); return np.clip(scratches(out, rng, 20, 0.12), 0, 255)
 
+TEX = os.path.join(HERE, '..', 'res', 'textures')
+def load_real(rel, grain_h=True):
+    """a real seamless map shrunk to one NxN tile; for wood the grain is turned to run along u (to the right)"""
+    a = np.asarray(Image.open(os.path.join(TEX, rel)).convert('RGB').resize((N, N), Image.LANCZOS), np.float32)
+    if grain_h:
+        l = a.mean(axis=2)
+        if np.abs(np.diff(l, axis=1)).mean() > np.abs(np.diff(l, axis=0)).mean(): a = np.rot90(a)       # more change across x than down y: the grain is vertical, turn it
+    return np.ascontiguousarray(a)
+def pick_wood(col, i):
+    lum = sum(col) / 3.0; r, g, b = col
+    if lum < 45: cands = ['ebony_1']
+    elif lum < 85 and r > b + 25 and r > g + 20: cands = ['mahogany_1', 'mahogany_2']
+    elif lum < 95: cands = ['walnut_1', 'walnut_2', 'weathered_1']
+    elif r > g + 45: cands = ['mahogany_2', 'mahogany_1', 'elm_1']
+    elif lum < 150: cands = ['oak_1', 'oak_2', 'elm_2', 'walnut_2']
+    elif lum < 185: cands = ['oak_2', 'elm_1', 'oak_1', 'pine_3']
+    else: cands = ['pine_1', 'pine_2', 'pine_3', 'pine_4', 'elm_2']
+    return 'wood/' + cands[i % len(cands)] + '.jpg'
+def real_wood(i, col, name):
+    rng = np.random.default_rng(300 + i); a = load_real(pick_wood(col, i))
+    a = np.roll(a, (int(rng.integers(0, N)), int(rng.integers(0, N))), (0, 1))
+    if rng.random() < 0.5: a = a[::-1]
+    lum = a.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.35, 2.0)
+    chroma = a / np.maximum(lum[..., None], 1.0) / np.maximum((a.mean(axis=(0, 1)) / max(1.0, lum.mean())), 1e-3)         # the map's own colour variation, around 1
+    out = np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * 1.25) * (0.75 + 0.25 * chroma)
+    if i == 20: out *= 1 - 0.28 * (np.sin(2 * np.pi * (6 * (np.arange(N)[:, None] / N + 0.03 * np.sin(np.arange(N)[None, :] / 40.0)))) > 0.6)[..., None]      # zebrawood stripes
+    return np.clip(out, 0, 255)
+def real_metal(name, col):
+    f = {'Wrought iron': 'metal/plate_riveted_1.jpg', 'Cast iron': 'metal/iron_2.jpg', 'Steel': 'metal/steel_1.jpg', 'Copper': 'metal/copper_1.jpg'}[name]
+    a = load_real(f, False); lum = a.mean(axis=2); sc = (sum(col) / 3.0) / max(1.0, lum.mean())
+    if name == 'Copper': det = np.clip(lum / max(1.0, lum.mean()), 0.4, 1.8); return np.clip(np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * 1.1), 0, 255)
+    return np.clip(a * (0.35 + 0.65 * sc), 0, 255)
 def main():
     tj = json.load(open(os.path.join(HERE, '..', 'res', 'timbers.json'))); tiles = []; names = []
-    for i, t in enumerate(tj): tiles.append(wood(i, t['col'], t['janka_hardness_n'], t['density_kg_m3'])); names.append(t['name'])
-    for k, (nm, col) in enumerate(METALS): tiles.append(metal(len(tj) + k, nm, col)); names.append(nm)
+    early = [t for t in tj if not t.get('late')]; late = [t for t in tj if t.get('late')]        # the game's order: the timbers, then the metals, then the late rare woods
+    for i, t in enumerate(early): tiles.append(real_wood(i, t['col'], t['name'])); names.append(t['name'])
+    for k, (nm, col) in enumerate(METALS): tiles.append(real_metal(nm, col)); names.append(nm)
+    for k, t in enumerate(late): tiles.append(real_wood(len(early) + len(METALS) + k, t['col'], t['name'])); names.append(t['name'])
+    tj = early                                                                               # (below: n >= len(tj) marks the metals)
     idx = json.load(open(os.path.join(ART, 'index.json'))); lst = []
     for n, (arr, nm) in enumerate(zip(tiles, names)):
-        im = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('P', palette=Image.ADAPTIVE, colors=(128 if n >= len(tj) else 96), dither=Image.NONE); fn = 'STEX_%d.png' % n
+        im = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('P', palette=Image.ADAPTIVE, colors=128, dither=Image.NONE); fn = 'STEX_%d.png' % n
         im.save(os.path.join(ART, fn), optimize=True); lst.append({'name': nm, 'w': N, 'h': N, 'file': fn})
     idx['STRUCT_TEX'] = lst; json.dump(idx, open(os.path.join(ART, 'index.json'), 'w'), indent=1)
     if len(sys.argv) > 1:

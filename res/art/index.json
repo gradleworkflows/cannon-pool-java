@@ -7387,6 +7387,36 @@
    "w": 128,
    "h": 128,
    "file": "STEX_27.png"
+  },
+  {
+   "name": "African Blackwood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_28.png"
+  },
+  {
+   "name": "Agarwood (Oud)",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_29.png"
+  },
+  {
+   "name": "Brazilian Rosewood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_30.png"
+  },
+  {
+   "name": "Snakewood",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_31.png"
+  },
+  {
+   "name": "Pink Ivory",
+   "w": 128,
+   "h": 128,
+   "file": "STEX_32.png"
   }
  ],
  "Furn_weapon_rack": {
