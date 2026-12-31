@@ -44,7 +44,9 @@ def cabinet(w, h, seed, sp, doors=2, drawer_rows=0, glass=False, base=2.0, shelv
         else: panel(cv, x0, top, x1, bot - dh, sp, 1.0, 0.8)
         brass_fitting(cv, x1 - 1.4 if i % 2 == 0 and doors > 1 else x0 + 1.4, (top + bot - dh) / 2, 0.9, 0.9, 'pull') if not glass or True else None
     if dh: drawers_block(cv, 1.0, bot - dh + 0.2, w - 1.0, bot, drawer_rows, sp)
-    slab(cv, 0.0, 0.2, w, 1.8, sp, 0.3, shadow=0.5, tone=1.1)
+    cornice(cv, 0.6, w - 0.6, 0.1, sp, 2.2)
+    for i in range(doors):
+        hinges(cv, 1.0 + i * dw + 0.2 if i % 2 == 0 else 1.0 + (i + 1) * dw - 0.2, top, bot - dh, 1 if i % 2 == 0 else -1)
     return cv
 def chair_arm(w, h, seed, sp, wing=False, fab=(112, 36, 40)):
     cv = Canvas(w, h, seed); sx = w / 19.7
@@ -122,18 +124,18 @@ def mk_meat_safe():
     return cv
 def mk_plate_rack():
     cv = Canvas(35.8, 36.7, 38); sp = 'pine'
-    slab(cv, 0.4, 0.4, 35.4, 36.4, sp, 0.1, shadow=0.0, tone=0.5)
-    for k, y in enumerate((11.0, 22.0, 33.0)):
-        for x in np.arange(3.4, 34.0, 3.9):
-            cv.put(cv.ell(x - 1.7, y - 9.2, x + 1.7, y - 0.3), lambda bb: cv.flat(bb, (222, 226, 228), 0.1), bevel=1.2, shadow=0.3)
-            cv.put(cv.ell(x - 1.2, y - 8.2, x + 1.2, y - 1.3), lambda bb: cv.flat(bb, (58, 88, 150), 0.25), bevel=0.4)
+    slab(cv, 0.4, 0.4, 35.4, 36.4, sp, 0.1, shadow=0.0, tone=0.45)
+    for y in (11.0, 22.0, 33.0):
         slab(cv, 0.3, y - 0.4, 35.5, y + 1.4, sp, 0.3, shadow=0.5)
-        for x in np.arange(2.8, 34.0, 3.9): cv.put(cv.box(x, y - 2.4, x + 0.5, y - 0.3), lambda bb: cv.wood(bb, sp, True), bevel=0.8)
+        cv.put(cv.box(0.8, y - 0.9, 35.0, y - 0.45), lambda bb: cv.flat(bb, (12, 8, 5), 0.1), bevel=0.2)                      # the plate groove
+        for x in np.arange(2.8, 34.0, 3.9): cv.put(cv.box(x, y - 2.6, x + 0.5, y - 0.3), lambda bb: cv.wood(bb, sp, True), bevel=0.8, shadow=0.3)      # the pegs plates lean on
+    for y0 in (0.4, 11.4, 22.4):
+        for x in np.arange(2.8, 34.0, 3.9): cv.put(cv.box(x - 0.15, y0, x + 0.65, y0 + 8.6), lambda bb: cv.wood(bb, sp, True, 0.8), bevel=0.5, shadow=0.15)   # back slats
     for x in (0.5, 35.3): post(cv, x, 0.0, 36.6, [(0, 0.6), (0.5, 0.5), (1, 0.6)], sp, 0.3)
     return cv
 def mk_sideboard():
     cv = cabinet(37, 32.5, 39, 'mahogany', 2, 1)
-    for x in (9.6, 18.5, 27.4): cv.put(cv.ell(x - 1.0, 2.0, x + 1.0, 4.2), lambda bb: cv.flat(bb, (28, 60, 40), 0.2), bevel=1.4, shadow=0.3); cv.put(cv.box(x - 0.35, 0.4, x + 0.35, 2.6), lambda bb: cv.flat(bb, (28, 60, 40), 0.2), bevel=1.2)
+    for x in (9.6, 18.5, 27.4): cv.put(cv.ell(x - 1.3, 1.6, x + 1.3, 5.0), lambda bb: cv.flat(bb, (14, 9, 6), 0.1), bevel=0.3)       # empty bottle recesses
     return cv
 def mk_mess_table():
     cv = Canvas(53.6, 48.8, 40); sp = 'pine'
@@ -150,10 +152,10 @@ def mk_galley_dresser():
     cv = cabinet(49.9, 53.6, 41, 'pine', 2, 1, base=2.4)
     cv.put(cv.box(0.0, 0.0, 49.9, 22.0), lambda bb: cv.wood(bb, 'pine', False, 0.45), bevel=0.2)
     for y in (9.0, 20.0):
-        for x in np.arange(3.6, 47.0, 4.7):
-            cv.put(cv.ell(x - 1.9, y - 7.4, x + 1.9, y - 0.4), lambda bb: cv.flat(bb, (196, 210, 214), 0.12), bevel=1.2, shadow=0.3)
-            cv.put(cv.ell(x - 1.3, y - 6.4, x + 1.3, y - 1.4), lambda bb: cv.flat(bb, (142, 112, 76), 0.25), bevel=0.4)
         slab(cv, 0.6, y - 0.2, 49.3, y + 1.0, 'pine', 0.2, shadow=0.5)
+        cv.put(cv.box(1.0, y - 0.8, 48.9, y - 0.3), lambda bb: cv.flat(bb, (12, 8, 5), 0.1), bevel=0.2)                          # plate groove (shelves are empty; the cook stores plates here)
+        slab(cv, 0.6, y - 2.0, 49.3, y - 1.4, 'pine', 0.2, shadow=0.3)                                                          # the front rail that keeps things on
+    for x in np.arange(4.0, 48.0, 5.5): cv.put(cv.ell(x - 0.5, 1.0, x + 0.5, 2.0), cv.brass_tex, bevel=1.5, shadow=0.3); cv.put(cv.line(x, 1.4, x, 3.4, 0.2), cv.brass_tex, bevel=1.2)      # cup hooks
     slab(cv, 0.0, 21.2, 49.9, 24.0, 'pine', 0.3, shadow=0.55, tone=1.1)
     return cv
 def mk_bachelor(): return chest_of_drawers(23.8, 24.0, 4, 'walnut', 42)
@@ -285,7 +287,6 @@ def mk_kitchen_table():
     slab(cv, 2.6, 5.4, 42.5, 8.4, sp, 0.4, shadow=0.5, tone=0.8); drawer(cv, 16.0, 5.8, 29.0, 8.0, sp)
     slab(cv, 0.2, 2.4, 44.9, 5.6, sp, 0.4, shadow=0.5)
     slab(cv, 0.6, 2.1, 44.5, 3.0, sp, 0.4, shadow=0.0, tone=1.2, bevel=1.5)
-    cv.put(cv.ell(8.0, 0.2, 14.0, 2.6), lambda bb: cv.flat(bb, (150, 112, 70), 0.3), bevel=1.2, shadow=0.3)
     cv.put(cv.box(24.0, 0.8, 34.0, 2.3, 0.2), cv.iron_tex, bevel=1.2, shadow=0.3)
     return cv
 def mk_operating():
@@ -340,7 +341,6 @@ def mk_long_table():
     for x in (5.0, 57.0): quad(cv, [(x - 2.4, 6.0), (x + 2.4, 6.0), (x + 3.4, 28.9), (x - 3.4, 28.9)], sp, True, 0.5, 0.85)
     slab(cv, 5.0, 6.0, 57.0, 9.0, sp, 0.3, shadow=0.4, tone=0.75); rod(cv, 5.0, 24.0, 57.0, 24.0, 0.9, sp, 0.4)
     slab(cv, 0.2, 2.6, 61.8, 6.2, sp, 0.5, shadow=0.55); slab(cv, 0.6, 2.3, 61.4, 3.2, sp, 0.3, shadow=0.0, tone=1.2, bevel=1.5)
-    for x in (9.0, 15.0, 22.0, 31.0, 40.0): cv.put(cv.ell(x - 1.5, 0.5, x + 1.5, 2.5), lambda bb: cv.flat(bb, (176, 176, 180), 0.2), bevel=1.3, shadow=0.3)
     return cv
 def mk_settle():
     cv = Canvas(36.7, 27.1, 65); sp = 'oak'

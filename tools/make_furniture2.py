@@ -18,15 +18,32 @@ def rod(cv, x0, y0, x1, y1, w, sp, shadow=0.3, tone=1.0):
 def quad(cv, pts, sp, vert=True, shadow=0.35, tone=1.0, bevel=0.8):
     cv.put(cv.poly(pts), lambda bb: cv.wood(bb, sp, vert, tone), bevel=bevel, shadow=shadow)
 def panel(cv, x0, y0, x1, y1, sp, inset=0.9, tone=0.78):
-    """a framed panel (door / drawer front / bench front): rails and stiles round a sunk centre"""
+    """a framed panel (door / drawer front): moulded rails and stiles round a raised centre with cross grain, lit top-left and shadowed bottom-right"""
     slab(cv, x0, y0, x1, y1, sp, 0.1, shadow=0.3)
-    cv.put(cv.box(x0 + inset, y0 + inset, x1 - inset, y1 - inset, 0.1), lambda bb: cv.wood(bb, sp, False, tone), bevel=-0.6 if False else 0.35, shadow=0.0)
-    # sunk look: dark top/left lip, light bottom/right
-    cv.put(cv.box(x0 + inset, y0 + inset, x1 - inset, y0 + inset + 0.35), lambda bb: cv.flat(bb, (20, 10, 6), 0.1), bevel=0.1)
-    cv.put(cv.box(x0 + inset, y0 + inset, x0 + inset + 0.35, y1 - inset), lambda bb: cv.flat(bb, (24, 12, 8), 0.1), bevel=0.1)
+    ix0, iy0, ix1, iy1 = x0 + inset, y0 + inset, x1 - inset, y1 - inset
+    if ix1 - ix0 < 1.0 or iy1 - iy0 < 1.0: return
+    cv.put(cv.box(ix0 - 0.18, iy0 - 0.18, ix1 + 0.18, iy1 + 0.18), lambda bb: cv.flat(bb, (14, 8, 5), 0.1), bevel=0.1)          # the dark groove
+    cv.put(cv.box(ix0, iy0, ix1, iy1, 0.1), lambda bb: cv.wood(bb, sp, (iy1 - iy0) > (ix1 - ix0) * 1.3, tone), bevel=1.3, shadow=0.0)
+    m = min(0.45, inset * 0.45)
+    cv.put(cv.box(ix0 + m, iy0 + m, ix1 - m, iy0 + m * 1.5), lambda bb: cv.flat(bb, (255, 232, 200), 0.1), bevel=0.1)       # moulding highlights
+    cv.put(cv.box(ix0 + m, iy0 + m, ix0 + m * 1.5, iy1 - m), lambda bb: cv.flat(bb, (255, 232, 200), 0.1), bevel=0.1)
+    cv.put(cv.box(ix0 + m, iy1 - m * 1.5, ix1 - m, iy1 - m), lambda bb: cv.flat(bb, (20, 10, 6), 0.1), bevel=0.1)
+    cv.put(cv.box(ix1 - m * 1.5, iy0 + m, ix1 - m, iy1 - m), lambda bb: cv.flat(bb, (20, 10, 6), 0.1), bevel=0.1)
+def hinges(cv, x, y0, y1, side=1):
+    for y in (y0 + 1.2, y1 - 1.2):
+        cv.put(cv.box(x - 0.9 * side if side > 0 else x, y - 0.35, x if side > 0 else x + 0.9, y + 0.35, 0.1), cv.iron_tex, bevel=1.2, shadow=0.3)
+def cornice(cv, x0, x1, y, sp, h=1.8):
+    """a moulded cornice with dentils"""
+    slab(cv, x0 - 0.5, y, x1 + 0.5, y + h * 0.55, sp, 0.2, shadow=0.55, tone=1.12)
+    slab(cv, x0, y + h * 0.55, x1, y + h, sp, 0.1, shadow=0.3, tone=0.85)
+    n = int((x1 - x0) / 0.9)
+    for i in range(n): cv.put(cv.box(x0 + 0.3 + i * (x1 - x0 - 0.6) / n, y + h * 0.6, x0 + 0.3 + i * (x1 - x0 - 0.6) / n + 0.42, y + h - 0.1), lambda bb: cv.wood(bb, sp, True, 1.2), bevel=0.8)
 def drawer(cv, x0, y0, x1, y1, sp, pull=True):
     panel(cv, x0, y0, x1, y1, sp, 0.55, 0.85)
-    if pull: brass_fitting(cv, (x0 + x1) / 2, (y0 + y1) / 2, 1.0, 1.0, 'pull')
+    if pull:
+        if x1 - x0 > 7: brass_fitting(cv, x0 + (x1 - x0) * 0.3, (y0 + y1) / 2, 0.9, 0.9, 'pull'); brass_fitting(cv, x0 + (x1 - x0) * 0.7, (y0 + y1) / 2, 0.9, 0.9, 'pull')
+        else: brass_fitting(cv, (x0 + x1) / 2, (y0 + y1) / 2, 1.0, 1.0, 'pull')
+        if x1 - x0 > 5: brass_fitting(cv, (x0 + x1) / 2, (y0 + y1) / 2 - 0.1, 0.5, 0.8, 'plate')
 def foot_bun(cv, cx, y0, y1, w, sp): post(cv, cx, y0, y1, [(0, w * 0.6), (0.35, w * 0.5), (0.7, w), (1, w * 0.7)], sp)
 
 # ---------------------------------------------------------------- seats
@@ -250,11 +267,7 @@ def buffet_cupboard():
     # the open hutch: back board, two shelves with plates standing
     slab(cv, 1.4, 0.6, 36.6, 14.8, sp, 0.2, shadow=0.0, tone=0.55)
     for y in (6.6, 12.6): slab(cv, 1.0, y, 37.0, y + 0.8, sp, 0.2, shadow=0.5)
-    for y0, base in ((0.8, 6.4), (6.8, 12.4)):
-        for x in np.arange(3.6, 35.0, 4.4):
-            cv.put(cv.ell(x - 1.9, base - 5.3, x + 1.9, base), lambda bb: cv.flat(bb, (226, 230, 232), 0.1), bevel=1.2, shadow=0.35)
-            cv.put(cv.ell(x - 1.4, base - 4.6, x + 1.4, base - 0.7), lambda bb: cv.flat(bb, (60, 90, 150), 0.25), bevel=0.4)
-            cv.put(cv.ell(x - 0.7, base - 3.4, x + 0.7, base - 1.8), lambda bb: cv.flat(bb, (232, 236, 238), 0.1), bevel=0.4)
+    for y in (6.6, 12.6): cv.put(cv.box(1.4, y - 0.7, 36.6, y - 0.2), lambda bb: cv.flat(bb, (16, 10, 6), 0.1), bevel=0.2)          # plate grooves (the shelves are empty: plates are stored here by the cook)
     for x in (0.4, 37.6): post(cv, x, 0.3, 15.0, [(0, 0.55), (0.04, 0.9), (0.1, 0.55), (1, 0.6)], sp, 0.3)
     slab(cv, 0.0, 0.0, 38.0, 1.0, sp, 0.3, shadow=0.0, tone=1.15)
     return cv
