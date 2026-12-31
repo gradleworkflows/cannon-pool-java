@@ -754,6 +754,7 @@ public final class Crew {
   // ------------------------------------------------------------------ layers: a walk through the layer doors to another layer of the ship
   public int[][] xr; int xi;                                                 // the route {layer, node} steps while on the way to another layer, and where on it we are
   public int bedLayer = -1, workLayer = -1, workNode = -1;      // where his job is done (the layer with the stove / the cockpit), -1: anywhere in the main layer
+  double qd = 1, lastDt = 1 / 30.0; public int choreN = -1, choreL = -1; public double choreCool = 5;
   public Surgery cs;                                                 // the surgery he is taking part in (it may be in another layer)
                                            // the layer his bunk is in (-1: the one he starts in)
   public int layerNo() { return sq == null ? 0 : sq.layerNo; }
@@ -764,7 +765,7 @@ public final class Crew {
   }
   /** a man in a lower layer who is up and about goes to the main layer (his jobs are all there); on the way through the doors nothing else steers him. true = this frame was spent walking */
   boolean layerWalk(double dt) {
-    if (sq.layers == null) return false;
+    if (sq.layers == null) return false; lastDt = dt;
     boolean idleMode = mode == M_STAND || mode == M_WATCH || mode == M_MUSTER;
     if (xr == null && idleMode && !moving() && workLayer >= 0 && workNode >= 0 && sq.layerNo != workLayer && stay <= 0 && !sq.alarm && sq.foe == null) sendTo(workLayer, workNode);
     else if (xr == null && sq.layerNo != sq.net.centre && idleMode && workLayer < 0 && !moving()) {
@@ -786,7 +787,11 @@ public final class Crew {
   boolean crossNext() {
     int j = xi; while (j + 1 < xr.length && xr[j + 1][0] == xr[xi][0]) j++;
     if (j == xr.length - 1) { xr = null; return true; }
-    LayerNet.Link L = sq.net.linkBetween(xr[j][0], xr[j][1], xr[j + 1][0], xr[j + 1][1]); if (L != null) { double tn = sq.layers[sq.net.centre].t; if (tn < L.next) return false; L.next = tn + 0.9 / Math.max(1, L.lanes); }
+    LayerNet.Link L = sq.net.linkBetween(xr[j][0], xr[j][1], xr[j + 1][0], xr[j + 1][1]);
+    if (L != null) { double tn = sq.layers[sq.net.centre].t; L.q.removeIf(c -> c.dead() || c.xr == null);
+      if (!L.q.contains(this)) { L.q.add(this); qd = x >= sq.nav.nodes.get(xr[j][1])[0] ? 1 : -1; }
+      if (L.q.get(0) != this || tn < L.next) { double tx = sq.nav.nodes.get(xr[j][1])[0] + qd * 9 * L.q.indexOf(this); x += (tx - x) * Math.min(1, 6 * lastDt); return false; }     // he waits his turn, the men behind him line up
+      L.q.remove(this); L.next = tn + 0.9 / Math.max(1, L.lanes); }
     Squad to = sq.layers[xr[j + 1][0]]; if (to == null) { xr = null; return true; }
     if (sq != home) sq.crew.remove(this); sq = to; if (to != home && !to.crew.contains(this)) to.crew.add(this);
     double[] p = to.nav.nodes.get(xr[j + 1][1]); x = p[0]; y = p[1]; ea = eb = -1; pn = xr[j + 1][1]; xi = j + 1; legTo(); return true;

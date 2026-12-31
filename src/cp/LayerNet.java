@@ -9,7 +9,7 @@ import java.util.*;
  *  door, passing through it (as many men at once as the door has lanes) and walking on in the next layer. Ships without layers give null here and the old single Nav does all the work. */
 public final class LayerNet {
   /** a door: node a of layer la joins node b of layer lb (both ways); w metres wide, lanes men abreast */
-  public static final class Link { public final int la, a, lb, b, lanes; public final double w, x, y; public double next; Link(int la, int a, int lb, int b, double w, int lanes, double x, double y) { this.la = la; this.a = a; this.lb = lb; this.b = b; this.w = w; this.lanes = lanes; this.x = x; this.y = y; } }
+  public static final class Link { public final int la, a, lb, b, lanes; public final double w, x, y; public double next; public final ArrayList<Crew> q = new ArrayList<>();   /* the men waiting at the door, the first one goes next */ Link(int la, int a, int lb, int b, double w, int lanes, double x, double y) { this.la = la; this.a = a; this.lb = lb; this.b = b; this.w = w; this.lanes = lanes; this.x = x; this.y = y; } }
   public final Design[] lay; public final Nav[] nav; public final int centre; public final ArrayList<Link> links = new ArrayList<>();
   /** the layer's own design; null for the outer planked wall layer (nobody walks there) */
   public Design design(int i) { return lay[i]; }

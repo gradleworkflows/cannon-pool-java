@@ -86,7 +86,20 @@ public final class Squad {
   public Squad mainSq() { return layers == null ? this : layers[net.centre]; }
   /** the duties that belong to a layer run for the men standing in it */
   void layerDuties(double dt) { if (layers == null) return; for (Squad q : layers) if (q != null && q != this) { q.cookDuty(dt); q.surgery.update(dt); } commuteT -= dt; if (commuteT <= 0) { commuteT = 2; commute(); } }
-  double commuteT;
+  double commuteT, nightT, choreT;
+  static final String[][] CHORES = { { "bosun", "boatswain", "hold" }, { "carpenter", "carpenter", "hold" }, { "purser", "purser", "hold", "bread" }, { "cooper", "hold" }, { "sailing_master", "cartography", "captain" }, { "quartermaster", "quartermaster" }, { "mate", "TOP" }, { "gunner", "TOP" } };
+  /** a man with nothing to do walks the rounds of his trade (the bosun to his store, the purser to the hold, the mate along the deck) and stays a while there */
+  void chores(double dt) {
+    choreT -= dt; if (choreT > 0 || alarm || foe != null) return; choreT = 1;
+    for (Crew c : crew) { if (c.dead() || c.sailor == null || c.sailor.job == null || c.workLayer >= 0 || c.sq != this && layers == null) continue;
+      if (c.choreN >= 0 && c.xr == null && !c.moving()) { c.choreN = -1; c.stay = 10 + rnd.nextDouble() * 20; continue; }
+      c.choreCool -= 1; if (c.choreCool > 0 || c.xr != null || c.moving() || c.stay > 0 || !(c.mode == Crew.M_STAND || c.mode == Crew.M_WATCH) || c.sq != this) continue;
+      String[] ty = null; for (String[] r : CHORES) if (r[0].equals(c.sailor.job)) ty = r; if (ty == null) continue;
+      ArrayList<int[]> opt = new ArrayList<>();
+      for (int k = 1; k < ty.length; k++) { if (ty[k].equals("TOP")) { if (!top.isEmpty()) opt.add(new int[] { layerNo, top.get(rnd.nextInt(top.size())) }); continue; }
+        for (Squad q : layers == null ? new Squad[] { this } : layers) { if (q == null) continue; Design zz = q.dz(); if (zz == null) continue; for (Design.Room r : zz.rooms) if (ty[k].equals(r.type)) { ArrayList<Integer> in = q.surgery.nodesIn(r); if (!in.isEmpty()) opt.add(new int[] { q.layerNo, in.get(rnd.nextInt(in.size())) }); } } }
+      c.choreCool = 25 + rnd.nextDouble() * 35; if (opt.isEmpty()) continue; int[] o = opt.get(rnd.nextInt(opt.size())); if (c.sendTo(o[0], o[1])) { c.choreN = o[1]; c.choreL = o[0]; } }
+  }
   /** the cook and the surgeon work where the stove / the cockpit is: that layer is their work place, and they go there when they have nothing else to do */
   void commute() {
     int stoveL = -1, stoveN = -1, cockL = -1, cockN = -1;
@@ -118,14 +131,14 @@ public final class Squad {
   public static Squad of(Design d, Body b, int team, long seed) { return of(d, b, team, seed, null); }
   /** crew = the sailors who sail (the player's roster); null makes a fresh random crew, one for every bunk */
   public static Squad of(Design d, Body b, int team, long seed, List<Roster.Sailor> crew) {
-    Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav); if (s.layers != null) for (Squad q : s.layers) if (q != null && q != s) n += q.nav.crewCount();
+    final boolean given = crew != null; Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav); if (s.layers != null) for (Squad q : s.layers) if (q != null && q != s) n += q.nav.crewCount();
     if (crew == null) { Variants.Roll vr = d.roll != null ? d.roll : b != null && b.design != null ? b.design.roll : null; crew = Roster.randomCrew(n, s.rnd, vr != null ? vr.skillLo : 0.05, vr != null ? vr.skillHi : 0.6); } else n = Math.min(n, crew.size());
     for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (!nav.reach[i]) continue; if (p[2] == Nav.K_TOP) s.top.add(i); else if (p[2] != Nav.K_STAIR) s.low.add(i); }
     int made = 0; for (int i = 0; i < n; i++) {
       int[] sl = Nav.slot(d, i); if (sl == null) continue; int bi = sl[0]; if (!nav.bedOk[bi]) continue; Crew c = new Crew(s, i, nav.bedNode[bi], d.beds.get(bi), sl[1], i < crew.size() ? crew.get(i) : null); s.crew.add(c); made++;
     }
     if (s.layers != null) for (int li = 0; li < s.layers.length; li++) { Squad q = s.layers[li]; if (q == null || q == s) continue; Nav ln = q.nav; Design ld = ln.d; int ln0 = ln.crewCount();
-      for (int k = 0; k < ln0; k++) { int[] sl = Nav.slot(ld, k); if (sl == null || !ln.bedOk[sl[0]]) continue; int id = 100 + made; Crew c = new Crew(s, id, ln.bedNode[sl[0]], ld.beds.get(sl[0]), sl[1], made < crew.size() ? crew.get(made) : null); c.bedLayer = li; c.sq = q; q.crew.add(c); s.crew.add(c); c.settle(ln.bedNode[sl[0]]); made++; } }
+      for (int k = 0; k < ln0; k++) { if (given && made >= crew.size()) break; int[] sl = Nav.slot(ld, k); if (sl == null || !ln.bedOk[sl[0]]) continue; int id = 100 + made; Crew c = new Crew(s, id, ln.bedNode[sl[0]], ld.beds.get(sl[0]), sl[1], made < crew.size() ? crew.get(made) : null); c.bedLayer = li; c.sq = q; q.crew.add(c); s.crew.add(c); c.settle(ln.bedNode[sl[0]]); made++; } }
     int watch = made == 0 ? 0 : Math.max(1, (int) Math.round(made * 0.05)); ArrayList<Crew> pool = new ArrayList<>(s.crew); Collections.shuffle(pool, s.rnd);
     for (int i = 0; i < watch && i < pool.size(); i++) pool.get(i).setWatch();
     return s;
@@ -226,11 +239,11 @@ public final class Squad {
   /** sleep in turns: nobody sleeps by day; at night the sailors who have worked longest go to bed, never more than half the crew at once; at 60% hull health or less (or at the alarm) everybody works */
   void rota(double dt) {
     rotaT -= dt; if (rotaT > 0) return; rotaT = 0.5;
-    allHands = body != null && Combat.hullFrac(body) <= ALL_HANDS;
+    allHands = body != null && Combat.hullFrac(body) <= ALL_HANDS; nightT = DARK >= 0.5 ? nightT + 0.5 : 0;
     if (DARK < 0.5 || allHands || alarm) { for (Crew c : crew) if (c.mode == Crew.M_RETURN && !alarm) { c.mode = c.watch ? Crew.M_WATCH : Crew.M_STAND; c.wait = 1; c.path = new int[0]; } return; }
     int asleep = 0, live = 0; for (Crew c : crew) { if (c.dead()) continue; live++; if (c.mode == Crew.M_SLEEP || c.mode == Crew.M_RETURN) asleep++; }
     if (asleep >= Math.max(1, live / 2)) return;
-    Crew best = null; for (Crew c : crew) if (c != captain && !c.dead() && !c.watch && c.mode == Crew.M_STAND && c.labor >= MAX_LABOR && c.bedNode >= 0 && (best == null || c.labor > best.labor)) best = c;
+    Crew best = null; for (Crew c : crew) if (c != captain && !c.dead() && !c.watch && c.mode == Crew.M_STAND && c.labor >= MAX_LABOR * Math.max(0, 1 - nightT / 90) && c.bedNode >= 0 && (best == null || c.labor > best.labor)) best = c;
     if (best != null) best.goBed();
   }
   /** battle stations on (true) or off (false): the sleepers come up to the top deck one after the other, or go back to bed */
@@ -461,7 +474,7 @@ public final class Squad {
   }
   public void update(double dt) {
     refreshHoles(dt);
-    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt); layerDuties(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt); layerDuties(dt); chores(dt);
     syncLayers(); captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);

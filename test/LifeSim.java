@@ -29,6 +29,7 @@ public class LifeSim {
         double[] st = still.get(c); if (Math.hypot(c.x - st[0], c.y - st[1]) < 1) { st[2] += dt; if (st[2] > worstStill.get(c) && c.mode != Crew.M_SLEEP) worstStill.put(c, st[2]); } else { st[0] = c.x; st[1] = c.y; st[2] = 0; }
         if (c.xr != null) atDoor++; }
       maxAtDoor = Math.max(maxAtDoor, atDoor); }
+    { int asl = 0, ret = 0; for (Crew c : q.crew) { if (c.mode == Crew.M_SLEEP) asl++; if (c.mode == Crew.M_RETURN) ret++; } System.out.println("at the end: asleep " + asl + ", walking to bed " + ret + " of " + q.crew.size()); }
     String[] mn = { "sleep", "muster", "stand", "watch", "fight", "flee", "return", "dead", "water", "raid", "fire", "keg", "player", "cook", "care", "x" };
     System.out.println("NaN " + nan + ", surgery busy " + surg * dt + " s, max curtain " + maxCur + ", most men on a door route at once " + maxAtDoor);
     System.out.printf("%-12s %-5s %-6s %6s %6s %6s  %s%n", "job", "layer", "cross", "dist", "stillS", "bedL", "seconds per mode");
