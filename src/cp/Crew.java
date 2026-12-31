@@ -751,9 +751,29 @@ public final class Crew {
   // ------------------------------------------------------------------ the way
   public int here() { return sq.nav.nearest(x, y, 40); }
   void goTo(int node) { dest = node; pi = 1; int a = here(); path = a < 0 || node < 0 ? new int[0] : sq.nav.path(a, node); if (path.length < 2) path = new int[0]; }
+  // ------------------------------------------------------------------ layers: a walk through the layer doors to another layer of the ship
+  public int[][] xr; int xi;                                                 // the route {layer, node} steps while on the way to another layer, and where on it we are
+  public int layerNo() { return sq == null ? 0 : sq.layerNo; }
+  /** go to `node` of layer `ly` (through the layer doors if that is another layer); false when there is no way */
+  public boolean sendTo(int ly, int node) {
+    xr = null; if (sq.net == null || ly == sq.layerNo) { goTo(node); return true; }
+    int a = here(); if (a < 0) return false; int[][] r = sq.net.route(sq.layerNo, a, ly, node); if (r == null) return false; xr = r; xi = 0; legTo(); return true;
+  }
+  /** walks to the end of the part of the route in this layer */
+  void legTo() { int j = xi; while (j + 1 < xr.length && xr[j + 1][0] == xr[xi][0]) j++; goTo(xr[j][1]); if (j == xr.length - 1) { /* last leg */ } }
+  /** at the end of a leg: through the door into the next layer if the door lets a man by, else wait. false while waiting */
+  boolean crossNext() {
+    int j = xi; while (j + 1 < xr.length && xr[j + 1][0] == xr[xi][0]) j++;
+    if (j == xr.length - 1) { xr = null; return true; }
+    LayerNet.Link L = sq.net.linkBetween(xr[j][0], xr[j][1], xr[j + 1][0], xr[j + 1][1]); if (L != null) { double tn = sq.layers[sq.net.centre].t; if (tn < L.next) return false; L.next = tn + 0.9 / Math.max(1, L.lanes); }
+    Squad to = sq.layers[xr[j + 1][0]]; if (to == null) { xr = null; return true; }
+    if (sq != home) sq.crew.remove(this); sq = to; if (to != home && !to.crew.contains(this)) to.crew.add(this);
+    double[] p = to.nav.nodes.get(xr[j + 1][1]); x = p[0]; y = p[1]; ea = eb = -1; pn = xr[j + 1][1]; xi = j + 1; legTo(); return true;
+  }
   public boolean moving() { return path.length > 0 && pi < path.length; }
   /** walks along the path; false when it is finished */
-  boolean follow(double dt, boolean fast) {
+  public boolean follow(double dt, boolean fast) {
+    if (!moving() && xr != null) { if (!crossNext()) { act = CrewAnim.A_IDLE; runs = false; return true; } }
     if (!moving()) return false;
     double[] q = sq.nav.nodes.get(path[pi]); double dx = q[0] - x, dy = q[1] - y, d = Math.hypot(dx, dy);
     boolean st = sq.stairEdge(path[pi - 1], path[pi]), lad = st && sq.ladderEdge(path[pi - 1], path[pi]); double v = (lad ? STAIR * 0.55 : st ? STAIR : fast ? RUN : WALK) * K() * snowF() * (lad ? 1 : slopeF(dx));

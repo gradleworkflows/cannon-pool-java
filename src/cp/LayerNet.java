@@ -9,21 +9,22 @@ import java.util.*;
  *  door, passing through it (as many men at once as the door has lanes) and walking on in the next layer. Ships without layers give null here and the old single Nav does all the work. */
 public final class LayerNet {
   /** a door: node a of layer la joins node b of layer lb (both ways); w metres wide, lanes men abreast */
-  public static final class Link { public final int la, a, lb, b, lanes; public final double w, x, y; Link(int la, int a, int lb, int b, double w, int lanes, double x, double y) { this.la = la; this.a = a; this.lb = lb; this.b = b; this.w = w; this.lanes = lanes; this.x = x; this.y = y; } }
+  public static final class Link { public final int la, a, lb, b, lanes; public final double w, x, y; public double next; Link(int la, int a, int lb, int b, double w, int lanes, double x, double y) { this.la = la; this.a = a; this.lb = lb; this.b = b; this.w = w; this.lanes = lanes; this.x = x; this.y = y; } }
   public final Design[] lay; public final Nav[] nav; public final int centre; public final ArrayList<Link> links = new ArrayList<>();
   /** the layer's own design; null for the outer planked wall layer (nobody walks there) */
   public Design design(int i) { return lay[i]; }
   public int count() { return lay.length; }
 
-  public static LayerNet of(Design d) {
+  public static LayerNet of(Design d) { return of(d, null); }
+  public static LayerNet of(Design d, Nav centreNav) {
     if (d == null || d.raw == null || !d.raw.has("layers")) return null; int n = 0; for (JsonValue l = d.raw.get("layers").child; l != null; l = l.next) n++; if (n < 2) return null;
-    return new LayerNet(d, n);
+    return new LayerNet(d, n, centreNav);
   }
-  LayerNet(Design d, int n) {
+  LayerNet(Design d, int n, Nav cn) {
     lay = new Design[n]; nav = new Nav[n]; int c = 0; double bz = 1e18, mz = -1e18; int outer = 0, k = 0;
     for (JsonValue l = d.raw.get("layers").child; l != null; l = l.next, k++) { double z = Math.abs(l.getDouble("z", 0)); if (z < bz) { bz = z; c = k; } if (z > mz) { mz = z; outer = k; } }
     centre = c;
-    for (int i = 0; i < n; i++) { if (i == outer && i != c) continue; lay[i] = i == c ? d : layerDesign(d, i); nav[i] = new Nav(lay[i]); }
+    for (int i = 0; i < n; i++) { if (i == outer && i != c) continue; lay[i] = i == c ? d : layerDesign(d, i); nav[i] = i == c && cn != null ? cn : new Nav(lay[i]); }
     for (int i = 0; i < n; i++) { if (lay[i] == null) continue;
       for (Design.LDoor L : lay[i].ldoors) { int j = L.to; if (j < 0 || j >= n || lay[j] == null || j == i) continue; int a = nav[i].nearest(L.x, L.y, 26), b = nav[j].nearest(L.x, L.y, 26); if (a < 0 || b < 0) continue; links.add(new Link(i, a, j, b, L.w, L.lanes(), L.x, L.y)); } }
   }

@@ -79,6 +79,7 @@ public final class Squad {
   }
   public ArrayList<Integer> top = new ArrayList<>(), low = new ArrayList<>();   // reachable weather-deck nodes; reachable nodes on the lower decks
 
+  public LayerNet net; public Squad[] layers; public int layerNo;                // ships with depth layers: one light Squad per walkable layer (its Nav), crew change layers through the layer doors
   public final int[] comp;                                                      // walkable piece each node belongs to (the weather deck may be in several pieces)
   Squad(Nav nav, Body body, int team, long seed) {
     this.nav = nav; this.body = body; this.team = team; rnd = new Random(seed);
@@ -97,7 +98,7 @@ public final class Squad {
   public static Squad of(Design d, Body b, int team, long seed) { return of(d, b, team, seed, null); }
   /** crew = the sailors who sail (the player's roster); null makes a fresh random crew, one for every bunk */
   public static Squad of(Design d, Body b, int team, long seed, List<Roster.Sailor> crew) {
-    Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount();
+    Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav);
     if (crew == null) { Variants.Roll vr = d.roll != null ? d.roll : b != null && b.design != null ? b.design.roll : null; crew = Roster.randomCrew(n, s.rnd, vr != null ? vr.skillLo : 0.05, vr != null ? vr.skillHi : 0.6); } else n = Math.min(n, crew.size());
     for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (!nav.reach[i]) continue; if (p[2] == Nav.K_TOP) s.top.add(i); else if (p[2] != Nav.K_STAIR) s.low.add(i); }
     int made = 0; for (int i = 0; i < n; i++) {
@@ -106,6 +107,12 @@ public final class Squad {
     int watch = made == 0 ? 0 : Math.max(1, (int) Math.round(made * 0.05)); ArrayList<Crew> pool = new ArrayList<>(s.crew); Collections.shuffle(pool, s.rnd);
     for (int i = 0; i < watch && i < pool.size(); i++) pool.get(i).setWatch();
     return s;
+  }
+  /** builds the other layers' walk networks and a light squad for each; the centre layer is this squad itself */
+  void makeLayers(Design d, Nav centreNav) {
+    LayerNet n = LayerNet.of(d, centreNav); if (n == null) return; net = n; layers = new Squad[n.count()]; layerNo = n.centre; layers[n.centre] = this;
+    for (int i = 0; i < n.count(); i++) { if (i == n.centre || n.nav[i] == null) continue; Squad q = new Squad(n.nav[i], body, team, 7L + i); q.net = n; q.layers = layers; q.layerNo = i; layers[i] = q;
+      for (int k = 0; k < q.comp.length; k++) { double[] p = n.nav[i].nodes.get(k); if (!n.nav[i].reach[k]) continue; if (p[2] == Nav.K_TOP) q.top.add(k); else if (p[2] != Nav.K_STAIR) q.low.add(k); } }
   }
   /** sailors who could go on a raid now: alive, not on watch, not in the water, not already going */
   /** is there ship under a spot (the hull blocks that are still alive)? */
@@ -424,7 +431,7 @@ public final class Squad {
   /** how freely a walking man may go: 0 = he waits (every lane ahead of him is taken, or the passage is too narrow), 1 = free. Men walking the same way stack across the passage in lanes; a crowd slows them, and the one behind waits rather than cram in */
   public double crowd(Crew a, double dx) {
     int lanes = nav.lanes; if (lanes <= 0) return 0; if (Math.abs(dx) < 0.3) return 1; double dir = Math.signum(dx), K = Crew.K(), sp = 4.5 * K, band = 5 * K; int ahead = 0, near = 0;
-    for (Crew b : crew) { if (b == a || !b.moving() || Math.abs(a.y - b.y) > band) continue; double gap = (b.x - a.x) * dir; if (gap < -sp || gap > sp) continue; near++;
+    for (Crew b : crew) { if (b == a || b.sq != this || !b.moving() || Math.abs(a.y - b.y) > band) continue; double gap = (b.x - a.x) * dir; if (gap < -sp || gap > sp) continue; near++;
       boolean same = b.path[Math.min(b.pi, b.path.length - 1)] >= 0 && (nav.nodes.get(b.path[Math.min(b.pi, b.path.length - 1)])[0] - b.x) * dir > 0; boolean lowB = System.identityHashCode(b) < System.identityHashCode(a); if (same ? (gap > 0.01 || Math.abs(gap) <= 0.01 && lowB) : (gap > 0 && lowB)) ahead++; }      // oncoming men take lanes too: where it is too narrow for both, one of the two (always the same one) steps aside and waits
     if (ahead >= lanes) return 0; return near == 0 ? 1 : Math.max(0.4, 1 - 0.3 * near / lanes);
   }

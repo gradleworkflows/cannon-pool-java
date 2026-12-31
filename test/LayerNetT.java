@@ -13,7 +13,7 @@ public class LayerNetT {
     java.lang.reflect.Field fi = Yard.class.getDeclaredField("ig"); fi.setAccessible(true); Object ig = fi.get(y); Class<?> yi = ig.getClass(); java.lang.reflect.Method en = yi.getDeclaredMethod("enter"); en.setAccessible(true); en.invoke(ig); y.setTool("ldoor"); y.sync(); Design d = y.td; double[] bx = y.hullBox(); int ok = 0;
     java.lang.reflect.Method m2 = yi.getDeclaredMethod("addLDoor", Design.class, double[].class); m2.setAccessible(true);
     for (double x = bx[0] + 40; x < bx[1] - 40 && ok < 3; x += 60) { int b = y.count("ldoors"); for (double yy = bx[2]; yy < bx[3]; yy += 15) { y.sync(); m2.invoke(ig, y.td, new double[] { x, yy }); if (y.count("ldoors") > b) { ok++; break; } } }
-    y.sync(); String json = y.snap(); Design full = Design.parse(json); LayerNet net = LayerNet.of(full);
+    y.sync(); String json = y.snap(); Files.write(Paths.get("/tmp/layered.json"), json.getBytes("UTF-8")); Design full = Design.parse(json); LayerNet net = LayerNet.of(full);
     System.out.println("layers " + (net == null ? "none" : net.count() + " centre " + net.centre) + " links " + (net == null ? 0 : net.links.size()));
     if (net == null) return; for (int i = 0; i < net.count(); i++) System.out.println(" layer " + i + (net.nav[i] == null ? " (no walking)" : " nodes " + net.nav[i].nodes.size() + " doors " + net.lay[i].ldoors.size()));
     for (LayerNet.Link L : net.links) System.out.println(" link layer " + L.la + " node " + L.a + " <-> layer " + L.lb + " node " + L.b + " w " + L.w + " lanes " + L.lanes);
