@@ -110,6 +110,11 @@ class Canvas:
         if real is not None: return real
         v = np.clip(0.55 + 0.25 * (smooth(rng, w, h, 3, max(8, h // 3)) - 0.5) + 0.2 * (smooth(rng, w, h, 14, 14) - 0.5), 0, 1)
         return ramp(v, [(0.0, (60, 38, 14)), (0.3, (120, 82, 30)), (0.55, (184, 138, 52)), (0.8, (228, 186, 88)), (1.0, (255, 238, 184))])
+    def gold_tex(self, bb):
+        x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
+        real = tex_fill('metal', 'gold', rng, w, h, 0.5, False, self.pick)
+        if real is not None: return np.clip(real * (0.8 + 0.4 * smooth(rng, w, h, 5, 5))[..., None], 0, 255)
+        return self.brass_tex(bb)
     def iron_tex(self, bb):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
         real = tex_fill('metal', 'iron', rng, w, h, 0.5, False, self.pick)
