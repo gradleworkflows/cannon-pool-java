@@ -110,7 +110,8 @@ public final class Squad {
     int ck = 0, sg = 0;
     for (Crew c : crew) { c.workLayer = -1; c.workNode = -1; if (c.sailor == null || c.dead()) continue; boolean cook = "cook".equals(c.sailor.job), doc = "surgeon".equals(c.sailor.job); if (!cook && !doc) continue;
       ArrayList<int[]> w = cook ? stoves : cocks; if (w.isEmpty()) continue; int[] pick = null; int k = cook ? ck++ : sg++;
-      if (c.workLayer < 0) { ArrayList<int[]> here = new ArrayList<>(); for (int[] o : w) if (o[0] == c.layerNo()) here.add(o); pick = here.isEmpty() ? w.get(k % w.size()) : here.get(k % here.size()); }
+      ArrayList<int[]> lw = new ArrayList<>(); for (int[] o : w) { boolean seen = false; for (int[] z : lw) if (z[0] == o[0]) seen = true; if (!seen) lw.add(o); }       // one work place per layer: the men are shared out over the galleys / cockpits
+      pick = lw.get(k % lw.size());
       c.workLayer = pick[0]; c.workNode = pick[1]; }
   }
   public boolean capUse;                                                          // the player pressed "use": a layer door close by takes him to the next layer
