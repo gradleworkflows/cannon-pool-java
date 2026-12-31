@@ -85,7 +85,9 @@ public final class Squad {
   /** the squad of the ship's main layer (this one when there are no layers) */
   public Squad mainSq() { return layers == null ? this : layers[net.centre]; }
   /** the duties that belong to a layer run for the men standing in it */
-  void layerDuties(double dt) { if (layers == null) return; for (Squad q : layers) if (q != null && q != this) { q.cookDuty(dt); q.surgery.update(dt); } commuteT -= dt; if (commuteT <= 0) { commuteT = 2; commute(); } }
+  void layerDuties(double dt) { if (layers == null) return; for (Squad q : layers) if (q != null && q != this) { q.cookDuty(dt); q.surgery.update(dt); q.layerLoose(dt); } commuteT -= dt; if (commuteT <= 0) { commuteT = 2; commute(); } }
+  /** the furniture, lamps and casks of a lower layer slide and swing with the ship like those of the main layer */
+  void layerLoose(double dt) { if (body == null || nav.d == null) return; if (loose == null || !loose.fits(nav.d)) loose = new Loose(nav.d); loose.step(dt, body.ang, body.w, (x, y) -> solidAt(x, y)); }
   double commuteT, nightT, choreT;
   static final String[][] CHORES = { { "bosun", "boatswain", "hold" }, { "carpenter", "carpenter", "hold" }, { "purser", "purser", "hold", "bread" }, { "cooper", "hold" }, { "sailing_master", "cartography", "captain" }, { "quartermaster", "quartermaster" }, { "mate", "TOP" }, { "gunner", "TOP" } };
   /** a man with nothing to do walks the rounds of his trade (the bosun to his store, the purser to the hold, the mate along the deck) and stays a while there */
