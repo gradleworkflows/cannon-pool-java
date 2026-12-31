@@ -33,6 +33,7 @@ public final class CrewDraw {
   }
   public static void drawSquad(Painter dr, Squad sq, double alpha) {
     if (sq == null || sq.crew.isEmpty() && sq.guests.isEmpty() && sq.captain == null) return; CrewRig.load(); double[] F = frame(sq.body); java.util.ArrayList<Crew> all = new java.util.ArrayList<>(sq.crew); all.addAll(sq.guests); if (sq.captain != null && sq.captain.sq == sq && sq.captain.raid < 2) all.add(sq.captain);
+    if (sq.showInside && sq.layers != null) { int vn = sq.viewNo(); all.removeIf(c -> c.layerNo() != vn); }
     { all.sort(java.util.Comparator.comparingInt(c -> c.pierceT > 0 ? -1 : c.isCap() ? 1 << 20 : c.fig)); }      // sailors of one kind are drawn together (their pictures share atlas pages, so they become one draw call); the captain stays on top
     for (int pass = 0; pass < 2; pass++) for (Crew c : all) {
       if ((c.dead() ? 0 : 1) != pass || !c.rig.init) continue;

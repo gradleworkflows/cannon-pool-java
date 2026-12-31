@@ -740,7 +740,7 @@ public final class Crew {
     return -1;
   }
   public static final double HATCH_SHOW = 46;
-  public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || onTop || climbing || jumping || hatchDepth() >= 0 && hatchDepth() < HATCH_SHOW); }
+  public boolean visible() { return mode == M_PLAYER || mode == M_DEAD && home.captain == this || mode != M_SLEEP && (inWater || sq.showInside || sq.layers != null && sq.layers[sq.net.centre] != null && sq.layers[sq.net.centre].showInside || onTop || climbing || jumping || hatchDepth() >= 0 && hatchDepth() < HATCH_SHOW); }
 
   void onAlarm(boolean on) {
     if (dead() || mode == M_RAID || sq != home) return;
@@ -759,6 +759,13 @@ public final class Crew {
     xr = null; if (sq.net == null || ly == sq.layerNo) { goTo(node); return true; }
     int a = here(); if (a < 0) return false; int[][] r = sq.net.route(sq.layerNo, a, ly, node); if (r == null) return false; xr = r; xi = 0; legTo(); return true;
   }
+  /** the player's "use": a layer door within reach takes him through to the other layer */
+  public void useLayerDoor() {
+    if (sq.net == null || moving() || pm != 0) return; int ly = sq.layerNo; LayerNet.Link best = null; boolean fwd = true; double bd = 22 * K();
+    for (LayerNet.Link L : sq.net.links) { if (L.la == ly) { double[] p = sq.nav.nodes.get(L.a); double d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = L; fwd = true; } } else if (L.lb == ly) { double[] p = sq.nav.nodes.get(L.b); double d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = L; fwd = false; } } }
+    if (best == null) return; xr = fwd ? new int[][] { { best.la, best.a }, { best.lb, best.b } } : new int[][] { { best.lb, best.b }, { best.la, best.a } }; xi = 0; if (!crossNext()) xr = null; else xr = null; moveOff();
+  }
+  void moveOff() { path = new int[0]; pi = 0; dest = -1; }
   /** walks to the end of the part of the route in this layer */
   void legTo() { int j = xi; while (j + 1 < xr.length && xr[j + 1][0] == xr[xi][0]) j++; goTo(xr[j][1]); if (j == xr.length - 1) { /* last leg */ } }
   /** at the end of a leg: through the door into the next layer if the door lets a man by, else wait. false while waiting */

@@ -72,13 +72,18 @@ public final class Squad {
     suppT -= dt; if (suppT <= 0) { suppT = 0.25; if (FALLS && body != null && c.pm == 0 && !c.supported()) { c.jumpReq = false; if (!c.tumble()) { helm = true; showInside = false; } return; } }   // the deck under him broke: he falls like any sailor
     wheelAng = wheelAng + (helm ? wheelTurn : 0) * 2.2 * dt;
     c.helmLock = helm; if (helm) { c.pn = wheelNode; c.ea = c.eb = -1; }
-    c.jumpReq = !helm && capJump; capJump = false;
+    c.jumpReq = !helm && capJump; capJump = false; if (capUse) { capUse = false; if (!helm) c.useLayerDoor(); }
     if (c.raid >= 2) return;       // in the air over to the other ship: the flight is stepped above
     c.aimAt(!helm && capAimOn, capAimX, capAimY); c.fightMode(!helm && capFight); c.guard(!helm && capFight && capGuard); c.push(!helm && capFight && capHold); c.mouseAt(!helm && (capHold || capFight), !helm && capAimOn, capAimX, capAimY); c.playerUpdate(dt, helm ? 0 : c.cursorDx(capDx, dt), helm ? 0 : capDy, capRun || c.cursorRun, helm ? -1 : capAtk); capAtk = -1;
     showInside = body != null && body.player && !helm && ((c.pm == 0 || c.pm == 3 || c.pm == 4) && c.covered());
   }
   public ArrayList<Integer> top = new ArrayList<>(), low = new ArrayList<>();   // reachable weather-deck nodes; reachable nodes on the lower decks
 
+  public boolean capUse;                                                          // the player pressed "use": a layer door close by takes him to the next layer
+  /** the layer the player is in (the one the inside view shows) */
+  public int viewNo() { return net == null ? 0 : captain != null && captain.sq != null && captain.sq.layers == layers ? captain.sq.layerNo : net.centre; }
+  /** the squad (walk network) of the layer shown */
+  public Squad viewSq() { int v = viewNo(); return layers != null && v >= 0 && v < layers.length && layers[v] != null ? layers[v] : this; }
   public LayerNet net; public Squad[] layers; public int layerNo;                // ships with depth layers: one light Squad per walkable layer (its Nav), crew change layers through the layer doors
   public final int[] comp;                                                      // walkable piece each node belongs to (the weather deck may be in several pieces)
   Squad(Nav nav, Body body, int team, long seed) {

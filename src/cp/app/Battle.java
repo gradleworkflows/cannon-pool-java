@@ -340,7 +340,7 @@ public final class Battle {
       if (ok && sq.capFight && !Crew.CURSOR_LEAD) { double[] c = sq.captain.fightClamp(sq.capAimX, sq.capAimY); if (c[2] > 0) { sq.capAimX = c[0]; sq.capAimY = c[1]; double[] w = pb.worldOf(c[0], c[1]); in.warp = true; in.warpX = 640 + (w[0] - cam.cx) * cam.z; in.warpY = 360 + (w[1] - cam.cy) * cam.z; } } 
       if (!guiOff && sq.capFight && sq.captain != null) { ui.plate(540, 604, 200, 24, new double[] { 90, 60, 40 }, false, false, false); ui.text(640, 609, 14, "Fight: " + sq.captain.gripName() + "   stamina " + (int) Math.round(sq.captain.fStam * 100) + "%", Ui.CREAM, true); } }
     sq.capDx = (in.walkR ? 1 : 0) - (in.walkL ? 1 : 0); sq.capDy = (in.down ? 1 : 0) - (in.up ? 1 : 0); sq.capRun = in.run;
-    if (in.jump && !holdOpen && !crewOpen) sq.capJump = true;
+    if (in.jump && !holdOpen && !crewOpen) sq.capJump = true; if (in.use && !holdOpen && !crewOpen) sq.capUse = true;
     if (!holdOpen && !crewOpen) { for (int i = 0; i < 6; i++) if (in.atk[i]) sq.capAtk = ATK_VARIANT[i]; if (sq.capAtk < 0 && press && !hover) sq.capAtk = in.up ? 1 : in.down ? 2 : 0; }
   }
   /** a weapon changed on the crew screen: the sailors of the ship take it at once */
