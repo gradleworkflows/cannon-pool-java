@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', 'res', 'art')
-N = 128
+N = 256
 METALS = [('Wrought iron', (100, 106, 116)), ('Cast iron', (86, 88, 94)), ('Steel', (146, 151, 160)), ('Copper', (176, 104, 70))]
 
 def noise(rng, sy, sx):
@@ -116,26 +116,41 @@ def pick_wood(col, i):
     elif lum < 185: cands = ['oak_2', 'elm_1', 'oak_1', 'pine_3']
     else: cands = ['pine_1', 'pine_2', 'pine_3', 'pine_4', 'elm_2']
     return 'wood/' + cands[i % len(cands)] + '.jpg'
-def real_wood(i, col, name):
+def real_wood(i, col, name, hard=1.0):
+    """a real wood map, turned so the grain runs along u, recoloured to the timber's colour and retouched per species: hard close-grained woods get fine tight grain and pores, soft ones coarse grain and a stronger figure"""
     rng = np.random.default_rng(300 + i); a = load_real(pick_wood(col, i))
     a = np.roll(a, (int(rng.integers(0, N)), int(rng.integers(0, N))), (0, 1))
     if rng.random() < 0.5: a = a[::-1]
     lum = a.mean(axis=2); det = np.clip(lum / max(1.0, lum.mean()), 0.35, 2.0)
-    chroma = a / np.maximum(lum[..., None], 1.0) / np.maximum((a.mean(axis=(0, 1)) / max(1.0, lum.mean())), 1e-3)         # the map's own colour variation, around 1
-    out = np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * 1.25) * (0.75 + 0.25 * chroma)
-    if i == 20: out *= 1 - 0.28 * (np.sin(2 * np.pi * (6 * (np.arange(N)[:, None] / N + 0.03 * np.sin(np.arange(N)[None, :] / 40.0)))) > 0.6)[..., None]      # zebrawood stripes
+    chroma = a / np.maximum(lum[..., None], 1.0) / np.maximum((a.mean(axis=(0, 1)) / max(1.0, lum.mean())), 1e-3)
+    dark = sum(col) < 330; hard = float(np.clip(hard, 0.3, 3.0)); amp = (1.55 if hard < 1.0 else 1.25 if hard < 2.0 else 0.95) * (0.8 if dark else 1.0)      # hard and dark woods: calmer, finer figure
+    out = np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * amp) * (0.72 + 0.28 * chroma)
+    yy = np.arange(N, dtype=np.float32)[:, None] / N; xx = np.arange(N, dtype=np.float32)[None, :] / N
+    drift = gaussian_filter(rng.random((N, N)).astype(np.float32), (N / 5, N / 3), mode='wrap'); drift = (drift - drift.mean()) / max(1e-6, drift.std())       # heartwood to sapwood colour drift
+    out *= np.stack([1 + 0.05 * drift, 1 + 0.03 * drift, 1 - 0.06 * drift], -1)
+    pr = gaussian_filter((rng.random((N, N)) > (0.985 - 0.012 * min(hard, 2.0))).astype(np.float32), (0.7, 3.0), mode='wrap')                              # open pores, long along the grain
+    out *= 1 - np.clip(pr * 1.8, 0, 0.35)[..., None]
+    if hard < 1.5:                                                                                                                                         # soft woods: ring bands
+        ring = 0.5 + 0.5 * np.sin(2 * np.pi * (round(5 + 4 * hard) * (yy + 0.03 * np.sin(xx * 9.0 + i))))
+        out *= (1 - 0.10 * ring)[..., None]
+    if i == 20: out *= 1 - 0.30 * (np.sin(2 * np.pi * (6 * (yy + 0.025 * np.sin(xx * 6.0)))) > 0.6)[..., None]                                            # zebrawood bands
     return np.clip(out, 0, 255)
 def real_metal(name, col):
     f = {'Wrought iron': 'metal/plate_riveted_1.jpg', 'Cast iron': 'metal/iron_2.jpg', 'Steel': 'metal/steel_1.jpg', 'Copper': 'metal/copper_1.jpg'}[name]
     a = load_real(f, False); lum = a.mean(axis=2); sc = (sum(col) / 3.0) / max(1.0, lum.mean())
     if name == 'Copper': det = np.clip(lum / max(1.0, lum.mean()), 0.4, 1.8); return np.clip(np.array(col, np.float32)[None, None, :] * (1 + (det[..., None] - 1) * 1.1), 0, 255)
-    return np.clip(a * (0.35 + 0.65 * sc), 0, 255)
+    out = np.clip(a * (0.35 + 0.65 * sc), 0, 255)
+    rng = np.random.default_rng(7 + len(name))                                                        # retouch: brushed or forged streaks, mottling and fine scratches over the flat map
+    br = noise(rng, 0.5, 40) * 0.6 + noise(rng, 1.2, 90) * 0.4; mot = noise(rng, 14, 14)
+    out = out * (0.86 + 0.28 * br[..., None]) * (0.92 + 0.16 * mot[..., None])
+    if name == 'Cast iron': out = out * (1 - 0.25 * np.clip((noise(rng, 6, 8) - 0.62) * 3, 0, 1))[..., None] + np.array([110, 62, 36], np.float32) * 0.25 * np.clip((noise(rng, 6, 8) - 0.62) * 3, 0, 1)[..., None]
+    return np.clip(scratches(out, rng, 70, 0.16), 0, 255)
 def main():
     tj = json.load(open(os.path.join(HERE, '..', 'res', 'timbers.json'))); tiles = []; names = []
     early = [t for t in tj if not t.get('late')]; late = [t for t in tj if t.get('late')]        # the game's order: the timbers, then the metals, then the late rare woods
-    for i, t in enumerate(early): tiles.append(real_wood(i, t['col'], t['name'])); names.append(t['name'])
+    for i, t in enumerate(early): tiles.append(real_wood(i, t['col'], t['name'], t['janka_hardness_n'] / 6000.0)); names.append(t['name'])
     for k, (nm, col) in enumerate(METALS): tiles.append(real_metal(nm, col)); names.append(nm)
-    for k, t in enumerate(late): tiles.append(real_wood(len(early) + len(METALS) + k, t['col'], t['name'])); names.append(t['name'])
+    for k, t in enumerate(late): tiles.append(real_wood(len(early) + len(METALS) + k, t['col'], t['name'], t['janka_hardness_n'] / 6000.0)); names.append(t['name'])
     tj = early                                                                               # (below: n >= len(tj) marks the metals)
     idx = json.load(open(os.path.join(ART, 'index.json'))); lst = []
     for n, (arr, nm) in enumerate(zip(tiles, names)):

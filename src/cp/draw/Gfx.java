@@ -23,6 +23,7 @@ public final class Gfx {
   /** a polygon of the structural material w (a timber or a metal) in its seamless tile: the grain runs along ang (radians, in the ship's own frame), one tile pixel is sc units; shade darkens or lightens it (1 = as is). Without the tile it is a flat colour. */
   public static void tpoly(Painter dr, double[][] P, int w, double[] flat, double shade, double alpha, Tf tf, double ang, double sc) {
     if (Art.tex("stex:" + w) == null || tf == null) { poly(dr, P, rgb(flat, shade), alpha, tf); return; }
+    sc *= 128.0 / Math.max(1, Art.tex("stex:" + w).w);              // the tiles are 256 px now: keep the size of the picture on the ship
     double c = Math.cos(ang) * sc, sn = Math.sin(ang) * sc, ox = P[0][0], oy = P[0][1];
     double[] o = tf.at(ox, oy), u = tf.at(ox + c, oy + sn), v = tf.at(ox - sn, oy + c);
     double k = clamp(255 * shade, 0, 255); dr.tex(map(tf, P), "stex:" + w, k, k, k, alpha, new double[] { u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1] });
