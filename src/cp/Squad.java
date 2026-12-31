@@ -80,6 +80,20 @@ public final class Squad {
   }
   public ArrayList<Integer> top = new ArrayList<>(), low = new ArrayList<>();   // reachable weather-deck nodes; reachable nodes on the lower decks
 
+  /** the design this squad's walk network is made from: the ship's own for the main layer, the layer's for the others */
+  public Design dz() { return layers == null || layerNo == net.centre ? (body != null && body.idz != null ? body.idz : nav.d) : nav.d; }
+  /** the squad of the ship's main layer (this one when there are no layers) */
+  public Squad mainSq() { return layers == null ? this : layers[net.centre]; }
+  /** the duties that belong to a layer run for the men standing in it */
+  void layerDuties(double dt) { if (layers == null) return; for (Squad q : layers) if (q != null && q != this) { q.cookDuty(dt); q.surgery.update(dt); } commuteT -= dt; if (commuteT <= 0) { commuteT = 2; commute(); } }
+  double commuteT;
+  /** the cook and the surgeon work where the stove / the cockpit is: that layer is their work place, and they go there when they have nothing else to do */
+  void commute() {
+    int stoveL = -1, stoveN = -1, cockL = -1, cockN = -1;
+    for (Squad q : layers) { if (q == null) continue; if (stoveL < 0) { ArrayList<CookSpot> sp = q.cookSpots("stove"); if (!sp.isEmpty()) { stoveL = q.layerNo; stoveN = sp.get(0).node; } }
+      if (cockL < 0) { Design.Room r = q.surgery.room("cockpit"); if (r != null) { ArrayList<Integer> in = q.surgery.nodesIn(r); if (!in.isEmpty()) { cockL = q.layerNo; cockN = in.get(in.size() / 2); } } } }
+    for (Crew c : crew) { c.workLayer = -1; c.workNode = -1; if (c.sailor == null || c.dead()) continue; if ("cook".equals(c.sailor.job) && stoveL >= 0) { c.workLayer = stoveL; c.workNode = stoveN; } else if ("surgeon".equals(c.sailor.job) && cockL >= 0) { c.workLayer = cockL; c.workNode = cockN; } }
+  }
   public boolean capUse;                                                          // the player pressed "use": a layer door close by takes him to the next layer
   /** the layer the player is in (the one the inside view shows) */
   public int viewNo() { return net == null ? 0 : captain != null && captain.sq != null && captain.sq.layers == layers ? captain.sq.layerNo : net.centre; }
@@ -361,7 +375,7 @@ public final class Squad {
   public int cooking() { int n = 0; for (Crew c : crew) if (c.mode == Crew.M_COOK) n++; return n; }
   /** the galley pieces of one kind: {node, x} of each that stands still and has a walkable spot beside it */
   public ArrayList<CookSpot> cookSpots(String kind) {
-    ArrayList<CookSpot> l = new ArrayList<>(); Design dz = body == null ? null : body.idz; if (dz == null) return l;
+    ArrayList<CookSpot> l = new ArrayList<>(); Design dz = dz(); if (dz == null) return l;
     for (int i = 0; i < dz.furn.size(); i++) { Design.Furn f = dz.furn.get(i); Furniture.Type t = Furniture.of(f.t); if (t == null || !"cook".equals(t.role)) continue;
       String k = t.id.equals("galley_stove") ? "stove" : t.id.equals("kitchen_table") ? "table" : "pantry"; if (!k.equals(kind) || loose != null && i < loose.nf && loose.fm[i] != Loose.REST) continue;
       int n = nav.nearestWithin(f.x, f.y, Nav.STEP + 2, 6); if (n < 0 || !nav.reach[n]) continue; CookSpot c = new CookSpot(); c.node = n; c.what = k; c.fx = f.x; c.secs = k.equals("stove") ? 18 + rnd.nextDouble() * 14 : 8 + rnd.nextDouble() * 8; l.add(c); }
@@ -447,7 +461,7 @@ public final class Squad {
   }
   public void update(double dt) {
     refreshHoles(dt);
-    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt);
+    looseStep(dt); t += dt; alarmT += dt; rota(dt); events.clear(); fireDuty(dt); sailDuty(dt); leakDuty(dt); kegDuty(dt); guns.update(dt); cookDuty(dt); ShipBell.duty(this, dt); surgery.update(dt); layerDuties(dt);
     syncLayers(); captainStep(dt); boardWatch(dt); for (Crew c : new ArrayList<>(crew)) c.update(dt); for (Crew c : new ArrayList<>(guests)) if (c != c.home.captain) c.update(dt); for (Crew c : new ArrayList<>(raiders)) if ((c.raid >= 2 || c.sq == this) && c != captain) c.update(dt); flush();
     if (capFight && captain != null && !helm && !captain.dead()) solidFoes();
     for (Crew c : crew) c.slide(dt);

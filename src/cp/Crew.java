@@ -753,7 +753,9 @@ public final class Crew {
   void goTo(int node) { dest = node; pi = 1; int a = here(); path = a < 0 || node < 0 ? new int[0] : sq.nav.path(a, node); if (path.length < 2) path = new int[0]; }
   // ------------------------------------------------------------------ layers: a walk through the layer doors to another layer of the ship
   public int[][] xr; int xi;                                                 // the route {layer, node} steps while on the way to another layer, and where on it we are
-  public int bedLayer = -1;                                          // the layer his bunk is in (-1: the one he starts in)
+  public int bedLayer = -1, workLayer = -1, workNode = -1;      // where his job is done (the layer with the stove / the cockpit), -1: anywhere in the main layer
+  public Surgery cs;                                                 // the surgery he is taking part in (it may be in another layer)
+                                           // the layer his bunk is in (-1: the one he starts in)
   public int layerNo() { return sq == null ? 0 : sq.layerNo; }
   /** go to `node` of layer `ly` (through the layer doors if that is another layer); false when there is no way */
   public boolean sendTo(int ly, int node) {
@@ -763,7 +765,9 @@ public final class Crew {
   /** a man in a lower layer who is up and about goes to the main layer (his jobs are all there); on the way through the doors nothing else steers him. true = this frame was spent walking */
   boolean layerWalk(double dt) {
     if (sq.layers == null) return false;
-    if (xr == null && sq.layerNo != sq.net.centre && mode != M_SLEEP && mode != M_RETURN && mode != M_DEAD && !moving()) {
+    boolean idleMode = mode == M_STAND || mode == M_WATCH || mode == M_MUSTER;
+    if (xr == null && idleMode && !moving() && workLayer >= 0 && workNode >= 0 && sq.layerNo != workLayer && stay <= 0 && !sq.alarm && sq.foe == null) sendTo(workLayer, workNode);
+    else if (xr == null && sq.layerNo != sq.net.centre && idleMode && workLayer < 0 && !moving()) {
       int best = -1, bl = Integer.MAX_VALUE; int here = here(); if (here >= 0) for (LayerNet.Link L : sq.net.links) { int node = L.la == sq.net.centre ? L.a : L.lb == sq.net.centre ? L.b : -1; if (node < 0) continue; int[][] r = sq.net.route(sq.layerNo, here, sq.net.centre, node); if (r != null && r.length < bl) { bl = r.length; best = node; } }
       if (best >= 0) sendTo(sq.net.centre, best); }
     if (xr == null) return false;
@@ -916,7 +920,7 @@ public final class Crew {
   public static int kegsThrown;
   // ------------------------------------------------------------------ cooking (see Squad.cookDuty)
   public int cookStop, cookNode = -1; public double cookT, cookCool; public String cookAt = "";
-  public boolean canCook() { return !dead() && sailor != null && "cook".equals(sailor.job) && job == null && (mode == M_STAND || mode == M_WATCH) && sq == home && !sq.alarm && sq.foe == null && foes().isEmpty() && cookCool <= 0; }
+  public boolean canCook() { return !dead() && sailor != null && "cook".equals(sailor.job) && job == null && (mode == M_STAND || mode == M_WATCH) && !away() && !sq.alarm && sq.foe == null && foes().isEmpty() && cookCool <= 0; }
   void startCook(int node, String what, double secs) { mode = M_COOK; atk = null; cookNode = node; cookAt = what; cookT = secs; goTo(node); runs = false; }
   void endCook() { mode = watch ? M_WATCH : M_STAND; wait = 1 + sq.rnd.nextDouble() * 2; cookCool = 20 + sq.rnd.nextDouble() * 25; cookAt = ""; idle(); }
   void cookWork(double dt) {
@@ -965,11 +969,11 @@ public final class Crew {
   }
   // ------------------------------------------------------------------ the surgeon and his patient (see Surgery)
   public int careRole;     // 1 = the surgeon, 0 = the patient
-  void startCare(int node, int role) { careRole = role; mode = M_CARE; atk = null; goTo(node); runs = false; }
+  void startCare(Surgery host, int node, int role) { careRole = role; cs = host; mode = M_CARE; atk = null; if (!sendTo(host.sq.layerNo, node)) goTo(node); runs = false; }
   public double stay;      // seconds he stays where he stands (the surgeon stays by the cockpit as if nothing had happened; the cured man goes back to his labours)
   void endCare() { if (mode == M_CARE) { mode = watch ? M_WATCH : M_STAND; if (careRole == 1) { wait = 1 + sq.rnd.nextDouble() * 2; stay = Surgery.STAY + sq.rnd.nextDouble() * 10; } else wait = 1.2; } carry = false; carryKind = -1; idle(); }
   void careWork(double dt) {
-    Surgery s = sq.surgery; if (s == null || s.phase < 0) { endCare(); return; }
+    Surgery s = cs != null ? cs : sq.surgery; if (s == null || s.phase < 0) { endCare(); return; }
     if (moving()) { follow(dt, false); if (carry) act = CrewAnim.A_HAUL; return; }
     if (careRole == 0) { act = CrewAnim.A_SIT; return; }
     act = s.phase == 2 || s.phase == 3 ? CrewAnim.A_GRAB : s.phase == 1 || s.phase == 4 ? CrewAnim.A_CHOP : CrewAnim.A_IDLE; Crew p = s.pat; if (p != null) face = p.x >= x ? 1 : -1;

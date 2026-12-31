@@ -9,22 +9,24 @@ public final class Surgery {
   public static final double LIGHT = 0.75, BAD = 0.4, STAY = 20;
   final Squad sq; public Crew doc, pat; public int phase = -1, cockN = -1, patN = -1, medN = -1; public double t, curtain; public boolean opening; public boolean crate; public static int cured, crates;
   public Surgery(Squad sq) { this.sq = sq; }
-  public Design.Room room(String type) { Design d = sq.body == null ? null : sq.body.idz; if (d == null) return null; for (Design.Room r : d.rooms) if (type.equals(r.type)) return r; return null; }
-  boolean hasDoc() { for (Crew c : sq.crew) if (!c.dead() && c.sailor != null && "surgeon".equals(c.sailor.job)) return true; return false; }
+  public Design.Room room(String type) { Design d = sq.dz(); if (d == null) return null; for (Design.Room r : d.rooms) if (type.equals(r.type)) return r; return null; }
+  boolean hasDoc() { for (Crew c : sq.mainSq().crew) if (!c.dead() && c.sailor != null && "surgeon".equals(c.sailor.job)) return true; return false; }
   /** does the surgeon replace the passive healing on this ship? */
-  public boolean on() { return room("cockpit") != null && hasDoc(); }
+  public boolean on() { if (!hasDoc()) return false; if (sq.layers == null) return room("cockpit") != null; for (Squad q : sq.layers) if (q != null && q.surgery.room("cockpit") != null) return true; return false; }
+  /** can this man walk to that node of this layer (his own layer's walk network, or through the layer doors)? */
+  boolean can(Crew c, int node) { int h = c.here(); if (h < 0 || node < 0) return false; if (sq.layers == null || c.sq == sq) return sq.comp[h] == sq.comp[node]; return sq.net.route(c.layerNo(), h, sq.layerNo, node) != null; }
   public boolean busy() { return phase >= 0; }
   /** the walkable spots inside a room, left to right */
   ArrayList<Integer> nodesIn(Design.Room r) {
     ArrayList<Integer> l = new ArrayList<>(); for (int i = 0; i < sq.nav.nodes.size(); i++) { if (!sq.nav.reach[i]) continue; double[] p = sq.nav.nodes.get(i); if (p[2] == Nav.K_STAIR) continue; if (r.contains(p[0], p[1] - 8)) l.add(i); }
     l.sort(Comparator.comparingDouble(i -> sq.nav.nodes.get(i)[0])); return l;
   }
-  boolean free(Crew c) { return !c.dead() && c.job == null && (c.mode == Crew.M_STAND || c.mode == Crew.M_WATCH) && c.sq == c.home && c.foes().isEmpty() && c.cookAt.isEmpty(); }
+  boolean free(Crew c) { return !c.dead() && c.job == null && (c.mode == Crew.M_STAND || c.mode == Crew.M_WATCH) && !c.away() && c.foes().isEmpty() && c.cookAt.isEmpty(); }
   public void update(double dt) {
     double goal = phase >= 1 && phase <= 4 ? 1 : 0, st = cp.draw.AnimCfg.curtain().speed * dt; if (curtain < goal) opening = false; else if (curtain > goal) opening = true; curtain = curtain < goal ? Math.min(goal, curtain + st) : Math.max(goal, curtain - st);
     if (phase < 0) { t -= dt; if (t > 0) return; t = 1; begin(); return; }
     if (doc == null || pat == null || doc.dead() || pat.dead() || doc.mode != Crew.M_CARE || pat.mode != Crew.M_CARE || !pat.foes().isEmpty()) { abort(); return; }
-    boolean there = !doc.moving() && !pat.moving(); World S = World.S; double sk = doc.sailor != null ? doc.sailor.skill() : 0.3;
+    boolean there = !doc.moving() && !pat.moving() && doc.xr == null && pat.xr == null && doc.sq == sq && pat.sq == sq; World S = World.S; double sk = doc.sailor != null ? doc.sailor.skill() : 0.3;
     switch (phase) {
       case 0: if (there) { phase = 1; t = 0; } break;
       case 1: { pat.hp = Math.min(pat.maxHp, pat.hp + (1.2 + 2.0 * sk) * dt); double r = pat.hp / pat.maxHp;
@@ -39,18 +41,18 @@ public final class Surgery {
   /** a spot of the cockpit not taken by somebody who stands there (a cured man or the surgeon): the nearest free one to the surgeon's */
   int freeSpot(ArrayList<Integer> in, int near, Crew self, Crew doc) {
     double[] np = sq.nav.nodes.get(near); int best = in.get(in.size() - 1); double bd = 1e18;
-    for (int n : in) { double[] q = sq.nav.nodes.get(n); boolean taken = false; for (Crew c : sq.crew) if (c != self && c != doc && c.stay > 0 && Math.abs(c.x - q[0]) < 14 && Math.abs(c.y - q[1]) < 10) taken = true;
+    for (int n : in) { double[] q = sq.nav.nodes.get(n); boolean taken = false; for (Crew c : sq.crew) if (c.sq == sq && c != self && c != doc && c.stay > 0 && Math.abs(c.x - q[0]) < 14 && Math.abs(c.y - q[1]) < 10) taken = true;
       if (Math.abs(q[0] - np[0]) < 14) taken = true; if (taken) continue; double d = Math.abs(q[0] - np[0]); if (d < bd) { bd = d; best = n; } }
     return best;
   }
   void begin() {
     Design.Room cp = room("cockpit"); if (cp == null || !hasDoc()) return; ArrayList<Integer> in = nodesIn(cp); if (in.isEmpty()) return;
-    Crew d = null; for (Crew c : sq.crew) if (c.sailor != null && "surgeon".equals(c.sailor.job) && free(c)) { d = c; break; } if (d == null) return;
-    int h = d.here(); if (h < 0 || sq.comp[h] != sq.comp[in.get(0)]) return;
-    Crew p = null; double worst = LIGHT; for (Crew c : sq.crew) { if (c == d || !free(c) || c.inWater) continue; double r = c.hp / c.maxHp; int ch = c.here(); if (r < worst && ch >= 0 && sq.comp[ch] == sq.comp[in.get(0)]) { worst = r; p = c; } }
+    Crew d = null; for (Crew c : sq.mainSq().crew) if (c.sailor != null && "surgeon".equals(c.sailor.job) && free(c)) { d = c; break; } if (d == null) return;
+    if (!can(d, in.get(0))) return;
+    Crew p = null; double worst = LIGHT; for (Crew c : sq.mainSq().crew) { if (c == d || !free(c) || c.inWater) continue; double r = c.hp / c.maxHp; if (r < worst && can(c, in.get(0))) { worst = r; p = c; } }
     if (p == null) return;
     cockN = in.get(Math.min(in.size() - 1, in.size() / 3)); patN = freeSpot(in, cockN, p, d);
     Design.Room mr = room("surgeon"); medN = -1; if (mr != null) { ArrayList<Integer> mn = nodesIn(mr); if (!mn.isEmpty() && sq.comp[mn.get(0)] == sq.comp[in.get(0)]) medN = mn.get(mn.size() / 2); }
-    doc = d; pat = p; d.startCare(cockN, 1); p.startCare(patN, 0); phase = 0; t = 0; crate = false;
+    doc = d; pat = p; d.startCare(this, cockN, 1); p.startCare(this, patN, 0); phase = 0; t = 0; crate = false;
   }
 }

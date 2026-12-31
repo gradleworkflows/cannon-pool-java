@@ -22,7 +22,7 @@ public class LifeSim {
       if (Math.abs(t - 200) < dt / 2) { q.alarm(true); System.out.println("t=200 ALARM"); }
       if (Math.abs(t - 260) < dt / 2) { q.alarm(false); System.out.println("t=260 alarm off"); }
       if (Math.abs(t - minutes * 60 * 0.75) < dt / 2) { Squad.DARK = 1; System.out.println("t=" + Math.round(t) + " night falls"); }
-      q.update(dt); maxCur = Math.max(maxCur, q.surgery.curtain); if (q.surgery.busy()) surg++; int atDoor = 0;
+      q.update(dt); for (Squad ly : q.layers == null ? new Squad[] { q } : q.layers) if (ly != null) { maxCur = Math.max(maxCur, ly.surgery.curtain); if (ly.surgery.busy()) surg++; } int atDoor = 0;
       for (Crew c : q.crew) { if (Double.isNaN(c.x + c.y)) { nan++; continue; } modeT.get(c)[Math.min(15, c.mode)]++; layerT.get(c)[Math.min(3, c.layerNo())]++;
         if (c.layerNo() != lastL.get(c)) { cross.merge(c, 1, Integer::sum); lastL.put(c, c.layerNo()); }
         double[] lp = lastP.get(c); dist.merge(c, Math.hypot(c.x - lp[0], c.y - lp[1]), Double::sum); lp[0] = c.x; lp[1] = c.y;
