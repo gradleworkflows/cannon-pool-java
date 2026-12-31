@@ -88,15 +88,20 @@ public final class LightField {
     // ---- the per-pixel light for the GL shader: the colour multiplier (rgb / 1.25) and the way to the strongest light (rg = direction, b = how much of the light it is)
     BufferedImage mi = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB), di = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
     float[] lampL = new float[W * H]; for (int c = 0; c < W * H; c++) lampL[c] = Math.max(lampR[c], Math.max(lampG[c], lampB[c])); float[] lampS = blur(lampL, W, H, 2);
+    float[] mr = new float[W * H], mg = new float[W * H], mb = new float[W * H], dxs = new float[W * H], dys = new float[W * H], sts = new float[W * H];
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; double R = lr[c], G = lg[c], B = lb[c];
-      if (solid[c]) { double sr = 0, sg = 0, sb = 0, n = 0; for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { int u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < W && v < H && !solid[v * W + u]) { sr += lr[v * W + u]; sg += lg[v * W + u]; sb += lb[v * W + u]; n++; } } if (n > 0) { R = sr / n * 0.9; G = sg / n * 0.9; B = sb / n * 0.9; } else { R = G = B = amb * 0.8; } }
+      if (solid[c]) { double sr = 0, sg = 0, sb = 0, n = 0; for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) { int u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < W && v < H && !solid[v * W + u] && inside[v * W + u]) { sr += lr[v * W + u]; sg += lg[v * W + u]; sb += lb[v * W + u]; n++; } } if (n > 0) { R = sr / n; G = sg / n; B = sb / n; } else { R = G = B = amb; } }
       if (!inside[c] && !solid[c]) { R = G = B = 1.0; }
-      R = Math.max(0.05, 1 - strength + strength * Math.min(1.25, R)); G = Math.max(0.05, 1 - strength + strength * Math.min(1.25, G)); B = Math.max(0.05, 1 - strength + strength * Math.min(1.25, B));
-      mi.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * R / 1.25) << 16) | ((int) Math.round(255 * G / 1.25) << 8) | (int) Math.round(255 * B / 1.25));
+      mr[c] = (float) Math.max(0.05, 1 - strength + strength * Math.min(1.25, R)); mg[c] = (float) Math.max(0.05, 1 - strength + strength * Math.min(1.25, G)); mb[c] = (float) Math.max(0.05, 1 - strength + strength * Math.min(1.25, B));
       double gx = lampS[j * W + Math.min(W - 1, i + 1)] - lampS[j * W + Math.max(0, i - 1)], gy = lampS[Math.min(H - 1, j + 1) * W + i] - lampS[Math.max(0, j - 1) * W + i], gl = Math.hypot(gx, gy);
       double vx = sunL[0] * sunSoft[c] * sunI + moonL[0] * moonSoft[c] * moonI * 2, vy = sunL[1] * sunSoft[c] * sunI + moonL[1] * moonSoft[c] * moonI * 2; if (gl > 1e-5) { double k = Math.min(1.2, lampS[c] * 1.4) / gl; vx += gx * k; vy += gy * k; }
-      double vl = Math.hypot(vx, vy), dx = vl > 1e-4 ? vx / vl : 0, dy = vl > 1e-4 ? vy / vl : 0, st = Math.min(1, vl);
-      di.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * (dx * 0.5 + 0.5)) << 16) | ((int) Math.round(255 * (dy * 0.5 + 0.5)) << 8) | (int) Math.round(255 * st)); }
+      double vl = Math.hypot(vx, vy); dxs[c] = (float) (vl > 1e-4 ? vx / vl : 0); dys[c] = (float) (vl > 1e-4 ? vy / vl : 0); sts[c] = (float) Math.min(1, vl); }
+    mr = blur(mr, W, H, 2); mg = blur(mg, W, H, 2); mb = blur(mb, W, H, 2); sts = blur(sts, W, H, 1);                       // no hard seams: the hull wall, the deck edges and the outside melt into each other
+    int fade = Math.max(3, (int) (14 / cell));
+    for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int c = j * W + i; double e = Math.min(1, Math.min(Math.min(i, W - 1 - i), Math.min(j, H - 1 - j)) / (double) fade);        // at the picture's border the light comes back to plain daylight
+      double R = mr[c] + (1 - mr[c]) * (1 - e), G = mg[c] + (1 - mg[c]) * (1 - e), B = mb[c] + (1 - mb[c]) * (1 - e); double st = sts[c] * e;
+      mi.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * Math.min(1.25, R) / 1.25) << 16) | ((int) Math.round(255 * Math.min(1.25, G) / 1.25) << 8) | (int) Math.round(255 * Math.min(1.25, B) / 1.25));
+      di.setRGB(i, j, (255 << 24) | ((int) Math.round(255 * (dxs[c] * 0.5 + 0.5)) << 16) | ((int) Math.round(255 * (dys[c] * 0.5 + 0.5)) << 8) | (int) Math.round(255 * st)); }
     f.litL = "lite:l:" + Long.toHexString(sig); f.litD = "lite:v:" + Long.toHexString(sig);
     try { ByteArrayOutputStream o = new ByteArrayOutputStream(); ImageIO.write(mi, "png", o); Art.dynamic(f.litL, o.toByteArray(), W, H); o = new ByteArrayOutputStream(); ImageIO.write(di, "png", o); Art.dynamic(f.litD, o.toByteArray(), W, H); } catch (Exception e) { return null; }
     f.cell = cell; return f;
@@ -114,7 +119,7 @@ public final class LightField {
   }
   /** does the way from this cell toward (dx, dy) meet something solid before it leaves the picture? */
   static boolean ray(boolean[] s, int W, int H, int i, int j, double[] L) {
-    double x = i + 0.5, y = j + 0.5; for (int k = 0; k < 2000; k++) { x += L[0]; y += L[1]; int u = (int) Math.floor(x), v = (int) Math.floor(y); if (u < 0 || v < 0 || u >= W || v >= H) return false; if (s[v * W + u]) return true; } return false;
+    double x = i + 0.5, y = j + 0.5; for (int k = 0; k < 4000; k++) { x += L[0] * 0.5; y += L[1] * 0.5; int u = (int) Math.floor(x), v = (int) Math.floor(y); if (u < 0 || v < 0 || u >= W || v >= H) return false; if (s[v * W + u]) return true; } return false;
   }
   /** is the straight way from the lamp to the point free of solid cells? */
   static boolean clear(boolean[] s, int W, int H, double X0, double Y0, double cell, double ax, double ay, double bx, double by) {
