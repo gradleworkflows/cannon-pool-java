@@ -226,6 +226,15 @@ public final class Nav {
     reachMain = new boolean[nodes.size()]; { ArrayDeque<Integer> q2 = new ArrayDeque<>(); for (int i = 0; i < nodes.size(); i++) if (mainTop[i]) { reachMain[i] = true; q2.add(i); } while (!q2.isEmpty()) { int a = q2.poll(); for (Edge e : adj.get(a)) if (!reachMain[e.to]) { reachMain[e.to] = true; q2.add(e.to); } } }
     bedNode = new int[d.beds.size()]; bedOk = new boolean[d.beds.size()];
     bedWhy = new String[d.beds.size()];
+    judgeBeds();
+  }
+  /** more nodes that can walk to the weather deck (the far end of a layer door that leads to a layer which can); the bunks are judged again */
+  public boolean reachFrom(int seed) {
+    if (reach[seed]) return false; ArrayDeque<Integer> q = new ArrayDeque<>(); reach[seed] = true; q.add(seed);
+    while (!q.isEmpty()) { int a = q.poll(); for (Edge e : adj.get(a)) if (!reach[e.to]) { reach[e.to] = true; q.add(e.to); } }
+    judgeBeds(); return true;
+  }
+  void judgeBeds() {
     for (int i = 0; i < d.beds.size(); i++) { Design.Bed b = d.beds.get(i); bedNode[i] = nearestWithin(b.x, b.y, STEP + 2, 5);
       String why = bedNode[i] < 0 ? "no floor under it" : !reach[bedNode[i]] ? "no way to the top deck" : !bedFits(d, b.x, b.y, b.hammock) ? "does not fit" : bedCutAt(d, i) ? "a deck or a wall cuts through it" : "";
       bedWhy[i] = why; bedOk[i] = why.isEmpty(); }

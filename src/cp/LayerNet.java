@@ -27,6 +27,11 @@ public final class LayerNet {
     for (int i = 0; i < n; i++) { if (i == outer && i != c) continue; lay[i] = i == c ? d : layerDesign(d, i); nav[i] = i == c && cn != null ? cn : new Nav(lay[i]); }
     for (int i = 0; i < n; i++) { if (lay[i] == null) continue;
       for (Design.LDoor L : lay[i].ldoors) { int j = L.to; if (j < 0 || j >= n || lay[j] == null || j == i) continue; int a = nav[i].nearest(L.x, L.y, 26), b = nav[j].nearest(L.x, L.y, 26); if (a < 0 || b < 0) continue; links.add(new Link(i, a, j, b, L.w, L.lanes(), L.x, L.y)); } }
+    spreadReach();
+  }
+  /** a bunk in a lower layer counts when its crew can walk up through the doors to a layer that reaches the weather deck */
+  void spreadReach() {
+    boolean ch = true; while (ch) { ch = false; for (Link L : links) { if (nav[L.la].reach[L.a] && nav[L.lb].reachFrom(L.b)) ch = true; if (nav[L.lb].reach[L.b] && nav[L.la].reachFrom(L.a)) ch = true; } }
   }
   /** the design as layer i sees it: its own decks, beams, walls, stairs, beds, furniture and doors in place of the centre's */
   static Design layerDesign(Design d, int i) {

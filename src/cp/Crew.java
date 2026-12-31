@@ -746,18 +746,28 @@ public final class Crew {
     if (dead() || mode == M_RAID || sq != home) return;
     if (on) { wakeAt = (sq.rnd.nextDouble() * 2.5 + tier * 0.15) * (mine() ? Jobs.wake(World.S.jobQ) : 1); if (mode == M_SLEEP && !watch) wait = 0; }
   }
-  void goBed() { mode = M_RETURN; goTo(bedNode); }
+  public void goBed() { mode = M_RETURN; if (!sendTo(bedLayer < 0 ? layerNo() : bedLayer, bedNode)) goTo(bedNode); }
 
   // ------------------------------------------------------------------ the way
   public int here() { return sq.nav.nearest(x, y, 40); }
   void goTo(int node) { dest = node; pi = 1; int a = here(); path = a < 0 || node < 0 ? new int[0] : sq.nav.path(a, node); if (path.length < 2) path = new int[0]; }
   // ------------------------------------------------------------------ layers: a walk through the layer doors to another layer of the ship
   public int[][] xr; int xi;                                                 // the route {layer, node} steps while on the way to another layer, and where on it we are
+  public int bedLayer = -1;                                          // the layer his bunk is in (-1: the one he starts in)
   public int layerNo() { return sq == null ? 0 : sq.layerNo; }
   /** go to `node` of layer `ly` (through the layer doors if that is another layer); false when there is no way */
   public boolean sendTo(int ly, int node) {
     xr = null; if (sq.net == null || ly == sq.layerNo) { goTo(node); return true; }
     int a = here(); if (a < 0) return false; int[][] r = sq.net.route(sq.layerNo, a, ly, node); if (r == null) return false; xr = r; xi = 0; legTo(); return true;
+  }
+  /** a man in a lower layer who is up and about goes to the main layer (his jobs are all there); on the way through the doors nothing else steers him. true = this frame was spent walking */
+  boolean layerWalk(double dt) {
+    if (sq.layers == null) return false;
+    if (xr == null && sq.layerNo != sq.net.centre && mode != M_SLEEP && mode != M_RETURN && mode != M_DEAD && !moving()) {
+      int best = -1, bl = Integer.MAX_VALUE; int here = here(); if (here >= 0) for (LayerNet.Link L : sq.net.links) { int node = L.la == sq.net.centre ? L.a : L.lb == sq.net.centre ? L.b : -1; if (node < 0) continue; int[][] r = sq.net.route(sq.layerNo, here, sq.net.centre, node); if (r != null && r.length < bl) { bl = r.length; best = node; } }
+      if (best >= 0) sendTo(sq.net.centre, best); }
+    if (xr == null) return false;
+    if (!follow(dt, mode != M_SLEEP)) idle(); pose(dt); return xr != null || moving();
   }
   /** the player's "use": a layer door within reach takes him through to the other layer */
   public void useLayerDoor() {
@@ -824,6 +834,7 @@ public final class Crew {
     if (raid >= 2) { raidFly(dt); return; }
     if (mode == M_PLAYER) return;                                                          // the captain is stepped by the squad (playerUpdate)
     if (mode != M_FIGHT) { flailLive = false; fPh = 0; swordLive = false; guardWant = false; fsPh = 0; } flailHits(dt); swordHits(dt);
+    if (layerWalk(dt)) return;
     if (mode == M_WATER) return;                                                            // the swimmers are stepped by the game (swim)
     if (seatI >= 0 && mode != M_SEAT && mode != M_SIT) leaveSeat();
     supT -= dt; if (supT <= 0) { supT = 0.3 + sq.rnd.nextDouble() * 0.2; if (mode != M_SLEEP && !supported() && sq.body != null) { tumble(); return; } }

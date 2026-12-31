@@ -38,12 +38,13 @@ public final class Squad {
   public double helmY, helmDeckL, helmDeckR, suppT;
   /** is there still hull under this point (the helm platform and the hatches vanish with the deck) */
   public boolean solidAt(double x, double y) {
+    if (layers != null && layerNo != net.centre) return layers[net.centre].solidAt(x, y);
     if (body == null || body.blocks.isEmpty()) return true;
     for (Body.Blk bl : body.blocks) if (bl.alive && (Geo.pointInPoly(bl.pts, x, y + 8, 3) || Geo.pointInPoly(bl.pts, x, y - 10, 3))) return true;
     return false;
   }
   /** y of the weather deck at x (the nearest top node) */
-  public double topY(double x) { double bd = 1e18, y = 0; for (int n : top) { double[] p = nav.nodes.get(n); double d = Math.abs(p[0] - x); if (d < bd) { bd = d; y = p[1]; } } return y; }
+  public double topY(double x) { if (layers != null && layerNo != net.centre) return layers[net.centre].topY(x); double bd = 1e18, y = 0; for (int n : top) { double[] p = nav.nodes.get(n); double d = Math.abs(p[0] - x); if (d < bd) { bd = d; y = p[1]; } } return y; }
   public Crew captain; public double wheelAng; public int wheelNode = -1; public boolean helm = true; public double wheelTurn, capDx, capDy; public boolean capRun; public int capAtk = -1; /** the left button is held (a flail or whip follows the mouse while it is) */ public boolean capHold; /** fight mode (a key): the arm and blade follow the mouse */ public boolean capFight, capGuard; /** where the mouse points, in the ship's own coordinates (the captain's gun follows it) */ public double capAimX, capAimY; public boolean capAimOn;
   /** who the boarders fight on this ship: the crew and the captain */
   public List<Crew> defenders() { if (captain == null || captain.dead()) return crew; ArrayList<Crew> l = new ArrayList<>(crew); l.add(captain); return l; }
@@ -103,12 +104,14 @@ public final class Squad {
   public static Squad of(Design d, Body b, int team, long seed) { return of(d, b, team, seed, null); }
   /** crew = the sailors who sail (the player's roster); null makes a fresh random crew, one for every bunk */
   public static Squad of(Design d, Body b, int team, long seed, List<Roster.Sailor> crew) {
-    Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav);
+    Nav nav = new Nav(d); Squad s = new Squad(nav, b, team, seed); int n = nav.crewCount(); s.makeLayers(d, nav); if (s.layers != null) for (Squad q : s.layers) if (q != null && q != s) n += q.nav.crewCount();
     if (crew == null) { Variants.Roll vr = d.roll != null ? d.roll : b != null && b.design != null ? b.design.roll : null; crew = Roster.randomCrew(n, s.rnd, vr != null ? vr.skillLo : 0.05, vr != null ? vr.skillHi : 0.6); } else n = Math.min(n, crew.size());
     for (int i = 0; i < nav.nodes.size(); i++) { double[] p = nav.nodes.get(i); if (!nav.reach[i]) continue; if (p[2] == Nav.K_TOP) s.top.add(i); else if (p[2] != Nav.K_STAIR) s.low.add(i); }
     int made = 0; for (int i = 0; i < n; i++) {
       int[] sl = Nav.slot(d, i); if (sl == null) continue; int bi = sl[0]; if (!nav.bedOk[bi]) continue; Crew c = new Crew(s, i, nav.bedNode[bi], d.beds.get(bi), sl[1], i < crew.size() ? crew.get(i) : null); s.crew.add(c); made++;
     }
+    if (s.layers != null) for (int li = 0; li < s.layers.length; li++) { Squad q = s.layers[li]; if (q == null || q == s) continue; Nav ln = q.nav; Design ld = ln.d; int ln0 = ln.crewCount();
+      for (int k = 0; k < ln0; k++) { int[] sl = Nav.slot(ld, k); if (sl == null || !ln.bedOk[sl[0]]) continue; int id = 100 + made; Crew c = new Crew(s, id, ln.bedNode[sl[0]], ld.beds.get(sl[0]), sl[1], made < crew.size() ? crew.get(made) : null); c.bedLayer = li; c.sq = q; q.crew.add(c); s.crew.add(c); c.settle(ln.bedNode[sl[0]]); made++; } }
     int watch = made == 0 ? 0 : Math.max(1, (int) Math.round(made * 0.05)); ArrayList<Crew> pool = new ArrayList<>(s.crew); Collections.shuffle(pool, s.rnd);
     for (int i = 0; i < watch && i < pool.size(); i++) pool.get(i).setWatch();
     return s;
