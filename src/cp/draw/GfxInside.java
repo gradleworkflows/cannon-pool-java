@@ -185,11 +185,11 @@ public final class GfxInside {
   public static void beds(Painter dr, List<Bed> beds, Tf tf, double a, boolean[] ok, cp.Design des, cp.Loose lo) {
     if (beds == null) return; if (lo != null && !(des != null && lo.fits(des))) lo = null;
     double[] o = tf.at(0, 0), ex = tf.at(1, 0), ey = tf.at(0, 1); double[] X = { ex[0] - o[0], ex[1] - o[1] }, Y = { ey[0] - o[0], ey[1] - o[1] };   // the full hull frame, rotation included
-    double w = Nav.BED_W, h = Nav.BED_H, s = w / 300.0, sv = h / (Art.OBJ.containsKey("BunkBed") ? Art.OBJ.get("BunkBed").h : 304);
+    double w = Nav.BED_W, h = Nav.BED_H, s = w / (Art.OBJ.containsKey("BunkBed") ? Art.OBJ.get("BunkBed").w : 300.0), sv = h / (Art.OBJ.containsKey("BunkBed") ? Art.OBJ.get("BunkBed").h : 304);
     for (int i = 0; i < beds.size(); i++) {
-      Bed b0 = beds.get(i); if (lo != null && lo.bm[i] == cp.Loose.GONE) continue; Bed b = b0; if (lo != null && !b0.hammock && lo.bLoose[i]) { b = new Bed(); b.x = b0.x + lo.bx[i]; b.y = b0.y + lo.by[i]; b.flip = b0.flip; } boolean good = ok == null || i >= ok.length || ok[i]; double f = b.flip ? -1 : 1;
+      Bed b0 = beds.get(i); if (lo != null && lo.bm[i] == cp.Loose.GONE) continue; Bed b = b0; if (lo != null && !b0.hammock && lo.bLoose[i]) { b = new Bed(); b.x = b0.x + lo.bx[i]; b.y = b0.y + lo.by[i]; b.flip = b0.flip; b.look = b0.look; } boolean good = ok == null || i >= ok.length || ok[i]; double f = b.flip ? -1 : 1;
       if (b.hammock) {                                                         // a hammock slung between two hooks above the floor (OBJ_ART Hammock)
-        Art.Obj ho = Art.OBJ.get("Hammock"); if (ho == null) continue; double hw = Nav.HAM_W, hh = hw * ho.h / ho.w, hx0 = b.x - hw / 2, hy0 = b.y - Nav.HAM_H + 2;
+        String hk = "Hammock" + (b.look > 0 && Art.OBJ.containsKey("Hammock__" + b.look) ? "__" + b.look : ""); Art.Obj ho = Art.OBJ.get(hk); if (ho == null) continue; double hw = Nav.HAM_W, hh = hw * ho.h / ho.w, hx0 = b.x - hw / 2, hy0 = b.y - Nav.HAM_H + 2;
         double[] cy = des != null ? Nav.hamCeil(des, b.x, b.y) : new double[] { hy0 - 40, hy0 - 40 }; double phi = lo != null ? lo.hp[i] : 0, sp = Math.sin(phi), cp = Math.cos(phi);
         double px = b.x, py = (cy[0] + cy[1]) / 2, mx = b.x, my = hy0 + hh / 2, L = my - py;                        // hangs from the middle of its ropes and swings about that point
         double cxm = px + L * sp, cym = py + L * cp;                                                              // its middle, swung
@@ -199,12 +199,12 @@ public final class GfxInside {
         double[][] HP = new double[4][]; for (int k = 0; k < 4; k++) HP[k] = aff(o, X, Y, HQ[k][0], HQ[k][1]);
         if (des != null) { double[] tint = { 205, 190, 170 };
           for (int e = 0; e < 2; e++) { double[] c0 = HQ[e == 0 ? 0 : 1]; double rx = c0[0] + (e == 0 ? 3 * ux[0] : -3 * ux[0]), ry = c0[1] + (e == 0 ? 3 * ux[1] : -3 * ux[1]) + 3 * uy[1]; Gfx.rope(dr, rx, ry, b.x + (e == 0 ? -1 : 1) * (hw / 2 - 3), cy[e], 2.2, tint, a, tf, 0); } }
-        dr.tex(HP, "obj:Hammock", 255, good ? 255 : 130, good ? 255 : 120, a, new double[] { hw / ho.w * (cp * X[0] + sp * Y[0]), hw / ho.w * (cp * X[1] + sp * Y[1]), hh / ho.h * (-sp * X[0] + cp * Y[0]), hh / ho.h * (-sp * X[1] + cp * Y[1]), HP[0][0], HP[0][1] }); continue;
+        dr.tex(HP, "obj:" + hk, 255, good ? 255 : 130, good ? 255 : 120, a, new double[] { hw / ho.w * (cp * X[0] + sp * Y[0]), hw / ho.w * (cp * X[1] + sp * Y[1]), hh / ho.h * (-sp * X[0] + cp * Y[0]), hh / ho.h * (-sp * X[1] + cp * Y[1]), HP[0][0], HP[0][1] }); continue;
       }
       double x0 = b.x - w / 2, x1 = b.x + w / 2, y0 = b.y - h, y1 = b.y;
       double[][] P = { aff(o, X, Y, x0, y0), aff(o, X, Y, x1, y0), aff(o, X, Y, x1, y1), aff(o, X, Y, x0, y1) }; double[] og = aff(o, X, Y, f > 0 ? x0 : x1, y0);
       double[] m = { f * s * X[0], f * s * X[1], sv * Y[0], sv * Y[1], og[0], og[1] };
-      dr.tex(P, "obj:BunkBed", 255, good ? 255 : 130, good ? 255 : 120, a, m);
+      dr.tex(P, "obj:BunkBed" + (b.look > 0 && Art.OBJ.containsKey("BunkBed__" + b.look) ? "__" + b.look : ""), 255, good ? 255 : 130, good ? 255 : 120, a, m);
     }
   }
   /** furniture: flat front-view sprites (OBJ_ART Furn_<id>), bottom centre at (x, y); hanging pieces hang from (x, y) */

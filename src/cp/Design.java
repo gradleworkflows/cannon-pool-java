@@ -24,7 +24,7 @@ public final class Design {
     public double len() { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
     public Beam asBeam() { Beam r = new Beam(); r.a = a.clone(); r.b = b.clone(); r.t = t; r.w = w; return r; } }
   /** a two-tier bunk bed standing on a floor: (x, y) is the middle of its feet; two crew sleep in it */
-  public static final class Bed { public double x, y; public boolean flip, hammock;      // hammock: one sailor, slung above the floor (smaller than a four-tier bunk)
+  public static final class Bed { public static final String[] LOOK_NAMES = { "Plain linen", "Red wool", "Blue wool", "Green wool", "Striped ticking", "Brown twill" }; public double x, y; public int look; public boolean flip, hammock;      // hammock: one sailor, slung above the floor (smaller than a four-tier bunk)
     public double w() { return hammock ? Nav.HAM_W : Nav.BED_W; } public double h() { return hammock ? Nav.HAM_H : Nav.BED_H; } public int cap() { return hammock ? 1 : Nav.BUNKS; } }
   /** a stair: bottom end (x0, y0) on a floor, top end (x1, y1) on the floor above (or the weather deck) */
   public static final class Stair { public double x0, y0, x1, y1; public int w, kind; /* 0..6, see GfxInside.STAIR_KINDS */ public double len() { return Math.hypot(x1 - x0, y1 - y0); } }
@@ -218,7 +218,7 @@ public final class Design {
     for (JsonValue c : list(j, "decks")) { Deck k = new Deck(); k.x0 = num(c, "x0"); k.x1 = num(c, "x1"); k.y = num(c, "y"); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.full = bool(c, "full"); k.pts = pts(c.get("pts")); k.tp = pts(c.get("tp")); if (c.has("plan")) k.plan = pts(c.get("plan")); k.wear = num(c, "wear", 0); d.decks.add(k); }
     for (JsonValue c : list(j, "beams")) { Beam k = new Beam(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); d.beams.add(k); }
     for (JsonValue c : list(j, "walls")) { Wall k = new Wall(); k.a = arr(c.get("a")); k.b = arr(c.get("b")); k.t = num(c, "t"); k.w = (int) num(c, "w"); k.wear = num(c, "wear", 0); JsonValue dj = c.get("doors"); if (dj != null) for (JsonValue e : dj) { double[] q = arr(e); if (q != null && q.length >= 2) k.doors.add(new double[] { q[0], q[1] }); } d.walls.add(k); }
-    for (JsonValue c : list(j, "beds")) { Bed k = new Bed(); k.x = num(c, "x"); k.y = num(c, "y"); k.flip = bool(c, "flip"); k.hammock = bool(c, "hammock"); d.beds.add(k); }
+    for (JsonValue c : list(j, "beds")) { Bed k = new Bed(); k.x = num(c, "x"); k.y = num(c, "y"); k.flip = bool(c, "flip"); k.hammock = bool(c, "hammock"); k.look = Math.max(0, Math.min(Bed.LOOK_NAMES.length - 1, (int) num(c, "look"))); d.beds.add(k); }
     for (JsonValue c : list(j, "stairs")) { Stair k = new Stair(); k.x0 = num(c, "x0"); k.y0 = num(c, "y0"); k.x1 = num(c, "x1"); k.y1 = num(c, "y1"); k.w = (int) num(c, "w", 0); k.kind = (int) num(c, "kind", 0); d.stairs.add(k); }
     for (JsonValue c : list(j, "ldoors")) { LDoor k = new LDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.w = num(c, "w", 0.9); k.to = (int) num(c, "to", -1); k.kind = (int) num(c, "kind", 0); d.ldoors.add(k); }
     for (JsonValue c : list(j, "hdoors")) { HDoor k = new HDoor(); k.x = num(c, "x"); k.y = num(c, "y"); k.face = num(c, "face", 1) < 0 ? -1 : 1; d.hdoors.add(k); }

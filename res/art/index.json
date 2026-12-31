@@ -1857,10 +1857,10 @@
    "file": "OBJ_boom.png"
   },
   "BunkBed": {
-   "w": 300,
-   "h": 304,
-   "ox": 150.0,
-   "oy": 304.0,
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
    "file": "OBJ_bunk_bed.png"
   },
   "Furn_mess_table": {
@@ -1920,10 +1920,10 @@
    "file": "OBJ_furn_sea_chest.png"
   },
   "Hammock": {
-   "w": 360,
-   "h": 186,
-   "ox": 180.0,
-   "oy": 186.0,
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
    "file": "OBJ_hammock.png"
   },
   "Furn_captain_desk": {
@@ -6041,6 +6041,76 @@
    "ox": 220.0,
    "oy": 325.0,
    "file": "OBJ_furn_settle_bench__4.png"
+  },
+  "BunkBed__1": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__1.png"
+  },
+  "Hammock__1": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__1.png"
+  },
+  "BunkBed__2": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__2.png"
+  },
+  "Hammock__2": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__2.png"
+  },
+  "BunkBed__3": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__3.png"
+  },
+  "Hammock__3": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__3.png"
+  },
+  "BunkBed__4": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__4.png"
+  },
+  "Hammock__4": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__4.png"
+  },
+  "BunkBed__5": {
+   "w": 792,
+   "h": 852,
+   "ox": 396.0,
+   "oy": 852.0,
+   "file": "OBJ_bunk_bed__5.png"
+  },
+  "Hammock__5": {
+   "w": 672,
+   "h": 348,
+   "ox": 336.0,
+   "oy": 348.0,
+   "file": "OBJ_hammock__5.png"
   }
  },
  "GUI_ART": {
