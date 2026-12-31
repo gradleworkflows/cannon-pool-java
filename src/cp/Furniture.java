@@ -59,24 +59,45 @@ public final class Furniture {
     new Type("oil_lamp", "Brass oil lamp", 11.0, 17.3, false, "bronze", 0.3, "ceramic", 0.2),
     new Type("hanging_lamp", "Ship's hanging lamp", 12.0, 22.0, true, "bronze", 0.4, "iron", 0.1),
     new Type("candle", "Brass candlestick", 7.0, 17.5, false, "bronze", 0.05),
-    new Type("bar_rack_iron", "Bar-shot rack (iron-edged)", 14.7, 42.0, false, "wood", 2, "iron", 0.3) };
+    new Type("bar_rack_iron", "Bar-shot rack (iron-edged)", 14.7, 42.0, false, "wood", 2, "iron", 0.3),
+    new Type("stool", "Stool", 13, 15, false, "wood", 1),
+    new Type("domestic_chair", "Domestic chair", 16, 27, false, "wood", 2),
+    new Type("windsor_chair", "Windsor chair", 16, 27, false, "wood", 2),
+    new Type("folding_chair", "Folding chair", 15, 24, false, "wood", 1, "bronze", 0.1),
+    new Type("concertina_chair", "Concertina chair", 17, 26, false, "wood", 1, "bronze", 0.1),
+    new Type("mess_bench", "Mess bench", 44, 15, false, "wood", 2),
+    new Type("built_in_bench", "Built-in bench", 52, 24, false, "wood", 4),
+    new Type("transom_bench", "Transom bench (with locker)", 60, 24, false, "wood", 4, "bronze", 0.1),
+    new Type("captain_dining_table", "Captain's dining table", 56, 27, false, "wood", 4),
+    new Type("wardroom_table", "Wardroom dining table", 70, 28, false, "wood", 5),
+    new Type("navigation_table", "Navigation table", 44, 31, false, "wood", 4, "bronze", 0.3),
+    new Type("davenport_desk", "Davenport desk", 28, 31, false, "wood", 3, "bronze", 0.1),
+    new Type("lap_desk", "Lap desk", 14, 8, false, "wood", 1, "bronze", 0.05),
+    new Type("writing_slope", "Writing slope", 15, 9, false, "wood", 1, "bronze", 0.05),
+    new Type("campaign_chest", "Campaign chest of drawers", 28, 22, false, "wood", 3, "bronze", 0.2),
+    new Type("buffet_cupboard", "Buffet cupboard", 38, 37, false, "wood", 4, "ceramic", 0.5),
+    new Type("built_in_berth", "Built-in berth", 58, 37, false, "wood", 5),
+    new Type("cot_frame", "Cot frame", 52, 24, false, "wood", 2, "bronze", 0.1) };
   static { for (Type t : TYPES) switch (t.id) {
       case "armchair": t.seat = true; t.comfort = 1.6; break; case "settle_bench": t.seat = true; t.comfort = 1.2; break;
       case "wing_chair": t.seat = true; t.comfort = 2.0; break;
       case "side_chair": t.seat = true; t.comfort = 1.0; break;
-      case "mess_table": case "dropleaf_table": case "tilt_table": case "lowboy_table": case "writing_table": case "dressing_table": case "long_table": case "kitchen_table": case "writing_desk": case "captain_desk": case "chart_table": case "nav_desk": t.table = true; break;
+      case "stool": t.seat = true; t.comfort = 0.6; break; case "domestic_chair": t.seat = true; t.comfort = 1.0; break; case "windsor_chair": t.seat = true; t.comfort = 1.2; break;
+      case "folding_chair": t.seat = true; t.comfort = 0.8; break; case "concertina_chair": t.seat = true; t.comfort = 0.9; break;
+      case "mess_bench": t.seat = true; t.comfort = 0.7; break; case "built_in_bench": t.seat = true; t.comfort = 1.3; break; case "transom_bench": t.seat = true; t.comfort = 1.4; t.storage = 30; break;
+      case "mess_table": case "dropleaf_table": case "tilt_table": case "lowboy_table": case "writing_table": case "dressing_table": case "long_table": case "kitchen_table": case "writing_desk": case "captain_desk": case "chart_table": case "nav_desk": case "captain_dining_table": case "wardroom_table": case "navigation_table": case "davenport_desk": case "lap_desk": case "writing_slope": t.table = true; break;
       default: }
     for (Type t : TYPES) switch (t.id) {   // the job that needs the piece: without it that job cannot be done
       case "galley_stove": case "kitchen_table": case "pantry": t.role = "cook"; break;
       case "operating_table": case "instrument_table": case "apothecary": case "washstand": t.role = "surgeon"; break;
       case "ball_rack": t.role = "gunner"; t.slots = 10; break; case "bar_rack": case "bar_rack_iron": t.role = "gunner"; t.slots = 5; break;
-      case "nav_desk": case "chart_table": t.role = "sailing_master"; break; case "writing_desk": case "captain_desk": t.role = "purser"; break; default: }
+      case "nav_desk": case "chart_table": case "navigation_table": t.role = "sailing_master"; break; case "writing_desk": case "captain_desk": case "davenport_desk": case "lap_desk": case "writing_slope": t.role = "purser"; break; default: }
     for (Type t : TYPES) switch (t.id) {   // cover: tall solid pieces; storage: what the chests and cupboards hold (sailor-days of stores)
       case "secretary": case "highboy": case "galley_dresser": t.cover = 0.5; break;
-      case "cask": case "bachelor_chest": case "sideboard": t.cover = 0.35; break; default: }
+      case "cask": case "bachelor_chest": case "sideboard": case "buffet_cupboard": case "campaign_chest": t.cover = 0.35; break; default: }
     for (Type t : TYPES) switch (t.id) {
       case "cask": t.storage = 40; break; case "sea_chest": t.storage = 25; break; case "bachelor_chest": t.storage = 30; break; case "highboy": t.storage = 60; break; case "secretary": t.storage = 45; break;
-      case "galley_dresser": case "sideboard": t.storage = 20; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
+      case "galley_dresser": case "sideboard": t.storage = 20; break; case "buffet_cupboard": t.storage = 30; break; case "campaign_chest": t.storage = 22; break; case "davenport_desk": t.storage = 12; break; case "pantry": t.storage = 70; t.keep = 0.5; break; case "apothecary": t.storage = 20; break; case "iron_chest": t.storage = 35; t.keep = 0.8; break; case "wardrobe": t.storage = 30; break; case "chest_of_drawers": t.storage = 30; break; case "bookcase": case "glazed_cabinet": t.storage = 15; break; case "meat_safe": t.storage = 35; t.keep = 0.6; break; case "plate_rack": t.storage = 10; break; default: } }
   /** where the shot of a rack lies: centre of slot i (0..9: top row left to right, then the bottom row) as a fraction of the sprite's width and height, and a ball's diameter as a fraction of its width */
   public static final double[] SLOT_X = { 0.169, 0.338, 0.504, 0.665, 0.829 }, SLOT_Y = { 0.21, 0.595 }; public static final double SLOT_D = 0.1434;
   /** the bar-shot racks: two uprights with the bar shot standing between them with the bar pointing at the viewer (z), so each one is seen end-on as a small ball, half the sprite's width across; 5 piled on each other from the bottom, no gap */

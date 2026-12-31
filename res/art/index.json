@@ -12,7 +12,20 @@
    "my": 0,
    "bot": 0,
    "file": "CANNON_ART_gun_culverin.png"
-  }, "gun_swivel": {"w": 213, "h": 48, "pu": 115.18, "cy": 24.73, "th": 29.0, "px": 0, "py": 0, "mx": 1, "my": 0, "bot": 0, "file": "CANNON_ART_gun_swivel.png"},
+  },
+  "gun_swivel": {
+   "w": 213,
+   "h": 48,
+   "pu": 115.18,
+   "cy": 24.73,
+   "th": 29.0,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_swivel.png"
+  },
   "gun_bombard": {
    "w": 246,
    "h": 68,
@@ -3774,6 +3787,132 @@
    "ox": 60.0,
    "oy": 0.0,
    "file": "OBJ_furn_hanging_lamp.png"
+  },
+  "Furn_stool": {
+   "w": 182,
+   "h": 210,
+   "ox": 91.0,
+   "oy": 210.0,
+   "file": "OBJ_furn_stool.png"
+  },
+  "Furn_domestic_chair": {
+   "w": 224,
+   "h": 378,
+   "ox": 112.0,
+   "oy": 378.0,
+   "file": "OBJ_furn_domestic_chair.png"
+  },
+  "Furn_windsor_chair": {
+   "w": 224,
+   "h": 378,
+   "ox": 112.0,
+   "oy": 378.0,
+   "file": "OBJ_furn_windsor_chair.png"
+  },
+  "Furn_folding_chair": {
+   "w": 210,
+   "h": 336,
+   "ox": 105.0,
+   "oy": 336.0,
+   "file": "OBJ_furn_folding_chair.png"
+  },
+  "Furn_concertina_chair": {
+   "w": 238,
+   "h": 364,
+   "ox": 119.0,
+   "oy": 364.0,
+   "file": "OBJ_furn_concertina_chair.png"
+  },
+  "Furn_mess_bench": {
+   "w": 616,
+   "h": 210,
+   "ox": 308.0,
+   "oy": 210.0,
+   "file": "OBJ_furn_mess_bench.png"
+  },
+  "Furn_built_in_bench": {
+   "w": 728,
+   "h": 336,
+   "ox": 364.0,
+   "oy": 336.0,
+   "file": "OBJ_furn_built_in_bench.png"
+  },
+  "Furn_transom_bench": {
+   "w": 840,
+   "h": 336,
+   "ox": 420.0,
+   "oy": 336.0,
+   "file": "OBJ_furn_transom_bench.png"
+  },
+  "Furn_captain_dining_table": {
+   "w": 784,
+   "h": 378,
+   "ox": 392.0,
+   "oy": 378.0,
+   "file": "OBJ_furn_captain_dining_table.png"
+  },
+  "Furn_wardroom_table": {
+   "w": 980,
+   "h": 392,
+   "ox": 490.0,
+   "oy": 392.0,
+   "file": "OBJ_furn_wardroom_table.png"
+  },
+  "Furn_navigation_table": {
+   "w": 616,
+   "h": 434,
+   "ox": 308.0,
+   "oy": 434.0,
+   "file": "OBJ_furn_navigation_table.png"
+  },
+  "Furn_davenport_desk": {
+   "w": 392,
+   "h": 434,
+   "ox": 196.0,
+   "oy": 434.0,
+   "file": "OBJ_furn_davenport_desk.png"
+  },
+  "Furn_lap_desk": {
+   "w": 196,
+   "h": 112,
+   "ox": 98.0,
+   "oy": 112.0,
+   "file": "OBJ_furn_lap_desk.png"
+  },
+  "Furn_writing_slope": {
+   "w": 210,
+   "h": 126,
+   "ox": 105.0,
+   "oy": 126.0,
+   "file": "OBJ_furn_writing_slope.png"
+  },
+  "Furn_campaign_chest": {
+   "w": 392,
+   "h": 308,
+   "ox": 196.0,
+   "oy": 308.0,
+   "file": "OBJ_furn_campaign_chest.png"
+  },
+  "Furn_buffet_cupboard": {
+   "w": 532,
+   "h": 518,
+   "ox": 266.0,
+   "oy": 518.0,
+   "file": "OBJ_furn_buffet_cupboard.png"
+  },
+  "Furn_built_in_berth": {
+   "w": 812,
+   "h": 518,
+   "ox": 406.0,
+   "oy": 518.0,
+   "file": "OBJ_furn_built_in_berth.png"
+  },
+  "Furn_cot_frame": {
+   "w": 728,
+   "h": 336,
+   "ox": 364.0,
+   "oy": 336.0,
+   "file": "OBJ_furn_cot_frame.png"
   }
  },
  "GUI_ART": {

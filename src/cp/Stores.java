@@ -9,7 +9,7 @@ public final class Stores {
   public static final int NONE = 0, FOOD = 1, MED = 2;
   final Squad sq; public double[] held = new double[0]; Design dz; public static double fill = -1;     // fill: the share of the food capacity that is full (-1: from the roster, else 0.6)
   public Stores(Squad sq) { this.sq = sq; }
-  public static int kind(Furniture.Type t) { if (t == null) return NONE; switch (t.id) { case "cask": case "pantry": case "galley_dresser": case "sideboard": return FOOD; case "apothecary": return MED; default: return NONE; } }
+  public static int kind(Furniture.Type t) { if (t == null) return NONE; switch (t.id) { case "cask": case "pantry": case "galley_dresser": case "sideboard": case "buffet_cupboard": return FOOD; case "apothecary": return MED; default: return NONE; } }
   /** the design's furniture list may grow: new pieces start with a share of their capacity */
   void sync() {
     Design d = sq.dz(); if (d == null) return; dz = d; if (held.length == d.furn.size()) return; double[] h = Arrays.copyOf(held, d.furn.size());
@@ -34,7 +34,7 @@ public final class Stores {
   /** pantries / dressers that are low, and a cask that can fill them: {the cask, the pantry} (furniture indices) or null */
   public int[] restock(Crew c) {
     sync(); if (dz == null) return null; int low = -1; double lr = 0.35;
-    for (int i = 0; i < held.length; i++) { Furniture.Type t = Furniture.of(dz.furn.get(i).t); if (t == null || !("pantry".equals(t.id) || "galley_dresser".equals(t.id) || "sideboard".equals(t.id))) continue; double r = held[i] / Math.max(1, t.storage); if (r < lr && node(i) >= 0) { lr = r; low = i; } }
+    for (int i = 0; i < held.length; i++) { Furniture.Type t = Furniture.of(dz.furn.get(i).t); if (t == null || !("pantry".equals(t.id) || "galley_dresser".equals(t.id) || "sideboard".equals(t.id) || "buffet_cupboard".equals(t.id))) continue; double r = held[i] / Math.max(1, t.storage); if (r < lr && node(i) >= 0) { lr = r; low = i; } }
     if (low < 0) return null; int src = -1; double best = 0; for (int i = 0; i < held.length; i++) { Furniture.Type t = Furniture.of(dz.furn.get(i).t); if (t == null || !"cask".equals(t.id) || held[i] < 6 || node(i) < 0) continue; if (sq.comp[node(i)] != sq.comp[node(low)]) continue; if (held[i] > best) { best = held[i]; src = i; } }
     return src < 0 ? null : new int[] { src, low };
   }
