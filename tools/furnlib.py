@@ -30,24 +30,24 @@ def ramp(v, stops):
 import glob, os
 TEXDIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'res', 'textures')
 _tc = {}
-def tex_file(kind, name, rng):
+def tex_file(kind, name, pick):
     fs = sorted(glob.glob(os.path.join(TEXDIR, kind, name + '*.*')))
     fs = [f for f in fs if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
-    return fs[int(rng.random() * len(fs))] if fs else None
-def tex_fill(kind, name, rng, w, h, scale=1.0, vert=False):
+    return fs[pick % len(fs)] if fs else None
+def tex_fill(kind, name, rng, w, h, scale=1.0, vert=False, pick=0):
     """w x h pixels of a real texture map (tiled, random offset), or None when none is in res/textures"""
-    f = tex_file(kind, name, rng)
+    f = tex_file(kind, name, pick)
     if f is None: return None
     if f not in _tc: _tc[f] = np.asarray(Image.open(f).convert('RGB'), np.float32)
     t = _tc[f]; th, tw = t.shape[:2]; k = max(1, int(round(K * 6 * scale / tw * 1.0 * tw / 1.0 / K)))  # tile scale: texture ~ 6 game px wide
-    sz = max(8, int(K * 8 * scale)); im = Image.fromarray(t.astype(np.uint8)).resize((sz, int(sz * th / tw)), Image.LANCZOS); t = np.asarray(im, np.float32); th, tw = t.shape[:2]
+    sz = max(8, int(K * 28 * scale)); im = Image.fromarray(t.astype(np.uint8)).resize((sz, int(sz * th / tw)), Image.LANCZOS); t = np.asarray(im, np.float32); th, tw = t.shape[:2]
     oy, ox = int(rng.random() * th), int(rng.random() * tw); ys = (np.arange(h) + oy) % th; xs = (np.arange(w) + ox) % tw
     out = t[ys][:, xs]
     return out
 class Canvas:
     def __init__(self, wg, hg, seed=1):
         self.wg, self.hg = wg, hg; self.W, self.H = int(round(wg * K)), int(round(hg * K))
-        self.rgb = np.zeros((self.H, self.W, 3), np.float32); self.a = np.zeros((self.H, self.W), np.float32); self.rng = np.random.default_rng(seed)
+        self.rgb = np.zeros((self.H, self.W, 3), np.float32); self.a = np.zeros((self.H, self.W), np.float32); self.rng = np.random.default_rng(seed); self.pick = int(seed) * 7 + int(seed) // 3     # one real texture per piece of furniture (all its parts match)
     # ---- masks
     def mask(self, fn):
         im = Image.new('L', (self.W, self.H), 0); fn(ImageDraw.Draw(im), K); return im
@@ -71,7 +71,7 @@ class Canvas:
     def wood(self, bb, sp='mahogany', vert=False, tone=1.0, seed=None):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng if seed is None else np.random.default_rng(seed)
         if vert: w, h = h, w
-        real = tex_fill('wood', sp, rng, w, h)
+        real = tex_fill('wood', sp, rng, w, h, 1.0, False, self.pick)
         if real is not None:
             real = np.clip(real * tone, 0, 255); return np.transpose(real, (1, 0, 2)) if vert else real
         # grain runs along the long axis (x in the working frame)
@@ -106,13 +106,13 @@ class Canvas:
         return ramp(v, [(0.0, (92, 66, 28)), (0.5, (170, 132, 66)), (1.0, (222, 188, 112))])
     def brass_tex(self, bb):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
-        real = tex_fill('metal', 'brass', rng, w, h, 0.5)
+        real = tex_fill('metal', 'brass', rng, w, h, 0.5, False, self.pick)
         if real is not None: return real
         v = np.clip(0.55 + 0.25 * (smooth(rng, w, h, 3, max(8, h // 3)) - 0.5) + 0.2 * (smooth(rng, w, h, 14, 14) - 0.5), 0, 1)
         return ramp(v, [(0.0, (60, 38, 14)), (0.3, (120, 82, 30)), (0.55, (184, 138, 52)), (0.8, (228, 186, 88)), (1.0, (255, 238, 184))])
     def iron_tex(self, bb):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; rng = self.rng
-        real = tex_fill('metal', 'iron', rng, w, h, 0.5)
+        real = tex_fill('metal', 'iron', rng, w, h, 0.5, False, self.pick)
         if real is not None: return real
         v = np.clip(0.4 + 0.5 * (smooth(rng, w, h, 20, 20) - 0.5) + 0.2 * (rng.random((h, w)) - 0.5), 0, 1)
         return ramp(v, [(0.0, (14, 14, 16)), (0.5, (44, 44, 48)), (1.0, (92, 92, 98))])
