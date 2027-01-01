@@ -85,12 +85,23 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
         ox = np.clip((noise(H, W, 34, seed + 16) - 0.66) * 2.6, 0, 1) * 0.4 + near * 0.25
         col = col * (1 - 0.35 * ox[..., None]) + np.array([118, 64, 30], np.float32)[None, None, :] * (0.4 + 0.6 * shade[..., None]) * 0.35 * ox[..., None]
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA'); d = ImageDraw.Draw(im)
-    for lx, lrad, lh in (loops or []):                                                                                                 # small lifting loops on top
-        top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.07 * half
-        pts = [(lx - lrad + 2 * lrad * i / 30, top + 1 - lh * math.sin(math.pi * i / 30) ** 0.7) for i in range(31)]
-        for wd, c in ((w, (16, 14, 14)), (w * 0.7, (52, 50, 52)), (w * 0.35, (96, 94, 96))):
-            c = tuple(int(min(255, v * q)) for v, q in zip(c, np.array(base, float) / 78.0)) + (255,)
-            for (xx, yy2) in pts: d.ellipse((xx - wd, yy2 - wd, xx + wd, yy2 + wd), fill=c)
+    if loops:                                                                                                                          # lifting handles: cast arches with a round, lit section, each foot on a raised boss
+        hl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); hd = ImageDraw.Draw(hl); sd = ImageDraw.Draw(sh); bc = np.array(base, float)
+        def tone(b):                                                                                                                   # brightness ramp: dark edge -> body colour -> highlight
+            c = bc * (0.35 + 0.9 * b) + np.array(speccol, float) * max(0, b - 0.7) * 1.6; return tuple(int(min(255, max(0, v))) for v in c) + (255,)
+        for lx, lrad, lh in loops:
+            top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.075 * half; feet = (lx - lrad, lx + lrad)
+            pts = [(lx - lrad + 2 * lrad * i / 240, top + 2 - lh * 1.05 * math.sin(math.pi * i / 240) ** 0.7) for i in range(241)]
+            for (xx, yy2) in pts: sd.ellipse((xx - w * 1.2 + w * 0.5, yy2 - w * 0.6 + w * 0.7, xx + w * 1.2 + w * 0.5, yy2 + w * 1.4 + w * 0.7), fill=(0, 0, 0, 120))
+            for fx in feet: sd.ellipse((fx - w * 2.2, top - w * 0.6, fx + w * 2.2, top + w * 1.6), fill=(0, 0, 0, 140))                    # shadow on the barrel under each foot
+            for fx in feet:                                                                                                            # the bosses
+                for i in range(8): f = 1 - i / 8; hd.ellipse((fx - w * 1.9 * f - i * 0.15 * w, top - w * 0.05 - w * 0.95 * f - i * 0.12 * w, fx + w * 1.9 * f - i * 0.15 * w, top + w * 0.95 * f), fill=tone(0.2 + 0.75 * (i / 7) ** 0.9))
+            for i in range(10):
+                f = 1 - i / 10; off = (-0.16 * w * i / 10, -0.2 * w * i / 10)
+                for (xx, yy2) in pts: hd.ellipse((xx + off[0] - w * f, yy2 + off[1] - w * f, xx + off[0] + w * f, yy2 + off[1] + w * f), fill=tone(0.15 + 0.85 * (i / 9) ** 0.9))
+        sh = sh.filter(ImageFilter.GaussianBlur(S * 0.7)); im.alpha_composite(sh)
+        ha = np.asarray(hl, np.float32); gn = (0.8 + 0.4 * noise(H, W, 3, seed + 31))[..., None]; ha[..., :3] = np.clip(ha[..., :3] * gn, 0, 255); im.alpha_composite(Image.fromarray(ha.astype(np.uint8), 'RGBA'))
+        d = ImageDraw.Draw(im)
     if tr is not None:
         tx, ty, rt = tr; k = np.array(base, float) / 78.0
         cc = lambda v: tuple(int(min(255, c * q)) for c, q in zip(v, k)) + (255,)
@@ -109,7 +120,7 @@ def build(spec):
     return sorted(out)
 def gun(name, W0, H0, cy0, half0, pu, prof, wrought=False, seed=1, trdy=0.62, trr=0.26, loops=True, base=(78, 74, 74), rust=0.18, **kw):
     W, H, cy, half = W0 * S, H0 * S, cy0 * S, half0 * S
-    lp = [(pu * S - 0.30 * half0 * S * 0.0 - 22 * S * 0.0 + dx * S, 3.2 * S * half0 / 14.5, 0.22 * half) for dx in (-9, 9)] if loops else None
+    lp = [(pu * S - 0.30 * half0 * S * 0.0 - 22 * S * 0.0 + dx * S, 3.2 * S * half0 / 14.5, 0.22 * half) for dx in (-11, 11)] if loops else None
     im = barrel(W, H, cy, half, prof, seed, wrought, (pu * S, cy + trdy * half, trr * half), lp, base, rust, **kw)
     im.save(os.path.join(R0, 'res/art/CANNON_ART_%s.png' % name), optimize=True); return im
 def main():
