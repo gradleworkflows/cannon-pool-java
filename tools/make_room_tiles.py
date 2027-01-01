@@ -223,8 +223,18 @@ def skirt_real(name, k):
     return real_marble(name, SW, SH, k, 0.22) * (profile(SH, 1.25) * 0.9 + 0.1)[:, None, None]
 # ------------------------------------------------------------------ build
 OUT = []
+HI_IDS = ('wood_', 'board_', 'panel_', 'skirt_pine', 'skirt_oak', 'skirt_mahogany', 'skirt_ebony', 'skirt_ironwood', 'skirt_brass', 'skirt_iron')
+def hires(a, seed):
+    """the wood tiles are saved at twice the size (the index keeps the logical size): the design is smoothed up, then the fine grain of a real map is laid over it"""
+    h, w = a.shape[:2]; big = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w * 2, h * 2), Image.BICUBIC), float)
+    rng = np.random.default_rng(seed); g = real_grain(rng, w * 2, h * 2, True, 'wood', None, 3.5) if True else None
+    from scipy.ndimage import gaussian_filter
+    det = g - gaussian_filter(g, 2.0); return big * (1 + 0.55 * det[..., None])
 def save(i, name, kind, arrs):
-    for v, a in enumerate(arrs): img(a).save(os.path.join(R, 'res/art', 'OBJ_rt_%s_%d.png' % (i, v)))
+    if i.startswith(HI_IDS):
+        set_base(tuple(np.clip(arrs[0].reshape(-1, 3).mean(0), 0, 255))); hi = [hires(a, 77 + k) for k, a in enumerate(arrs)]
+    else: hi = arrs
+    for v, a in enumerate(hi): img(a).save(os.path.join(R, 'res/art', 'OBJ_rt_%s_%d.png' % (i, v)))
     avg = [int(np.mean([np.clip(a[..., c], 0, 255).mean() for a in arrs])) for c in range(3)]
     OUT.append((i, name, kind, len(arrs), avg, (arrs[0].shape[1], arrs[0].shape[0])))
 def V(f, n=4, seed=1): return [f(np.random.default_rng(seed * 1000 + k)) for k in range(n)]
