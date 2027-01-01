@@ -15,10 +15,10 @@ def _norm(cv, kind, name, bb, scale):
 def _blotch(cv, w, h, sig):
     from scipy.ndimage import gaussian_filter
     n = gaussian_filter(cv.rng.random((h, w)).astype(np.float32), sig); return (n - n.mean()) / max(1e-6, n.std())
-def iron_fn(cv, rust=0.5):
+def iron_fn(cv, rust=0.5, dim=1.0):
     def f(bb):
         x0, y0, x1, y1 = bb; w, h = x1 - x0, y1 - y0; det = _norm(cv, 'metal', 'iron', bb, 0.7)
-        col = np.array([58, 58, 62], np.float32)[None, None, :] * (0.55 + 0.75 * det[..., None]); n = _blotch(cv, w, h, F.K * 1.6)
+        col = np.array([58, 58, 62], np.float32)[None, None, :] * (0.55 + 0.75 * det[..., None]) * dim; n = _blotch(cv, w, h, F.K * 1.6)
         r = np.clip((n - 1.1) * 1.4 * rust, 0, 0.55)[..., None]; return col * (1 - r) + np.array([128, 72, 38], np.float32) * (0.6 + 0.6 * det[..., None]) * r
     f.__name__ = 'iron_tex'; return f
 def bronze_fn(cv):
@@ -65,49 +65,42 @@ def strap(cv, x0, y0, x1, y1, bolts=()):
     cv.put(cv.box(x0, y0, x1, y1, 0.8), iron_fn(cv, 0.7), bevel=2.0, shadow=0.4)
     for (x, y) in bolts: bolt(cv, x, y, 2.3)
 def meg_carriage():
-    """after the photo of the real carriage (1934, oak and iron): a long plank box with horizontal boards, two upright iron straps, square patches, a thick end post, and four small wheels with 14 thin spokes, felloes in seven pieces held by iron clamps.
-    Logical picture 540 x 206, ground at the bottom, trunnion pivot at x 378 on the top edge."""
-    setres(3); W, H = 540, 206; cv = F.Canvas(W, H, 61); drips = []
-    bx0, bx1, by0, by1 = 42, 486, 6, 146
-    WX = (92, 300); WR = 62; WY = H - WR - 2                                                                                           # wheel centres
-    for X in WX:                                                                                                                      # the axle beam under the box
-        cv.put(cv.box(X - 20, by1 - 10, X + 20, WY + 10, 2), wood_fn(cv, 'oak', 0.55), bevel=1.4, shadow=0.3)
-    n = 6; ph = (by1 - by0) / n; tones = (1.15, 1.0, 1.2, 1.05, 1.12, 0.98)
-    for i in range(n):                                                                                                                # the side: six long planks, each with its own grain
-        y0 = by0 + i * ph; cv.put(cv.box(bx0, y0, bx1, y0 + ph - 0.4, 1.0), wood_fn(cv, 'oak', tones[i]), bevel=1.6, shadow=0.3 if i == 0 else 0.12)
-        cv.put(cv.box(bx0, y0 + ph - 1.3, bx1, y0 + ph - 0.2), lambda bb: cv.flat(bb, (22, 13, 7), 0.15), bevel=0.3)
-        for x in [(97 + 83 * i + 211 * i * i) % (bx1 - bx0 - 60) + bx0 + 30]:                                                          # a butt joint in each plank, staggered
-            cv.put(cv.box(x, y0 + 0.5, x + 1.3, y0 + ph - 1.3), lambda bb: cv.flat(bb, (22, 13, 7), 0.15), bevel=0.3)
-    for (x0, y0, x1, y1) in ((420, 34, 456, 76), (236, 62, 268, 98)):                                                                   # two lighter square patches let into the boards
-        cv.put(cv.box(x0, y0, x1, y1, 1.0), wood_fn(cv, 'oak', 1.12), bevel=1.6, shadow=0.3)
-    cv.put(cv.box(bx1 - 34, by0 - 2, bx1 + 2, by1 + 2, 2), wood_fn(cv, 'oak', 0.7), bevel=2.6, shadow=0.5)                              # the thick end post
-    cv.put(cv.box(bx0 - 3, by0 - 1, bx0 + 5, by1 + 1, 1), wood_fn(cv, 'oak', 0.75, True), bevel=1.6, shadow=0.3)
-    cv.put(cv.box(bx0, by0, bx1 - 34, by0 + 3.5, 0.8), iron_fn(cv, 0.6), bevel=1.6, shadow=0.3)                                        # the thin iron band along the top edge
-    for x in (163, 392):                                                                                                               # the two upright iron straps
-        strap(cv, x - 7.5, by0 - 3, x + 7.5, by1 + 2, [(x, by0 + 6), (x, by0 + 34), (x, by0 + 100), (x, by1 - 6)]); drips += [(x, by0 + 40, 26), (x, by0 + 100, 18)]
-    for x in (378,):                                                                                                                   # the trunnion seat: a small iron saddle
-        cv.put(cv.box(x - 24, by0 - 4, x + 24, by0 + 8, 2), iron_fn(cv, 0.5), bevel=2.2, shadow=0.3)
-    iron = iron_fn(cv, 0.6)
+    """after the photo of the real carriage at Edinburgh Castle (the display plinths are left out): a near-black weathered oak box with a raised iron-bound rim, two small square plates,
+    and two heavy 8-spoke wheels with broad spokes, a wide iron tyre and a big iron-bound nave. Logical picture 540 x 178, ground at the bottom, trunnion pivot x 378 at the top edge."""
+    setres(3); W, H = 540, 178; cv = F.Canvas(W, H, 61); drips = []
+    bx0, bx1, by0, by1 = 42, 486, 6, 122
+    WX = (122, 372); WR = 74; WY = H - WR - 1
+    dark = lambda t: wood_fn(cv, 'oak', t)
+    for X in WX: cv.put(cv.box(X - 16, WY - 6, X + 16, WY + 8, 2), dark(0.45), bevel=1.4, shadow=0.3)                                  # axle blocks
+    cv.put(cv.box(bx0, by0, bx1, by1, 2.0), dark(0.55), bevel=2.6, shadow=0.5)                                                       # the box
+    n = 6; ph = (by1 - by0 - 14) / n
+    for i in range(1, n):                                                                                                              # faint board lines in the inner panel
+        y = by0 + 7 + i * ph; cv.put(cv.box(bx0 + 7, y, bx1 - 7, y + 1.0), lambda bb: cv.flat(bb, (6, 5, 4), 0.2), bevel=0.3)
+    iron = iron_fn(cv, 0.1, 0.6)
+    dk = lambda bb: cv.flat(bb, (30, 30, 32), 0.2)
+    cv.put(cv.box(bx0, by0, bx1, by0 + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, by1 - 7, bx1, by1, 1.2), dk, bevel=1.8, shadow=0.3)   # the raised iron-bound rim, top, bottom and both ends
+    cv.put(cv.box(bx0, by0, bx0 + 7, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx1 - 7, by0, bx1, by1, 1.2), dk, bevel=1.8, shadow=0.3)
+    for (x0, y0, x1, y1) in ((238, 34, 274, 70), (440, 34, 470, 64)):                                                                   # two small square plates
+        cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.45), bevel=1.2, shadow=0.1)
+    for x in range(bx0 + 20, bx1 - 10, 44): bolt(cv, x, by0 + 3.5, 1.6); bolt(cv, x, by1 - 3.5, 1.6)
+    cv.put(cv.box(352, by0 - 4, 404, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
+    drips += [(200, by0 + 7, 20), (430, by0 + 7, 16)]
+    tyre = iron_fn(cv, 0.15, 0.55)
     for X in WX:
-        cx, cy, R = X, WY, WR; hub = R * 0.2; spokes = 14
-        for k in range(spokes):                                                                                                        # thin spokes
-            a = 2 * math.pi * k / spokes + 0.1; x0, y0 = cx + math.cos(a) * hub, cy + math.sin(a) * hub; x1, y1 = cx + math.cos(a) * R * 0.82, cy + math.sin(a) * R * 0.82
-            cv.put(cv.line(x0, y0, x1, y1, R * 0.045), wood_fn(cv, 'oak', 0.78 + 0.08 * (k % 3), True), bevel=1.0, shadow=0.3)
-        for k in range(7):                                                                                                             # seven felloe pieces
-            a0 = 2 * math.pi * k / 7; a1 = a0 + 2 * math.pi / 7 - 0.015; pts = []
-            for i in range(9): a = a0 + (a1 - a0) * i / 8; pts.append((cx + math.cos(a) * R * 0.99, cy + math.sin(a) * R * 0.99))
-            for i in range(8, -1, -1): a = a0 + (a1 - a0) * i / 8; pts.append((cx + math.cos(a) * R * 0.78, cy + math.sin(a) * R * 0.78))
-            cv.put(cv.poly(pts), wood_fn(cv, 'oak', 0.72 + 0.12 * (k % 3)), bevel=1.4, shadow=0.35)
-        for k in range(7):                                                                                                             # an iron clamp over each joint
-            a = 2 * math.pi * k / 7; pts = []; da = 0.075
-            for i in range(5): b = a - da + 2 * da * i / 4; pts.append((cx + math.cos(b) * R * 1.0, cy + math.sin(b) * R * 1.0))
-            for i in range(4, -1, -1): b = a - da + 2 * da * i / 4; pts.append((cx + math.cos(b) * R * 0.74, cy + math.sin(b) * R * 0.74))
-            cv.put(cv.poly(pts), iron, bevel=1.8, shadow=0.4)
-            for rr in (0.9, 0.8): bolt(cv, cx + math.cos(a) * R * rr, cy + math.sin(a) * R * rr, 1.6)
-        cv.put(cv.ell(cx - hub * 1.5, cy - hub * 1.5, cx + hub * 1.5, cy + hub * 1.5), wood_fn(cv, 'oak', 0.6), bevel=2.0, shadow=0.3)
-        cv.put(ring_mask(cv, cx, cy, hub * 1.0, hub * 1.5), iron, bevel=2.0, shadow=0.25)
-        cv.put(cv.ell(cx - hub * 0.55, cy - hub * 0.55, cx + hub * 0.55, cy + hub * 0.55), iron, bevel=2.4, shadow=0.3)
-    weather(cv, drips); return cv, 'basilisk_c'
+        cx, cy, R = X, WY, WR; hub = R * 0.2
+        cv.put(cv.ell(cx - R, cy - R, cx + R, cy + R), dark(0.5), bevel=2.6, shadow=0.45)                                              # the wheel disc behind the spokes
+        cv.put(cv.ell(cx - R * 0.8, cy - R * 0.8, cx + R * 0.8, cy + R * 0.8), dark(0.22), bevel=0.3)
+        for k in range(8):                                                                                                             # eight broad spokes
+            a = 2 * math.pi * k / 8 + 0.2; x0, y0 = cx + math.cos(a) * hub, cy + math.sin(a) * hub; x1, y1 = cx + math.cos(a) * R * 0.84, cy + math.sin(a) * R * 0.84
+            cv.put(cv.line(x0, y0, x1, y1, R * 0.10), dark(0.52 + 0.06 * (k % 2)), bevel=1.4, shadow=0.35)
+        cv.put(ring_mask(cv, cx, cy, R * 0.80, R), dark(0.55), bevel=1.8, shadow=0.3)                                                   # the felloe
+        cv.put(ring_mask(cv, cx, cy, R * 0.9, R), tyre, bevel=2.4, shadow=0.45)                                                       # the wide iron tyre
+        for k in range(16): a = 2 * math.pi * k / 16; bolt(cv, cx + math.cos(a) * R * 0.93, cy + math.sin(a) * R * 0.93, 1.6)
+        cv.put(cv.ell(cx - hub * 1.6, cy - hub * 1.6, cx + hub * 1.6, cy + hub * 1.6), dark(0.45), bevel=2.0, shadow=0.3)               # the nave, iron-bound
+        cv.put(ring_mask(cv, cx, cy, hub * 1.1, hub * 1.6), tyre, bevel=2.0, shadow=0.25)
+        cv.put(cv.ell(cx - hub * 0.7, cy - hub * 0.7, cx + hub * 0.7, cy + hub * 0.7), tyre, bevel=2.6, shadow=0.3)
+        cv.put(cv.ell(cx - hub * 0.25, cy - hub * 0.25, cx + hub * 0.25, cy + hub * 0.25), lambda bb: cv.flat(bb, (12, 11, 10), 0.1), bevel=0.3)
+    weather(cv, drips, 0.5); return cv, 'basilisk_c'
 BARREL = [(0.00, 0.35), (0.012, 0.52), (0.03, 0.44), (0.045, 0.30), (0.06, 0.62), (0.075, 0.95), (0.13, 1.0), (0.15, 0.93), (0.19, 0.95), (0.40, 0.80), (0.42, 0.74), (0.44, 0.78), (0.80, 0.62), (0.86, 0.60), (0.89, 0.70), (0.91, 0.62), (0.93, 0.66), (0.955, 0.80), (0.985, 0.84), (1.0, 0.76)]
 def barrel(cv, cx, y0, y1, half, prof=BARREL):
     p = [(t, r * half) for t, r in prof]; br = bronze_fn(cv)
@@ -144,7 +137,7 @@ def main():
     im, key = culverin_full(); made[key] = im
     for key, im in made.items():
         f = 'CANNON_ART_%s.png' % key; im.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(os.path.join(R, 'res/art', f), optimize=True) if False else im.save(os.path.join(R, 'res/art', f), optimize=True)
-        if key == 'basilisk_c': A[key]['w'], A[key]['h'], A[key]['bot'] = 540, 206, 206
+        if key == 'basilisk_c': A[key]['w'], A[key]['h'], A[key]['bot'] = 540, 178, 178
         print(key, im.size, 'logical', A[key]['w'], A[key]['h'], flush=True)
     json.dump(ix, open(os.path.join(R, 'res/art/index.json'), 'w'), indent=1)
     if '--sheet' in sys.argv:
