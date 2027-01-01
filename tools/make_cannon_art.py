@@ -69,24 +69,25 @@ def meg_carriage():
     and two heavy 8-spoke wheels with broad spokes, a wide iron tyre and a big iron-bound nave. Logical picture 540 x 178, ground at the bottom, trunnion pivot x 378 at the top edge."""
     setres(3); W, H = 540, 178; cv = F.Canvas(W, H, 61); drips = []
     bx0, bx1, by0, by1 = 42, 486, 6, 122
-    WX = (122, 372); WR = 74; WY = H - WR - 1
+    WX = (122, 378); WRS = (78, 64); WYS = tuple(H - r - 1 for r in WRS)     # the rear wheel is bigger than the front one, as on the real carriage
     dark = lambda t: wood_fn(cv, 'oak', t)
-    for X in WX: cv.put(cv.box(X - 16, WY - 6, X + 16, WY + 8, 2), dark(0.45), bevel=1.4, shadow=0.3)                                  # axle blocks
-    cv.put(cv.box(bx0, by0, bx1, by1, 2.0), dark(0.55), bevel=2.6, shadow=0.5)                                                       # the box
+    for X, WY in zip(WX, WYS): cv.put(cv.box(X - 16, WY - 6, X + 16, WY + 8, 2), dark(0.45), bevel=1.4, shadow=0.3)                                  # axle blocks
+    SX = 134; lo = 13; end = 132
+    cv.put(cv.poly([(bx0, lo), (SX, lo), (SX, by0), (bx1, by0), (bx1, end), (bx1 - 30, end), (bx1 - 30, by1), (bx0, by1)]), dark(0.55), bevel=2.6, shadow=0.5)                   # the silhouette: lower rear section, a step up, deeper block at the muzzle end                                                       # the box
     n = 6; ph = (by1 - by0 - 14) / n
     for i in range(1, n):                                                                                                              # faint board lines in the inner panel
         y = by0 + 7 + i * ph; cv.put(cv.box(bx0 + 7, y, bx1 - 7, y + 1.0), lambda bb: cv.flat(bb, (6, 5, 4), 0.2), bevel=0.3)
     iron = iron_fn(cv, 0.1, 0.6)
     dk = lambda bb: cv.flat(bb, (30, 30, 32), 0.2)
-    cv.put(cv.box(bx0, by0, bx1, by0 + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, by1 - 7, bx1, by1, 1.2), dk, bevel=1.8, shadow=0.3)   # the raised iron-bound rim, top, bottom and both ends
-    cv.put(cv.box(bx0, by0, bx0 + 7, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx1 - 7, by0, bx1, by1, 1.2), dk, bevel=1.8, shadow=0.3)
+    cv.put(cv.box(SX, by0, bx1, by0 + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, lo, SX, lo + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, by1 - 7, bx1 - 30, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(SX - 7, by0, SX, lo + 7, 1.0), dk, bevel=1.6, shadow=0.3); cv.put(cv.box(bx1 - 30, by1, bx1, end, 1.0), dk, bevel=1.6, shadow=0.3)   # the raised iron-bound rim, top, bottom and both ends
+    cv.put(cv.box(bx0, lo, bx0 + 7, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx1 - 7, by0, bx1, end, 1.2), dk, bevel=1.8, shadow=0.3)
     for (x0, y0, x1, y1) in ((238, 34, 274, 70), (440, 34, 470, 64)):                                                                   # two small square plates
         cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.45), bevel=1.2, shadow=0.1)
-    for x in range(bx0 + 20, bx1 - 10, 44): bolt(cv, x, by0 + 3.5, 1.6); bolt(cv, x, by1 - 3.5, 1.6)
+    for x in range(bx0 + 20, bx1 - 40, 44): bolt(cv, x, (lo if x < SX else by0) + 3.5, 1.6); bolt(cv, x, by1 - 3.5, 1.6)
     cv.put(cv.box(352, by0 - 4, 404, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
     drips += [(200, by0 + 7, 20), (430, by0 + 7, 16)]
     tyre = iron_fn(cv, 0.15, 0.55)
-    for X in WX:
+    for X, WY, WR in zip(WX, WYS, WRS):
         cx, cy, R = X, WY, WR; hub = R * 0.2
         cv.put(cv.ell(cx - R, cy - R, cx + R, cy + R), dark(0.5), bevel=2.6, shadow=0.45)                                              # the wheel disc behind the spokes
         cv.put(cv.ell(cx - R * 0.8, cy - R * 0.8, cx + R * 0.8, cy + R * 0.8), dark(0.22), bevel=0.3)
@@ -99,6 +100,7 @@ def meg_carriage():
         cv.put(cv.ell(cx - hub * 1.6, cy - hub * 1.6, cx + hub * 1.6, cy + hub * 1.6), dark(0.45), bevel=2.0, shadow=0.3)               # the nave, iron-bound
         cv.put(ring_mask(cv, cx, cy, hub * 1.1, hub * 1.6), tyre, bevel=2.0, shadow=0.25)
         cv.put(cv.ell(cx - hub * 0.7, cy - hub * 0.7, cx + hub * 0.7, cy + hub * 0.7), tyre, bevel=2.6, shadow=0.3)
+        cv.put(ring_mask(cv, cx, cy + hub * 1.15, hub * 0.28, hub * 0.5), tyre, bevel=1.6, shadow=0.2)                                  # the linch-pin ring below the nave
         cv.put(cv.ell(cx - hub * 0.25, cy - hub * 0.25, cx + hub * 0.25, cy + hub * 0.25), lambda bb: cv.flat(bb, (12, 11, 10), 0.1), bevel=0.3)
     weather(cv, drips, 0.5); return cv, 'basilisk_c'
 BARREL = [(0.00, 0.35), (0.012, 0.52), (0.03, 0.44), (0.045, 0.30), (0.06, 0.62), (0.075, 0.95), (0.13, 1.0), (0.15, 0.93), (0.19, 0.95), (0.40, 0.80), (0.42, 0.74), (0.44, 0.78), (0.80, 0.62), (0.86, 0.60), (0.89, 0.70), (0.91, 0.62), (0.93, 0.66), (0.955, 0.80), (0.985, 0.84), (1.0, 0.76)]
