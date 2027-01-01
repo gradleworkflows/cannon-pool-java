@@ -11,9 +11,10 @@ import furnlib as F
 import make_cannon_art as M
 R0 = M.R
 # t = 0 at the breech (cascabel), 1 at the muzzle; radius relative to the base ring
-PROF = [(0.000, 0.06), (0.004, 0.22), (0.012, 0.30), (0.022, 0.29), (0.030, 0.19), (0.040, 0.13), (0.050, 0.16), (0.058, 0.55), (0.064, 0.90), (0.070, 0.99), (0.075, 1.0), (0.092, 1.0), (0.097, 0.93), (0.102, 0.95), (0.110, 0.99),
-        (0.38, 0.90), (0.385, 0.97), (0.398, 0.97), (0.403, 0.88), (0.408, 0.90), (0.60, 0.76), (0.605, 0.83), (0.618, 0.83), (0.623, 0.74), (0.628, 0.75), (0.925, 0.58),
-        (0.930, 0.67), (0.938, 0.67), (0.943, 0.58), (0.952, 0.58), (0.962, 0.64), (0.980, 0.74), (0.992, 0.74), (0.996, 0.70), (1.000, 0.62)]
+PROF = [(0.000, 0.05), (0.006, 0.20), (0.015, 0.26), (0.026, 0.24), (0.034, 0.14), (0.046, 0.12), (0.056, 0.50), (0.062, 0.92), (0.068, 1.0), (0.098, 1.0), (0.104, 0.95), (0.112, 0.93),
+        (0.370, 0.86), (0.374, 0.905), (0.384, 0.905), (0.388, 0.85), (0.600, 0.78), (0.604, 0.83), (0.614, 0.83), (0.618, 0.775), (0.925, 0.66), (0.930, 0.705), (0.938, 0.705), (0.943, 0.63),
+        (0.952, 0.60), (0.975, 0.68), (0.995, 0.72), (1.000, 0.66)]
+BEADS = (0.070, 0.097)                                                                                                                  # the beaded (twisted) moulding on the base ring, as in the 1592 engraving
 def noise(H, W, sc, seed):
     r = np.random.default_rng(seed); n = r.random((int(H / sc) + 3, int(W / sc) + 3)).astype(np.float32)
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
@@ -36,36 +37,39 @@ def bronze_barrel(W, H, cy, half, seed=3, tr=None, dolphins=False, sc=6):
     verd = np.clip((noise(H, W, 30 * sc / 6, seed + 4) - 0.74) * 3 + curv * 0.35, 0, 1) * 0.3                                        # a little green patina in the hollows and beside the mouldings
     col = col * (1 - verd[..., None]) + np.array([62, 104, 84], np.float32)[None, None, :] * (0.4 + 0.7 * shade[..., None]) * verd[..., None]
     col += spec[..., None] * np.array([235, 190, 120], np.float32) * (1 - verd[..., None])
+    bd = ((t >= BEADS[0]) & (t <= BEADS[1]))[None, :] * (np.sin(yy * 0.9 * 6 / sc + x[None, :] * 0.0) > 0.2)
+    col *= (1 - 0.30 * bd[..., None])
     col *= (1 - 0.35 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA')
     d = ImageDraw.Draw(im)
     if tr is not None:                                                                                                                 # the trunnion, end on: a raised disc with a collar
         tx, rr = tr; d.ellipse((tx - rr * 1.3, cy - rr * 1.3, tx + rr * 1.3, cy + rr * 1.3), fill=(70, 48, 24, 255), outline=(30, 20, 10, 255), width=max(1, sc // 3))
         d.ellipse((tx - rr, cy - rr, tx + rr, cy + rr), fill=(126, 88, 44, 255), outline=(190, 146, 84, 255), width=max(1, sc // 3)); d.ellipse((tx - rr * 0.45, cy - rr * 0.45, tx + rr * 0.45, cy + rr * 0.45), fill=(92, 64, 32, 255))
-    if dolphins and tr is not None:                                                                                                    # the dolphins: a lifting handle arching over the barrel, round in section
-        tx = tr[0]; x0, x1 = tx - 0.055 * W, tx + 0.055 * W; top = cy - np.interp(tx / (W - 1), ts, rs) * half; hh = 0.5 * half; w = 0.17 * half
-        pts = []
-        for i in range(60):
-            u = i / 59; xx = x0 + (x1 - x0) * u; yy2 = top + 1 - hh * math.sin(math.pi * u) ** 0.7; pts.append((xx, yy2))
-        for wd, c in ((w, (60, 40, 20, 255)), (w * 0.8, (108, 74, 36, 255)), (w * 0.5, (150, 108, 56, 255)), (w * 0.2, (214, 170, 104, 255))):
-            for k, (xx, yy2) in enumerate(pts): d.ellipse((xx - wd, yy2 - wd - (w - wd) * 0.3, xx + wd, yy2 + wd - (w - wd) * 0.3), fill=c)
+    if dolphins and tr is not None:                                                                                                    # two small lifting loops near the trunnions
+        tx = tr[0]; top = cy - np.interp(tx / (W - 1), ts, rs) * half
+        for off in (-0.045, 0.045):
+            cx0 = tx + off * W; w = 0.06 * half; hh = 0.22 * half; rad = 0.05 * W / 2
+            pts = [(cx0 - rad + 2 * rad * i / 40, top + 1 - hh * math.sin(math.pi * i / 40) ** 0.7) for i in range(41)]
+            for wd, c in ((w, (60, 40, 20, 255)), (w * 0.7, (108, 74, 36, 255)), (w * 0.35, (170, 128, 72, 255))):
+                for (xx, yy2) in pts: d.ellipse((xx - wd, yy2 - wd, xx + wd, yy2 + wd), fill=c)
     return im
 def truck(W, H, PX):
-    """the ship's truck carriage at logical 170 x 42: a stepped cheek (high and square over the trunnion, stepping down toward the muzzle), two axletrees, four small solid truck wheels (two show)."""
+    """after the 1592 engraving (Collado, third figure): a ship's truck carriage; a tall block at the trunnion and four steps down toward the breech, a lower front end, a sole timber, iron strap, ring bolt,
+    and two solid truck wheels of planks with iron bands and an axle boss, overlapping the cheek's lower edge.  Muzzle to the right."""
     M.setres(PX); cv = F.Canvas(W, H, 64); dark = lambda t: M.wood_fn(cv, 'oak', t); iron = M.iron_fn(cv, 0.3, 0.8)
-    for X in (51, 97): cv.put(cv.box(X - 6, 26, X + 6, 33, 1), dark(0.55), bevel=1.2, shadow=0.35)                                          # the axletrees
-    cheek = [(40, 9), (60, 9), (60, 7.6), (80, 7.6), (80, 13.5), (92, 13.5), (92, 17), (106, 17), (106, 27), (40, 27)]
-    cv.put(cv.poly(cheek), dark(0.85), bevel=1.6, shadow=0.45)
-    for (x0, x1, yy) in ((60, 80, 7.6),):                                                                                              # the trunnion seat: an iron cap-square with two bolts
-        cv.put(cv.box(x0, yy - 1.3, x1, yy + 1.4, 0.6), iron, bevel=1.4, shadow=0.3)
-    for x in (48, 66, 100):
-        y0 = 9 if x < 80 else 16; cv.put(cv.box(x - 1.0, y0, x + 1.0, 27, 0.4), iron, bevel=1.0, shadow=0.3)
-        for yb in (y0 + 3, 24): M.bolt(cv, x, yb, 0.7)
-    for X in (51, 97):                                                                                                                 # solid truck wheels: three planks, an iron-banded tread and hub
-        cy = 35.0; r = 7.0
-        cv.put(cv.ell(X - r, cy - r, X + r, cy + r), dark(0.6), bevel=1.6, shadow=0.4)
-        for dx in (-2.3, 2.3): cv.put(cv.box(X + dx - 0.25, cy - math.sqrt(max(0, r * r - dx * dx)) + 0.4, X + dx + 0.25, cy + math.sqrt(max(0, r * r - dx * dx)) - 0.4), lambda bb: cv.flat(bb, (20, 12, 6), 0.2), bevel=0.2)
-        cv.put(M.ring_mask(cv, X, cy, r - 1.0, r), iron, bevel=1.2, shadow=0.3); cv.put(cv.ell(X - 1.3, cy - 1.3, X + 1.3, cy + 1.3), iron, bevel=1.2, shadow=0.25)
+    cv.put(cv.box(8, 27.2, 104, 30.4, 0.6), dark(0.7), bevel=1.2, shadow=0.35)                                                           # the sole timber
+    cheek = [(12, 28), (12, 17.5), (22, 17.5), (22, 15), (32, 15), (32, 12.5), (42, 12.5), (42, 10), (53, 10), (53, 7.6), (84, 7.6), (84, 11), (100, 11), (100, 28)]
+    cv.put(cv.poly(cheek), dark(1.05), bevel=1.6, shadow=0.45)
+    for x0, x1, y in ((12, 22, 17.5), (22, 32, 15), (32, 42, 12.5), (42, 53, 10)):                                                       # a worn iron plate on each step
+        cv.put(cv.box(x0 + 1.2, y + 0.3, x1 - 0.6, y + 1.3, 0.2), iron, bevel=0.8, shadow=0.2)
+    cv.put(cv.box(58, 7.2, 79, 8.8, 0.4), iron, bevel=1.0, shadow=0.3); M.bolt(cv, 60.5, 8.0, 0.6); M.bolt(cv, 76.5, 8.0, 0.6)                # the capsquare over the trunnion
+    cv.put(cv.poly([(24, 22.2), (28, 20.9), (62, 20.9), (66, 22.2), (62, 23.5), (28, 23.5)]), iron, bevel=1.0, shadow=0.25)               # the arrow-ended iron strap
+    cv.put(M.ring_mask(cv, 76, 17.5, 1.4, 2.4), iron, bevel=1.0, shadow=0.25); M.bolt(cv, 76, 15.2, 0.7)                                  # a ring bolt
+    for X in (36, 88):
+        cy = 32.0; r = 10.0
+        cv.put(cv.ell(X - r, cy - r, X + r, cy + r), dark(0.62), bevel=1.6, shadow=0.4)
+        for dy in (-3.2, 3.2): cv.put(cv.box(X - math.sqrt(r * r - dy * dy) + 0.5, cy + dy - 0.45, X + math.sqrt(r * r - dy * dy) - 0.5, cy + dy + 0.45, 0.2), iron, bevel=0.6, shadow=0.15)
+        cv.put(M.ring_mask(cv, X, cy, r - 0.9, r), iron, bevel=1.0, shadow=0.3); cv.put(cv.ell(X - 2.2, cy - 2.2, X + 2.2, cy + 2.2), lambda bb: cv.flat(bb, (22, 18, 14), 0.2), bevel=1.0)
     M.weather(cv, (), 0.4); return cv
 def main():
     ix = json.load(open(os.path.join(R0, 'res/art/index.json'))); A = ix['CANNON_ART']
