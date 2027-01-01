@@ -250,13 +250,13 @@
    "file": "CANNON_ART_basilisk.png"
   },
   "basilisk_c": {
-   "w": 506,
-   "h": 200,
+   "w": 540,
+   "h": 240,
    "px": 377.94286655683686,
    "py": 2.3720263591433275,
    "mx": 277.94286655683686,
    "my": 2.3720263591433275,
-   "bot": 200,
+   "bot": 240,
    "file": "CANNON_ART_basilisk_c.png"
   },
   "quoin": {
