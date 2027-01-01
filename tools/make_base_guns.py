@@ -85,29 +85,31 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
         ox = np.clip((noise(H, W, 34, seed + 16) - 0.66) * 2.6, 0, 1) * 0.4 + near * 0.25
         col = col * (1 - 0.35 * ox[..., None]) + np.array([118, 64, 30], np.float32)[None, None, :] * (0.4 + 0.6 * shade[..., None]) * 0.35 * ox[..., None]
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA'); d = ImageDraw.Draw(im)
-    if loops:                                                                                                                          # lifting handles: cast arches with a round, lit section, each foot on a raised boss
-        hl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); hd = ImageDraw.Draw(hl); sd = ImageDraw.Draw(sh); bc = np.array(base, float)
-        def tone(b):                                                                                                                   # brightness ramp: dark edge -> body colour -> highlight
-            c = bc * (0.35 + 0.9 * b) + np.array(speccol, float) * max(0, b - 0.7) * 1.6; return tuple(int(min(255, max(0, v))) for v in c) + (255,)
-        for lx, lrad, lh in loops:
-            top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.075 * half; feet = (lx - lrad, lx + lrad)
-            pts = [(lx - lrad + 2 * lrad * i / 240, top + 2 - lh * 1.05 * math.sin(math.pi * i / 240) ** 0.7) for i in range(241)]
-            for (xx, yy2) in pts: sd.ellipse((xx - w * 1.2 + w * 0.5, yy2 - w * 0.6 + w * 0.7, xx + w * 1.2 + w * 0.5, yy2 + w * 1.4 + w * 0.7), fill=(0, 0, 0, 120))
-            for fx in feet: sd.ellipse((fx - w * 2.2, top - w * 0.6, fx + w * 2.2, top + w * 1.6), fill=(0, 0, 0, 140))                    # shadow on the barrel under each foot
-            for fx in feet:                                                                                                            # the bosses
-                for i in range(8): f = 1 - i / 8; hd.ellipse((fx - w * 1.9 * f - i * 0.15 * w, top - w * 0.05 - w * 0.95 * f - i * 0.12 * w, fx + w * 1.9 * f - i * 0.15 * w, top + w * 0.95 * f), fill=tone(0.2 + 0.75 * (i / 7) ** 0.9))
-            for i in range(10):
-                f = 1 - i / 10; off = (-0.16 * w * i / 10, -0.2 * w * i / 10)
-                for (xx, yy2) in pts: hd.ellipse((xx + off[0] - w * f, yy2 + off[1] - w * f, xx + off[0] + w * f, yy2 + off[1] + w * f), fill=tone(0.15 + 0.85 * (i / 9) ** 0.9))
-        sh = sh.filter(ImageFilter.GaussianBlur(S * 0.7)); im.alpha_composite(sh)
-        ha = np.asarray(hl, np.float32); gn = (0.8 + 0.4 * noise(H, W, 3, seed + 31))[..., None]; ha[..., :3] = np.clip(ha[..., :3] * gn, 0, 255); im.alpha_composite(Image.fromarray(ha.astype(np.uint8), 'RGBA'))
-        d = ImageDraw.Draw(im)
+    if loops: handles(im, W, H, S, ts, rs, cy, half, loops, base, speccol, seed); d = ImageDraw.Draw(im)
     if tr is not None:
         tx, ty, rt = tr; k = np.array(base, float) / 78.0
         cc = lambda v: tuple(int(min(255, c * q)) for c, q in zip(v, k)) + (255,)
         d.ellipse((tx - rt * 1.25, ty - rt * 1.25, tx + rt * 1.25, ty + rt * 1.25), fill=cc((28, 27, 28)), outline=cc((12, 12, 12)), width=S // 2)
         d.ellipse((tx - rt, ty - rt, tx + rt, ty + rt), fill=cc((60, 58, 58)), outline=cc((120, 118, 118)), width=S // 2); d.ellipse((tx - rt * 0.4, ty - rt * 0.4, tx + rt * 0.4, ty + rt * 0.4), fill=cc((34, 33, 33)))
     return im
+def handles(im, W, H, S, ts, rs, cy, half, loops, base, speccol, seed, wf=0.075):
+    """lifting handles: cast arches with a round, lit section, each foot on a raised boss with a contact shadow; drawn into im"""
+    hl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); hd = ImageDraw.Draw(hl); sd = ImageDraw.Draw(sh); bc = np.array(base, float)
+    def tone(b):                                                                                                                   # brightness ramp: dark edge -> body colour -> highlight
+        c = bc * (0.35 + 0.9 * b) + np.array(speccol, float) * max(0, b - 0.7) * 1.6; return tuple(int(min(255, max(0, v))) for v in c) + (255,)
+    for lx, lrad, lh in loops:
+        top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = wf * half; feet = (lx - lrad, lx + lrad)
+        pts = [(lx - lrad + 2 * lrad * i / 240, top + 2 - lh * 1.05 * math.sin(math.pi * i / 240) ** 0.7) for i in range(241)]
+        for (xx, yy2) in pts: sd.ellipse((xx - w * 1.2 + w * 0.5, yy2 - w * 0.6 + w * 0.7, xx + w * 1.2 + w * 0.5, yy2 + w * 1.4 + w * 0.7), fill=(0, 0, 0, 120))
+        for fx in feet: sd.ellipse((fx - w * 2.2, top - w * 0.6, fx + w * 2.2, top + w * 1.6), fill=(0, 0, 0, 140))                    # shadow on the barrel under each foot
+        for fx in feet:                                                                                                            # the bosses
+            for i in range(8): f = 1 - i / 8; hd.ellipse((fx - w * 1.9 * f - i * 0.15 * w, top - w * 0.05 - w * 0.95 * f - i * 0.12 * w, fx + w * 1.9 * f - i * 0.15 * w, top + w * 0.95 * f), fill=tone(0.2 + 0.75 * (i / 7) ** 0.9))
+        for i in range(10):
+            f = 1 - i / 10; off = (-0.16 * w * i / 10, -0.2 * w * i / 10)
+            for (xx, yy2) in pts: hd.ellipse((xx + off[0] - w * f, yy2 + off[1] - w * f, xx + off[0] + w * f, yy2 + off[1] + w * f), fill=tone(0.15 + 0.85 * (i / 9) ** 0.9))
+    sh = sh.filter(ImageFilter.GaussianBlur(S * 0.7)); im.alpha_composite(sh)
+    ha = np.asarray(hl, np.float32); gn = (0.8 + 0.4 * noise(H, W, 3, seed + 31))[..., None]; ha[..., :3] = np.clip(ha[..., :3] * gn, 0, 255); im.alpha_composite(Image.fromarray(ha.astype(np.uint8), 'RGBA'))
+
 def ring(t0, t1, r, f=0.006): return [(t0 - f, None), (t0, r), (t1, r), (t1 + f, None)]
 def build(spec):
     """spec: list of (t, r) control points where r may be None (filled from the surrounding taper)."""

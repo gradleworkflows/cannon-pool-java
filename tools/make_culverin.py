@@ -44,13 +44,9 @@ def bronze_barrel(W, H, cy, half, seed=3, tr=None, dolphins=False, sc=6):
     if tr is not None:                                                                                                                 # the trunnion, end on: a raised disc with a collar
         tx, rr = tr; d.ellipse((tx - rr * 1.3, cy - rr * 1.3, tx + rr * 1.3, cy + rr * 1.3), fill=(70, 48, 24, 255), outline=(30, 20, 10, 255), width=max(1, sc // 3))
         d.ellipse((tx - rr, cy - rr, tx + rr, cy + rr), fill=(126, 88, 44, 255), outline=(190, 146, 84, 255), width=max(1, sc // 3)); d.ellipse((tx - rr * 0.45, cy - rr * 0.45, tx + rr * 0.45, cy + rr * 0.45), fill=(92, 64, 32, 255))
-    if dolphins and tr is not None:                                                                                                    # two small lifting loops near the trunnions
-        tx = tr[0]; top = cy - np.interp(tx / (W - 1), ts, rs) * half
-        for off in (-0.045, 0.045):
-            cx0 = tx + off * W; w = 0.06 * half; hh = 0.22 * half; rad = 0.05 * W / 2
-            pts = [(cx0 - rad + 2 * rad * i / 40, top + 1 - hh * math.sin(math.pi * i / 40) ** 0.7) for i in range(41)]
-            for wd, c in ((w, (60, 40, 20, 255)), (w * 0.7, (108, 74, 36, 255)), (w * 0.35, (170, 128, 72, 255))):
-                for (xx, yy2) in pts: d.ellipse((xx - wd, yy2 - wd, xx + wd, yy2 + wd), fill=c)
+    if dolphins and tr is not None:                                                                                                    # two small lifting loops near the trunnions, as cast arches on bosses
+        import make_base_guns as B
+        tx = tr[0]; B.handles(im, W, H, sc, ts, rs, cy, half, [(tx + off * W, 0.013 * W, 0.62 * half) for off in (-0.04, 0.04)], (126, 88, 44), (226, 180, 110), 5, 0.13)
     return im
 def truck(W, H, PX):
     """after the 1592 engraving (Collado, third figure): a ship's truck carriage; a tall block at the trunnion and four steps down toward the breech, a lower front end, a sole timber, iron strap, ring bolt,
