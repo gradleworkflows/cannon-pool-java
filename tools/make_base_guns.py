@@ -111,10 +111,10 @@ def main():
          (0.36, 0.78), (0.395, 0.92)] + body + [(0.925, 0.92), (0.93, 0.98), (0.945, 0.98), (0.95, 0.94), (0.964, 0.94), (0.968, 1.0), (0.995, 1.0), (1.0, 0.94)])
     sheet.append(gun('gun_bombard', W, H, cy, hf, pu, P, True, 41, 0.38, 0.28, True, (80, 76, 76), 0.14))
     # naval bombard (the ship's gun, not the siege bombard): short, stout and cast in bronze, a narrow powder chamber behind a shoulder, a wide bore that flares into a bell mouth
-    e = A.get('gun_naval_bombard') or dict(w=168, h=62, pu=72.0, cy=31.0, th=46.0, px=0, py=0, mx=1, my=0, bot=0, file='CANNON_ART_gun_naval_bombard.png'); A['gun_naval_bombard'] = e
+    e = dict(w=112, h=72, pu=50.0, cy=36.0, th=62.0, px=0, py=0, mx=1, my=0, bot=0, file='CANNON_ART_gun_naval_bombard.png'); A['gun_naval_bombard'] = e      # very thick and short: length only about 1.8 diameters
     W, H, cy, hf, pu = e['w'], e['h'], e['cy'], e['th'] / 2, e['pu']
-    P = build(ball(0.040, 0.30, hf * S, W * S, 0.22) + [(0.060, 0.22), (0.068, 0.50), (0.080, 0.66), (0.094, 0.70), (0.30, 0.70), (0.305, 0.745), (0.318, 0.745), (0.324, 0.70), (0.37, 0.72), (0.40, 0.84), (0.405, 0.89), (0.42, 0.89), (0.426, 0.84),
-         (0.62, 0.82), (0.626, 0.87), (0.636, 0.87), (0.642, 0.81), (0.80, 0.80), (0.86, 0.84), (0.92, 0.93), (0.962, 1.0), (0.984, 1.0), (0.990, 0.93), (1.0, 0.92)])
+    P = build([(0.0, 0.0)] + [(0.07 * (1 - math.cos(a)), 0.84 * math.sin(a)) for a in np.linspace(0.08, math.pi / 2, 10)] + [(0.33, 0.84), (0.338, 0.93), (0.355, 0.93), (0.362, 0.86), (0.46, 0.88), (0.50, 0.97), (0.506, 1.0), (0.53, 1.0), (0.538, 0.95),
+         (0.78, 0.96), (0.786, 1.0), (0.80, 1.0), (0.806, 0.95), (0.90, 0.97), (0.95, 1.0), (0.985, 1.0), (0.992, 0.93), (1.0, 0.91)])
     sheet.append(gun('gun_naval_bombard', W, H, cy, hf, pu, P, False, 51, 0.30, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5))
     json.dump(ix, open(os.path.join(R0, 'res/art/index.json'), 'w'), indent=1)
     Hs = sum(i.height // 2 + 10 for i in sheet); out = Image.new('RGBA', (1300, Hs + 10), (150, 160, 170, 255)); y = 0

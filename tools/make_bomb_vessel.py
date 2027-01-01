@@ -16,9 +16,15 @@ OX = 26                                                                         
 def bed():
     M.setres(S); cv = F.Canvas(W + OX, 96, 64); wood = lambda t: M.wood_fn(cv, 'oak', t); iron = M.iron_fn(cv, 0.3, 0.8); X = lambda v: v + OX
     Pl = lambda pts: cv.poly([(X(x), y) for x, y in pts]); Bx = lambda x0, y0, x1, y1, r: cv.box(X(x0), y0, X(x1), y1, r)
-    cv.put(Bx(-22, 86, 196, 93, 0.5), wood(0.62), bevel=1.2, shadow=0.4)                                                                    # the swivel plank on the deck
-    cv.put(Bx(-18, 70, 192, 86, 0.6), wood(0.8), bevel=1.4, shadow=0.4)                                                                     # the sole timber
-    cheek = [(-16, 70), (-16, 30), (-8, 24), (30, 24), (30, 8), (60, 8), (60, 24), (96, 24), (96, 34), (130, 34), (130, 44), (172, 44), (172, 70)]   # tall at the trunnion, stepped down toward the muzzle
+    cv.put(Bx(-24, 88, 200, 93, 0.4), iron, bevel=1.0, shadow=0.35)                                                                        # the wrought-iron square floor, bolted down through the deck
+    for x in (-19, 0, 24, 48, 72, 96, 120, 144, 168, 195): M.bolt(cv, X(x), 90.5, 0.8)
+    cv.put(Pl([(-24, 93), (-24, 84), (-18, 84), (-18, 93)]), iron, bevel=0.9, shadow=0.3); cv.put(Pl([(194, 93), (194, 84), (200, 84), (200, 93)]), iron, bevel=0.9, shadow=0.3)   # corner lugs of the floor frame
+    cv.put(Bx(-18, 80, 192, 88, 0.5), iron, bevel=1.2, shadow=0.4)                                                                          # the iron bed: a heavy slide on the floor, with a raised rim and the swivel pin
+    cv.put(Bx(-18, 77.5, 192, 80, 0.3), iron, bevel=0.8, shadow=0.3)
+    for x in (-10, 30, 70, 110, 150, 184): M.bolt(cv, X(x), 84, 0.9)
+    cv.put(Bx(92, 86, 108, 91, 0.3), iron, bevel=0.8, shadow=0.25)
+    cv.put(Bx(-16, 70, 190, 78, 0.6), wood(0.8), bevel=1.4, shadow=0.4)                                                                     # the oak sole timber of the carriage, resting on the iron bed
+    cheek = [(-16, 78), (-16, 30), (-8, 24), (30, 24), (30, 8), (60, 8), (60, 24), (96, 24), (96, 34), (130, 34), (130, 44), (172, 44), (172, 78)]   # tall at the trunnion, stepped down toward the muzzle
     cv.put(Pl(cheek), wood(1.0), bevel=1.8, shadow=0.5)
     cv.put(Bx(28, 12, 64, 16, 0.6), iron, bevel=1.0, shadow=0.3)                                                                            # the cap-square over the trunnion
     M.bolt(cv, X(31.5), 14, 0.9); M.bolt(cv, X(60.5), 14, 0.9)
@@ -29,7 +35,6 @@ def bed():
     cv.put(Pl([(178, 70), (178, 58), (190, 58), (190, 70)]), wood(0.7), bevel=1.0, shadow=0.3)                                              # the end block
     cv.put(Pl([(-18, 70), (-18, 62), (30, 68), (30, 70)]), wood(1.15), bevel=0.9, shadow=0.3)                                               # the quoin wedge under the breech
     cv.put(M.ring_mask(cv, X(188), 50, 1.6, 2.7), iron, bevel=1.0, shadow=0.25); M.bolt(cv, X(188), 47, 0.7)                                # a ring bolt
-    cv.put(Bx(92, 86, 108, 93, 0.3), iron, bevel=0.8, shadow=0.25)                                                                          # the pivot plate of the swivel
     M.weather(cv, (), 0.4); return cv.image()
 def main():
     ix = json.load(open(os.path.join(R0, 'res/art/index.json'))); A = ix['CANNON_ART']
