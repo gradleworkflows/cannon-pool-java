@@ -113,8 +113,14 @@ def main():
     # naval bombard (the ship's gun, not the siege bombard): short, stout and cast in bronze, a narrow powder chamber behind a shoulder, a wide bore that flares into a bell mouth
     e = dict(w=112, h=72, pu=50.0, cy=36.0, th=62.0, px=0, py=0, mx=1, my=0, bot=0, file='CANNON_ART_gun_naval_bombard.png'); A['gun_naval_bombard'] = e      # very thick and short: length only about 1.8 diameters
     W, H, cy, hf, pu = e['w'], e['h'], e['cy'], e['th'] / 2, e['pu']
-    P = build([(0.0, 0.0)] + [(0.07 * (1 - math.cos(a)), 0.84 * math.sin(a)) for a in np.linspace(0.08, math.pi / 2, 10)] + [(0.33, 0.84), (0.338, 0.93), (0.355, 0.93), (0.362, 0.86), (0.46, 0.88), (0.50, 0.97), (0.506, 1.0), (0.53, 1.0), (0.538, 0.95),
-         (0.78, 0.96), (0.786, 1.0), (0.80, 1.0), (0.806, 0.95), (0.90, 0.97), (0.95, 1.0), (0.985, 1.0), (0.992, 0.93), (1.0, 0.91)])
+    beads = []                                                                                                                                  # a beaded moulding before the muzzle
+    for k in range(9): c0 = 0.925 + k * 0.0075; beads += [(c0, 0.93), (c0 + 0.002, 0.985), (c0 + 0.0055, 0.985), (c0 + 0.0075, 0.93)]
+    P = build([(0.0, 0.0)] + [(0.045 * (1 - math.cos(a)), 0.58 * math.sin(a)) for a in np.linspace(0.08, math.pi / 2, 8)] +                      # a rounded breech, narrow: the bell shape of a sea mortar
+        [(0.05, 0.58), (0.056, 0.66), (0.075, 0.66), (0.082, 0.60), (0.092, 0.60), (0.098, 0.68), (0.112, 0.68), (0.118, 0.62),                   # base ring with a cyma moulding
+         (0.26, 0.66), (0.268, 0.76), (0.285, 0.76), (0.292, 0.69),                                                                               # first reinforce ring
+         (0.38, 0.72), (0.386, 0.80), (0.395, 0.80), (0.40, 0.76), (0.50, 0.76), (0.505, 0.80), (0.514, 0.80), (0.52, 0.73),                      # the trunnion band between two collars
+         (0.62, 0.76), (0.76, 0.86), (0.84, 0.93), (0.855, 0.99), (0.872, 0.99), (0.878, 0.91), (0.92, 0.92)] + beads +
+        [(0.995, 0.93), (0.998, 1.0), (1.0, 0.98)])
     sheet.append(gun('gun_naval_bombard', W, H, cy, hf, pu, P, False, 51, 0.30, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5))
     json.dump(ix, open(os.path.join(R0, 'res/art/index.json'), 'w'), indent=1)
     Hs = sum(i.height // 2 + 10 for i in sheet); out = Image.new('RGBA', (1300, Hs + 10), (150, 160, 170, 255)); y = 0
