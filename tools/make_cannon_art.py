@@ -157,7 +157,6 @@ def culverin_full():
 def main():
     ix = json.load(open(os.path.join(R, 'res/art/index.json'))); A = ix['CANNON_ART']; made = {}
     cv, key = meg_carriage(); made[key] = cv.image()
-    im, key = meg_barrel(); made[key] = im
     cv, key = gun_culverin(); made[key] = cv.image().rotate(90, expand=True)
     im, key = culverin_full(); made[key] = im
     for key, im in made.items():
@@ -167,7 +166,7 @@ def main():
     json.dump(ix, open(os.path.join(R, 'res/art/index.json'), 'w'), indent=1)
     if '--sheet' in sys.argv:
         S = Image.new('RGBA', (1600, 1150), (110, 130, 150, 255)); y = 6
-        for k in ('basilisk_c', 'basilisk', 'gun_culverin', 'culverin'):
+        for k in ('basilisk_c', 'gun_culverin', 'culverin'):
             im = made[k]; s = min(1.0, 1500 / im.width) if k == 'basilisk_c' else 1.0; im = im.resize((int(im.width * s), int(im.height * s))); S.alpha_composite(im, (10, y)); y += im.height + 10
         S.convert('RGB').save(sys.argv[sys.argv.index('--sheet') + 1])
 main()
