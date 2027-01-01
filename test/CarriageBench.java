@@ -13,9 +13,9 @@ public class CarriageBench {
       // the plank deck line
       b.fill(new double[][] { { x - 10, py + 1.55 * D * z }, { x + L * 1.4 * z, py + 1.55 * D * z }, { x + L * 1.4 * z, py + 1.55 * D * z + 14 }, { x - 10, py + 1.55 * D * z + 14 } }, 70, 52, 38, 255);
       // a barrel stand-in (a dark bronze cylinder with a ring) so the carriage is judged with a gun on it
-      double bl = L * z, bw = D * z; b.fill(new double[][] { { px - 0.3 * bl, py - bw / 2 }, { px + 0.7 * bl, py - bw * 0.42 }, { px + 0.7 * bl, py + bw * 0.42 }, { px - 0.3 * bl, py + bw / 2 } }, 62, 66, 74, 255);
+      double bl = L * z, bw = D * z; boolean nb = System.getenv("NOBARREL") != null; if (!nb) b.fill(new double[][] { { px - 0.3 * bl, py - bw / 2 }, { px + 0.7 * bl, py - bw * 0.42 }, { px + 0.7 * bl, py + bw * 0.42 }, { px - 0.3 * bl, py + bw / 2 } }, 62, 66, 74, 255);
       Carriage.draw(b, name, L * z, D * z, px, py, 1, 0, -1, null, 255, null);
-      b.fill(new double[][] { { px - 0.3 * bl, py - bw / 2 }, { px + 0.7 * bl, py - bw * 0.42 }, { px + 0.7 * bl, py + bw * 0.42 }, { px - 0.3 * bl, py + bw / 2 } }, 62, 66, 74, 150);   // the barrel over the carriage, half see-through, to see what hides behind it
+      if (!nb) b.fill(new double[][] { { px - 0.3 * bl, py - bw / 2 }, { px + 0.7 * bl, py - bw * 0.42 }, { px + 0.7 * bl, py + bw * 0.42 }, { px - 0.3 * bl, py + bw / 2 } }, 62, 66, 74, 150);   // the barrel over the carriage, half see-through, to see what hides behind it
       x += L * 1.45 * z + 30;
     }
     sr.draw(b, null); BufferedImage im = sr.image(); Graphics2D g = im.createGraphics(); g.setColor(Color.WHITE); g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
