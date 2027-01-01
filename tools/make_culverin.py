@@ -12,9 +12,8 @@ import make_cannon_art as M
 R0 = M.R
 # t = 0 at the breech (cascabel), 1 at the muzzle; radius relative to the base ring
 PROF = [(0.000, 0.04), (0.004, 0.18), (0.012, 0.26), (0.022, 0.26), (0.030, 0.18), (0.036, 0.11), (0.050, 0.11), (0.052, 0.50), (0.054, 0.80), (0.058, 0.93), (0.064, 0.985), (0.070, 1.0), (0.098, 1.0), (0.104, 0.95), (0.112, 0.93),
-        (0.370, 0.86), (0.374, 0.905), (0.384, 0.905), (0.388, 0.85), (0.600, 0.78), (0.604, 0.83), (0.614, 0.83), (0.618, 0.775), (0.925, 0.66), (0.930, 0.705), (0.938, 0.705), (0.943, 0.63),
-        (0.952, 0.60), (0.975, 0.68), (0.995, 0.72), (1.000, 0.66)]
-BEADS = (0.070, 0.097)                                                                                                                  # the beaded (twisted) moulding on the base ring, as in the 1592 engraving
+        (0.370, 0.86), (0.374, 0.905), (0.384, 0.905), (0.388, 0.85), (0.600, 0.78), (0.604, 0.83), (0.614, 0.83), (0.618, 0.775), (0.925, 0.645), (0.930, 0.69), (0.938, 0.69), (0.943, 0.625), (0.962, 0.615), (0.966, 0.66), (0.972, 0.745), (0.990, 0.765), (0.997, 0.735), (1.000, 0.60)]
+BEADS = (0.070, 0.097); BEADS2 = (0.972, 0.995)                                                                                                                  # the beaded (twisted) moulding on the base ring, as in the 1592 engraving
 def noise(H, W, sc, seed):
     r = np.random.default_rng(seed); n = r.random((int(H / sc) + 3, int(W / sc) + 3)).astype(np.float32)
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
@@ -37,7 +36,7 @@ def bronze_barrel(W, H, cy, half, seed=3, tr=None, dolphins=False, sc=6):
     verd = np.clip((noise(H, W, 30 * sc / 6, seed + 4) - 0.74) * 3 + curv * 0.35, 0, 1) * 0.3                                        # a little green patina in the hollows and beside the mouldings
     col = col * (1 - verd[..., None]) + np.array([62, 104, 84], np.float32)[None, None, :] * (0.4 + 0.7 * shade[..., None]) * verd[..., None]
     col += spec[..., None] * np.array([235, 190, 120], np.float32) * (1 - verd[..., None])
-    bd = ((t >= BEADS[0]) & (t <= BEADS[1]))[None, :] * (np.sin(yy * 0.9 * 6 / sc + x[None, :] * 0.0) > 0.2)
+    bd = (((t >= BEADS[0]) & (t <= BEADS[1])) | ((t >= BEADS2[0]) & (t <= BEADS2[1])))[None, :] * (np.sin(yy * 0.9 * 6 / sc + x[None, :] * 0.0) > 0.2)
     col *= (1 - 0.30 * bd[..., None])
     col *= (1 - 0.35 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA')
