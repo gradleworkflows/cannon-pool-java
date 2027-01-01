@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""The four generic side pictures (CANNON_ART gun_swivel, gun_long, gun_carronade, gun_bombard) redrawn as lit bodies of revolution: cast-iron (swivel, long gun, carronade) and hammered wrought-iron hoops (bombard),
+with real iron texture, pitting, a little rust, a round cascabel ball, rings and a trunnion.  The light painted into them is soft, because the game's light shader adds its own.  Sizes and pivots in the index are unchanged.
+python3 -I tools/make_base_guns.py"""
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = 6
+def noise(H, W, sc, seed):
+    r = np.random.default_rng(seed); n = r.random((int(H / sc) + 3, int(W / sc) + 3)).astype(np.float32)
+    return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+def ball(c, rb, half, W, neck, n=16):
+    """a round ball (radius rb in units of half) centred at t = c, joined to a neck of radius `neck`"""
+    dt = rb * half / (W - 1); pts = [(c - dt * math.cos(math.pi * i / n), rb * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    pts = [(t, max(r, neck) if t >= c else r) for t, r in pts]; pts[0] = (pts[0][0], 0.0); return pts
+def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=(78, 74, 74), rust=0.18):
+    x = np.arange(W); t = x / (W - 1); ts = [a for a, _ in prof]; rs = [b for _, b in prof]
+    r = np.interp(t, ts, rs) * half; k = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2); k /= k.sum(); r = np.maximum(np.convolve(np.pad(r, 6, mode='edge'), k, 'valid'), 1e-3); slope = np.gradient(r)          # cast edges are never razor sharp
+    yy = np.arange(H)[:, None] - cy + 0.5; s = np.clip(yy / r[None, :], -1, 1); inside = np.abs(yy / r[None, :]) < 1
+    nv = np.sqrt(1 - s * s); nz = -s; nu = np.clip(-slope[None, :] * 0.9, -1.4, 1.4); nn = np.sqrt(nv ** 2 + nz ** 2 + nu ** 2); nv, nz, nu = nv / nn, nz / nn, nu / nn
+    Ld = np.array([0.5, 0.8, 0.3]); Ld /= np.linalg.norm(Ld)
+    lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = 0.38 + 0.62 * lam ** 0.9                                      # soft baked light (the game shader adds the rest)
+    spec = np.clip(nv * 0.4 + nz * 0.92 + nu * 0.1, 0, 1) ** 24 * 0.3
+    tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/iron_2.jpg')).convert('L'), np.float32); tex /= tex.mean(); th, tw = tex.shape
+    tex = np.clip(np.tile(tex, (H // th + 2, W // tw + 2))[:H, :W], 0.4, 1.7)
+    bump = 0.5 * noise(H, W, 22, seed) + 0.3 * noise(H, W, 7, seed + 1) + 0.2 * noise(H, W, 2.5, seed + 2)
+    shade = np.clip(shade + (0.22 if wrought else 0.12) * (np.gradient(bump, axis=0) * 6 + np.gradient(bump, axis=1) * 2), 0.15, 1.2)
+    pits = (noise(H, W, 2.2, seed + 7) > 0.92).astype(np.float32); pits = np.asarray(Image.fromarray((pits * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    shade = np.clip(shade - 0.3 * pits, 0.1, 1.2)
+    col = np.array(base, np.float32)[None, None, :] * shade[..., None] * (0.6 + 0.5 * tex[..., None]) * (0.86 + 0.28 * noise(H, W, 50, seed + 3)[..., None])
+    curv = np.abs(np.gradient(slope)) * 40; near = np.asarray(Image.fromarray((np.clip(np.repeat(curv[None, :], H, 0), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
+    rr = np.clip((noise(H, W, 26, seed + 4) - 0.6) * 2.4 + near * 0.5, 0, 1) * rust
+    col = col * (1 - 0.6 * rr[..., None]) + np.array([112, 62, 32], np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rr[..., None]
+    col += spec[..., None] * np.array([130, 128, 126], np.float32)
+    col *= (1 - 0.4 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
+    if wrought:                                                                                                                        # forge-welded staves
+        seam = np.zeros((H, W), np.float32); rg = np.random.default_rng(seed)
+        for fy in np.linspace(-0.8, 0.8, 7):
+            line = np.abs(s - (fy + np.cumsum(rg.normal(0, 0.0015, W))[None, :])) < 0.014; seam += line * 0.55
+        seam = np.asarray(Image.fromarray((np.clip(seam, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+        col *= (1 - 0.3 * seam[..., None])
+    im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA'); d = ImageDraw.Draw(im)
+    for lx, lrad, lh in (loops or []):                                                                                                 # small lifting loops on top
+        top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.07 * half
+        pts = [(lx - lrad + 2 * lrad * i / 30, top + 1 - lh * math.sin(math.pi * i / 30) ** 0.7) for i in range(31)]
+        for wd, c in ((w, (16, 14, 14, 255)), (w * 0.7, (52, 50, 52, 255)), (w * 0.35, (96, 94, 96, 255))):
+            for (xx, yy2) in pts: d.ellipse((xx - wd, yy2 - wd, xx + wd, yy2 + wd), fill=c)
+    if tr is not None:
+        tx, ty, rt = tr
+        d.ellipse((tx - rt * 1.25, ty - rt * 1.25, tx + rt * 1.25, ty + rt * 1.25), fill=(28, 27, 28, 255), outline=(12, 12, 12, 255), width=S // 2)
+        d.ellipse((tx - rt, ty - rt, tx + rt, ty + rt), fill=(40, 38, 40, 255), outline=(92, 90, 90, 255), width=S // 2); d.ellipse((tx - rt * 0.4, ty - rt * 0.4, tx + rt * 0.4, ty + rt * 0.4), fill=(30, 29, 30, 255))
+    return im
+def ring(t0, t1, r, f=0.006): return [(t0 - f, None), (t0, r), (t1, r), (t1 + f, None)]
+def build(spec):
+    """spec: list of (t, r) control points where r may be None (filled from the surrounding taper)."""
+    pts = spec; out = []
+    for i, (t, r) in enumerate(pts):
+        if r is None:
+            a = max((p for p in pts[:i] if p[1] is not None), key=lambda p: p[0]); b = min((p for p in pts[i + 1:] if p[1] is not None), key=lambda p: p[0])
+            r = a[1] + (b[1] - a[1]) * (t - a[0]) / max(1e-9, b[0] - a[0])
+        out.append((t, r))
+    return sorted(out)
+def gun(name, W0, H0, cy0, half0, pu, prof, wrought=False, seed=1, trdy=0.62, trr=0.26, loops=True, base=(78, 74, 74), rust=0.18):
+    W, H, cy, half = W0 * S, H0 * S, cy0 * S, half0 * S
+    lp = [(pu * S - 0.30 * half0 * S * 0.0 - 22 * S * 0.0 + dx * S, 3.2 * S * half0 / 14.5, 0.22 * half) for dx in (-9, 9)] if loops else None
+    im = barrel(W, H, cy, half, prof, seed, wrought, (pu * S, cy + trdy * half, trr * half), lp, base, rust)
+    im.save(os.path.join(R0, 'res/art/CANNON_ART_%s.png' % name), optimize=True); return im
+def main():
+    ix = json.load(open(os.path.join(R0, 'res/art/index.json'))); A = ix['CANNON_ART']; sheet = []
+    def ent(k): e = A[k]; return e['w'], e['h'], e['cy'], e['th'] / 2, e['pu']
+    # long gun (cast iron naval gun): ball cascabel, base ring, two reinforces with rings, chase, muzzle astragal and swell
+    W, H, cy, hf, pu = ent('gun_long')
+    P = build(ball(0.028, 0.30, hf * S, W * S, 0.20) + [(0.045, 0.20), (0.050, 0.62), (0.055, 0.93), (0.062, 1.0), (0.085, 1.0), (0.092, 0.95), (0.098, 0.94), (0.33, 0.885), (0.336, 0.95), (0.346, 0.95), (0.352, 0.88), (0.62, 0.78), (0.626, 0.84), (0.636, 0.84), (0.642, 0.775),
+         (0.925, 0.60), (0.931, 0.65), (0.939, 0.65), (0.945, 0.58), (0.962, 0.57), (0.968, 0.63), (0.976, 0.71), (0.992, 0.72), (0.997, 0.70), (1.0, 0.56)])
+    sheet.append(gun('gun_long', W, H, cy, hf, pu, P, False, 11))
+    # swivel gun: short, plain taper, a trumpet muzzle
+    W, H, cy, hf, pu = ent('gun_swivel')
+    P = build(ball(0.030, 0.30, hf * S, W * S, 0.20) + [(0.047, 0.20), (0.052, 0.62), (0.058, 0.93), (0.066, 1.0), (0.090, 1.0), (0.098, 0.95), (0.104, 0.94), (0.50, 0.80), (0.506, 0.85), (0.516, 0.85), (0.522, 0.79),
+         (0.90, 0.64), (0.93, 0.66), (0.96, 0.74), (0.985, 0.90), (1.0, 0.96)])
+    sheet.append(gun('gun_swivel', W, H, cy, hf, pu, P, False, 21))
+    # carronade: short and fat, ball cascabel on a thick neck, a broad reinforce ring, a plain muzzle with a slight lip
+    W, H, cy, hf, pu = ent('gun_carronade')
+    P = build(ball(0.045, 0.30, hf * S, W * S, 0.22) + [(0.070, 0.22), (0.078, 0.65), (0.088, 0.95), (0.100, 1.0), (0.14, 1.0), (0.150, 0.96), (0.156, 0.95), (0.50, 0.92), (0.506, 0.99), (0.525, 0.99), (0.531, 0.91),
+         (0.95, 0.86), (0.962, 0.95), (0.985, 0.98), (1.0, 0.92)])
+    sheet.append(gun('gun_carronade', W, H, cy, hf, pu, P, False, 31, 0.35))
+    # bombard: forged iron; narrow chamber with bands at the breech, a taper to the hooped body, a heavy muzzle flange
+    W, H, cy, hf, pu = ent('gun_bombard')
+    body = [(0.40, 0.92), (0.405, 0.95), (0.42, 0.95), (0.425, 0.92)]
+    for k in range(9):
+        c = 0.46 + k * 0.05; body += [(c - 0.0, 0.92), (c + 0.004, 0.955), (c + 0.016, 0.955), (c + 0.020, 0.92)]
+    P = build(ball(0.030, 0.30, hf * S, W * S, 0.22) + [(0.048, 0.22), (0.054, 0.55), (0.062, 0.74), (0.070, 0.76), (0.13, 0.76), (0.134, 0.80), (0.150, 0.80), (0.154, 0.76), (0.22, 0.76), (0.224, 0.80), (0.240, 0.80), (0.244, 0.76), (0.31, 0.76), (0.315, 0.80), (0.33, 0.80), (0.335, 0.76),
+         (0.36, 0.78), (0.395, 0.92)] + body + [(0.925, 0.92), (0.93, 0.98), (0.945, 0.98), (0.95, 0.94), (0.964, 0.94), (0.968, 1.0), (0.995, 1.0), (1.0, 0.94)])
+    sheet.append(gun('gun_bombard', W, H, cy, hf, pu, P, True, 41, 0.38, 0.28, True, (80, 76, 76), 0.14))
+    json.dump(ix, open(os.path.join(R0, 'res/art/index.json'), 'w'), indent=1)
+    Hs = sum(i.height // 2 + 10 for i in sheet); out = Image.new('RGBA', (1300, Hs + 10), (150, 160, 170, 255)); y = 0
+    for i in sheet: j = i.resize((min(1300, i.width // 2), i.height // 2), Image.LANCZOS); out.alpha_composite(j, (0, y)); y += j.height + 10
+    out.convert('RGB').save('/tmp/fv/base_new.png')
+if __name__ == '__main__': main()
