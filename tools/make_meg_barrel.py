@@ -12,9 +12,36 @@ lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = 0.16 + 0.75 *
 spec = np.clip(nv * 0.45 + nz * 0.9 - nu * 0.15, 0, 1) ** 28 * 0.55
 t = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/iron_2.jpg')).convert('L'), np.float32); t /= t.mean(); th, tw = t.shape
 tex = np.clip(np.tile(t, (H // th + 2, W // tw + 2))[:H, :W], 0.3, 1.8)
-rng = np.random.default_rng(5); blot = np.asarray(Image.fromarray((rng.random((H // 8 + 1, W // 8 + 1)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
-col = np.array([70, 70, 76], np.float32)[None, None, :] * shade[..., None] * (0.65 + 0.45 * tex[..., None]) * (0.85 + 0.3 * blot[..., None]) + spec[..., None] * np.array([150, 150, 158], np.float32)
-seam = np.clip(np.abs(np.gradient(slope)) * 40, 0, 1)[None, :]; col *= (1 - 0.45 * seam[..., None])
+rng = np.random.default_rng(5)
+from PIL import ImageFilter
+def noise(sc, seed, aniso=1.0):
+    r = np.random.default_rng(seed); n = r.random((int(H / sc) + 3, int(W / (sc * aniso)) + 3)).astype(np.float32)
+    return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+# hand-forged surface: hammer dents and pits change how the light falls (a bump map), the bar is not perfectly round
+bump = 0.5 * noise(22, 1) + 0.3 * noise(9, 2) + 0.2 * noise(3, 3)
+bg = np.gradient(bump, axis=0) * 6 + np.gradient(bump, axis=1) * 2
+pits = (noise(2.5, 7) > 0.93).astype(np.float32); pits = np.asarray(Image.fromarray((pits * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+shade = np.clip(shade + 0.30 * bg - 0.5 * pits * 0.5, 0.05, 1.2)
+# forge-welded staves: long dark seams at irregular heights, broken here and there
+seams = np.zeros((H, W), np.float32)
+for fy in (-0.78, -0.5, -0.2, 0.1, 0.42, 0.72):
+    fy += rng.normal(0, 0.03); wob = np.cumsum(rng.normal(0, 0.0015, W)); line = np.abs(s - (fy + wob[None, :])) < 0.012
+    gate = np.repeat((np.convolve(rng.random(W // 40 + 3), [1, 1, 1], 'same')[:W // 40 + 3] > 1.0)[None, :], 40, axis=1)[:, :W]; seams += line * gate[:1, :W] * 0.6
+seams = np.asarray(Image.fromarray((np.clip(seams, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255
+# rust and scale: brown blooms, heavier on the lower half and beside the hoops, plus drips of rust streaking down
+low = noise(30, 11) * 0.6 + noise(10, 12) * 0.4
+near = np.clip(np.abs(np.gradient(slope)) * 25, 0, 1); near = np.asarray(Image.fromarray((np.repeat(near[None, :], H, 0) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
+streak = np.asarray(Image.fromarray((noise(6, 21, 0.12) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+rust = 0.4 * np.clip((low - 0.58) * 2.0 + 0.5 * near + (streak - 0.55) * 1.2 * (yy.repeat(W, 1) / H + 0.4) + 0.1 * (yy.repeat(W, 1) / H), 0, 1) ** 1.5
+tone = 0.7 + 0.5 * noise(60, 31)
+tex2 = np.clip(tex * (0.8 + 0.4 * noise(4, 5)), 0.3, 1.9)
+col = np.array([66, 64, 66], np.float32)[None, None, :] * shade[..., None] * (0.6 + 0.5 * tex2[..., None]) * tone[..., None]
+col = col * (1 - 0.6 * rust[..., None]) + np.array([118, 66, 34], np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rust[..., None]
+col += spec[..., None] * np.array([120, 116, 112], np.float32) * (1 - 0.7 * rust[..., None])
+seam2 = np.clip(np.abs(np.gradient(slope)) * 40, 0, 1)[None, :]; col *= (1 - 0.45 * seam2[..., None]) * (1 - 0.3 * seams[..., None])
+# the outline is a little uneven, as hand-forged iron is
+edge = np.asarray(Image.fromarray((noise(14, 41, 3.0) * 255).astype(np.uint8)), np.float32)[H // 2, :] / 255
+inside = np.abs(yy / (R[None, :] * (1 + 0.008 * (edge[None, :] - 0.5) * 2))) < 1
 im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA')
 dr = ImageDraw.Draw(im); cx, cy = int(W * 0.733), H // 2                                                                              # the trunnion, end on, at the game's pivot (x 560 of 764)
 dr.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(42, 42, 46, 255), outline=(16, 16, 18, 255), width=3)
