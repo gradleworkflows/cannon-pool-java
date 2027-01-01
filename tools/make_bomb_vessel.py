@@ -47,9 +47,9 @@ def main():
          (0.15, 0.68), (0.156, 0.78), (0.17, 0.78), (0.176, 0.72),                                                                               # first reinforce ring
          (0.20, 0.73), (0.205, 0.81), (0.214, 0.81), (0.219, 0.77), (0.265, 0.77), (0.27, 0.81), (0.279, 0.81), (0.284, 0.74),                    # the trunnion band between its collars
          (0.42, 0.76), (0.426, 0.82), (0.44, 0.82), (0.446, 0.76),                                                                               # second reinforce ring
-         (0.60, 0.78), (0.76, 0.88), (0.835, 0.94), (0.85, 1.0), (0.865, 1.0), (0.871, 0.92), (0.905, 0.92)] + beads +
+         (0.60, 0.79), (0.70, 0.845), (0.80, 0.905), (0.835, 0.93), (0.85, 1.0), (0.865, 1.0), (0.871, 0.92), (0.905, 0.92)] + beads +
         [(0.995, 0.93), (0.998, 1.0), (1.0, 0.98)])
-    im = B.gun('bomb_vessel', W, H, CY, HF, PU, P, False, 61, 0.0, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5)
+    im = B.gun('bomb_vessel', W, H, CY, HF, PU, P, False, 61, 0.0, 0.30, False, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5)
     bd = bed(); bd.save(os.path.join(R0, 'res/art/CANNON_ART_bomb_vessel_c.png'), optimize=True)
     A['bomb_vessel'] = dict(w=W, h=H, px=PU, py=CY, mx=W - 1, my=CY, bot=CY + HF, file='CANNON_ART_bomb_vessel.png')
     A['bomb_vessel_c'] = dict(w=W + OX, h=96, px=PU + OX, py=PY_BED, mx=W - 1 + OX, my=PY_BED, bot=93, file='CANNON_ART_bomb_vessel_c.png')
@@ -61,6 +61,6 @@ def main():
         lay.alpha_composite(im, (W * S // 2 + W * S // 2 - int(PU * S) + int(PU * S) - int(PU * S) + 0, oy)) if False else None
         c = Image.new('RGBA', (W * S * 2, W * S * 2), (0, 0, 0, 0)); c.alpha_composite(im, (W * S - int(PU * S), W * S - int(CY * S)))
         c = c.rotate(ang, center=(W * S, W * S), resample=Image.BICUBIC); c.alpha_composite(bd, (W * S - int((PU + OX) * S), W * S - int(PY_BED * S)))
-        c = c.crop((W * S - 900, W * S - 1100, W * S + 1400, W * S + 650)).resize((600, 583), Image.LANCZOS); sheet.alpha_composite(c, (k * 600, 0))
+        c = c.crop((W * S - 900, W * S - 1100, W * S + 1400, W * S + 650)).resize((600, 456), Image.LANCZOS); sheet.alpha_composite(c, (k * 600, 0))
     sheet.convert('RGB').save('/tmp/fv/bomb_vessel.png')
 if __name__ == '__main__': main()
