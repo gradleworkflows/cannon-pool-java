@@ -43,8 +43,8 @@ seam2 = np.clip(np.abs(np.gradient(slope)) * 40, 0, 1)[None, :]; col *= (1 - 0.4
 edge = np.asarray(Image.fromarray((noise(14, 41, 3.0) * 255).astype(np.uint8)), np.float32)[H // 2, :] / 255
 inside = np.abs(yy / (R[None, :] * (1 + 0.008 * (edge[None, :] - 0.5) * 2))) < 1
 im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA')
-dr = ImageDraw.Draw(im)                                                                                                        # four trunnions, two a side: in the side view two circles, the game's pivot one at x 560 of 764 and a second 13% of the length forward of it
-for cx in (int(W * 0.733), int(W * 0.603)):
+dr = ImageDraw.Draw(im)                                                                                                        # four trunnions, two a side: in the side view two circles, the game's pivot one at x 560 of 764 and a second 30% of the length forward of it
+for cx in (int(W * 0.733), int(W * 0.433)):
     cy = H // 2
     dr.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(42, 42, 46, 255), outline=(16, 16, 18, 255), width=3)
     dr.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), outline=(96, 96, 102, 255), width=3)
