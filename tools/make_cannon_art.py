@@ -83,6 +83,31 @@ def meg_carriage():
         cv.put(cv.box(x - 16, 2, x + 16, 11, 2), iron_fn(cv, 0.4), bevel=2.2, shadow=0.3)
         for dx in (-23, 23): bolt(cv, x + dx, 15, 2.8)
     strap(cv, 3, 24, 14, 100, [(8.5, 34), (8.5, 62), (8.5, 90)]); strap(cv, 492, 24, 503, 100, [(497.5, 34), (497.5, 62), (497.5, 90)])
+    # carved work on the side, as on the real carriage (oak and iron, 1934, copied from the 17th-century carved panel): thistles and a lettered panel
+    from PIL import ImageFont
+    font = os.path.join(R, 'tools', 'LibreBaskerville-Regular.ttf')
+    def carve(maskfn):
+        cv.put(maskfn(0.0), lambda bb: cv.flat(bb, (30, 18, 10), 0.2), bevel=0.6)                    # the cut
+        cv.put(maskfn(0.7), lambda bb: cv.flat(bb, (214, 168, 122), 0.2), bevel=0.3) if False else None
+    def letters(txt, x, y, size):
+        f = ImageFont.truetype(font, int(size * F.K))
+        def mk(dx, dy): return cv.mask(lambda d, k: d.text(((x + dx) * k, (y + dy) * k), txt, font=f, fill=255))
+        cv.put(mk(0.55, 0.7), lambda bb: cv.flat(bb, (200, 158, 112), 0.1), bevel=0.2)               # the lit lower edge of the cut
+        cv.put(mk(0, 0), lambda bb: cv.flat(bb, (26, 16, 9), 0.2), bevel=0.3)                        # the cut itself
+    def thistle(cx, cy, k, flip=1):
+        def draw(dx, dy, col):
+            cv.put(cv.line(cx + dx, cy + 26 * k + dy, cx + dx + 2 * flip, cy + 2 * k + dy, 1.4), lambda bb: cv.flat(bb, col, 0.2), bevel=0.2)                          # the stem
+            for sx in (-1, 1): cv.put(cv.poly([(cx + dx, cy + 20 * k + dy), (cx + dx + sx * 13 * k, cy + 10 * k + dy), (cx + dx + sx * 4 * k, cy + 19 * k + dy)]), lambda bb: cv.flat(bb, col, 0.2), bevel=0.2)   # leaves
+            cv.put(cv.ell(cx + dx + 2 * flip - 5 * k, cy - 3 * k + dy, cx + dx + 2 * flip + 5 * k, cy + 7 * k + dy), lambda bb: cv.flat(bb, col, 0.2), bevel=0.2)            # the bulb
+            for a in (-50, -25, 0, 25, 50):
+                r = math.radians(a - 90); cv.put(cv.line(cx + dx + 2 * flip, cy - 2 * k + dy, cx + dx + 2 * flip + math.cos(r) * 10 * k, cy - 2 * k + dy + math.sin(r) * 10 * k, 1.0), lambda bb: cv.flat(bb, col, 0.2), bevel=0.2)   # the purple crown, as spines
+        draw(0.6, 0.8, (200, 158, 112)); draw(0, 0, (30, 18, 10))
+    thistle(98, 46, 1.2); thistle(415, 46, 1.2, -1)
+    cv.put(cv.box(226, 40, 318, 96, 1.5), lambda bb: cv.flat(bb, (18, 10, 6), 0.1), bevel=0.4)                                                       # a sunk panel with the lettering
+    cv.put(cv.box(228, 42, 316, 94, 1.0), wood_fn(cv, 'oak', 0.78), bevel=1.4, shadow=0.0)
+    letters('MONS', 236, 44, 17); letters('MEG', 248, 67, 17)
+    for (x, y) in ((20, 40), (20, 84)):                                                                                                  # iron eyes and hooks at the rear for the recoil chains
+        cv.put(ring_mask(cv, x, y, 3.4, 7.2), iron_fn(cv, 0.3), bevel=2.0, shadow=0.4); cv.put(cv.box(x - 9, y - 1.6, x - 3, y + 1.6, 0.8), iron_fn(cv, 0.3), bevel=1.6, shadow=0.3)
     wheel(cv, 115, 150, 50, 'oak', 12); wheel(cv, 400, 150, 50, 'oak', 12)
     weather(cv, drips); return cv, 'basilisk_c'
 BARREL = [(0.00, 0.35), (0.012, 0.52), (0.03, 0.44), (0.045, 0.30), (0.06, 0.62), (0.075, 0.95), (0.13, 1.0), (0.15, 0.93), (0.19, 0.95), (0.40, 0.80), (0.42, 0.74), (0.44, 0.78), (0.80, 0.62), (0.86, 0.60), (0.89, 0.70), (0.91, 0.62), (0.93, 0.66), (0.955, 0.80), (0.985, 0.84), (1.0, 0.76)]
