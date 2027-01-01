@@ -43,9 +43,11 @@ seam2 = np.clip(np.abs(np.gradient(slope)) * 40, 0, 1)[None, :]; col *= (1 - 0.4
 edge = np.asarray(Image.fromarray((noise(14, 41, 3.0) * 255).astype(np.uint8)), np.float32)[H // 2, :] / 255
 inside = np.abs(yy / (R[None, :] * (1 + 0.008 * (edge[None, :] - 0.5) * 2))) < 1
 im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA')
-dr = ImageDraw.Draw(im); cx, cy = int(W * 0.733), H // 2                                                                              # the trunnion, end on, at the game's pivot (x 560 of 764)
-dr.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(42, 42, 46, 255), outline=(16, 16, 18, 255), width=3)
-dr.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), outline=(96, 96, 102, 255), width=3)
-dr.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=(22, 22, 24, 255))
+dr = ImageDraw.Draw(im)                                                                                                        # four trunnions, two a side: in the side view two circles, the game's pivot one at x 560 of 764 and a second 13% of the length forward of it
+for cx in (int(W * 0.733), int(W * 0.603)):
+    cy = H // 2
+    dr.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(42, 42, 46, 255), outline=(16, 16, 18, 255), width=3)
+    dr.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), outline=(96, 96, 102, 255), width=3)
+    dr.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=(22, 22, 24, 255))
 im.save(os.path.join(R0, 'res/art/CANNON_ART_basilisk.png'), optimize=True)
 S = Image.new('RGBA', im.size, (150, 160, 170, 255)); S.alpha_composite(im); S.convert('RGB').resize((1300, 233)).save('/tmp/fv/new_barrel.png')

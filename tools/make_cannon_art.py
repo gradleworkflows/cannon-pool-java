@@ -85,7 +85,7 @@ def meg_carriage():
     for (x0, y0, x1, y1) in ((238, 34, 274, 70), (440, 34, 470, 64)):                                                                   # two small square plates
         cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.6), bevel=1.2, shadow=0.1)
     for x in range(bx0 + 20, bx1 - 10, 44): bolt(cv, x, (lo if x < SX else by0) + 1.8, 1.3); bolt(cv, x, by1 - 1.8, 1.3)
-    cv.put(cv.box(135, by0 - 4, 183, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
+    for sx in (159, 240): cv.put(cv.box(sx - 24, by0 - 4, sx + 24, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)         # two bearing seats, one per trunnion                                                          # the trunnion seat
     drips += [(200, by0 + 7, 20), (430, by0 + 7, 16)]
     tyre = iron_fn(cv, 0.15, 0.55)
     for X, WY, WR in zip(WX, WYS, WRS):
