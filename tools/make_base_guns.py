@@ -18,25 +18,32 @@ def ball(c, rb, half, W, neck, n=16):
     """a round ball (radius rb in units of half) centred at t = c, joined to a neck of radius `neck`"""
     dt = rb * half / (W - 1); pts = [(c - dt * math.cos(math.pi * i / n), rb * math.sin(math.pi * i / n)) for i in range(n + 1)]
     pts = [(t, max(r, neck) if t >= c else r) for t, r in pts]; pts[0] = (pts[0][0], 0.0); return pts
-def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=(78, 74, 74), rust=0.18, patina=(112, 62, 32), speccol=(130, 128, 126), spec_k=0.3):
+def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=(78, 74, 74), rust=0.18, patina=(112, 62, 32), speccol=(130, 128, 126), spec_k=0.3, hard=True):
     x = np.arange(W); t = x / (W - 1); ts = [a for a, _ in prof]; rs = [b for _, b in prof]
     r = np.interp(t, ts, rs) * half; k = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2); k /= k.sum(); r = np.maximum(np.convolve(np.pad(r, 6, mode='edge'), k, 'valid'), 1e-3); slope = np.gradient(r)          # cast edges are never razor sharp
     yy = np.arange(H)[:, None] - cy + 0.5; s = np.clip(yy / r[None, :], -1, 1); inside = np.abs(yy / r[None, :]) < 1
     nv = np.sqrt(1 - s * s); nz = -s; nu = np.clip(-slope[None, :] * 0.9, -1.4, 1.4); nn = np.sqrt(nv ** 2 + nz ** 2 + nu ** 2); nv, nz, nu = nv / nn, nz / nn, nu / nn
     Ld = np.array([0.5, 0.8, 0.3]); Ld /= np.linalg.norm(Ld)
-    lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = 0.38 + 0.62 * lam ** 0.9                                      # soft baked light (the game shader adds the rest)
+    lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = (0.16 + 0.9 * lam ** 0.85) if hard else (0.38 + 0.62 * lam ** 0.9)                                      # the painted light: hard enough to read as real metal
     spec = np.clip(nv * 0.4 + nz * 0.92 + nu * 0.1, 0, 1) ** 24 * spec_k
-    tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/iron_2.jpg')).convert('L'), np.float32); tex /= tex.mean(); th, tw = tex.shape
+    tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/' + ('copper_1.jpg' if base[0] > base[2] * 1.4 else 'iron_2.jpg'))).convert('L'), np.float32); tex /= tex.mean(); th, tw = tex.shape
     tex = np.clip(np.tile(tex, (H // th + 2, W // tw + 2))[:H, :W], 0.4, 1.7)
     bump = 0.5 * noise(H, W, 22, seed) + 0.3 * noise(H, W, 7, seed + 1) + 0.2 * noise(H, W, 2.5, seed + 2)
-    shade = np.clip(shade + (0.22 if wrought else 0.12) * (np.gradient(bump, axis=0) * 6 + np.gradient(bump, axis=1) * 2), 0.15, 1.2)
+    shade = np.clip(shade + (0.3 if wrought else 0.2 if hard else 0.12) * (np.gradient(bump, axis=0) * 6 + np.gradient(bump, axis=1) * 2), 0.08, 1.3)
     pits = (noise(H, W, 2.2, seed + 7) > 0.92).astype(np.float32); pits = np.asarray(Image.fromarray((pits * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
     shade = np.clip(shade - 0.3 * pits, 0.1, 1.2)
-    col = np.array(base, np.float32)[None, None, :] * shade[..., None] * (0.6 + 0.5 * tex[..., None]) * (0.86 + 0.28 * noise(H, W, 50, seed + 3)[..., None])
+    col = np.array(base, np.float32)[None, None, :] * shade[..., None] * (0.5 + 0.7 * tex[..., None]) * (0.78 + 0.44 * noise(H, W, 50, seed + 3)[..., None])
     curv = np.abs(np.gradient(slope)) * 40; near = np.asarray(Image.fromarray((np.clip(np.repeat(curv[None, :], H, 0), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
     rr = np.clip((noise(H, W, 26, seed + 4) - 0.6) * 2.4 + near * 0.5, 0, 1) * rust
     col = col * (1 - 0.6 * rr[..., None]) + np.array(patina, np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rr[..., None]
     col += spec[..., None] * np.array(speccol, np.float32)
+    if hard:
+        ao = np.asarray(Image.fromarray((np.clip(np.repeat(np.abs(np.gradient(slope))[None, :] * 90, H, 0), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
+        col *= (1 - 0.35 * ao[..., None])                                                                                              # dirt and shadow pile up beside every ring and moulding
+        soot = np.clip(1 - t / 0.05, 0, 1) ** 1.5 * 0.5 + np.clip((t - 0.93) / 0.07, 0, 1) ** 1.2 * 0.5; col *= (1 - 0.45 * soot[None, :, None])   # powder soot at the breech and the muzzle
+        blot = np.clip((noise(H, W, 60, seed + 21) - 0.5) * 1.6, -0.5, 0.5); col *= (1 + 0.35 * blot[..., None])                       # uneven old surface: blotchy tone
+        dent = np.clip((noise(H, W, 14, seed + 22) - 0.82) * 6, 0, 1); dent = np.asarray(Image.fromarray((dent * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+        col *= (1 - 0.35 * dent[..., None]); col += np.clip(np.gradient(dent, axis=0) * -120, -30, 30)[..., None]                       # knocks and dents with a lit lip
     col *= (1 - 0.4 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
     if wrought:                                                                                                                        # hand-forged iron: fibrous grain, slag streaks, scale, irregular hoops and staves
         rg = np.random.default_rng(seed)
@@ -121,7 +128,7 @@ def main():
          (0.38, 0.72), (0.386, 0.80), (0.395, 0.80), (0.40, 0.76), (0.50, 0.76), (0.505, 0.80), (0.514, 0.80), (0.52, 0.73),                      # the trunnion band between two collars
          (0.62, 0.76), (0.76, 0.86), (0.84, 0.93), (0.855, 0.99), (0.872, 0.99), (0.878, 0.91), (0.92, 0.92)] + beads +
         [(0.995, 0.93), (0.998, 1.0), (1.0, 0.98)])
-    sheet.append(gun('gun_naval_bombard', W, H, cy, hf, pu, P, False, 51, 0.30, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5))
+    sheet.append(gun('gun_naval_bombard', W, H, cy, hf, pu, P, False, 51, 0.30, 0.30, True, (126, 88, 48), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5))
     json.dump(ix, open(os.path.join(R0, 'res/art/index.json'), 'w'), indent=1)
     Hs = sum(i.height // 2 + 10 for i in sheet); out = Image.new('RGBA', (1300, Hs + 10), (150, 160, 170, 255)); y = 0
     for i in sheet: j = i.resize((min(1300, i.width // 2), i.height // 2), Image.LANCZOS); out.alpha_composite(j, (0, y)); y += j.height + 10
