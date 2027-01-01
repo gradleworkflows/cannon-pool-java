@@ -85,7 +85,7 @@ def meg_carriage():
     for (x0, y0, x1, y1) in ((238, 34, 274, 70), (440, 34, 470, 64)):                                                                   # two small square plates
         cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.6), bevel=1.2, shadow=0.1)
     for x in range(bx0 + 20, bx1 - 10, 44): bolt(cv, x, (lo if x < SX else by0) + 1.8, 1.3); bolt(cv, x, by1 - 1.8, 1.3)
-    cv.put(cv.box(352, by0 - 4, 404, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
+    cv.put(cv.box(135, by0 - 4, 183, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
     drips += [(200, by0 + 7, 20), (430, by0 + 7, 16)]
     tyre = iron_fn(cv, 0.15, 0.55)
     for X, WY, WR in zip(WX, WYS, WRS):
@@ -156,12 +156,13 @@ def culverin_full():
     return out, 'culverin'
 def main():
     ix = json.load(open(os.path.join(R, 'res/art/index.json'))); A = ix['CANNON_ART']; made = {}
-    cv, key = meg_carriage(); made[key] = cv.image()
+    cv, key = meg_carriage()       # drawn in the photo's orientation (muzzle right) at 540 wide, then mirrored to the game's orientation (muzzle left, like every barrel and carriage) and scaled so the box is 545 long against the 764-long barrel, as in the user's full model
+    made[key] = cv.image().transpose(Image.FLIP_LEFT_RIGHT).resize((1989, 654), Image.LANCZOS)
     cv, key = gun_culverin(); made[key] = cv.image().rotate(90, expand=True)
     im, key = culverin_full(); made[key] = im
     for key, im in made.items():
         f = 'CANNON_ART_%s.png' % key; im.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(os.path.join(R, 'res/art', f), optimize=True) if False else im.save(os.path.join(R, 'res/art', f), optimize=True)
-        if key == 'basilisk_c': A[key]['w'], A[key]['h'], A[key]['bot'] = 540, 178, 178
+        if key == 'basilisk_c': A[key].update(w=663, h=218, bot=218, px=468.3, mx=368.3, py=2.4, my=2.4)
         print(key, im.size, 'logical', A[key]['w'], A[key]['h'], flush=True)
     json.dump(ix, open(os.path.join(R, 'res/art/index.json'), 'w'), indent=1)
     if '--sheet' in sys.argv:
