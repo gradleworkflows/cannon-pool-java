@@ -115,6 +115,27 @@ def barrel(cv, cx, y0, y1, half, prof=BARREL):
     # the cascabel ball and a touch-hole with its raised pan
     th = (y1 - y0) / 313.0
     cv.put(cv.ell(cx - 0.36 * half, y0 + 0.2 * th, cx + 0.36 * half, y0 + 6 * th), br, bevel=2.0, shadow=0.2)
+MEG = [(0.0, 0.95), (0.008, 1.0), (0.024, 1.0), (0.028, 0.93), (0.04, 0.93), (0.044, 0.90), (0.056, 0.90), (0.06, 0.885), (0.15, 0.885), (0.16, 0.91), (0.17, 0.885), (0.40, 0.885), (0.41, 0.915), (0.42, 0.885), (0.51, 0.885), (0.52, 0.915), (0.53, 0.885), (0.64, 0.885), (0.70, 0.71), (0.79, 0.70), (0.80, 0.74), (0.81, 0.70), (0.915, 0.70), (0.92, 0.75), (0.93, 0.745), (0.935, 0.68), (0.96, 0.64), (0.985, 0.48), (1.0, 0.2)]
+def meg_barrel():
+    """after the photos and the model of the real gun (wrought-iron hooped bars, black): flared muzzle lip with stepped rings, long body with raised hoops, narrower chamber with bands and a domed end; the trunnion keeps the old pivot (x 560)."""
+    setres(2); L, T = 764.0, 137.0; half = 66.0; cx = T / 2; cv = F.Canvas(T, L, 66); p = [(t, r * half) for t, r in MEG]; iron = iron_fn(cv, 0.03, 0.95)
+    cv.put(cv.turned(cx, 0.0, L, p), iron, bevel=1.0, shadow=0.35, cyl=(0, 1))
+    def r_at(t): return float(np.interp(t, [a for a, _ in p], [b for _, b in p]))
+    for k in range(38):                                                                                                                  # the many fine hoops along the body
+        t = 0.19 + k * (0.44 / 38); y = L * t; r = r_at(t)
+        cv.put(cv.box(cx - r, y, cx + r, y + 0.5, 0.2), lambda bb: cv.flat(bb, (24, 24, 27), 0.2), bevel=0.3); cv.put(cv.box(cx - r, y + 0.5, cx + r, y + 1.1, 0.2), lambda bb: cv.flat(bb, (78, 78, 84), 0.2), bevel=0.3)
+    for t in (0.016, 0.034, 0.05, 0.16, 0.41, 0.52, 0.80, 0.92, 0.935):                                                                   # the main rings: dark groove, lit lip
+        y = L * t; r = r_at(t)
+        cv.put(cv.box(cx - r, y - 0.6, cx + r, y + 0.7), lambda bb: cv.flat(bb, (10, 10, 12), 0.2), bevel=0.3)
+        cv.put(cv.box(cx - r, y + 0.7, cx + r, y + 1.6), lambda bb: cv.flat(bb, (96, 96, 102), 0.15), bevel=0.2)
+    plate = iron_fn(cv, 0.02, 1.0)
+    cv.put(cv.box(cx - 24, L * 0.395, cx + 24, L * 0.395 + 22, 1.5), plate, bevel=1.8, shadow=0.3)                                        # the lifting plate on top of the body (it lies on the barrel's side here)
+    tr = L * 0.733
+    cv.put(cv.ell(cx - 15, tr - 15, cx + 15, tr + 15), plate, bevel=2.4, shadow=0.35)                                                    # the trunnion, end on
+    cv.put(ring_mask(cv, cx, tr, 7, 15), iron_fn(cv, 0.03, 1.1), bevel=2.0, shadow=0.2)
+    cv.put(cv.ell(cx - 5, tr - 5, cx + 5, tr + 5), plate, bevel=2.0, shadow=0.2)
+    weather(cv, (), 0.15)
+    return cv.image().rotate(90, expand=True).resize((1528, 274), Image.LANCZOS), 'basilisk'
 def gun_culverin():
     setres(6); L, T = 313.0, 48.0; cv = F.Canvas(T, L, 62); barrel(cv, T - 24.7, 0.0, L, 14.6)
     cv.put(cv.ell(T - 24.7 - 2.4, 100.0, T - 24.7 + 2.4, 106.0), bronze_fn(cv), bevel=1.6, shadow=0.2)
@@ -136,6 +157,7 @@ def culverin_full():
 def main():
     ix = json.load(open(os.path.join(R, 'res/art/index.json'))); A = ix['CANNON_ART']; made = {}
     cv, key = meg_carriage(); made[key] = cv.image()
+    im, key = meg_barrel(); made[key] = im
     cv, key = gun_culverin(); made[key] = cv.image().rotate(90, expand=True)
     im, key = culverin_full(); made[key] = im
     for key, im in made.items():
@@ -145,7 +167,7 @@ def main():
     json.dump(ix, open(os.path.join(R, 'res/art/index.json'), 'w'), indent=1)
     if '--sheet' in sys.argv:
         S = Image.new('RGBA', (1600, 1150), (110, 130, 150, 255)); y = 6
-        for k in ('basilisk_c', 'gun_culverin', 'culverin'):
+        for k in ('basilisk_c', 'basilisk', 'gun_culverin', 'culverin'):
             im = made[k]; s = min(1.0, 1500 / im.width) if k == 'basilisk_c' else 1.0; im = im.resize((int(im.width * s), int(im.height * s))); S.alpha_composite(im, (10, y)); y += im.height + 10
         S.convert('RGB').save(sys.argv[sys.argv.index('--sheet') + 1])
 main()
