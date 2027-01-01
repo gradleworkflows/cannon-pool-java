@@ -1072,6 +1072,19 @@
    "my": 80.0,
    "bot": 210.0,
    "file": "CANNON_ART_thanjavur_b.png"
+  },
+  "gun_naval_bombard": {
+   "w": 168,
+   "h": 62,
+   "pu": 72.0,
+   "cy": 31.0,
+   "th": 46.0,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_gun_naval_bombard.png"
   }
  },
  "SPAR_ART": {

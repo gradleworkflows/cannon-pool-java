@@ -15,14 +15,14 @@ def ball(c, rb, half, W, neck, n=16):
     """a round ball (radius rb in units of half) centred at t = c, joined to a neck of radius `neck`"""
     dt = rb * half / (W - 1); pts = [(c - dt * math.cos(math.pi * i / n), rb * math.sin(math.pi * i / n)) for i in range(n + 1)]
     pts = [(t, max(r, neck) if t >= c else r) for t, r in pts]; pts[0] = (pts[0][0], 0.0); return pts
-def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=(78, 74, 74), rust=0.18):
+def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=(78, 74, 74), rust=0.18, patina=(112, 62, 32), speccol=(130, 128, 126), spec_k=0.3):
     x = np.arange(W); t = x / (W - 1); ts = [a for a, _ in prof]; rs = [b for _, b in prof]
     r = np.interp(t, ts, rs) * half; k = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2); k /= k.sum(); r = np.maximum(np.convolve(np.pad(r, 6, mode='edge'), k, 'valid'), 1e-3); slope = np.gradient(r)          # cast edges are never razor sharp
     yy = np.arange(H)[:, None] - cy + 0.5; s = np.clip(yy / r[None, :], -1, 1); inside = np.abs(yy / r[None, :]) < 1
     nv = np.sqrt(1 - s * s); nz = -s; nu = np.clip(-slope[None, :] * 0.9, -1.4, 1.4); nn = np.sqrt(nv ** 2 + nz ** 2 + nu ** 2); nv, nz, nu = nv / nn, nz / nn, nu / nn
     Ld = np.array([0.5, 0.8, 0.3]); Ld /= np.linalg.norm(Ld)
     lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = 0.38 + 0.62 * lam ** 0.9                                      # soft baked light (the game shader adds the rest)
-    spec = np.clip(nv * 0.4 + nz * 0.92 + nu * 0.1, 0, 1) ** 24 * 0.3
+    spec = np.clip(nv * 0.4 + nz * 0.92 + nu * 0.1, 0, 1) ** 24 * spec_k
     tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/iron_2.jpg')).convert('L'), np.float32); tex /= tex.mean(); th, tw = tex.shape
     tex = np.clip(np.tile(tex, (H // th + 2, W // tw + 2))[:H, :W], 0.4, 1.7)
     bump = 0.5 * noise(H, W, 22, seed) + 0.3 * noise(H, W, 7, seed + 1) + 0.2 * noise(H, W, 2.5, seed + 2)
@@ -32,8 +32,8 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
     col = np.array(base, np.float32)[None, None, :] * shade[..., None] * (0.6 + 0.5 * tex[..., None]) * (0.86 + 0.28 * noise(H, W, 50, seed + 3)[..., None])
     curv = np.abs(np.gradient(slope)) * 40; near = np.asarray(Image.fromarray((np.clip(np.repeat(curv[None, :], H, 0), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
     rr = np.clip((noise(H, W, 26, seed + 4) - 0.6) * 2.4 + near * 0.5, 0, 1) * rust
-    col = col * (1 - 0.6 * rr[..., None]) + np.array([112, 62, 32], np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rr[..., None]
-    col += spec[..., None] * np.array([130, 128, 126], np.float32)
+    col = col * (1 - 0.6 * rr[..., None]) + np.array(patina, np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rr[..., None]
+    col += spec[..., None] * np.array(speccol, np.float32)
     col *= (1 - 0.4 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
     if wrought:                                                                                                                        # forge-welded staves
         seam = np.zeros((H, W), np.float32); rg = np.random.default_rng(seed)
@@ -45,12 +45,14 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
     for lx, lrad, lh in (loops or []):                                                                                                 # small lifting loops on top
         top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.07 * half
         pts = [(lx - lrad + 2 * lrad * i / 30, top + 1 - lh * math.sin(math.pi * i / 30) ** 0.7) for i in range(31)]
-        for wd, c in ((w, (16, 14, 14, 255)), (w * 0.7, (52, 50, 52, 255)), (w * 0.35, (96, 94, 96, 255))):
+        for wd, c in ((w, (16, 14, 14)), (w * 0.7, (52, 50, 52)), (w * 0.35, (96, 94, 96))):
+            c = tuple(int(min(255, v * q)) for v, q in zip(c, np.array(base, float) / 78.0)) + (255,)
             for (xx, yy2) in pts: d.ellipse((xx - wd, yy2 - wd, xx + wd, yy2 + wd), fill=c)
     if tr is not None:
-        tx, ty, rt = tr
-        d.ellipse((tx - rt * 1.25, ty - rt * 1.25, tx + rt * 1.25, ty + rt * 1.25), fill=(28, 27, 28, 255), outline=(12, 12, 12, 255), width=S // 2)
-        d.ellipse((tx - rt, ty - rt, tx + rt, ty + rt), fill=(40, 38, 40, 255), outline=(92, 90, 90, 255), width=S // 2); d.ellipse((tx - rt * 0.4, ty - rt * 0.4, tx + rt * 0.4, ty + rt * 0.4), fill=(30, 29, 30, 255))
+        tx, ty, rt = tr; k = np.array(base, float) / 78.0
+        cc = lambda v: tuple(int(min(255, c * q)) for c, q in zip(v, k)) + (255,)
+        d.ellipse((tx - rt * 1.25, ty - rt * 1.25, tx + rt * 1.25, ty + rt * 1.25), fill=cc((28, 27, 28)), outline=cc((12, 12, 12)), width=S // 2)
+        d.ellipse((tx - rt, ty - rt, tx + rt, ty + rt), fill=cc((60, 58, 58)), outline=cc((120, 118, 118)), width=S // 2); d.ellipse((tx - rt * 0.4, ty - rt * 0.4, tx + rt * 0.4, ty + rt * 0.4), fill=cc((34, 33, 33)))
     return im
 def ring(t0, t1, r, f=0.006): return [(t0 - f, None), (t0, r), (t1, r), (t1 + f, None)]
 def build(spec):
@@ -62,10 +64,10 @@ def build(spec):
             r = a[1] + (b[1] - a[1]) * (t - a[0]) / max(1e-9, b[0] - a[0])
         out.append((t, r))
     return sorted(out)
-def gun(name, W0, H0, cy0, half0, pu, prof, wrought=False, seed=1, trdy=0.62, trr=0.26, loops=True, base=(78, 74, 74), rust=0.18):
+def gun(name, W0, H0, cy0, half0, pu, prof, wrought=False, seed=1, trdy=0.62, trr=0.26, loops=True, base=(78, 74, 74), rust=0.18, **kw):
     W, H, cy, half = W0 * S, H0 * S, cy0 * S, half0 * S
     lp = [(pu * S - 0.30 * half0 * S * 0.0 - 22 * S * 0.0 + dx * S, 3.2 * S * half0 / 14.5, 0.22 * half) for dx in (-9, 9)] if loops else None
-    im = barrel(W, H, cy, half, prof, seed, wrought, (pu * S, cy + trdy * half, trr * half), lp, base, rust)
+    im = barrel(W, H, cy, half, prof, seed, wrought, (pu * S, cy + trdy * half, trr * half), lp, base, rust, **kw)
     im.save(os.path.join(R0, 'res/art/CANNON_ART_%s.png' % name), optimize=True); return im
 def main():
     ix = json.load(open(os.path.join(R0, 'res/art/index.json'))); A = ix['CANNON_ART']; sheet = []
@@ -93,6 +95,12 @@ def main():
     P = build(ball(0.030, 0.30, hf * S, W * S, 0.22) + [(0.048, 0.22), (0.054, 0.55), (0.062, 0.74), (0.070, 0.76), (0.13, 0.76), (0.134, 0.80), (0.150, 0.80), (0.154, 0.76), (0.22, 0.76), (0.224, 0.80), (0.240, 0.80), (0.244, 0.76), (0.31, 0.76), (0.315, 0.80), (0.33, 0.80), (0.335, 0.76),
          (0.36, 0.78), (0.395, 0.92)] + body + [(0.925, 0.92), (0.93, 0.98), (0.945, 0.98), (0.95, 0.94), (0.964, 0.94), (0.968, 1.0), (0.995, 1.0), (1.0, 0.94)])
     sheet.append(gun('gun_bombard', W, H, cy, hf, pu, P, True, 41, 0.38, 0.28, True, (80, 76, 76), 0.14))
+    # naval bombard (the ship's gun, not the siege bombard): short, stout and cast in bronze, a narrow powder chamber behind a shoulder, a wide bore that flares into a bell mouth
+    e = A.get('gun_naval_bombard') or dict(w=168, h=62, pu=72.0, cy=31.0, th=46.0, px=0, py=0, mx=1, my=0, bot=0, file='CANNON_ART_gun_naval_bombard.png'); A['gun_naval_bombard'] = e
+    W, H, cy, hf, pu = e['w'], e['h'], e['cy'], e['th'] / 2, e['pu']
+    P = build(ball(0.040, 0.30, hf * S, W * S, 0.22) + [(0.060, 0.22), (0.068, 0.50), (0.080, 0.66), (0.094, 0.70), (0.30, 0.70), (0.305, 0.745), (0.318, 0.745), (0.324, 0.70), (0.37, 0.72), (0.40, 0.84), (0.405, 0.89), (0.42, 0.89), (0.426, 0.84),
+         (0.62, 0.82), (0.626, 0.87), (0.636, 0.87), (0.642, 0.81), (0.80, 0.80), (0.86, 0.84), (0.92, 0.93), (0.962, 1.0), (0.984, 1.0), (0.990, 0.93), (1.0, 0.92)])
+    sheet.append(gun('gun_naval_bombard', W, H, cy, hf, pu, P, False, 51, 0.30, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5))
     json.dump(ix, open(os.path.join(R0, 'res/art/index.json'), 'w'), indent=1)
     Hs = sum(i.height // 2 + 10 for i in sheet); out = Image.new('RGBA', (1300, Hs + 10), (150, 160, 170, 255)); y = 0
     for i in sheet: j = i.resize((min(1300, i.width // 2), i.height // 2), Image.LANCZOS); out.alpha_composite(j, (0, y)); y += j.height + 10

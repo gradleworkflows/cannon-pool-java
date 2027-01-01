@@ -226,7 +226,7 @@ public final class YardWiki {
   static void glow(Ui ui, double cx, double cy, double rx, double ry, double[] c, double a) {
     int n = 28; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { cx + Math.cos(i * 2 * Math.PI / n) * rx, cy + Math.sin(i * 2 * Math.PI / n) * ry }; ui.rects.fillConvex(p, c[0], c[1], c[2], a); }
   /** how far below the barrel's centre line the trunnion lies in each side picture (in barrel thicknesses): the carriage is lowered by this */
-  static double trunY(String key) { return "gun_carronade".equals(key) ? 0.35 : "gun_bombard".equals(key) ? 0.38 : 0.65; }
+  static double trunY(String key) { return "gun_carronade".equals(key) ? 0.35 : "gun_bombard".equals(key) || "gun_naval_bombard".equals(key) ? 0.38 : 0.65; }
   static double anchorX(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.pu; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.bx : A.px; }
   static double anchorY(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.cy; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.by : A.py; }
 

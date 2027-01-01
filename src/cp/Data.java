@@ -190,7 +190,7 @@ public final class Data {
     { Cannon c = C(1, "Culverin", 0.187, 0.025, 60, 38, 8, 1.00, 1.0, 1.00, 200, 1.0, 16, 1); c.art = "culverin"; c.sideArt = "gun_culverin"; }
     { Cannon c = C(2, "Long gun", 0.19, 0.035, 85, 50, 10, 1.30, 1.28, 1.50, 380, 1.2, 18, 1); c.sideArt = "gun_long"; }
     { Cannon c = C(3, "Carronade", 0.432, 0.02, 75, 26, 15, 1.90, 0.62, 0.90, 280, 1.5, 22, 1); c.rec = 1.2; c.objs[2] = "BallChain4"; c.blastName = "carronade"; c.sideArt = "gun_carronade"; c.sk = 1.5; }
-    { Cannon c = C(4, "Bombard", 0.621, 0.09, 130, 42, 20, 2.70, 0.55, 2.60, 520, 1.9, 30, 1); c.rec = 1.8; c.emin = 5; c.emax = 60; c.blastName = "bombard"; c.sideArt = "gun_bombard"; }
+    { Cannon c = C(4, "Bombard", 0.621, 0.09, 130, 42, 20, 2.70, 0.55, 2.60, 520, 1.9, 30, 1); c.rec = 1.8; c.emin = 5; c.emax = 60; c.blastName = "bombard"; c.sideArt = "gun_naval_bombard"; }
     { Cannon c = C(5, "36-pounder", 0.185, 0.04, 150, 70, 14, 2.40, 1.6, 2.20, 680, 1.55, 28, 1); c.rec = 1.6; c.emin = 0; c.emax = 50; c.sideArt = "gun_long"; c.sk = 1.08; }
     { Cannon c = C(6, "Mortar", 0.688, 0.036, 150, 30, 26, 1.00, 0.85, 3.50, 1100, 1.7, 44, 2); c.rec = 2.2; c.emin = 55; c.emax = 88; c.shell = SHELL_MORTAR; c.sideSet = true; c.side = false; }
     { Cannon c = C(8, "Carcass mortar", 0.632, 0.013, 140, 30, 26, 0.6, 0.85, 5.0, 1300, 1.5, 44, 2); c.rec = 2.0; c.emin = 55; c.emax = 88; c.shell = SHELL_CARCASS; c.sideSet = true; c.side = false; }
