@@ -26,7 +26,7 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
     Ld = np.array([0.5, 0.8, 0.3]); Ld /= np.linalg.norm(Ld)
     lam = np.clip(nv * Ld[0] + nz * Ld[1] + nu * Ld[2], 0, 1); shade = (0.16 + 0.9 * lam ** 0.85) if hard else (0.38 + 0.62 * lam ** 0.9)                                      # the painted light: hard enough to read as real metal
     spec = np.clip(nv * 0.4 + nz * 0.92 + nu * 0.1, 0, 1) ** 24 * spec_k
-    tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/' + ('copper_1.jpg' if base[0] > base[2] * 1.4 else 'iron_2.jpg'))).convert('L'), np.float32); tex /= tex.mean(); th, tw = tex.shape
+    tex = np.asarray(Image.open(os.path.join(R0, 'res/textures/metal/' + ('copper_1.jpg' if base[0] > base[2] * 1.4 else 'iron_2.jpg'))).convert('L'), np.float32); tex /= tex.mean(); tex = np.asarray(Image.fromarray(tex).resize((int(tex.shape[1] * 2.6), int(tex.shape[0] * 2.6)), Image.BICUBIC), np.float32); th, tw = tex.shape      # a big texture: coarse grain, not fine noise
     tex = np.clip(np.tile(tex, (H // th + 2, W // tw + 2))[:H, :W], 0.4, 1.7)
     bump = 0.5 * noise(H, W, 22, seed) + 0.3 * noise(H, W, 7, seed + 1) + 0.2 * noise(H, W, 2.5, seed + 2)
     shade = np.clip(shade + (0.3 if wrought else 0.2 if hard else 0.12) * (np.gradient(bump, axis=0) * 6 + np.gradient(bump, axis=1) * 2), 0.08, 1.3)
