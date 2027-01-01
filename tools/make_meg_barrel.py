@@ -4,14 +4,6 @@ import os, json, numpy as np
 from PIL import Image, ImageDraw
 R0 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 d = json.load(open(os.path.join(R0, 'tools/meg_barrel_profile.json'))); rc = np.array(d['r']); W = len(rc); H = 274
-# the muzzle: the model's thin stepped rings are replaced by one heavy flared lip with a rounded face edge and an ogee down to the body, as on the real gun
-body = float(np.median(rc[int(W * 0.2):int(W * 0.35)])); lip = rc.max(); n1, n2 = int(W * 0.026), int(W * 0.070)
-for i in range(n2):
-    if i < n1: rr = lip
-    else: f = (i - n1) / (n2 - n1); f = f * f * (3 - 2 * f); rr = lip + (body - lip) * f
-    if i < 9: rr = lip - (lip - body * 1.0) * 0.0 - lip * 0.09 * (1 - np.sin(i / 9 * np.pi / 2))
-    rc[i] = rr
-groove = int(W * 0.016); rc[groove:groove + 3] -= lip * 0.012
 R = rc / rc.max() * (H / 2 - 2); slope = np.gradient(rc) / (d['length_units'] / W)
 yy = np.arange(H)[:, None] - H / 2 + 0.5; s = yy / R[None, :]; inside = np.abs(s) < 1; s = np.clip(s, -1, 1)
 nv = np.sqrt(1 - s * s); nz = -s; nu = np.clip(-slope[None, :] * 0.9, -1.4, 1.4); nn = np.sqrt(nv ** 2 + nz ** 2 + nu ** 2); nv, nz, nu = nv / nn, nz / nn, nu / nn
