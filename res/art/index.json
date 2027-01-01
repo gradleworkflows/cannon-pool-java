@@ -1085,6 +1085,39 @@
    "my": 0,
    "bot": 0,
    "file": "CANNON_ART_gun_naval_bombard.png"
+  },
+  "bomb_vessel": {
+   "w": 200,
+   "h": 104,
+   "px": 44.0,
+   "py": 52.0,
+   "mx": 199,
+   "my": 52.0,
+   "bot": 98.0,
+   "file": "CANNON_ART_bomb_vessel.png"
+  },
+  "bomb_vessel_c": {
+   "w": 226,
+   "h": 96,
+   "px": 70.0,
+   "py": 18.0,
+   "mx": 225,
+   "my": 18.0,
+   "bot": 93,
+   "file": "CANNON_ART_bomb_vessel_c.png"
+  },
+  "gun_bomb_vessel": {
+   "w": 200,
+   "h": 104,
+   "pu": 44.0,
+   "cy": 52.0,
+   "th": 92.0,
+   "px": 0,
+   "py": 0,
+   "mx": 1,
+   "my": 0,
+   "bot": 0,
+   "file": "CANNON_ART_bomb_vessel.png"
   }
  },
  "SPAR_ART": {
