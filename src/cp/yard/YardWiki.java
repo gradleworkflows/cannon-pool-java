@@ -203,7 +203,7 @@ public final class YardWiki {
     int ti = java.util.Arrays.asList(Data.CANNONS).indexOf(t); boolean core = ti >= 0 && ti <= 5 && t.sideArt != null && Art.can(t.sideArt) != null;      // the broadside guns of the ships: their own side picture, put on a full truck carriage
     if (core) { keys.clear(); keys.add(t.sideArt); }
     if (keys.isEmpty()) { ui.text(bx + bw / 2, by + bh / 2 - 8, 15, "No picture for this gun yet.", DIM, true); return; }
-    String mk = t.sideArt; String cname = ti == 0 ? "swivel" : "truck"; double lf = ti == 0 ? 1.0 : 0.72; boolean trk = core && cp.draw.Carriage.has(cname);
+    String mk = t.sideArt; String cname = ti == 0 ? "swivel" : "gun_naval_bombard".equals(mk) && cp.draw.Carriage.has("bomb_block") ? "bomb_block" : "truck"; double lf = ti == 0 ? 1.0 : 0.72; boolean trk = core && cp.draw.Carriage.has(cname);
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     if (trk) { Art.Can A = Art.can(mk); double L = A.w * lf, D = A.th; y1 = (trunY(mk) + (ti == 0 ? 2.35 : 1.75)) * D; x0 = Math.min(x0, (ti == 0 ? -1.12 : -0.64) * L); }
     for (String k : keys) { Art.Can A = Art.can(k); double ax = anchorX(t, k, A), ay = anchorY(t, k, A); x0 = Math.min(x0, -ax); y0 = Math.min(y0, -ay); x1 = Math.max(x1, A.w - ax); y1 = Math.max(y1, A.h - ay); }
@@ -226,7 +226,7 @@ public final class YardWiki {
   static void glow(Ui ui, double cx, double cy, double rx, double ry, double[] c, double a) {
     int n = 28; double[][] p = new double[n][]; for (int i = 0; i < n; i++) p[i] = new double[] { cx + Math.cos(i * 2 * Math.PI / n) * rx, cy + Math.sin(i * 2 * Math.PI / n) * ry }; ui.rects.fillConvex(p, c[0], c[1], c[2], a); }
   /** how far below the barrel's centre line the trunnion lies in each side picture (in barrel thicknesses): the carriage is lowered by this */
-  static double trunY(String key) { return "gun_carronade".equals(key) ? 0.35 : "gun_bombard".equals(key) || "gun_naval_bombard".equals(key) ? 0.38 : "gun_bomb_vessel".equals(key) ? 0.5 : 0.65; }
+  static double trunY(String key) { return "gun_carronade".equals(key) ? 0.35 : "gun_bombard".equals(key) ? 0.38 : "gun_naval_bombard".equals(key) ? 0.43 : "gun_bomb_vessel".equals(key) ? 0.5 : 0.65; }
   static double anchorX(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.pu; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.bx : A.px; }
   static double anchorY(Data.Cannon t, String k, Art.Can A) { if (A.px == 0 && A.py == 0 && A.pu > 0) return A.cy; return k.equals(t.art) && !Double.isNaN(A.bx) ? A.by : A.py; }
 

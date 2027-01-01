@@ -3802,6 +3802,139 @@
      ]
     }
    ]
+  },
+  "bomb_block": {
+   "note": "compact bombard mount: no wheels; a solid oak block bed on a sole timber, iron bands round it and rivet rows, low on the deck. Origin = the trunnion, x to the muzzle, y up. D = barrel thickness (the block is sized by D only).",
+   "vars": {},
+   "parts": [
+    {
+     "id": "sole",
+     "mat": "wood:28",
+     "tint": [
+      128,
+      92,
+      64
+     ],
+     "ts": 0.3,
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "rect",
+       "x": "D*0.05",
+       "y": "-D*1.22",
+       "w": "D*2.5",
+       "h": "D*0.24"
+      }
+     ]
+    },
+    {
+     "id": "block",
+     "mat": "wood:36",
+     "tint": [
+      150,
+      108,
+      76
+     ],
+     "ts": 0.22,
+     "edge": 0.55,
+     "ops": [
+      {
+       "s": "rect",
+       "x": "D*0.05",
+       "y": "-D*0.71",
+       "w": "D*2.26",
+       "h": "D*0.82"
+      }
+     ]
+    },
+    {
+     "id": "bands",
+     "mat": "metal:iron",
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "rect",
+       "x": "-D*0.73",
+       "y": "-D*0.71",
+       "w": "D*0.1",
+       "h": "D*0.82"
+      },
+      {
+       "s": "rect",
+       "x": "-D*0.15",
+       "y": "-D*0.71",
+       "w": "D*0.1",
+       "h": "D*0.82"
+      },
+      {
+       "s": "rect",
+       "x": "D*0.55",
+       "y": "-D*0.71",
+       "w": "D*0.1",
+       "h": "D*0.82"
+      },
+      {
+       "s": "rect",
+       "x": "D*1.03",
+       "y": "-D*0.71",
+       "w": "D*0.1",
+       "h": "D*0.82"
+      },
+      {
+       "s": "rect",
+       "x": "-D*1.12",
+       "y": "-D*1.22",
+       "w": "D*0.2",
+       "h": "D*0.24"
+      },
+      {
+       "s": "rect",
+       "x": "D*1.2",
+       "y": "-D*1.22",
+       "w": "D*0.2",
+       "h": "D*0.24"
+      }
+     ]
+    },
+    {
+     "id": "rivets",
+     "mat": "metal:iron",
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "dots",
+       "x0": "-D*0.73",
+       "y0": "-D*0.45",
+       "x1": "D*1.03",
+       "y1": "-D*0.45",
+       "r": "D*0.03",
+       "n": 6
+      },
+      {
+       "s": "dots",
+       "x0": "-D*0.73",
+       "y0": "-D*0.95",
+       "x1": "D*1.03",
+       "y1": "-D*0.95",
+       "r": "D*0.03",
+       "n": 6
+      }
+     ]
+    },
+    {
+     "id": "ring bolt",
+     "mat": "metal:iron",
+     "edge": 0.5,
+     "ops": [
+      {
+       "s": "circle",
+       "x": "D*0.75",
+       "y": "-D*0.62",
+       "r": "D*0.08"
+      }
+     ]
+    }
+   ]
   }
  }
 }

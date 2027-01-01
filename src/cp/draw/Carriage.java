@@ -27,7 +27,7 @@ public final class Carriage {
   }
   /** a gun on its carriage seen from inside/behind: the swivel gun on its fork mount (both layers, the front one too), everything else on the truck carriage */
   public static void drawGun(Painter dr, cp.Data.Cannon t, double L, double D, double x, double y, double side, double ux, double uy, Gfx.Tf tf, double alpha, double[] tint) {
-    boolean sw = t != null && "gun_swivel".equals(t.sideArt) && has("swivel"); draw(dr, sw ? "swivel" : "truck", L, D, x, y, side, ux, uy, tf, alpha, tint); if (sw) draw(dr, "swivel_front", L, D, x, y, side, ux, uy, tf, alpha, tint); }
+    boolean sw = t != null && "gun_swivel".equals(t.sideArt) && has("swivel"); boolean bb = t != null && "gun_naval_bombard".equals(t.sideArt) && has("bomb_block"); draw(dr, sw ? "swivel" : bb ? "bomb_block" : "truck", L, D, x, y, side, ux, uy, tf, alpha, tint); if (sw) draw(dr, "swivel_front", L, D, x, y, side, ux, uy, tf, alpha, tint); }
   public static boolean has(String name) { return name != null && DEFS.containsKey(name); }
   public static Set<String> names() { return DEFS.keySet(); }
 
