@@ -71,33 +71,34 @@ def meg_carriage():
     bx0, bx1, by0, by1 = 42, 486, 6, 122
     WX = (122, 378); WRS = (78, 64); WYS = tuple(H - r - 1 for r in WRS)     # the rear wheel is bigger than the front one, as on the real carriage
     dark = lambda t: wood_fn(cv, 'oak', t)
-    for X, WY in zip(WX, WYS): cv.put(cv.box(X - 16, WY - 6, X + 16, WY + 8, 2), dark(0.45), bevel=1.4, shadow=0.3)                                  # axle blocks
-    SX = 134; lo = 13; end = 132
-    cv.put(cv.poly([(bx0, lo), (SX, lo), (SX, by0), (bx1, by0), (bx1, end), (bx1 - 30, end), (bx1 - 30, by1), (bx0, by1)]), dark(0.55), bevel=2.6, shadow=0.5)                   # the silhouette: lower rear section, a step up, deeper block at the muzzle end                                                       # the box
+    for X, WY in zip(WX, WYS): cv.put(cv.box(X - 16, WY - 6, X + 16, WY + 8, 2), dark(0.6), bevel=1.4, shadow=0.3)                                  # axle blocks
+    SX = 131; SX2 = 155; lo = by0 + 13; RW = 3.5                                                                                       # the rear third sits 13 units lower, with a sloped step up (measured from the photo)
+    cv.put(cv.poly([(bx0, lo), (SX, lo), (SX2, by0), (bx1, by0), (bx1, by1), (bx0, by1)]), dark(0.8), bevel=2.6, shadow=0.5)
     n = 6; ph = (by1 - by0 - 14) / n
     for i in range(1, n):                                                                                                              # faint board lines in the inner panel
         y = by0 + 7 + i * ph; cv.put(cv.box(bx0 + 7, y, bx1 - 7, y + 1.0), lambda bb: cv.flat(bb, (6, 5, 4), 0.2), bevel=0.3)
     iron = iron_fn(cv, 0.1, 0.6)
-    dk = lambda bb: cv.flat(bb, (30, 30, 32), 0.2)
-    cv.put(cv.box(SX, by0, bx1, by0 + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, lo, SX, lo + 7, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx0, by1 - 7, bx1 - 30, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(SX - 7, by0, SX, lo + 7, 1.0), dk, bevel=1.6, shadow=0.3); cv.put(cv.box(bx1 - 30, by1, bx1, end, 1.0), dk, bevel=1.6, shadow=0.3)   # the raised iron-bound rim, top, bottom and both ends
-    cv.put(cv.box(bx0, lo, bx0 + 7, by1, 1.2), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(bx1 - 7, by0, bx1, end, 1.2), dk, bevel=1.8, shadow=0.3)
+    dk = iron_fn(cv, 0.1, 0.8)
+    cv.put(cv.line(bx0 + RW / 2, lo + RW / 2, SX, lo + RW / 2, RW), dk, bevel=1.4, shadow=0.3); cv.put(cv.line(SX, lo + RW / 2, SX2, by0 + RW / 2, RW), dk, bevel=1.4, shadow=0.3)     # the thin raised iron rim follows the silhouette
+    cv.put(cv.line(SX2, by0 + RW / 2, bx1, by0 + RW / 2, RW), dk, bevel=1.4, shadow=0.3); cv.put(cv.line(bx0 + RW / 2, lo, bx0 + RW / 2, by1, RW), dk, bevel=1.4, shadow=0.3)
+    cv.put(cv.line(bx1 - RW / 2, by0, bx1 - RW / 2, by1, RW), dk, bevel=1.4, shadow=0.3); cv.put(cv.line(bx0, by1 - RW / 2, bx1, by1 - RW / 2, RW), dk, bevel=1.4, shadow=0.3)
     for (x0, y0, x1, y1) in ((238, 34, 274, 70), (440, 34, 470, 64)):                                                                   # two small square plates
-        cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.45), bevel=1.2, shadow=0.1)
-    for x in range(bx0 + 20, bx1 - 40, 44): bolt(cv, x, (lo if x < SX else by0) + 3.5, 1.6); bolt(cv, x, by1 - 3.5, 1.6)
+        cv.put(cv.box(x0, y0, x1, y1, 1.0), dk, bevel=1.8, shadow=0.3); cv.put(cv.box(x0 + 5, y0 + 5, x1 - 5, y1 - 5, 0.8), dark(0.6), bevel=1.2, shadow=0.1)
+    for x in range(bx0 + 20, bx1 - 10, 44): bolt(cv, x, (lo if x < SX else by0) + 1.8, 1.3); bolt(cv, x, by1 - 1.8, 1.3)
     cv.put(cv.box(352, by0 - 4, 404, by0 + 8, 2), iron, bevel=2.2, shadow=0.3)                                                          # the trunnion seat
     drips += [(200, by0 + 7, 20), (430, by0 + 7, 16)]
     tyre = iron_fn(cv, 0.15, 0.55)
     for X, WY, WR in zip(WX, WYS, WRS):
         cx, cy, R = X, WY, WR; hub = R * 0.2
-        cv.put(cv.ell(cx - R, cy - R, cx + R, cy + R), dark(0.5), bevel=2.6, shadow=0.45)                                              # the wheel disc behind the spokes
-        cv.put(cv.ell(cx - R * 0.8, cy - R * 0.8, cx + R * 0.8, cy + R * 0.8), dark(0.22), bevel=0.3)
+        cv.put(cv.ell(cx - R, cy - R, cx + R, cy + R), dark(0.7), bevel=2.6, shadow=0.45)                                              # the wheel disc behind the spokes
+        cv.put(cv.ell(cx - R * 0.8, cy - R * 0.8, cx + R * 0.8, cy + R * 0.8), dark(0.4), bevel=0.3)
         for k in range(8):                                                                                                             # eight broad spokes
             a = 2 * math.pi * k / 8 + 0.2; x0, y0 = cx + math.cos(a) * hub, cy + math.sin(a) * hub; x1, y1 = cx + math.cos(a) * R * 0.84, cy + math.sin(a) * R * 0.84
-            cv.put(cv.line(x0, y0, x1, y1, R * 0.10), dark(0.52 + 0.06 * (k % 2)), bevel=1.4, shadow=0.35)
-        cv.put(ring_mask(cv, cx, cy, R * 0.80, R), dark(0.55), bevel=1.8, shadow=0.3)                                                   # the felloe
+            cv.put(cv.line(x0, y0, x1, y1, R * 0.10), dark(0.72 + 0.08 * (k % 2)), bevel=1.4, shadow=0.35)
+        cv.put(ring_mask(cv, cx, cy, R * 0.80, R), dark(0.8), bevel=1.8, shadow=0.3)                                                   # the felloe
         cv.put(ring_mask(cv, cx, cy, R * 0.9, R), tyre, bevel=2.4, shadow=0.45)                                                       # the wide iron tyre
         for k in range(16): a = 2 * math.pi * k / 16; bolt(cv, cx + math.cos(a) * R * 0.93, cy + math.sin(a) * R * 0.93, 1.6)
-        cv.put(cv.ell(cx - hub * 1.6, cy - hub * 1.6, cx + hub * 1.6, cy + hub * 1.6), dark(0.45), bevel=2.0, shadow=0.3)               # the nave, iron-bound
+        cv.put(cv.ell(cx - hub * 1.6, cy - hub * 1.6, cx + hub * 1.6, cy + hub * 1.6), dark(0.6), bevel=2.0, shadow=0.3)               # the nave, iron-bound
         cv.put(ring_mask(cv, cx, cy, hub * 1.1, hub * 1.6), tyre, bevel=2.0, shadow=0.25)
         cv.put(cv.ell(cx - hub * 0.7, cy - hub * 0.7, cx + hub * 0.7, cy + hub * 0.7), tyre, bevel=2.6, shadow=0.3)
         cv.put(ring_mask(cv, cx, cy + hub * 1.15, hub * 0.28, hub * 0.5), tyre, bevel=1.6, shadow=0.2)                                  # the linch-pin ring below the nave
