@@ -24,7 +24,7 @@ def bed():
     for x in (-10, 30, 70, 110, 150, 184): M.bolt(cv, X(x), 84, 0.9)
     cv.put(Bx(92, 86, 108, 91, 0.3), iron, bevel=0.8, shadow=0.25)
     cv.put(Bx(-16, 70, 190, 78, 0.6), wood(0.8), bevel=1.4, shadow=0.4)                                                                     # the oak sole timber of the carriage, resting on the iron bed
-    cheek = [(-16, 78), (-16, 30), (-8, 24), (30, 24), (30, 8), (60, 8), (60, 24), (96, 24), (96, 34), (130, 34), (130, 44), (172, 44), (172, 78)]   # tall at the trunnion, stepped down toward the muzzle
+    cheek = [(-16, 78), (-16, 60), (-2, 60), (-2, 48), (12, 48), (12, 36), (26, 36), (26, 24), (30, 24), (30, 8), (60, 8), (60, 24), (96, 24), (96, 34), (130, 34), (130, 44), (172, 44), (172, 78)]   # tall at the trunnion, stepped down toward the muzzle
     cv.put(Pl(cheek), wood(1.0), bevel=1.8, shadow=0.5)
     cv.put(Bx(28, 12, 64, 16, 0.6), iron, bevel=1.0, shadow=0.3)                                                                            # the cap-square over the trunnion
     M.bolt(cv, X(31.5), 14, 0.9); M.bolt(cv, X(60.5), 14, 0.9)
@@ -32,14 +32,23 @@ def bed():
     for x in (-8, 80, 116, 150):                                                                                                            # iron straps down the cheek
         y0 = 44 if x < 0 else 30 if x < 110 else 40
         cv.put(Bx(x, y0, x + 4.2, 70, 0.4), iron, bevel=0.9, shadow=0.25); M.bolt(cv, X(x + 2.1), y0 + 8, 0.8); M.bolt(cv, X(x + 2.1), 64, 0.8)
+    cv.put(Pl([(52, 72), (60, 72), (128, 36), (120, 36)]), iron, bevel=0.9, shadow=0.25)                                                   # a diagonal iron strap
+    for rx in (92, 140): cv.put(M.ring_mask(cv, X(rx), 56, 3.2, 5.4), iron, bevel=1.0, shadow=0.25); cv.put(Bx(rx - 1.6, 47, rx + 1.6, 52, 0.3), iron, bevel=0.8, shadow=0.2)   # iron rings on staples
     cv.put(Pl([(178, 70), (178, 58), (190, 58), (190, 70)]), wood(0.7), bevel=1.0, shadow=0.3)                                              # the end block
     cv.put(Pl([(-18, 70), (-18, 62), (30, 68), (30, 70)]), wood(1.15), bevel=0.9, shadow=0.3)                                               # the quoin wedge under the breech
     cv.put(M.ring_mask(cv, X(188), 50, 1.6, 2.7), iron, bevel=1.0, shadow=0.25); M.bolt(cv, X(188), 47, 0.7)                                # a ring bolt
     M.weather(cv, (), 0.4); return cv.image()
 def main():
     ix = json.load(open(os.path.join(R0, 'res/art/index.json'))); A = ix['CANNON_ART']
-    P = B.build([(0.0, 0.0)] + [(0.05 * (1 - math.cos(a)), 0.93 * math.sin(a)) for a in np.linspace(0.08, math.pi / 2, 10)] + [(0.14, 0.93), (0.146, 0.98), (0.165, 0.98), (0.171, 0.92), (0.29, 0.94), (0.295, 1.0), (0.31, 1.0), (0.316, 0.94),
-         (0.60, 0.96), (0.606, 1.0), (0.62, 1.0), (0.626, 0.95), (0.90, 0.92), (0.93, 0.96), (0.95, 1.0), (0.985, 1.0), (0.99, 0.94), (1.0, 0.92)])
+    beads = []
+    for k in range(11): c0 = 0.915 + k * 0.0075; beads += [(c0, 0.93), (c0 + 0.002, 0.985), (c0 + 0.0055, 0.985), (c0 + 0.0075, 0.93)]
+    P = B.build([(0.0, 0.0)] + [(0.035 * (1 - math.cos(a)), 0.60 * math.sin(a)) for a in np.linspace(0.08, math.pi / 2, 8)] +                   # a rounded breech, then the bell shape of a sea mortar
+        [(0.04, 0.60), (0.045, 0.68), (0.06, 0.68), (0.066, 0.62), (0.074, 0.62), (0.079, 0.70), (0.09, 0.70), (0.096, 0.64),                      # base ring with a cyma moulding
+         (0.15, 0.68), (0.156, 0.78), (0.17, 0.78), (0.176, 0.72),                                                                               # first reinforce ring
+         (0.20, 0.73), (0.205, 0.81), (0.214, 0.81), (0.219, 0.77), (0.265, 0.77), (0.27, 0.81), (0.279, 0.81), (0.284, 0.74),                    # the trunnion band between its collars
+         (0.42, 0.76), (0.426, 0.82), (0.44, 0.82), (0.446, 0.76),                                                                               # second reinforce ring
+         (0.60, 0.78), (0.76, 0.88), (0.835, 0.94), (0.85, 1.0), (0.865, 1.0), (0.871, 0.92), (0.905, 0.92)] + beads +
+        [(0.995, 0.93), (0.998, 1.0), (1.0, 0.98)])
     im = B.gun('bomb_vessel', W, H, CY, HF, PU, P, False, 61, 0.0, 0.30, True, (86, 58, 34), 0.10, patina=(62, 104, 84), speccol=(225, 180, 110), spec_k=0.5)
     bd = bed(); bd.save(os.path.join(R0, 'res/art/CANNON_ART_bomb_vessel_c.png'), optimize=True)
     A['bomb_vessel'] = dict(w=W, h=H, px=PU, py=CY, mx=W - 1, my=CY, bot=CY + HF, file='CANNON_ART_bomb_vessel.png')
