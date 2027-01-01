@@ -11,6 +11,9 @@ S = 6
 def noise(H, W, sc, seed):
     r = np.random.default_rng(seed); n = r.random((int(H / sc) + 3, int(W / sc) + 3)).astype(np.float32)
     return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+def noise_an(H, W, sy, sx, seed):
+    r = np.random.default_rng(seed); n = r.random((int(H / sy) + 3, int(W / sx) + 3)).astype(np.float32)
+    return np.asarray(Image.fromarray((n * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
 def ball(c, rb, half, W, neck, n=16):
     """a round ball (radius rb in units of half) centred at t = c, joined to a neck of radius `neck`"""
     dt = rb * half / (W - 1); pts = [(c - dt * math.cos(math.pi * i / n), rb * math.sin(math.pi * i / n)) for i in range(n + 1)]
@@ -35,12 +38,24 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
     col = col * (1 - 0.6 * rr[..., None]) + np.array(patina, np.float32)[None, None, :] * (0.5 + 0.7 * shade[..., None]) * 0.6 * rr[..., None]
     col += spec[..., None] * np.array(speccol, np.float32)
     col *= (1 - 0.4 * np.clip(np.abs(np.gradient(slope)) * 60, 0, 1)[None, :, None])
-    if wrought:                                                                                                                        # forge-welded staves
-        seam = np.zeros((H, W), np.float32); rg = np.random.default_rng(seed)
-        for fy in np.linspace(-0.8, 0.8, 7):
-            line = np.abs(s - (fy + np.cumsum(rg.normal(0, 0.0015, W))[None, :])) < 0.014; seam += line * 0.55
-        seam = np.asarray(Image.fromarray((np.clip(seam, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
-        col *= (1 - 0.3 * seam[..., None])
+    if wrought:                                                                                                                        # hand-forged iron: fibrous grain, slag streaks, scale, irregular hoops and staves
+        rg = np.random.default_rng(seed)
+        fib = 0.6 * noise_an(H, W, 1.6, 90, seed + 11) + 0.4 * noise_an(H, W, 0.9, 40, seed + 12)                                       # the long fibre of wrought iron runs along the bar
+        col *= (0.86 + 0.32 * fib[..., None])
+        slag = np.clip((noise_an(H, W, 1.3, 16, seed + 13) - 0.80) * 6, 0, 1); slag = np.asarray(Image.fromarray((slag * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255
+        col *= (1 - 0.55 * slag[..., None])                                                                                            # dark slag stringers
+        flake = np.clip((noise(H, W, 9, seed + 14) - 0.68) * 4, 0, 1) * np.clip(noise_an(H, W, 4, 30, seed + 15) * 1.6 - 0.3, 0, 1)
+        col += flake[..., None] * np.array([30, 30, 32], np.float32)                                                                     # bluish hammer-scale flakes
+        base_r = np.convolve(np.pad(r, 60, mode='edge'), np.ones(121) / 121, 'valid'); hoop = np.clip((r - base_r) / (0.03 * half), 0, 1)[None, :]
+        col *= (1 - 0.2 * hoop[..., None])                             # the shrunk-on hoops: darker, a touch bluer and smoother
+        seam = np.zeros((H, W), np.float32)
+        for fy in np.linspace(-0.85, 0.85, 9):                                                                                          # forge-welded staves: uneven dark seams, some open
+            w = np.abs(s - (fy + rg.normal(0, 0.02) + np.cumsum(rg.normal(0, 0.0022, W))[None, :])); wd = 0.010 + 0.012 * noise_an(1, W, 1, 90, seed + int(fy * 50 + 60) + 30)[0][None, :]
+            seam += (w < wd) * (0.5 + 0.5 * noise_an(1, W, 1, 60, seed + int(fy * 70 + 80) + 5)[0][None, :])
+        seam = np.asarray(Image.fromarray((np.clip(seam, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
+        col *= (1 - 0.5 * seam[..., None]); col += seam[..., None] * np.array([28, 12, 4], np.float32) * rust * 2.2                        # rust creeps into the open seams
+        ox = np.clip((noise(H, W, 34, seed + 16) - 0.66) * 2.6, 0, 1) * 0.4 + near * 0.25
+        col = col * (1 - 0.35 * ox[..., None]) + np.array([118, 64, 30], np.float32)[None, None, :] * (0.4 + 0.6 * shade[..., None]) * 0.35 * ox[..., None]
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255).astype(np.uint8), (inside * 255).astype(np.uint8)]), 'RGBA'); d = ImageDraw.Draw(im)
     for lx, lrad, lh in (loops or []):                                                                                                 # small lifting loops on top
         top = cy - np.interp(lx / (W - 1), ts, rs) * half; w = 0.07 * half
@@ -89,9 +104,9 @@ def main():
     sheet.append(gun('gun_carronade', W, H, cy, hf, pu, P, False, 31, 0.35))
     # bombard: forged iron; narrow chamber with bands at the breech, a taper to the hooped body, a heavy muzzle flange
     W, H, cy, hf, pu = ent('gun_bombard')
-    body = [(0.40, 0.92), (0.405, 0.95), (0.42, 0.95), (0.425, 0.92)]
-    for k in range(9):
-        c = 0.46 + k * 0.05; body += [(c - 0.0, 0.92), (c + 0.004, 0.955), (c + 0.016, 0.955), (c + 0.020, 0.92)]
+    rj = np.random.default_rng(5); body = [(0.40, 0.92), (0.405, 0.95), (0.42, 0.95), (0.425, 0.92)]; c = 0.45        # hoops: uneven spacing, width and height
+    while c < 0.90:
+        wd = 0.010 + 0.012 * rj.random(); ht = 0.025 + 0.03 * rj.random(); body += [(c, 0.92), (c + 0.004, 0.92 + ht), (c + wd, 0.92 + ht), (c + wd + 0.004, 0.92)]; c += wd + 0.035 + 0.035 * rj.random()
     P = build(ball(0.030, 0.30, hf * S, W * S, 0.22) + [(0.048, 0.22), (0.054, 0.55), (0.062, 0.74), (0.070, 0.76), (0.13, 0.76), (0.134, 0.80), (0.150, 0.80), (0.154, 0.76), (0.22, 0.76), (0.224, 0.80), (0.240, 0.80), (0.244, 0.76), (0.31, 0.76), (0.315, 0.80), (0.33, 0.80), (0.335, 0.76),
          (0.36, 0.78), (0.395, 0.92)] + body + [(0.925, 0.92), (0.93, 0.98), (0.945, 0.98), (0.95, 0.94), (0.964, 0.94), (0.968, 1.0), (0.995, 1.0), (1.0, 0.94)])
     sheet.append(gun('gun_bombard', W, H, cy, hf, pu, P, True, 41, 0.38, 0.28, True, (80, 76, 76), 0.14))
