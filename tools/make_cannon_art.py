@@ -158,8 +158,6 @@ def main():
     ix = json.load(open(os.path.join(R, 'res/art/index.json'))); A = ix['CANNON_ART']; made = {}
     cv, key = meg_carriage()       # drawn in the photo's orientation (muzzle right) at 540 wide, then mirrored to the game's orientation (muzzle left, like every barrel and carriage) and scaled so the box is 545 long against the 764-long barrel, as in the user's full model
     made[key] = cv.image().transpose(Image.FLIP_LEFT_RIGHT).resize((1989, 654), Image.LANCZOS)
-    cv, key = gun_culverin(); made[key] = cv.image().rotate(90, expand=True)
-    im, key = culverin_full(); made[key] = im
     for key, im in made.items():
         f = 'CANNON_ART_%s.png' % key; im.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(os.path.join(R, 'res/art', f), optimize=True) if False else im.save(os.path.join(R, 'res/art', f), optimize=True)
         if key == 'basilisk_c': A[key].update(w=663, h=218, bot=218, px=468.3, mx=368.3, py=2.4, my=2.4)
@@ -167,7 +165,7 @@ def main():
     json.dump(ix, open(os.path.join(R, 'res/art/index.json'), 'w'), indent=1)
     if '--sheet' in sys.argv:
         S = Image.new('RGBA', (1600, 1150), (110, 130, 150, 255)); y = 6
-        for k in ('basilisk_c', 'gun_culverin', 'culverin'):
+        for k in ('basilisk_c',):
             im = made[k]; s = min(1.0, 1500 / im.width) if k == 'basilisk_c' else 1.0; im = im.resize((int(im.width * s), int(im.height * s))); S.alpha_composite(im, (10, y)); y += im.height + 10
         S.convert('RGB').save(sys.argv[sys.argv.index('--sheet') + 1])
-main()
+if __name__ == "__main__": main()
