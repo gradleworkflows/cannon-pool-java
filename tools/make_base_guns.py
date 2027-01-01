@@ -54,12 +54,33 @@ def barrel(W, H, cy, half, prof, seed, wrought=False, tr=None, loops=None, base=
         flake = np.clip((noise(H, W, 9, seed + 14) - 0.68) * 4, 0, 1) * np.clip(noise_an(H, W, 4, 30, seed + 15) * 1.6 - 0.3, 0, 1)
         col += flake[..., None] * np.array([30, 30, 32], np.float32)                                                                     # bluish hammer-scale flakes
         base_r = np.convolve(np.pad(r, 60, mode='edge'), np.ones(121) / 121, 'valid'); hoop = np.clip((r - base_r) / (0.03 * half), 0, 1)[None, :]
-        col *= (1 - 0.2 * hoop[..., None])                             # the shrunk-on hoops: darker, a touch bluer and smoother
         seam = np.zeros((H, W), np.float32)
         for fy in np.linspace(-0.85, 0.85, 9):                                                                                          # forge-welded staves: uneven dark seams, some open
             w = np.abs(s - (fy + rg.normal(0, 0.02) + np.cumsum(rg.normal(0, 0.0022, W))[None, :])); wd = 0.010 + 0.012 * noise_an(1, W, 1, 90, seed + int(fy * 50 + 60) + 30)[0][None, :]
             seam += (w < wd) * (0.5 + 0.5 * noise_an(1, W, 1, 60, seed + int(fy * 70 + 80) + 5)[0][None, :])
         seam = np.asarray(Image.fromarray((np.clip(seam, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
+        hm = (hoop[0] > 0.45); seg = []; st = None                                                                                       # each shrunk-on hoop as its own forged band
+        for xx in range(W):
+            if hm[xx] and st is None: st = xx
+            if (not hm[xx] or xx == W - 1) and st is not None:
+                if xx - st > 8 * S // 2: seg.append((st, xx))
+                st = None
+        YY = np.arange(H)[:, None] - cy + 0.5; XX = np.arange(W)[None, :]; rgh = np.random.default_rng(seed + 99)
+        for (x0, x1) in seg:
+            wd = x1 - x0; inb = (XX >= x0) & (XX < x1) & inside
+            e = np.clip(np.minimum(XX - x0, x1 - 1 - XX) / (0.09 * wd + 1), 0, 1)                                                      # rounded edges: a lit chamfer on the top half, a dark one below
+            rim = (1 - e) * inb
+            cg = noise_an(H, W, 30, 1.3, seed + 120 + x0 % 97); col *= np.where(inb, 1.22 + 0.5 * (cg - 0.5), 1.0)[..., None]      # a hoop is a separate bar: lighter, its grain runs round the barrel
+            col += (rim * np.clip(-YY / (r[None, :] + 1e-3), -1, 1) * 40)[..., None]
+            col *= (1 - 0.32 * rim[..., None])
+            jx = x0 + wd * rgh.uniform(0.3, 0.7); jl = np.abs(XX - (jx + 0.16 * wd * np.sin(YY / (r[None, :] + 1e-3) * 2.2 + rgh.uniform(0, 6)))) < max(2.4, 0.022 * wd)   # the lap weld: a wavy dark line across the band
+            col *= (1 - 0.7 * (jl & inb)[..., None])
+            key = inb & (np.abs(XX - (x0 + wd * 0.5)) < 0.22 * wd) & (np.abs(YY + 0.55 * r[None, :]) < 0.09 * r[None, :] + 2)          # an iron key (wedge) driven through the band
+            col *= (1 - 0.5 * key[..., None]); col += (key & (np.abs(YY + 0.55 * r[None, :]) < 2))[..., None] * 35
+            for k in range(int(rgh.integers(2, 4))):                                                                                    # hammered dents and the odd rivet head on the band
+                ry = rgh.uniform(-0.7, 0.7); rx = x0 + wd * rgh.uniform(0.2, 0.8); rr2 = max(3.0, 0.16 * wd)
+                dd = np.hypot(XX - rx, YY - ry * r[int(min(W - 1, rx))]) / rr2
+                col *= (1 - 0.35 * np.clip(1 - dd, 0, 1)[..., None] * inb[..., None]); col += (np.clip(1 - np.abs(dd - 0.85) * 5, 0, 1) * 26 * inb)[..., None]
         col *= (1 - 0.5 * seam[..., None]); col += seam[..., None] * np.array([28, 12, 4], np.float32) * rust * 2.2                        # rust creeps into the open seams
         ox = np.clip((noise(H, W, 34, seed + 16) - 0.66) * 2.6, 0, 1) * 0.4 + near * 0.25
         col = col * (1 - 0.35 * ox[..., None]) + np.array([118, 64, 30], np.float32)[None, None, :] * (0.4 + 0.6 * shade[..., None]) * 0.35 * ox[..., None]
@@ -113,7 +134,7 @@ def main():
     W, H, cy, hf, pu = ent('gun_bombard')
     rj = np.random.default_rng(5); body = [(0.40, 0.92), (0.405, 0.95), (0.42, 0.95), (0.425, 0.92)]; c = 0.45        # hoops: uneven spacing, width and height
     while c < 0.90:
-        wd = 0.010 + 0.012 * rj.random(); ht = 0.025 + 0.03 * rj.random(); body += [(c, 0.92), (c + 0.004, 0.92 + ht), (c + wd, 0.92 + ht), (c + wd + 0.004, 0.92)]; c += wd + 0.035 + 0.035 * rj.random()
+        wd = 0.016 + 0.02 * rj.random(); ht = 0.045 + 0.05 * rj.random(); body += [(c, 0.92), (c + 0.004, 0.92 + ht), (c + wd, 0.92 + ht), (c + wd + 0.004, 0.92)]; c += wd + 0.03 + 0.03 * rj.random()
     P = build(ball(0.030, 0.30, hf * S, W * S, 0.22) + [(0.048, 0.22), (0.054, 0.55), (0.062, 0.74), (0.070, 0.76), (0.13, 0.76), (0.134, 0.80), (0.150, 0.80), (0.154, 0.76), (0.22, 0.76), (0.224, 0.80), (0.240, 0.80), (0.244, 0.76), (0.31, 0.76), (0.315, 0.80), (0.33, 0.80), (0.335, 0.76),
          (0.36, 0.78), (0.395, 0.92)] + body + [(0.925, 0.92), (0.93, 0.98), (0.945, 0.98), (0.95, 0.94), (0.964, 0.94), (0.968, 1.0), (0.995, 1.0), (1.0, 0.94)])
     sheet.append(gun('gun_bombard', W, H, cy, hf, pu, P, True, 41, 0.38, 0.28, True, (80, 76, 76), 0.14))
